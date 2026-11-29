@@ -89,6 +89,10 @@ img.glyph{height:1.05em;width:auto;vertical-align:-.15em;background:var(--fig);b
 /* questions */
 .qs{display:flex;flex-direction:column;gap:30px;min-width:0}
 .q{scroll-margin-top:calc(var(--hdr) + 12px)}
+.passage{scroll-margin-top:calc(var(--hdr) + 12px)}
+.gopass{display:block;margin:-4px 0 12px;border:1.5px solid var(--rule-strong);border-radius:999px;padding:4px 14px;background:transparent;color:var(--ink);font-family:var(--f-ui);font-size:.84rem;font-weight:600;cursor:pointer}
+.gopass::before{content:"📖 지문 보기"}
+.goback{position:fixed;left:max(16px,calc(env(safe-area-inset-left,0px) + 16px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;border:0;border-radius:999px;padding:12px 18px;background:var(--ink);color:var(--paper);font-family:var(--f-ui);font-weight:600;font-size:.95rem;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .stem{margin:0 0 12px;font-family:var(--f-text);font-weight:600;font-size:1.04rem;line-height:1.7;display:flex;gap:10px;word-break:keep-all}
 .qn{font-family:var(--f-ui);font-weight:600;font-variant-numeric:tabular-nums;min-width:1.6em;flex:none;color:var(--ink)}
 .q.done .qn{color:var(--mark)}
@@ -1247,6 +1251,18 @@ img.glyph{height:1.05em;width:auto;vertical-align:-.15em;background:var(--fig);b
   tick=setInterval(draw,500); draw();
 
   // reading practice: paragraph summaries, wrong-answer reasons, per-passage timer
+  // per-question "지문 보기" -> jump to passage; floating "돌아가기" returns to that question
+  var back=document.createElement('button'); back.type='button'; back.className='goback'; back.hidden=true; document.body.appendChild(back);
+  var backQ=null;
+  [].forEach.call(document.querySelectorAll('.group:not(.solo) .q'),function(q){
+    var ps=q.closest('.group').querySelector('.passage'); if(!ps) return;
+    var b=document.createElement('button'); b.type='button'; b.className='gopass'; b.setAttribute('aria-label','지문 보기');
+    var st=q.querySelector('.stem'); st.parentNode.insertBefore(b,st.nextSibling);
+    b.addEventListener('click',function(){ backQ=q; back.textContent='↩ '+q.querySelector('.qn').textContent+'번 문제로 돌아가기'; back.hidden=false; ps.scrollIntoView({block:'start'}); });
+  });
+  back.addEventListener('click',function(){ if(backQ) backQ.scrollIntoView({block:'start'}); backQ=null; back.hidden=true; });
+  tabs.forEach(function(t){t.addEventListener('click',function(){backQ=null;back.hidden=true;})});
+
   // iPhone zooms in when typing into small text boxes; stop that zoom (pinch zoom still works on iPhone)
   if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
     var vm=document.querySelector('meta[name=viewport]'); if(!vm){vm=document.createElement('meta');vm.name='viewport';document.head.appendChild(vm);}
