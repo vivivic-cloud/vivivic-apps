@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v390 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v391 -->
 <!-- v368(11-28): 사장님 「이걸 바꿔야 하는 거 아니야? 원장이 외부 원장이라고」 — 구매+가공품목 받기 mixPlan 에서 원장분류·원장 등록 뺌(원장 = 그 업체 영림원보내기 · 이 줄은 짝만). -->
 <!-- v365(11-28): 사장님 「한 장의 BOM 아래에 … 원장 한 장 + 가공 한 장」 · 「원장은 현진에서 또는 다른 업체에서」 · 「재단으로 바꾸세요」 — 구매+가공품목 등록 = 원장분류·원장 · 분류·가공 자재(원자재) · 가공 구매단가(새 단계) · 공정·공정흐름 안 넘김 / 묶음 발주 = 구매발주 두 줄(원장 = 그 원장 완료 구매단가의 매입처 · 가공 = 이 거래처 · 수량 1:1 · 입고창고 같음) · 원장 수량 칸 뺌. -->
 <!-- v364(11-28): 사장님 확정(분배 방 전달) 「이 시스템은 계속 유지하면서, 현진 명세에 없는 원자재를 만들면서 등록해야 한다」 — v362(mixPlan 원장·공정·공정흐름 빼고 구매단가 단계)·v363(구매+가공 발주 한 단계)을 되돌림 = v361 코드 그대로(원장 줄 + 가공 줄 → 가공 원장 묶음 · 묶음 발주 그대로). 가공 원장 품목자산분류 = 보내기 값(보드매입현황 v1.57.2 = 원자재)을 그대로 받음. -->
@@ -11,6 +11,7 @@
 <!-- v379(11-28): 분배 방 사장님 「드롭 선택 시 거래처명 필터 기능 모든 드롭 선택 칸에 적용시켜」 — 품번·자재번호(dl-codes·itemcodes·plates·films·prods) · 워크센터(dl-wc·wcreg) · 문서 번호(dl-openpos·calcdlvs·openreqs·openapprs·impopenpos·impopenpays·openbls·prodplans·prodorders) 고르기 = 공용 고르기 창(표입력.js v11: 찾기 · 업체 체크 · 줄 옆 거래처명) · 시트로 보기 ▾ 도(드롭끝.js v3). -->
 <!-- v380(11-29): 사장님(11-29) 「입력폼 쪽에 등록 완료된 목록들을 한없이 나열하지 말고, 제품별로 볼 수 있도록 정리되게 해 줘. 제품명의 부속이 어떻게 들어가 있는지 보게」 — 6·7·9·10·11·12·13 저장한 항목 완료 = 제품별 묶음(접힘 · 부속 수 · 문서 수) · 펼치면 BOM 나무(소요량 · 그 메뉴 상태) + 그 제품 완료 문서 · 제품 밖 묶음 · 대기·진행중·오류 = 위 그대로 · 검색·시트로 보기 그대로. -->
 <!-- v381(11-29): 6 품목등록(검색 칸 있는 메뉴)도 검색 칸이 비면 제품별 묶음(치면 맞는 품목만 — 그대로). -->
+<!-- v391(11-29): 사장님 「고쳐 주세요」 — 구매+가공품목 받기 등록대기에 구매단가등록(MIX_SCR · 같은 구매거래처+품번 한 문서) · 결과 = 손으로 넣은 완료 구매단가(bd 없음)도 구매거래처+품번으로. -->
 <!-- v390(11-29): 사장님 「폐기를 등록대기 후보에 못 올라가게 하라고」 — 영림원품목등록 받기(6~13·12 워크센터) 후보에서 폐기 품번·그 품번 쓰는 줄 뺌(상세 표·못넘김 까닭 그대로) · 제품별 폐기 = 회색 + 폐기 칩. -->
 <!-- v389(11-29): 제품별 묶음 — 품목소분류가 소분류 이름만인 품목(17B-bk12)은 5 품목대중소분류정의(제상품)에서 대·중분류. -->
 <!-- v388(11-29): 사장님 「박스를 가로로 길게 얇은 한 줄로 만들면 되잖아. 제품 박스 대중소분류로 나눠서, 같은 대분류·중분류 순서로 나열시켜」 — 제품별 = 가로 한 줄(제품명 · 품번 · 칩 7) · 6 품목등록 품목소분류 대 → 중 → 소 머리 줄로 묶음(분류 없음 = 맨 아래) · 누르면 그 줄 아래 메뉴 박스 7개. -->
@@ -519,7 +520,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v390</span>
+    <span class="ver">v391</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -4811,6 +4812,7 @@ function mixDoc(st,vn,k){var src=mixSrcOf(vn);return (data[MIX_KEY[st]]||[]).fil
 /* 단계 문서 — 이 줄이 넘긴 문서, 없으면 같은 값(분류 경로·자재번호·공정·흐름 이름)의 문서(오류 뺌 — 다른 줄·다른 곳에서 넘긴 것) */
 function mixStageDoc(st,vn,r){return mixDoc(st,vn,r['열쇠']);}   /* v316 사장님 「아까 구매+가공품 화면에서 내가 고치라고 했던 것만 고쳐」 — 결과 = 이 줄이 넘긴 문서만(같은 값 다른 문서로 채우던 것 뺌) */
 function mixPP(vn,r){var p=r['구매단가등록'];if(!p)return null;p=Object.assign({},p);if(!bdTr(p['구매거래처']))p['구매거래처']=vn;return p;}   /* v365 */
+function mixPurHand(vn,r){var pp=mixPP(vn,r),d=pp&&mixPurDone(pp);return d&&!d.bd?d:null;}   /* v391 손으로 넣은 완료 구매단가(bd 없음) = 구매거래처+품번 */
 function mixPurDone(pp){var v=bdTr(pp['구매거래처']),cd=bdTr(pp['품번']);return v&&cd?(data.purprices||[]).filter(function(x){return x.status==='완료'&&!ylwGone(x)&&bdTr(x.vendor)===v&&bdTr(x.code)===cd;})[0]||null:null;}
 function mixPurOf(code){code=bdTr(code);return code?(data.purprices||[]).filter(function(x){return x.status==='완료'&&!ylwGone(x)&&bdTr(x.code)===code;}).sort(function(a,b){return String(b.from||'').localeCompare(String(a.from||''));})[0]||null:null;}   /* v365 원장 매입처 = 그 원장 완료 구매단가(적용시작일 늦은 것) */
 function mixMatDone(code){code=bdTr(code);return code?(data.materials||[]).filter(function(x){return x.status==='완료'&&!ylwGone(x)&&bdTr(x.code)===code;})[0]||null:null;}
@@ -4850,7 +4852,7 @@ function mixResSync(){
   if(!db||!db.pubSet||!BD.docs||['classes','materials','processes','flows'].some(function(k){return data[k]==null||WERR[k];}))return;
   mixVendors(1).forEach(function(V){var id=mixIdOf(V.vn);if(MIX_RES_BUSY[id])return;
     var old=V.d['결과']||{},pairs=[];
-    mixRows(V.d).forEach(function(r){var k=r['열쇠'];MIX_ST.forEach(function(st){var d=mixStageDoc(st,V.vn,r),v=d?bdResOf(d):null,ov=(old[k]||{})[st]||null;
+    mixRows(V.d).forEach(function(r){var k=r['열쇠'];MIX_ST.forEach(function(st){if(st==='구매단가'&&(data.purprices==null||WERR.purprices))return;var d=mixStageDoc(st,V.vn,r)||(st==='구매단가'?mixPurHand(V.vn,r):null),v=d?bdResOf(d):null,ov=(old[k]||{})[st]||null;   /* v391 */
       if(JSON.stringify(ov)!==JSON.stringify(v))pairs.push([['결과',k,st],v||undefined]);});});
     if(!pairs.length)return;
     MIX_RES_BUSY[id]=1;
@@ -4885,7 +4887,7 @@ function mixOrdWhy(vn,r){
 /* v318 사장님 11-21 「그래 그 구조를 진작에 맞춰놔야하고 난 지금 이 구매+가공품목의 이 표가 맞는거냐고 묻고있잖아」 — 구매자재 일괄등록(renderBdReg)과 같은 구조:
    거래처 → 숫자 줄(넘길 · 못 넘길 · 있음) → 영림원 화면별 등록될 줄 표(1. 품목대중소분류정의 · 2. 자재등록 · 공정등록 · 공정흐름유형등록 — 넘길 것만, 이미 입력폼에 있는 원장·공정은 안 나옴)
    → 못 넘길 줄(단계·줄·이유) → 대기·오류·완료 표(이 메뉴로 넘긴 문서, 완료 접힘) → 「등록대기 N건」. 묶음 발주는 그 아래 따로(v314 그대로). */
-var MIX_SCR=[{k:'classes',t:'품목대중소분류정의',st:['원장분류','분류'],cols:['big','mid','name']},{k:'materials',t:'자재등록',st:['원장','자재'],cols:['name','code','spec','unit','small']},{k:'processes',t:'공정등록',st:['공정'],cols:['name']},{k:'flows',t:'공정흐름유형등록',st:['공정흐름'],cols:['name']}];
+var MIX_SCR=[{k:'classes',t:'품목대중소분류정의',st:['원장분류','분류'],cols:['big','mid','name']},{k:'materials',t:'자재등록',st:['원장','자재'],cols:['name','code','spec','unit','small']},{k:'processes',t:'공정등록',st:['공정'],cols:['name']},{k:'flows',t:'공정흐름유형등록',st:['공정흐름'],cols:['name']},{k:'purprices',t:'구매단가등록',st:['구매단가'],cols:['vendor','code','name','spec','unit','price']}];   /* v391 사장님 「고쳐 주세요」 — 구매단가도 넘김(분류 → 자재 → 구매단가) */
 function mixScrT(k){return (MIX_SCR.filter(function(x){return x.k===k;})[0]||{}).t||k;}
 function renderMix(){
   bulk=null;listBox=null;listBox2=null;sheetDraw=null;ifRefresh=null;form=null;MIX.open='';MIX.done=false;
@@ -4907,7 +4909,7 @@ function renderMix(){
     var pls=rows.map(function(r){var pl=mixPlan(V.vn,r);if(pl.why.length)skip.push({r:r,why:pl.why});return pl;});
     /* 넘길 것 — 영림원 화면별(같은 값 한 문서, 줄 열쇠는 모두 담음) */
     MIX_SCR.forEach(function(S){var g={key:S.k,go:[]};
-      S.st.forEach(function(st){pls.forEach(function(pl){pl.go.forEach(function(x){if(x.st!==st)return;var v=x.x.e.vals,id=x.k+'|'+(x.k==='classes'?clsPath(v):x.k==='materials'?v.code:v.name);
+      S.st.forEach(function(st){pls.forEach(function(pl){pl.go.forEach(function(x){if(x.st!==st)return;var v=x.x.e.vals,id=x.k+'|'+(x.k==='classes'?clsPath(v):x.k==='materials'?v.code:x.k==='purprices'?bdTr(v.vendor)+'|'+bdTr(v.code):v.name);
         if(x.x.st.t==='new'&&seen[id]){var f=seen[id].e;if(x.k==='classes')f.keys=f.keys.concat(x.x.e.keys);else f.key=[].concat(f.key,x.x.e.key);return;}seen[id]=x.x;g.go.push(x.x);});});});
       if(g.go.length)P.push(g);});
     var go=P.reduce(function(a,g){return a+g.go.length;},0);
@@ -4923,7 +4925,7 @@ function renderMix(){
     if(skip.length){parts.push(h('h3',{class:'bdrh bdbad'},'못 넘길 줄 '+skip.length));
       parts=parts.concat(tbl(['줄','이유'],skip.map(function(o){return h('tr',{},h('td',{},rowLab(o.r)),h('td',{class:'bdwhy bad'},o.why.join(' · ')));})));}
     /* 대기·오류·완료 — 이 메뉴로 넘긴 문서(bd.출처 구매+가공품목 · 거래처) */
-    var STC={classes:['big','mid','name'],materials:['code','name','spec','unit','small'],processes:['name'],flows:['name']},sr=[];
+    var STC={classes:['big','mid','name'],materials:['code','name','spec','unit','small'],processes:['name'],flows:['name'],purprices:['vendor','code','name']},sr=[];
     MIX_SCR.forEach(function(S){(data[S.k]||[]).forEach(function(dd){var b=dd.bd;if(b&&b['출처']===MIX_SRC&&b['거래처']===V.vn&&dd.status!=='완료')sr.push({k:S.k,d:dd,st:dd.status||'대기'});});});   /* v337 완료 문서는 줄 단위(아래) */
     sr.sort(function(x,y){return String(x.d.createdAt||'')<String(y.d.createdAt||'')?-1:1;});
     var SG=[{n:'대기',f:function(st){return st!=='오류'&&st!=='완료';}},{n:'오류',f:function(st){return st==='오류';}}];   /* v349 사장님 「근데 왜 구매자재 일괄등록에 엘데코 품목대중소분류정의 완료 건이 보이냐」 — 묶음 화면 = 아직 안 끝난 것만(완료 건·「있음」 수는 그 메뉴·시트로 보기에서만) */
@@ -4960,7 +4962,7 @@ function renderMix(){
     goBtn.onclick=function(){
       if(MIX.busy||!go)return;
       if(!db){MIX.msg='저장소에 연결되지 않아 넘기지 못했습니다.';MIX.bad=true;draw();return;}
-      if(['classes','materials','processes','flows'].some(function(k){return data[k]==null;})){MIX.msg='분류·자재·공정 자료를 읽는 중입니다. 잠시 뒤 다시 눌러 주세요.';MIX.bad=true;draw();return;}
+      if(['classes','materials','processes','flows'].concat(P.some(function(g){return g.key==='purprices';})?['purprices']:[]).some(function(k){return data[k]==null;})){MIX.msg='분류·자재·공정 자료를 읽는 중입니다. 잠시 뒤 다시 눌러 주세요.';MIX.bad=true;draw();return;}
       MIX.busy=true;MIX.msg='넘기는 중';MIX.bad=false;MIX.fail='';draw();
       freshCheck().then(function(old){if(old)return {old:old};return bdRun({vn:V.vn,pan:V.d['보내기']['판'],src:MIX_SRC},P);}).then(function(r){
         MIX.busy=false;if(r.old){MIX.msg=r.old;MIX.bad=true;}else{MIX.msg=r.n+'건 등록대기';MIX.bad=false;}draw();renderNav();renderSum();mixResSync();
@@ -4985,7 +4987,7 @@ function wipInBox(){
     var rows=mixRows(V.d),skip=[],P=[],seen={},parts=[h('h3',{class:'bdrh'},WIP_SRC)];
     var pls=rows.map(function(r){var pl=mixPlan(V.vn,r);if(pl.why.length)skip.push({r:r,why:pl.why});return pl;});
     MIX_SCR.forEach(function(S){var g={key:S.k,go:[]};
-      S.st.forEach(function(st){pls.forEach(function(pl){pl.go.forEach(function(x){if(x.st!==st)return;var v=x.x.e.vals,id=x.k+'|'+(x.k==='classes'?clsPath(v):x.k==='materials'?v.code:v.name);
+      S.st.forEach(function(st){pls.forEach(function(pl){pl.go.forEach(function(x){if(x.st!==st)return;var v=x.x.e.vals,id=x.k+'|'+(x.k==='classes'?clsPath(v):x.k==='materials'?v.code:x.k==='purprices'?bdTr(v.vendor)+'|'+bdTr(v.code):v.name);
         if(x.x.st.t==='new'&&seen[id]){var f=seen[id].e;if(x.k==='classes')f.keys=f.keys.concat(x.x.e.keys);else f.key=[].concat(f.key,x.x.e.key);return;}seen[id]=x.x;g.go.push(x.x);});});});
       if(g.go.length)P.push(g);});
     var go=P.reduce(function(a,g){return a+g.go.length;},0);
