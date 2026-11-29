@@ -265,7 +265,9 @@
     const 만 = 어.목록만 && 어.목록만(td);
     const 열 = 열이름(어, td), 합 = Object.assign({}, 기억[열] || {});
     for(const [v, n] of Object.entries(기억더할[열] || {})) 합[v] = (합[v] || 0) + n;   /* 아직 창고로 안 간 것도 바로 */
-    const 기 = Object.entries(합).filter(([v]) => !있음.has(v) && !만).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(([v]) => ({ v, 기억:true }));
+    const 업있 = 원.some(x => Array.isArray(x.업));   /* v12(11-29) 분배 방(사장님 「이미 완료된 품목이 연동이 아닌 걸로 보인다」) — 업체 체크가 있는 목록이면 기억 줄도 같은 판단: 쪽 업of(td, v) 업체(없으면 「없음」) · 덧 = 그 업체 */
+    const 기 = Object.entries(합).filter(([v]) => !있음.has(v) && !만).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(([v]) => { if(!업있) return { v, 기억:true };
+      const u = (어.업of && 어.업of(td, v)) || []; return { v, 기억:true, 업:u, 덧:u.join(' · ') }; });
     return 원.concat(기);
   }
   let 목록줄 = [], 목록고름 = -1;

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.59.54
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.59.55
      v1.59.54(11-28): 사장님 「글씨로 수정된 내용 보고 한 거 합계상 문제 없으면 보고 없게」 — 손글씨 정정(날짜·수량)은 그 서류의 금액·합계가 정정 반영 값으로 계산(수량×단가×1.1)과 맞으면 표시·차이 안 냄(흰 줄) · 금액/합계 차이가 남는 서류만 정정과 함께 표시. 맞는지 = 서류마다 줄 금액=수량×단가×1.1 이고 합계=줄 계산 합.
      v1.59.53(11-28): 사장님 「패스를 누르면 읽은 글자·입력칸·드롭 단추는 접고 확정된 정식 명칭만 한 줄로 · 그 이름을 누르면 편집으로 되돌리기」 — 도착 외주가공처 칸: 패스(`가공처결정.패스`) 서류 = 이름 한 줄(`.가공처이름`)만 · 이름 누름 = 패스 풀림(편집 칸 다시 열림).
      v1.59.52(11-28): 도착 외주가공처 칸 크롭 사진 폭 고정(120px·왼쪽 맞춤) → 읽은 글자·드롭·패스 세로줄이 서류마다 가지런히.
@@ -513,7 +513,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.59.54</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.59.55</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -528,7 +528,7 @@ html,body{height:100%;overflow:hidden}
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
 <script src="터치범위.js?v=1"></script>   <!-- v1.40.0 폰 범위·복사·붙여넣기·채우기·지우기 -->
-<script src="표입력.js?v=11"></script><script src="드롭끝.js?v=2"></script>   <!-- v1.41.0 모든 입력 표 공통 -->
+<script src="표입력.js?v=12"></script><script src="드롭끝.js?v=2"></script>   <!-- v1.41.0 모든 입력 표 공통 -->
 <script>표입력.쪽('보드매입현황');</script>
 <script src="../shared/자재매입순위.js"></script>   <!-- v1.39.0 자재 매입 순위 자료실 갱신 -->
 
@@ -3165,6 +3165,7 @@ function 가공품목그리기(){   /* v1.59.29 분배 방 사장님 「구매+�
   };
   (window.표입력 ? 표입력.표 : (t, 어) => window.터치범위 && 터치범위.표(t, 어))(표, {
     이름:'가공품목', 열: td => { const el = td.querySelector('input[data-가]'); return el ? '가공품목_' + el.dataset.가 : ''; }, 목록,
+    업of: (td, v) => { const el = td.querySelector('input[data-가]'); if(!el || el.dataset.가 !== 'o_code') return null; const u = 원장업체(v); return u ? u.split(' · ') : []; },   /* 표입력.js v12 기억 줄 업체 */
     칸: td => !!td.querySelector('input[data-가]:not(:disabled)'),
     읽기: td => { const el = td.querySelector('input[data-가]'); return el ? el.value : td.textContent.trim(); },
     쓰기: 목 => { for(const [td, v0] of 목){ const el = td.querySelector('input[data-가]'); if(!el || el.disabled) continue; const v = String(v0 ?? ''); if(el.value===v) continue; el.value = v; el.dispatchEvent(new Event('change', { bubbles:true })); } }
