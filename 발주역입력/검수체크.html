@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!-- 발주역입력 / 검수 체크 — 11-29 코드 검수(입력폼 · 발주역입력)에서 찾은 고칠 것을 하나씩 보며 체크.
+     사장님 11-29: 「하나씩 체크하면서 고쳐갈 체크리스트」 → 「하나씩 보면서 체크할 페이지로 깃에 배포」
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.0
+     v1.0.0(11-29): 첫 판. 묶음 넷(바로 고칠 것 · 차례로 · 정리 · 사장님 판단 먼저) · 줄 = 체크칸 + 제목 + 곳 · 누르면 고칠 것·끝난 꼴.
+       체크 = 이 브라우저 localStorage 「검수체크.11-29」(업무 자료 아님 · 창고에 안 씀 · 기기마다 따로).
+       항목 = 아래 `목` 배열. 작업자가 고쳐서 배포까지 끝낸 항목은 그 줄에 끝:'판 번호 · 날짜' 를 적어 민다(화면 = 초록 글).
+       줄 번호는 11-29 18:34 판 기준 — 판이 바뀌면 밀리니 함수 이름으로 찾는다. 금액·비밀 값은 적지 않는다. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>검수 체크 — 발주역입력</title>
+<style>
+:root{
+  --vg-bg:#fff; --vg-ink:#111110; --vg-body:#1A1A19;
+  --vg-muted:#9C9C98; --vg-edge:#E2E2DF; --vg-fill:#F4F4F2; --vg-red:#FF3B30;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--vg-bg);color:var(--vg-body);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px 60px}
+header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:13px;color:var(--vg-muted)}
+.logo b{font-size:15px;font-weight:800;letter-spacing:3.2px;color:var(--vg-ink);margin-right:4px}
+.badge{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--vg-ink);border:1px solid var(--vg-ink);border-radius:999px;padding:3px 9px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:var(--vg-ink);padding:12px 0 12px}
+.묶음길{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:var(--vg-bg);padding:8px 0;z-index:5;border-bottom:1px solid var(--vg-edge)}
+.묶음길 button{all:unset;cursor:pointer;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--vg-edge);color:var(--vg-ink);white-space:nowrap}
+.묶음길 button.on{background:var(--vg-ink);color:#fff;border-color:var(--vg-ink)}
+.묶음길 button .수{font-weight:400;margin-left:6px;opacity:.7}
+h2{font-size:17px;font-weight:700;color:var(--vg-ink);padding:22px 0 8px;display:flex;align-items:baseline;gap:8px}
+h2 .수{font-size:13px;font-weight:400;color:var(--vg-muted)}
+.줄{border:1px solid var(--vg-edge);border-radius:10px;margin:0 0 8px;overflow:hidden}
+.줄.됨{background:var(--vg-fill)}
+.줄.됨 .제{color:var(--vg-muted);text-decoration:line-through}
+.머{display:flex;align-items:flex-start;gap:10px;padding:10px 12px}
+.머 input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:#111110;cursor:pointer}
+.머 .글{all:unset;cursor:pointer;flex:1 1 auto;min-width:0;display:block}
+.번{font-size:12px;font-weight:800;color:var(--vg-muted);margin-right:6px;letter-spacing:.3px}
+.제{font-weight:700;color:var(--vg-ink);overflow-wrap:anywhere}
+.곳{display:block;font-size:12.5px;color:var(--vg-muted);margin-top:3px;overflow-wrap:anywhere}
+.끝{display:block;font-size:12.5px;font-weight:700;color:#2e7d32;margin-top:3px}
+.속{padding:0 12px 12px 44px;font-size:14px}
+.속[hidden]{display:none}
+.속 dt{font-size:12px;font-weight:800;color:var(--vg-muted);margin-top:8px}
+.속 dd{overflow-wrap:anywhere;white-space:pre-line}
+@media (max-width:520px){h1{font-size:24px}.속{padding-left:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
+  <div class="badge">v1.0.0</div>
+</header>
+<h1>검수 체크</h1>
+<div class="묶음길" id="길"></div>
+<div id="속"></div>
+</div>
+<script>
+(function(){
+  var 묶음 = [['가', '바로 고칠 것'], ['나', '차례로'], ['다', '정리'], ['라', '사장님 판단 먼저']];
+  /* [번호, 제목, 곳, 고칠 것, 끝난 꼴, 끝(작업자가 적음 — '판 번호 · 날짜')] */
+  var 목 = [
+    ['가-1', '입력폼 상태를 다 읽기 전에는 「모름」으로',
+     'shared/폼결과.js(읽기 실패 = 전부 끔) · 영림원품목등록 결과모음 2552~2554 · 쓰기() 2644 · 품목등록test서버용 완셈 251 · 칩셈 261 · 잠셈 264 · 조혼가구부속명 생산칩셈 425',
+     '폼결과에 「다 읽음」 값 더함\n로그인했는데 다 못 읽었으면 = 잠금 그대로 · 쓰기 안 함 · 칩 없음\n공개 결과 사본 읽는 줄 걷음\n읽기 실패한 컬렉션만 다시 붙임',
+     '폼결과를 빈 값으로 흉내 → 세 쪽 모두 쓰기 0 · 완료 제품 체크칸 막힘 그대로 · 사본으로 칩이 안 나옴', ''],
+    ['가-2', '품목등록test서버용 체크 목록이 통째로 덮이는 길 막기',
+     '품목등록test서버용 180 · 218 · 337 · 340(_고른제품) · 영림원품목등록 3392 · 3405(한제품명)',
+     '_고른제품 첫 응답 전 · 읽기 실패 = 체크칸 막음\n「문서 없음」과 「못 읽음」 나눔\n영림원품목등록도 못 받은 동안 보내기 안 씀\n쓰기 거절되면 체크 화면 되돌림',
+     '_고른제품 읽기를 막아 흉내 → 체크칸 눌러도 쓰기 0 · 창고 목록 그대로', ''],
+    ['가-3', '보드매입현황 영림원보내기 완료·잠금 = 입력폼 문서로만',
+     '보드매입현황 등록상태원 1428 · 단계 색 1464 · 등록상태 · 구매보관(완료보관) · 등록자재표 · 구매+가공 겹침 3056 근처',
+     '공개 결과 사본 · 완료보관으로 판단하는 줄 걷음\n입력폼 문서(거래처 + 열쇠)로만 셈\n그리기만 해도 완료보관 쓰던 것 걷음',
+     '입력폼 문서 하나를 대기로 흉내 → 그 줄 바로 대기 · 사본 값을 바꿔도 화면 안 바뀜 · 화면 열 때 쓰기 0', ''],
+    ['가-4', '보드매입현황 구매+가공: 화면 = 보내기',
+     '보드매입현황 가공품목그리기 보일 3099 · 가공품목줄들원 · 가공방금 3143 · 3148',
+     '화면 줄 = 저장 줄 전부(입력폼 문서 없는 줄은 상태 칸만 빈칸)\n가공방금 걷음\n화면 줄과 보내기 줄을 한 함수에서',
+     '신규등록 → 저장 뒤에도 그 줄이 화면에 있고 고치기 · 지우기 됨 · 화면 줄 수 = 보내기 줄 수', ''],
+    ['가-5', '워크센터 · 외주계약 · 재공품 칩 · 잠금을 줄 단위로',
+     '영림원품목등록 2536 · 2584(열쇠를 품번으로 모음) · 줄칩 2570',
+     '워크센터 탭 = 줄 열쇠(품번 · 공정 · 워크센터)로 결과 찾음\n그 밖 메뉴 = 그 품번 줄이 모두 완료일 때만 완료 칩\n오류가 섞이면 오류가 보이게',
+     '한 품번 워크센터 한 줄만 대기 · 오류로 흉내 → 그 줄만 그 칩 · 나머지 완료 · 완료 접기에 안 숨음', ''],
+    ['가-6', '입력작업자 확인창 「예」 기본값 걷기',
+     '입력작업자/스크립트/공통.js 55 · 소요자재-직접입력.js 94 · 소요자재-채우기.js 31 · 제품별공정별소요자재-읽기.js 2 · 16 · 스크립트/README.md · 화면별-요령.md 100 · AGENTS.md 141',
+     '확인창 기본 = 취소 + 글만 기록, 허락받은 글귀만 예\n초록 단추 누르기 전 글자 = 「일괄등록」 확인\n「일괄삭제 탭 누르지 않는다」 로 읽기 스크립트 · README · 요령 글 맞춤',
+     '테스트 서버에서 삭제 확인창이 뜨는 길 = 취소되고 기록만 남음(삭제 시험은 사장님 허락 뒤)', ''],
+    ['가-7', '「등록저장」 단추 손보기',
+     '영림원품목등록 3583~3653(기록자리 3588 · 상태갱신 3597 · 저장 · 해제 3644)',
+     '지울 대상을 공개 문서 번호 목록이 아니라 입력폼 문서 쪽 표시(이번 등록저장 묶음)로\n「새로 생긴 것」을 전후 차이로 잡지 않기\n상태를 문서 하나씩 읽지 말고 폼결과 값으로 셈\n저장 중이면 다른 기기 단추 막음',
+     '등록저장 중 다른 창이 문서를 만들어도 해제 때 안 지워짐 · 폼결과가 바뀔 때 따로 읽기 0', ''],
+    ['가-8', '공개 저장소 글의 금액 지우기',
+     '입력작업자/명세서-정리-엘데코04.md 14~15 · 07.md 19 · 09.md 16 · 발주역입력/CLAUDE.md 금액 줄 8곳 · 작업일지.md 시험 단가',
+     '숫자를 지우고 「일치 / 차이 있음」만 남김',
+     '금액 꼴 찾기 결과 0(깃 옛 기록 지우기 = 라-1)', ''],
+
+    ['나-1', 'BOM 풀림 판단 두 함수를 하나로', '영림원품목등록 BOM풀림 2605 · BOM풀린품번 2621', '한 함수로 합침', '같은 품번에 두 곳 답이 늘 같음', ''],
+    ['나-2', '가공쌍 · 조합 줄 원장에서 완료보관 갈래 걷기', '영림원품목등록 가공쌍 1242 · 보드매입현황 가공품목보관 읽는 줄', '보내기 줄만 보고 완료보관은 안 봄', '지운 구매+가공 줄의 옛 원장 짝이 가공쌍에 없음', ''],
+    ['나-3', '보드매입현황 남은 공개 사본 걷기', '보드매입현황 1078~1079 · 1162(_분류) · 도착 외주가공처 목록(_영림원거래처)', '분류 = 입력폼 분류만\n외주가공처 목록 = 입력폼 거래처 완료', '로그인 뒤 사본 읽기 0', ''],
+    ['나-4', '보드매입현황 익명도 로그인 전으로 치기', '보드매입현황 303 · 305 · 321', '익명 = 로그인 없음과 같게\n결과 · 명세서 · 가공품목 받기를 로그인 뒤로', '로그인 전 창에서 그 자료 읽기 0', ''],
+    ['나-5', '보드 구매+가공 「완료」 셈 세 곳을 하나로', '보드매입현황 가공다완 · 폼상태 · 완(안 씀)', '한 함수(입력폼 문서 기준)', '영림원보내기와 구매+가공 화면이 같은 줄을 같게 봄', ''],
+    ['나-6', '원장 업체 이름 유한가구 → 진아산업', '보드매입현황 원장업체 · shared/구매처.js 7', '구매처.js 별칭을 같이 씀', '원장 드롭 업체 칸에 진아산업', ''],
+    ['나-7', '명세서 문서 이름에 박힌 연도', '보드매입현황 3260(_2026-)', '자료의 연도로 · 빈 날짜 방어', '다른 해 자료를 올려도 그 해 명세서가 붙음', ''],
+    ['나-8', '입력폼 받기: 옛 한 장 문서로 돌아가지 않게', '영림원외주입력 nwMerge 4346 · 조각 읽기 실패 2514', '머리를 한 번 읽었으면 옛 문서 안 씀\n조각 읽기 실패 = 그 받기 상자 비움', '조각 읽기를 막아 흉내 → 옛 줄이 넘길로 안 뜸', ''],
+    ['나-9', '조혼 보내기: 쓰기 거절되면 다시 쓰기', '조혼가구부속명 649(생산.판)', '거절 = 기억 되돌림\n로그인되면 한 번 다시 씀', '로그인 전에 연 창이 로그인 뒤 보내기를 씀', ''],
+    ['나-10', '영림원품목등록 보내기 = 다 읽은 뒤에만 · 한 묶음으로', '영림원품목등록 쓰기() 2644 · 조각 비교 2673', '손 값 · 워크센터 · 단가 · 조혼 보내기까지 읽은 뒤 씀\n조각 비교를 줄 지문으로\n조각 + 머리를 한 묶음으로 씀', '쪽을 열기만 했을 때 쓰기 0', ''],
+    ['나-11', '나머지순위 스크립트 문서 고르기', '입력작업자/스크립트/제품별공정별워크센터-나머지순위.js 16 · 26 · 39~40', '대기 문서만 대상\n소요자재는 완료 중 늦은 것\n쓴 뒤 다시 읽어 확인', '오류 · 수정대기 문서가 완료로 안 바뀜', ''],
+    ['나-12', '결과맞추기 셈을 폼결과와 같게', '입력작업자/스크립트/결과맞추기.py 94 · 125', '만든 때 없는 문서 차례 · 300자 자르기를 폼결과.js 와 같게', '폼과 스크립트가 같은 문서를 고름', ''],
+    ['나-13', '규칙 파일 정리', '영림원외주입력/firestore-rules-*.rules 11개 · CLAUDE.md 410 · 영림원외주입력 9041 근처', '쓰는 것 셋만 남기고 보관으로\n「제안.rules = 지금 배포본」 글을 맞게 고침\n배포는 안 함', '남은 규칙 파일 = 지금 배포본 · 다음 판 · 되돌리기', ''],
+    ['나-14', '듣기 줄이기', 'shared/질문.js 60 · 조혼 · 재단 · 이룸 · 로앤 품목 통째 듣기 · 영림원품목등록 창고 · 워크센터 통째 듣기', '질문 = 안 끝난 것만\n품목 = 필요한 것만\n폼결과와 겹치는 듣기 하나로', '쪽 열 때 읽는 문서 수 전후 기록', ''],
+
+    ['다-1', '스크립트 주소 판 맞춤', '표입력.js(보드 · 조혼 · 입력폼) · 드롭끝.js(보드) · 단품찾기.js(재단) · 쓰기지킴.js(입력폼 · 재단 · 이룸 · 로앤 · 업체별단품 · 질문트리) · 판 표시 없는 공용 넷', '부르는 주소 판 = 파일 판\n쪽 판 번호도 올림', '모든 쪽이 같은 파일을 같은 판으로 부름', ''],
+    ['다-2', '영림원품목등록 찌꺼기', '동기안됨 2048 · 재공품보내기 2471 · 워크센터보내기 2506 · 못모음 2565 · 넘길 · 못 넘김 CSS 514 · 빈 구독 함수 셋 · 값 안 들어가는 공개 변수 · 기록 탭 옛 줄', '안 쓰는 함수 · 변수 · CSS 걷음', '걷은 뒤 화면 · 보내기 줄 수 전과 같음', ''],
+    ['다-3', '보드매입현황 찌꺼기', '공개완료받기 2925 · 가공보관 네 함수 · 가공풀린 · 가공탭들 · 임시말 · 안 쓰는 가공표 CSS · 없는 탭 가리키는 자리주소 · 옛 주석', '안 쓰는 것 걷음', '걷은 뒤 화면 전과 같음', ''],
+    ['다-4', '품목등록test서버용 · 조혼 찌꺼기', '넘길 칩 코드 · 넘길 · 못 넘김 CSS · 옛 주석', '안 쓰는 것 걷음', '걷은 뒤 칩 전과 같음', ''],
+    ['다-5', '입력폼 찌꺼기', 'impAlso · iwPickFn · impFilmLab · purPlateLab · prodLab · prodSent · imPickFn · vendorErr · optsErr · 안 넘기는 단계', '안 쓰는 것 걷음', '걷은 뒤 받기 상자 수 전과 같음', ''],
+    ['다-6', '공용 파일 주석 · 작은 것', 'shared/폼결과.js 6 · 16 · shared/쓰기지킴.js 머리 · 94 · 영림원품목등록 343', '옛 주석 고침\n안 쓰는 변수 걷음\n묶음 쓰기에도 로그인 확인', '주석 = 지금 규칙', ''],
+    ['다-7', '화면 설명 문장 걷기', '입력폼 hint 19곳 · 보드매입현황 차례 풀이 · 거래처 연결 풀이 · 엑셀 불러오기 풀이 · 저장 실패 띠 글', '색 · 칩만 남기고 까닭은 마우스', '화면에 풀이 문장 0', ''],
+    ['다-8', '문서 맞춤', 'AGENTS.md 141~144 · 136 · 153 · 199 · 211 · 212 · 221 · 222 · 사장님-규칙.md 126 · 스크립트/README.md · 발주역입력/CLAUDE.md · 작업일지.md', '서로 다른 줄 하나로\n단계 번호 통일\n빠진 스크립트 · 보드 기록 채움\n옛 일지 보관으로', '같은 일에 규칙 한 줄', ''],
+
+    ['라-1', '공개 창고 규칙 좁히기', 'firestore-rules-제안-v259.rules 10~19 · 가격 든 컬렉션(명세서 · 보드매입 · 업체별단품단가 · 재단 · 이룸 · 로앤 · 거래처 보내기)', '담당자만 읽기 · 쓰기로 좁힐지 · 언제 배포할지\n먼저 실제 배포된 규칙 · 스토리지 규칙 확인\n깃 옛 기록의 금액을 지울지', '사장님 답 뒤 작업', ''],
+    ['라-2', '체크 푼 제품의 잠긴 줄', '영림원품목등록 2660', '체크 풀 때 막을지 · 남은 줄을 화면에 보일지', '사장님 답 뒤 작업', ''],
+    ['라-3', '보내기에서 빠진 줄의 입력폼 대기 문서', '영림원외주입력 4355 · 4810', '받기 상자에 보이고 지우게 할지', '사장님 답 뒤 작업', ''],
+    ['라-4', '딸린 메뉴 잠금', '영림원품목등록 보내기틀 막키', '딸린 메뉴가 모두 풀렸을 때만 칸을 열지', '사장님 답 뒤 작업', ''],
+    ['라-5', '「영림원에 없음」 · 「영림원과 다름」 표시', '영림원외주입력 ylwGone 87곳 · 2621 · 2638 · 8411 · 불러오기-공통.js 235~238', '걷고 완료 = 상태 하나로 할지(먼저 그런 문서가 몇 건인지 확인)', '사장님 답 뒤 작업', ''],
+    ['라-6', '「영림원에서 불러오기」 단추', '영림원외주입력 6825 · 7287 · 10118', '남길지 · 걷을지', '사장님 답 뒤 작업', ''],
+    ['라-7', '스크립트가 「저장」 누르기', '입력작업자/스크립트 6개 · README.md', 'README 를 지금 방식에 맞출지 · 저장 전 멈추게 할지', '사장님 답 뒤 작업', ''],
+    ['라-8', '공유 주소에서 금액', '발주역입력/공유.js 11 · 재단 · 이룸 · 로앤 · 업체별단품', '금액을 가릴지 · 밖 사람 저장을 막을지', '사장님 답 뒤 작업', ''],
+    ['라-9', '노랑 「신규 · 조립바뀜」 · 깨우미', '영림원품목등록 확인필요 수 · 입력작업자/스크립트/깨우미', '그대로 둘지', '사장님 답 뒤 작업', '']
+  ];
+  var 열쇠 = '검수체크.11-29', 체크 = {}, 열린 = {}, 고른 = '';
+  try{ 체크 = JSON.parse(localStorage.getItem(열쇠) || '{}') || {}; }catch(e){ 체크 = {}; }
+  function 저장(){ try{ localStorage.setItem(열쇠, JSON.stringify(체크)); }catch(e){} }
+  function 됨(x){ return !!(체크[x[0]] || x[5]); }
+  function 글(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+  function 묶(k){ return 목.filter(function(x){ return x[0].split('-')[0] === k; }); }
+  function 수(k){ var m = k ? 묶(k) : 목; return m.filter(됨).length + '/' + m.length; }
+  function 그리기(){
+    document.getElementById('길').innerHTML = '<button data-k=""' + (고른 === '' ? ' class="on"' : '') + '>모두<span class="수">' + 수('') + '</span></button>' +
+      묶음.map(function(g){ return '<button data-k="' + g[0] + '"' + (고른 === g[0] ? ' class="on"' : '') + '>' + 글(g[1]) + '<span class="수">' + 수(g[0]) + '</span></button>'; }).join('');
+    document.getElementById('속').innerHTML = 묶음.filter(function(g){ return !고른 || 고른 === g[0]; }).map(function(g){
+      return '<h2>' + 글(g[1]) + '<span class="수">' + 수(g[0]) + '</span></h2>' + 묶(g[0]).map(function(x){
+        return '<div class="줄' + (됨(x) ? ' 됨' : '') + '"><div class="머"><input type="checkbox" data-c="' + x[0] + '"' + (됨(x) ? ' checked' : '') + (x[5] ? ' disabled' : '') + '>' +
+          '<button class="글" data-o="' + x[0] + '"><span class="번">' + x[0] + '</span><span class="제">' + 글(x[1]) + '</span><span class="곳">' + 글(x[2]) + '</span>' + (x[5] ? '<span class="끝">' + 글(x[5]) + '</span>' : '') + '</button></div>' +
+          '<dl class="속"' + (열린[x[0]] ? '' : ' hidden') + '><dt>고칠 것</dt><dd>' + 글(x[3]) + '</dd><dt>끝난 꼴</dt><dd>' + 글(x[4]) + '</dd></dl></div>';
+      }).join('');
+    }).join('');
+  }
+  document.addEventListener('change', function(e){ var c = e.target.dataset && e.target.dataset.c; if(!c) return; if(e.target.checked) 체크[c] = new Date().toISOString().slice(0, 10); else delete 체크[c]; 저장(); 그리기(); });
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('button'); if(!b) return;
+    if(b.dataset.k !== undefined){ 고른 = b.dataset.k; 그리기(); window.scrollTo(0, 0); return; }
+    if(b.dataset.o){ 열린[b.dataset.o] = !열린[b.dataset.o]; 그리기(); }
+  });
+  그리기();
+})();
+</script>
+</body>
+</html>
