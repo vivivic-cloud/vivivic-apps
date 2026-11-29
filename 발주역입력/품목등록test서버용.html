@@ -1,7 +1,25 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.3.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.8.0
+     v1.8.0(11-28): 사장님(11-28) 「이렇게 완료가 된 거 — 테스트서버용 해당 품목 완료 비활성 시키고」 — 입력폼 완료 제품(보내기 조각 모든 줄 완료, 폼결과) = 체크칸·동일속성 단추 막음(회색 · 마우스 「입력폼 완료」) · 체크 그대로.
+     v1.7.5(11-28): 사장님(11-28) 「로그인이 될 때까지 안 나오게 하면 되잖아」 → 「바꿔」 — 로그인 전 = 잠금·칩 없음(공개 결과 사본 안 씀) · 쓰기 안 함(쓰기지킴 로그인필요).
+     v1.7.4(11-28): 사장님 「입력폼 등록대기 저장 안 한 건은 일반 상황이나 마찬가지잖아」 — 입력폼 문서 없는 제품 = 칩 없음(넘길·못 넘김 걷음).
+     v1.7.3(11-28): 질문.js v6 받기(사장님 「질문 트리에 해당 영역에 대한 지시 요청을 제가 적을 수 있게 해 주세요」 — 페이지 위 「지시」 칸 · 머리 「· 지시 N」).
+     v1.7.2(11-28): 칸넓이.js v4 받기(사장님 「모바일에서는 셀 넓이 조절이 안 되네요?」 → 「고치세요」 — 손가락 넓이 조절).
+     v1.7.1(11-28): 상태 칩 = 체크한 제품만(체크 푼 제품의 옛 보내기 조각은 안 봄).
+     v1.7.0(11-28): 사장님 「모든 부분에서 실제 완료 상황 좀 보게 만들어」 — 제품 줄 맨 앞 상태 칩(입력폼 품목 대기·진행중·완료·오류 · 넘길 · 못 넘김, 까닭 마우스) · 잠금·칩 = 로그인 기기는 입력폼 문서에서 바로 셈(../shared/폼결과.js), 없으면 공개 결과 사본.
+     v1.6.7(11-28): 사장님 「질문 트리는 새 페이지로 열리게 하고, 실제로 트리 구조가 보여야지」 — 머리 「질문 트리」 = 새 탭 질문트리.html(질문.js v5) · 탭 단추 기억(자리주소.js v2).
+     v1.6.6(11-28): 사장님 「나중에 확인할 질문 트리가 필요한데?」 — 머리 「질문 트리」(질문.js v4) = 입력폼 #질문트리.
+     v1.6.5(11-28): 사장님 「이거 입력폼뿐만 아니라 발주역입력에서도 보여야지」 — 머리 줄 「답 없는 질문 N」(질문.js v3, 입력폼 로그인 기기) · 누르면 모든 대기 모음.
+     v1.6.4(11-28): 사장님 「질문에 해당 부분 링크도 걸어 줄 수 있냐. 지금은 새로고침하면 메인 페이지로 돌아와서…」 — 질문 카드 = 그 자리 링크(질문.js v2).
+     v1.6.3(11-28): 질문 — 이 페이지 질문 칸(공용 ../shared/질문.js, 입력폼 v369 · 입력폼 로그인 기기만).
+     v1.6.2(11-27): 사장님 「영림원품목등록 등록대기 또는 입력중인데 공통반자재 풀기 단추가 눌리고 왜 이러냐」(분배 방: 잠긴 품번 값을 바꿀 수 있는 다른 단추도) — 입력폼 등록대기(결과 대기·진행중·완료, 영림원품목등록 v2.167 과 같은 근거: 보내기 조각 문서 결과) 제품 = 동일속성 단추 막음(회색 · 까닭 마우스) · 잠긴 제품이 든 묶음 = 그 묶음 제품 단추도 막음 · 목록에서 그 묶음 고르기 막음.
+     v1.6.1(11-27): 중측판 공정흐름이 영림원품목등록 중측판 규칙(v2.140 — 같은 제품 측판R·측판L과 같은 규격 = 재단-엣지-우라홈-보링, 동일속성보다 먼저)으로 보이는 줄은 남기지 않음(남기면 손 값이 규칙을 덮음).
+     v1.6.0(11-27): 사장님 「테스트서버용에서 동일품으로 묶인것 해제시 동일품 속성으로 입력된 기 입력이 삭제 되지 않게 해주세요.」 — 묶음을 풀거나(×) 다른 묶음으로 바꿀 때, 먼저 그 제품 반제품 줄에 지금 보이는 동일속성 받은 값(영림원품목등록 동일값과 같은 셈 — 같은 묶음 다른 제품 같은 부속명 짝 손 값, 여럿이면 가장 많은 값)을 그 품번 손 값으로 저장(발주역입력_영림원품목등록_입력, 손 값 있는 칸·조혼생산제품정보 값 있는 칸은 그대로 · 동일칸 8개만) → 그 뒤 묶음 풂. 저장 못 하면 묶음 안 풂.
+     v1.5.2(11-27): 칸넓이.js v3 — 사장님 「아이 표 넓히고 줄이는 게 어디 듣도 보도 못한 방식이야. 그냥 잡은 쪽이 늘어나고 줄어들면 되지 뭐야. 이게 그냥 엑셀이랑 구글시트처럼 해. 특이하게 하려고 그러지 말고」 → 엑셀·구글시트처럼(잡은 경계선이 마우스를 따라감 · 그 열만 · 옆 열 그대로 · 끄는 동안 파란 세로선).
+     v1.5.1(11-27): 사장님 「모든표 가로넓이 조절 가능하게 해. 이걸 꼭 그때그때 말해야만 해주냐?」 — 공용 칸넓이.js v2 를 모든 표에(머리 칸 오른쪽 끝 끌기 · 두 번 누르면 원래대로 · 이 기기 기억). 다른 것은 안 바꿈.
+     v1.5.0(11-26): 사장님 「품목등록test서버용 제품 맨 앞 열에 연결된 업체별단품명 조립업체 나타나게 해줘」 — 맨 앞 열 「조립업체」 = 제품 품번(단품코드)·품명(단품명)이 든 업체별 단품명 업체(별명 그대로) · 없으면 빈칸 · 하위 줄 빈칸.
      v1.3.0(11-25): 사장님 「품목등록test서버용 에서 동일품으로 묶은 제품이 목록에서 모여있게 해주세요. 해제시 제자리로 돌아갑니다」 — 화면 차례만: 같은 동일속성 묶음 제품 = 그 묶음 첫 제품(엑셀 차례) 자리에 엑셀 차례대로 모임(하위 줄 함께) · 풀면 엑셀 자리 · 저장 값·체크 저장 차례 그대로.
      v1.2.0(11-25): 사장님 「품목등록test서버용 체크앞에 동일속성을 설정 할 수 있게 해주세요 - 동일속성이란 같은 시리즈의 제품으로 동일속성이 된 그룹의 제품들은 원장,엣지필름, 보드두께,엣지두께,엣지W,엣지D,공정흐름,합판코드,필름코드 등이 품목등록업로드에서 자동으로 입력됩니다.」 — 제품 줄 체크 앞 「동일속성」 단추(묶음 이름, 비면 ▾) · 누르면 칸 옆 10px 목록(있는 묶음 · 새 묶음 이름 · × 풀기) · 저장 창고 _동일속성 {묶음:{제품 품번: 묶음 이름}} merge · onSnapshot.
      v1.1.0(11-25): 사장님 「테스트서버용에 나타나는 제품명이 업체별단품명과 연결되어 일치성을 확인해 주어야 합니다. 단품명(품명),단품코드(품번)의 일치여부를 실시간 확인하여 해당 품명과 품번이 파랑헤 변하게 해주세요, 둘중 하나만 일치하면 일치하는 속성만 파랑게 변합니다」 — 제품 줄 품명 = 업체별 단품명 단품명과 같으면 · 품번 = 단품코드와 같으면 파랑(td.맞음, 조혼가구부속명 v1.2 와 같은 색) · 마우스 = 짝 업체·단품 · 업체별 단품명 onSnapshot.
@@ -13,11 +31,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>품목등록test서버용 — 발주역입력</title>
-<script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치(옛 판·잦은 쓰기 멈춤) — 모듈보다 먼저 -->
+<script src="../shared/쓰기지킴.js?v=11-28"></script><script>쓰기지킴.상태.로그인필요 = true;</script>   <!-- 쓰기 안전장치(옛 판·잦은 쓰기 멈춤) — 모듈보다 먼저 -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, getDocs, collection, setDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const app = initializeApp({
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -28,7 +46,7 @@
     });
     const auth = getAuth(app);
     window.db = getFirestore(app);
-    window.fbRead = { doc, getDoc, setDoc, onSnapshot, deleteField };
+    window.fbRead = { doc, getDoc, getDocs, collection, setDoc, onSnapshot, deleteField };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -96,7 +114,7 @@ html,body{height:100%;overflow:hidden}
 .dpr-t tr.합 td{font-weight:800;color:var(--vg-ink);background:var(--vg-fill);border-top:1px solid #C7C7C3}
 .dpr-t tr.합 td.dpr-k{text-align:center}
 .dpr-t td.고름칸{white-space:nowrap}
-.dpr-t td.고름칸 input{vertical-align:middle;margin:0 4px 0 0;width:14px;height:14px;cursor:pointer}
+.dpr-t td.고름칸 input{vertical-align:middle;margin:0 4px 0 0;width:14px;height:14px;cursor:pointer}.dpr-t td.고름칸 input:disabled{cursor:not-allowed;opacity:.45}   /* v1.8.0 완료 제품 */
 .dpr-t td .토글{font:inherit;font-size:10.5px;width:18px;height:16px;padding:0;margin-right:4px;border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-bg);color:var(--vg-muted);cursor:pointer;vertical-align:middle}
 .dpr-t td .토글:hover{color:var(--vg-ink);border-color:#C7C7C3}
 .dpr-t tr.제품 td{background:var(--vg-fill)}
@@ -105,11 +123,13 @@ html,body{height:100%;overflow:hidden}
 .dpr-t td .동일.on{border-style:solid;color:#7b1fa2;font-weight:700}   /* v1.2.0 동일속성 묶음 */
 .vpd{position:fixed;z-index:50;background:var(--vg-bg);border:1px solid #C7C7C3;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.12);overflow-y:auto;min-width:160px}
 .vpd div{padding:4px 8px;font-size:11.5px;line-height:1.3;border-bottom:1px solid #EDEDEA;cursor:pointer;white-space:nowrap}
-.vpd div:hover,.vpd div.on{background:var(--vg-fill)}
+.vpd div:hover,.vpd div.on{background:var(--vg-fill)}.vpd div.잠{color:#9A9A95;cursor:not-allowed;background:#EFEFEC}.dpr-t td .동일:disabled{background:#EFEFEC;cursor:not-allowed}
 .vpd div.act{font-weight:700;color:var(--vg-ink);background:var(--vg-fill)}
 .vpd input{display:block;width:100%;height:24px;padding:1px 6px;font:inherit;font-size:11.5px;border:0;border-bottom:1px solid #EDEDEA;outline:none}
 @media (max-width:600px){.vpd input{font-size:16px;height:30px}.dpr-t td .동일{height:22px}}   /* v1.1.0 업체별 단품명과 같음(조혼가구부속명 v1.2 와 같은 값) */
 .dpr-t tr.제품.켬 td{background:#E8F1FD}
+.등칩{display:inline-block;margin:0 5px 0 0;padding:0 5px;border-radius:8px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;border:1px solid transparent;cursor:default}   /* v1.7.0 상태 칩(영림원품목등록과 같은 색) */
+.등칩[data-등상="대기"]{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.등칩[data-등상="진행중"]{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.등칩[data-등상="완료"]{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}.등칩[data-등상="오류"]{background:#FDE2E1;color:#b91c1c;border-color:#b91c1c}.등칩[data-등상="넘길"]{background:#fff;color:#6b6b68;border-color:#C9C9C5}.등칩[data-등상="못 넘김"]{background:#fff;color:#b91c1c;border-color:#b91c1c}
 .dpr-t tr.하위 td.dpr-k{padding-left:46px;font-weight:500}
 .dpr-t tr.하위[hidden]{display:none}
 .띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
@@ -124,7 +144,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.3.0</div>
+  <div class="badge">v1.8.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -155,6 +175,7 @@ window.목록읽기 = function(){
     for(let k = 0; k < 조각.length; k++) 끊기.push(onSnapshot(doc(window.db, ...창고자리, `${문서이름(품목시트)}_${k+1}`), d => { 조각[k] = (d.exists() && d.data().줄) || []; 그리기(); }, e => 목록못읽음('창고를 읽지 못했습니다', e && (e.code || e.message))));
   }, e => 목록못읽음('창고를 읽지 못했습니다', e && (e.code || e.message)));
   업단품구독();   /* v1.1.0 */
+  잠김구독();   /* v1.6.2 */
   onSnapshot(doc(window.db, ...창고자리, '_동일속성'), d => { 동일 = (d.exists() && d.data().묶음) || {}; 그리기(); }, () => {});   /* v1.2.0 */
   onSnapshot(doc(window.db, ...창고자리, '_고른제품'), d => { 고른 = d.exists() && Array.isArray(d.data().제품) ? new Set(d.data().제품.map(String)) : null; 그리기(); }, () => {});
 };
@@ -195,7 +216,7 @@ function 그리기(){
   if(!칸 || !조각.length || 조각.some(x => !x)) return;
   document.getElementById('목상태').style.display = 'none';
   const b = 묶음(), 켠 = 고른 || 처음고른(b);
-  let h = '<table class="dpr-t"><thead><tr>' + 칸.map((k, i) => `<th class="${i===0?'dpr-k':''}">${글(k)}</th>`).join('') + '</tr></thead><tbody>';
+  let h = '<table class="dpr-t"><thead><tr><th>조립업체</th>' + 칸.map((k, i) => `<th class="${i===0?'dpr-k':''}">${글(k)}</th>`).join('') + '</tr></thead><tbody>';
   const 칸들 = (r, 첫, 번칸) => 칸.map((k, i) => i === 0 ? 첫 : i === b.pi && 번칸 ? 번칸 : `<td${typeof r.v[i]==='number'?' class="num"':''}>${글(r.v[i])}</td>`).join('');
   const 차례 = [], 본묶 = new Set();   /* v1.3.0 묶음 = 첫 제품 자리에 모음(화면만) */
   for(const r of b.제){ const g = 동일[b.트(r, b.pi)]; if(!g){ 차례.push(r); continue; } if(본묶.has(g)) continue; 본묶.add(g); for(const x of b.제) if(동일[b.트(x, b.pi)] === g) 차례.push(x); }
@@ -203,20 +224,86 @@ function 그리기(){
     const p = b.트(r, b.pi), 하 = b.아래.get(p) || [], 열 = 열림.has(p), 체 = 켠.has(p);
     const 명짝 = 업이름.get(b.트(r, b.ni)) || null, 번짝 = 업코드.get(p) || null;   /* v1.1.0 */
     const 번칸 = `<td${번짝 ? ` class="맞음" title="${글('업체별 단품명 단품코드 — ' + 짝글(번짝.map(x => ({ 업체:x.업체, 이름:x.이름 }))))}"` : ''}>${글(r.v[b.pi])}</td>`;
-    h += `<tr class="제품${체?' 켬':''}" data-p="${글(p)}">` + 칸들(r, `<td class="dpr-k 고름칸${명짝?' 맞음':''}"${명짝 ? ` title="${글('업체별 단품명 단품명 — ' + 짝글(명짝))}"` : ''}><button type="button" class="동일${동일[p]?' on':''}" data-p="${글(p)}" title="${글(동일[p] ? '동일속성 ' + 동일[p] : '동일속성')}">${동일[p] ? 글(동일[p]) : '▾'}</button><input type="checkbox" data-p="${글(p)}"${체?' checked':''}>${하.length ? `<button type="button" class="토글" data-p="${글(p)}" title="반제품 ${하.length}">${열?'▾':'▸'}</button>` : ''}${글(r.v[0])}</td>`, 번칸) + '</tr>';
-    for(const x of 하) h += `<tr class="하위" data-m="${글(p)}"${열?'':' hidden'}>` + 칸들(x, `<td class="dpr-k">${글(x.v[0])}</td>`) + '</tr>';
+    const 조 = [...new Set((번짝 || []).concat(명짝 || []).map(x => 별명(x.업체)))], 조말 = 조.length ? '업체별 단품명 — ' + [번짝 ? '단품코드 ' + p : '', 명짝 ? '단품명 ' + b.트(r, b.ni) : ''].filter(Boolean).join(' · ') : '업체별 단품명에 이 제품 없음';   /* v1.5.0 조립업체 */
+    const 칩 = 제품칩(p, 체);   /* v1.7.0 */
+    h += `<tr class="제품${체?' 켬':''}" data-p="${글(p)}"><td title="${글(조말)}">${칩 ? `<span class="등칩" data-등상="${글(칩[0])}" title="${글(칩[1])}">${글(칩[0])}</span>` : ''}${글(조.join(' · '))}</td>` + 칸들(r, `<td class="dpr-k 고름칸${명짝?' 맞음':''}"${명짝 ? ` title="${글('업체별 단품명 단품명 — ' + 짝글(명짝))}"` : ''}><button type="button" class="동일${동일[p]?' on':''}" data-p="${글(p)}"${동일잠김(p) || 제품완료(p) ? ' disabled' : ''} title="${글(제품완료(p) ? '입력폼 완료' : 동일잠김(p) || (동일[p] ? '동일속성 ' + 동일[p] : '동일속성'))}">${동일[p] ? 글(동일[p]) : '▾'}</button><input type="checkbox" data-p="${글(p)}"${체?' checked':''}${제품완료(p) ? ' disabled title="입력폼 완료"' : ''}>${하.length ? `<button type="button" class="토글" data-p="${글(p)}" title="반제품 ${하.length}">${열?'▾':'▸'}</button>` : ''}${글(r.v[0])}</td>`, 번칸) + '</tr>';
+    for(const x of 하) h += `<tr class="하위" data-m="${글(p)}"${열?'':' hidden'}><td></td>` + 칸들(x, `<td class="dpr-k">${글(x.v[0])}</td>`) + '</tr>';
   }
-  for(const x of b.남) h += '<tr class="하위">' + 칸들(x, `<td class="dpr-k">${글(x.v[0])}</td>`) + '</tr>';
+  for(const x of b.남) h += '<tr class="하위"><td></td>' + 칸들(x, `<td class="dpr-k">${글(x.v[0])}</td>`) + '</tr>';
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
   속.innerHTML = '<div class="표통">' + h + '</div>';
   const 통 = 속.querySelector('.표통'); if(자){ 통.scrollLeft = 자[0]; 통.scrollTop = 자[1]; }
   통.addEventListener('scroll', 동일닫기);
 }
+/* v1.6.2 입력폼 등록대기 제품 = 동일속성 막음 — 근거 = 보내기 조각 문서(발주역입력_영림원품목등록_보내기/{이름}/제품/{제품}) 결과 상태 대기·진행중·완료(입력폼 bdResOf · 재공품 = 단계마다) */
+const 보내기자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록_보내기'], 잠김이름 = ['품목','재공품','BOM','품목별공정흐름','소요자재','워크센터'], 막힘상태 = new Set(['대기','진행중','완료']);
+let 잠긴제품 = new Map(), 잠글 = ''; const 잠조 = {};
+function 결상태(x){ if(!x || typeof x !== 'object') return ''; if(typeof x.상태 === 'string') return 막힘상태.has(x.상태) ? x.상태 : ''; for(const v of Object.values(x)) if(v && typeof v === 'object' && 막힘상태.has(v.상태)) return v.상태; return ''; }
+function 잠김구독(){ const { collection, onSnapshot } = window.fbRead;
+  for(const n of 잠김이름) onSnapshot(collection(window.db, ...보내기자리, n, '제품'), q => { 잠조[n] = q.docs.map(d => { const x = d.data() || {}; return [d.id, x.결과 || {}, (x.줄 || []).map(r => r && r.열쇠).filter(k => k != null)]; }); 잠셈(); }, () => {}); }
+/* v1.7.0 사장님(11-28) 「모든 부분에서 실제 완료 상황 좀 보게 만들어」 — 로그인 기기 = 입력폼 문서에서 바로 셈(../shared/폼결과.js, 영림원품목등록과 같음) · 없으면 공개 결과 사본 */
+const 산결 = n => window.폼결과 ? 폼결과.결과(n === '품목별공정흐름' ? '공정흐름' : n) : null;
+/* v1.7.0 제품 줄 상태 칩 = 그 제품 품번의 입력폼 품목(6 품목등록) 상태 — 영림원품목등록 품목등록업로드 칩과 같음: 대기·진행중·완료·오류 / 보냈는데 결과 없음 = 넘길 / 체크했는데 보내기에 없음 = 못 넘김(영림원품목등록 빨강 칸) · 까닭 = 마우스 */
+let 품칩 = new Map(), 완제품 = new Set();
+/* v1.8.0 사장님(11-28) 「이렇게 완료가 된 거 — 테스트서버용 해당 품목 완료 비활성 시키고」 — 제품 완료 = 그 제품 보내기 조각(품목·재공품·BOM·품목별공정흐름·소요자재·워크센터)의 모든 줄이 입력폼 완료(폼결과 · 재공품 = 단계 모두) · 하나라도 아니면 완료 아님 · 로그인 전 = 없음
+   완료 제품 = 체크칸·동일속성 단추 막음(체크 그대로 — 영림원품목등록 보이는 제품 그대로) */
+function 완셈(){ const o = new Set(); if(!window.폼로그인 || 잠김이름.some(n => !잠조[n])) return o;
+  const 원들 = {}; 잠김이름.forEach(n => { 원들[n] = 산결(n); });
+  const 다완 = x => !!x && (typeof x.상태 === 'string' ? x.상태 === '완료' : Object.values(x).length > 0 && Object.values(x).every(v => v && v.상태 === '완료'));
+  const 아이디 = new Set(); 잠김이름.forEach(n => 잠조[n].forEach(d => 아이디.add(d[0])));
+  for(const id of 아이디){ let 있 = false, 됨 = true;
+    for(const n of 잠김이름){ const d = 잠조[n].find(x => x[0] === id); if(!d) continue; for(const k of d[2]){ 있 = true; if(!다완(원들[n] ? 원들[n][k] : null)){ 됨 = false; break; } } if(!됨) break; }
+    if(있 && 됨) o.add(id); }
+  return o; }
+const 제품완료 = p => 완제품.has(문서이름(p));
+function 칩셈(){ const m = new Map(), 원 = 산결('품목'), 목 = 잠조.품목; if(!목 || !window.폼로그인) return m;
+  for(const [, 결, 키들] of 목) for(const k of 키들){ const x = 원 ? 원[k] : 결[k]; m.set(k, x && typeof x.상태 === 'string' ? [x.상태, '입력폼 품목 ' + x.상태 + (x.이유 ? ' — ' + x.이유 : '')] : ['넘길', '넘길 — 입력폼 받기 상자에서 등록대기 전']); }
+  return m; }
+function 제품칩(p, 체){ if(!체) return null; const c = 품칩.get(p); if(c && c[0] !== '넘길') return c; return null;   /* v1.7.4 입력폼 문서 없는 제품 = 보통 줄(칩 없음) */ }
+function 잠셈(){ const m = new Map(); if(window.폼로그인) for(const [n, 목] of Object.entries(잠조)){ const 원 = 산결(n); for(const [id, 결, 키들] of 목){ if(m.has(id)) continue; for(const v of (원 ? 키들.map(k => 원[k]) : Object.values(결))){ const st = 결상태(v); if(st){ m.set(id, '입력폼 ' + n + ' ' + st); break; } } } }
+  const 칩 = 칩셈(), 완 = 완셈(), 글 = JSON.stringify([[...m], [...칩], [...완]]); if(글 === 잠글) return; 잠글 = 글; 잠긴제품 = m; 품칩 = 칩; 완제품 = 완; 그리기(); }
+const 제품잠김 = p => 잠긴제품.get(문서이름(p)) || '';
+function 묶음잠김(g){ if(!g) return ''; for(const [q, v] of Object.entries(동일)) if(v === g){ const w = 제품잠김(q); if(w) return w + ' — 동일속성 「' + g + '」 ' + q; } return ''; }
+const 동일잠김 = p => 제품잠김(p) || 묶음잠김(동일[p]);
 /* v1.2.0 동일속성 드롭 — 칸 옆 10px · 있는 묶음 · 새 묶음 이름(Enter) · × 풀기 */
 function 동일닫기(){ if(동일창){ 동일창.remove(); 동일창 = null; } }
-function 동일쓰기(p, 이름){
+/* v1.6.0 묶음을 풀 때(×·다른 묶음) 받은 값 남김 — 영림원품목등록 동일칸·부속열쇠·동일짝셈·동일값(v2.96~v2.111)과 같은 셈(그쪽을 고치면 여기도) */
+const 입력자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록_입력'];
+const 동일칸 = ['보드두께','엣지두께','공정흐름','엣지W','엣지D','합판코드','필름코드','결보호'];
+const 부속열쇠 = t => String(t || '').replace(/\d+(?:\.\d+)?\s*[*xX×]\s*\d+(?:\.\d+)?(?:\s*[*xX×]\s*\d+(?:\.\d+)?)?/g, '').replace(/\s+/g, '');
+async function 동일남김(p, g){
+  const { doc, getDoc, getDocs, collection, setDoc } = window.fbRead;
+  const 입 = {}; (await getDocs(collection(window.db, ...입력자리))).docs.forEach(d => { for(const [x, o] of Object.entries((d.data() || {}).값 || {})) 입[x] = Object.assign(입[x] || {}, o); });
+  const 조 = await getDoc(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_조혼생산제품정보', '_보내기'));
+  const 조값 = new Map(((조.exists() && 조.data().줄) || []).map(r => [r.열쇠, r.값 || {}]));
+  const 새번 = new Map(); for(const [k, v] of Object.entries(입['#품번바꿈'] || {})){ const s = String(v ?? '').trim(); if(k.startsWith('번@') && s && s !== k.slice(2)) 새번.set(k.slice(2), s); }
+  const I = k => 칸.indexOf(k), pi = I('품번'), ai = I('품목자산분류'), mi = I('모품목(상위 품번)'), ni = I('품명'), 트 = (r, i) => i < 0 ? '' : String(r.v[i] ?? '').trim();
+  const gi = I('규격'), 크 = r => (트(r, gi).match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number).sort((a, b) => a - b).join('*');
+  const 반 = [].concat(...조각).filter(r => 트(r, ai) === '반제품').map(r => { const n = 트(r, ni), j = n.lastIndexOf('_'); return { p:트(r, pi), m:트(r, mi), t:j < 0 ? '' : n.slice(j + 1), 규:크(r), k:j < 0 ? '' : 부속열쇠(n.slice(j + 1)) }; }).filter(x => x.p && x.k);
+  const 중측규칙 = x => { if(x.t !== '중측판' || !x.규.includes('*')) return false; const 짝 = t => 반.find(y => y.m === x.m && y.t === t);   /* 영림원품목등록 중측판짝 · 부속규칙 공정흐름(v2.140) */
+    const R = 짝('측판R'), L = 짝('측판L'); return !!(R && L && R.규 === x.규 && L.규 === x.규); };
+  const 남길 = {};
+  for(const x of 반){ if(x.m !== p) continue;
+    const 짝 = [...new Set(반.filter(y => 동일[y.m] === g && y.m !== x.m && y.p !== x.p && y.k === x.k).map(y => y.p))]; if(!짝.length) continue;
+    const 보번 = 새번.get(x.p) || x.p;   /* 품번 바꾼 줄 = 보이는 새 품번 */
+    for(const k of 동일칸){
+      if(k === '공정흐름' && 중측규칙(x)) continue;
+      const 손 = 입[보번] && 입[보번][k] != null ? String(입[보번][k]) : (입[x.p] && 입[x.p][k] != null ? String(입[x.p][k]) : '');
+      if(손 !== '') continue;
+      const 혼 = 조값.get(보번) || 조값.get(x.p); if(혼 && 혼[k] != null && 혼[k] !== '') continue;
+      const 셈 = new Map(); for(const y of 짝){ const v = String((입[y] || {})[k] ?? '').trim(); if(v) 셈.set(v, (셈.get(v) || 0) + 1); }
+      const 들 = [...셈.entries()].sort((a, b) => b[1] - a[1]); if(!들.length) continue;
+      (남길[보번] ||= {})[k] = 들[0][0]; } }
+  const 몇 = Object.values(남길).reduce((a, o) => a + Object.keys(o).length, 0);
+  if(몇) await setDoc(doc(window.db, ...입력자리, 문서이름(p)), { 값:남길, 고친때:new Date().toISOString() }, { merge:true });
+  return 몇;
+}
+async function 동일쓰기(p, 이름){
   const { doc, setDoc, deleteField } = window.fbRead; 이름 = String(이름 || '').trim();
+  if(동일잠김(p) || (이름 && 이름 !== 동일[p] && 묶음잠김(이름))) return;   /* v1.6.2 */
+  const 옛 = 동일[p] || '';
+  if(옛 && 옛 !== 이름){ try{ await 동일남김(p, 옛); }catch(er){ 띠('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((er&&(er.code||er.message))||'')); return; } }
   동일 = Object.assign({}, 동일); if(이름) 동일[p] = 이름; else delete 동일[p]; 그리기();
   setDoc(doc(window.db, ...창고자리, '_동일속성'), { 묶음:{ [p]: 이름 || deleteField() }, 고친때:new Date().toISOString() }, { merge:true })
     .then(() => 띠(''), er => 띠('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((er&&(er.code||er.message))||'')));
@@ -225,7 +312,7 @@ function 동일열기(b){
   동일닫기(); const p = b.dataset.p, 지금 = 동일[p] || '';
   const 들 = [...new Set(Object.values(동일))].sort((a, c) => a.localeCompare(c, 'ko'));
   const d = document.createElement('div'); d.className = 'vpd'; d.dataset.p = p;
-  d.innerHTML = '<input type="text" placeholder="새 묶음" autocomplete="off">' + (지금 ? '<div class="act" data-v="" title="풀기">×</div>' : '') + 들.map(v => `<div data-v="${글(v)}"${v===지금?' class="on"':''}>${글(v)}</div>`).join('');
+  d.innerHTML = '<input type="text" placeholder="새 묶음" autocomplete="off">' + (지금 ? '<div class="act" data-v="" title="풀기">×</div>' : '') + 들.map(v => { const w = v === 지금 ? '' : 묶음잠김(v); return w ? `<div class="잠" title="${글(w)}">${글(v)}</div>` : `<div data-v="${글(v)}"${v===지금?' class="on"':''}>${글(v)}</div>`; }).join('');   /* v1.6.2 잠긴 제품이 든 묶음 = 못 고름 */
   document.body.appendChild(d); 동일창 = d;
   const q = b.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
   let x = q.right + 10; if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
@@ -244,14 +331,19 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const c = e.target.closest('#속 input[type=checkbox][data-p]'); if(!c) return;
+  if(제품완료(c.dataset.p)){ c.checked = !c.checked; return; }   /* v1.8.0 완료 제품 = 체크 그대로 */
   const b = 묶음(), 새 = new Set(고른 || 처음고른(b));
   if(c.checked) 새.add(c.dataset.p); else 새.delete(c.dataset.p);
   고른 = 새; c.closest('tr').classList.toggle('켬', c.checked);
-  const 차례 = b.제.map(r => b.트(r, b.pi)).filter(p => 새.has(p));
+  const 있 = new Set(b.제.map(r => b.트(r, b.pi))), 차례 = [...새].filter(p => 있.has(p));   /* v1.4.0 사장님 「아니 그냥 테스트서버용에서 추가한 순서대로만 표기해 달라고요」 — 저장 차례 = 고른 차례(전에 고른 것 그대로 + 새로 고른 것 끝) · 영림원품목등록 품목등록업로드가 이 차례로 보임 */
   const { doc, setDoc } = window.fbRead;
   setDoc(doc(window.db, ...창고자리, '_고른제품'), { 제품:차례, 고친때:new Date().toISOString() })
     .then(() => 띠(''), er => 띠('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((er&&(er.code||er.message))||'')));
 });
 </script>
+<script src="../shared/폼결과.js?v=3"></script><script>폼결과.듣기(() => { try{ 잠셈(); }catch(e){} });</script>   <!-- v1.7.0 입력폼 지금 상태 -->
+<script src="칸넓이.js?v=4"></script>   <!-- v1.5.1 모든 표 칸 넓이 조절 -->
+<script>칸넓이.달기(document.body, { 열쇠:'발주역입력_품목등록test서버용_칸넓이' });</script>
+<script src="../shared/질문.js?v=6"></script><script>질문.스스로('발주역입력/품목등록test서버용','발주역입력 › 품목등록test서버용');</script>   <!-- 질문(입력폼 v369, 11-28) -->
 </body>
 </html>

@@ -99,9 +99,49 @@
       out = out.concat((j.documents || []).map(Y.fs));
       pt = j.nextPageToken || '';
     } while (pt);
-    return out;
+    return I.join(out);
   };
-  I.add = (coll, o) => call('POST', coll, { fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) });
+  // 11-26 폼 v344 나눔 저장(전달-외주계약-나눔저장.md): 머리 문서 {…, __parts:['c0',…], __n} + 조각 문서 {id}~{열쇠} = {__part:1, head, key, rows, i}.
+  //   I.join = 조각을 빼고, 머리에 __parts 가 있으면 조각 rows 를 i 차례로 모아 rows 를 만들고 __parts·__n 을 지운다(예전 꼴 문서는 그대로). 지금은 erp_contracts 만 — 다른 컬렉션도 같은 꼴이면 그대로 맞음.
+  I.join = (docs) => {
+    const P = {};
+    docs.filter((d) => d.__part).forEach((d) => ((P[d.head] = P[d.head] || {})[d.key] = d));
+    return docs.filter((d) => !d.__part).map((h) => {
+      if (!Array.isArray(h.__parts)) return h;
+      const a = [];
+      h.__parts.forEach((k) => { const p = (P[h.id] || {})[k]; if (p) (p.rows || []).forEach((r, j) => a.push([(p.i || [])[j], r])); });
+      a.sort((x, y) => x[0] - y[0]);
+      const o = Object.assign({}, h, { rows: a.map((x) => x[1]) });
+      delete o.__parts; delete o.__n;
+      return o;
+    });
+  };
+  // 한 문서만(머리 + 조각 모아서). 없으면 null.
+  I.getJoined = async (coll, id) => {
+    const h = Y.fs(await I.get(coll, id));
+    if (!h || !Array.isArray(h.__parts)) return h;
+    const parts = [];
+    for (const k of h.__parts) { try { parts.push(Y.fs(await I.get(coll, id + '~' + k))); } catch (e) { /* 없는 조각은 건너뜀 */ } }
+    return I.join([h].concat(parts))[0];
+  };
+  I.PART = { rowsMax: 150000, prods: 40 };   // rows JSON 이 이보다 크면 나눔 · 조각 = 제품번호(pcode) 처음 나온 차례 40제품씩(폼 v344 와 같음)
+  const addOne = (coll, o) => call('POST', coll, { fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) });
+  // 새 문서. rows 가 크면 머리(rows 없이 __parts·__n) + 조각 문서로 나눠 쓴다. 작으면 예전처럼 한 문서.
+  I.add = async (coll, o) => {
+    const rows = Array.isArray(o.rows) ? o.rows : null;
+    if (!rows || JSON.stringify(rows).length < I.PART.rowsMax) return addOne(coll, o);
+    const order = [], grp = {};
+    rows.forEach((r, i) => { const pc = R.s(r && r.pcode); if (!(pc in grp)) { grp[pc] = Math.floor(order.length / I.PART.prods); order.push(pc); } });
+    const chunks = [];
+    rows.forEach((r, i) => { const c = grp[R.s(r && r.pcode)]; (chunks[c] = chunks[c] || { rows: [], i: [] }).rows.push(r); chunks[c].i.push(i); });
+    const keys = chunks.map((_, n) => 'c' + n);
+    const head = Object.assign({}, o, { __parts: keys, __n: rows.length });
+    delete head.rows;
+    const j = await addOne(coll, head), id = j.name.split('/').pop();
+    for (let n = 0; n < chunks.length; n++)
+      await call('PATCH', coll + '/' + encodeURIComponent(id + '~' + keys[n]), { fields: Object.fromEntries(Object.entries({ __part: 1, head: id, key: keys[n], rows: chunks[n].rows, i: chunks[n].i }).map(([k, v]) => [k, enc(v)])) });
+    return j;
+  };
   I.patch = (coll, id, o) => call('PATCH', coll + '/' + id + '?' + Object.keys(o).map((k) => 'updateMask.fieldPaths=' + k).join('&'), { fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) });
 
   // 단계별: 컬렉션 · 열쇠(같은 것으로 보는 값) · t(폼 문서가 「T로 시작하는 것만」 범위인지 — 그 단계 *-읽기.js 의 T 거르기와 같은 칸) · 비교 칸(머리) · 비교 칸(행).
@@ -112,11 +152,11 @@
     warehouses: { coll: 'erp_warehouses', title: '창고', key: (d) => R.s(d.name), t: (d) => R.isT(d.name), fields: ['name', 'group', 'dept', 'cust', 'consign', 'emp', 'type', 'notUse'] },   // v325 폼 2 창고등록
     workcenters: { coll: 'erp_workcenters', title: '워크센터', key: (d) => R.s(d.name), t: (d) => R.isT(d.name), fields: ['name', 'dept', 'kind', 'vendor', 'capa', 'start', 'end', 'whMat', 'whProd', 'whDeliv', 'whSite', 'whIn', 'whSemi'] },
     classes: { coll: 'erp_classes', title: '분류', key: (d) => [d.kind, d.big, d.mid, d.name].map(R.s).join('>'), t: (d) => R.isT(d.big) || R.isT(d.mid) || R.isT(d.name), fields: ['kind', 'big', 'mid', 'name', 'use'] },
-    items: { coll: 'erp_items', title: '품목', key: (d) => R.s(d.code), t: (d) => R.isT(d.name), fields: ['name', 'code', 'spec', 'eng', 'asset', 'state', 'unit', 'small', 'io', 'imp', 'rep'] },
+    items: { coll: 'erp_items', title: '품목', key: (d) => R.s(d.code), t: (d) => R.isT(d.name), fields: ['name', 'code', 'spec', 'eng', 'asset', 'state', 'unit', 'small', 'io', 'imp', 'rep', 'dept', 'emp', 'desc', 'buyVendor', 'vatKind', 'saleVat', 'outKind', 'lotYn', 'serialYn', 'expKind', 'setYn'] },   // v345 새 칸은 500260 에 보이는 것만
     materials: { coll: 'erp_materials', title: '자재', key: (d) => R.s(d.code), t: (d) => R.isT(d.name) || R.isT(d.code), fields: ['name', 'code', 'spec', 'eng', 'asset', 'state', 'io', 'imp', 'unit', 'small'] },
     processes: { coll: 'erp_processes', title: '공정', key: (d) => R.s(d.name), t: (d) => R.isT(d.name), fields: ['name', 'memo', 'inspect'] },
     flows: { coll: 'erp_flows', title: '공정흐름', key: (d) => R.s(d.name), t: (d) => R.isT(d.name), fields: ['name', 'memo'], rows: ['seq', 'proc', 'next', 'last'] },
-    boms: { coll: 'erp_boms', title: 'BOM', key: (d) => R.s(d.pcode) + '|' + R.s(d.pver), t: (d) => R.isT(d.pname), fields: ['pname', 'pcode', 'pspec', 'pver'], rows: ['proc', 'order', 'cname', 'ccode', 'cspec', 'cver', 'inunit', 'qn', 'qd', 'hasSub'] },
+    boms: { coll: 'erp_boms', title: 'BOM', key: (d) => R.s(d.pcode) + '|' + R.s(d.pver), t: (d) => R.isT(d.pname), fields: ['pname', 'pcode', 'pspec', 'pver'], rows: ['proc', 'order', 'cname', 'ccode', 'cspec', 'cver', 'inunit', 'qn', 'qd', 'hasSub', 'bomView', 'inLoss', 'outLoss', 'from', 'to', 'pos', 'note', 'baseUnit', 'asset'] },   // v345 줄 칸은 500145 에 보이는 것만
     itemflows: { coll: 'erp_itemflows', title: '품목별 공정흐름', key: (d) => R.s(d.code) + '|' + R.s(d.flow), t: (d) => R.isT(d.name) || R.isT(d.code), fields: ['name', 'code', 'spec', 'flow'] },
     itemmats: { coll: 'erp_itemmats', title: '제품별공정별소요자재', key: (d) => R.s(d.code) + '|' + R.s(d.rev), t: (d) => R.isT(d.name) || R.isT(d.code), fields: ['name', 'code', 'spec', 'rev'] },
     itemwcs: { coll: 'erp_itemwcs', title: '제품별공정별워크센터', key: (d) => [d.code, d.rev, d.proc, d.wc].map(R.s).join('|'), t: (d) => R.isT(d.name) || R.isT(d.code), fields: ['name', 'code', 'spec', 'rev', 'proc', 'wc', 'tunit', 'time', 'rank'] },
@@ -125,6 +165,7 @@
   };
   const nv = (v) => {
     if (v === true || v === false) return v ? '1' : '0';
+    if (/^(true|false)$/i.test(String(v == null ? '' : v).trim())) return /^true$/i.test(String(v).trim()) ? '1' : '0';   // v345 폼 체크 칸 글(True/False)
     if (Array.isArray(v)) return v.map(R.s).filter(Boolean).sort().join(', ');
     const s = R.s(v);
     if (/^\d{4}-?\d{2}-?\d{2}$/.test(s)) return s.replace(/\D/g, '');
@@ -183,6 +224,12 @@
           continue;
         }
       }
+      // 폼 v340(11-26) 사장님 「현재 완료된 품목을 폐기 상태가 연동되도록」 — 품목 「품목상태」 만 영림원 값으로 덮는다(폼 완료 문서 ↔ 영림원 1:1). 다른 칸은 그대로 ylwDiff.
+      if (step === 'items' && f.status === '완료' && e.state && R.s(f.state) !== e.state) {
+        res.상태바꿈 = (res.상태바꿈 || 0) + 1;
+        if (mode === 'import') await I.patch(spec.coll, f.id, { state: e.state });
+        f.state = e.state;
+      }
       const d = I.diff(spec, f, e, got.labels);
       // 폼 v105: 같음도 ylwCheckedAt 을 적는다 — 폼이 「영림원에 있다고 확인된 거래처」를 드롭다운에 더하는 표시(거래처 외 단계도 같은 뜻).
       if (!d.length) { res.같음++; if (mode === 'import') await I.patch(spec.coll, f.id, { ylwDiff: '', ylwCheckedAt: now }); continue; }
@@ -224,6 +271,7 @@
     const j = await I.get(coll, id), d = Y.fs(j);
     if (!d || d.status !== '완료') return false;
     await call('DELETE', coll + '/' + id + '?currentDocument.updateTime=' + encodeURIComponent(j.updateTime));
+    for (const k of Array.isArray(d.__parts) ? d.__parts : []) await call('DELETE', coll + '/' + encodeURIComponent(id + '~' + k));   // 나눔 저장 조각도 함께(11-26)
     return true;
   };
   // cand = [{coll,id,key,step}] → 묶음 검사 뒤 지움. 돌려줌 {지움:[…], 남김:[{…, 까닭}]}

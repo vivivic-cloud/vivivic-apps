@@ -13,12 +13,20 @@
   const PAGE = '500302';
   const AUTO = ['ItemUnitName', 'UnitName', 'AssetName'];
   const num = (x) => (x == null || x === '' ? '' : String(Number(x)));
+  const yes = (x) => /^(1|true|y|예|✓)$/i.test(String(x == null ? '' : x).trim());
+  const S0 = (x) => (x == null ? '' : String(x).trim());
+  const day = (x) => S0(x).replace(/\D/g, '');   // 날짜는 숫자만(2026-11-26 → 20261126)
   const lines = (list) => list.flatMap((b) => b.rows.map((r) => ({ b, r })));
   const formCols = ({ b, r }) => ({
     ItemName: b.pname, ItemNo: b.pcode, ItemSpec: b.pspec || '', ItemBomRevName: b.pver,
     ProcName: r.proc, UserSeq: num(r.order), SubItemName: r.cname, SubItemNo: r.ccode, SubItemSpec: r.cspec || '', SubItemBomRevName: r.cver || '',
     SubUnitName: r.inunit, NeedQtyNumerator: num(r.qn), NeedQtyDenominator: num(r.qd), HaveChild: r.hasSub ? '1' : '0',
+    // 폼 v345(11-26): 줄 칸 더함 — 꼴 = 화면별-요령 5-2(체크 BOM조회용·하위공정소요자재포함 · 숫자 Loss율 · 날짜 적용일 · 글 조립위치·비고·비고1~5)
+    IsBOMOnly: yes(r.bomView) ? '1' : '0', IsIncludeProcMat: yes(r.subProcMat) ? '1' : '0', InLossRate: num(r.inLoss), OutLossRate: num(r.outLoss),
+    FrApplyDate: day(r.from), ToApplyDate: day(r.to), Location: S0(r.pos), Remark: S0(r.note), Remark1: S0(r.note1), Remark2: S0(r.note2), Remark3: S0(r.note3), Remark4: S0(r.note4), Remark5: S0(r.note5),
   });
+  const EXTRA = ['InLossRate', 'OutLossRate', 'FrApplyDate', 'ToApplyDate', 'Location', 'Remark', 'Remark1', 'Remark2', 'Remark3', 'Remark4', 'Remark5'];   // 화면 차례대로 이어진 칸
+  const DATES = ['FrApplyDate', 'ToApplyDate'];
   const spec = (sh) => {
     const S = sh.Sheet, o = sh.objOriSheetData || [], out = [];
     for (let i = 0; i < S.getColumnCount(); i++) { if (!S.getColumnVisible(i) || !(S.getColumnWidth(i) > 0)) continue; out.push({ col: o[i] ? o[i].DataField : '', label: String(S.getValue(0, i, 1)) }); }
@@ -46,6 +54,28 @@
     },
     // 공식 양식에는 하위유무(HaveChild) 칸이 없어(엑셀 끝에 붙여도 안 읽힘, 11-03) 표에서 켠다 — 폼 rows 순서 = 엑셀 줄 순서.
     subFix(list) { const sh = Y.sheet(PAGE, 'SSNew'), L = lines(list); Y.rows(sh).forEach((r, i) => Y.setChk(sh, i, 'HaveChild', !!(L[i] && L[i].r.hasSub))); return this.check(list); },
+    // 여러 줄 한 번에(11-27, 사장님 「셀 목록 상태로 여러 목록 붙여넣는 방법을 최대한 활용」): 칸 덩이마다 Y.pasteRows 한 번(\r\n). 50줄 약 160초, 대조 모두 맞음.
+    //   ⚠ 「신규」 직후 첫 붙여넣기는 0줄일 때가 있어 3번까지 다시. ⚠ 한 번 저장에 **모품목 종류를 섞지 않는다**(재공품=자재 모품목 / 반제품 / 제품) —
+    //   섞으면 「처리중 오류가 발생하였습니다.」로 전부 안 들어감(11-27 시험). 한 덩이 50줄 안팎. 저장 뒤 줄 머리 A 가 번호로 바뀌면 저장된 것(알림 없음).
+    async fillRows(list) {
+      const sh = Y.sheet(PAGE, 'SSNew');
+      if (Y.rows(sh).length) throw new Error('표가 비어 있지 않음 — 「신규」로 비우고 다시');
+      const L = lines(list), n = (x) => (x == null || x === '' ? '' : String(Number(x)));
+      const P = (col, f) => Y.pasteRows(sh, 0, col, L.map(f));
+      for (let t = 0; t < 3; t++) { await P('ItemNo', (x) => [x.b.pcode]); if (Y.rows(sh).length === L.length) break; await Y.sleep(1500); }
+      if (Y.rows(sh).length !== L.length) throw new Error('붙인 줄 ' + Y.rows(sh).length + ' / ' + L.length);
+      await P('ItemBomRevName', (x) => [x.b.pver]);
+      await P('ProcName', (x) => [x.r.proc, n(x.r.order)]);
+      await P('SubItemNo', (x) => [x.r.ccode]);
+      if (L.some((x) => x.r.cver)) await P('SubItemBomRevName', (x) => [x.r.cver || '']);
+      await P('SubUnitName', (x) => [x.r.inunit, n(x.r.qn), n(x.r.qd)]);
+      await P('NeedQtyNumerator', (x) => [n(x.r.qn), n(x.r.qd)]);
+      const ex = (r) => [n(r.inLoss) === '0' ? '' : n(r.inLoss), n(r.outLoss) === '0' ? '' : n(r.outLoss), day(r.from), day(r.to), S0(r.pos), S0(r.note), S0(r.note1), S0(r.note2), S0(r.note3), S0(r.note4), S0(r.note5)];
+      if (L.some((x) => ex(x.r).some((v) => v !== ''))) await P('InLossRate', (x) => ex(x.r));
+      L.forEach((x, i) => { if (x.r.hasSub) Y.setChk(sh, i, 'HaveChild', true); if (x.r.bomView) Y.setChk(sh, i, 'IsBOMOnly', true); if (x.r.subProcMat) Y.setChk(sh, i, 'IsIncludeProcMat', true); });
+      await Y.sleep(800);
+      return this.check(list);
+    },
     async fill(list) {
       const sh = Y.sheet(PAGE, 'SSNew');
       if (Y.rows(sh).length) throw new Error('표가 비어 있지 않음 — 「신규」로 비우고 다시');
@@ -62,6 +92,9 @@
         await Y.paste(sh, i, 'SubUnitName', [f.SubUnitName, f.NeedQtyNumerator, f.NeedQtyDenominator], 1500);
         await Y.paste(sh, i, 'NeedQtyNumerator', [f.NeedQtyNumerator, f.NeedQtyDenominator], 1200);   // ⚠ 코드도움이 분자·분모를 0 으로 되돌릴 때가 있다(11-03) → 한 번 더
         Y.setChk(sh, i, 'HaveChild', f.HaveChild === '1');
+        if (EXTRA.some((c) => f[c] !== '')) await Y.paste(sh, i, 'InLossRate', EXTRA.map((c) => f[c]), 1200);
+        if (f.IsBOMOnly === '1') Y.setChk(sh, i, 'IsBOMOnly', true);
+        if (f.IsIncludeProcMat === '1') Y.setChk(sh, i, 'IsIncludeProcMat', true);
       }
       await Y.sleep(500);
       return this.check(list);
@@ -75,7 +108,7 @@
           const got = r[c.col] == null ? '' : String(r[c.col]);
           if (AUTO.includes(c.col)) { auto.push(c.label + '=' + got); continue; }
           // 하위BOM차수: 폼이 빈칸(원장 자재)이면 영림원이 00 을 넣는다(11-03) → 00 도 맞음
-          const ok = c.col === 'SubItemBomRevName' && !f[c.col] ? got === '' || got === '00' : c.col in f ? same(String(f[c.col]), got) : blank(got);
+          const ok = c.col === 'SubItemBomRevName' && !f[c.col] ? got === '' || got === '00' : DATES.includes(c.col) ? day(got) === f[c.col] : c.col in f ? (f[c.col] === '' ? blank(got) : same(String(f[c.col]), got)) : blank(got);
           if (!ok) table.push({ 행: i + 1, 칸: c.label, 폼: c.col in f ? String(f[c.col]) || '(빈칸)' : '(빈칸)', 화면: got });
         }
         for (const k of ['ItemSeq', 'SubItemSeq']) if (blank(r[k])) table.push({ 행: i + 1, 칸: k + '(코드)', 폼: '잡혀야 함', 화면: String(r[k]) });   // ProcSeq 는 업로드 길에서 저장 때 채워짐
