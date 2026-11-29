@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 영림원품목등록 — 「품목등록test서버용」 엑셀의 시트 셋(품목등록업로드 · BOM등록업로드 · 원부자재) 목록.
      시트 단추(업체별단품.html 의 업체 단추와 같은 꼴) → 그 시트 표(머리 줄 칸 그대로, 모든 줄).
      사장님 11-18: 「이 파일 시트 모두 표기해야겠다. 영림원품목등록 이라는 메뉴를 만들어서 세 가지 시트가 모두 나오는 페이지로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.188.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.188.3
+     v2.188.3(11-29): 나눈 도어로 풀린 잠긴 줄(제품 BOM·소요자재·외주계약 거래처) = 옛 줄 그대로 두고 나눈 도어 하위·자재·계약 줄만 새 값으로 끼움(다른 칸·다른 제품 계약 줄은 옛 그대로).
      v2.188.2(11-29): 외주계약 잠긴 거래처 줄도 나눈 도어 품번 계약 줄(제품번호·공정)이 옛 보내기와 다르면 새로 셈해 보냄.
      v2.188.1(11-29): 나눈 도어 품번(#공통나눔 됨@)이 든 제품 BOM·소요자재 잠긴 줄 = 그 도어 줄(품번·분자)이 옛 보내기와 다르면 새로 셈해 보냄(같아지면 다시 잠김).
      v2.188.0(11-29): 분배 방(사장님 「공통 도어로 묶인 도어가 L·R 로 나뉘어 … L·R 로 나눠서 각각 등록해야 하니까 그 작업을 준비해 줘」) — 공통반자재 탭 al_aw-doRL_wt·alh_aw-doRL_wt 묶음 아래 L·R 나눔 초안(품목명·품번 빈칸 빨강 · 「_do」 줄 L/R 고름) + 「나누기」(그때만 #공통 씀 · 묶음 잠금 넘음) · 그 전엔 보내기 그대로.
@@ -610,7 +611,7 @@ body.받는중 #속 .표통,body.받는중 #고름 .흐름표{visibility:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v2.188.2</div>
+  <div class="badge">v2.188.3</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="머리줄"><h1>영림원품목등록</h1><div id="설정" class="탭단추" hidden><div class="설정이름">입력설정</div><div class="기타줄"></div></div></div>
@@ -1960,6 +1961,15 @@ function 나눈번들(){ const o = 입력[나눔자리] || {}, u = new Set(); co
 function 나눔다름(이름, 옛, 새, 새만){ const u = 나눈번들(); if(!u.size || !옛 || !새) return false;
   const 뽑 = x => 이름 === '외주계약' ? (((x.외주계약등록 || {}).공정별계약) || []).map(c => [c.제품번호, c.공정]) : 이름 === 'BOM' ? (((x.BOM등록업로드 || {}).하위) || []).map(h => [h.하위품번, h['소요량(분자)']]) : (((x.제품별공정별소요자재등록 || {}).소요자재) || []).map(a => [a.자재번호, a['소요량(분자)']]);
   const 문 = x => JSON.stringify(뽑(x).filter(([q]) => u.has(String(q ?? '').trim())).sort()), a = 문(옛); return 새만 ? a !== 문(새) : a !== '[]' && a !== 문(새); }
+/* v2.188.3 잠긴 줄을 풀 때 = 옛 줄 그대로 두고 나눈 도어 부분만 새 값으로 바꿔 끼움(다른 칸·다른 제품 계약 줄은 옛 그대로) */
+function 나눔합침(이름, 옛, 새){ const u = 나눈번들(), y = JSON.parse(JSON.stringify(옛)), 든 = q => u.has(String(q ?? '').trim());
+  const 끼움 = (a, b, 키, 순) => { const 새들 = b.filter(z => 든(z[키])), out = []; let j = 0;
+    for(const z of a){ if(!든(z[키])){ out.push(z); continue; } if(j < 새들.length){ const w = Object.assign({}, 새들[j++]); if(순 && z[순] != null) w[순] = z[순]; out.push(w); } }
+    while(j < 새들.length) out.push(새들[j++]); return out; };
+  if(이름 === '외주계약') y.외주계약등록.공정별계약 = 끼움(y.외주계약등록.공정별계약 || [], ((새.외주계약등록 || {}).공정별계약) || [], '제품번호');
+  else if(이름 === 'BOM') y.BOM등록업로드.하위 = 끼움(y.BOM등록업로드.하위 || [], ((새.BOM등록업로드 || {}).하위) || [], '하위품번', '표시순서');
+  else y.제품별공정별소요자재등록.소요자재 = 끼움(y.제품별공정별소요자재등록.소요자재 || [], ((새.제품별공정별소요자재등록 || {}).소요자재) || [], '자재번호', '표시순서');
+  delete y.지문; const 지 = JSON.stringify(Object.assign({}, y, { 지문:undefined })); y.지문 = 이름 === '외주계약' ? 짧은지문(지) : 지; return y; }
 const 나눔대상 = g => !!g && 나눌묶음번.has(g.번) && g.줄.some(q => /doL/.test(q)) && g.줄.some(q => /doR/.test(q));
 function 나눔판(g){ const L = g.줄.filter(q => 나눔쪽(g.id, q) === 'L'), R = g.줄.filter(q => 나눔쪽(g.id, q) === 'R'), 빈 = g.줄.filter(q => !['L', 'R'].includes(나눔쪽(g.id, q)));
   const 칸 = k => String(원값(나눔자리, k + '@' + g.id) || '').trim(), 명 = { L:칸('L명'), R:칸('R명') }, 번 = { L:칸('L번'), R:칸('R번') };
@@ -2611,7 +2621,9 @@ function 보내기틀(이름, 짜기){
         const 풀림 = (k, st) => st === '대기' && 풀B && [...풀B].some(p => 품키(k) === p || 품키(k).startsWith(p + '_'));   /* v2.173.0 BOM 이 입력폼에 없는(풀린) 품번의 대기 소요자재·워크센터 줄 = 다시 셈(영림원은 BOM 없이 소요자재를 못 받음) */
         const 새맵0 = new Map(줄.map(x => [x.열쇠, x])), 폼같음 = k => 이름 === 'BOM' && BOM폼같음(새맵0.get(k), window.폼결과 && 폼결과.문서 ? 폼결과.문서('BOM', k) : null);   /* v2.185.0 BOM 잠긴 줄 중 새로 셈한 줄 = 입력폼 문서(하위 품번·소요량 차례 그대로)면 새 줄(입력자가 영림원·입력폼을 고친 뒤 — 이동선반 _hc → _c) */
         const 나풀 = x => (이름 === 'BOM' || 이름 === '소요자재' || 이름 === '외주계약') && 나눔다름(이름, x, 새맵0.get(x.열쇠), 이름 === '외주계약');   /* v2.188.1 · v2.188.2 외주계약 = 나눈 품번 계약 줄이 새로 생긴 거래처 */
-        const 막키 = new Set(옛.filter(x => { const st = 결상태(결[x.열쇠]); return st && !풀림(x.열쇠, st) && !폼같음(x.열쇠) && !나풀(x); }).map(x => x.열쇠));   /* v2.169.0 열쇠마다(메뉴마다 — 같은 조각의 풀린 줄은 고쳐 보냄) */
+        const 나풀키 = new Map(옛.filter(x => 결상태(결[x.열쇠]) && 나풀(x)).map(x => [x.열쇠, x]));   /* v2.188.3 잠긴 줄 + 나눈 도어 바뀜 = 옛 줄에 도어 부분만 끼움 */
+        const 막키 = new Set(옛.filter(x => { const st = 결상태(결[x.열쇠]); return st && !풀림(x.열쇠, st) && !폼같음(x.열쇠) && !나풀키.has(x.열쇠); }).map(x => x.열쇠));
+        if(나풀키.size) 줄 = 줄.map(x => 나풀키.has(x.열쇠) ? 나눔합침(이름, 나풀키.get(x.열쇠), x) : x);   /* v2.169.0 열쇠마다(메뉴마다 — 같은 조각의 풀린 줄은 고쳐 보냄) */
         if(막키.size){ const 옛맵 = new Map(옛.filter(x => 막키.has(x.열쇠)).map(x => [x.열쇠, x])), 새열쇠 = new Set(줄.map(x => x.열쇠)), 새맵 = new Map(줄.map(x => [x.열쇠, x]));
           줄 = 줄.map(x => 막키.has(x.열쇠) ? 옛맵.get(x.열쇠) : x); for(const x of 옛) if(막키.has(x.열쇠) && !새열쇠.has(x.열쇠)) 줄.push(x);
           for(const x of 옛맵.values()) 옛자리.set(x, 옛키(x));
