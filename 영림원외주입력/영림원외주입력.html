@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v389 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v390 -->
 <!-- v368(11-28): 사장님 「이걸 바꿔야 하는 거 아니야? 원장이 외부 원장이라고」 — 구매+가공품목 받기 mixPlan 에서 원장분류·원장 등록 뺌(원장 = 그 업체 영림원보내기 · 이 줄은 짝만). -->
 <!-- v365(11-28): 사장님 「한 장의 BOM 아래에 … 원장 한 장 + 가공 한 장」 · 「원장은 현진에서 또는 다른 업체에서」 · 「재단으로 바꾸세요」 — 구매+가공품목 등록 = 원장분류·원장 · 분류·가공 자재(원자재) · 가공 구매단가(새 단계) · 공정·공정흐름 안 넘김 / 묶음 발주 = 구매발주 두 줄(원장 = 그 원장 완료 구매단가의 매입처 · 가공 = 이 거래처 · 수량 1:1 · 입고창고 같음) · 원장 수량 칸 뺌. -->
 <!-- v364(11-28): 사장님 확정(분배 방 전달) 「이 시스템은 계속 유지하면서, 현진 명세에 없는 원자재를 만들면서 등록해야 한다」 — v362(mixPlan 원장·공정·공정흐름 빼고 구매단가 단계)·v363(구매+가공 발주 한 단계)을 되돌림 = v361 코드 그대로(원장 줄 + 가공 줄 → 가공 원장 묶음 · 묶음 발주 그대로). 가공 원장 품목자산분류 = 보내기 값(보드매입현황 v1.57.2 = 원자재)을 그대로 받음. -->
@@ -11,6 +11,7 @@
 <!-- v379(11-28): 분배 방 사장님 「드롭 선택 시 거래처명 필터 기능 모든 드롭 선택 칸에 적용시켜」 — 품번·자재번호(dl-codes·itemcodes·plates·films·prods) · 워크센터(dl-wc·wcreg) · 문서 번호(dl-openpos·calcdlvs·openreqs·openapprs·impopenpos·impopenpays·openbls·prodplans·prodorders) 고르기 = 공용 고르기 창(표입력.js v11: 찾기 · 업체 체크 · 줄 옆 거래처명) · 시트로 보기 ▾ 도(드롭끝.js v3). -->
 <!-- v380(11-29): 사장님(11-29) 「입력폼 쪽에 등록 완료된 목록들을 한없이 나열하지 말고, 제품별로 볼 수 있도록 정리되게 해 줘. 제품명의 부속이 어떻게 들어가 있는지 보게」 — 6·7·9·10·11·12·13 저장한 항목 완료 = 제품별 묶음(접힘 · 부속 수 · 문서 수) · 펼치면 BOM 나무(소요량 · 그 메뉴 상태) + 그 제품 완료 문서 · 제품 밖 묶음 · 대기·진행중·오류 = 위 그대로 · 검색·시트로 보기 그대로. -->
 <!-- v381(11-29): 6 품목등록(검색 칸 있는 메뉴)도 검색 칸이 비면 제품별 묶음(치면 맞는 품목만 — 그대로). -->
+<!-- v390(11-29): 사장님 「폐기를 등록대기 후보에 못 올라가게 하라고」 — 영림원품목등록 받기(6~13·12 워크센터) 후보에서 폐기 품번·그 품번 쓰는 줄 뺌(상세 표·못넘김 까닭 그대로) · 제품별 폐기 = 회색 + 폐기 칩. -->
 <!-- v389(11-29): 제품별 묶음 — 품목소분류가 소분류 이름만인 품목(17B-bk12)은 5 품목대중소분류정의(제상품)에서 대·중분류. -->
 <!-- v388(11-29): 사장님 「박스를 가로로 길게 얇은 한 줄로 만들면 되잖아. 제품 박스 대중소분류로 나눠서, 같은 대분류·중분류 순서로 나열시켜」 — 제품별 = 가로 한 줄(제품명 · 품번 · 칩 7) · 6 품목등록 품목소분류 대 → 중 → 소 머리 줄로 묶음(분류 없음 = 맨 아래) · 누르면 그 줄 아래 메뉴 박스 7개. -->
 <!-- v387(11-29): 사장님 「제품명 폰트가 이게 뭐냐. 좀 깔끔하게, 글씨 좀 작고 굵지 않아도 되니까 한 줄로 나오게 해」 — 제품별 박스 제품명 = 13px · 보통 굵기 · 한 줄(넘치면 …, 마우스 = 전체 이름). -->
@@ -186,7 +187,7 @@ input.bad,select.bad{border-color:var(--red)}
 .chip.unreg{background:#fff7ed;color:#b45309;border-color:#fed7aa}
 td.unreg>input,td.unreg>select{border-color:#f59e0b}
 .chip.gone{background:#f3f4f6;color:#6b7280;border-color:#d1d5db}
-.pgbx .pgsts{display:flex;flex-wrap:wrap;gap:3px;margin-top:auto}.pgbx .pgsts .chip{font-size:10px;padding:1px 5px}.asmq.pgbx .chip.대기{background:var(--fill2);color:var(--ink);border-color:#eeeeec}.asmq.pgbx .chip.진행중,.asmq.pgbx .chip.수정대기{background:var(--amber-bg);color:var(--amber);border-color:#fde68a}.asmq.pgbx .chip.완료{background:var(--green-bg);color:var(--green);border-color:#bbf7d0}.asmq.pgbx .chip.오류{background:var(--red-bg);color:var(--red);border-color:var(--red-line)}.asmq.pgbx .chip.없음{background:#fff;color:var(--faint);border-color:var(--line2);border-style:dashed}.pgbx .asmin{min-width:0}.pgms{display:flex;flex-direction:column;gap:6px}details.pgm{border:1px solid var(--line2);border-radius:10px;background:#fff;min-width:0}details.pgm>summary{cursor:pointer;padding:9px 12px;display:flex;gap:8px;align-items:center;font-size:13.5px}details.pgm>summary b{font-weight:800}details.pgm[open]>summary{border-bottom:1px solid var(--line2)}details.pgm>.tw{margin:8px;max-height:60vh}details.pgm>.hbar{margin:8px 8px 0}details.pgm>.empty{padding:10px 12px}.pglist{display:flex;flex-direction:column;gap:4px;margin:8px 0;min-width:0}.pgh{font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pgh1{font-size:14px;margin:12px 0 2px}.pgh1:first-child{margin-top:0}.pgh2{font-size:12.5px;margin:6px 0 0 8px;color:var(--muted)}.pgh3{font-size:11.5px;font-weight:700;margin:2px 0 0 16px;color:var(--faint)}.pgrow{border:1px solid var(--line2);border-radius:10px;background:var(--fill4);min-width:0;overflow:hidden}.pgrow.open{border-color:var(--ink);background:#fff}.pgface{display:flex;align-items:center;gap:10px;padding:7px 10px;cursor:pointer;min-width:0;overflow:hidden}.pgface:hover{background:var(--fill2)}.pgrow.open>.pgface{border-bottom:1px solid var(--line2)}.pgface .pgbt{flex:1 1 auto;min-width:40px;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pgface .pgbc{flex:0 1 auto;min-width:0;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pgbx .pgface .pgsts{flex:0 1 auto;min-width:0;display:flex;flex-wrap:nowrap;gap:3px;margin:0;overflow:hidden}.pgbx .pgface .pgsts .chip{white-space:nowrap}details.pgm th,details.pgm td{white-space:nowrap}details.pgm td.lsh-m,details.pgm td.w{white-space:normal}
+.pgbx .pgsts{display:flex;flex-wrap:wrap;gap:3px;margin-top:auto}.pgbx .pgsts .chip{font-size:10px;padding:1px 5px}.asmq.pgbx .chip.대기{background:var(--fill2);color:var(--ink);border-color:#eeeeec}.asmq.pgbx .chip.진행중,.asmq.pgbx .chip.수정대기{background:var(--amber-bg);color:var(--amber);border-color:#fde68a}.asmq.pgbx .chip.완료{background:var(--green-bg);color:var(--green);border-color:#bbf7d0}.asmq.pgbx .chip.오류{background:var(--red-bg);color:var(--red);border-color:var(--red-line)}.asmq.pgbx .chip.없음{background:#fff;color:var(--faint);border-color:var(--line2);border-style:dashed}.pgbx .asmin{min-width:0}.pgms{display:flex;flex-direction:column;gap:6px}details.pgm{border:1px solid var(--line2);border-radius:10px;background:#fff;min-width:0}details.pgm>summary{cursor:pointer;padding:9px 12px;display:flex;gap:8px;align-items:center;font-size:13.5px}details.pgm>summary b{font-weight:800}details.pgm[open]>summary{border-bottom:1px solid var(--line2)}details.pgm>.tw{margin:8px;max-height:60vh}details.pgm>.hbar{margin:8px 8px 0}details.pgm>.empty{padding:10px 12px}.pglist{display:flex;flex-direction:column;gap:4px;margin:8px 0;min-width:0}.pgh{font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pgh1{font-size:14px;margin:12px 0 2px}.pgh1:first-child{margin-top:0}.pgh2{font-size:12.5px;margin:6px 0 0 8px;color:var(--muted)}.pgh3{font-size:11.5px;font-weight:700;margin:2px 0 0 16px;color:var(--faint)}.pgrow{border:1px solid var(--line2);border-radius:10px;background:var(--fill4);min-width:0;overflow:hidden}.pgrow.open{border-color:var(--ink);background:#fff}.pgrow.scrap>.pgface{opacity:.5}.asmq.pgbx .chip.폐기{flex:none;background:var(--fill2);color:var(--muted);border-color:var(--line)}.pgface{display:flex;align-items:center;gap:10px;padding:7px 10px;cursor:pointer;min-width:0;overflow:hidden}.pgface:hover{background:var(--fill2)}.pgrow.open>.pgface{border-bottom:1px solid var(--line2)}.pgface .pgbt{flex:1 1 auto;min-width:40px;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pgface .pgbc{flex:0 1 auto;min-width:0;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pgbx .pgface .pgsts{flex:0 1 auto;min-width:0;display:flex;flex-wrap:nowrap;gap:3px;margin:0;overflow:hidden}.pgbx .pgface .pgsts .chip{white-space:nowrap}details.pgm th,details.pgm td{white-space:nowrap}details.pgm td.lsh-m,details.pgm td.w{white-space:normal}
 details.gonebox{margin-top:10px;font-size:13px}details.gonebox>summary{cursor:pointer;font-weight:700;padding:6px 0;color:#6b7280}details.gonebox .delbar{margin:4px 0 8px}
 .ylwdiff.ratediff{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
 .ylwdiff{background:var(--amber-bg);color:var(--amber);border:1px solid #fde68a;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:700;margin:10px 0 8px;word-break:break-word}
@@ -518,7 +519,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v389</span>
+    <span class="ver">v390</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -5175,6 +5176,16 @@ function scrapInput(code){
   return inp;
 }
 function scrapMsg(code){return '중복된 품번 '+ygT(code)+'이(가) 입력되었습니다.';}
+/* v390 사장님 「폐기를 등록대기 후보에 못 올라가게 하라고」 — 6 품목등록 완료·품목상태 폐기 품번(과 그 품번을 쓰는 줄 = BOM 모품목·하위품번 · 소요자재 제품·자재번호 · 외주계약 제품번호 · 나머지 품번)
+   = 받기 후보(받은·넘길·못 넘길)에서 뺌 → out.scrap(v341 상세 표 · v342 품번 바꾸기 · 영림원품목등록 못넘김 까닭은 그대로). */
+var SCRAP_KEYS=['items','materials','boms','itemflows','itemmats','itemwcs','contracts'];
+function scrapCodes(){var m={};(data.items||[]).forEach(function(x){if(x.status==='완료'&&!ylwGone(x)&&ygT(x.state)==='폐기'){var c=ygT(x.code);if(c&&!m[c])m[c]=x;}});return m;}
+function scrapHit(key,v,S){if(SCRAP_KEYS.indexOf(key)<0)return null;var cs=[];
+  if(key==='boms'){cs.push(v.pcode);(v.rows||[]).forEach(function(x){cs.push(x&&x.ccode);});}
+  else if(key==='contracts')(v.rows||[]).forEach(function(x){cs.push(x&&x.pcode);});
+  else if(key==='itemmats'){cs.push(v.code);(v.mats||[]).forEach(function(x){cs.push(x&&x.ccode);});}
+  else cs.push(v.code);
+  for(var i=0;i<cs.length;i++){var c=ygT(cs[i]);if(c&&S[c])return {code:c,doc:S[c]};}return null;}
 var YIN=[
  {id:'_창고_영림원품목등록',key:'warehouses',grp:'창고등록',same:function(v){var n=ygT(v.name);return (data.warehouses||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&ygT(x.name)===n;})[0];}},   /* v332 2 창고등록 ← 영림원품목등록 v2.69.0 본사창고관리 — 같은 창고명(완료·대기·진행중) = 안 넣음 */
  {id:'_워크센터등록_영림원품목등록',key:'workcenters',grp:'워크센터등록',same:function(v){var n=ygT(v.name);return (data.workcenters||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&ygT(x.name)===n;})[0];}},   /* v350 4 워크센터등록 ← 영림원품목등록 v2.148.0 본사창고관리 워크센터 지정(자체생산) — 같은 워크센터 이름 = 안 넣음 */
@@ -5204,12 +5215,12 @@ function yinRowVals(c,r){
 }
 function yinPlan(c){
   var D=yinDoc(c);if(!D||data[c.key]==null)return null;
-  var s=BYKEY[c.key],out={c:c,D:D,go:[],skip:[],have:0,rows:[]};
+  var s=BYKEY[c.key],out={c:c,D:D,go:[],skip:[],have:0,rows:[],scrap:[]},S=scrapCodes();
   mixRows(D).forEach(function(r){
     var R=yinRowVals(c,r),o={r:r,v:R.v,tmp:R.tmp,cur:yinMine(c,r['열쇠'])},cur=o.cur;
     if(cur&&(cur.bd['지문']===r['지문']||!(cur.status==='대기'||cur.status==='오류'))){o.st=cur.status||'대기';if(cur.status==='완료')out.have++;out.rows.push(o);return;}
+    var sh=scrapHit(c.key,o.v,S);if(sh){o.why=[scrapMsg(sh.code)];o.scrap=sh.doc;o.scode=sh.code;out.scrap.push(o);return;}   /* v340 폐기 품번 = 못 넘김 · v390 후보에서 뺌 */
     var other=cur?null:c.same(o.v);
-    if(other&&c.key==='items'&&other.status==='완료'&&ygT(other.state)==='폐기'){o.why=[scrapMsg(o.v.code)];o.scrap=other;out.rows.push(o);out.skip.push(o);return;}   /* v340 폐기 품번 = 못 넘김 */
     if(other){o.st=other.status||'대기';if(other.status==='완료')out.have++;out.rows.push(o);return;}
     var why=[],miss=recNeedMiss(s,o.v).map(function(f){return f.label;});if(miss.length)why.push('필수 빠짐: '+miss.join('·'));
     if(s.rowFields&&c.rows){var rm=[];(o.v.rows||[]).forEach(function(x){s.rowFields.forEach(function(f){if(f.req&&isEmpty(x[f.k])&&rm.indexOf(f.label)<0)rm.push(f.label);});});if(!(o.v.rows||[]).length)why.push((s.rowTitle||'줄')+' 없음');else if(rm.length)why.push('필수 빠짐: '+rm.join('·'));}
@@ -5233,8 +5244,8 @@ var NW_SKIP_ST={},NW_SKIP_T=0;   /* 2초 묶음(bdRedraw 마다 셈하지 않게
 function nwSkipSync(){
   if(!db||!db.pubSet||!BD.docs)return;
   var jobs=[];
-  YIN.forEach(function(c){if(WERR[c.key])return;var P=yinPlan(c);if(P)jobs.push([c.id,P.D,P.skip.map(function(o){return [o.r['열쇠'],o.why];})]);});
-  if(!WERR.itemwcs){var Q=iwInPlan();if(Q)jobs.push([IWIN_ID,Q.D,Q.skip.map(function(o){return [o.r['열쇠'],o.why];})]);}
+  YIN.forEach(function(c){if(WERR[c.key])return;var P=yinPlan(c);if(P)jobs.push([c.id,P.D,P.skip.concat(P.scrap).map(function(o){return [o.r['열쇠'],o.why];})]);});
+  if(!WERR.itemwcs){var Q=iwInPlan();if(Q)jobs.push([IWIN_ID,Q.D,Q.skip.concat(Q.scrap).map(function(o){return [o.r['열쇠'],o.why];})]);}
   if(['classes','materials','purprices'].every(function(k){return data[k]!=null&&!WERR[k];})){var V=mixVendors(1).filter(function(x){return x.vn===WIP_VN;})[0];
     if(V)jobs.push([WIP_ID,V.d,mixRows(V.d).map(function(r){return [r['열쇠'],mixPlan(V.vn,r).why];}).filter(function(x){return x[1].length;})]);}
   jobs.forEach(function(j){var id=j[0],D=j[1];if(NW_SKIP_ST[id]||!D)return;
@@ -5291,10 +5302,10 @@ function yinBox(key){
     var NC=key==='items'?yinNewCls(P):[];   /* v361 품목 분류 미등록 = 5 품목대중소분류정의 등록대기를 먼저(창고 → 부서 v333 과 같은 길) */
     var 보줄=P.rows.filter(function(o){return o.st!=='완료';});   /* v349 사장님 「근데 왜 구매자재 일괄등록에 엘데코 품목대중소분류정의 완료 건이 보이냐」 — 묶음 화면 = 아직 안 끝난 것만(완료 건·「있음」 수는 그 메뉴·시트로 보기에서만) */
     var parts=[h('h3',{class:'bdrh'},YIN_SRC),h('div',{class:'lsinfo bdrcnt'},[h('span',{},'받은 '+보줄.length),h('span',{},'넘길 '+P.go.length),h('span',{class:P.skip.length?'bdbad':''},'못 넘길 '+P.skip.length)].concat(ND&&ND.length?[h('span',{class:'bdnew',title:ND.join(' · ')},'새 부서 '+ND.length)]:[]).concat(NC&&NC.length?[h('span',{class:'bdnew',title:NC.join(' · ')},'새 분류 '+NC.length)]:[]))];
-    var SC=P.skip.filter(function(o){return o.scrap;});   /* v341 사장님 「못 넘길 — 이런 거 말고 상세 내용을 알려야 대처하지」 — 폐기 품번에 걸린 줄 상세(받은 줄 · 영림원 폐기 품목 · 영림원 문구) */
+    var SC=P.scrap;   /* v341 사장님 「못 넘길 — 이런 거 말고 상세 내용을 알려야 대처하지」 — 폐기 품번에 걸린 줄 상세(받은 줄 · 영림원 폐기 품목 · 영림원 문구) */
     if(SC.length)parts.push(h('div',{class:'tw scrapd'},h('table',{},h('thead',{},h('tr',{},h('th',{colspan:2},YIN_SRC),h('th',{colspan:3},'영림원'),h('th',{rowspan:2},'영림원 문구')),
       h('tr',{},['품명','품번','품명','품번','품목상태'].map(function(x){return h('th',{},x);}))),
-      h('tbody',{},SC.map(function(o){var d=o.scrap;return h('tr',{class:'bdbadrow'},h('td',{},ygT(o.v.name)),h('td',{class:'mono'},scrapInput(o.v.code)),h('td',{},ygT(d.name)),h('td',{class:'mono'},ygT(d.code)),h('td',{},ygT(d.state)),h('td',{},scrapMsg(o.v.code)));})))));
+      h('tbody',{},SC.map(function(o){var d=o.scrap;return h('tr',{class:'bdbadrow'},h('td',{},ygT(o.v.name||o.v.pname||o.v.vendor)),h('td',{class:'mono'},scrapInput(o.scode)),h('td',{},ygT(d.name)),h('td',{class:'mono'},ygT(d.code)),h('td',{},ygT(d.state)),h('td',{},scrapMsg(o.scode)));})))));
     var heads=cols.map(function(f){return f.label;}).concat(c.rows?[s.rowTitle||'줄']:[]).concat(c.mats?['소요자재']:[]).concat(['상태']);
     var tw=h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},heads.map(function(x){return h('th',{},x);}))),
       h('tbody',{},보줄.map(function(o){var bad=o.why&&o.why.length,stt=o.st||(bad?'못 넘김':'넘길');
@@ -5336,7 +5347,7 @@ function iwInDocOf(){return (BD.docs||[]).filter(function(d){return d.id===IWIN_
 function iwInMine(k){return (data.itemwcs||[]).filter(function(x){var b=x.bd;return b&&b['출처']===IWIN_SRC&&b['열쇠']===k;}).sort(bdOld)[0]||null;}
 function iwInPlan(){
   var D=iwInDocOf();if(!D||data.itemwcs==null)return null;
-  var s=BYKEY.itemwcs,out={D:D,go:[],skip:[],have:0,rows:[]};
+  var s=BYKEY.itemwcs,out={D:D,go:[],skip:[],have:0,rows:[],scrap:[]},S=scrapCodes();
   var rows=mixRows(D).map(function(r){var src=r['제품별공정별워크센터등록']||{},v={},tmp=[];
     s.fields.forEach(function(f){v[f.k]=fieldDef(f);});
     Object.keys(IWIN_K).forEach(function(n){var k=IWIN_K[n],t=bdTr(src[n]);if(t!=='')v[k]=t;else if((r['임시']||[]).indexOf(n)>=0&&!isEmpty(v[k]))tmp.push(n);});
@@ -5345,6 +5356,7 @@ function iwInPlan(){
   rows.forEach(function(o){
     var why=[],cur=o.cur;
     if(cur&&(cur.bd['지문']===o.r['지문']||!(cur.status==='대기'||cur.status==='오류'))){o.st=cur.status||'대기';if(cur.status==='완료')out.have++;out.rows.push(o);return;}
+    var sh=scrapHit('itemwcs',o.v,S);if(sh){o.why=[scrapMsg(sh.code)];o.scrap=sh.doc;o.scode=sh.code;out.scrap.push(o);return;}   /* v390 */
     var miss=recNeedMiss(s,o.v).map(function(f){return f.label;});if(miss.length)why.push('필수 빠짐: '+miss.join('·'));
     var ck=iwCheck(o.v);if(ck)why.push(ck);
     var other=(data.itemwcs||[]).filter(function(x){return (!cur||x.id!==cur.id)&&x.status!=='오류'&&!ylwGone(x)&&iwKey(x)===iwKey(o.v);})[0];
@@ -9644,12 +9656,12 @@ function renderPgb(){
     if(!box.isConnected){if(pgbDraw===draw)pgbDraw=null;return;}
     var ps=pgbProds(),bom=pgbBom();
     if(PGB_ON&&!ps.some(function(x){return pgbT(x.code)===PGB_ON;}))PGB_ON='';
-    var row=function(x){var c=pgbT(x.code),on=c===PGB_ON,set=pgbUnder(c,bom),el;   /* v388 가로 한 줄 */
+    var row=function(x){var c=pgbT(x.code),on=c===PGB_ON,set=pgbUnder(c,bom),el,sc=pgbT(x.state)==='폐기';   /* v390 폐기 = 회색 + 폐기 칩 */   /* v388 가로 한 줄 */
       var tog=function(){PGB_ON=on?'':c;draw();var r=box.querySelector('.pgrow[data-c="'+c.replace(/"/g,'\\"')+'"]');if(r){var y=r.getBoundingClientRect().top;if(y<0)window.scrollBy(0,y-8);}};
       var face=h('div',{class:'pgface',role:'button',tabindex:'0','aria-expanded':on?'true':'false',on:{click:tog,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}}}},
-        h('span',{class:'pgbt',title:pgbT(x.name)||c},pgbT(x.name)||c),h('small',{class:'pgbc',title:c},c),
+        h('span',{class:'pgbt',title:pgbT(x.name)||c},pgbT(x.name)||c),sc?h('span',{class:'chip 폐기'},'폐기'):null,h('small',{class:'pgbc',title:c},c),
         h('span',{class:'pgsts'},PGB_M.map(function(m){var t=pgbSt(m,set);return h('span',{class:'chip '+t.st,title:t.tip},m[1]);})));
-      el=h('div',{class:'pgrow'+(on?' open':''),'data-c':c},face,on?h('div',{class:'asmin'},pgbMenus(c,bom,set)):null);return el;};
+      el=h('div',{class:'pgrow'+(on?' open':'')+(sc?' scrap':''),'data-c':c},face,on?h('div',{class:'asmin'},pgbMenus(c,bom,set)):null);return el;};
     var cl=function(x){var v=pgbT(x.small),a=v.split(CLS_SEP).map(pgbT);if(a.length===3&&a[0])return a;   /* v388 6 품목등록 품목소분류 「대 > 중 > 소」 */
       var k=v&&(data.classes||[]).filter(function(r){return r.status!=='오류'&&!ylwGone(r)&&pgbT(r.kind)==='제상품'&&pgbT(r.name)===v;})[0];return k&&pgbT(k.big)?[pgbT(k.big),pgbT(k.mid),v]:null;};   /* v389 소분류 이름만 있으면 = 5 분류의 대·중 */
     var cmp=function(a,b){return a.localeCompare(b,'ko');};
