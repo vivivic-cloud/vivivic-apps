@@ -34,7 +34,7 @@
   }
   function 읽기(){ var h = location.hash.replace(/^#/, ''); if(!h) return []; return h.split('/').map(function(x){ try{ return decodeURIComponent(x); }catch(e){ return x; } }).filter(Boolean); }
   function 기다려(sel, 글, 끝){ return new Promise(function(ok){ var t0 = Date.now();
-    (function 봄(){ var b = Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function(x){ return 이름(x) === 글; })[0];
+    (function 봄(){ var b = Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function(x){ return 이름(x) === 글 || (x.dataset && x.dataset.u === 글 && !x.dataset.t); })[0];   /* 11-29 단추 글자에 상태(확인필요·등록가능)가 붙는 탭(영림원품목등록 흐름 탭)도 탭 이름(data-u)만으로 엶 — 검수체크 링크 */
       if(b || Date.now() - t0 > 끝) return ok(b || null); setTimeout(봄, 250); })(); }); }
   function 되살림(){
     var p = 읽기(); if(!p.length) return;

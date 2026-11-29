@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 검수 체크 — 11-29 코드 검수(입력폼 · 발주역입력)에서 찾은 고칠 것을 하나씩 보며 체크.
      사장님 11-29: 「하나씩 체크하면서 고쳐갈 체크리스트」 → 「하나씩 보면서 체크할 페이지로 깃에 배포」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
+     v1.1.0(11-29): 사장님 「해당문제 해당페이지 해당영역 링크도 좀 걸어 줘」 — 줄마다 링크 단추(`길` 표): 쪽 = 배포본 그 탭(자리주소 # · 입력폼 = 메뉴 #) 새 창 · 스크립트·문서·규칙 = 깃허브 그 줄.
      v1.0.0(11-29): 첫 판. 묶음 넷(바로 고칠 것 · 차례로 · 정리 · 사장님 판단 먼저) · 줄 = 체크칸 + 제목 + 곳 · 누르면 고칠 것·끝난 꼴.
        체크 = 이 브라우저 localStorage 「검수체크.11-29」(업무 자료 아님 · 창고에 안 씀 · 기기마다 따로).
        항목 = 아래 `목` 배열. 작업자가 고쳐서 배포까지 끝낸 항목은 그 줄에 끝:'판 번호 · 날짜' 를 적어 민다(화면 = 초록 글).
@@ -37,7 +38,11 @@ h2 .수{font-size:13px;font-weight:400;color:var(--vg-muted)}
 .줄.됨 .제{color:var(--vg-muted);text-decoration:line-through}
 .머{display:flex;align-items:flex-start;gap:10px;padding:10px 12px}
 .머 input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:#111110;cursor:pointer}
-.머 .글{all:unset;cursor:pointer;flex:1 1 auto;min-width:0;display:block}
+.머 .몸{flex:1 1 auto;min-width:0}
+.머 .글{all:unset;cursor:pointer;display:block;width:100%}
+.길줄{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.길줄 a{font-size:12.5px;font-weight:700;color:#2383e2;text-decoration:none;border:1px solid #cfe1f7;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.길줄 a.깃{color:var(--vg-ink);border-color:var(--vg-edge);font-weight:400}
 .번{font-size:12px;font-weight:800;color:var(--vg-muted);margin-right:6px;letter-spacing:.3px}
 .제{font-weight:700;color:var(--vg-ink);overflow-wrap:anywhere}
 .곳{display:block;font-size:12.5px;color:var(--vg-muted);margin-top:3px;overflow-wrap:anywhere}
@@ -53,7 +58,7 @@ h2 .수{font-size:13px;font-weight:400;color:var(--vg-muted)}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.0.0</div>
+  <div class="badge">v1.1.0</div>
 </header>
 <h1>검수 체크</h1>
 <div class="묶음길" id="길"></div>
@@ -131,6 +136,55 @@ h2 .수{font-size:13px;font-weight:400;color:var(--vg-muted)}
     ['라-8', '공유 주소에서 금액', '발주역입력/공유.js 11 · 재단 · 이룸 · 로앤 · 업체별단품', '금액을 가릴지 · 밖 사람 저장을 막을지', '사장님 답 뒤 작업', ''],
     ['라-9', '노랑 「신규 · 조립바뀜」 · 깨우미', '영림원품목등록 확인필요 수 · 입력작업자/스크립트/깨우미', '그대로 둘지', '사장님 답 뒤 작업', '']
   ];
+  /* 링크 — 영(탭) 영림원품목등록 · 보(자리) 보드매입현황 · 조(탭) 조혼가구부속명 · 폼(메뉴) 입력폼 · 쪽(파일) 발주역입력 쪽 · 깃(길, 줄) 깃허브 */
+  function 영(t){ return [t, '영림원품목등록.html#' + encodeURIComponent(t)]; }
+  function 보(t){ return ['보드매입현황' + (t ? ' ' + t.replace('/', ' › ') : ''), '보드매입현황.html' + (t ? '#' + t.split('/').map(encodeURIComponent).join('/') : '')]; }
+  function 조(t){ return ['조혼가구부속명 ' + t, '조혼가구부속명.html#' + encodeURIComponent(t)]; }
+  function 폼(k, 글){ return ['입력폼 ' + 글, '../영림원외주입력/영림원외주입력.html#' + k]; }
+  function 쪽(f){ return [f, f + '.html']; }
+  function 깃(p, n){ return [p.split('/').pop() + (n ? ' ' + n + '줄' : ''), 'https://github.com/vivivic-cloud/vivivic-apps/' + (n === 0 ? 'tree' : 'blob') + '/main/' + encodeURI(p) + (n ? '#L' + n : ''), 1]; }
+  var 작 = '영림원외주입력/입력작업자/', 스 = 작 + '스크립트/';
+  var 길 = {
+    '가-1':[영('품목등록업로드'), 쪽('품목등록test서버용'), 조('조혼생산제품정보'), 깃('shared/폼결과.js', 48)],
+    '가-2':[쪽('품목등록test서버용'), 영('품목등록업로드')],
+    '가-3':[보('현진산업/영림원보내기')],
+    '가-4':[보('현진산업/구매+가공품목')],
+    '가-5':[영('제품별공정별워크센터등록'), 영('외주계약등록'), 영('자재등록(재공품)')],
+    '가-6':[깃(스 + '공통.js', 55), 깃(스 + '소요자재-직접입력.js', 94), 깃(스 + '제품별공정별소요자재-읽기.js', 2), 깃(작 + 'AGENTS.md', 141), 깃(작 + '화면별-요령.md', 100)],
+    '가-7':[영('품목등록업로드')],
+    '가-8':[깃(작 + '명세서-정리-엘데코04.md', 14), 깃(작 + '명세서-정리-엘데코07.md', 19), 깃(작 + '명세서-정리-엘데코09.md', 16)],
+    '나-1':[영('BOM등록업로드')],
+    '나-2':[영('가공단가관리'), 보('현진산업/구매+가공품목')],
+    '나-3':[보('엘데코')],
+    '나-4':[보('')],
+    '나-5':[보('현진산업/구매+가공품목'), 보('현진산업/영림원보내기')],
+    '나-6':[보('현진산업/구매+가공품목')],
+    '나-7':[보('엘데코')],
+    '나-8':[폼('items', '품목등록')],
+    '나-9':[조('조혼생산제품정보')],
+    '나-10':[영('외주계약등록')],
+    '나-11':[깃(스 + '제품별공정별워크센터-나머지순위.js', 16)],
+    '나-12':[깃(스 + '결과맞추기.py', 94)],
+    '나-13':[깃('영림원외주입력', 0)],
+    '나-14':[쪽('질문트리'), 깃('shared/질문.js', 60)],
+    '다-1':[보(''), 조('조혼생산제품정보'), 쪽('재단'), 폼('items', '품목등록')],
+    '다-2':[영('기록'), 영('품목등록업로드')],
+    '다-3':[보('현진산업/구매+가공품목')],
+    '다-4':[쪽('품목등록test서버용'), 조('조혼생산제품정보')],
+    '다-5':[폼('items', '품목등록')],
+    '다-6':[깃('shared/폼결과.js', 6), 깃('shared/쓰기지킴.js', 94)],
+    '다-7':[폼('items', '품목등록'), 보('')],
+    '다-8':[깃(작 + 'AGENTS.md', 141), 깃(작 + '사장님-규칙.md', 126), 깃(스 + 'README.md')],
+    '라-1':[깃('영림원외주입력/firestore-rules-제안-v259.rules', 10)],
+    '라-2':[쪽('품목등록test서버용'), 영('품목등록업로드')],
+    '라-3':[폼('items', '품목등록')],
+    '라-4':[영('품목별공정흐름유형등록'), 영('BOM등록업로드')],
+    '라-5':[폼('vendors', '거래처등록'), 깃(스 + '불러오기-공통.js', 235)],
+    '라-6':[폼('items', '품목등록')],
+    '라-7':[깃(스 + 'README.md')],
+    '라-8':[쪽('재단'), 쪽('이룸산업'), 쪽('로앤'), 쪽('업체별단품'), 깃('발주역입력/공유.js', 11)],
+    '라-9':[영('품목등록업로드'), 깃(스 + '깨우미', 0)]
+  };
   var 열쇠 = '검수체크.11-29', 체크 = {}, 열린 = {}, 고른 = '';
   try{ 체크 = JSON.parse(localStorage.getItem(열쇠) || '{}') || {}; }catch(e){ 체크 = {}; }
   function 저장(){ try{ localStorage.setItem(열쇠, JSON.stringify(체크)); }catch(e){} }
@@ -144,7 +198,8 @@ h2 .수{font-size:13px;font-weight:400;color:var(--vg-muted)}
     document.getElementById('속').innerHTML = 묶음.filter(function(g){ return !고른 || 고른 === g[0]; }).map(function(g){
       return '<h2>' + 글(g[1]) + '<span class="수">' + 수(g[0]) + '</span></h2>' + 묶(g[0]).map(function(x){
         return '<div class="줄' + (됨(x) ? ' 됨' : '') + '"><div class="머"><input type="checkbox" data-c="' + x[0] + '"' + (됨(x) ? ' checked' : '') + (x[5] ? ' disabled' : '') + '>' +
-          '<button class="글" data-o="' + x[0] + '"><span class="번">' + x[0] + '</span><span class="제">' + 글(x[1]) + '</span><span class="곳">' + 글(x[2]) + '</span>' + (x[5] ? '<span class="끝">' + 글(x[5]) + '</span>' : '') + '</button></div>' +
+          '<div class="몸"><button class="글" data-o="' + x[0] + '"><span class="번">' + x[0] + '</span><span class="제">' + 글(x[1]) + '</span><span class="곳">' + 글(x[2]) + '</span>' + (x[5] ? '<span class="끝">' + 글(x[5]) + '</span>' : '') + '</button>' +
+          '<div class="길줄">' + (길[x[0]] || []).map(function(l){ return '<a' + (l[2] ? ' class="깃"' : '') + ' href="' + 글(l[1]) + '" target="_blank" rel="noopener">' + 글(l[0]) + '</a>'; }).join('') + '</div></div></div>' +
           '<dl class="속"' + (열린[x[0]] ? '' : ' hidden') + '><dt>고칠 것</dt><dd>' + 글(x[3]) + '</dd><dt>끝난 꼴</dt><dd>' + 글(x[4]) + '</dd></dl></div>';
       }).join('');
     }).join('');
