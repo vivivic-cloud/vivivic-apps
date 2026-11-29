@@ -2897,7 +2897,7 @@ function 표만들기(칸, 줄, 이름){
 /* v2.81.0 사장님 「영림원품목등록 - 등록 흐름 각 메뉴에 해당 입력 미비한 상태이면 붉은색 확인필요, 완료된 상태이면 연두색 등록가능 표기를 해주세요」
    등록 흐름 줄 단추마다: 그 탭의 빨강 칸(이미 있는 표시 — 꼭 · 목록밖) 1개 이상 = 「확인필요」 · 0개 = 「등록가능」 · 아직 못 셈(자료 읽는 중) = 표시 없음. 까닭(빨강 칸 수) = 마우스.
    계산 탭 = 짜() 칸의 꼭·밖 · 품목등록업로드·BOM등록업로드 = 만들어 둔 표(받은[u])의 td.꼭·td.목록밖(BOM 표가 없으면 화면에 안 붙이고 만들어 둠). 입력·자료가 바뀌면(연동칠·폼 자료 받음) 0.3초 뒤 다시 셈. */
-let 흐름틀 = 0, 흐름판 = 0, 흐름다함 = true;
+let 흐름틀 = 0;
 /* v2.113.0 「확인필요」 누름 = 그 탭 빨강 줄로 — 다시 누르면 다음 줄 */
 const 확인차례 = {};
 const 확인줄들 = () => [...document.querySelectorAll('#속 .표통 table.dpr-t > tbody > tr')].filter(tr => !tr.hidden && tr.querySelector(':scope > td.꼭, :scope > td.목록밖'));
@@ -2924,7 +2924,7 @@ document.addEventListener('click', e => {
   if(t) 계산탭[u] = t;
   Promise.resolve(시트고름(u)).then(() => { let n = 0; const 기다림 = () => { if(확인가기(열쇠, false) || ++n > 30) return; setTimeout(기다림, 100); }; setTimeout(기다림, 50); });
 }, true);
-function 흐름상태예약(){ clearTimeout(흐름틀); 흐름틀 = setTimeout(흐름상태, 300); }
+function 흐름상태예약(){ clearTimeout(흐름틀); 흐름틀 = setTimeout(() => { 흐름틀 = 0; 흐름상태(); }, 300); }
 /* v2.180.0 사장님(11-28) 「등록가능으로 된 곳은 고칠 곳이 수두룩하고」 — 「등록가능」 = 고칠 표시가 하나도 없을 때만. 셈 = 빨강(꼭·목록밖·보링없음·흐름없음) + 주황(모자람·동일다름·보링여럿·재단못·필름못·엣지없음) + 노랑(신규·조립바뀜)
    흐름센 = 합(숫자 — 전과 같은 자리) · 흐름갈래 = {빨, 주, 노} · 단추 색 = 가장 센 것 · 마우스 = 셋 수. 보내기·잠금과 상관없음(표시만). */
 const 흐름빨 = ['꼭','목록밖','보링없음','흐름없음'], 흐름주 = ['모자람','동일다름','보링여럿','재단못','필름못','엣지없음'], 흐름노 = ['신규','조립바뀜'];
@@ -2963,15 +2963,14 @@ function 흐름상태(){
   받음보기();
   const 모양 = 자료모양();   /* v2.114.0 자료가 오면(또는 끊기면) 다시 칠함 */
   if(모양 !== 자료모양본){ 자료모양본 = 모양; try{ 기본꼭칠(); }catch(e){} try{ if(계산시트[고른]) 계산그리기(고른); }catch(e){} }
-  const 단추들 = [...document.querySelectorAll('#고름 .흐름줄 .chip[data-u]')], 판 = ++흐름판;
+  const 단추들 = [...document.querySelectorAll('#고름 .흐름줄 .chip[data-u]')];
   const 하나 = b => {
     const g = 흐름갈래(b.dataset.u, b.dataset.t), n = g ? g.빨 + g.주 + g.노 + g.폼 : null; let 표 = b.querySelector('.흐름표');   /* v2.103.0 갈래 단추도 · v2.180.0 빨·주·노 */
     if(n == null){ if(표) 표.remove(); return; }
     if(!표){ 표 = document.createElement('span'); b.appendChild(표); }
     표.className = '흐름표 ' + (n ? 'bad' + (g.빨 || g.폼 ? '' : g.주 ? ' 주황' : ' 노랑') : 'ok'); 표.textContent = n ? '확인필요 ' + n : '등록가능';   /* v2.146.0 사장님 「영림원품목등록 각 흐름의 확인필요에 확인필요가 몇 칸인지 작성해줘」 */ 표.title = n ? '고칠 칸 ' + n + ' — 빨강 ' + g.빨 + ' · 주황 ' + g.주 + ' · 노랑 ' + g.노 + (g.폼 ? ' · 입력폼 못 넘길 ' + g.폼 + '줄' : '') + (g.빨 ? ' — 누르면 다음 빨강 줄' : '') : '고칠 칸 0(빨강·주황·노랑 없음)';   /* v2.180.0 */
   };
-  if(!작업쪽) 단추들.forEach(하나);
-  else { let i = 0; 흐름다함 = false; const 다음 = () => { if(판 !== 흐름판) return; if(i >= 단추들.length){ 흐름다함 = true; try{ if(window.등록저장칠) 등록저장칠(); }catch(e){} return; } 하나(단추들[i++]); setTimeout(다음, 0); }; 다음(); }   /* v2.199.0 등록중 쪽 = 단추마다 나눠 셈(입력을 오래 막지 않게) */
+  단추들.forEach(하나);   /* 한 차례에 모두(캐시를 같이 씀 — 나눠 돌리면 단추마다 다시 셈해 더 느림) */
   try{ if(window.등록저장칠) 등록저장칠(); }catch(e){}   /* v2.199.0 계산 끝 = 등록저장 풀림 */
   try{ 새로고침칠(); }catch(e){}
 }
@@ -2995,5 +2994,5 @@ async function 새로고침(){ if(새로고치는중) return; 새로고치는중
   catch(e){ console.warn('새로고침', e); 새로필요 = '입력폼 못 읽음 ' + ((e && (e.code || e.message)) || ''); }
   finally{ 새로고치는중 = false; 새로고침칠(); try{ if(window.등록저장칠) 등록저장칠(); }catch(e){} } }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#새로고침'); if(b && !b.disabled) 새로고침(); });
-window.등록계산끝 = () => 받음끝 && 보내기준비() && 흐름다함 && !다시칠틀;   /* 흐름 단추 셈·다시 칠 끝난 뒤 */
+window.등록계산끝 = () => 받음끝 && 보내기준비() && !다시칠틀 && !흐름틀;   /* 다시 칠·흐름 단추 셈 끝난 뒤 */
 window.등록새로막힘 = () => 작업쪽 ? (새로필요 || (폼바뀜() ? '입력폼 변동 — 새로고침 필요' : '')) : '';
