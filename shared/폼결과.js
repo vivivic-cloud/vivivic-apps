@@ -5,6 +5,7 @@
      재공품 = materials·classes 중 bd.출처·bd.거래처 「영림원품목등록」 · bd.단계 → {열쇠:{단계:{…}}}(mixResSync)
    로그인(입력폼 'erp-input' 앱) 없음·익명·읽기 못 함 = null → 쓰는 쪽은 공개 사본 결과를 그대로 씀.
    v3(11-28): window.폼로그인(입력폼 로그인 여부) · 폼결과.로그인() — 사장님 「로그인이 될 때까지 안 나오게 하면 되잖아」(로그인 없으면 쪽은 공개 사본 대신 빈 값).
+   v4(11-29): window.작업쪽 = true(영림원품목등록_등록중) = 처음 받은 문서만 셈에 씀 · 뒤 변동은 받아만 둠(window.폼변동알림) · 폼결과.바뀜() · 새로받기() → 다름(목)·넣기(목) — 다른 쪽은 그대로.
    쓰는 법: <script src="../shared/폼결과.js?v=3"></script> · 폼결과.결과('품목') → {열쇠:{상태,이유,때}} | null · 폼결과.듣기(함수) · 폼결과.문서('BOM', 열쇠) → 그 결과의 입력폼 문서 | null */
 (function(){
   if(window.폼결과) return;
@@ -12,7 +13,9 @@
   var 표 = { 창고:'erp_warehouses', 워크센터등록:'erp_workcenters', 품목:'erp_items', BOM:'erp_boms', 공정흐름:'erp_itemflows', 소요자재:'erp_itemmats', 외주계약:'erp_contracts', 워크센터:'erp_itemwcs' };
   var 재표 = ['erp_materials', 'erp_classes'];
   var ST = { '대기':'대기', '수정대기':'대기', '진행중':'진행중', '완료':'완료', '오류':'오류' };
-  var 문서 = {}, 끄기 = [], 셈값 = null, 문서값 = null, 듣는이 = [], 됨 = false;
+  var 문서 = {}, 끄기 = [], 셈값 = null, 문서값 = null, 듣는이 = [], 됨 = false, 고정 = !!window.작업쪽, 최신 = {}, F = null, fs = null;
+  function 고(v){ return v && typeof v === 'object' ? (Array.isArray(v) ? '[' + v.map(고).join(',') + ']' : '{' + Object.keys(v).sort().map(function(k){ return JSON.stringify(k) + ':' + 고(v[k]); }).join(',') + '}') : JSON.stringify(v); }
+  function 글(목){ return (목 || []).map(고).sort().join('\n'); }
   function 옛(a, b){ return ((a.status === '오류') - (b.status === '오류')) || (String(b.createdAt || '') < String(a.createdAt || '') ? -1 : 1); }
   function 결(d){ return { '상태':ST[d.status] || '대기', '이유':d.status === '오류' ? String(d.agentNote || '').slice(0, 300) : '', '때':String(d.doneAt || d.updatedAt || d.createdAt || '') }; }
   function 셈(){
@@ -31,25 +34,33 @@
     셈값 = o; 문서값 = 문;
   }
   function 알림(){ 셈(); 듣는이.forEach(function(f){ try{ f(); }catch(e){ console.warn('폼결과', e); } }); }
-  function 끔(){ 끄기.forEach(function(f){ try{ f(); }catch(e){} }); 끄기 = []; 문서 = {}; }
+  function 끔(){ 끄기.forEach(function(f){ try{ f(); }catch(e){} }); 끄기 = []; 문서 = {}; 최신 = {}; }
   function 시작(){
     Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]).then(function(m){
       var 설정 = { apiKey:'AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs', authDomain:'vivivic-4b7ef.firebaseapp.com', projectId:'vivivic-4b7ef',
         storageBucket:'vivivic-4b7ef.firebasestorage.app', messagingSenderId:'830175660542', appId:'1:830175660542:web:9054030480c8280af8d8af' };
       var app = m[0].getApps().filter(function(a){ return a.name === 'erp-input'; })[0] || m[0].initializeApp(설정, 'erp-input');
-      var auth = m[1].getAuth(app), F = m[2], fs = F.getFirestore(app);
+      var auth = m[1].getAuth(app); F = m[2]; fs = F.getFirestore(app);
       m[1].onAuthStateChanged(auth, function(u){
         window.폼로그인 = !!(u && !u.isAnonymous);   /* v3 11-28 로그인 여부(쓰기지킴 로그인필요 · 쪽이 공개 사본 대신 빈 값) */
         끔(); 됨 = false;
         if(!u || u.isAnonymous){ 알림(); return; }
         Object.keys(표).map(function(n){ return 표[n]; }).concat(재표).forEach(function(c){
           끄기.push(F.onSnapshot(F.query(F.collection(fs, c), F.where('bd.출처', '==', SRC)),
-            function(sn){ 문서[c] = sn.docs.map(function(d){ return Object.assign({ id:d.id }, d.data()); }); 알림(); },
+            function(sn){ var 새 = sn.docs.map(function(d){ return Object.assign({ id:d.id }, d.data()); }); 최신[c] = 새;
+              if(고정 && 문서[c]){ if(글(새) !== 글(문서[c]) && window.폼변동알림) window.폼변동알림(); return; }   /* v4 등록중 쪽 = 처음 것만 */
+              문서[c] = 새; 알림(); },
             function(e){ console.warn('폼결과 읽기 못 함 ' + c, e); 끔(); 알림(); })); });
       });
     }).catch(function(e){ console.warn('폼결과 불러오기', e); });
   }
   if(document.readyState === 'complete') setTimeout(시작, 0); else window.addEventListener('load', function(){ setTimeout(시작, 0); });
   window.폼결과 = { 로그인:function(){ return !!window.폼로그인; }, 결과:function(n){ return 셈값 ? 셈값[n] || null : null; }, 듣기:function(f){ 듣는이.push(f); }, 다:function(){ return 셈값; },
+    바뀜:function(){ return Object.keys(최신).some(function(c){ return 문서[c] && 글(최신[c]) !== 글(문서[c]); }); },   /* v4 */
+    새로받기:function(){ if(!F || !fs || !window.폼로그인) return Promise.resolve(null);
+      return Promise.all(Object.keys(표).map(function(n){ return 표[n]; }).concat(재표).map(function(c){
+        return F.getDocs(F.query(F.collection(fs, c), F.where('bd.출처', '==', SRC))).then(function(sn){ return [c, sn.docs.map(function(d){ return Object.assign({ id:d.id }, d.data()); })]; }); })); },
+    다름:function(목){ if(!목) return false; 목.forEach(function(x){ 최신[x[0]] = x[1]; }); return 목.some(function(x){ return 글(x[1]) !== 글(문서[x[0]]); }); },
+    넣기:function(목){ if(!목) return; 목.forEach(function(x){ 문서[x[0]] = x[1]; 최신[x[0]] = x[1]; }); 알림(); },
     문서:function(n, k){ return 문서값 && 문서값[n] ? 문서값[n][k] || null : null; } };   /* v2(11-28) 그 열쇠의 입력폼 문서(결과와 같은 문서) — 영림원품목등록 BOM 잠긴 줄 = 입력폼 완료 문서와 같아지면 새 줄 */
 })();

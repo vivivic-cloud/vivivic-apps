@@ -1,0 +1,95 @@
+/* 영림원품목등록 — 창고·입력폼 로그인(모듈) · 영림원품목등록.html · 영림원품목등록_등록중.html 같이 씀(v2.199.0). */
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, getDocs, setDoc, collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    const 설정 = {
+        apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
+        authDomain: "vivivic-4b7ef.firebaseapp.com",
+        projectId: "vivivic-4b7ef",
+        storageBucket: "vivivic-4b7ef.firebasestorage.app",
+        messagingSenderId: "830175660542",
+        appId: "1:830175660542:web:9054030480c8280af8d8af"
+    };
+    const app = initializeApp(설정);
+    /* v2.199.0 등록중 쪽(window.작업쪽) = 입력폼 목록을 처음 한 번만 화면에 넣음 · 뒤 변동은 받아만 두고(새로고침 단추 색) 새로고침 때 넣음 — 분배 방 사장님 「작업 중 입력폼이 바뀌어도 자동 반영 안 함」
+       기존 쪽 = onSnapshot 그대로. 원천 = [{q, ok, 넣은글, 최신, 최신글}] · 글 = 문서 id·값 차례 고정 글자 */
+    const 고정 = !!window.작업쪽, 원천 = [];
+    const 고른글 = v => v && typeof v === 'object' ? (Array.isArray(v) ? '[' + v.map(고른글).join(',') + ']' : '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + 고른글(v[k])).join(',') + '}') : JSON.stringify(v);
+    const 스글 = s => s.docs.map(d => d.id + '\u0001' + 고른글(d.data())).sort().join('\n');
+    function 폼듣(q, ok, bad){
+        if (!고정) return onSnapshot(q, ok, bad);
+        const z = { q, ok, bad, 넣은글:null, 최신:null, 최신글:null }; 원천.push(z);
+        const 끄 = onSnapshot(q, s => { const 글 = 스글(s); z.최신 = s; z.최신글 = 글;
+            if (z.넣은글 === null) { z.넣은글 = 글; ok(s); } else if (글 !== z.넣은글 && window.폼변동알림) window.폼변동알림(); },
+            e => { if (z.넣은글 === null) { z.넣은글 = '#오류'; bad(e); } });
+        return () => { 끄(); const i = 원천.indexOf(z); if (i >= 0) 원천.splice(i, 1); };
+    }
+    window.폼원천바뀜 = () => 원천.some(z => z.최신글 !== null && z.넣은글 !== null && z.최신글 !== z.넣은글);
+    window.폼원천새로받기 = () => Promise.all(원천.map(z => getDocs(z.q).then(s => ({ z, s, 글:스글(s) }))));   /* 등록저장 직전·새로고침 = 한 번 새로 받음 */
+    window.폼원천다름 = 목 => { 목.forEach(o => { o.z.최신 = o.s; o.z.최신글 = o.글; }); return 목.some(o => o.글 !== o.z.넣은글); };
+    window.폼원천넣기 = 목 => { 목.forEach(o => { if (!원천.includes(o.z)) return; o.z.최신 = o.s; o.z.최신글 = o.글; if (o.글 !== o.z.넣은글) { o.z.넣은글 = o.글; o.z.ok(o.s); } }); };
+    const auth = getAuth(app);
+    /* v2.2.0 입력폼(영림원외주입력 — 앱 이름 'erp-input') 로그인을 같이 씀 — 보드매입현황 v1.20 과 같은 길: 자재등록(erp_materials) status 완료만 읽기.
+       로그인·로그아웃·쓰기 안 함 · 로그인이 없거나 못 읽으면 공개 사본(발주역입력_영림원폼 결과 자재 완료). */
+    try{
+        const 폼앱 = initializeApp(설정, 'erp-input'), 폼auth = getAuth(폼앱), 폼db = getFirestore(폼앱);
+        let 끄기 = null, 끄기2 = null, 끄기3 = null, 끄기4 = null;
+        onAuthStateChanged(폼auth, (u) => {
+            window.폼로그인 = !!(u && !u.isAnonymous);   /* v2.186.0 로그인 여부(쓰기지킴 로그인필요) */
+            if (window.__끄기10) { window.__끄기10(); window.__끄기10 = null; }
+            { const 받음10 = (줄) => { window.폼공정완료대기 = [줄]; if (window.폼공정완료받음) window.폼공정완료받음(줄); };   /* v2.186.0 입력폼 공정등록(erp_processes) 완료 — 공개 _공정 사본 대신 */
+              if (!u || u.isAnonymous) 받음10(null); else window.__끄기10 = 폼듣(query(collection(폼db, 'erp_processes'), where('status', '==', '완료')), s => 받음10(s.docs.map(d => d.data())), () => 받음10(null)); }
+            if (끄기) { 끄기(); 끄기 = null; }
+            if (끄기2) { 끄기2(); 끄기2 = null; }
+            if (끄기3) { 끄기3(); 끄기3 = null; }
+            const 받음 = (줄, 왜) => { window.폼자재대기 = [줄, 왜]; if (window.폼자재받음) window.폼자재받음(줄, 왜); };
+            /* v2.5.0 입력폼 거래처등록(erp_vendors) status 완료 — 기본구매처(업체 이름 맞춤 · 반제품 외주가공 드롭) */
+            const 받음2 = (줄, 왜) => { window.폼거래처대기 = [줄, 왜]; if (window.폼거래처받음) window.폼거래처받음(줄, 왜); };
+            /* v2.22.0 입력폼 공정흐름(erp_flows) status 완료 — 공정흐름 드롭 */
+            const 받음3 = (줄, 왜) => { window.폼공정대기 = [줄, 왜]; if (window.폼공정받음) window.폼공정받음(줄, 왜); };
+            /* v2.36.0 입력폼 구매단가등록(erp_purprices) status 완료 — 합판·필름 드롭 구매처 */
+            const 받음4 = (줄, 왜) => { window.폼구매단가대기 = [줄, 왜]; if (window.폼구매단가받음) window.폼구매단가받음(줄, 왜); };
+            /* v2.52.0 입력폼 워크센터등록(erp_workcenters) status 완료 — 제품별공정별워크센터등록 워크센터 드롭 */
+            const 받음5 = (줄, 왜) => { window.폼워크센터대기 = [줄, 왜]; if (window.폼워크센터받음) window.폼워크센터받음(줄, 왜); };
+            /* v2.54.0 입력폼 품목대중소분류정의(erp_classes) status 완료 — 자재등록(재공품) 대·중·소 대조 */
+            const 받음6 = (줄, 왜) => { window.폼분류대기 = [줄, 왜]; if (window.폼분류받음) window.폼분류받음(줄, 왜); };
+            /* v2.69.0 입력폼 창고등록(erp_warehouses) status 완료 — 본사창고관리 대조 */
+            const 받음7 = (줄, 왜) => { window.폼창고대기 = [줄, 왜]; if (window.폼창고받음) window.폼창고받음(줄, 왜); };
+            /* v2.78.0 입력폼 부서등록(erp_depts) status 완료 — 본사창고관리 현장부서 드롭(입력폼 창고등록 현장부서 dl-depts 와 같은 출처) */
+            const 받음8 = (줄, 왜) => { window.폼부서대기 = [줄, 왜]; if (window.폼부서받음) window.폼부서받음(줄, 왜); };
+            /* v2.122.0 입력폼 품목등록(erp_items) status 완료 — 워크센터 기본값 제품별 제품 드롭 */
+            const 받음9 = (줄, 왜) => { window.폼품목대기 = [줄, 왜]; if (window.폼품목받음) window.폼품목받음(줄, 왜); };
+            if (window.__끄기9) { window.__끄기9(); window.__끄기9 = null; }
+            if (!u) 받음9(null, '입력폼 로그인 없음');
+            if (window.__끄기8) { window.__끄기8(); window.__끄기8 = null; }
+            if (window.__끄기7) { window.__끄기7(); window.__끄기7 = null; }
+            if (window.__끄기6) { window.__끄기6(); window.__끄기6 = null; }
+            if (window.__끄기5) { window.__끄기5(); window.__끄기5 = null; }
+            if (!u) { 받음(null, '입력폼 로그인 없음'); 받음2(null, '입력폼 로그인 없음'); 받음3(null, '입력폼 로그인 없음'); 받음4(null, '입력폼 로그인 없음'); 받음5(null, '입력폼 로그인 없음'); 받음6(null, '입력폼 로그인 없음'); 받음7(null, '입력폼 로그인 없음'); 받음8(null, '입력폼 로그인 없음'); return; }
+            끄기 = 폼듣(query(collection(폼db, 'erp_materials'), where('status', '==', '완료')),
+                s => 받음(s.docs.map(d => d.data()), ''), e => 받음(null, (e && (e.code || e.message)) || ''));
+            끄기2 = 폼듣(query(collection(폼db, 'erp_vendors'), where('status', '==', '완료')),
+                s => 받음2(s.docs.map(d => d.data()), ''), e => 받음2(null, (e && (e.code || e.message)) || ''));
+            if (끄기4) { 끄기4(); 끄기4 = null; }
+            끄기4 = 폼듣(query(collection(폼db, 'erp_purprices'), where('status', '==', '완료')),
+                s => 받음4(s.docs.map(d => d.data()), ''), e => 받음4(null, (e && (e.code || e.message)) || ''));
+            window.__끄기6 = 폼듣(query(collection(폼db, 'erp_classes'), where('status', '==', '완료')),
+                s => 받음6(s.docs.map(d => d.data()), ''), e => 받음6(null, (e && (e.code || e.message)) || ''));
+            window.__끄기7 = 폼듣(collection(폼db, 'erp_warehouses'),   /* v2.150.0 모든 상태 — 완료만 예전대로 · 상태 = 창고 등록 칸 */
+                s => { const 모 = s.docs.map(d => d.data()); window.폼창고상태 = 모; 받음7(모.filter(r => r.status==='완료'), ''); }, e => { window.폼창고상태 = null; 받음7(null, (e && (e.code || e.message)) || ''); });
+            window.__끄기9 = 폼듣(query(collection(폼db, 'erp_items'), where('status', '==', '완료')),
+                s => 받음9(s.docs.map(d => d.data()), ''), e => 받음9(null, (e && (e.code || e.message)) || ''));
+            window.__끄기8 = 폼듣(query(collection(폼db, 'erp_depts'), where('status', '==', '완료')),
+                s => 받음8(s.docs.map(d => d.data()), ''), e => 받음8(null, (e && (e.code || e.message)) || ''));
+            window.__끄기5 = 폼듣(collection(폼db, 'erp_workcenters'),   /* v2.150.0 모든 상태 — 완료만 예전대로 · 상태 = 워크센터 등록 칸 */
+                s => { const 모 = s.docs.map(d => d.data()); window.폼워크센터상태 = 모; 받음5(모.filter(r => r.status==='완료'), ''); }, e => { window.폼워크센터상태 = null; 받음5(null, (e && (e.code || e.message)) || ''); });
+            끄기3 = 폼듣(query(collection(폼db, 'erp_flows'), where('status', '==', '완료')),
+                s => 받음3(s.docs.map(d => d.data()), ''), e => 받음3(null, (e && (e.code || e.message)) || ''));
+        });
+    }catch(e){ window.폼자재대기 = [null, String(e && e.message || e)]; window.폼거래처대기 = [null, String(e && e.message || e)]; window.폼공정대기 = [null, String(e && e.message || e)]; }
+    window.db = getFirestore(app);
+    window.fbRead = { doc, getDoc, setDoc, collection, onSnapshot };
+    onAuthStateChanged(auth, (u) => {
+        if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
+        window.목록읽기();
+    });

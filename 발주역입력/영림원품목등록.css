@@ -1,0 +1,197 @@
+/* 영림원품목등록 모양 — 두 쪽 같이 씀(v2.199.0) */
+/* 재단.html 과 같은 값 — 값을 새로 짓지 마라. */
+:root{
+  --vg-bg:#fff; --vg-ink:#111110; --vg-body:#1A1A19;
+  --vg-muted:#9C9C98; --vg-edge:#E2E2DF; --vg-fill:#F4F4F2; --vg-red:#FF3B30;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--vg-bg);color:var(--vg-body);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:13px;color:var(--vg-muted)}
+.logo b{font-size:15px;font-weight:800;letter-spacing:3.2px;color:var(--vg-ink);margin-right:4px}
+.badge{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--vg-ink);
+  border:1px solid var(--vg-ink);border-radius:999px;padding:3px 9px}
+.쪽길{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:0;padding:8px 0 0;border-bottom:1px solid var(--vg-edge)}
+.쪽길 a{white-space:nowrap;font-size:13px;font-weight:600;color:var(--vg-muted);text-decoration:none;padding:4px 0 7px;margin-bottom:-1px;border-bottom:2px solid transparent}
+.쪽길 a:hover{color:var(--vg-ink)}
+.쪽길 a.on{color:var(--vg-ink);font-weight:800;border-bottom-color:var(--vg-ink)}
+.쪽길 .묶음{display:flex;flex-wrap:wrap;column-gap:16px;align-items:flex-end;padding:0 10px;background:var(--vg-fill);border-radius:6px 6px 0 0}.쪽길 .묶음>b{align-self:center;font-size:11px;font-weight:800;color:var(--vg-ink);padding:4px 0 6px}   /* 11-25 에이엠티출고조사 묶음 */
+.쪽길 a.폼길{margin-left:auto;align-self:center;color:#fff;background:var(--vg-ink);border-radius:4px;padding:3px 10px;margin-bottom:3px;border-bottom:0}.쪽길 a.폼길:hover{color:#fff;opacity:.85}   /* 11-25 입력폼 가는 길 한눈에 */
+.쪽길+h1{padding-top:14px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:var(--vg-ink);padding:4px 0 12px}
+.months{display:flex;flex-wrap:wrap;gap:6px}
+#고름{flex-direction:column;flex-wrap:nowrap}   /* v2.73.0 등록 흐름 줄 + 기타 줄 */
+#고름>.흐름줄{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;overflow-x:auto;max-width:100%;padding-bottom:2px}
+#고름>.흐름줄 .chip{flex:none}
+#고름 .흐름표{display:inline-block;margin-left:5px;padding:0 5px;border-radius:8px;font-size:11px;font-weight:700;line-height:16px}   /* v2.81.0 등록 흐름 상태 */
+#고름 .흐름표.bad{background:#e53935;color:#fff}
+#고름 .흐름표.ok{background:#CDEB8B;color:#33691E}
+#고름 .흐름표.bad.주황{background:#F57C00;color:#fff}#고름 .흐름표.bad.노랑{background:#FBC02D;color:#3E2723}   /* v2.180.0 빨강 없이 주황·노랑만 */
+#고름 .흐름화살{flex:none;color:var(--vg-muted);font-size:13px;font-weight:700}
+#설정 .기타줄{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+/* v2.84.0 제목 옆 「입력설정」 상자(흐름 밖 단추) · 등록 흐름 줄 = 표 바로 위 · 하위 탭은 흐름 안에서 두 갈래 */
+.머리줄{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:4px 0 12px}
+.쪽길+.머리줄{padding-top:14px}
+.머리줄>h1{padding:0}
+#설정{border:1px solid var(--vg-edge);border-radius:14px;padding:6px 10px 8px;background:#fff;min-width:0;max-width:100%}
+#설정 .설정이름{font-size:11px;font-weight:700;color:var(--vg-muted);padding:0 2px 5px}
+#고름{margin-top:4px}
+#고름>.흐름줄{padding:6px 0 8px}
+/* v2.85.0 사장님 「등록흐름메뉴들은 스크롤없이 한 화면에 보이게 버튼을 좀 작게 만들어라」 */
+#고름>.흐름줄{gap:1px}
+#고름>.흐름줄 .chip{font-size:10.5px;padding:3px 4px;line-height:1.35;letter-spacing:-.4px}
+#고름 .흐름표{margin-left:2px;padding:0 3px;font-size:9.5px;line-height:13px;letter-spacing:-.2px}
+#고름 .흐름화살{font-size:10px}
+#고름 .갈래선{width:7px;height:26px;margin:0 2px 0 3px}
+#고름 .갈래목 .chip{padding:0 5px;font-size:10px;line-height:1.35}
+#고름 .갈래{display:inline-flex;align-items:center;flex:none}
+#고름 .갈래선{flex:none;width:10px;height:30px;margin:0 2px 0 4px;border:1.5px solid var(--vg-muted);border-right:0;border-radius:6px 0 0 6px}
+#고름 .갈래목{display:flex;flex-direction:column;gap:3px}
+#고름 .갈래목 .chip{padding:1px 10px;font-size:11px;line-height:1.4}
+#고름 .갈래목 .흐름표{margin-left:1px;padding:0 1px;font-size:8px;line-height:11px;letter-spacing:-.6px}
+#고름 .흐름표{padding:0 1px;letter-spacing:-.7px;margin-left:1px}#고름 .갈래목 .흐름표{padding:0 1px;letter-spacing:-.8px}   /* v2.146.0 「확인필요 N」 숫자가 붙어도 한 화면(1068)에 */
+#고름 .갈래목 .chip{padding:0 5px;font-size:10px;line-height:1.35}   /* v2.85.0 갈래 단추 크기 — 뒤 v2.84 줄이 덮던 것을 다시 */
+#고름 .갈래 .갈래선{width:5px;margin:0 2px 0 2px}
+#고름 .흐름화살{font-size:8px;letter-spacing:-1px}
+#등록저장.저장완료{background:#C8E6C9;border-color:#66BB6A}#등록저장.중단{background:#FFCDD2;border-color:#E53935}#등록저장:disabled{opacity:.5;cursor:not-allowed}#고름 .흐름줄 .chip.저장막힌{outline:2px solid #E53935}   /* v2.103.0 갈래 상태 표시 — 흐름 줄 한 화면(단추 크기 그대로) */
+.chip{border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.45;padding:5px 12px;background:#fff;
+  border:1px solid var(--vg-edge);color:var(--vg-body);cursor:pointer;font-variant-numeric:tabular-nums;transition:all .12s;position:relative}
+.chip::after{content:"";position:absolute;inset:-8px -3px}
+.chip:hover{background:var(--vg-fill)}
+.chip.on{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}
+/* 쪽은 화면 높이 — 화면 전체 막대 없이 표 상자 안에서만 위아래·옆으로 민다(가로 막대가 늘 보는 화면 아래). */
+html,body{height:100%;overflow:hidden}
+.wrap{height:100%;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
+.wrap::-webkit-scrollbar{display:none}
+.wrap>*{flex-shrink:0}
+.wrap>#속{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:6px}   /* v2.84.0 흐름 줄과 붙임(12 → 6) */
+#속>.표통{flex:1 1 auto;min-height:0}
+@media (max-width:600px),(max-height:600px){.wrap>#속{flex:1 0 auto} #속>.표통{flex:1 0 240px}}
+.표통{overflow:auto;-webkit-overflow-scrolling:touch;background:var(--vg-bg)}
+@supports not selector(::-webkit-scrollbar){.표통{scrollbar-width:thin;scrollbar-color:#C7C7C3 var(--vg-fill)}}
+.표통::-webkit-scrollbar{width:10px;height:10px}
+.표통::-webkit-scrollbar-track,.표통::-webkit-scrollbar-corner{background:var(--vg-fill)}
+.표통::-webkit-scrollbar-thumb{background:#C7C7C3;border-radius:10px}
+/* 표 — 재단.html 셀 모양(v1.1.0) 그대로 */
+.dpr-t{width:max-content;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;
+  border-top:1px solid #C7C7C3;border-left:1px solid #C7C7C3}
+.dpr-t th,.dpr-t td{border-right:1px solid #D6D6D3;border-bottom:1px solid #D6D6D3;white-space:nowrap}
+.dpr-t th{font-size:11.5px;font-weight:800;line-height:1.3;color:var(--vg-ink);text-align:center;vertical-align:middle;
+  padding:4px 5px;background:var(--vg-fill);border-bottom:1px solid #C7C7C3}
+.dpr-t td{font-size:11.5px;line-height:1.3;color:var(--vg-body);padding:2px 5px;vertical-align:top;background:var(--vg-bg)}
+.dpr-t td.num{text-align:right}
+.dpr-t td.묶선{border-top:2px solid #1A1A19}   /* v2.118.0 묶음 사이 굵은 선 */
+.dpr-t td.참고{background:#EFEFEC;cursor:not-allowed}   /* v2.117.0 읽기만 참고 칸 */
+.dpr-t td.공후보{background:#E0F2F1;color:#00695C;font-weight:700;cursor:pointer;text-align:center}.dpr-t td.공묶{color:#00695C;font-weight:700;text-align:center}.dpr-t td.공후보.공질문{background:#FFF3E0;color:#E65100}.dpr-t td.후보줄{background:#F1F8F7;color:#4E6E69}.dpr-t td.후보줄.후묶기{background:#E0F2F1;color:#00695C;font-weight:700;cursor:pointer;text-align:center}   /* v2.135.0 */   /* v2.115.0 공통반자재 */
+.dpr-t tbody tr:has(> td.꼭, > td.목록밖) > td{background-image:linear-gradient(rgba(126,87,194,.13),rgba(126,87,194,.13))}   /* v2.113.0 확인필요 줄 = 연보라 덧칠(제 색 위에) */
+.dpr-t tbody tr:has(> td.꼭, > td.목록밖) > td.dpr-k:not(.꼭){box-shadow:inset 4px 0 0 #7E57C2}
+.dpr-t tbody tr[data-등상] > td:first-child::before{content:attr(data-등상);display:inline-block;margin:0 5px 0 0;padding:0 5px;border-radius:8px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;border:1px solid transparent}   /* v2.179.0 줄 상태 칩 */
+.dpr-t tbody tr[data-등상="대기"] > td:first-child::before{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.dpr-t tbody tr[data-등상="진행중"] > td:first-child::before{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.dpr-t tbody tr[data-등상="완료"] > td:first-child::before{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}.dpr-t tbody tr[data-등상="오류"] > td:first-child::before{background:#FDE2E1;color:#b91c1c;border-color:#b91c1c}.dpr-t tbody tr[data-등상="넘길"] > td:first-child::before{background:#fff;color:#6b6b68;border-color:#C9C9C5}.dpr-t tbody tr[data-등상="못 넘김"] > td:first-child::before{background:#fff;color:#b91c1c;border-color:#b91c1c}
+
+.dpr-t tbody tr.확인지금:has(> td.꼭, > td.목록밖) > td{background-image:linear-gradient(rgba(126,87,194,.30),rgba(126,87,194,.30))}
+.dpr-t tbody tr.표입력줄 > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22))}   /* v2.154.0 고른 칸 줄 = 옅은 노랑 */
+.dpr-t tbody tr.표입력줄:has(> td.꼭, > td.목록밖) > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22)),linear-gradient(rgba(126,87,194,.13),rgba(126,87,194,.13))}
+.dpr-t tbody tr.등록줄 > td{background-image:linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20));color:rgba(60,60,55,.6)}   /* v2.176.0 입력폼 대기·진행중·완료로 잠긴 줄 = 회색 덮개 · v2.179.3 사장님 「품목등록업로드 확인필요 — 회색 스크린에 가려져 하이라이트 안 보이고」 — 덮개는 흐림만: 확인필요·고른 줄 덧칠을 덮개 위에 · 빨강·노랑·목록밖 칸은 덮지 않음 */
+.dpr-t tbody tr.등록줄:has(> td.꼭, > td.목록밖) > td{background-image:linear-gradient(rgba(126,87,194,.13),rgba(126,87,194,.13)),linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20))}
+.dpr-t tbody tr.등록줄.확인지금:has(> td.꼭, > td.목록밖) > td{background-image:linear-gradient(rgba(126,87,194,.30),rgba(126,87,194,.30)),linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20))}
+.dpr-t tbody tr.등록줄.표입력줄 > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22)),linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20))}
+.dpr-t tbody tr.등록줄.표입력줄:has(> td.꼭, > td.목록밖) > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22)),linear-gradient(rgba(126,87,194,.13),rgba(126,87,194,.13)),linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20))}
+.dpr-t tbody tr.등록줄 > td.꼭,.dpr-t tbody tr.등록줄 > td.목록밖,.dpr-t tbody tr.등록줄 > td.신규,.dpr-t tbody tr.등록줄 > td.모자람{color:inherit}
+.dpr-t tbody tr.등록줄:not(.표입력줄):not(.확인지금) > td.꼭,.dpr-t tbody tr.등록줄:not(.표입력줄):not(.확인지금) > td.목록밖,.dpr-t tbody tr.등록줄:not(.표입력줄):not(.확인지금) > td.신규{background-image:none}
+.dpr-t td.잠김{background:#EFEFEC;cursor:not-allowed}.dpr-t td.등록단추{background:#EFEFEC!important;color:var(--vg-muted,#8a8a85)!important;cursor:not-allowed}.dpr-t td.등록단추.꼭{background:#FFCDD2!important}   /* v2.179.4 잠긴 단추 칸이라도 빨강(확인필요)은 빨강 */   /* v2.108.0 입력 막힌 칸 = 한 회색(까닭 = 마우스) — 뒤 색 표시(꼭·모자람·신규 …)가 먼저 */
+.dpr-t tr.제품줄 td.품명칸{font-weight:700}.dpr-t tr:not(.제품줄) td.품명칸{font-weight:400}   /* v2.107.0 제품 품명 굵게 · 반제품 보통(붙박이 칸 굵기 .dpr-k 700 을 덮음) */
+.dpr-t tbody tr.제품줄:not(:first-child) td{border-top:2px solid #1A1A19}
+.dpr-t tbody tr.출처줄 td{background:var(--vg-fill);font-weight:700;border-top:2px solid #1A1A19;padding:3px 0}.dpr-t tbody tr.출처줄 td>span{position:sticky;left:0;padding:0 8px}   /* v2.161.0 출처 구역 머리 줄 */
+.dpr-t tbody tr.출처줄.조혼구역 td{background:#1A1A19;color:#fff;font-size:15px;letter-spacing:.5px;border-top:8px solid #1A1A19;border-bottom:3px solid #1A1A19;padding:9px 0}.dpr-t tbody tr.출처줄.조혼구역 td>span{padding:0 12px}   /* v2.161.1 조혼 구역 경계 = 진한 검정 띠 · 큰 글 · 굵은 선(색 규칙과 안 겹침) */   /* v2.107.0 제품 묶음 경계 굵은 선 */
+.dpr-t .dpr-k{position:sticky;left:0;z-index:1;font-weight:700;color:var(--vg-ink)}
+.dpr-t th.dpr-k{background:var(--vg-fill)}
+/* v2.3.1 머리 줄 고정 — 표 상자(.표통) 안에서 위아래로 밀어도 머리가 맨 위에 남는다. 붙박이 첫 칸 머리(모서리)가 맨 위. */
+.dpr-t thead th{position:sticky;top:0;z-index:2}
+.dpr-t th>.열빨{position:absolute;top:1px;right:9px;min-width:13px;height:13px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:#e53935;color:#fff;font:700 9px/13px -apple-system,sans-serif;text-align:center;letter-spacing:-.3px;pointer-events:auto}   /* v2.162.0 열 빨강 칸 수(제목 칸 안에 떠 있음 — 열 너비 안 바뀜) */
+.dpr-t thead th.dpr-k{z-index:3}
+.dpr-t thead th.필수{color:#e53935}   /* v2.4.0 영림원 필수 칸(영림원 화면 빨간 머리와 같게) */
+.dpr-t thead th.영열{background:#CDEB8B}
+.dpr-t thead th.공정열{min-width:120px}   /* v2.120.1 제품별공정별 「공정」 열 — 잘려 보이지 않게 고정 너비 */   /* v2.39.0 영림원 품목등록업로드(500259)에 들어가는 열 = 연두(단서 옅은 초록 #EAF3E6 보다 진함) — 필수 빨간 글자는 그 위에 */
+.dpr-t td.모자람{background:#FFE3BF}
+table[data-칸넓이^="본사창고관리|"] tbody td:empty::after{content:"\00a0"}
+table[data-칸넓이^="공정별/품목별 워크센터 기본값|"] tbody td:empty::after{content:"\00a0"}   /* v2.123.0 빈 표 더하기 줄이 5px 로 눌려 안 보이던 것 */   /* v2.69.1 빈 줄 높이(다른 탭 줄과 같은 20px) */
+.dpr-t td.살구{background:#FBD3B9;outline:1px dashed #D9895A;outline-offset:-3px}   /* v2.64.0 영림원 선택 목록 기록 없음 = 글자 입력 칸(살구, 점선) — 주황(빈 값)보다 먼저 · 빨강(꼭)은 그 위 */   /* v2.26.0 품목등록업로드만으로 못 채움 — 마우스 = 무엇으로 채우나 */
+.dpr-t td.꼭{background:#FFCDD2;box-shadow:inset 0 0 0 1px #e53935}   /* v2.45.0 꼭 채울 빈칸 = 빨강(T 시험에서 비면 저장·출고가 막힌 칸) — 마우스 = 까닭 */
+body:not(.펼침) .dpr-t .접힘{display:none}   /* v2.32.0 빈 열 접힘 — 펼쳐보기면 보임 */
+.dpr-t td.영채움{background:#E9EEF5}
+#속 .표통 > table{margin-bottom:240px}   /* v2.63.0 맨 아래 줄 밑 여백 — 드롭 목록이 안 잘리게(줄을 더해도 늘 남음) */
+.dpr-t td.기본값{color:#7b1fa2}   /* v2.60.0 공정별 워크센터 기본값에서 온 칸(보라 글자) — 손 값 = 파랑 */
+.dpr-t td.신규{background:#FFF59D}   /* v2.54.0 분류 신규(입력폼 완료에 없음, 규칙 통과) = 노랑 */
+.dpr-t td.등완{color:#2e7d32;font-weight:700}   /* v2.43.0 입력폼 자재등록 완료(자재번호 같음) */   /* v2.26.0 영림원이 기본값·단추로 채움 — 마우스 = 어떻게 */
+@media (max-width:600px),(max-height:600px){#속>.표통{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}}
+@media (max-width:600px){.dpr-t .dpr-k{max-width:42vw;overflow:hidden;text-overflow:ellipsis}}   /* v2.2.0 폰 — 붙박이 품명 칸이 화면을 다 덮어 옆 칸을 못 누름 */
+#속>.months{margin-bottom:10px}
+/* v2.2.0 품목등록업로드 입력 칸(품목설명·합판코드·필름코드) — 엑셀처럼 고르기·끌어 고르기·복사·붙여넣기·지우기 · 저장값 파랑(보드매입현황 v1.15 와 같은 색) */
+.폼상태{font-size:11.5px;color:var(--vg-muted);align-self:center}
+.폼상태.bad{color:var(--vg-red)}
+.표통:focus{outline:none}
+.dpr-t td.편{cursor:cell;min-width:9em;user-select:none;-webkit-user-select:none}
+.dpr-t td.편[data-k="품목설명"]{min-width:14em}
+.dpr-t td.고름,.dpr-t tbody td.고름{background:#E8F1FD!important}   /* v2.27.1 색칸 위에도 고른 칸이 보이게 */
+.dpr-t td.고름머리{box-shadow:inset 0 0 0 2px var(--vg-ink)}
+.dpr-t td.편{-webkit-touch-callout:none}
+.dpr-t td.편.드롭칸.고름머리:not(.편집중){position:relative;padding-right:18px}   /* v2.6.2 고른 드롭 칸 오른쪽 ▾ = 열기 */
+.dpr-t td.편.드롭칸.고름머리:not(.편집중)::after{content:'▾';position:absolute;right:4px;top:50%;transform:translateY(-50%);color:var(--vg-muted);font-size:11px}
+.dpr-t td.편집중{padding:0;box-shadow:inset 0 0 0 2px var(--vg-ink)}
+.dpr-t td.편집중 input{font:inherit;font-size:11.5px;line-height:1.3;color:var(--vg-body);border:0;border-radius:0;background:transparent;
+  padding:2px 5px;margin:0;outline:none;width:100%;min-width:9em}
+@media (pointer:coarse){.dpr-t td.편집중 input{font-size:16px}}
+.dpr-t .저장값{color:#1565c0}
+.dpr-t thead th.단서{background:#EAF3E6}   /* v2.6.0 영림원 칸 아님(공정흐름 — BOM 연동 단서) */
+.dpr-t td.막음{cursor:not-allowed}   /* v2.3.0 제품 줄의 합판·필름·투입수량 칸 */
+.dpr-t td.엣지막{background:#EFEFEC}
+.dpr-t td.필름못{background:#FFF1E0}   /* v2.41.0 필름 소요량 — 규격에서 숫자 둘을 못 찾음 */   /* v2.40.0 엣지W·엣지D 비활성(제품 · 공정흐름에 엣지 없음) = 회색 */
+.dpr-t td.단품없음{color:#e53935}   /* v2.5.0 업체별 단품명에 없는 제품·그 반제품 품명 */
+.dpr-t thead th.단서.공정못{background:#FFE0B2}   /* v2.22.0 입력폼 공정흐름 못 읽음 */
+.dpr-t td.목록밖{color:#e53935}   /* v2.7.0 · v2.22.0 입력폼 공정흐름에 없는 값 */
+.dpr-t td.재단못{background:#FFF1E0}   /* v2.9.0 재단률 에이엠티 계산 안 됨(엑셀 원래 값) */
+.dpr-t td[data-k="재단률"]{cursor:pointer}
+.dpr-t td.조립바뀜{background:#FFF6CC}   /* v2.14.0 자동 조립 줄 — 원본 BOM 과 다른 칸 */
+.dpr-t td.모없음{color:#e53935}   /* v2.12.0 BOM 모품목명 — 품목등록업로드 품명에 없음 */
+.dpr-t td.흐름없음{background:#FDECEA}   /* v2.11.0 BOM 가공 줄 — 그 반제품 공정흐름 없음 */
+.dpr-t td.엣지없음{background:#FFF1E0}   /* v2.11.0 BOM 필름 줄 — 흐름에 엣지 공정 없음 */
+.dpr-t td.공자동{color:#A3A39F}
+.dpr-t td.동일받음{color:#7b1fa2}   /* v2.96.0 동일속성 묶음 짝에서 받은 값(보라 — 손 값 파랑과 다름) */
+.dpr-t td.편.동일다름,.dpr-t td.동일다름{background:#FFE0B2}   /* v2.96.0 짝 없음 · 짝 값이 서로 다름 */
+.dpr-t td.보링여럿{background:#FFE0B2}   /* v2.90.0 로앤 보링규격이 여럿(가장 많은 값) */
+.dpr-t td.보링없음{background:#FDECEA}   /* v2.90.0 공정흐름에 보링 · 로앤 짝 없음 */   /* v2.8.0 공정흐름 자동 값(부속명 규칙 · 저장 안 된 것) = 옅은 글자 */
+.막음알림{position:fixed;z-index:60;background:#c62828;color:#fff;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:6px;pointer-events:none;white-space:nowrap}
+.자재고름{position:fixed;z-index:50;background:var(--vg-bg);border:1px solid #C7C7C3;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.12);
+  max-height:260px;overflow:auto;min-width:160px;padding:3px 0;font-size:12px}
+.자재고름 div{padding:4px 10px;white-space:nowrap;cursor:pointer;border-left:3px solid #2e7d32}
+.자재고름 div.맞음{border-left-color:#1565c0;background:#EEF4FC}   /* v2.27.0 두께 맞는 자재(위 묶음) */
+.자재고름 div:hover,.자재고름 div.지금{background:var(--vg-fill)}
+.자재고름 div span{color:var(--vg-muted);margin-left:8px}
+.자재고름 div span.구처{color:#2e5a1e;font-weight:600}   /* v2.36.0 구매처(생산처) */
+.자재고름 div span.구처.모름{display:inline-block;width:3em;height:.85em;vertical-align:middle;background:#EEEEEC;border-radius:2px}
+/* v2.25.0 「등록 방법」 — 단계마다 설명 + 예시 표(표는 .표통 안에서만 옆으로 민다) */
+.방법{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:28px}
+.방법 .머글{font-size:13px;line-height:1.6;color:var(--vg-body);padding-bottom:8px}
+.방법 .흐름{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:11.5px;color:var(--vg-muted);padding-bottom:10px}
+.방법 .흐름 span{border:1px solid var(--vg-edge);border-radius:999px;padding:2px 9px;color:var(--vg-body);white-space:nowrap}
+.방법 .단{border-top:1px solid var(--vg-edge);padding:12px 0 10px}
+.방법 .단머{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.방법 .번{flex:none;width:22px;height:22px;border-radius:50%;background:var(--vg-ink);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.방법 .이름{font-size:15px;font-weight:800;color:var(--vg-ink)}
+.방법 .화{font-size:11.5px;font-weight:600;color:var(--vg-muted)}
+.방법 ul,.방법 ol{margin:6px 0 0 18px}
+.방법 li{font-size:13px;line-height:1.6;color:var(--vg-body)}
+.방법 .예{font-size:11.5px;font-weight:700;color:var(--vg-muted);margin:8px 0 4px}
+.방법 .표통{max-width:100%}
+.방법 .못{font-size:12px;line-height:1.6;color:#c2793a;background:#FFF1E0;border-radius:6px;padding:5px 9px;margin-top:8px}
+.방법 .핵심{font-size:12.5px;line-height:1.6;color:var(--vg-ink);background:var(--vg-fill);border-radius:6px;padding:6px 9px;margin-top:8px}
+.state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
+.state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
+.state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
+.state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
+#속>.폐기상세{order:-1;flex:0 0 auto;margin:0 0 8px;max-width:100%;overflow-x:auto}.폐기표 td{white-space:nowrap}.폐기표 td.글빨{color:#C62828}   /* v2.164.0 폐기 상세 = 표(표통 바깥, 위) · v2.125.0 */
+body.받는중 #속 .표통,body.받는중 #고름 .흐름표{visibility:hidden}body.받는중 #속{position:relative}body.받는중 #속::before{content:'읽는 중입니다…';position:absolute;left:0;top:0;color:var(--vg-muted,#6B6B67)}   /* v2.145.0 자료 다 받기 전 = 표·확인필요 안 보임 */
+#새로고침.변동{background:#F57C00;border-color:#E65100;color:#fff}#새로고침.막힘,#등록저장.막힘{background:#E53935;border-color:#B71C1C;color:#fff}#등록저장.막힘:disabled{opacity:1}   /* v2.199.0 등록중 쪽 */
