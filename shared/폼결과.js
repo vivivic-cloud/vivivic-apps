@@ -15,7 +15,7 @@
   var ST = { '대기':'대기', '수정대기':'대기', '진행중':'진행중', '완료':'완료', '오류':'오류' };
   var 문서 = {}, 끄기 = [], 셈값 = null, 문서값 = null, 듣는이 = [], 됨 = false, 고정 = !!window.작업쪽, 최신 = {}, F = null, fs = null;
   function 고(v){ return v && typeof v === 'object' ? (Array.isArray(v) ? '[' + v.map(고).join(',') + ']' : '{' + Object.keys(v).sort().map(function(k){ return JSON.stringify(k) + ':' + 고(v[k]); }).join(',') + '}') : JSON.stringify(v); }
-  function 글(목){ return (목 || []).map(고).sort().join('\n'); }
+  function 글(목){ if(!목) return ''; if(목.__글 == null) Object.defineProperty(목, '__글', { value:목.map(고).sort().join('\n') }); return 목.__글; }   /* 목록마다 한 번 셈 */
   function 옛(a, b){ return ((a.status === '오류') - (b.status === '오류')) || (String(b.createdAt || '') < String(a.createdAt || '') ? -1 : 1); }
   function 결(d){ return { '상태':ST[d.status] || '대기', '이유':d.status === '오류' ? String(d.agentNote || '').slice(0, 300) : '', '때':String(d.doneAt || d.updatedAt || d.createdAt || '') }; }
   function 셈(){
