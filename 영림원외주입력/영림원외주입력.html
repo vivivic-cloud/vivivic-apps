@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v388 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v389 -->
 <!-- v368(11-28): 사장님 「이걸 바꿔야 하는 거 아니야? 원장이 외부 원장이라고」 — 구매+가공품목 받기 mixPlan 에서 원장분류·원장 등록 뺌(원장 = 그 업체 영림원보내기 · 이 줄은 짝만). -->
 <!-- v365(11-28): 사장님 「한 장의 BOM 아래에 … 원장 한 장 + 가공 한 장」 · 「원장은 현진에서 또는 다른 업체에서」 · 「재단으로 바꾸세요」 — 구매+가공품목 등록 = 원장분류·원장 · 분류·가공 자재(원자재) · 가공 구매단가(새 단계) · 공정·공정흐름 안 넘김 / 묶음 발주 = 구매발주 두 줄(원장 = 그 원장 완료 구매단가의 매입처 · 가공 = 이 거래처 · 수량 1:1 · 입고창고 같음) · 원장 수량 칸 뺌. -->
 <!-- v364(11-28): 사장님 확정(분배 방 전달) 「이 시스템은 계속 유지하면서, 현진 명세에 없는 원자재를 만들면서 등록해야 한다」 — v362(mixPlan 원장·공정·공정흐름 빼고 구매단가 단계)·v363(구매+가공 발주 한 단계)을 되돌림 = v361 코드 그대로(원장 줄 + 가공 줄 → 가공 원장 묶음 · 묶음 발주 그대로). 가공 원장 품목자산분류 = 보내기 값(보드매입현황 v1.57.2 = 원자재)을 그대로 받음. -->
@@ -11,6 +11,7 @@
 <!-- v379(11-28): 분배 방 사장님 「드롭 선택 시 거래처명 필터 기능 모든 드롭 선택 칸에 적용시켜」 — 품번·자재번호(dl-codes·itemcodes·plates·films·prods) · 워크센터(dl-wc·wcreg) · 문서 번호(dl-openpos·calcdlvs·openreqs·openapprs·impopenpos·impopenpays·openbls·prodplans·prodorders) 고르기 = 공용 고르기 창(표입력.js v11: 찾기 · 업체 체크 · 줄 옆 거래처명) · 시트로 보기 ▾ 도(드롭끝.js v3). -->
 <!-- v380(11-29): 사장님(11-29) 「입력폼 쪽에 등록 완료된 목록들을 한없이 나열하지 말고, 제품별로 볼 수 있도록 정리되게 해 줘. 제품명의 부속이 어떻게 들어가 있는지 보게」 — 6·7·9·10·11·12·13 저장한 항목 완료 = 제품별 묶음(접힘 · 부속 수 · 문서 수) · 펼치면 BOM 나무(소요량 · 그 메뉴 상태) + 그 제품 완료 문서 · 제품 밖 묶음 · 대기·진행중·오류 = 위 그대로 · 검색·시트로 보기 그대로. -->
 <!-- v381(11-29): 6 품목등록(검색 칸 있는 메뉴)도 검색 칸이 비면 제품별 묶음(치면 맞는 품목만 — 그대로). -->
+<!-- v389(11-29): 제품별 묶음 — 품목소분류가 소분류 이름만인 품목(17B-bk12)은 5 품목대중소분류정의(제상품)에서 대·중분류. -->
 <!-- v388(11-29): 사장님 「박스를 가로로 길게 얇은 한 줄로 만들면 되잖아. 제품 박스 대중소분류로 나눠서, 같은 대분류·중분류 순서로 나열시켜」 — 제품별 = 가로 한 줄(제품명 · 품번 · 칩 7) · 6 품목등록 품목소분류 대 → 중 → 소 머리 줄로 묶음(분류 없음 = 맨 아래) · 누르면 그 줄 아래 메뉴 박스 7개. -->
 <!-- v387(11-29): 사장님 「제품명 폰트가 이게 뭐냐. 좀 깔끔하게, 글씨 좀 작고 굵지 않아도 되니까 한 줄로 나오게 해」 — 제품별 박스 제품명 = 13px · 보통 굵기 · 한 줄(넘치면 …, 마우스 = 전체 이름). -->
 <!-- v386(11-29): 제품별 메뉴 박스 표 칸 한 줄(첫 칸·긴 값만 줄바꿈). -->
@@ -517,7 +518,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v388</span>
+    <span class="ver">v389</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9649,7 +9650,8 @@ function renderPgb(){
         h('span',{class:'pgbt',title:pgbT(x.name)||c},pgbT(x.name)||c),h('small',{class:'pgbc',title:c},c),
         h('span',{class:'pgsts'},PGB_M.map(function(m){var t=pgbSt(m,set);return h('span',{class:'chip '+t.st,title:t.tip},m[1]);})));
       el=h('div',{class:'pgrow'+(on?' open':''),'data-c':c},face,on?h('div',{class:'asmin'},pgbMenus(c,bom,set)):null);return el;};
-    var cl=function(x){var a=pgbT(x.small).split(CLS_SEP).map(pgbT);return a.length===3&&a[0]?a:null;};   /* v388 6 품목등록 품목소분류 「대 > 중 > 소」 */
+    var cl=function(x){var v=pgbT(x.small),a=v.split(CLS_SEP).map(pgbT);if(a.length===3&&a[0])return a;   /* v388 6 품목등록 품목소분류 「대 > 중 > 소」 */
+      var k=v&&(data.classes||[]).filter(function(r){return r.status!=='오류'&&!ylwGone(r)&&pgbT(r.kind)==='제상품'&&pgbT(r.name)===v;})[0];return k&&pgbT(k.big)?[pgbT(k.big),pgbT(k.mid),v]:null;};   /* v389 소분류 이름만 있으면 = 5 분류의 대·중 */
     var cmp=function(a,b){return a.localeCompare(b,'ko');};
     var withC=ps.filter(cl).sort(function(x,y){var p=cl(x),q=cl(y);return cmp(p[0],q[0])||cmp(p[1],q[1])||cmp(p[2],q[2])||cmp(pgbT(x.name),pgbT(y.name));}),noC=ps.filter(function(x){return !cl(x);});
     var out=[],pb=null,pm=null,psm=null;
