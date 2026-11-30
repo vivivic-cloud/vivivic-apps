@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.11.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.12.0
+     v1.12.0(11-30): 사장님 「등록 완료된 단품명도 추가해야 합니다.」 — 전달완료 단품 칸(파란 줄 칸은 원래 열려 있음)도 「단품 추가」·추가분 「×」 엶(공유 주소 규칙 그대로). 원래 단품 단추·교체·되돌리기 막음과 회색은 그대로 — 원래 단품에만, 추가분 줄(.덧)은 보통 색·눌림.
      v1.11.0(11-30): 사장님 「보기 전용에 해당 추가만 가능하게 못하나요?」 → 「공유 페이지에서 추가된 것만 다시 뺄 수 있게 해주시면 되지 않나요?」 — 공유 주소에서 「단품 추가」 저장만 엶(그 저장 때만 쓰기지킴 멈춤 「공유」 를 잠깐 풂 · 교체·되돌리기 등은 그대로 막음).
        추가 단품에 출처(공유에서 넣은 것 = 출처 「공유」, 없으면 사장님 화면) · 공유 주소 = 출처 공유인 것만 「×」 · 사장님 주소 = 모두 「×」 + 공유 추가분은 옅은 주황 바탕(까닭 마우스). 전달완료 칸은 공유에서도 추가 막음.
      v1.10.0(11-30): 사장님 「업체별 단품명 페이지만 공유할 수 있는 링크를 만들어 주세요. 업체별 단품명 페이지만 링크되어야 합니다.」 — 주소 ?공유=업체별단품(v1.6.5 ?공유=에이엠티 와 같은 주소 표시 방식):
@@ -151,9 +152,10 @@ html,body{height:100%;overflow:hidden}
 /* 영림원품목등록 품목등록업로드에 제품으로 있는 줄 */
 .dpr-t tr.등록 td{background:#E8F1FD}
 /* v1.7.0 품목등록test서버용과 연결 = 전달완료 · 비활성(글자 회색, 고치기 막음) */
-.dpr-t td.전달,.dpr-t td.전달 *{color:#9C9C98 !important}
-.dpr-t td.전달 button,.dpr-t td.전달 .죽음{cursor:not-allowed}
-.dpr-t td.전달 button:disabled{pointer-events:none}
+.dpr-t td.전달{color:#9C9C98}   /* v1.12.0 회색·막음 = 원래 단품만(추가분 줄 .덧 · 「단품 추가」 는 보통) */
+.dpr-t td.전달>.vp-goods-list>button[data-vpc],.dpr-t td.전달>.vp-goods-list>button[data-vpc] *,.dpr-t td.전달>.죽음,.dpr-t td.전달 .전달표{color:#9C9C98 !important}
+.dpr-t td.전달>.vp-goods-list>button[data-vpc],.dpr-t td.전달>.죽음{cursor:not-allowed}
+.dpr-t td.전달>.vp-goods-list>button[data-vpc]:disabled{pointer-events:none}
 .전달표{margin-left:6px;font-size:10.5px;font-weight:700}
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
 .state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
@@ -186,7 +188,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.11.0</div>
+  <div class="badge">v1.12.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명</h1>
@@ -332,7 +334,7 @@ function 색칠(){
     const 전말 = '품목등록test서버용 연결 — ' + [번 ? '품번 ' + tr.dataset.wc : '', 명 ? '품명 ' + tr.dataset.wn : ''].filter(Boolean).join(' · ') + ' · 비활성';
     for(const td of 단칸들){
       td.classList.toggle('전달', 전);
-      td.querySelectorAll('button').forEach(b => { b.disabled = 전; });
+      td.querySelectorAll(':scope>.vp-goods-list>button[data-vpc]').forEach(b => { b.disabled = 전; });   /* v1.12.0 원래 단품 단추만 — 단품 추가·추가분은 열림 */
       if(전) td.title = 전말; else if(td.title === 전말) td.removeAttribute('title');
     }
     const 표 = 명칸 && 명칸.querySelector('.전달표');
@@ -536,7 +538,7 @@ function 칸코드들(td){   /* 이 칸에 지금 있는 단품코드(원래·�
 document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('.단추가');
   if(a){ e.preventDefault(); e.stopPropagation();
-    const td = a.closest('td'); if(!td || td.classList.contains('전달')) return;
+    const td = a.closest('td'); if(!td) return;   /* v1.12.0 전달완료 칸도 추가 */
     td.querySelectorAll('.vk').forEach(x => x.remove());
     td.insertAdjacentHTML('beforeend', '<div class="vk"><input type="search" placeholder="단품 검색" autocomplete="off" enterkeyhint="search"></div>');
     const input = td.querySelector('.vk input'); input.dataset.추가 = a.dataset.k;
@@ -544,7 +546,7 @@ document.addEventListener('click', e => {
   const x = e.target.closest && e.target.closest('.덧빼기');
   if(x){ e.preventDefault(); e.stopPropagation();
     const 그것 = 추가목록(x.dataset.k).find(d => VP단품단추.키(d.코드) === VP단품단추.키(x.dataset.c));
-    if(x.closest('td.전달') || !그것 || (window.단품공유 && 그것.출처 !== '공유') || !confirm('빼겠습니까?')) return;   /* v1.11.0 공유 = 공유 추가분만 */
+    if(!그것 || (window.단품공유 && 그것.출처 !== '공유') || !confirm('빼겠습니까?')) return;   /* v1.11.0 공유 = 공유 추가분만 */
     추가저장(x.dataset.k, 추가목록(x.dataset.k).filter(d => d !== 그것)); }
 }, true);
 document.addEventListener('click', e => {   /* v1.6.7 교체 되돌리기 = 교체 기록만 지움 */
