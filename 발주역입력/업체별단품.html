@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.8.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.8.1
+     v1.8.1(11-30): 파랑기준 '모든메뉴' 의 외주계약 = 머리 문서 완료 + 조각 문서(__part, head) rows[].pcode(머리 문서엔 rows 가 없음). 지금 기준 '품목' 은 그대로.
      v1.8.0(11-30): 사장님 「해당 파란 줄의 논리를 입력폼 기준 모든 입력폼 기준 해당 제품 단품명이 제품명으로 등록 완료되었을 때 파랗게 표기해 주세요.」 — 파란 줄(.등록) = 입력폼 품목(erp_items) 중
        품목자산분류 「제품」 · 상태 「완료」(영림원에서 지움 ylwGone 뺌) 인 품번 = 이 줄 단품코드(원래 · 교체 새 코드 · 영림원품목등록 #품번바꿈 바꾼 품번까지). 로그인 = 입력폼과 같은 'erp-input' 앱(로그인 전 = 파랑 없음, 공개 사본 안 읽음) · 실시간.
        `파랑기준` = '품목'(지금) · '모든메뉴'(+ BOM·공정흐름·소요자재·워크센터·외주계약 각 완료 문서가 그 품번에 있어야) — 한 줄로 바꿈. v1.6.8 의 품목등록업로드 도착 기준은 걷음. 전달완료(v1.7.x)는 그대로.
@@ -166,7 +167,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.8.0</div>
+  <div class="badge">v1.8.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명</h1>
@@ -259,7 +260,7 @@ function 영림원구독(){
 /* ════ v1.8.0 파란 줄 = 입력폼 품목 완료 ════
    입력폼(영림원외주입력)과 같은 Firebase 앱 이름 'erp-input' 로그인을 그대로 씀(읽기만 — 로그인·쓰기 안 함). 로그인 없거나 익명·못 읽음 = 빈 값(파랑 없음).
    품목 = erp_items 품목자산분류(asset) 「제품」 · status 「완료」 · ylwGone 아님. 짝 = 품번(code, 앞뒤 빈칸 뺀 같은 글자).
-   파랑기준 '모든메뉴' = 그 품번이 BOM(erp_boms pcode) · 공정흐름(erp_itemflows code) · 소요자재(erp_itemmats code) · 워크센터(erp_itemwcs code) · 외주계약(erp_contracts pcode·rows[].pcode) 에도 각각 「완료」 문서가 있어야 파랑. */
+   파랑기준 '모든메뉴' = 그 품번이 BOM(erp_boms pcode) · 공정흐름(erp_itemflows code) · 소요자재(erp_itemmats code) · 워크센터(erp_itemwcs code) · 외주계약(erp_contracts 머리 완료 + 조각 rows[].pcode) 에도 각각 「완료」 문서가 있어야 파랑. */
 const 파랑기준 = '품목';   /* '품목' | '모든메뉴' — 사장님이 고르면 이 한 줄 */
 const 메뉴표 = { BOM:['erp_boms','pcode'], 공정흐름:['erp_itemflows','code'], 소요자재:['erp_itemmats','code'], 워크센터:['erp_itemwcs','code'], 외주계약:['erp_contracts','pcode'] };
 let 바꿈 = new Map(), 폼품목 = null, 폼메뉴 = {};
@@ -279,7 +280,8 @@ function 폼구독(){
         폼품목 = m; 색칠(); }, () => { 폼품목 = null; 색칠(); }));
       if(파랑기준 === '모든메뉴') for(const [n, [c, f]] of Object.entries(메뉴표))
         끄기.push(F.onSnapshot(F.collection(fs, c), sn => {
-          const s = new Set(); sn.forEach(d => { const x = d.data(); if(x.status !== '완료' || x.ylwGone) return; if(트(x[f])) s.add(트(x[f])); (Array.isArray(x.rows) ? x.rows : []).forEach(r => { if(r && 트(r[f])) s.add(트(r[f])); }); });
+          const 완 = new Set(); sn.forEach(d => { const x = d.data(); if(!x.__part && x.status === '완료' && !x.ylwGone) 완.add(d.id); });   /* 외주계약 줄은 조각 문서(__part · head = 머리 문서)에 */
+          const s = new Set(); sn.forEach(d => { const x = d.data(); if(!(x.__part ? 완.has(x.head) : 완.has(d.id))) return; if(트(x[f])) s.add(트(x[f])); (Array.isArray(x.rows) ? x.rows : []).forEach(r => { if(r && 트(r[f])) s.add(트(r[f])); }); });
           폼메뉴[n] = s; 색칠(); }, () => { 폼메뉴[n] = null; 색칠(); }));
     });
   }).catch(() => {});
