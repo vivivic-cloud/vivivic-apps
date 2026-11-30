@@ -65,18 +65,19 @@
 .vp단품뿌리 .vp-goto{display:block;padding:12px;border-radius:12px;background:#37352f;color:#fff;font-size:14px;font-weight:800;text-align:center;text-decoration:none}`;
   document.head.appendChild(꼴);
 
-  let 받기 = null, 다받음 = false, 단품 = new Map(), 상품 = new Map(), 셈값 = { 단품: 0, 붙음: 0, 없음: 0 };
+  let 정보 = {}, 받기 = null, 다받음 = false, 단품 = new Map(), 상품 = new Map(), 셈값 = { 단품: 0, 붙음: 0, 없음: 0 };
   const 칠할곳 = new Set();
 
   async function 문서줄(fb, 이름, 머리) {
     const 눈 = await fb.getDocs(fb.collection(fb.db, ...자리, 이름));
     const 문들 = [];
-    눈.forEach((d) => { const m = d.id.match(new RegExp('^' + 머리 + '_(\\d+)$')); if (m) 문들.push([Number(m[1]), d.data().줄 || []]); });
+    눈.forEach((d) => { if (d.id === '_정보') { 정보[이름] = d.data() || {}; return; } const m = d.id.match(new RegExp('^' + 머리 + '_(\\d+)$')); if (m) 문들.push([Number(m[1]), d.data().줄 || []]); });   // 11-30 _정보(올린때 등)도 받아 둠
     문들.sort((a, b) => a[0] - b[0]);
     return [].concat(...문들.map((x) => x[1]));
   }
-  function 읽기(fb) {
-    if (받기) return 받기;
+  /* 11-30 읽기(fb, 다시) — 다시 = 받아 둔 것을 버리고 창고에서 새로 읽음(업체별단품 「새로고침」). 다 받기 전까지는 옛 값으로 그대로 보임(다받음 유지). */
+  function 읽기(fb, 다시) {
+    if (받기 && !다시) return 받기;
     받기 = Promise.all([문서줄(fb, '납품내역_단품목록', '단품'), 문서줄(fb, '납품내역_상품목록', '상품')]).then(([단줄, 상줄]) => {
       단품 = new Map(); 상품 = new Map();
       for (const s of 단줄) {
@@ -187,5 +188,5 @@
   });
 
   /* 단품목록 = 받은 단품 전부 [{코드, 이름, 상태, 양품}] (단품관리 올린 차례) · 빨강누름 = 쪽이 넣으면 빨간 단추 누름이 상세 창 대신 그것 */
-  window.VP단품단추 = { 읽기, 단추글, 칠하기, 셈: () => 셈값, 키, 단품목록: () => [...단품.values()], 빨강누름: null };
+  window.VP단품단추 = { 읽기, 단추글, 칠하기, 셈: () => 셈값, 키, 단품목록: () => [...단품.values()], 정보: () => 정보, 빨강누름: null };   // 11-30 정보 = {납품내역_단품목록: _정보, 납품내역_상품목록: _정보}
 })();
