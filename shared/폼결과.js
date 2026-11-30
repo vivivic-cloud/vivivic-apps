@@ -68,10 +68,15 @@
     다름:function(목){ if(!목) return false; 목.forEach(function(x){ 최신[x[0]] = x[1]; }); return 목.some(function(x){ return 글(x[1]) !== 글(문서[x[0]]); }); },
     넣기:function(목){ if(!목) return; 목.forEach(function(x){ 문서[x[0]] = x[1]; 최신[x[0]] = x[1]; }); 알림(); },
     문서:function(n, k){ return 문서값 && 문서값[n] ? 문서값[n][k] || null : null; },
-    /* v5(11-30) 외주계약 그 거래처(vendor) 입력폼 계약 줄 = {'제품번호\t공정': 상태} — 출처 영림원품목등록 · 오류 문서 뺌 · 조각 rows 포함 · 한 줄이 여러 문서면 진행중 > 대기 > 완료 · 못 읽음 = null */
-    계약줄:function(v){ var 목 = 문서['erp_contracts']; if(!목 || !계조각) return null; var 트 = function(x){ return String(x == null ? '' : x).trim(); }, 센 = { '진행중':3, '대기':2, '완료':1 }, m = {};
-      목.forEach(function(d){ if(d.__part || 트(d.vendor) !== 트(v) || d.status === '오류') return; var st = ST[d.status] || '대기';
-        var rows = Array.isArray(d.rows) ? d.rows : [].concat.apply([], 계조각.filter(function(p){ return p.head === d.id; }).map(function(p){ return p.rows || []; }));
-        rows.forEach(function(r){ var k = 트(r.pcode) + '\t' + 트(r.proc); if(!m[k] || 센[st] > 센[m[k]]) m[k] = st; }); });
+    /* v5(11-30) 외주계약 그 거래처(vendor) 입력폼 계약 줄 — 출처 영림원품목등록 · 오류 문서 뺌 · 조각 rows 포함(조각 i 차례) · 못 읽음 = null
+       계약행(v) = [{r:row, 상태}] (문서 만든 차례 · 줄 차례) · 계약줄(v) = {'pcode\tproc': 상태} — 한 줄이 여러 문서면 진행중 > 대기 > 완료 */
+    계약행:function(v){ var 목 = 문서['erp_contracts']; if(!목 || !계조각) return null; var 트 = function(x){ return String(x == null ? '' : x).trim(); }, 밖 = [];
+      목.filter(function(d){ return !d.__part && 트(d.vendor) === 트(v) && d.status !== '오류'; }).sort(function(a, b){ return String(a.createdAt || '') < String(b.createdAt || '') ? -1 : 1; }).forEach(function(d){ var st = ST[d.status] || '대기', rows;
+        if(Array.isArray(d.rows)) rows = d.rows;
+        else { var a = []; 계조각.filter(function(p){ return p.head === d.id; }).forEach(function(p){ (p.rows || []).forEach(function(r, j){ a.push([(p.i || [])[j], r]); }); }); a.sort(function(x, y){ return x[0] - y[0]; }); rows = a.map(function(x){ return x[1]; }); }
+        rows.forEach(function(r){ 밖.push({ r:r, 상태:st }); }); });
+      return 밖; },
+    계약줄:function(v){ var 행 = this.계약행(v); if(!행) return null; var 트 = function(x){ return String(x == null ? '' : x).trim(); }, 센 = { '진행중':3, '대기':2, '완료':1 }, m = {};
+      행.forEach(function(x){ var k = 트(x.r.pcode) + '\t' + 트(x.r.proc); if(!m[k] || 센[x.상태] > 센[m[k]]) m[k] = x.상태; });
       return m; } };   /* v2(11-28) 그 열쇠의 입력폼 문서(결과와 같은 문서) — 영림원품목등록 BOM 잠긴 줄 = 입력폼 완료 문서와 같아지면 새 줄 */
 })();

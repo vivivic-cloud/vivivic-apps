@@ -1981,9 +1981,18 @@ function 등록잠금셈(){
         if(st){ if(a.get(이름) !== false) a.set(이름, true); if(!mm.has(p)) mm.set(p, 왜); if(!왜들.has(p)) 왜들.set(p, 왜); } else a.set(이름, false); };
       if(이름 === '워크센터') 넣(String(z.열쇠).split('\t')[0]);
       else if(이름 === '재공품'){ 넣(z.열쇠); 넣((z.반제품 || {}).품번); }
-      else if(이름 === '외주계약'){ const 계 = 외계약줄(z.열쇠);   /* v2.203.0 줄 단위 — 입력폼 계약에 있는 줄(제품번호+공정)만 잠금·칩 · 못 읽으면 거래처 통째(전처럼) */
-        ((z.외주계약등록 || {}).공정별계약 || []).forEach(x => { if(!계) return 넣(x.제품번호); const s2 = 계[외계약키(x)] || ''; 넣(x.제품번호, s2, s2 ? '입력폼 외주계약 ' + s2 : '', s2 ? [s2] : []); }); }
-      else 넣(z.열쇠); } }
+      else if(이름 === '외주계약'){ const 행 = 외계약행(z.열쇠);   /* v2.204.0 잠금·칩 = 입력폼 계약 줄(제품번호+공정)마다 그 문서 상태 · 저장된 보내기에만 있는 줄 = 없음 · 못 읽으면 거래처 통째(전처럼) */
+        if(!행) ((z.외주계약등록 || {}).공정별계약 || []).forEach(x => 넣(x.제품번호));
+        else { 행.forEach(({ r, 상태 }) => { const s2 = 잠상태('외주계약', { 상태 }); 넣(r.pcode, s2, s2 ? '입력폼 외주계약 ' + s2 : '', [상태]); });
+          const 폼 = new Set(행.map(x => 외행키(x.r))); ((z.외주계약등록 || {}).공정별계약 || []).forEach(x => { if(!폼.has(외계약키(x))) 넣(x.제품번호, '', '', []); }); } }
+      else 넣(z.열쇠); }
+    /* v2.204.0 「폼이 원본」 — 입력폼 문서(결과)는 있는데 저장된 보내기에 없는 열쇠도 잠금·칩 */
+    if(이름 !== '외주계약'){ const 본 = new Set(목.map(z => z.열쇠));
+      for(const k of Object.keys(결)){ if(본.has(k)) continue; const st = 잠상태(이름, 결[k]), 들 = 결들(결[k]); if(!들.length) continue; const 넣2 = p => { p = String(p ?? '').trim(); if(!p || p.startsWith('#')) return;
+          if(!있.has(p)) 있.set(p, new Map()); const a = 있.get(p), c = cm.get(p) || {}; 들.forEach(t => { c[t] = (c[t] || 0) + 1; }); c.줄 = (c.줄 || 0) + 1; cm.set(p, c);
+          if(st){ if(a.get(이름) !== false) a.set(이름, true); if(!mm.has(p)) mm.set(p, '입력폼 ' + 이름 + ' ' + st); if(!왜들.has(p)) 왜들.set(p, '입력폼 ' + 이름 + ' ' + st); } else a.set(이름, false); };
+        넣2(이름 === '워크센터' ? String(k).split('\t')[0] : k); } } }
+  try{ 어긋셈(); }catch(e){ console.warn('어긋셈', e); }
   /* v2.175.0 사장님 「당연히 이렇게 만들어야죠」 — 등록잠긴(품목등록업로드·공통반자재·폐기 품번) = 그 품번의 품목 메뉴(입력폼 6 품목등록)가 대기·진행중·완료면 잠금 · 재공품 번호 = 7 자재등록(재공품) 메뉴 · 다른 메뉴(BOM·외주계약 …)가 풀려도 안 열림(v2.169.0 「모든 메뉴에서 잠긴 품번만」 걷음) */
   const m = new Map(); for(const [p, w] of (잠.품목 || new Map())) m.set(p, w);
   { const b = 보내기들.재공품, 결 = 결과모음(b.S); for(const z of (b.모음() || [])){ const st = 잠상태('재공품', 결[z.열쇠]); if(st && !m.has(z.열쇠)) m.set(z.열쇠, '입력폼 재공품 ' + st); } }
@@ -2034,23 +2043,35 @@ function 조달만고침(x, n){
   const 고친 = 옛소.map(a => { if(!a || a.조달구분 !== '제작') return a; const b = 새소.find(y => y && y.자재번호 === a.자재번호 && y.투입공정 === a.투입공정);
     if(b && b.조달구분 === '구매' && 원자재(a.자재번호)){ 바뀜 = true; return Object.assign({}, a, { 조달구분:'구매' }); } return a; });
   if(!바뀜) return x; const y = JSON.parse(JSON.stringify(x)); y.제품별공정별소요자재등록.소요자재 = 고친; delete y.지문; y.지문 = JSON.stringify(y); return y; }
-/* v2.203.0 분배 방(사장님 「조사하고 확인되면 등록완료 시켜 난 아무것도 안한다」 — 도어 L·R 48줄이 완료 거래처 계약에 안 들어가던 것) —
-   외주계약 잠금 = 거래처 통째 → 줄(제품번호 + 공정). 입력폼 erp_contracts 그 거래처 계약(오류 뺌, 조각 포함 = 폼결과.계약줄)에 있는 줄 = 옛 보내기 값 그대로(옛 차례) ·
-   없는 줄 = 지금 셈 값 + 추가:true(끝에) · 거래처 줄에 추가:n · 옛 보내기에 있고 지금 셈에 없는 줄(옛 RL 등) = 그대로 남김(안 지움) · 계약 줄을 못 읽으면 거래처 통째 옛 그대로(전처럼). */
+/* v2.204.0 분배 방(사장님 「커밋해」 — 「폼이 원본」 · 동기화 = 「똑같이」) — 외주계약 잠긴 거래처(입력폼 결과 대기·진행중·완료) 줄 = 입력폼 erp_contracts 그 거래처 계약 줄(오류 뺌, 조각 포함 = 폼결과.계약행) 그대로·그 차례.
+   줄 값 = 옛 보내기 같은 줄(제품번호+공정 · 값이 계약 줄과 같을 때) → 지금 셈 같은 줄(같을 때) → 계약 줄을 보내기 꼴로 옮김. 계약에 없는 줄(옛 RL · 새로 체크한 제품) = 안 보냄.
+   계약 줄을 못 읽으면 거래처 통째 옛 그대로(전처럼). (v2.203.0 「추가」 줄 = 입력폼 받기 취소로 걷음.) */
 const 외계약키 = x => String(x.제품번호 ?? '').trim() + '\t' + String(x.공정 ?? '').trim();
+const 외행키 = r => String(r.pcode ?? '').trim() + '\t' + String(r.proc ?? '').trim();
 const 외계약줄 = v => window.폼결과 && 폼결과.계약줄 ? 폼결과.계약줄(v) : null;
+const 외계약행 = v => window.폼결과 && 폼결과.계약행 ? 폼결과.계약행(v) : null;
+const 외행꼴 = r => ({ 제품명:String(r.prod ?? ''), 제품번호:String(r.pcode ?? ''), 공정차수:String(r.seq ?? ''), 공정:String(r.proc ?? ''), 외주품명:String(r.oname ?? ''), 외주품번:String(r.ocode ?? ''), 단위:String(r.unit ?? ''), 통화:String(r.cur ?? ''), 정산기준:String(r.basis ?? ''), 부가세포함여부:r.vat ? '✓' : '', 외주단가:String(r.price ?? ''), 적용시작일:String(r.from ?? '') });
+const 외행같음 = (z, r) => { const a = 외행꼴(r), 수 = v => Number(String(v ?? '').replace(/,/g, '')); return ['제품번호','공정차수','공정','외주품번','통화','정산기준','적용시작일'].every(k => String(z[k] ?? '').trim() === String(a[k]).trim()) && 수(z.외주단가) === 수(a.외주단가) && !String(z.부가세포함여부 ?? '').trim() === !a.부가세포함여부; };
 function 외계약합침(줄, 옛, 결){
   const 옛맵 = new Map(옛.map(x => [x.열쇠, x])), 새열쇠 = new Set(줄.map(x => x.열쇠));
-  const 밖 = 줄.map(x => { const o = 옛맵.get(x.열쇠); if(!o || !잠상태('외주계약', 결[x.열쇠])) return x;
-    const 계 = 외계약줄(x.열쇠); if(!계) return o;
-    const 옛줄 = (o.외주계약등록 || {}).공정별계약 || [], 새줄 = (x.외주계약등록 || {}).공정별계약 || [], 새맵 = new Map(새줄.map(z => [외계약키(z), z])), 옛키 = new Set(옛줄.map(외계약키)), 합 = [];
-    for(const z of 옛줄){ const k = 외계약키(z); 합.push(계[k] || !새맵.has(k) ? z : Object.assign({}, 새맵.get(k), { 추가:true })); }
-    for(const z of 새줄){ const k = 외계약키(z); if(!옛키.has(k)) 합.push(계[k] ? z : Object.assign({}, z, { 추가:true })); }
-    const n = 합.filter(z => z.추가).length; if(!n && JSON.stringify(합) === JSON.stringify(옛줄)) return o;
-    const r = Object.assign({}, o, { 외주계약등록:Object.assign({}, o.외주계약등록, { 공정별계약:합 }), 추가:n }); delete r.지문; r.지문 = 짧은지문(JSON.stringify(Object.assign({}, r, { 지문:undefined }))); return r; });
-  for(const x of 옛) if(!새열쇠.has(x.열쇠) && 잠상태('외주계약', 결[x.열쇠])) 밖.push(x);   /* 잠긴 거래처가 지금 셈에 없음 = 옛 그대로(전처럼) */
+  const 맞춤 = (x, o) => { const 행 = 외계약행(o.열쇠); if(!행) return o;
+    const 옛줄 = (o.외주계약등록 || {}).공정별계약 || [], 새줄 = x ? ((x.외주계약등록 || {}).공정별계약 || []) : [], 옛m = new Map(옛줄.map(z => [외계약키(z), z])), 새m = new Map(새줄.map(z => [외계약키(z), z]));
+    const 합 = 행.map(({ r }) => { const k = 외행키(r), a = 옛m.get(k), b = 새m.get(k); return a && 외행같음(a, r) ? a : b && 외행같음(b, r) ? b : 외행꼴(r); });
+    if(JSON.stringify(합) === JSON.stringify(옛줄)) return o;
+    const 새 = Object.assign({}, o, { 외주계약등록:Object.assign({}, o.외주계약등록, { 공정별계약:합 }) }); delete 새.지문; delete 새.추가; 새.지문 = 짧은지문(JSON.stringify(Object.assign({}, 새, { 지문:undefined }))); return 새; };
+  const 밖 = 줄.map(x => { const o = 옛맵.get(x.열쇠); return o && 잠상태('외주계약', 결[x.열쇠]) ? 맞춤(x, o) : x; });
+  for(const x of 옛) if(!새열쇠.has(x.열쇠) && 잠상태('외주계약', 결[x.열쇠])) 밖.push(맞춤(null, x));
   return 밖;
 }
+/* v2.204.0 보내기 ↔ 입력폼 어긋남(열 때·새로고침 — 흐름 단추 주황 · 마우스 = 줄 수·예) = 입력폼 문서 열쇠가 저장된 보내기에 없음 · 외주계약 = 거래처 계약 줄(제품번호+공정)과 저장된 보내기 줄이 다름 */
+let 어긋 = {};
+function 어긋셈(){ const o = {};
+  for(const [이름, b] of Object.entries(보내기들)){ if(이름 === '창고' || 이름 === '워크센터등록') continue; const 목 = b.모음(), 결 = 결과모음(b.S); if(!목 || !window.폼결과 || !폼결과.결과('품목')) continue; const 예 = [];
+    if(이름 === '외주계약'){ for(const z of 목){ const 행 = 외계약행(z.열쇠); if(!행) continue; const 보 = new Set(((z.외주계약등록 || {}).공정별계약 || []).map(외계약키)), 폼 = new Set(행.map(x => 외행키(x.r)));
+        for(const k of 폼) if(!보.has(k)) 예.push(z.열쇠 + ' ' + k.replace('\t', ' ') + ' — 보내기에 없음'); for(const k of 보) if(!폼.has(k)) 예.push(z.열쇠 + ' ' + k.replace('\t', ' ') + ' — 입력폼에 없음'); } }
+    else { const 보 = new Set(목.map(z => z.열쇠)); for(const k of Object.keys(결)) if(!보.has(k) && 결들(결[k]).length) 예.push(k.replace(/\t/g, ' ') + ' — 보내기에 없음'); }
+    o[이름] = 예; }
+  어긋 = o; }
 function 보내기틀(이름, 짜기){
   const S = { 머:undefined, 조:null, 쓰는중:false, 쓴:null, 옛판:undefined, 이름 };   /* v2.179.0 폼결과 열쇠 */
   const 지문들 = 목 => (목||[]).map(z => z.지문).join('\n');
@@ -2074,7 +2095,7 @@ function 보내기틀(이름, 짜기){
         const 분만 = x => { if(이름 !== '품목') return false; const n = 새맵0.get(x.열쇠), 폼 = 폼품분류(x.열쇠); if(!n || !폼 || !n.품목등록 || !x.품목등록) return false;   /* v2.194.0 잠긴 품목 줄 = 분류만 다르고 새 분류 = 입력폼 문서면 새 줄 */
           const a = n.품목등록, b = x.품목등록, 분 = c => /^품목(대|중|소)분류$/.test(c); if([a.품목대분류, a.품목중분류, a.품목소분류].join('>') !== 폼.join('>')) return false;
           return Object.keys(a).every(c => 분(c) || a[c] === b[c]) && Object.keys(b).every(c => c in a) && JSON.stringify(n.임시 || []) === JSON.stringify(x.임시 || []); };
-        if(이름 === '외주계약') 줄 = 외계약합침(줄, 옛, 결);   /* v2.203.0 줄 단위 잠금 · 새 줄 = 추가 */
+        if(이름 === '외주계약') 줄 = 외계약합침(줄, 옛, 결);   /* v2.204.0 잠긴 거래처 = 입력폼 계약 줄 그대로 */
         const 막키 = new Set(이름 === '외주계약' ? [] : 옛.filter(x => { const st = 잠상태(이름, 결[x.열쇠]); return st && !풀림(x.열쇠, st) && !폼같음(x.열쇠) && !분만(x); }).map(x => x.열쇠));   /* v2.169.0 열쇠마다(메뉴마다 — 같은 조각의 풀린 줄은 고쳐 보냄) */
         if(막키.size){ const 옛맵 = new Map(옛.filter(x => 막키.has(x.열쇠)).map(x => [x.열쇠, x])), 새열쇠 = new Set(줄.map(x => x.열쇠)), 새맵 = new Map(줄.map(x => [x.열쇠, x]));
           줄 = 줄.map(x => 막키.has(x.열쇠) ? 옛맵.get(x.열쇠) : x); for(const x of 옛) if(막키.has(x.열쇠) && !새열쇠.has(x.열쇠)) 줄.push(x);
@@ -3022,6 +3043,8 @@ function 흐름상태(){
     if(!표){ 표 = document.createElement('span'); b.appendChild(표); }
     표.className = '흐름표 ' + (n ? 'bad' + (g.빨 || g.폼 ? '' : g.주 ? ' 주황' : ' 노랑') : 'ok'); 표.textContent = n ? '확인필요 ' + n : '등록가능';   /* v2.146.0 사장님 「영림원품목등록 각 흐름의 확인필요에 확인필요가 몇 칸인지 작성해줘」 */ 표.title = n ? '고칠 칸 ' + n + ' — 빨강 ' + g.빨 + ' · 주황 ' + g.주 + ' · 노랑 ' + g.노 + (g.폼 ? ' · 입력폼 못 넘길 ' + g.폼 + '줄' : '') + (g.빨 ? ' — 누르면 다음 빨강 줄' : '') : '고칠 칸 0(빨강·주황·노랑 없음)';   /* v2.180.0 */
   };
+  단추들.forEach(b => { if(b.dataset.t) return; const 예 = 어긋[칩탭[b.dataset.u]] || [];   /* v2.204.0 보내기 ↔ 입력폼 어긋남 = 단추 주황 · 마우스 = 줄 수·예 */
+    b.classList.toggle('어긋', 예.length > 0); if(예.length) b.title = '입력폼과 어긋남 ' + 예.length + '줄 — ' + 예.slice(0, 5).join(' · ') + (예.length > 5 ? ' …' : ''); else if((b.title || '').startsWith('입력폼과 어긋남')) b.removeAttribute('title'); });
   단추들.forEach(하나);   /* 한 차례에 모두(캐시를 같이 씀 — 나눠 돌리면 단추마다 다시 셈해 더 느림) */
   try{ if(window.등록저장칠) 등록저장칠(); }catch(e){}   /* v2.199.0 계산 끝 = 등록저장 풀림 */
   try{ 새로고침칠(); }catch(e){}

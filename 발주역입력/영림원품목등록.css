@@ -196,3 +196,5 @@ body:not(.펼침) .dpr-t .접힘{display:none}   /* v2.32.0 빈 열 접힘 — �
 body.받는중 #속 .표통,body.받는중 #고름 .흐름표{visibility:hidden}body.받는중 #속{position:relative}body.받는중 #속::before{content:'읽는 중입니다…';position:absolute;left:0;top:0;color:var(--vg-muted,#6B6B67)}   /* v2.145.0 자료 다 받기 전 = 표·확인필요 안 보임 */
 #새로고침.변동{background:#F57C00;border-color:#E65100;color:#fff}#새로고침.막힘,#등록저장.막힘{background:#E53935;border-color:#B71C1C;color:#fff}#등록저장.막힘:disabled{opacity:1}   /* v2.199.0 등록중 쪽 */
 .dpr-t td.공해제{background:#E0F2F1;color:#00695C;font-weight:700;cursor:pointer;text-align:center}.dpr-t td.공해제.공해제막{background:#EFEFEC;color:var(--vg-muted,#8a8a85);cursor:not-allowed}   /* v2.201.0 묶음 해제 */
+
+#고름 .흐름줄 .chip.어긋{background:#FFE0B2;border-color:#F57C00;box-shadow:inset 0 0 0 1px #F57C00}   /* v2.204.0 저장된 보내기 ↔ 입력폼 어긋남 = 주황(마우스 = 줄 수·예) */
