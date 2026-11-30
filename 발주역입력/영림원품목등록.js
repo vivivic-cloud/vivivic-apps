@@ -1988,7 +1988,7 @@ function 등록잠금셈(){
       else 넣(z.열쇠); }
     /* v2.204.0 「폼이 원본」 — 입력폼 문서(결과)는 있는데 저장된 보내기에 없는 열쇠도 잠금·칩 */
     if(이름 !== '외주계약'){ const 본 = new Set(목.map(z => z.열쇠));
-      for(const k of Object.keys(결)){ if(본.has(k)) continue; const st = 잠상태(이름, 결[k]), 들 = 결들(결[k]); if(!들.length) continue; const 넣2 = p => { p = String(p ?? '').trim(); if(!p || p.startsWith('#')) return;
+      for(const k of Object.keys(결)){ if(본.has(k)) continue; const st = 잠상태(이름, 결[k]), 들 = 폼들(이름, 결[k]); if(!들.length) continue; const 넣2 = p => { p = String(p ?? '').trim(); if(!p || p.startsWith('#')) return;
           if(!있.has(p)) 있.set(p, new Map()); const a = 있.get(p), c = cm.get(p) || {}; 들.forEach(t => { c[t] = (c[t] || 0) + 1; }); c.줄 = (c.줄 || 0) + 1; cm.set(p, c);
           if(st){ if(a.get(이름) !== false) a.set(이름, true); if(!mm.has(p)) mm.set(p, '입력폼 ' + 이름 + ' ' + st); if(!왜들.has(p)) 왜들.set(p, '입력폼 ' + 이름 + ' ' + st); } else a.set(이름, false); };
         넣2(이름 === '워크센터' ? String(k).split('\t')[0] : k); } } }
@@ -2065,11 +2065,12 @@ function 외계약합침(줄, 옛, 결){
 }
 /* v2.204.0 보내기 ↔ 입력폼 어긋남(열 때·새로고침 — 흐름 단추 주황 · 마우스 = 줄 수·예) = 입력폼 문서 열쇠가 저장된 보내기에 없음 · 외주계약 = 거래처 계약 줄(제품번호+공정)과 저장된 보내기 줄이 다름 */
 let 어긋 = {};
+const 폼들 = (이름, x) => 이름 === '재공품' && x && typeof x === 'object' && typeof x.상태 !== 'string' ? 결들(Object.fromEntries(Object.entries(x).filter(([k]) => k !== '분류'))) : 결들(x);   /* 재공품 = 공용 분류 단계 뺌(v2.191 잠상태와 같음) */
 function 어긋셈(){ const o = {};
   for(const [이름, b] of Object.entries(보내기들)){ if(이름 === '창고' || 이름 === '워크센터등록') continue; const 목 = b.모음(), 결 = 결과모음(b.S); if(!목 || !window.폼결과 || !폼결과.결과('품목')) continue; const 예 = [];
     if(이름 === '외주계약'){ for(const z of 목){ const 행 = 외계약행(z.열쇠); if(!행) continue; const 보 = new Set(((z.외주계약등록 || {}).공정별계약 || []).map(외계약키)), 폼 = new Set(행.map(x => 외행키(x.r)));
         for(const k of 폼) if(!보.has(k)) 예.push(z.열쇠 + ' ' + k.replace('\t', ' ') + ' — 보내기에 없음'); for(const k of 보) if(!폼.has(k)) 예.push(z.열쇠 + ' ' + k.replace('\t', ' ') + ' — 입력폼에 없음'); } }
-    else { const 보 = new Set(목.map(z => z.열쇠)); for(const k of Object.keys(결)) if(!보.has(k) && 결들(결[k]).length) 예.push(k.replace(/\t/g, ' ') + ' — 보내기에 없음'); }
+    else { const 보 = new Set(목.map(z => z.열쇠)); for(const k of Object.keys(결)) if(!보.has(k) && 폼들(이름, 결[k]).length) 예.push(k.replace(/\t/g, ' ') + ' — 보내기에 없음'); }
     o[이름] = 예; }
   어긋 = o; }
 function 보내기틀(이름, 짜기){
