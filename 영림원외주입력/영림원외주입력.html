@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v393 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v394 -->
 <!-- v368(11-28): 사장님 「이걸 바꿔야 하는 거 아니야? 원장이 외부 원장이라고」 — 구매+가공품목 받기 mixPlan 에서 원장분류·원장 등록 뺌(원장 = 그 업체 영림원보내기 · 이 줄은 짝만). -->
 <!-- v365(11-28): 사장님 「한 장의 BOM 아래에 … 원장 한 장 + 가공 한 장」 · 「원장은 현진에서 또는 다른 업체에서」 · 「재단으로 바꾸세요」 — 구매+가공품목 등록 = 원장분류·원장 · 분류·가공 자재(원자재) · 가공 구매단가(새 단계) · 공정·공정흐름 안 넘김 / 묶음 발주 = 구매발주 두 줄(원장 = 그 원장 완료 구매단가의 매입처 · 가공 = 이 거래처 · 수량 1:1 · 입고창고 같음) · 원장 수량 칸 뺌. -->
 <!-- v364(11-28): 사장님 확정(분배 방 전달) 「이 시스템은 계속 유지하면서, 현진 명세에 없는 원자재를 만들면서 등록해야 한다」 — v362(mixPlan 원장·공정·공정흐름 빼고 구매단가 단계)·v363(구매+가공 발주 한 단계)을 되돌림 = v361 코드 그대로(원장 줄 + 가공 줄 → 가공 원장 묶음 · 묶음 발주 그대로). 가공 원장 품목자산분류 = 보내기 값(보드매입현황 v1.57.2 = 원자재)을 그대로 받음. -->
@@ -11,6 +11,7 @@
 <!-- v379(11-28): 분배 방 사장님 「드롭 선택 시 거래처명 필터 기능 모든 드롭 선택 칸에 적용시켜」 — 품번·자재번호(dl-codes·itemcodes·plates·films·prods) · 워크센터(dl-wc·wcreg) · 문서 번호(dl-openpos·calcdlvs·openreqs·openapprs·impopenpos·impopenpays·openbls·prodplans·prodorders) 고르기 = 공용 고르기 창(표입력.js v11: 찾기 · 업체 체크 · 줄 옆 거래처명) · 시트로 보기 ▾ 도(드롭끝.js v3). -->
 <!-- v380(11-29): 사장님(11-29) 「입력폼 쪽에 등록 완료된 목록들을 한없이 나열하지 말고, 제품별로 볼 수 있도록 정리되게 해 줘. 제품명의 부속이 어떻게 들어가 있는지 보게」 — 6·7·9·10·11·12·13 저장한 항목 완료 = 제품별 묶음(접힘 · 부속 수 · 문서 수) · 펼치면 BOM 나무(소요량 · 그 메뉴 상태) + 그 제품 완료 문서 · 제품 밖 묶음 · 대기·진행중·오류 = 위 그대로 · 검색·시트로 보기 그대로. -->
 <!-- v381(11-29): 6 품목등록(검색 칸 있는 메뉴)도 검색 칸이 비면 제품별 묶음(치면 맞는 품목만 — 그대로). -->
+<!-- v394(11-30): 분배 방 「추가 받기를 다시 켜 주세요」 — v392 외주계약 추가 받기 다시 켬 + 후보 = 보낸 줄 추가:true 만(옛 RL 등 보내기에만 남은 줄 안 넘김). -->
 <!-- v393(11-30): v392(외주계약 추가 받기) 되돌림 — 분배 방 「지시 취소」(도어 L·R 48줄은 11-29 이미 등록·완료). 코드 = v391 그대로. -->
 <!-- v391(11-29): 사장님 「고쳐 주세요」 — 구매+가공품목 받기 등록대기에 구매단가등록(MIX_SCR · 같은 구매거래처+품번 한 문서) · 결과 = 손으로 넣은 완료 구매단가(bd 없음)도 구매거래처+품번으로. -->
 <!-- v390(11-29): 사장님 「폐기를 등록대기 후보에 못 올라가게 하라고」 — 영림원품목등록 받기(6~13·12 워크센터) 후보에서 폐기 품번·그 품번 쓰는 줄 뺌(상세 표·못넘김 까닭 그대로) · 제품별 폐기 = 회색 + 폐기 칩. -->
@@ -521,7 +522,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v393</span>
+    <span class="ver">v394</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -5216,12 +5217,21 @@ function yinRowVals(c,r){
   if(c.rows)v.rows=(src[c.rows]||[]).map(function(x){var o=yinPut(s.rowFields,x||{},{},tmp,tl);if(c.key==='boms'&&!isEmpty(v.proc))o.proc=v.proc;return o;});
   return {v:normVals(s,v),tmp:tl,src:src};
 }
+/* v392(v393 되돌림 → v394 다시 켬, 분배 방 「추가 받기를 다시 켜 주세요」) — 13 외주계약 받기: 그 외주거래처 erp_contracts 문서(오류·영림원에 없음 뺌, 고칠 대기·오류 추가 문서 뺌)가 이미 있으면
+   보낸 공정별계약 중 같은 제품번호+공정이 없는 줄만 = 추가 문서(같은 bd 열쇠, 새 문서 대기 · 완료 문서 안 건드림) · 같은 제품번호+공정+거래처 = 중복이라 안 넘김 · 없으면 null(전처럼 거래처 한 건).
+   v394: 후보 = 보낸 줄 「추가:true」(영림원품목등록 v2.203.0)만 — 옛 RL 처럼 보내기에만 남은 줄·표시 없는 줄은 안 넘김. */
+function yinAddRows(v,cur,flag){var vn=bdTr(v.vendor),ed=cur&&(cur.status==='대기'||cur.status==='오류')?cur.id:null,base=null,have={};
+  (data.contracts||[]).forEach(function(d){if(d.id===ed||d.status==='오류'||ylwGone(d)||bdTr(d.vendor)!==vn)return;base=base&&base.status==='완료'?base:d;(d.rows||[]).forEach(function(x){if(x)have[bdTr(x.pcode)+'\t'+bdTr(x.proc)]=1;});});
+  if(!base)return null;
+  return {base:base,rows:(v.rows||[]).filter(function(x,i){var k=bdTr(x&&x.pcode)+'\t'+bdTr(x&&x.proc);if(!x||have[k]||!(flag||[])[i])return false;have[k]=1;return true;})};}
 function yinPlan(c){
   var D=yinDoc(c);if(!D||data[c.key]==null)return null;
   var s=BYKEY[c.key],out={c:c,D:D,go:[],skip:[],have:0,rows:[],scrap:[]},S=scrapCodes();
   mixRows(D).forEach(function(r){
     var R=yinRowVals(c,r),o={r:r,v:R.v,tmp:R.tmp,cur:yinMine(c,r['열쇠'])},cur=o.cur;
-    if(cur&&(cur.bd['지문']===r['지문']||!(cur.status==='대기'||cur.status==='오류'))){o.st=cur.status||'대기';if(cur.status==='완료')out.have++;out.rows.push(o);return;}
+    if(c.key==='contracts'&&!(cur&&cur.bd['지문']===r['지문'])){var ad=yinAddRows(o.v,cur,(R.src[c.rows]||[]).map(function(x){return x&&x['추가']===true;}));   /* v392·v394 이미 있는 거래처 계약 = 없는 줄만 추가 */
+      if(ad){if(!ad.rows.length){o.st=(cur||ad.base).status||'대기';if(o.st==='완료')out.have++;out.rows.push(o);return;}o.v=Object.assign({},o.v,{rows:ad.rows});o.add=ad.rows.length;}}
+    if(cur&&!o.add&&(cur.bd['지문']===r['지문']||!(cur.status==='대기'||cur.status==='오류'))){o.st=cur.status||'대기';if(cur.status==='완료')out.have++;out.rows.push(o);return;}
     var sh=scrapHit(c.key,o.v,S);if(sh){o.why=[scrapMsg(sh.code)];o.scrap=sh.doc;o.scode=sh.code;out.scrap.push(o);return;}   /* v340 폐기 품번 = 못 넘김 · v390 후보에서 뺌 */
     var other=cur?null:c.same(o.v);
     if(other){o.st=other.status||'대기';if(other.status==='완료')out.have++;out.rows.push(o);return;}
@@ -5232,7 +5242,8 @@ function yinPlan(c){
     var sc=im?imDup(o.v,cur?cur.id:null):(s.saveCheck?s.saveCheck(o.v,cur?cur.id:null):'');if(sc&&sc!==ck)why.push(sc);
     o.why=why;out.rows.push(o);
     if(why.length){out.skip.push(o);return;}
-    out.go.push({e:{id:c.key+'|'+r['열쇠'],key:r['열쇠'],keys:[r['열쇠']],fp:r['지문'],fps:[r['지문']],vals:o.v},st:cur?{t:'old',doc:cur}:{t:'new'},src:R.src});
+    var curEd=cur&&(!o.add||cur.status==='대기'||cur.status==='오류');   /* v392 추가 = 완료 문서는 그대로, 새 문서(대기·오류 추가 문서만 고침) */
+    out.go.push({e:{id:c.key+'|'+r['열쇠'],key:r['열쇠'],keys:[r['열쇠']],fp:r['지문'],fps:[r['지문']],vals:o.v},st:curEd?{t:'old',doc:cur}:{t:'new'},src:R.src});
   });
   return out;
 }
@@ -5314,7 +5325,7 @@ function yinBox(key){
       h('tbody',{},보줄.map(function(o){var bad=o.why&&o.why.length,stt=o.st||(bad?'못 넘김':'넘길');
         return h('tr',{class:bad?'bdbadrow':'',title:bad?o.why.join(' · '):null},cols.map(function(f){var t=o.tmp.indexOf(f.label)>=0,v=o.v[f.k];
             return h('td',t?{class:'bdnew',title:'임시 — 영림원품목등록이 빈칸으로 보낸 칸, 이 메뉴 처음 값'}:{},f.type==='check'?(v?'✓':''):bdTr(v));})
-          .concat(c.rows?[h('td',{class:'n'},String((o.v.rows||[]).length))]:[]).concat(c.mats?[h('td',{class:'n'},String(((o.r[c.grp]||{})[c.mats]||[]).length))]:[])
+          .concat(c.rows?[h('td',o.add?{class:'n bdnew',title:'추가'}:{class:'n'},String((o.v.rows||[]).length))]:[]).concat(c.mats?[h('td',{class:'n'},String(((o.r[c.grp]||{})[c.mats]||[]).length))]:[])
           .concat([h('td',{},STATUS.indexOf(stt)>=0?h('span',{class:'chip '+stt},stt):stt)]));}))));
     parts.push(hbarFor(tw),tw);
     if(key==='contracts'){   /* v358 사장님 「보이게 만들어」 — 등록대기 전 공정별 계약 줄 전부(업체별 · 칸 = 이 메뉴 공정별 계약 칸 글자 그대로) */
