@@ -67,7 +67,9 @@ await p.evaluate(([파일들, 속]) => {
     onSnapshot: (ref, cb) => { window.__읽은것.push(ref.길); const g = { 길: ref.길, 모: ref.모, cb };
       if (!ref.길.startsWith('boring_bpp/')) 귀들.push(g);
       setTimeout(() => cb(ref.모 ? 모스냅(ref.길) : 문스냅(ref.길)), 20); return () => {}; },
-    setDoc: async (ref, v) => { 곳간.set(ref.길, JSON.parse(JSON.stringify(v))); 알린다(); },
+    setDoc: async (ref, v, o) => { const 새 = JSON.parse(JSON.stringify(v));
+      const 섞 = (a, b) => { for (const k in b) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') ? 섞(a[k], b[k]) : b[k]; return a; };
+      곳간.set(ref.길, o && o.merge && 곳간.has(ref.길) ? 섞(JSON.parse(JSON.stringify(곳간.get(ref.길))), 새) : 새); 알린다(); },
   };
   window.borBppSync();
 }, [파일들, 속]);
@@ -150,6 +152,24 @@ const 바2 = await p.$$eval('[data-bpb-key="k1"] .borf-t b', b => b.map(x => x.t
 재기('업체별 단품명에 더하면 바도 같이 바뀜', 바2[1] === 'OKAM 1200 상부장 / OKAM1200 상부 / OKAM 상부 새이름-측판', 바2.join(' | '));
 재기('← 를 누르면 그 파일의 폴더로 돌아오나', await p.evaluate(() => !document.querySelector('#bpb-view').classList.contains('bhide') ? false
   : document.querySelector('#bpb-path').textContent.includes('OKAM 1200')));
+/* v1.20.0 최근 사용 — 연 파일·그 폴더 = 표지 · 맨 위(최근 순) */
+const 열기록 = await p.evaluate(() => window.__곳간.get('boring_bpp_open/최근'));
+재기('파일을 열면 연 때를 남김', 열기록 && typeof 열기록.값.k1.보링변환 === 'number', JSON.stringify(열기록));
+const 표지k1 = await p.$eval('[data-bpb-key="k1"]', b => [b.classList.contains('bpb-used'), (b.querySelector('.bpb-recent') || {}).title || '']);
+재기('연 파일 = 「최근 사용」 · 날짜는 마우스', 표지k1[0] && /^최근 사용 \d{4}-\d\d-\d\d \d\d:\d\d · 보링변환에서 엶$/.test(표지k1[1]), 표지k1.join(' | '));
+await p.tap('#bpb-up'); await p.waitForTimeout(200);
+let 뿌리 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + (x.querySelector('.bpb-recent') ? '*' : '')));
+재기('그 파일이 든 폴더도 표지 · 맨 위', 뿌리.join('|') === 'OKAM 1200*|RIO (FRONT 50mm)', 뿌리.join('|'));
+await p.tap('[data-bpb-into="RIO (FRONT 50mm)"]'); await p.waitForTimeout(150);
+await p.tap('[data-bpb-key="k3"]'); await p.waitForTimeout(400);
+await p.tap('#bpb-up'); await p.waitForTimeout(150); await p.tap('#bpb-up'); await p.waitForTimeout(200);
+뿌리 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + (x.querySelector('.bpb-recent') ? '*' : '')));
+재기('더 최근에 연 폴더가 1순위', 뿌리.join('|') === 'RIO (FRONT 50mm)*|OKAM 1200*', 뿌리.join('|'));
+const 안열린 = await p.evaluate(() => { window.__곳간.set('boring_bpp_open/최근', { 값: { k2: { PC: Date.now() + 1000 } } }); return window.fbFirestore.setDoc({ 길: 'x/y' }, {}); });
+await p.waitForTimeout(150);
+뿌리 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + (x.querySelector('.bpb-recent') ? '*' : '')));
+const pc = await p.$eval('[data-bpb-into="OKAM 1200"] .bpb-recent', e => e.title).catch(() => '');
+재기('기계 PC 자리(출처 PC)도 같은 표지', 뿌리.join('|') === 'OKAM 1200*|RIO (FRONT 50mm)' && /기계 PC 최근 항목/.test(pc), 뿌리.join('|') + ' ' + pc);
 재기('화면 오류 0', 오류.length === 0, 오류.join(' | '));
 
 // 맥에 드라이브가 붙어 있으면 — 진짜 파일 전부를 그 읽는 자로 그려 본다
