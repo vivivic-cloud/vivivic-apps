@@ -1,5 +1,6 @@
 <!-- ==========================================
      보링변환.html
+     버전: v1.15.0 (2026-12-01) — 보링파일: 폴더도 기다란 바 · 파일 안에 단품명(업체별 단품명 · 여럿 · 업체 거르기 · 「단품 추가」 이름까지 같은 제품)·부속(입력폼 반제품 부속명) 두 칸 · boring_bpp_pick 에 저장 · 파일 바 표면 「이름 / 더한 이름-부속명」 제품마다 한 줄 + 원래 파일 이름. 사장님 「목록이 많아서 박스형태가 아니라 기다란 바 형태로 … 단품명, 부속 의 두가지 섹션 … 단품명은 멀티선택」
      버전: v1.14.0 (2026-12-01) — 「보링파일」 박스: 구글드라이브 관리프로그램/보링파일 의 .bpp 를 폴더 꼴대로 보이고, 누르면 그때 읽어 셈해 NRS 2D 도면 꼴(A4 · mm SVG)로 그린다. 사장님 「이거 파일별로 그림으로보여줄 수 있냐 도면 방식은 깃에 배포된 nrs 2d도면 방식으로 - 파일을 누르면 그때 그때 계산하는 방식으로 보여주는 프로그램」
      버전: v1.13.1 (2026-11-23) — 쓰기지킴: 공용 쓰기 안전장치 ../shared/쓰기지킴.js 부름 — 옛 판 창이면 저장 멈춤(위 빨간 띠) · 같은 문서 10초 50번 넘게 쓰면 멈춤(주황) · 같은 내용 10초 안 다시 쓰기 건너뜀. 사장님 「이 앱은 앞으로 여러 사람이 계속 쓰게 될 앱인데, 이런 문제(옛 판 창이 공개 문서를 끝없이 덮어쓰기)는 발생 안 해야 되는 거 아닌가요?」
      버전: v1.13.0 (2026-10-06) — 구멍을 **지름대로 크게·작게** 그린다.
@@ -407,6 +408,37 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
   display:block; font-style:normal; font-size:11px; color:var(--vg-muted); font-weight:400;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;
 }
+/* v1.15.0 — 폴더도 기다란 바(사장님 「목록이 많아서 박스형태가 아니라 기다란 바 형태로」). 끝에 든 파일 수 */
+.bpb-row .bpb-cnt{ flex:none; font-size:12px; color:var(--vg-muted); }
+/* 고른 단품이 있는 파일 바 — 「이름 / 더한 이름-부속명」 을 줄마다 아래로 늘린다(사장님 「열변경하여 아래로 박스를 늘려 표기」) */
+.bpb-row.bpb-multi{ border-radius:22px; align-items:flex-start; }
+.bpb-row.bpb-multi .borf-ico{ margin-top:2px; }
+.bpb-row .borf-t b{ display:block; font-weight:700; color:var(--vg-ink); white-space:normal; overflow-wrap:anywhere; }
+/* 고르는 칸 — 글자 끝 바로 뒤에 ▾ */
+.bpb-pick{ border:1px solid var(--vg-edge); border-radius:16px; padding:8px; background:#fff; }
+.bpb-chip{ display:flex; align-items:flex-start; gap:8px; background:var(--vg-fill); border-radius:12px;
+  padding:7px 6px 7px 11px; margin:0 0 6px; font-size:13.5px; font-weight:600; color:var(--vg-ink); }
+.bpb-chip span{ flex:1; min-width:0; overflow-wrap:anywhere; }
+.bpb-chip i{ display:block; font-style:normal; font-size:11px; font-weight:400; color:var(--vg-muted); }
+.bpb-chip button{ flex:none; width:32px; height:32px; margin:-4px 0; border:0; border-radius:50%;
+  background:transparent; font:inherit; font-size:17px; color:var(--vg-soft); cursor:pointer; }
+.bpb-fld{ display:flex; align-items:center; min-height:44px; padding:0 6px; cursor:pointer;
+  font-size:14.5px; color:var(--vg-ink); border:0; background:transparent; width:100%; text-align:left; font:inherit; }
+.bpb-fld .bpb-v{ overflow-wrap:anywhere; }
+.bpb-fld .bpb-v.bpb-empty{ color:var(--vg-muted); }
+.bpb-fld .bpb-arrow{ margin-left:6px; color:var(--vg-soft); flex:none; }
+.bpb-drop{ margin:6px 0 0; border-top:1px solid var(--vg-line); padding:8px 0 0; }
+.bpb-drop input{ width:100%; border:1px solid var(--vg-edge); border-radius:12px; padding:10px 12px;
+  font:inherit; font-size:16px; outline:none; }
+.bpb-drop input:focus{ border-color:var(--vg-ink); }
+.bpb-drop .borb-chips{ margin:8px 0 0; }
+.bpb-opts{ max-height:320px; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:8px 0 0; overscroll-behavior:contain; }
+.bpb-opt{ display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--vg-line);
+  background:#fff; padding:10px 6px; font:inherit; font-size:13.5px; color:var(--vg-ink); cursor:pointer; min-height:44px; }
+.bpb-opt:active{ background:var(--vg-fill); }
+.bpb-opt.on{ background:var(--vg-fill); font-weight:700; }
+.bpb-opt i{ display:block; font-style:normal; font-size:11px; color:var(--vg-muted); margin-top:2px; }
+.bpb-opts p{ margin:8px 4px; font-size:12.5px; color:var(--vg-muted); }
 /* 표 — 가로로 밀리는 것은 표 안에서만(.bread 가 overflow-x:auto) */
 .bpb-t th,.bpb-t td{white-space:nowrap}
 
@@ -459,7 +491,7 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
 
     <div class="borh-tiles" id="borh-mine"></div>
 
-    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.14.0</b></p>
+    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.15.0</b></p>
   </div>
 </div>
 
@@ -530,6 +562,12 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
     <div class="borf-empty bhide" id="bpb-none"></div>
 
     <div class="bhide" id="bpb-view">
+      <!-- v1.15.0 (12-01) 이 도면이 업체별 단품명의 어떤 제품이고 어떤 부속인지 고른다 — 단품명(여럿) · 부속 두 칸 -->
+      <div class="bsec"><b>단품명</b><span id="bpb-dan-n"></span></div>
+      <div class="bpb-pick" id="bpb-dan"></div>
+      <div class="bsec"><b>부속</b><span></span></div>
+      <div class="bpb-pick" id="bpb-sok"></div>
+      <div class="bnote bhide" id="bpb-save"></div>
       <div class="bpb-page" id="bpb-page"></div>
       <div class="bsec"><b>읽은 것</b><span id="bpb-n"></span></div>
       <div class="bread bpb-t" id="bpb-read"></div>
@@ -550,7 +588,7 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
   <div class="bhead">
     <span class="bday">보링변환</span>
     <span class="brole">CIX → BPP</span>
-    <span class="bsub" id="b-ver">v1.14.0</span>
+    <span class="bsub" id="b-ver">v1.15.0</span>
   </div>
 
   <button class="btile" id="b-pick" type="button">
@@ -2279,15 +2317,19 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
         const 여기 = 이자리();
         const 밑에든수 = 여기.폴더.reduce((a, b) => a + b[1], 0) + 여기.파일.length;
         $('bpb-cnt').textContent = 밑에든수 + '개';
+        /* v1.15.0 폴더도 파일과 같은 기다란 바 — 사장님 「목록이 많아서 박스형태가 아니라 기다란 바 형태로 폴더구조 보여줘야」 */
         $('bpb-folders').innerHTML = 여기.폴더.map(([이름, 수]) =>
-            '<button type="button" class="borh-tile borh-light" data-bpb-into="' + _e(이름) + '">' +
-              '<span class="borh-ico">' + (typeof window.bor아이콘 === 'function' ? window.bor아이콘('folder', 22) : '') + '</span>' +
-              '<span><span class="borh-nm">' + _e(이름) + '</span><span class="borh-pct">' + 수 + '개</span></span></button>').join('');
+            '<button type="button" class="bpb-row" data-bpb-into="' + _e(이름) + '">' +
+              '<span class="borf-ico">' + (typeof window.bor아이콘 === 'function' ? window.bor아이콘('folder', 20) : '') + '</span>' +
+              '<span class="borf-t">' + _e(이름) + '</span><span class="bpb-cnt">' + 수 + '개</span></button>').join('');
         $('bpb-folders').classList.toggle('bhide', !여기.폴더.length);
-        $('bpb-list').innerHTML = 여기.파일.map(f =>
-            '<button type="button" class="bpb-row" data-bpb-key="' + _e(f.열쇠) + '">' +
+        /* 고른 단품이 있으면 「이름 / 더한 이름-부속명」 을 제품마다 한 줄씩 위에, 원래 파일 이름은 그 아래 그대로 */
+        $('bpb-list').innerHTML = 여기.파일.map(f => {
+            const 줄들 = 고름.표면(f.열쇠);
+            return '<button type="button" class="bpb-row' + (줄들.length ? ' bpb-multi' : '') + '" data-bpb-key="' + _e(f.열쇠) + '">' +
               '<span class="borf-ico">BPP</span>' +
-              '<span class="borf-t">' + _e(파일이름(f.길)) + '</span></button>').join('');
+              '<span class="borf-t">' + 줄들.map(t => '<b>' + _e(t) + '</b>').join('') +
+                (줄들.length ? '<i>' + _e(파일이름(f.길)) + '</i>' : _e(파일이름(f.길))) + '</span></button>'; }).join('');
         const 빈말 = $('bpb-none');
         const 말 = 목록탓 ? 목록탓
                  : !받았나 ? '목록을 읽어 오는 중입니다'
@@ -2314,6 +2356,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
     window.borBppSync = function(){
         if (붙었나 || !window.db || !window.fbFirestore) return;
         붙었나 = true;
+        고름.듣기();                                      // v1.15.0 단품명·부속명·고른 것 — 읽기만(고를 때만 boring_bpp_pick 에 쓴다)
         window.fbFirestore.onSnapshot(문서(목록칸, '목록'), s => {
             받았나 = true; 목록탓 = '';
             const d = s && s.exists() ? s.data() : null;
@@ -2331,6 +2374,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
     async function 열기(열쇠){
         const f = 파일들.find(x => x.열쇠 === 열쇠); if (!f) return;
         보는것 = f; const 이번 = ++차례;
+        고름.닫기(); 고름.칸그리기();
         $('bpb-page').innerHTML = '';
         ['bpb-read','bpb-skip','bpb-unk','bpb-skip-head','bpb-unk-head','bpb-drop'].forEach(id => $(id).classList.add('bhide'));
         $('bpb-how').innerHTML = '<p>파일을 읽는 중입니다</p>';
@@ -2346,6 +2390,186 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
         $('bpb-page').innerHTML = 그림.svg;
         표그리기(것, 그림);
     }
+
+    /* ══ 단품명 · 부속 고르기 (v1.15.0 · 12-01) ══════════════════════════════
+       사장님(12-01): 「최종파일 박스에서는 깃에배포된 발주역입력 메뉴의 업체별단품명으로 박스 이름 변경해야 되거든? …
+       이 도면이 업체별단품명의 어떤 제품이고 어떤 부속인지 선택이 되어야 하고 단품명, 부속 의 두가지 섹션 …
+       부속명은 영림원품목등록의 부속명선택 논리 … 최종파일 박스표면에 단품명-부속명 … 기존파일의 박스이름은 유지 …
+       단품명은 멀티선택」 · 「추가된 단품명도 같은 제품의 이름만틀린거라고 봐야 하니 이곳도 동시에 바뀌어」 ·
+       「나) 더한 이름까지 같이 … 열변경하여 아래로 박스를 늘려 표기, 드롭선택목록 업체별 필터가능하게」
+
+       단품 = 업체별 단품명 표의 **원래 줄 하나**(엑셀 단품코드). 이름 = 지금 이름(교체됐으면 새 이름) + 「단품 추가」 로 더한 이름들.
+         읽는 곳(읽기만, 실시간): 발주역입력_업체별단품/_업체목록 · /{업체}(칸·줄) · 발주역입력_업체별단품교체/{업체}(교체·추가).
+         유한가구 → 진아산업, '/' → '／' (업체별단품.html 의 별명·문서이름 그대로). 공용 업체단품목록.js 는 「추가」 를 안 읽어 따로 읽는다.
+       부속명 = 반제품 품명 마지막 「_」 뒤 — 발주역입력/부속명통일.js(입력폼 부속명 드롭)의 목록과 같은 출처:
+         ① 발주역입력_영림원폼/_품목_영림원품목등록 보내기 줄(+ 나눔: 발주역입력_영림원품목등록_보내기/품목 · /품목/제품) 중 품목자산분류 반제품
+         ② 발주역입력_부속명목록/_전체 의 이름(입력폼 로그인 쪽이 올리는 공개 사본 — 이 화면은 입력폼 로그인이 없다). 같은 이름 하나 · 가나다순.
+       저장 = boring_bpp_pick/{파일 열쇠} { 길, 단품:[{업체, 코드(원래 단품코드), 이름(고를 때 — 그 단품이 표에서 사라졌을 때만 씀)}], 부속명, 고친때 }.
+         **이름 글자로 묶지 않는다 — 원래 단품코드로 묶고, 보일 때마다 지금 창고 값으로 이름을 다시 만든다.** 그래서 업체별 단품명에서
+         더하거나 바꾸면 여기 드롭·파일 바가 바로 같이 바뀐다. */
+    const 데이터 = ['artifacts', appId, 'public', 'data'];
+    const 별명 = v => String(v == null ? '' : v).replace(/유한가구/g, '진아산업');
+    const 문서이름 = u => String(u).replace(/\//g, '／');
+    const 키 = c => String(c == null ? '' : c).trim().toLowerCase();
+    const 고름 = (function(){
+        let 업체들 = null; const 표 = {}, 바꿈 = {};
+        let 부속받기 = { 옛: [], 머: undefined, 조: null }, 부속사본 = null;
+        let 고른것 = {};                      // 파일 열쇠 → 저장된 것
+        let 들었나 = false;
+        const 다시 = () => { 그리기(); 칸그리기(); };
+
+        function 제품들(){
+            if (!업체들) return null;
+            const 나옴 = [];
+            for (const u of 업체들) {
+                const d = 표[u]; if (!d) continue;
+                const 칸 = d.칸 || [], ci = 칸.indexOf('단품코드'), ni = 칸.indexOf('단품명');
+                if (ci < 0) continue;
+                const 교 = (바꿈[u] && 바꿈[u].교체) || {}, 추 = (바꿈[u] && 바꿈[u].추가) || {};
+                const 본 = new Set();
+                for (const r of d.줄 || []) {
+                    const 원 = String((r.v || [])[ci] == null ? '' : r.v[ci]).trim(); if (!원 || 본.has(키(원))) continue;
+                    본.add(키(원));
+                    const x = 교[키(원)];
+                    const 이름 = x ? String(x.새이름 || '') : 별명(ni >= 0 ? String(r.v[ni] == null ? '' : r.v[ni]).trim() : '');
+                    const 더한 = (추[키(원)] || []).filter(a => a && a.코드);
+                    나옴.push({ 업체: u, 코드: 원, 지금코드: x ? String(x.새코드) : 원, 이름,
+                                더한이름: 더한.map(a => String(a.이름 || a.코드)), 더한코드: 더한.map(a => String(a.코드)) });
+                }
+            }
+            return 나옴;
+        }
+        const 이름줄 = p => [p.이름].concat(p.더한이름).filter(Boolean).join(' / ');
+        function 찾기(u, 코드){ const 다 = 제품들() || []; return 다.find(p => p.업체 === u && 키(p.코드) === 키(코드)); }
+
+        function 부속목록(){
+            const 꼬리 = n => { n = String(n || ''); const i = n.lastIndexOf('_'); return i >= 0 ? n.slice(i + 1).trim() : ''; };
+            const b = 부속받기.머 && 부속받기.머.보내기;
+            let 줄 = 부속받기.옛;
+            if (b && b.나눔 && 부속받기.조) { const 쌍 = [];
+                for (const k of (b.제품들 || [])) { const x = 부속받기.조.get(k); if (x) (x.줄 || []).forEach((r, i) => 쌍.push([(x.차례 || [])[i] || 0, r])); }
+                줄 = 쌍.sort((a, c) => a[0] - c[0]).map(z => z[1]); }
+            const 다 = new Set();
+            for (const z of 줄 || []) { const 품 = (z && z.품목등록) || {};
+                if (String(품.품목자산분류 || '').trim() === '반제품') { const t = 꼬리(품.품명); if (t) 다.add(t); } }
+            for (const t of 부속사본 || []) 다.add(String(t));
+            return [...다].sort((a, c) => a.localeCompare(c, 'ko'));
+        }
+        const 부속읽음 = () => 부속사본 !== null || 부속받기.머 !== undefined;
+
+        function 듣기(){
+            const F = window.fbFirestore; if (들었나 || !F || !window.db) return; 들었나 = true;
+            const 문 = (...a) => F.doc(window.db, ...데이터, ...a);
+            F.onSnapshot(문('발주역입력_업체별단품', '_업체목록'), s => {
+                업체들 = (s && s.exists() && s.data().업체들) || [];
+                업체들.forEach(u => {
+                    if (u in 표) return; 표[u] = null;
+                    F.onSnapshot(문('발주역입력_업체별단품', 문서이름(u)), s2 => { 표[u] = s2.exists() ? s2.data() : { 칸: [], 줄: [] }; 다시(); }, () => { 표[u] = { 칸: [], 줄: [] }; 다시(); });
+                    F.onSnapshot(문('발주역입력_업체별단품교체', 문서이름(u)), s2 => { 바꿈[u] = s2.exists() ? s2.data() : {}; 다시(); }, () => {});
+                });
+                다시();
+            }, () => { 업체들 = []; 다시(); });
+            F.onSnapshot(문('발주역입력_부속명목록', '_전체'), s => { const x = s.exists() ? s.data() : null;
+                부속사본 = x && Array.isArray(x.이름) ? x.이름.map(String) : []; 다시(); }, () => { 부속사본 = []; 다시(); });
+            F.onSnapshot(문('발주역입력_영림원폼', '_품목_영림원품목등록'), s => {
+                부속받기.옛 = (s.exists() && s.data().보내기 && s.data().보내기.줄) || []; 다시(); }, () => {});
+            F.onSnapshot(문('발주역입력_영림원품목등록_보내기', '품목'), s => { 부속받기.머 = s.exists() ? s.data() : null; 다시(); }, () => { 부속받기.머 = null; 다시(); });
+            if (F.collection) F.onSnapshot(F.collection(window.db, ...데이터, '발주역입력_영림원품목등록_보내기', '품목', '제품'), q => {
+                const m = new Map(); q.forEach(d => m.set(d.id, d.data())); 부속받기.조 = m; 다시(); }, () => {});
+            if (F.collection) F.onSnapshot(F.collection(window.db, ...데이터, 'boring_bpp_pick'), q => {
+                const m = {}; q.forEach(d => { m[d.id] = d.data(); }); 고른것 = m; 다시(); }, () => {});
+        }
+
+        /* 파일 바 표면 — 제품마다 「이름 / 더한 이름-부속명」 한 줄 */
+        function 표면(열쇠){
+            const g = 고른것[열쇠]; if (!g) return [];
+            const 부 = String(g.부속명 || '');
+            const 단 = (g.단품 || []).map(d => { const p = 찾기(d.업체, d.코드); return p ? 이름줄(p) : String(d.이름 || d.코드); });
+            if (!단.length) return 부 ? [부] : [];
+            return 단.map(t => 부 ? t + '-' + 부 : t);
+        }
+
+        /* ── 고르는 칸 ── */
+        let 열림 = '', 찾는말 = '', 거른업체 = '';
+        function 지금값(){ return (보는것 && 고른것[보는것.열쇠]) || { 단품: [], 부속명: '' }; }
+        function 칸그리기(){
+            if (!보는것 || !$('bpb-dan')) return;
+            const 값 = 지금값(), 단 = 값.단품 || [];
+            const 다 = 제품들();
+            $('bpb-dan-n').textContent = 단.length ? 단.length + '개' : '';
+            let h = 단.map((d, i) => { const p = 찾기(d.업체, d.코드);
+                return '<div class="bpb-chip"><span>' + _e(p ? 이름줄(p) : (d.이름 || d.코드)) +
+                    '<i>' + _e(별명(d.업체)) + ' · ' + _e(p ? p.지금코드 : d.코드) + (p ? '' : ' · 업체별 단품명에 없음') + '</i></span>' +
+                    '<button type="button" data-bpb-undan="' + i + '" aria-label="빼기">×</button></div>'; }).join('');
+            h += '<button type="button" class="bpb-fld" data-bpb-open="단"><span class="bpb-v bpb-empty">' +
+                 (다 === null ? '업체별 단품명을 읽는 중' : '단품 고르기') + '</span><span class="bpb-arrow">▾</span></button>';
+            if (열림 === '단') {
+                const 고른열 = new Set(단.map(d => d.업체 + '\t' + 키(d.코드)));
+                const 낱 = 찾는말.toLowerCase().split(/\s+/).filter(Boolean);
+                const 후 = (다 || []).filter(p => !거른업체 || p.업체 === 거른업체).filter(p => {
+                    const 글 = (이름줄(p) + ' ' + p.코드 + ' ' + p.지금코드 + ' ' + p.더한코드.join(' ')).toLowerCase();
+                    return 낱.every(w => 글.includes(w)); });
+                h += '<div class="bpb-drop"><input type="search" id="bpb-find" placeholder="이름·코드로 찾기" autocomplete="off" value="' + _e(찾는말) + '">' +
+                     '<div class="borb-chips">' + [''].concat(업체들 || []).map(u =>
+                        '<button type="button" class="borb-chip' + (u === 거른업체 ? ' on' : '') + '" data-bpb-u="' + _e(u) + '">' + _e(u ? 별명(u) : '전부') + '</button>').join('') + '</div>' +
+                     '<div class="bpb-opts">' + (후.length ? 후.slice(0, 300).map((p, i) => {
+                        const 열 = p.업체 + '\t' + 키(p.코드);
+                        return '<button type="button" class="bpb-opt' + (고른열.has(열) ? ' on' : '') + '" data-bpb-dan="' + _e(열) + '">' + _e(이름줄(p)) +
+                               '<i>' + _e(별명(p.업체)) + ' · ' + _e(p.지금코드) + (고른열.has(열) ? ' · 고름' : '') + '</i></button>'; }).join('') +
+                        (후.length > 300 ? '<p>' + (후.length - 300) + '개 더 있습니다 — 찾는 말을 더 넣어 주세요</p>' : '')
+                        : '<p>' + (다 === null ? '읽는 중입니다' : '맞는 단품이 없습니다') + '</p>') + '</div></div>';
+            }
+            $('bpb-dan').innerHTML = h;
+
+            const 부 = 값.부속명 || '', 목 = 부속목록();
+            let s = '<button type="button" class="bpb-fld" data-bpb-open="부"><span class="bpb-v' + (부 ? '' : ' bpb-empty') + '">' +
+                    _e(부 || (부속읽음() ? '부속 고르기' : '부속명을 읽는 중')) + '</span><span class="bpb-arrow">▾</span></button>';
+            if (열림 === '부') {
+                s += '<div class="bpb-drop"><div class="bpb-opts">' + (부 ? '<button type="button" class="bpb-opt" data-bpb-sok="">× 풀기</button>' : '') +
+                     (목.length ? 목.map(v => '<button type="button" class="bpb-opt' + (v === 부 ? ' on' : '') + '" data-bpb-sok="' + _e(v) + '">' + _e(v) + '</button>').join('')
+                                : '<p>' + (부속읽음() ? '입력폼 반제품 부속명이 없습니다' : '읽는 중입니다') + '</p>') + '</div></div>';
+            }
+            $('bpb-sok').innerHTML = s;
+        }
+
+        function 저장(새){
+            if (!보는것) return;
+            const F = window.fbFirestore, 열쇠 = 보는것.열쇠;
+            const 값 = { 길: 보는것.길, 단품: 새.단품 || [], 부속명: 새.부속명 || '', 고친때: new Date().toISOString() };
+            고른것 = Object.assign({}, 고른것, { [열쇠]: 값 }); 칸그리기();
+            const 알림 = $('bpb-save');
+            Promise.resolve().then(() => F.setDoc(F.doc(window.db, ...데이터, 'boring_bpp_pick', 열쇠), 값))
+                .then(() => { 알림.classList.add('bhide'); },
+                      e => { 알림.textContent = '저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || ''); 알림.classList.remove('bhide'); });
+        }
+
+        document.addEventListener('click', e => {
+            if (!e.target.closest || !e.target.closest('#bpb-dan, #bpb-sok')) return;
+            const 열 = e.target.closest('[data-bpb-open]');
+            if (열) { e.preventDefault(); 열림 = 열림 === 열.dataset.bpbOpen ? '' : 열.dataset.bpbOpen; 칸그리기();
+                      if (열림 === '단') { const f = $('bpb-find'); if (f) f.focus(); } return; }
+            const 업 = e.target.closest('[data-bpb-u]');
+            if (업) { e.preventDefault(); 거른업체 = 업.dataset.bpbU; 칸그리기(); return; }
+            const 단 = e.target.closest('[data-bpb-dan]');
+            if (단) { e.preventDefault();
+                const [u, k] = 단.dataset.bpbDan.split('\t'); const p = 찾기(u, k); if (!p) return;
+                const 값 = 지금값(), 목 = (값.단품 || []).slice();
+                const i = 목.findIndex(d => d.업체 === u && 키(d.코드) === k);
+                if (i >= 0) 목.splice(i, 1); else 목.push({ 업체: u, 코드: p.코드, 이름: 이름줄(p) });
+                저장({ 단품: 목, 부속명: 값.부속명 }); return; }
+            const 빼 = e.target.closest('[data-bpb-undan]');
+            if (빼) { e.preventDefault(); const 값 = 지금값(), 목 = (값.단품 || []).slice(); 목.splice(+빼.dataset.bpbUndan, 1);
+                저장({ 단품: 목, 부속명: 값.부속명 }); return; }
+            const 속 = e.target.closest('[data-bpb-sok]');
+            if (속) { e.preventDefault(); 열림 = ''; const 값 = 지금값(); 저장({ 단품: 값.단품 || [], 부속명: 속.dataset.bpbSok }); return; }
+        });
+        document.addEventListener('input', e => {
+            if (e.target.id !== 'bpb-find') return;
+            찾는말 = e.target.value || ''; const at = e.target.selectionStart;
+            칸그리기(); const f = $('bpb-find'); if (f) { f.focus(); try { f.setSelectionRange(at, at); } catch (x) {} }
+        });
+        return { 듣기, 표면, 칸그리기, 닫기: () => { 열림 = ''; 찾는말 = ''; }, 제품들, 부속목록 };
+    })();
 
     document.addEventListener('click', e => {
         if (!e.target.closest || !e.target.closest('#bor-bpp')) return;
@@ -2367,7 +2591,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
         window.borBppSync(); 그리기(); window.scrollTo(0, 0);
     };
     // 시험이 안에서 재도록 — 화면에는 아무것도 더하지 않는다
-    window.보링파일 = { 식재기, 펴기, 도면쪽 };
+    window.보링파일 = { 식재기, 펴기, 도면쪽, 고름 };
 
     (function(){ const el = $('borh-bpp-ico');
         if (el && typeof window.bor아이콘 === 'function') el.innerHTML = window.bor아이콘('file-text', 22); })();
