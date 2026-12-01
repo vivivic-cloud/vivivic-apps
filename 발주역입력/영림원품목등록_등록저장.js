@@ -31,7 +31,7 @@
     const 값 = Object.values(상태), 시작 = 값.filter(v => ['진행중', '완료', '오류', '수정대기'].includes(v));
     b.textContent = 기록.상태 === '완료' ? '입력폼저장완료' : '저장 중단'; b.classList.add(기록.상태 === '완료' ? '저장완료' : '중단');
     if(시작.length){ b.disabled = true; b.title = '입력폼 입력 시작 — ' + [...new Set(시작)].map(t => t + ' ' + 시작.filter(x => x === t).length).join(' · '); return; }
-    b.disabled = false; b.title = '입력폼 대기 ' + 값.filter(v => v === '대기').length + '건 — 누르면 해제' + (기록.까닭 ? ' · ' + 기록.까닭 : ''); };
+    b.disabled = false; b.title = '입력폼 대기 ' + 값.filter(v => v === '대기').length + '건 — ' + (기록.상태 === '완료' ? '누르면 해제' : '누르면 이어서 저장 또는 해제') + (기록.까닭 ? ' · ' + 기록.까닭 : ''); };
   function 기록쓰기(o){ const { doc, setDoc } = window.fbRead; return setDoc(doc(window.db, ...기록자리), o); }
   function 창(k){ return new Promise((ok, no) => { let f = document.getElementById('등록저장창'); if(!f){ f = document.createElement('iframe'); f.id = '등록저장창'; f.style.cssText = 'position:fixed;left:-9999px;top:0;width:1200px;height:800px;visibility:hidden'; document.body.appendChild(f); }
     f.onload = () => { try{ if(window.__등록저장시험) f.contentWindow.쓰기지킴.상태.멈춤 = '시험'; }catch(e){} ok(f); }; f.onerror = no; f.src = '../영림원외주입력/영림원외주입력.html?등록저장=' + Date.now() + '#' + k; }); }
