@@ -74,11 +74,12 @@ const css = `
 .bs-길{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0;color:#787774}
 .bs-길 button{border:0;background:none;color:#2383e2;cursor:pointer;padding:2px 4px;font-size:13px}
 .bs-h{font-weight:600;margin:10px 0 4px;color:#37352f}
-.bs-바{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid #e9e9e7;background:#fff;border-radius:8px;padding:7px 10px;margin:3px 0;cursor:pointer;font-size:13px;color:#1a1a19}
-.bs-바:hover{background:#f7f7f5}.bs-바.on{border-color:#2383e2;background:#e7f3fb}
-.bs-바 .bs-t{flex:1;min-width:0;word-break:break-all}.bs-바 .bs-t i{display:block;font-style:normal;color:#9b9a97;font-size:11px}
-.bs-바 .bs-n{color:#787774;font-size:12px;white-space:nowrap}
-.bs-비슷 .bs-바{border-color:#9ecbe9}
+.bs-바{display:flex;align-items:baseline;gap:6px;width:100%;text-align:left;border:0;background:none;border-radius:4px;padding:2px 6px;margin:0;cursor:pointer;font-size:13px;line-height:1.5;color:#1a1a19}
+.bs-바:hover{background:#f1f1ef}.bs-바.on{background:#e7f3fb;color:#0b6bcb}
+.bs-바 .bs-표지{flex:none;width:2.2em;color:#9b9a97;font-size:11px}
+.bs-바.bs-폴 .bs-표지{color:#b07a1a}.bs-바.bs-폴 .bs-t{font-weight:600}
+.bs-바 .bs-t{flex:1;min-width:0;word-break:break-all}.bs-바 .bs-t i{font-style:normal;color:#9b9a97;font-size:11px;margin-left:6px}
+.bs-바 .bs-n{color:#9b9a97;font-size:11px;white-space:nowrap}
 .bs-말{color:#9b9a97;padding:8px 2px}
 .bs-그림 svg{width:100%;height:auto;max-height:52vh;display:block;background:#fff}
 .bs-그림 .pg text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;fill:#1a1a19}
@@ -160,8 +161,8 @@ function 열기(td, 처음){
 function 목그리기(찾는중){
     const 목 = 창 && 창.querySelector('.bs-목'); if(!목) return;
     if(!파일들){ 목.innerHTML = '<div class="bs-말">' + _e(읽기탓 || '보링파일 목록을 읽는 중입니다') + '</div>'; return; }
-    const 바 = f => { const k = 크기 && 크기.get(f.열쇠);
-        return `<button type="button" class="bs-바${상.고른 === f.열쇠 ? ' on' : ''}" data-key="${_e(f.열쇠)}"><span class="bs-t">${_e(파일이름(f.길))}<i>${_e(폴더길(f.길).join(' › '))}</i></span>`
+    const 바 = (f, 길보임) => { const k = 크기 && 크기.get(f.열쇠);   /* 텍스트 목록 한 줄(사장님 「폴더와 파일이 구분된 텍스트 목록」) — 폴더 안에선 길 안 붙임 */
+        return `<button type="button" class="bs-바${상.고른 === f.열쇠 ? ' on' : ''}" data-key="${_e(f.열쇠)}"><span class="bs-표지">파일</span><span class="bs-t">${_e(파일이름(f.길))}${길보임 ? '<i>' + _e(폴더길(f.길).join(' › ')) + '</i>' : ''}</span>`
             + `<span class="bs-n">${k ? _e(수글(k.W) + '×' + 수글(k.H) + '×' + 수글(k.T) + ' · ' + k.수 + '개') : ''}</span></button>`; };
     let h = '';
     if(!찾는중) h += `<input class="bs-찾" type="search" placeholder="파일·폴더 이름 찾기" value="${_e(상.찾)}">`;
@@ -170,16 +171,16 @@ function 목그리기(찾는중){
     const 아래 = [];
     if(상.찾.trim()){
         const q = 상.찾.trim().toLowerCase(), 맞 = 파일들.filter(f => f.길.toLowerCase().includes(q));
-        아래.push(`<div class="bs-h">찾은 파일 ${맞.length}</div>` + (맞.slice(0, 300).map(바).join('') || '<div class="bs-말">없음</div>') + (맞.length > 300 ? '<div class="bs-말">앞 300개만 — 더 좁혀 찾으세요</div>' : ''));
+        아래.push(`<div class="bs-h">찾은 파일 ${맞.length}</div>` + (맞.slice(0, 300).map(f => 바(f, true)).join('') || '<div class="bs-말">없음</div>') + (맞.length > 300 ? '<div class="bs-말">앞 300개만 — 더 좁혀 찾으세요</div>' : ''));
     } else {
         아래.push('<div class="bs-비슷"><div class="bs-h">규격 ' + _e(상.규 || '—') + ' ±2mm 파일 ' + 비슷들.length + '</div>'
-            + (크기 && 크기.size ? (비슷들.map(바).join('') || '<div class="bs-말">없음</div>') : '<div class="bs-말">사이즈 색인이 아직 없습니다</div>') + '</div>');
+            + (크기 && 크기.size ? (비슷들.map(f => 바(f, true)).join('') || '<div class="bs-말">없음</div>') : '<div class="bs-말">사이즈 색인이 아직 없습니다</div>') + '</div>');
         const n = 상.지금길.length, 폴더 = new Map(), 파 = [];
         for(const f of 파일들){ const 조 = 폴더길(f.길); if(상.지금길.some((x, i) => 조[i] !== x)) continue; if(조.length > n) 폴더.set(조[n], (폴더.get(조[n]) || 0) + 1); else 파.push(f); }
         const 순 = (a, b) => a.localeCompare(b, 'ko');
         아래.push('<div class="bs-길"><button data-up="0">보링파일</button>' + 상.지금길.map((x, i) => ' › <button data-up="' + (i + 1) + '">' + _e(x) + '</button>').join('') + '</div>'
-            + [...폴더.entries()].sort((a, b) => 순(a[0], b[0])).map(([이름, 수]) => `<button type="button" class="bs-바" data-into="${_e(이름)}"><span class="bs-t">📁 ${_e(이름)}</span><span class="bs-n">${수}개</span></button>`).join('')
-            + 파.sort((a, b) => 순(a.길, b.길)).map(바).join(''));
+            + [...폴더.entries()].sort((a, b) => 순(a[0], b[0])).map(([이름, 수]) => `<button type="button" class="bs-바 bs-폴" data-into="${_e(이름)}"><span class="bs-표지">폴더</span><span class="bs-t">${_e(이름)}</span><span class="bs-n">${수}개</span></button>`).join('')
+            + 파.sort((a, b) => 순(a.길, b.길)).map(f => 바(f)).join(''));
     }
     if(찾는중){ 목.querySelectorAll(':scope > :not(.bs-찾)').forEach(x => x.remove()); 목.insertAdjacentHTML('beforeend', 아래.join('')); }
     else 목.innerHTML = h + 아래.join('');
