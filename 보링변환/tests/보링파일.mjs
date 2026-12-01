@@ -109,6 +109,10 @@ const 수량 = await p.evaluate(() => [...document.querySelectorAll('#bpb-qty tb
 재기('보링 수량 — Ø3.1 수직1 · Ø8 수평4 · Ø15 수직4 · 합계 5/4/9', 수량.join(' ') === '3.1/1/0/1 8/0/4/4 15/4/0/4 합계/5/4/9', 수량.join(' '));
 const 합친말 = await p.$eval('#bpb-how', e => e.textContent);
 재기('「이렇게 읽었습니다」 에 겹침 1개 · 관통 1쌍', 합친말.includes('겹친 것 1개를') && 합친말.includes('것 1쌍을'), '');
+const 식판 = await p.evaluate(() => { const 것 = window.보링.bpp읽기('[VARIABLES]\nPAN=LPX|1201+0.3||4|\nPAN=LPY|lpx/2-0.15||4|\nPAN=LPZ|18+0.5||4|\n[PROGRAM]\n');
+  const g = window.보링파일.도면쪽(것, 'x'.repeat(90) + '.bpp', '아주 긴 폴더 › '.repeat(12)); const d = document.createElement('div'); d.innerHTML = g.svg;
+  return { 큰: [...d.querySelectorAll('text.tb, text.tz')].map(t => t.textContent).join(' | '), 잘림: /…/.test(g.svg) }; });
+재기('식 판 크기는 셈해서 크게(1201+0.3 · lpx/2-0.15 · 18+0.5) · 긴 이름도 「…」 없음', 식판.큰 === '1201.3 × 600.5 | LPZ 18.5' && !식판.잘림, JSON.stringify(식판));
 const 큰글 = await p.$$eval('#bpb-page text.tb', t => t.map(x => x.textContent));
 재기('여백에 판 크기 크게 (LPX × LPY)', 큰글.join() === '764 × 396', 큰글.join());
 const 중심 = await p.evaluate(() => { const c = [...document.querySelectorAll('#bpb-page circle.구멍')];
@@ -154,17 +158,18 @@ if (뿌리길 && fs.existsSync(뿌리길)) {
   const 모두 = [];
   (function 걷기(d){ for (const n of fs.readdirSync(d)) { const q = path.join(d, n);
     if (fs.statSync(q).isDirectory()) 걷기(q); else if (/\.bpp$/i.test(n)) 모두.push(q); } })(뿌리길);
-  let 판못 = 0, 못그린 = 0, 그린 = 0, 터짐 = 0; const 판못것 = [];
+  let 판못 = 0, 못그린 = 0, 그린 = 0, 터짐 = 0, 잘림 = 0; const 판못것 = [];
   for (let i = 0; i < 모두.length; i += 200) {
     const 묶 = 모두.slice(i, i + 200).map(q => [path.relative(뿌리길, q), fs.readFileSync(q, 'utf8')]);
     const r = await p.evaluate(묶 => 묶.map(([n, 글]) => { try {
       const 것 = window.보링.bpp읽기(글); const g = window.보링파일.도면쪽(것, n, '');
-      return [n, g.그린수, g.못그린, /판 크기를 못 셌습니다/.test(g.svg)]; } catch (e) { return [n, -1, 0, false, String(e)]; } }), 묶);
-    r.forEach(([n, a, b, c]) => { if (a < 0) 터짐++; else { 그린 += a; 못그린 += b; if (c) { 판못++; 판못것.push(n); } } });
+      return [n, g.그린수, g.못그린, /판 크기를 못 셌습니다/.test(g.svg), /…/.test(g.svg)]; } catch (e) { return [n, -1, 0, false, String(e)]; } }), 묶);
+    r.forEach(([n, a, b, c, d]) => { if (a < 0) 터짐++; else { 그린 += a; 못그린 += b; if (d) 잘림++; if (c) { 판못++; 판못것.push(n); } } });
   }
   console.log(`    진짜 파일 ${모두.length}개 · 그린 구멍 ${그린} · 못 그린 줄 ${못그린} · 판 못 셈 ${판못} · 터짐 ${터짐}`);
   if (판못것.length) console.log('    판 못 셈:', 판못것.slice(0, 5).join(' | '));
   재기('진짜 파일 전부 터지지 않고 그려지나', 터짐 === 0);
+  재기('진짜 파일 전부 도면에 「…」 잘림 0 (v1.16.1)', 잘림 === 0, String(잘림));
 }
 
 await 브.close();

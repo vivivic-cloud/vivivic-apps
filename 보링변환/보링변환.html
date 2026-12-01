@@ -1,5 +1,6 @@
 <!-- ==========================================
      보링변환.html
+     버전: v1.16.1 (2026-12-01) — 보링파일: 여백 판 크기를 셈한 숫자로(1201+0.3 → 1201.3) · 도면 글자 「…」 자르기 없앰(줄이고, 넘치면 줄 바꿈) · 목록 바·위쪽 길도 줄 바꿈. 사장님 「판재사이즈 LPX LPY 값을 정확하게 보여줘 .... 처리되지 않게 사이즈 적당히 줄이고 혹시 +,- 값이 있다면 계산해서 보여줘라」
      버전: v1.16.0 (2026-12-01) — 보링파일: 여백에 판 크기 크게(LPX × LPY · LPZ, 글자 그대로) · 실제 구멍 수(펼친 자리 · 같은 면·자리·지름 겹침 1개 · 윗면·아랫면 관통 1개) · 보링 수량 표(Ø별 수직·수평·합계 · 총 합계). 사장님 「최종파일의 판재 x y 값을 파일여백에 좀 크게 … 보링의 수량도 … 물리적인 실제 구멍의 숫자」 「지름별 … 수직/수평 … 파이별 … 전체 총 보링의 합계」
      버전: v1.15.1 (2026-12-01) — 보링파일 폴더 줄 틀이 타일 격자(2칸)로 남아 바 둘이 한 줄에 붙던 것 → 한 줄에 하나.
      버전: v1.15.0 (2026-12-01) — 보링파일: 폴더도 기다란 바 · 파일 안에 단품명(업체별 단품명 · 여럿 · 업체 거르기 · 「단품 추가」 이름까지 같은 제품)·부속(입력폼 반제품 부속명) 두 칸 · boring_bpp_pick 에 저장 · 파일 바 표면 「이름 / 더한 이름-부속명」 제품마다 한 줄 + 원래 파일 이름. 사장님 「목록이 많아서 박스형태가 아니라 기다란 바 형태로 … 단품명, 부속 의 두가지 섹션 … 단품명은 멀티선택」
@@ -444,6 +445,9 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
 .bpb-opt.on{ background:var(--vg-fill); font-weight:700; }
 .bpb-opt i{ display:block; font-style:normal; font-size:11px; color:var(--vg-muted); margin-top:2px; }
 .bpb-opts p{ margin:8px 4px; font-size:12.5px; color:var(--vg-muted); }
+/* v1.16.1 — 「…」 로 자르지 않는다(사장님 「.... 처리되지 않게」). 긴 파일·폴더 이름과 위쪽 길은 줄을 바꿔 다 보인다 */
+.bpb-row .borf-t, .bpb-row .borf-t i{ white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
+#bpb-crumb .borh-path{ white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; line-height:1.3; }
 /* 표 — 가로로 밀리는 것은 표 안에서만(.bread 가 overflow-x:auto) */
 .bpb-t th,.bpb-t td{white-space:nowrap}
 
@@ -496,7 +500,7 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
 
     <div class="borh-tiles" id="borh-mine"></div>
 
-    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.16.0</b></p>
+    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.16.1</b></p>
   </div>
 </div>
 
@@ -596,7 +600,7 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
   <div class="bhead">
     <span class="bday">보링변환</span>
     <span class="brole">CIX → BPP</span>
-    <span class="bsub" id="b-ver">v1.16.0</span>
+    <span class="bsub" id="b-ver">v1.16.1</span>
   </div>
 
   <button class="btile" id="b-pick" type="button">
@@ -2188,15 +2192,41 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
 
         // 머리글 — NRS 는 「부속 도면 — 이름」 · 오른쪽 작은 글. 여기는 파일 이름 · 폴더 길이다.
         // ⚠ 자를 때는 폰 글자 크기로 잰다(NRS §4.9844 — 2.9 로 재면 375 에서 쪽 밖으로 잘린다)
-        글(줄여서(이름, 6, x1 - x0), x0, M + 2, 't2', 'start');
-        글(줄여서(폴더길 || '', 4.8, x1 - x0), x1, M + 9, 't4', 'end');
-        선(x0, M + 12, x1, M + 12, 'ln2');
+        /* v1.16.1 — 「…」 로 자르지 않는다(사장님 「판재사이즈 LPX LPY 값을 정확하게 보여줘 .... 처리되지 않게 사이즈 적당히 줄이고」).
+           들어갈 만큼 글자를 줄이고(최소까지), 그래도 넘치면 줄을 바꾼다. 크기는 폰 자로 재서 style 로 박는다 —
+           쪽 폭이 PC 에서도 430 안(.bwrap)이라 폰 자가 PC 에서도 맞다. */
+        const 맞춤 = (str, 넓이, 큰, 작) => {
+            str = String(str); const w1 = 글자폭(str, 1) || 1;
+            const 크기 = Math.max(작, Math.min(큰, 넓이 / w1));
+            if (w1 * 크기 <= 넓이 + 0.01) return { 크기, 줄: [str] };
+            const 줄 = []; let 이번 = '';                       // 최소 크기에서도 넘치면 줄을 나눈다(빈칸 뒤에서 먼저 끊는다)
+            for (const 조각 of str.split(/(?<=[\s)\]_\-\/›])/)) {
+                if (글자폭(이번 + 조각, 크기) <= 넓이) { 이번 += 조각; continue; }
+                if (이번) 줄.push(이번);
+                이번 = '';
+                for (const c of 조각) { if (글자폭(이번 + c, 크기) > 넓이 && 이번) { 줄.push(이번); 이번 = ''; } 이번 += c; }
+            }
+            if (이번) 줄.push(이번);
+            return { 크기, 줄 };
+        };
+        const 맞춰쓰기 = (m, x, y, 줄간, cls, a) => m.줄.forEach((t, i) =>
+            o.push(`<text class="${cls}" style="font-size:${n2(m.크기)}px" x="${n2(x)}" y="${n2(y + i * 줄간)}" text-anchor="${a || 'start'}">${_e(t)}</text>`));
+        const 머리 = 맞춤(이름, x1 - x0, 6, 3.6);
+        const 길 = 맞춤(폴더길 || '', x1 - x0, 4.8, 3);
+        맞춰쓰기(머리, x0, M + 2, 머리.크기 * 1.15, 't2', 'start');
+        const 길위 = M + 2 + 머리.크기 * 1.15 * 머리.줄.length + 1.2;
+        맞춰쓰기(길, x1, 길위, 길.크기 * 1.15, 't4', 'end');
+        const 밑줄 = Math.max(M + 12, 길위 + 길.크기 * 1.15 * (길.줄.length - 1) + 길.크기 * 0.7 + 1.2);
+        선(x0, 밑줄, x1, 밑줄, 'ln2');
+        const 덧 = 밑줄 - (M + 12);                            // 머리가 늘어난 만큼 아래를 민다
+        const 정보이름 = 맞춤(이름.replace(/\.bpp$/i, ''), A4.정보, 8, 5);
+        const 이름덧 = (정보이름.줄.length - 1) * 정보이름.크기 * 1.15;
 
         const ix = x1 - A4.정보;
         const 켜진구멍 = (것.가공 || []).filter(g => g.읽음 && g.켜짐 && 구멍이름[g.이름]);
         const 꺼진 = (것.가공 || []).filter(g => g.읽음 && !g.켜짐).length;
         const 줄수 = 3 + ['BG','BH','BV'].filter(n => 켜진구멍.some(g => g.이름 === n)).length + (꺼진 ? 1 : 0) + 4;
-        const 정보끝 = M + 14.5 + 17 + (줄수 - 1) * 7.2;      // 정보 칸 마지막 줄 (수직·수평·합계 + 못 그린 줄 한 줄 몫까지 잡는다)
+        const 정보끝 = M + 14.5 + 덧 + 이름덧 + 17 + (줄수 - 1) * 7.2;      // 정보 칸 마지막 줄 (수직·수평·합계 + 못 그린 줄 한 줄 몫까지 잡는다)
         let 그린수 = 0, 못그린 = 0;
 
         if (W === null || H === null || T === null || W <= 0 || H <= 0 || T <= 0) {
@@ -2253,7 +2283,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
         }
 
         // 정보 칸 — NRS 의 부속 정보 줄 꼴(이름 t4 왼쪽 · 값 t2 오른쪽 · 7.2 간격). 값은 파일 글자 그대로다.
-        const ty = M + 14.5;
+        const ty = M + 14.5 + 덧;
         const 셈 = 이름 => 켜진구멍.filter(g => g.이름 === 이름).length;
         const 줄 = [['LPX', 것.판.LPX == null ? '—' : 것.판.LPX], ['LPY', 것.판.LPY == null ? '—' : 것.판.LPY],
                     ['LPZ', 것.판.LPZ == null ? '—' : 것.판.LPZ]];
@@ -2263,14 +2293,19 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
         if (수량) { 줄.push(['수직', 수량.수직 + '개'], ['수평', 수량.수평 + '개'], ['보링 합계', 수량.합계 + '개']); }
         if (못그린) 줄.push(['못 그린 줄', 못그린 + '줄']);
         /* v1.16.0 판재 크기를 여백에 크게 — 사장님 「최종파일의 판재 x y 값을 파일여백에 좀 크게 보여주고」.
-           정보 칸 왼쪽 빈 여백. 값은 파일 글자 그대로(lpx 식이면 식 그대로). 글자 자는 NRS 상표 글자 .tb(9 · 폰 14) */
-        const 값글 = v => v == null ? '—' : String(v);
+           v1.16.1 사장님 「… 혹시 +,- 값이 있다면 계산해서 보여줘라」 — 여기는 **셈한 숫자**(1201+0.3 → 1201.3, 소수 둘째 자리까지).
+           셈 못 하면 파일 글자 그대로. 정보 칸 줄과 「읽은 것」 표는 파일 글자 그대로다.
+           「…」 로 자르지 않는다 — 들어갈 만큼 줄인다(.tb 폰 14 부터). */
+        const 셈글 = (raw, v) => raw == null ? '—' : v !== null ? String(Math.round(v * 100) / 100) : String(raw);
         글('LPX × LPY', x0, ty + 5, 't4', 'start');
-        글(줄여서(값글(것.판.LPX) + ' × ' + 값글(것.판.LPY), 14, ix - x0 - 4), x0, ty + 15, 'tb', 'start');
-        글('LPZ ' + 값글(것.판.LPZ), x0, ty + 26, 'tz', 'start');
-        글(줄여서(이름.replace(/\.bpp$/i, ''), 8, A4.정보), ix, ty + 8, 't1', 'start');
-        선(ix, ty + 11, x1, ty + 11, 'ln2');
-        줄.forEach(([a, b], j) => { const y = ty + 17 + j * 7.2;
+        const 큰판 = 맞춤(셈글(것.판.LPX, W) + ' × ' + 셈글(것.판.LPY, H), ix - x0 - 4, 14, 5);
+        맞춰쓰기(큰판, x0, ty + 15, 큰판.크기 * 1.1, 'tb', 'start');
+        const 판아래 = ty + 15 + 큰판.크기 * 1.1 * (큰판.줄.length - 1);
+        const 두께 = 맞춤('LPZ ' + 셈글(것.판.LPZ, T), ix - x0 - 4, 8, 4);
+        맞춰쓰기(두께, x0, 판아래 + 11, 두께.크기 * 1.1, 'tz', 'start');
+        맞춰쓰기(정보이름, ix, ty + 8, 정보이름.크기 * 1.15, 't1', 'start');
+        선(ix, ty + 11 + 이름덧, x1, ty + 11 + 이름덧, 'ln2');
+        줄.forEach(([a, b], j) => { const y = ty + 이름덧 + 17 + j * 7.2;
             const 길다 = 글자폭(String(a), 4.8) + 글자폭(String(b), 6) > (x1 - ix);
             글(a, ix, y, 't4', 'start'); 글(b, x1, y, 길다 ? 'tv' : 't2', 'end'); });
 
