@@ -1,0 +1,243 @@
+/* 보링검색.js — 품목등록업로드 「보링수량」 칸 오른쪽 단추 → 보링파일 검색 · 도면 · 확인 입력 (영림원품목등록 v2.207.0 · 12-01)
+
+   사장님(12-01): 「품목등록업로드 의 보링수량 칸 우클릭시 검색을 클릭하면 -- 현재 깃에배포된 보링파일 정리된 페이지의 폴더를 검색할 수 있게해줘
+   폴더검색후 최종파일에 도착시 해당파일의 도면을 팝업으로 전체 도면에서 제품도면 부만 보여주고 그곳에서 계산된 사이즈와 보링수량을 보여줘
+   계산된사이즈는 현재입력중인 칸의 규격과 비교가 되어야 하고 이를 확인후 확인시 해당 보링 합계수량이 이칸에 입력되면 된다
+   이렇게 한번 확인입력된 보링도면은 차후에도 계속 연결이 되게 해줘 확인하면 볼 수 있게 해주면되고 파일을 계속 불러올 필요는 없어」
+   이어서: 「도면쪽에 전체수량 합계가 나타납니다 전체수량이 입력되어야 합니다」 · 「표기된 실제 사이즈를 보여주면 됩니다. 판단은 직접보고 합니다」 ·
+   「폴더 선택이 되지 않더라도 가로2mm 세로 2mm 이내 오차범위의 파일을 … 폴더목록위에 해당 파일을 먼저 보여주고 … 취소로 선택목록의 다른목록을 다시 선택」 ·
+   「특정파일 선택시 선택완료 이전에 다른목록을 선택할 수 있게 선택목록이 완전히 접히는 상황을 방지」
+
+   · 읽는 곳(읽기만 · 처음 열 때 한 번): 보링변환과 같은 창고 —
+       boring_bpp_list/목록 { 글: [[길, 열쇠, 크기, 때]…] } · boring_bpp_size/목록 { 글: [[열쇠, W, H, T, 그린수]…] }(보링변환/tools/보링크기색인.mjs)
+       파일 속 boring_bpp/<열쇠> 는 **누를 때 그 하나만** 받는다(이 창이 열린 동안 한 번 받은 것은 다시 안 받음).
+   · 셈·도면 = ../보링변환/보링도면.js 한 벌(bpp읽기 → 도면쪽 제품만). 보링 합계 = 도면 「보링 합계」(보링도면.세기 — CRN·NRP 펼침, 같은 자리 겹침 1개, 위·아래 만나 뚫림 1개, 수직+수평).
+   · 확인 = 영림원품목등록 바꿈() 한 번 — 「보링수량」 = 합계 · 「보링파일」 = 연결(JSON {열쇠, 길, W, H, T, 수, 때}) 같은 품번 손 값에.
+     연결 칸은 화면에 안 보이는 손 값 칸이다 — 오른쪽 단추 「연결된 도면 보기」 가 저장된 값만으로 보인다(파일 다시 안 부름). 도면 그림만 「도면 그리기」 를 누를 때 한 번.
+   · 규격 견줌 = 보이기만(막지 않음). 규격 「가로*세로」 두 수 ↔ LPX·LPY, 돌려도 같음 · 차이 mm 그대로 적음.
+   · 사이즈 비슷한 파일 = 색인의 W·H 가 규격 두 수와 각각 2mm 안(돌려도) — 폴더 목록 위에 먼저. */
+(function(){
+'use strict';
+const 데이터 = ['artifacts', 'vivivic-4b7ef', 'public', 'data'];
+const _e = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const 파일이름 = p => String(p).split('/').pop();
+const 폴더길 = p => String(p).split('/').slice(0, -1);
+const 수글 = n => n == null ? '—' : (Math.round(n * 10) / 10).toString();
+const 규수 = 규 => (String(규 || '').match(/(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number);
+const 오차 = 2;
+const 합계 = 그림 => 그림.수량 ? 그림.수량.합계 : null;   /* 도면 「보링 합계」 = 보링도면.세기(펼침·겹침·관통 합침 — 보링변환 v1.16.0) · 판 크기 못 셈 = null */
+
+let 파일들 = null, 크기 = null, 읽기탓 = '', 읽는중 = null;
+const 속캐시 = new Map();
+
+function 한번(칸, id){
+    const F = window.fbRead; if(!window.db || !F) return Promise.reject(new Error('창고에 아직 안 붙음'));
+    return F.getDoc(F.doc(window.db, ...데이터, 칸, id)).then(s => s.exists() ? s.data() : null);
+}
+function 목록읽기(){
+    if(읽는중) return 읽는중;
+    읽는중 = Promise.all([한번('boring_bpp_list', '목록'), 한번('boring_bpp_size', '목록').catch(() => null)]).then(([목, 크]) => {
+        파일들 = 목 && 목.글 ? JSON.parse(목.글).map(([길, 열쇠]) => ({ 길, 열쇠 })) : [];
+        크기 = new Map(); if(크 && 크.글) for(const [열쇠, W, H, T, 수] of JSON.parse(크.글)) 크기.set(열쇠, { W, H, T, 수 });
+        if(!목) 읽기탓 = '아직 올라온 보링파일 목록이 없습니다';
+    }).catch(e => { 읽는중 = null; 읽기탓 = '보링파일 목록을 읽지 못했습니다 — ' + ((e && e.code) || (e && e.message) || ''); });
+    return 읽는중;
+}
+function 속읽기(열쇠){
+    if(속캐시.has(열쇠)) return Promise.resolve(속캐시.get(열쇠));
+    return 한번('boring_bpp', 열쇠).then(d => {
+        if(!d || typeof d.글 !== 'string') throw new Error('이 파일의 속이 아직 안 올라왔습니다');
+        const 것 = window.보링도면.bpp읽기(d.글), 그림 = window.보링도면.도면쪽(것, 파일이름(d.길 || ''), '', { 제품만: true });
+        const r = { 것, 그림 }; 속캐시.set(열쇠, r); return r; });
+}
+/* 규격 두 수 ↔ W·H 차이 — 돌려 맞춘 쪽(차이 합이 작은 쪽) */
+function 견줌(규, W, H){
+    const [a, b] = 규수(규); if(a == null || b == null || W == null || H == null) return null;
+    const 곧 = [Math.abs(W - a), Math.abs(H - b)], 돌 = [Math.abs(W - b), Math.abs(H - a)];
+    const 돌림 = 돌[0] + 돌[1] < 곧[0] + 곧[1];
+    return { 차: 돌림 ? 돌 : 곧, 돌림, a, b };
+}
+const 비슷 = (규, 크) => { const c = 크 && 견줌(규, 크.W, 크.H); return !!c && c.차[0] <= 오차 && c.차[1] <= 오차; };
+
+/* ── 꾸밈 — 이 창에서만(.bs- 이름) ── */
+const css = `
+.bs-막{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9990;display:flex;align-items:center;justify-content:center;padding:12px}
+.bs-창{background:#fff;color:#1a1a19;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);width:min(1100px,100%);max-height:calc(100vh - 24px);display:flex;flex-direction:column;overflow:hidden;font-size:13px}
+.bs-머{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e9e9e7}
+.bs-머 b{font-size:14px}.bs-머 .bs-줄{color:#787774;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-닫{border:0;background:none;font-size:20px;cursor:pointer;padding:2px 8px;color:#787774}
+.bs-몸{display:flex;gap:0;min-height:0;flex:1}
+.bs-목{flex:1 1 380px;min-width:0;overflow:auto;padding:10px 14px;border-right:1px solid #e9e9e7}
+.bs-보{flex:1 1 520px;min-width:0;overflow:auto;padding:10px 14px}
+.bs-보.bs-빔{display:none}
+.bs-찾{width:100%;box-sizing:border-box;border:1px solid #d9d9d6;border-radius:8px;padding:7px 10px;font-size:13px;margin-bottom:8px}
+.bs-길{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0;color:#787774}
+.bs-길 button{border:0;background:none;color:#2383e2;cursor:pointer;padding:2px 4px;font-size:13px}
+.bs-h{font-weight:600;margin:10px 0 4px;color:#37352f}
+.bs-바{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid #e9e9e7;background:#fff;border-radius:8px;padding:7px 10px;margin:3px 0;cursor:pointer;font-size:13px;color:#1a1a19}
+.bs-바:hover{background:#f7f7f5}.bs-바.on{border-color:#2383e2;background:#e7f3fb}
+.bs-바 .bs-t{flex:1;min-width:0;word-break:break-all}.bs-바 .bs-t i{display:block;font-style:normal;color:#9b9a97;font-size:11px}
+.bs-바 .bs-n{color:#787774;font-size:12px;white-space:nowrap}
+.bs-비슷 .bs-바{border-color:#9ecbe9}
+.bs-말{color:#9b9a97;padding:8px 2px}
+.bs-그림 svg{width:100%;height:auto;max-height:52vh;display:block;background:#fff}
+.bs-그림 .pg text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;fill:#1a1a19}
+.bs-그림 .pg .t1{font-size:4.2px;font-weight:600}.bs-그림 .pg .t2{font-size:3.4px}.bs-그림 .pg .t3{font-size:2.9px;fill:#FF3B30}.bs-그림 .pg .t4{font-size:2.6px;fill:#787774}.bs-그림 .pg .t5{font-size:2.2px;fill:#9b9a97}
+.bs-그림 .pg .ln{fill:none;stroke:#1A1A19;stroke-width:.25}.bs-그림 .pg .ln2{stroke:#1A1A19;stroke-width:.18}.bs-그림 .pg .dim{stroke:#FF3B30;stroke-width:.18}
+.bs-그림 .pg .구멍{fill:#1A1A19}.bs-그림 .pg .뒷구멍{fill:none;stroke:#1A1A19;stroke-width:.2;stroke-dasharray:.6 .4}.bs-그림 .pg .숨은{fill:none;stroke:#9b9a97;stroke-width:.15;stroke-dasharray:.6 .4}
+.bs-표{border-collapse:collapse;margin:8px 0;width:100%}.bs-표 th,.bs-표 td{border:1px solid #e9e9e7;padding:5px 8px;text-align:left;font-size:13px}.bs-표 th{background:#f7f7f5;font-weight:500;color:#787774;width:30%}
+.bs-큰{font-size:18px;font-weight:700}
+.bs-차{color:#d44c47;font-weight:600}
+.bs-단추{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.bs-단추 button{border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;border:1px solid #d9d9d6;background:#fff;color:#1a1a19}
+.bs-단추 .bs-예{background:#1a1a19;color:#fff;border-color:#1a1a19}
+.bs-메뉴{position:fixed;z-index:9991;background:#fff;border:1px solid #d9d9d6;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:4px;min-width:150px}
+.bs-메뉴 button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px;font-size:13px;cursor:pointer;color:#1a1a19}
+.bs-메뉴 button:hover{background:#f1f1ef}
+td[data-k="보링수량"].보링연결{position:relative}
+td[data-k="보링수량"].보링연결::after{content:'';position:absolute;right:2px;top:2px;width:6px;height:6px;border-radius:50%;background:#2383e2}
+@media (max-width:760px){.bs-막{padding:0;align-items:stretch}.bs-창{border-radius:0;max-height:100vh;height:100vh}.bs-몸{flex-direction:column;overflow:auto}
+  .bs-목{border-right:0;border-top:1px solid #e9e9e7;overflow:visible;order:2}.bs-보{overflow:visible;order:1}.bs-그림 svg{max-height:45vh}}
+`;
+document.head.insertAdjacentHTML('beforeend', '<style>' + css + '</style>');
+
+/* ── 연결 표시 — 보링칠 뒤에 파란 점(연결된 칸) ── */
+const 연결값 = p => { try{ const v = 값(p, '보링파일'); return v ? JSON.parse(v) : null; }catch(e){ return null; } };
+function 연결칠(){
+    const 통 = typeof 받은 !== 'undefined' && 받은[품목시트]; if(!통 || !통.querySelectorAll) return;
+    통.querySelectorAll('td[data-k="보링수량"][data-반="1"]').forEach(td => {
+        const c = 연결값(td.parentNode.dataset.p);
+        td.classList.toggle('보링연결', !!c);
+        if(c && td.classList.contains('편') && !/보링파일 연결/.test(td.title || '')) td.title = (td.title ? td.title + '\n' : '') + '보링파일 연결 — ' + c.길 + ' · 오른쪽 단추 「연결된 도면 보기」';
+    });
+}
+if(typeof 보링칠 === 'function'){ const 원 = 보링칠; 보링칠 = function(){ const r = 원.apply(this, arguments); try{ 연결칠(); }catch(e){} return r; }; }
+
+/* ── 오른쪽 단추 메뉴 ── */
+let 메뉴 = null;
+const 메뉴닫기 = () => { if(메뉴){ 메뉴.remove(); 메뉴 = null; } };
+document.addEventListener('contextmenu', e => {
+    const td = e.target.closest && e.target.closest('td[data-k="보링수량"][data-반="1"]');
+    if(!td || !td.closest('#속')) return;
+    e.preventDefault(); 메뉴닫기();
+    const p = td.parentNode.dataset.p, 켬 = td.classList.contains('편'), c = 연결값(p);
+    메뉴 = document.createElement('div'); 메뉴.className = 'bs-메뉴';
+    메뉴.innerHTML = (켬 ? '<button data-a="찾">검색</button>' : '<button disabled style="color:#9b9a97">검색 — ' + _e(td.dataset.알림 || td.title || '입력 막힘') + '</button>')
+        + (c ? '<button data-a="봄">연결된 도면 보기</button>' : '');
+    document.body.appendChild(메뉴);
+    const r = 메뉴.getBoundingClientRect();
+    메뉴.style.left = Math.min(e.clientX, innerWidth - r.width - 8) + 'px';
+    메뉴.style.top = Math.min(e.clientY, innerHeight - r.height - 8) + 'px';
+    메뉴.addEventListener('click', ev => { const a = ev.target.closest('button[data-a]'); if(!a) return; 메뉴닫기();
+        열기(td, a.dataset.a === '봄' ? 'linked' : 'search'); });
+}, true);
+document.addEventListener('mousedown', e => { if(메뉴 && !메뉴.contains(e.target)) 메뉴닫기(); }, true);
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if(메뉴) 메뉴닫기(); else if(창) 닫기(); } });
+
+/* ── 창 ── */
+let 창 = null, 상 = null;
+function 닫기(){ if(창){ 창.remove(); 창 = null; 상 = null; } }
+function 열기(td, 처음){
+    닫기();
+    const tr = td.parentNode, p = tr.dataset.p, 규 = td.dataset.규 || '';
+    const 품명 = (() => { const t = tr.closest('table'); if(!t) return ''; const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim());
+        const i = 머.indexOf('품명'); return i >= 0 && tr.cells[i] ? tr.cells[i].textContent.trim() : ''; })();
+    상 = { p, 규, 품명, 지금길: [], 찾: '', 고른: null, 처음 };
+    창 = document.createElement('div'); 창.className = 'bs-막';
+    창.innerHTML = `<div class="bs-창" role="dialog" aria-label="보링파일 검색"><div class="bs-머"><b>보링파일</b><span class="bs-줄">${_e([품명, p, 규 && ('규격 ' + 규)].filter(Boolean).join(' · '))}</span><button class="bs-닫" title="닫기">×</button></div>
+      <div class="bs-몸"><div class="bs-목"></div><div class="bs-보 bs-빔"></div></div></div>`;
+    document.body.appendChild(창);
+    창.querySelector('.bs-닫').onclick = 닫기;
+    창.addEventListener('mousedown', e => { if(e.target === 창) 닫기(); });
+    창.querySelector('.bs-목').addEventListener('click', 목누름);
+    창.querySelector('.bs-목').addEventListener('input', e => { if(e.target.classList.contains('bs-찾')){ 상.찾 = e.target.value; 목그리기(true); } });
+    창.querySelector('.bs-보').addEventListener('click', 보누름);
+    목그리기();
+    목록읽기().then(() => { if(!창) return;
+        if(처음 === 'linked'){ const c = 연결값(p); if(c){ 상.지금길 = 폴더길(c.길); 연결보기(c); } }
+        목그리기(); });
+}
+function 목그리기(찾는중){
+    const 목 = 창 && 창.querySelector('.bs-목'); if(!목) return;
+    if(!파일들){ 목.innerHTML = '<div class="bs-말">' + _e(읽기탓 || '보링파일 목록을 읽는 중입니다') + '</div>'; return; }
+    const 바 = f => { const k = 크기 && 크기.get(f.열쇠);
+        return `<button type="button" class="bs-바${상.고른 === f.열쇠 ? ' on' : ''}" data-key="${_e(f.열쇠)}"><span class="bs-t">${_e(파일이름(f.길))}<i>${_e(폴더길(f.길).join(' › '))}</i></span>`
+            + `<span class="bs-n">${k ? _e(수글(k.W) + '×' + 수글(k.H) + '×' + 수글(k.T) + ' · ' + k.수 + '개') : ''}</span></button>`; };
+    let h = '';
+    if(!찾는중) h += `<input class="bs-찾" type="search" placeholder="파일·폴더 이름 찾기" value="${_e(상.찾)}">`;
+    const 차합 = f => { const k = 크기.get(f.열쇠), c = 견줌(상.규, k.W, k.H); return c.차[0] + c.차[1]; };
+    const 비슷들 = 크기 && 크기.size ? 파일들.filter(f => 비슷(상.규, 크기.get(f.열쇠))).sort((x, y) => 차합(x) - 차합(y) || x.길.localeCompare(y.길, 'ko')) : [];   /* 차이 작은 것 먼저 */
+    const 아래 = [];
+    if(상.찾.trim()){
+        const q = 상.찾.trim().toLowerCase(), 맞 = 파일들.filter(f => f.길.toLowerCase().includes(q));
+        아래.push(`<div class="bs-h">찾은 파일 ${맞.length}</div>` + (맞.slice(0, 300).map(바).join('') || '<div class="bs-말">없음</div>') + (맞.length > 300 ? '<div class="bs-말">앞 300개만 — 더 좁혀 찾으세요</div>' : ''));
+    } else {
+        아래.push('<div class="bs-비슷"><div class="bs-h">규격 ' + _e(상.규 || '—') + ' ±2mm 파일 ' + 비슷들.length + '</div>'
+            + (크기 && 크기.size ? (비슷들.map(바).join('') || '<div class="bs-말">없음</div>') : '<div class="bs-말">사이즈 색인이 아직 없습니다</div>') + '</div>');
+        const n = 상.지금길.length, 폴더 = new Map(), 파 = [];
+        for(const f of 파일들){ const 조 = 폴더길(f.길); if(상.지금길.some((x, i) => 조[i] !== x)) continue; if(조.length > n) 폴더.set(조[n], (폴더.get(조[n]) || 0) + 1); else 파.push(f); }
+        const 순 = (a, b) => a.localeCompare(b, 'ko');
+        아래.push('<div class="bs-길"><button data-up="0">보링파일</button>' + 상.지금길.map((x, i) => ' › <button data-up="' + (i + 1) + '">' + _e(x) + '</button>').join('') + '</div>'
+            + [...폴더.entries()].sort((a, b) => 순(a[0], b[0])).map(([이름, 수]) => `<button type="button" class="bs-바" data-into="${_e(이름)}"><span class="bs-t">📁 ${_e(이름)}</span><span class="bs-n">${수}개</span></button>`).join('')
+            + 파.sort((a, b) => 순(a.길, b.길)).map(바).join(''));
+    }
+    if(찾는중){ 목.querySelectorAll(':scope > :not(.bs-찾)').forEach(x => x.remove()); 목.insertAdjacentHTML('beforeend', 아래.join('')); }
+    else 목.innerHTML = h + 아래.join('');
+}
+function 목누름(e){
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.up != null){ 상.지금길 = 상.지금길.slice(0, +b.dataset.up); 목그리기(); return; }
+    if(b.dataset.into != null){ 상.지금길 = 상.지금길.concat(b.dataset.into); 목그리기(); return; }
+    if(b.dataset.key){ 파일보기(b.dataset.key); }
+}
+let 차례 = 0;
+function 파일보기(열쇠){
+    const f = 파일들.find(x => x.열쇠 === 열쇠); if(!f) return;
+    상.고른 = 열쇠; const 이번 = ++차례;
+    창.querySelectorAll('.bs-바[data-key]').forEach(b => b.classList.toggle('on', b.dataset.key === 열쇠));   /* 목록은 그대로 — 다른 파일을 바로 고를 수 있게 */
+    const 보 = 창.querySelector('.bs-보'); 보.classList.remove('bs-빔');
+    보.innerHTML = '<div class="bs-말">' + _e(파일이름(f.길)) + ' — 읽는 중입니다</div>';
+    속읽기(열쇠).then(({ 그림 }) => { if(!창 || 이번 !== 차례) return;
+        보.innerHTML = 보기글({ 길: f.길, W: 그림.W, H: 그림.H, T: 그림.T, 수: 합계(그림), 수직: 그림.수량 && 그림.수량.수직, 수평: 그림.수량 && 그림.수량.수평, 못: 그림.못그린 }, 그림.svg, true);
+    }).catch(e => { if(창 && 이번 === 차례) 보.innerHTML = '<div class="bs-말">' + _e((e && e.message) || '읽지 못했습니다') + '</div>'; });
+}
+function 보기글(c, svg, 새것){
+    const 견 = 견줌(상.규, c.W, c.H);
+    const 차글 = 견 ? 견.차.map((d, i) => { const t = (Math.round(d * 10) / 10) + 'mm'; return d > 오차 ? '<span class="bs-차">' + t + '</span>' : t; }).join(' · ') + (견.돌림 ? ' (가로·세로 돌려 견줌)' : '') : '—';
+    return (svg ? '<div class="bs-그림">' + svg + '</div>' : '<div class="bs-단추"><button data-a="그림">도면 그리기</button></div>')
+        + '<table class="bs-표">'
+        + '<tr><th>파일</th><td>' + _e(파일이름(c.길)) + '<br><span style="color:#9b9a97;font-size:11px">' + _e(폴더길(c.길).join(' › ')) + '</span></td></tr>'
+        + '<tr><th>도면 사이즈</th><td>' + _e(수글(c.W) + ' × ' + 수글(c.H) + ' × ' + 수글(c.T)) + '</td></tr>'
+        + '<tr><th>이 칸 규격</th><td>' + _e(상.규 || '—') + '</td></tr>'
+        + '<tr><th>차이</th><td>' + 차글 + '</td></tr>'
+        + '<tr><th>보링 합계</th><td><span class="bs-큰">' + _e(c.수 == null ? '—' : c.수) + '</span> 개' + (c.수직 != null ? ' <span style="color:#787774">(수직 ' + c.수직 + ' · 수평 ' + c.수평 + ')</span>' : '') + (c.못 ? ' <span class="bs-차">(못 그린 줄 ' + c.못 + ')</span>' : '') + '</td></tr>'
+        + (c.때 ? '<tr><th>확인한 때</th><td>' + _e(c.때) + '</td></tr>' : '')
+        + '</table><div class="bs-단추">'
+        + (새것 ? (c.수 == null ? '<span class="bs-차">보링 합계를 못 셌습니다</span> ' : '<button class="bs-예" data-a="확인">확인 — 보링수량 ' + _e(c.수) + ' 입력</button>') + '<button data-a="취소">취소</button>'
+                : '<button data-a="찾기">다른 파일 찾기</button><button data-a="닫기">닫기</button>')
+        + '</div>';
+}
+function 연결보기(c){
+    상.고른 = c.열쇠; 상.연결 = c;
+    const 보 = 창.querySelector('.bs-보'); 보.classList.remove('bs-빔');
+    보.innerHTML = '<div class="bs-h">연결된 도면</div>' + 보기글(c, null, false);
+}
+function 보누름(e){
+    const b = e.target.closest('button[data-a]'); if(!b) return;
+    const a = b.dataset.a;
+    if(a === '취소' || a === '찾기'){ 상.고른 = null; 상.연결 = null; ++차례; const 보 = 창.querySelector('.bs-보'); 보.classList.add('bs-빔'); 보.innerHTML = ''; 목그리기(); return; }
+    if(a === '닫기'){ 닫기(); return; }
+    if(a === '그림'){ const c = 상.연결; if(!c) return; const 이번 = ++차례; b.textContent = '읽는 중…'; b.disabled = true;
+        속읽기(c.열쇠).then(({ 그림 }) => { if(!창 || 이번 !== 차례) return; 창.querySelector('.bs-보').innerHTML = '<div class="bs-h">연결된 도면</div>' + 보기글(c, 그림.svg, false); })
+            .catch(er => { b.textContent = (er && er.message) || '읽지 못했습니다'; }); return; }
+    if(a === '확인'){ const f = 파일들.find(x => x.열쇠 === 상.고른), r = 속캐시.get(상.고른); if(!f || !r) return;
+        const d = new Date(), 때 = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace('T', ' ');
+        const 수 = 합계(r.그림); if(수 == null) return;
+        const 연 = { 열쇠: f.열쇠, 길: f.길, W: r.그림.W, H: r.그림.H, T: r.그림.T, 수, 때 };
+        const p = 상.p; 닫기();
+        바꿈([{ p, k: '보링수량', v: String(연.수) }, { p, k: '보링파일', v: JSON.stringify(연) }]);
+        try{ 보링칠(); 기본꼭칠(); }catch(er){}
+    }
+}
+window.보링검색 = { 열기, 연결칠, 목록읽기 };
+})();
