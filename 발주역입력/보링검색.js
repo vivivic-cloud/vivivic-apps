@@ -127,6 +127,7 @@ const css = `
 .bs-메뉴 button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px;font-size:13px;cursor:pointer;color:#1a1a19}
 .bs-메뉴 button:hover{background:#f1f1ef}
 td[data-k="보링수량"].보링연결{position:relative}
+td[data-k="보링수량"].보링짝다름{box-shadow:inset 0 0 0 2px #f2a15a}
 td[data-k="보링수량"].보링연결::after{content:'';position:absolute;right:2px;top:2px;width:6px;height:6px;border-radius:50%;background:#2383e2}
 @media (max-width:760px){.bs-막{padding:0;align-items:stretch}.bs-창{border-radius:0;max-height:100vh;height:100vh}.bs-몸{flex-direction:column;overflow:auto}
   .bs-목{border-right:0;border-top:1px solid #e9e9e7;overflow:visible;order:2}.bs-보{overflow:visible;order:1}.bs-그림 svg{max-height:45vh}}
@@ -135,12 +136,41 @@ document.head.insertAdjacentHTML('beforeend', '<style>' + css + '</style>');
 
 /* ── 연결 표시 — 보링칠 뒤에 파란 점(연결된 칸) ── */
 const 연결값 = p => { try{ const v = 값(p, '보링파일'); return v ? JSON.parse(v) : null; }catch(e){ return null; } };
+/* 측판 짝(사장님 12-01 「공용으로 확인 입력시 같은짝에도 동일파일 적용해줘」) — 같은 표 「모품목(상위 품번)」 같은 줄 중 부속명이 측판L ↔ 측판R 인 줄 */
+function 표칸(t){ const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim()); return { 품: 머.indexOf('품명'), 모: 머.findIndex(h => h.startsWith('모품목')) }; }
+function 줄부속(tr, 칸){ const p = tr.dataset.p; return String((typeof 공꼬리 !== 'undefined' && 공꼬리.get && 공꼬리.get(p)) || ((칸.품 >= 0 && tr.cells[칸.품]) ? tr.cells[칸.품].textContent.trim().split('_').pop() : '') || '').trim(); }
+function 짝줄들(tr){
+    const t = tr.closest('table'); if(!t || !t.tHead) return null; const 칸 = 표칸(t); if(칸.모 < 0) return null;
+    const 부 = 줄부속(tr, 칸), 반대 = 부 === '측판L' ? '측판R' : 부 === '측판R' ? '측판L' : ''; if(!반대) return null;
+    const 모 = tr.cells[칸.모] && tr.cells[칸.모].textContent.trim(); if(!모) return [];
+    return [...t.querySelectorAll('tbody tr')].filter(r => r !== tr && r.dataset.p && r.cells[칸.모] && r.cells[칸.모].textContent.trim() === 모 && 줄부속(r, 칸) === 반대
+        && r.querySelector('td[data-k="보링수량"][data-반="1"]'));
+}
+const 공용파일 = 길 => 이름부속(파일이름(길)).has(측판공);
+/* 짝 줄에 넣어도 되나 — 막힘·다른 값이면 까닭 */
+function 짝막힘(짝tr, 연){
+    const td = 짝tr.querySelector('td[data-k="보링수량"][data-반="1"]'), q = 짝tr.dataset.p;
+    if(!td.classList.contains('편')) return '입력 막힘';
+    let 그연 = null; try{ 그연 = 원값(q, '보링파일') ? JSON.parse(원값(q, '보링파일')) : null; }catch(e){}
+    if(그연 && 그연.열쇠 !== 연.열쇠) return '다른 보링파일 연결 — ' + 파일이름(그연.길);
+    const 수 = 원값(q, '보링수량'); if(수 !== '' && 수 !== String(연.수)) return '넣은 보링수량 ' + 수 + ' 이(가) 있음';
+    return '';
+}
 function 연결칠(){
     const 통 = typeof 받은 !== 'undefined' && 받은[품목시트]; if(!통 || !통.querySelectorAll) return;
     통.querySelectorAll('td[data-k="보링수량"][data-반="1"]').forEach(td => {
         const c = 연결값(td.parentNode.dataset.p);
         td.classList.toggle('보링연결', !!c);
         if(c && td.classList.contains('편') && !/보링파일 연결/.test(td.title || '')) td.title = (td.title ? td.title + '\n' : '') + '보링파일 연결 — ' + c.길 + ' · 오른쪽 단추 「연결된 도면 보기」';
+    });
+    /* 공용 side 파일을 확인한 측판 줄의 짝에 다른 값이 있으면 짝 칸 주황(덮어쓰지 않음 · 까닭 마우스) */
+    통.querySelectorAll('td.보링짝다름').forEach(td => { td.classList.remove('보링짝다름'); if(td.dataset.짝글 && td.title) td.title = td.title.replace(td.dataset.짝글, '').replace(/\n$/, ''); delete td.dataset.짝글; });
+    통.querySelectorAll('td[data-k="보링수량"][data-반="1"]').forEach(td => {
+        const c = 연결값(td.parentNode.dataset.p); if(!c || c.짝 || !공용파일(c.길)) return;
+        const 짝 = 짝줄들(td.parentNode); if(!짝 || 짝.length !== 1) return;
+        const 왜 = 짝막힘(짝[0], c); if(!왜) return;
+        const 짝td = 짝[0].querySelector('td[data-k="보링수량"][data-반="1"]'), 글 = '짝 ' + td.parentNode.dataset.p + ' 에 공용 보링파일 ' + 파일이름(c.길) + '(' + c.수 + '개) 확인 — 이 칸에 안 넣음: ' + 왜;
+        짝td.classList.add('보링짝다름'); 짝td.dataset.짝글 = 글; 짝td.title = (짝td.title ? 짝td.title + '\n' : '') + 글;
     });
 }
 if(typeof 보링칠 === 'function'){ const 원 = 보링칠; 보링칠 = function(){ const r = 원.apply(this, arguments); try{ 연결칠(); }catch(e){} return r; }; }
@@ -279,8 +309,12 @@ function 보누름(e){
         const d = new Date(), 때 = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace('T', ' ');
         const 수 = 합계(r.그림); if(수 == null) return;
         const 연 = { 열쇠: f.열쇠, 길: f.길, W: r.그림.W, H: r.그림.H, T: r.그림.T, 수, 때 };
-        const p = 상.p; 닫기();
-        바꿈([{ p, k: '보링수량', v: String(연.수) }, { p, k: '보링파일', v: JSON.stringify(연) }]);
+        const p = 상.p, 내tr = (document.querySelector('#속 tr[data-p="' + CSS.escape(p) + '"] td[data-k="보링수량"][data-반="1"]') || {}).parentNode; 닫기();
+        const 넣을 = [{ p, k: '보링수량', v: String(연.수) }, { p, k: '보링파일', v: JSON.stringify(연) }];
+        if(내tr && 공용파일(연.길)){ const 짝 = 짝줄들(내tr);   /* 공용 side 파일 = 짝 하나일 때만 · 막힘·다른 값이면 안 넣음(연결칠이 주황) */
+            if(짝 && 짝.length === 1 && !짝막힘(짝[0], 연)){ const q = 짝[0].dataset.p;
+                넣을.push({ p: q, k: '보링수량', v: String(연.수) }, { p: q, k: '보링파일', v: JSON.stringify(Object.assign({}, 연, { 짝: p })) }); } }
+        바꿈(넣을);
         try{ 보링칠(); 기본꼭칠(); }catch(er){}
     }
 }
