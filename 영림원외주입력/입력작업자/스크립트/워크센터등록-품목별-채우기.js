@@ -1,4 +1,5 @@
 // 제품별공정별워크센터등록(500865) — 폼 erp_itemwcs 대기 처리. 먼저 공통.js → 불러오기-공통.js. 500865 를 열어 앞에 둔다.
+// v395(12-01) 사장님 「시간단위	표준 작업시간  분,1 로 모든상황 통일」 — 영림원에 넣는 시간단위·표준작업시간 = 늘 분 · 1(문서 값 안 씀)
 // 쓰는 법: ylw.iw.bg(['품번',…], 이어하기) 뒤 window.__iw_g 를 읽는다(공정 하나 약 15초). 틀리면 그 품목에서 멈추고 폼은 진행중으로 남는다.
 // 한 품목: 신규 → 제품번호 Enter → 공정마다 위 표(SS1) 행 번호 더블클릭 → 가운데 표(SS2)에 없는 업체만 우선순위 순서로 붙여넣기(워크센터 → 시간단위·표준작업시간·우선순위)
 //   → 저장 전 대조 → 저장(알림 없음, 줄 머리 A → 숫자) → 다음 공정. 끝나면 조회 → 공정마다 다시 대조 → 폼 완료.
@@ -37,7 +38,7 @@
     list.forEach((v) => {
       const r = rows.find((x) => S(x.WorkCenterName) === v.wc); if (!r) { bad.push(v.wc + ' 없음'); return; }
       if (!(+r.WorkCenterSeq > 0)) bad.push(v.wc + ' 코드 안 잡힘');
-      if (S(r.TimeUnitName) !== v.tunit || +r.StdWorkTime !== +v.time || +r.Ranking !== +v.rank) bad.push(v.wc + ': 폼 ' + v.tunit + '/' + v.time + '/' + v.rank + ' · 화면 ' + r.TimeUnitName + '/' + r.StdWorkTime + '/' + r.Ranking);
+      if (S(r.TimeUnitName) !== '분' || +r.StdWorkTime !== 1 || +r.Ranking !== +v.rank) bad.push(v.wc + ': 폼 ' + v.tunit + '/' + v.time + '/' + v.rank + ' · 화면 ' + r.TimeUnitName + '/' + r.StdWorkTime + '/' + r.Ranking);
       if (!S(r.CustName) || !S(r.SMWorkCenterTypeName)) bad.push(v.wc + ' 외주거래처·구분 빈칸');
     });
     return bad;
@@ -64,8 +65,8 @@
     mids.forEach((m) => {
       const x = r.find((q) => +q.ProcNo === +m.seq);
       if (!x) { bad.push('공정 ' + m.seq + ' 없음'); return; }
-      [['공정', x.ProcName, m.proc], ['워크센터', x.WorkCenterName, m.v.wc], ['시간단위', x.TimeUnitName, m.v.tunit], ['공정품번', x.AssyItemNo, m.wip.code], ['공정품명', x.AssyItemName, m.wip.name], ['단위', x.UnitName, m.wip.unit]].forEach(([n, a, b]) => { if (S(a) !== S(b)) bad.push(m.proc + ' ' + n + ': 폼 ' + b + ' / 화면 ' + a); });
-      if (+x.WorkHour !== +m.v.time) bad.push(m.proc + ' 표준작업시간 ' + x.WorkHour);
+      [['공정', x.ProcName, m.proc], ['워크센터', x.WorkCenterName, m.v.wc], ['시간단위', x.TimeUnitName, '분'], ['공정품번', x.AssyItemNo, m.wip.code], ['공정품명', x.AssyItemName, m.wip.name], ['단위', x.UnitName, m.wip.unit]].forEach(([n, a, b]) => { if (S(a) !== S(b)) bad.push(m.proc + ' ' + n + ': 폼 ' + b + ' / 화면 ' + a); });
+      if (+x.WorkHour !== 1) bad.push(m.proc + ' 표준작업시간 ' + x.WorkHour);
       if (+x.AssyItemSeq !== +m.wip.ylwCode) bad.push(m.proc + ' 공정품 코드 폼 ' + m.wip.ylwCode + ' / 화면 ' + x.AssyItemSeq);
       if (!(+x.WorkCenterSeq > 0)) bad.push(m.proc + ' 워크센터 코드 안 잡힘');
     });
@@ -90,7 +91,7 @@
     for (const m of todo) {
       const i = Y.rows(s1).findIndex((q) => +q.ProcNo === +m.seq);
       await Y.paste(s1, i, 'WorkCenterName', [m.v.wc], 1500);
-      await Y.paste(s1, i, 'TimeUnitName', [m.v.tunit, S(m.v.time)], 1200);
+      await Y.paste(s1, i, 'TimeUnitName', ['분', '1'], 1200);
       await Y.paste(s1, i, 'AssyItemNo', [m.wip.code], 1800);
     }
     const nums = todo.map((m) => +m.seq);
@@ -140,7 +141,7 @@
         for (let i = 0; i < add.length; i++) {
           const v = add[i], row0 = have.length + i;
           await Y.paste(sh, row0, 'WorkCenterName', [v.wc], 1500);
-          await Y.paste(sh, row0, 'TimeUnitName', [v.tunit, S(v.time), S(v.rank)], 1200);
+          await Y.paste(sh, row0, 'TimeUnitName', ['분', '1', S(v.rank)], 1200);
         }
         const bad = cmp(list);
         if (bad.length) throw new Error(code + ' ' + proc + ' 저장 전 대조 틀림(저장 안 함): ' + bad.join(' · '));

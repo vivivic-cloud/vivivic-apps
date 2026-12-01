@@ -1,4 +1,5 @@
 // 소요자재 500299 직접 입력 도우미(11-28, 이 방 전용 — 소요자재-채우기.js 위에 얹음)
+// v395(12-01) 사장님 「시간단위	표준 작업시간  분,1 로 모든상황 통일」 — 영림원에 넣는 시간단위·표준작업시간 = 늘 분 · 1(문서 값 안 씀)
 ylw.sleep = (ms) => { ms = Number.isFinite(ms) ? Math.min(ms, 60000) : 1500; return new Promise(res => { const end = performance.now() + ms; const ch = new MessageChannel(); ch.port1.onmessage = () => { if (performance.now() >= end) { ch.port1.close(); res(); } else ch.port2.postMessage(0); }; ch.port2.postMessage(0); }); };
 const S = x => x == null ? '' : String(x), yes = x => x === true || /^(1|true|y|예|✓)$/i.test(S(x).trim());
 const W = () => ylw.win('500299').document;
@@ -20,12 +21,12 @@ window.__fillProcs = async (v) => {
   const d = W(), s1 = d.getElementById('SS1'), code = v.code;
   if (d.getElementById('txtItemNo_txt').value !== code) throw new Error(code + ' 머리 다름');
   if (ylw.rows(s1).length) throw new Error(code + ' 공정 표 비어 있지 않음');
-  const good = p => r => +r.ProcNo === +p.seq && S(r.ProcName) === S(p.proc) && +r.ToProcNo === +p.next && S(r.WorkCenterName) === S(p.wc) && S(r.TimeUnitName) === S(p.tunit) && +r.WorkHour === +p.time && S(r.AssyItemNo) === S(p.pcode);
+  const good = p => r => +r.ProcNo === +p.seq && S(r.ProcName) === S(p.proc) && +r.ToProcNo === +p.next && S(r.WorkCenterName) === S(p.wc) && S(r.TimeUnitName) === '분' && +r.WorkHour === 1 && S(r.AssyItemNo) === S(p.pcode);
   for (let i = 0; i < v.procs.length; i++) { const p = v.procs[i]; let k;
     for (let t = 0; t < 3; t++) {
       const cur = ylw.rows(s1).find(x => +x.IDX_NO === i + 1) || {};
       if (!(+cur.ProcNo === +p.seq && S(cur.ProcName) === S(p.proc) && S(cur.WorkCenterName) === S(p.wc))) { await ylw.paste(s1, i, 'ProcNo', [S(p.seq), S(p.proc), S(p.next), S(p.wc)], 2800); await waitRow(s1, i, r => S(r.WorkCenterName) === S(p.wc)); }
-      const c2 = ylw.rows(s1).find(x => +x.IDX_NO === i + 1) || {}; if (!(S(c2.TimeUnitName) === S(p.tunit) && +c2.WorkHour === +p.time)) await ylw.paste(s1, i, 'TimeUnitName', [S(p.tunit), S(p.time)], 1800);
+      const c2 = ylw.rows(s1).find(x => +x.IDX_NO === i + 1) || {}; if (!(S(c2.TimeUnitName) === '분' && +c2.WorkHour === 1)) await ylw.paste(s1, i, 'TimeUnitName', ['분', '1'], 1800);
       const c3 = ylw.rows(s1).find(x => +x.IDX_NO === i + 1) || {}; if (S(p.pcode) && S(c3.AssyItemNo) !== S(p.pcode)) await ylw.paste(s1, i, 'AssyItemNo', [S(p.pcode)], 2800);
       k = await waitRow(s1, i, good(p)); if (k.ok) break;
       await __popClose(); const ok = document.getElementById('msgBtnOk'); if (ok && ok.getClientRects().length) { ok.click(); await ylw.sleep(800); }
@@ -98,7 +99,7 @@ window.__fix = async (v) => { const d = W(), s1 = d.getElementById('SS1'), s2 = 
   const row = (sh, i) => ylw.rows(sh).find(x => +x.IDX_NO === i + 1) || {};
   for (let i = 0; i < v.procs.length; i++) { const p = v.procs[i], r = row(s1, i); if (+r.ProcNo !== +p.seq || S(r.ProcName) !== S(p.proc) || +r.ToProcNo !== +p.next) throw new Error(v.code + ' 공정 ' + (i + 1) + '행 공정 다름 ' + r.ProcName);
     if (S(r.WorkCenterName) !== S(p.wc)) { await ylw.paste(s1, i, 'WorkCenterName', [S(p.wc)], 3000); for (let k = 0; k < 60 && S(row(s1, i).WorkCenterName) !== S(p.wc); k++) await ylw.sleep(500); }
-    const c = row(s1, i); if (S(c.TimeUnitName) !== S(p.tunit) || +c.WorkHour !== +p.time) await ylw.paste(s1, i, 'TimeUnitName', [S(p.tunit), S(p.time)], 2000);
+    const c = row(s1, i); if (S(c.TimeUnitName) !== '분' || +c.WorkHour !== 1) await ylw.paste(s1, i, 'TimeUnitName', ['분', '1'], 2000);
     if (S(p.pcode) && S(row(s1, i).AssyItemNo) !== S(p.pcode)) { await ylw.paste(s1, i, 'AssyItemNo', [S(p.pcode)], 3000); for (let k = 0; k < 60 && S(row(s1, i).AssyItemNo) !== S(p.pcode); k++) await ylw.sleep(500); } }
   for (const m of v.mats) { const rr = ylw.rows(s2).find(x => S(x.MatItemNo) === S(m.ccode) && +x.UserNo === +m.order); if (!rr) throw new Error(v.code + ' 자재 ' + m.ccode + '/' + m.order + ' 화면에 없음'); const j = +rr.IDX_NO - 1;
     if (S(rr.ProcName) !== S(m.proc)) await ylw.paste(s2, j, 'ProcName', [S(m.proc)], 2000);

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v394 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v395 -->
 <!-- v368(11-28): 사장님 「이걸 바꿔야 하는 거 아니야? 원장이 외부 원장이라고」 — 구매+가공품목 받기 mixPlan 에서 원장분류·원장 등록 뺌(원장 = 그 업체 영림원보내기 · 이 줄은 짝만). -->
 <!-- v365(11-28): 사장님 「한 장의 BOM 아래에 … 원장 한 장 + 가공 한 장」 · 「원장은 현진에서 또는 다른 업체에서」 · 「재단으로 바꾸세요」 — 구매+가공품목 등록 = 원장분류·원장 · 분류·가공 자재(원자재) · 가공 구매단가(새 단계) · 공정·공정흐름 안 넘김 / 묶음 발주 = 구매발주 두 줄(원장 = 그 원장 완료 구매단가의 매입처 · 가공 = 이 거래처 · 수량 1:1 · 입고창고 같음) · 원장 수량 칸 뺌. -->
 <!-- v364(11-28): 사장님 확정(분배 방 전달) 「이 시스템은 계속 유지하면서, 현진 명세에 없는 원자재를 만들면서 등록해야 한다」 — v362(mixPlan 원장·공정·공정흐름 빼고 구매단가 단계)·v363(구매+가공 발주 한 단계)을 되돌림 = v361 코드 그대로(원장 줄 + 가공 줄 → 가공 원장 묶음 · 묶음 발주 그대로). 가공 원장 품목자산분류 = 보내기 값(보드매입현황 v1.57.2 = 원자재)을 그대로 받음. -->
@@ -11,6 +11,7 @@
 <!-- v379(11-28): 분배 방 사장님 「드롭 선택 시 거래처명 필터 기능 모든 드롭 선택 칸에 적용시켜」 — 품번·자재번호(dl-codes·itemcodes·plates·films·prods) · 워크센터(dl-wc·wcreg) · 문서 번호(dl-openpos·calcdlvs·openreqs·openapprs·impopenpos·impopenpays·openbls·prodplans·prodorders) 고르기 = 공용 고르기 창(표입력.js v11: 찾기 · 업체 체크 · 줄 옆 거래처명) · 시트로 보기 ▾ 도(드롭끝.js v3). -->
 <!-- v380(11-29): 사장님(11-29) 「입력폼 쪽에 등록 완료된 목록들을 한없이 나열하지 말고, 제품별로 볼 수 있도록 정리되게 해 줘. 제품명의 부속이 어떻게 들어가 있는지 보게」 — 6·7·9·10·11·12·13 저장한 항목 완료 = 제품별 묶음(접힘 · 부속 수 · 문서 수) · 펼치면 BOM 나무(소요량 · 그 메뉴 상태) + 그 제품 완료 문서 · 제품 밖 묶음 · 대기·진행중·오류 = 위 그대로 · 검색·시트로 보기 그대로. -->
 <!-- v381(11-29): 6 품목등록(검색 칸 있는 메뉴)도 검색 칸이 비면 제품별 묶음(치면 맞는 품목만 — 그대로). -->
+<!-- v395(12-01): 사장님 「시간단위	표준 작업시간  분,1 로 모든상황 통일」 — 11 제품별공정별워크센터 입력·수정 칸 = 분 · 1 고정(못 고침, lock) · normVals 가 itemwcs·itemmats 공정 표 tunit/time 을 늘 분 · 1 · iwFill(양식) · 500865 표 · 500299 공정 표(받은 표·보기) 같음. 영림원·저장된 문서는 안 고침. -->
 <!-- v394(11-30): 분배 방 「추가 받기를 다시 켜 주세요」 — v392 외주계약 추가 받기 다시 켬 + 후보 = 보낸 줄 추가:true 만(옛 RL 등 보내기에만 남은 줄 안 넘김). -->
 <!-- v393(11-30): v392(외주계약 추가 받기) 되돌림 — 분배 방 「지시 취소」(도어 L·R 48줄은 11-29 이미 등록·완료). 코드 = v391 그대로. -->
 <!-- v391(11-29): 사장님 「고쳐 주세요」 — 구매+가공품목 받기 등록대기에 구매단가등록(MIX_SCR · 같은 구매거래처+품번 한 문서) · 결과 = 손으로 넣은 완료 구매단가(bd 없음)도 구매거래처+품번으로. -->
@@ -522,7 +523,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v394</span>
+    <span class="ver">v395</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -932,6 +933,9 @@ var FLOW_N=10;   /* 엑셀 양식의 공정 열 수(공정1~공정10) — 한 �
 function ifCodeErr(v){return '';}   /* v117 목록 밖 품번도 받는다(「미등록」) */
 /* v328 영림원 입력 방식 맞춤(5~11, 근거 = 입력작업자/화면별-요령.md 「폼 5~11 입력방식 조사」) */
 var IF_ASSETS=['제품','반제품'],IW_TUNITS=['초','분','시','일'];
+/* v395 사장님(12-01) 「시간단위	표준 작업시간  분,1 로 모든상황 통일」 — 11 제품별공정별워크센터 · 10 소요자재 공정 표 = 늘 분 · 1 */
+var IW_TU='분',IW_TM='1';function iwTuFix(){return IW_TU;}function iwTmFix(){return IW_TM;}
+function iwTimeFix(o){if(o){o.tunit=IW_TU;o.time=IW_TM;}return o;}
 var BOM_PROC_MSG='같은 모품목에 서로 다른 공정을(를) 등록 할 수 없습니다.';   /* 500302 저장 오류 글 그대로(11-22 시험) */
 function bomProcs(v){var a=[],t=function(x){return String(x==null?'':x).trim();};if(t(v&&v.proc))a.push(t(v.proc));((v&&v.rows)||[]).forEach(function(x){var p=t(x&&x.proc);if(p&&a.indexOf(p)<0)a.push(p);});return a;}
 function bomProcErr(v){return bomProcs(v).length>1?BOM_PROC_MSG:'';}
@@ -1308,15 +1312,15 @@ var STEPS=[
   F('seq','공정순서','number',{req:1,hint:'공정을 고르면 저절로 채워집니다. 같은 공정이 두 번 있는 흐름은 직접 고칩니다.'}),
   F('proc','공정','combo',{req:1,dl:'dl-procs',listOnly:1,hint:'그 품목의 10단계 흐름에 있는 공정만 저장됩니다.'}),
   F('wc','워크센터','combo',{req:1,dl:'dl-wcreg',listOnly:1,valid:function(v){return iwWcErr(v);},badLab:'워크센터 미등록',hint:'4단계 워크센터등록(오류 건 뺌)입니다.'}),
-  F('tunit','시간단위','combo',{req:1,opts:IW_TUNITS,def:'분'}),   /* v328 영림원 시간단위 목록 = 초·분·시·일(화면별-요령 「필수 칸 한눈에」 11-20) */
-  F('time','표준작업시간','number',{req:1,def:'1',step:'any'}),
+  F('tunit','시간단위','text',{req:1,def:'분',lock:1,norm:iwTuFix,hint:'사장님 12-01 「분,1 로 모든상황 통일」 — 고정'}),   /* v395 사장님 12-01 분 고정(전 = 초·분·시·일 고름) */   /* v328 영림원 시간단위 목록 = 초·분·시·일(화면별-요령 「필수 칸 한눈에」 11-20) */
+  F('time','표준작업시간','number',{req:1,def:'1',step:'any',lock:1,norm:iwTmFix,hint:'사장님 12-01 「분,1 로 모든상황 통일」 — 고정'}),
   F('rank','우선순위','number',{def:'1',hint:'한 공정에 업체가 둘 이상일 때 1이 먼저입니다.'})
  ],
  editFields:[   /* 수정 = 영림원 그 줄의 워크센터·시간·우선순위만. 품번은 잠금, 공정은 칸 없음(문서 그대로) */
   F('code','제품번호','text',{req:1,mono:1}),
   F('wc','워크센터','combo',{req:1,dl:'dl-wcreg',listOnly:1,valid:function(v){return iwWcErr(v);},badLab:'워크센터 미등록'}),
-  F('tunit','시간단위','combo',{req:1,opts:IW_TUNITS}),
-  F('time','표준작업시간','number',{req:1,step:'any'}),
+  F('tunit','시간단위','text',{req:1,def:'분',lock:1,norm:iwTuFix}),   /* v395 수정 칸도 분 · 1 고정 */
+  F('time','표준작업시간','number',{req:1,def:'1',step:'any',lock:1,norm:iwTmFix}),
   F('rank','우선순위','number')
  ],
  nameK:'code',dupLab:'제품번호·공정·워크센터 줄',dupKey:iwKey,saveCheck:iwSaveCheck,check:iwCheck,
@@ -2157,7 +2161,7 @@ function makeField(f,scope){
     var attrs={id:id,type:f.type,autocomplete:'off'};
     if(f.ph)attrs.placeholder=f.ph;if(f.step)attrs.step=f.step;
     ctl=h('input',attrs);
-    if(f.ro){ctl.readOnly=true;ctl.tabIndex=-1;}   /* v78 폼이 채우는 칸(구매단가 품명·규격·단위) */
+    if(f.ro||f.lock){ctl.readOnly=true;ctl.tabIndex=-1;}   /* v395 lock = 못 고침(값 비교는 함) */   /* v78 폼이 채우는 칸(구매단가 품명·규격·단위) */
     if(f.mono)ctl.style.fontFamily='var(--mono)';
     wrap.append(lab(),ctl);
     getter=function(){return ctl.value.trim();};setter=function(v){ctl.value=v==null?'':v;};focusEl=ctl;
@@ -3543,7 +3547,7 @@ function iwSaveCheck(v,id){
 }
 function iwFill(o){   /* 양식에 품번·공정만 적어도 나머지를 채움 */
   var it=ifItem(o.code);if(it){if(isEmpty(o.name))o.name=it.name||'';if(isEmpty(o.spec))o.spec=it.spec||'';}
-  if(isEmpty(o.rev))o.rev='00';if(isEmpty(o.tunit))o.tunit='분';if(isEmpty(o.time))o.time=1;if(isEmpty(o.rank))o.rank=1;
+  if(isEmpty(o.rev))o.rev='00';iwTimeFix(o);if(isEmpty(o.rank))o.rank=1;
   if(isEmpty(o.seq)&&o.code&&o.proc){var m=iwSteps(String(o.code).trim()).steps.filter(function(x){return x.proc===String(o.proc).trim();});if(m.length===1)o.seq=m[0].seq;}
 }
 /* 처음 값: 원장에 공정별 업체 칸은 없다(11-04 58열 확인). 공급처가 부속 전체에 AMT 로 같으면 AMT 가 할 수 있는 공정에만, 제품 조립은 ing발주처로. 나머지·규칙 밖은 빈칸 */
@@ -5092,8 +5096,7 @@ function iwGridBox(){
         if(lk)return h('tr',{class:'yglock',title:l.status||''},h('td',{},ygT(l.wc)),h('td',{},wi.kind),h('td',{},wi.vendor),h('td',{},ygT(l.tunit)),h('td',{class:'n'},ygT(l.time)),h('td',{class:'n'},iwRank(l)),h('td',{},h('span',{class:'chip '+(l.status||'대기')},l.status||'대기')));
         var wcSel=h('select',{'aria-label':'워크센터',on:{change:function(){if(!wcSel.value){if(l.id)Y.dels[l.id]=1;else{var a=Y.adds[pk];a.splice(a.indexOf(l),1);}Y.msg='';draw();return;}set(l,'wc',wcSel.value);}}},
           [h('option',{value:''},'')].concat(uniq(opts.concat(ygT(l.wc)?[ygT(l.wc)]:[])).map(function(w){return h('option',{value:w,selected:w===ygT(l.wc)},w);})));
-        var tuSel=h('select',{'aria-label':'시간단위',on:{change:function(){set(l,'tunit',tuSel.value);}}},[h('option',{value:''},'')].concat(IW_TUNITS.map(function(t){return h('option',{value:t,selected:t===ygT(l.tunit)},t);})));
-        var tm=h('input',{type:'number',step:'any',value:ygT(l.time),'aria-label':'표준 작업시간',on:{change:function(){set(l,'time',tm.value);}}});
+        var tuSel=h('span',{title:'사장님 12-01 「분,1 로 모든상황 통일」 — 고정'},IW_TU),tm=h('span',{title:'사장님 12-01 「분,1 로 모든상황 통일」 — 고정'},IW_TM);   /* v395 고정(저장 = normVals 가 분 · 1) */
         var rk=h('input',{type:'number',min:1,step:1,value:ygT(l.rank),'aria-label':'우선순위',on:{change:function(){set(l,'rank',rk.value);}}});
         return h('tr',{},c('wc',wcSel),h('td',{},wi.kind),h('td',{},wi.vendor),c('tunit',tuSel),c('time',tm),c('rank',rk),h('td',{},l.id?h('span',{class:'chip '+(l.status||'대기')},l.status||'대기'):''));});
       var nr=h('select',{'aria-label':'워크센터 더하기',on:{change:function(){if(!nr.value)return;var n=L.length+1,a=Y.adds[pk]=Y.adds[pk]||[];
@@ -5142,7 +5145,7 @@ function imGridBox(form){
       var wl=wp.filter(function(l){return String(l.wipSeq)===String(x.seq);})[0],pn=last?(it?ygT(it.name):''):(wl?ygT(wl.cname):''),pc=last?code:(wl?ygT(wl.ccode):'');
       var pr=(data.processes||[]).filter(function(d){return d.status!=='오류'&&ygT(d.name)===x.proc;})[0];
       return h('tr',{class:'ygpick'+(M.sel===k?' on':''),tabindex:0,on:{click:function(){M.sel=k;draw();},keydown:function(e){if(e.key==='Enter'){M.sel=k;draw();}}}},
-        h('td',{class:'n'},String(x.seq)),h('td',{},x.proc),h('td',{class:'n'},String(x.next)),h('td',{class:w?'':'bad',title:w?null:'워크센터 필수'},w?ygT(w.wc):''),h('td',{},w?ygT(w.tunit):''),h('td',{class:'n'},w?ygT(w.time):''),
+        h('td',{class:'n'},String(x.seq)),h('td',{},x.proc),h('td',{class:'n'},String(x.next)),h('td',{class:w?'':'bad',title:w?null:'워크센터 필수'},w?ygT(w.wc):''),h('td',{},w?IW_TU:''),h('td',{class:'n'},w?IW_TM:''),
         h('td',{},pn),h('td',{class:'mono'},pc),h('td',{},pr&&pr.inspect?'✓':''),h('td',{},x.last||last?'✓':''));})));
     var sx=P.filter(function(x){return x.seq+'|'+x.proc===M.sel;})[0];
     var allCk=h('input',{type:'checkbox',checked:M.all,on:{change:function(){M.all=allCk.checked;draw();}}});
@@ -6559,7 +6562,7 @@ function imFill(o){   /* 양식·한 건: 품번만 적어도 나머지를 채�
 function imGot(d){return !!(d&&d.bd&&d.bd['출처']==='영림원품목등록'&&Array.isArray(d.mats));}
 var IM_P=[['seq','공정순서'],['proc','공정'],['next','후속공정순서'],['wc','워크센터'],['tunit','시간단위'],['time','표준작업시간'],['pname','공정품명'],['pcode','공정품번'],['pspec','규격'],['punit','단위'],['insp','공정검사여부'],['last','최종공정여부'],['method','제조방법등록여부']];
 var IM_M=[['order','표시순서'],['proc','투입공정'],['cname','자재명'],['ccode','자재번호'],['cspec','규격'],['inunit','투입단위'],['qn','소요량(분자)'],['qd','소요량(분모)'],['supply','조달구분'],['asset','품목자산분류'],['srev','반제품공정차수'],['inLoss','내부Loss율'],['outLoss','외부Loss율'],['pos','조립위치'],['note','특이사항']];
-function imGotRows(a,map){return (a||[]).map(function(x){var o={};map.forEach(function(m){o[m[0]]=ygT((x||{})[m[1]]);});if('last' in o)o.last=yinChk(o.last);return o;});}
+function imGotRows(a,map){return (a||[]).map(function(x){var o={};map.forEach(function(m){o[m[0]]=ygT((x||{})[m[1]]);});if('last' in o)o.last=yinChk(o.last);if('tunit' in o)iwTimeFix(o);return o;});}   /* v395 공정 표 = 분 · 1 */
 function imGotErr(v){var P=(v.procs||[]).map(function(x){return x.proc;}),e=[];
   if(!P.length)e.push('공정 표 없음');if(!(v.mats||[]).length)e.push('소요자재 표 없음');
   (v.mats||[]).forEach(function(x){if(P.indexOf(x.proc)<0)e.push('투입공정 「'+x.proc+'」 이(가) 공정 표에 없습니다');});
@@ -7740,6 +7743,8 @@ function normVals(s,vals){
   var o=Object.assign({},vals);
   s.fields.forEach(function(f){if(f.norm&&!isEmpty(o[f.k]))o[f.k]=f.norm(o[f.k]);});
   if(s.rowFields&&Array.isArray(o.rows))o.rows=o.rows.map(function(r){return normRow(s,r);});   /* v46 행 칸도(BOM 하위BOM차수) */
+  if(s.key==='itemwcs')iwTimeFix(o);   /* v395 비어 있어도 분 · 1 */
+  if(s.key==='itemmats'&&Array.isArray(o.procs))o.procs=o.procs.map(function(x){return x?iwTimeFix(Object.assign({},x)):x;});
   return o;
 }
 function normRow(s,r){var o=Object.assign({},r);s.rowFields.forEach(function(f){if(f.norm&&!isEmpty(o[f.k]))o[f.k]=f.norm(o[f.k]);});return o;}

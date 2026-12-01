@@ -1,4 +1,5 @@
 // 제품별공정별소요자재 — 폼 erp_itemmats 대기 처리. ★ 폼 v345(11-26)부터 = 500299 에 procs·mats 를 그대로(ylw.im.fillProcs → 「저장」 → ylw.im.fillMats → 「저장」). 옛 길: 일괄등록(525162) → 500299 대조·투입공정 고침 → 폼 완료. 먼저 공통.js → 불러오기-공통.js. 두 화면을 열어 둔다(Home.OpenPageSeq).
+// v395(12-01) 사장님 「시간단위	표준 작업시간  분,1 로 모든상황 통일」 — 영림원에 넣는 시간단위·표준작업시간 = 늘 분 · 1(문서 값 안 씀)
 // 요령 = 화면별-요령.md 「일괄등록·500299 실제 시험」 · 순서 = AGENTS.md 3-5. ⚠ 「BOM에서 가져오기」·일괄삭제(btn_del_btn)는 절대 안 누른다.
 // 쓰는 법: await ylw.im.go('T-al-p03') 한 번 = 대기 확인 → 진행중 → 일괄등록 → 500299 조회 → 투입공정 고침·저장 → 다시 조회·대조 → 폼 완료. 틀리면 throw(폼 진행중으로 남음, 멈춰서 사람이 본다).
 //   한 건 약 20초 — 도구 시간 제한(45초) 때문에 go 는 window.__g 에 결과를 두는 꼴로 돌린다: ylw.im.bg(['품번',…]) 뒤 window.__g 를 읽는다.
@@ -75,7 +76,7 @@
   //   ⚠ 11-26 스크립트만 — 500299 에 실제로 붙여 본 범위는 작업일지 11-26 「v345」 절(새 제품 고르기·저장은 시험 안 함).
   const yes = (x) => x === true || /^(1|true|y|예|✓)$/i.test(S(x).trim());
   const n0 = (x) => (S(x).trim() === '' ? 0 : Number(x));
-  const P1 = (p) => ({ ProcNo: S(p.seq), ProcName: S(p.proc), ToProcNo: S(p.next), WorkCenterName: S(p.wc), TimeUnitName: S(p.tunit), WorkHour: S(p.time), AssyItemName: S(p.pname), AssyItemNo: S(p.pcode), AssySpec: S(p.pspec), UnitName: S(p.punit), IsProcQC: yes(p.insp) ? '1' : '0', IsLastProc: yes(p.last) ? '1' : '0', IsItemProcMethod: yes(p.method) ? '1' : '0' });
+  const P1 = (p) => ({ ProcNo: S(p.seq), ProcName: S(p.proc), ToProcNo: S(p.next), WorkCenterName: S(p.wc), TimeUnitName: '분', WorkHour: '1', AssyItemName: S(p.pname), AssyItemNo: S(p.pcode), AssySpec: S(p.pspec), UnitName: S(p.punit), IsProcQC: yes(p.insp) ? '1' : '0', IsLastProc: yes(p.last) ? '1' : '0', IsItemProcMethod: yes(p.method) ? '1' : '0' });
   const P2 = (m) => ({ UserNo: S(m.order), ProcName: S(m.proc), MatItemName: S(m.cname), MatItemNo: S(m.ccode), MatSpec: S(m.cspec), UnitName: S(m.inunit), NeedQtyNumerator: S(m.qn), NeedQtyDenominator: S(m.qd), SMDelvTypeName: S(m.supply), AssetName: S(m.asset), SubItemProcRevName: S(m.srev), InLossRate: S(m.inLoss), OutLossRate: S(m.outLoss), Location: S(m.pos), Remark: S(m.note) });
   const NUM = ['ProcNo', 'ToProcNo', 'WorkHour', 'UserNo', 'NeedQtyNumerator', 'NeedQtyDenominator', 'InLossRate', 'OutLossRate'], CHK = ['IsProcQC', 'IsLastProc', 'IsItemProcMethod'];
   // ⚠ 11-26 시험: 투입공정 코드도움은 **저장된 공정만** 찾는다 — 공정 표를 저장하기 전에 소요자재 표를 넣으면 투입공정 코드(ProcSeq)가 0 으로 남고

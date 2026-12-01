@@ -1,4 +1,5 @@
 // 제품별공정별워크센터등록(500865) — 소요자재(500299)가 끝난 품목의 나머지 우선순위 줄 넣기(11-28).
+// v395(12-01) 사장님 「시간단위	표준 작업시간  분,1 로 모든상황 통일」 — 영림원에 넣는 시간단위·표준작업시간 = 늘 분 · 1(문서 값 안 씀)
 // 먼저 공통.js → 불러오기-공통.js → 소요자재-채우기.js → 워크센터등록-품목별-채우기.js (ylw.iw.open·pick·cmp 를 씀).
 // 왜: 500865 코드도움에는 500299 가 저장된 품목만 나온다(품목별공정흐름 500272 만으로는 안 나옴, 11-28 확인).
 //     500299 를 넣는 방(11 소요자재)이 공정마다 우선순위 1 워크센터를 함께 저장 → 500865 에 1번 줄이 저절로 생김 → 여기선 2·3번 등 없는 줄만 붙임.
@@ -28,7 +29,7 @@
       const sh = G('SS2'), have = Y.rows(sh), extra = have.filter((r) => !list.some((v) => v.wc === S(r.WorkCenterName)));
       if (extra.length) throw new Error(code + ' ' + p.proc + ' 폼에 없는 줄: ' + extra.map((r) => r.WorkCenterName).join());
       const add = list.filter((v) => !have.some((r) => S(r.WorkCenterName) === v.wc));
-      for (let i = 0; i < add.length; i++) { const v = add[i], r0 = have.length + i; await Y.paste(sh, r0, 'WorkCenterName', [v.wc], 1500); await Y.paste(sh, r0, 'TimeUnitName', [v.tunit, S(v.time), S(v.rank)], 1200); }
+      for (let i = 0; i < add.length; i++) { const v = add[i], r0 = have.length + i; await Y.paste(sh, r0, 'WorkCenterName', [v.wc], 1500); await Y.paste(sh, r0, 'TimeUnitName', ['분', '1', S(v.rank)], 1200); }
       const bad = Y.iw.cmp(list); if (bad.length) throw new Error(code + ' ' + p.proc + ' 저장 전 대조 틀림(저장 안 함): ' + bad.join(' · '));
       if (add.length) { tool('저장'); await Y.sleep(2500); const m = popup(); if (m) throw new Error(code + ' ' + p.proc + ' 저장 알림: ' + m); if (Y.rows(sh).some((r) => r.WorkingTag)) throw new Error(code + ' ' + p.proc + ' 저장 안 됨'); }
       done.push(p.proc + ':' + add.length + '/' + list.length);
