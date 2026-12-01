@@ -170,6 +170,14 @@ await p.waitForTimeout(150);
 뿌리 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + (x.querySelector('.bpb-recent') ? '*' : '')));
 const pc = await p.$eval('[data-bpb-into="OKAM 1200"] .bpb-recent', e => e.title).catch(() => '');
 재기('기계 PC 자리(출처 PC)도 같은 표지', 뿌리.join('|') === 'OKAM 1200*|RIO (FRONT 50mm)' && /기계 PC 최근 항목/.test(pc), 뿌리.join('|') + ' ' + pc);
+/* v1.20.1 쓰기 실패 = 빨간 「기록 못 함」(까닭 = 마우스) · 삼키지 않음 */
+await p.evaluate(() => { const 원 = window.fbFirestore.setDoc; window.fbFirestore.setDoc = (r, v, o) => r.길 === 'boring_bpp_open/최근' ? Promise.reject({ code: 'permission-denied' }) : 원(r, v, o); });
+await p.tap('[data-bpb-into="OKAM 1200"]'); await p.waitForTimeout(150); await p.tap('[data-bpb-into="Door"]'); await p.waitForTimeout(150);
+await p.tap('[data-bpb-key="k2"]'); await p.waitForTimeout(400);
+const 위탓 = await p.$eval('#bpb-cnt .bpb-recent.bad', e => e.title).catch(() => '');
+await p.tap('#bpb-up'); await p.waitForTimeout(200);
+const 바탓 = await p.$eval('[data-bpb-key="k2"]', b => [!!b.querySelector('.bpb-recent.bad'), (b.querySelector('.bpb-recent:not(.bad)') || {}).title || '']);
+재기('쓰기 실패 = 도면 위·파일 바 빨간 「기록 못 함」 · 못 쓴 기록은 안 셈(앞 PC 기록만)', /permission-denied/.test(위탓) && 바탓[0] && /기계 PC/.test(바탓[1]), 위탓 + ' ' + 바탓);
 재기('화면 오류 0', 오류.length === 0, 오류.join(' | '));
 
 // 맥에 드라이브가 붙어 있으면 — 진짜 파일 전부를 그 읽는 자로 그려 본다
