@@ -6,8 +6,8 @@
    기록 = 공개 발주역입력_영림원품목등록/_등록저장 {상태 저장중·완료·중단, 만든:{컬렉션:[id]}} · 완료 = 「입력폼저장완료」 → 다시 누름 = 기록한 문서만 지움(모두 대기일 때) · 하나라도 진행중·완료·오류 = 막힘 · 로그인 없음 = 막힘 */
 (function(){
   const 기록자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록','_등록저장'];
-  const 메뉴 = [['품목등록업로드','items'],['자재등록(재공품)','materials'],['BOM등록업로드','boms'],['품목별공정흐름유형등록','itemflows'],['제품별공정별소요자재등록','itemmats'],['제품별공정별워크센터등록','itemwcs'],['외주계약등록','contracts']];
-  const 컬 = ['classes','depts','items','materials','boms','itemflows','itemmats','itemwcs','contracts'];
+  const 메뉴 = [['본사창고관리','warehouses'],['본사창고관리','workcenters'],['품목등록업로드','items'],['자재등록(재공품)','materials'],['BOM등록업로드','boms'],['품목별공정흐름유형등록','itemflows'],['제품별공정별소요자재등록','itemmats'],['제품별공정별워크센터등록','itemwcs'],['외주계약등록','contracts']];
+  const 컬 = ['warehouses','workcenters','classes','depts','items','materials','boms','itemflows','itemmats','itemwcs','contracts'];
   let 기록 = null, 상태 = {}, 도는중 = '', F = null, fs = null, 상태틀 = 0;
   const 잠 = ms => new Promise(r => setTimeout(r, ms));
   async function 폼(){ if(fs) return; const V = 'https://www.gstatic.com/firebasejs/11.2.0/'; const [A, M] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-firestore.js')]);
@@ -49,11 +49,12 @@
      까닭(12-01 11:01Z): 품목 57·분류 2 는 저장됐으나 저장 뒤 받기 상자가 다시 셈해 넘길 0 → 「등록대기」 단추가 막힌 채라 「메시지 바뀜 + 단추 켜짐」 끝 판정이 5분 내내 안 맞음 → 중단(입력폼 저장 대답 없음).
      고침: 끝 = 받기 상자 메시지가 새 글(「n건 등록대기」 또는 오류 bad)로 바뀜 · 단추 상태 안 봄 · 2초마다 입력폼 문서를 읽어 새로 생긴 id 를 바로 기록.만든 에 씀(중간에 멈춰도 해제·이어하기) ·
      중계 = window.등록중계 {글, 색, t} → 등록저장 아래 표시(폼남은칠) · 단계마다 「n/7 메뉴 · 넘김 n」 · 결과 마우스 · 오류·멈춤 빨강 · 중단 기록에 누름 = 이어서(넘길 0 단계 건너뜀) 또는 해제(확인창 둘) */
-  const 짧 = { 'items':'품목', 'materials':'재공품', 'boms':'BOM', 'itemflows':'공정흐름', 'itemmats':'소요자재', 'itemwcs':'워크센터', 'contracts':'외주계약' };
+  const 짧 = { 'warehouses':'창고', 'workcenters':'워크센터등록', 'items':'품목', 'materials':'재공품', 'boms':'BOM', 'itemflows':'공정흐름', 'itemmats':'소요자재', 'itemwcs':'워크센터', 'contracts':'외주계약' };
   let 중계줄 = [];
   function 중계(글, 색, 더){ window.등록중계 = { 글, 색, t:중계줄.concat(더 ? [더] : []).join('\n') }; try{ if(window.폼남은칠) 폼남은칠(); }catch(e){} }
   async function 만든씀(전){ const 후 = await 내것(); let n = 0; for(const c of 컬){ const 새 = [...후[c]].filter(id => !전[c].has(id) && !((기록.만든 || {})[c] || []).includes(id)); if(새.length){ 기록.만든 = 기록.만든 || {}; 기록.만든[c] = (기록.만든[c] || []).concat(새); n += 새.length; } }
     if(n) await 기록쓰기(기록); return n; }
+  /* v2.213.0 분배 방(사장님 「워크센터 새로 생긴 건 신규등록되게 입력폼과 상호 조정해 줄 수 있나」 → 「자동으로 만들어줘」) — 차례 맨 앞 = 3 창고등록(warehouses) → 4 워크센터등록(workcenters) 받기 상자(본사창고관리 보내기 v2.69·v2.148) · 넘길 0 = 건너뜀 · 못 넘길 = 그 단계 중단(막음 = 본사창고관리 탭) · 만든·해제·이어서 = 두 컬렉션 포함 */
   async function 저장(이어){
     document.querySelectorAll('#고름 .흐름줄 .chip.저장막힌').forEach(b => b.classList.remove('저장막힌'));
     for(const [u] of 메뉴){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'), 표 = b && b.querySelector('.흐름표');
@@ -83,7 +84,7 @@
         const 나쁨 = y.메 && /bad/.test(y.메.className);
         if(!끝 || 나쁨){ 기록.상태 = '중단'; 기록.까닭 = u + ' — ' + (끝 ? y.메.textContent : '입력폼 저장 대답 없음'); await 기록쓰기(기록); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' 중단', 'bad', 기록.까닭 + ' · 생김 ' + 생김); 막음(u, '등록저장 중단 — ' + 기록.까닭); return; }
         중계줄.push(짧[k] + ' 넘김 ' + y.넘 + ' · 생김 ' + 생김 + ' · ' + y.메.textContent); await 기록쓰기(기록); }
-      기록.상태 = '완료'; delete 기록.까닭; await 기록쓰기(기록); 중계('7/7 완료', 'ok');
+      기록.상태 = '완료'; delete 기록.까닭; await 기록쓰기(기록); 중계(메뉴.length + '/' + 메뉴.length + ' 완료', 'ok');
     }catch(e){ console.warn('등록저장', e); 중계('중단', 'bad', String(e.message || e).slice(0, 200)); if(기록){ 기록.상태 = '중단'; 기록.까닭 = String(e.message || e).slice(0, 200); try{ await 기록쓰기(기록); }catch(x){} } }
     finally{ 도는중 = ''; const f = document.getElementById('등록저장창'); if(f) f.remove(); await 상태갱신(); 등록저장칠(); } }
   async function 해제(){ if(!confirm('입력폼 등록대기 ' + 만든수() + '건을 지우겠습니까?')) return; 도는중 = '해제 중'; 등록저장칠(); window.등록중계 = null;
