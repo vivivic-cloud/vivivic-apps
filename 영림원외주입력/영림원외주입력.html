@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v395 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v396 -->
+<!-- v396(12-01): 사장님 「… 이 규칙 지워」 — WC_RULE 조립 규칙만 지움(조립 = 등록된 워크센터 모두) · 재단·엣지·보링·NC 그대로. -->
 <!-- v368(11-28): 사장님 「이걸 바꿔야 하는 거 아니야? 원장이 외부 원장이라고」 — 구매+가공품목 받기 mixPlan 에서 원장분류·원장 등록 뺌(원장 = 그 업체 영림원보내기 · 이 줄은 짝만). -->
 <!-- v365(11-28): 사장님 「한 장의 BOM 아래에 … 원장 한 장 + 가공 한 장」 · 「원장은 현진에서 또는 다른 업체에서」 · 「재단으로 바꾸세요」 — 구매+가공품목 등록 = 원장분류·원장 · 분류·가공 자재(원자재) · 가공 구매단가(새 단계) · 공정·공정흐름 안 넘김 / 묶음 발주 = 구매발주 두 줄(원장 = 그 원장 완료 구매단가의 매입처 · 가공 = 이 거래처 · 수량 1:1 · 입고창고 같음) · 원장 수량 칸 뺌. -->
 <!-- v364(11-28): 사장님 확정(분배 방 전달) 「이 시스템은 계속 유지하면서, 현진 명세에 없는 원자재를 만들면서 등록해야 한다」 — v362(mixPlan 원장·공정·공정흐름 빼고 구매단가 단계)·v363(구매+가공 발주 한 단계)을 되돌림 = v361 코드 그대로(원장 줄 + 가공 줄 → 가공 원장 묶음 · 묶음 발주 그대로). 가공 원장 품목자산분류 = 보내기 값(보드매입현황 v1.57.2 = 원자재)을 그대로 받음. -->
@@ -523,7 +524,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v395</span>
+    <span class="ver">v396</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -957,7 +958,8 @@ function ifDup(v,id){return (data.itemflows||[]).some(function(r){return r.id!==
 /* v55 10 제품별공정별워크센터(v57 에서 9 → 10). 열쇠 = 품번|공정차수|공정순서|공정|워크센터 — 한 공정에 업체 여러 개 = 문서 여러 개.
    공정별 업체 = 사장님 규칙(입력작업자/사장님-규칙.md). 규칙이 없는 공정(곡면엣지·포장 등)은 등록된 워크센터 모두. 이름은 실제 업체명 ↔ T 워크센터 이름 */
 var WC_GROUP=[['AMT','T에이엠티'],['경기산업','경기재단','T경기'],['조혼가구','T조혼'],['이룸산업','T이룸'],['로앤디자인','T로앤'],['아인가구','T아인'],['진아산업','T진아'],['럭스디자인','T럭스']];
-var WC_RULE={'재단':['AMT','경기산업','조혼가구'],'엣지':['이룸산업','조혼가구','AMT','경기산업'],'보링':['로앤디자인','조혼가구','AMT'],'조립':['AMT','조혼가구','아인가구','진아산업','럭스디자인'],'NC':['AMT','조혼가구','진아산업']};
+/* v396 사장님 12-01 「이 규칙 지워」 — 조립 규칙(AMT·조혼가구·아인가구·진아산업·럭스디자인) 지움 → 조립 = 등록된 워크센터 모두(본사 포함) */
+var WC_RULE={'재단':['AMT','경기산업','조혼가구'],'엣지':['이룸산업','조혼가구','AMT','경기산업'],'보링':['로앤디자인','조혼가구','AMT'],'NC':['AMT','조혼가구','진아산업']};
 function wcGroup(n){return WC_GROUP.filter(function(g){return g.indexOf(n)>=0;})[0]||null;}
 function iwOptions(proc){
   var list=LISTS['dl-wcreg']||[],rule=WC_RULE[String(proc==null?'':proc).trim().replace(/^T/,'')];
