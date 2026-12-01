@@ -50,7 +50,7 @@ window.목록읽기 = async function(){
     const 탭들 = 차례.concat(뒤).filter((n, k, a) => a.indexOf(n)===k && (창이름.includes(n) || 계산시트[n]));
     const 흐름탭 = 차례.slice(0, 차례.indexOf('외주계약등록') + 1), 단추 = u => `<button class="chip" data-u="${글(u)}">${글(u)}</button>`;   /* v2.73.0 등록 흐름 한 줄(→ 차례) · 기타 메뉴 다음 줄 */
     const 흐름단추 = u => { const 갈 = 계산시트[u] && Object.keys(계산시트[u].탭); return 갈 && 갈.length > 1 ? `<span class="갈래">${단추(u)}<span class="갈래선"></span><span class="갈래목">${갈.map(t => `<button class="chip" data-u="${글(u)}" data-t="${글(t)}">${글(t)}</button>`).join('')}</span></span>` : 단추(u); };   /* v2.84.0 하위 탭 = 흐름 안 두 갈래 */
-    document.getElementById('고름').innerHTML = '<div class="흐름줄">' + 탭들.filter(u => 흐름탭.includes(u)).map(흐름단추).join('<span class="흐름화살">→</span>') + '<span class="흐름화살">→</span><button class="chip" id="등록저장">등록저장</button><span class="흐름표 폼남은" id="폼남은"></span></div>';
+    document.getElementById('고름').innerHTML = '<div class="흐름줄">' + 탭들.filter(u => 흐름탭.includes(u)).map(흐름단추).join('<span class="흐름화살">→</span>') + '<span class="흐름화살">→</span><span class="저장묶음"><button class="chip" id="등록저장">등록저장</button><span class="흐름표 폼남은" id="폼남은"></span></span></div>';
     if(작업쪽 && !document.getElementById('새로고침')){ const h = document.querySelector('.머리줄 h1'); if(h) h.insertAdjacentHTML('afterend', '<button class="chip" id="새로고침">새로고침</button>'); }   /* v2.199.0 등록중 쪽 = 제목 옆(흐름 줄은 이미 화면 폭 끝) */   /* v2.195.0 */
     try{ 등록저장칠(); }catch(e){}
     document.querySelector('#설정 .기타줄').innerHTML = 탭들.filter(u => !흐름탭.includes(u)).map(단추).join('')
