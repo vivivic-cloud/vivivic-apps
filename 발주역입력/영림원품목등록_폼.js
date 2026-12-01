@@ -83,6 +83,16 @@
                 s => 받음8(s.docs.map(d => d.data()), ''), e => 받음8(null, (e && (e.code || e.message)) || ''));
             window.__끄기5 = 폼듣(collection(폼db, 'erp_workcenters'),   /* v2.150.0 모든 상태 — 완료만 예전대로 · 상태 = 워크센터 등록 칸 */
                 s => { const 모 = s.docs.map(d => d.data()); window.폼워크센터상태 = 모; 받음5(모.filter(r => r.status==='완료'), ''); }, e => { window.폼워크센터상태 = null; 받음5(null, (e && (e.code || e.message)) || ''); });
+            /* v2.208.0 분배 방(사장님 「등록저장 버튼 옆에 입력폼의 실제 등록대기·저장 전 목록이 있는지 여부」) — 입력폼 문서 중 대기·진행중·수정대기·오류(모든 출처) · 늘 지금 상태(두 쪽 모두 onSnapshot) · 읽기만 · 꼴 = {컬렉션:[{id, st, bd, 번}]} · 못 읽음 = null + 폼열린못 */
+            if (window.__끄기11) { window.__끄기11(); window.__끄기11 = null; }
+            window.폼열린 = null; window.폼열린못 = u && !u.isAnonymous ? '' : '입력폼 로그인 없음';
+            if (u && !u.isAnonymous) { const 컬 = ['erp_items','erp_materials','erp_boms','erp_itemflows','erp_itemmats','erp_itemwcs','erp_contracts','erp_warehouses','erp_workcenters','erp_classes','erp_depts','erp_processes','erp_flows'], 값 = {}, 끄 = [];
+                const 알림 = () => { if (window.폼열린받음) window.폼열린받음(); };
+                for (const c of 컬) 끄.push(onSnapshot(query(collection(폼db, c), where('status', 'in', ['대기','진행중','수정대기','오류'])),
+                    q => { 값[c] = q.docs.map(d => { const x = d.data() || {}; return { id:d.id, st:x.status, bd:x.bd || null, 번:String(x.code || x.pcode || x.name || x.vendor || '') }; }); window.폼열린 = 컬.every(k => 값[k]) ? Object.assign({}, 값) : null; 알림(); },
+                    e => { window.폼열린 = null; window.폼열린못 = String((e && (e.code || e.message)) || '못 읽음'); 알림(); }));
+                window.__끄기11 = () => 끄.forEach(f => f()); }
+            else if (window.폼열린받음) window.폼열린받음();
             끄기3 = 폼듣(query(collection(폼db, 'erp_flows'), where('status', '==', '완료')),
                 s => 받음3(s.docs.map(d => d.data()), ''), e => 받음3(null, (e && (e.code || e.message)) || ''));
         });
