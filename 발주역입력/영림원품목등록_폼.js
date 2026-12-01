@@ -89,7 +89,7 @@
             if (u && !u.isAnonymous) { const 컬 = ['erp_items','erp_materials','erp_boms','erp_itemflows','erp_itemmats','erp_itemwcs','erp_contracts','erp_warehouses','erp_workcenters','erp_classes','erp_depts','erp_processes','erp_flows'], 값 = {}, 끄 = [];
                 const 알림 = () => { if (window.폼열린받음) window.폼열린받음(); };
                 for (const c of 컬) 끄.push(onSnapshot(query(collection(폼db, c), where('status', 'in', ['대기','진행중','수정대기','오류'])),
-                    q => { 값[c] = q.docs.map(d => { const x = d.data() || {}; return { id:d.id, st:x.status, bd:x.bd || null, 번:String(x.code || x.pcode || x.name || x.vendor || '') }; }); window.폼열린 = 컬.every(k => 값[k]) ? Object.assign({}, 값) : null; 알림(); },
+                    q => { 값[c] = q.docs.map(d => { const x = d.data() || {}; return { id:d.id, st:x.status, bd:x.bd || null, 번:String(x.code || x.pcode || x.name || x.vendor || ''), 경:c === 'erp_classes' ? [x.big, x.mid, x.name].map(v => String(v ?? '').trim()).join('>') : '' }; }); window.폼열린 = 컬.every(k => 값[k]) ? Object.assign({}, 값) : null; 알림(); },
                     e => { window.폼열린 = null; window.폼열린못 = String((e && (e.code || e.message)) || '못 읽음'); 알림(); }));
                 window.__끄기11 = () => 끄.forEach(f => f()); }
             else if (window.폼열린받음) window.폼열린받음();

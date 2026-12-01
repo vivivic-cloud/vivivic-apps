@@ -3098,11 +3098,12 @@ function 폼남은셈(){
     return 지.has(k); };
   const 대 = {}, 대관 = {}, 전 = {}, 전관 = {}, 예 = {}, 열쇠들 = {}; let 오류 = 0;
   const 더 = (o, n, x) => { o[n] = (o[n] || 0) + 1; if(x != null){ (예[n] ||= []); if(예[n].length < 3) 예[n].push(x); } };
+  const 품경 = new Set(); for(const z of ((보내기들.품목 && 보내기들.품목.모음()) || [])){ const r = z.품목등록 || {}; const 경 = [r.품목대분류, r.품목중분류, r.품목소분류].map(v => String(v ?? '').trim()); if(경[2]) 품경.add(경.join('>')); }   /* v2.212.2 분류 = 지금 목록 품목(저장된 품목 보내기) 대·중·소 경로와 같으면 관계있음 */
   const 만든 = new Set([].concat(...Object.values((window.__등록저장 && __등록저장.기록 && __등록저장.기록.만든) || {})));   /* v2.212.1 지금 등록저장 기록이 만든 문서(같이 넘긴 분류·부서 포함) = 관계있음 */
   for(const [c, 목] of Object.entries(열)){ const n = 폼남은표[c] || c;
     for(const d of 목){ const bd = d.bd || {}, 우리 = bd.출처 === '영림원품목등록' && bd.열쇠 != null;
       if(우리) (열쇠들[n] ||= new Set()).add(String(bd.열쇠));
-      if((우리 && 관계(n, bd.열쇠)) || 만든.has(d.id)) 더(대관, n); else { 더(대, n, String(bd.열쇠 ?? d.번 ?? d.id).replace(/\t/g, ' ')); if(d.st === '오류') 오류++; } } }
+      if((우리 && 관계(n, bd.열쇠)) || 만든.has(d.id) || (c === 'erp_classes' && d.경 && 품경.has(d.경))) 더(대관, n); else { 더(대, n, String(bd.열쇠 ?? d.번 ?? d.id).replace(/\t/g, ' ')); if(d.st === '오류') 오류++; } } }
   for(const [이름, b] of Object.entries(보내기들)){ const 목 = b.모음(); if(목 === undefined) return { 못:'읽는 중' }; if(!목) continue; const 결 = 결과모음(b.S), n = ({ 공정흐름:'품목별공정흐름', 재공품:'자재' })[이름] || 이름, 이미 = 열쇠들[n] || new Set();
     for(const z of 목){ const k = String(z.열쇠); if(결들(결[k]).length || 이미.has(k)) continue; if(관계(n, k)) 더(전관, n); else 더(전, n, k.replace(/\t/g, ' ')); } }
   const 합 = o => Object.values(o).reduce((a, v) => a + v, 0);
