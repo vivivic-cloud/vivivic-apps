@@ -1,4 +1,5 @@
 /* 발주역입력 / 색상 × 두께 자재 선택표 — 공용(색상두께자재.html 쪽 · 영림원품목등록 입력설정 「구매자재설정」 탭이 같이 씀).
+   v2 (12-01): 사장님 「2.7은 용도별로 나눠야겠다 용도는 속고 백판넬 둘로 나누고 보드선택하게 해줘」 — 2.7 줄 = 용도 「속고」·「백판넬」 두 줄(열쇠 '색상⇥2.7⇥용도') · 칸 「용도」 더함 · 나누기 전 '색상⇥2.7' 값이 남아 있으면 그 줄(용도 빈칸)을 그대로 보임(지우지 않음 — ×로 비우면 사라짐).
    v1 (12-01): 색상두께자재.html v1.0.2 안 셈·그림·드롭·저장을 그대로 옮김(값·글·색 안 바꿈). 고칠 땐 이 파일만 — 두 쪽이 같이 바뀐다.
    쓰는 법: const 통 = 색상두께자재.달기({ db, fbRead:{doc,setDoc,onSnapshot} }) → div.표통 · 그 쪽 #속 에 넣음. 여러 번 불러도 같은 통(구독 한 번).
    저장 = 창고 발주역입력_색상두께자재/선택표 {값:{'색상⇥두께':{보드:{코드,이름,거래처}, 엣지:{…}}}, 고친때} merge · onSnapshot.
@@ -6,6 +7,7 @@
 (function(){
 if(window.색상두께자재) return;
 const 색상들 = ['201','크림버치','내추럴오크','블랙'], 두께들 = ['28','18','15','12','2.7'];
+const 용도들 = { '2.7': ['속고','백판넬'] };   /* v2 — 이 두께는 용도마다 줄 */
 const 표자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_색상두께자재','선택표'];
 const V = 'https://www.gstatic.com/firebasejs/11.2.0/';
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -93,9 +95,13 @@ function 칸글(키, 종){
 function 그리기(){
   if(후보 || !통) return;   /* 드롭이 열린 동안은 표를 안 갈아 끼움 — 닫을 때 */
   const 자 = [통.scrollLeft, 통.scrollTop];
-  let h = '<table class="dpr-t"><thead><tr><th class="dpr-k">색상</th><th>두께</th><th>보드</th><th>엣지</th></tr></thead><tbody>';
-  for(const c of 색상들) for(const t of 두께들){ const 키 = c + '\t' + t;
-    h += `<tr><td class="dpr-k">${글(c)}</td><td class="num">${글(t)}</td><td class="고칸">${칸글(키, '보드')}</td><td class="고칸">${칸글(키, '엣지')}</td></tr>`; }
+  let h = '<table class="dpr-t"><thead><tr><th class="dpr-k">색상</th><th>두께</th><th>용도</th><th>보드</th><th>엣지</th></tr></thead><tbody>';
+  const 줄 = (c, t, u) => { const 키 = c + '\t' + t + (u ? '\t' + u : '');
+    return `<tr><td class="dpr-k">${글(c)}</td><td class="num">${글(t)}</td><td>${글(u)}</td><td class="고칸">${칸글(키, '보드')}</td><td class="고칸">${칸글(키, '엣지')}</td></tr>`; };
+  for(const c of 색상들) for(const t of 두께들){
+    if(!용도들[t]){ h += 줄(c, t, ''); continue; }
+    if(값[c + '\t' + t]) h += 줄(c, t, '');   /* 나누기 전 값 — 남아 있을 때만 */
+    for(const u of 용도들[t]) h += 줄(c, t, u); }
   통.innerHTML = h + '</tbody></table>';
   통.scrollLeft = 자[0]; 통.scrollTop = 자[1];
 }
