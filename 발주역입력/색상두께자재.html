@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 색상 × 두께 자재 선택표 — 사장님이 색상·두께마다 보드·엣지 자재를 골라 두는 표(업체별 단품명 색상 → 자재 자동의 1단계).
      사장님 12-01(그대로): 「제품별단품명 단품 앞에 색상선택 드롭선택칸을 만들고 드롭선택에 201 크림버치 내추럴오크 블랙 이 선택되게 하고 이 선택이 되면 자재가 자동으로 정해진다. 조건별 자동으로 정해지는 자재를 선택할 수 있게 드롭선택에 업체별 필터링 가능한 md pb가 나타나는 드롭선택칸과 내가 제시한 색상명과 28 18 15 12 2.7 두께 표를 줘. 보드선택칸 옆에 엣지선택칸 드롭선택을 만들어주고 목록은 해피코 양지데코 품목을 두께에 맞게 보여줘. 스프레드시트나 설문 페이지 링크로 만들어서 보내줘」
        → 분배 방과 맞춘 순서: 1단계 = 이 표만(쪽길에 안 붙임, 링크로만). 2단계(업체별 단품명 색상 드롭 → 자동 자재)는 따로.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
+     v1.1.0(12-01): 셈·표·드롭·저장을 공용 색상두께자재.js 로 옮김(영림원품목등록 입력설정 「구매자재설정」 이 같이 씀 · 값·글·꼴 그대로). 이 쪽 = 로그인·칸넓이만.
      v1.0.2(12-01): 비우기로 그 줄 보드·엣지가 다 비면 그 줄 칸째 지움(빈 {} 안 남김).
      v1.0.1(12-01): 드롭 안 업체 칩을 누르면 드롭이 닫히던 것 — 드롭 안 누름은 바깥 누름으로 안 넘김.
      v1.0.0(12-01): 첫 판. 줄 = 색상 4(201 · 크림버치 · 내추럴오크 · 블랙) × 두께 5(28 · 18 · 15 · 12 · 2.7) = 20줄.
@@ -129,167 +130,24 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 .단추가:hover{color:var(--vg-ink)}.덧빼기:hover{color:var(--vg-red);border-color:var(--vg-red)}
 .죽음[data-되돌]{cursor:pointer}.죽음[data-되돌]:hover{color:var(--vg-ink)}   /* v1.6.7 누르면 원래 단품으로 되돌림 */
 </style>
-<style>
-/* 이 쪽만 */
-.띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
-.선택{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.선택 .이름.저장{color:#1565c0}
-.선택 .cd{font-size:10.5px;color:var(--vg-muted)}
-.세모,.지움{font:inherit;font-size:10.5px;line-height:16px;height:18px;padding:0 5px;border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-fill);color:var(--vg-muted);cursor:pointer}
-.지움:hover{color:var(--vg-red);border-color:var(--vg-red)}
-.세모:hover{color:var(--vg-ink)}
-.dpr-t td.고칸{min-width:120px}
-.vpd .칩줄{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-bottom:1px solid #EDEDEA;cursor:default;white-space:normal}
-.vpd .칩줄 button{font:inherit;font-size:11px;padding:1px 8px;border:1px solid var(--vg-edge);border-radius:999px;background:#fff;color:var(--vg-body);cursor:pointer}
-.vpd .칩줄 button.on{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}
-.vpd .찾칸{padding:6px 8px;border-bottom:1px solid #EDEDEA;cursor:default}
-.vpd .찾칸 input{width:100%;height:24px;padding:1px 6px;font:inherit;font-size:12px;border:1px solid var(--vg-edge);border-radius:4px;outline:none}
-.vpd div.맞음{box-shadow:inset 3px 0 0 #1565c0}
-.vpd div.고름{font-weight:700}
-@media (max-width:600px){.vpd .찾칸 input{font-size:16px;height:28px}}
-</style>
 </head>
 <body>
-<div class="띠" id="띠" hidden></div>
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.0.2</div>
+  <div class="badge">v1.1.0</div>
 </header>
 <h1>색상 × 두께 자재 선택표</h1>
 <div id="속"></div>
 </div>
 <script src="칸넓이.js?v=4"></script>
+<script src="색상두께자재.js?v=1"></script>
 <script>
-const 색상들 = ['201','크림버치','내추럴오크','블랙'], 두께들 = ['28','18','15','12','2.7'];
-const 표자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_색상두께자재','선택표'];
-const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-const 트 = v => String(v ?? '').trim();
-const 별명 = v => String(v ?? '').replace(/유한가구/g,'진아산업');
-let 값 = {}, 보드목록 = null, 엣지목록 = null, 읽음 = false;
-function 띠(말){ const el = document.getElementById('띠'); el.textContent = 말; el.hidden = !말; }
-
-/* 두께 — 영림원품목등록 v2.27.0 두께값들 와 같은 셈(소수점 없이 적힌 2자리 이상 = 첫 자리 뒤 소수점으로도 · 2.7 ≈ 3) */
-function 두께값들(g){ g = 트(g); if(!g) return []; const 목 = new Set(), n = parseFloat(g); if(!isNaN(n)) 목.add(n);
-  if(/^\d{2,}$/.test(g)) 목.add(parseFloat(g[0] + '.' + g.slice(1)));
-  const 끝 = new Set(); for(const v of 목){ const r = Math.round(v*1000)/1000; 끝.add(r); if(r===2.7 || r===3){ 끝.add(2.7); 끝.add(3); } } return [...끝]; }
-const 끝숫자 = s => { const x = 트(s).match(/(\d+(?:\.\d+)?)(?!.*\d)/); return x ? x[1] : ''; };
-function 보드맞음(m, t){ const a = 두께값들(t), b = 두께값들(끝숫자(m.sm)); return a.some(v => b.includes(v)); }
-/* 엣지 — 해피코 「…N mm용」 N = 보드 두께 · 양지데코 「두께*폭」 폭 = 보드 두께 + 3(품목등록 원본 짝 12→15 · 18→21 · 28→31) */
-function 엣지근거(m, t){
-  const T = parseFloat(t), 글들 = m.name + ' ' + m.spec;
-  const h = 글들.match(/(\d+(?:\.\d+)?)\s*mm\s*용/i);
-  if(m.처.includes('해피코') && h) return parseFloat(h[1]) === T ? `이름 「${h[0]}」 = 보드 ${t}` : '';
-  const w = 글들.match(/\d+(?:\.\d+)?\s*[*×xX]\s*(\d+(?:\.\d+)?)/);
-  if(m.처.includes('양지데코') && w) return parseFloat(w[1]) === T + 3 ? `폭 ${w[1]} = 보드 ${t} + 3` : '';
-  return '';
-}
-
-function 폼구독(){
-  const V = 'https://www.gstatic.com/firebasejs/11.2.0/';
-  Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]).then(([A, U, F]) => {
-    const 설정 = { apiKey:'AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs', authDomain:'vivivic-4b7ef.firebaseapp.com', projectId:'vivivic-4b7ef',
-      storageBucket:'vivivic-4b7ef.firebasestorage.app', messagingSenderId:'830175660542', appId:'1:830175660542:web:9054030480c8280af8d8af' };
-    const app = A.getApps().find(a => a.name === 'erp-input') || A.initializeApp(설정, 'erp-input'), fs = F.getFirestore(app);
-    let 끄기 = [], 자재 = null, 처 = null;
-    const 셈 = () => {
-      if(!자재 || !처){ 보드목록 = 엣지목록 = null; 그리기(); return; }
-      const 보 = [], 엣 = [];
-      for(const r of 자재){ const 길 = String(r.small || '').split('>').map(트), big = (길[0] || '').toLowerCase();
-        const m = { code:트(r.code), name:트(r.name), spec:트(r.spec), sm:길[길.length-1] || '', 처:[...(처.get(트(r.code).toLowerCase()) || [])].map(별명) };
-        if(!m.code) continue;
-        if(big === 'md' || big === 'pb') 보.push(m);
-        else if(big === 'ed' && m.처.some(v => v === '해피코' || v === '양지데코')) 엣.push(m); }
-      보드목록 = 보; 엣지목록 = 엣; 그리기();
-    };
-    U.onAuthStateChanged(U.getAuth(app), u => {
-      끄기.forEach(f => f()); 끄기 = []; 자재 = 처 = null;
-      window.폼로그인 = !!(u && !u.isAnonymous);
-      if(!window.폼로그인){ 읽음 = true; 셈(); return; }
-      끄기.push(F.onSnapshot(F.query(F.collection(fs, 'erp_materials'), F.where('status', '==', '완료')), s => { 자재 = s.docs.map(d => d.data()).filter(r => !r.ylwGone); 읽음 = true; 셈(); }, () => { 자재 = null; 읽음 = true; 셈(); }));
-      끄기.push(F.onSnapshot(F.query(F.collection(fs, 'erp_purprices'), F.where('status', '==', '완료')), s => {
-        const m = new Map(); s.docs.forEach(d => { const r = d.data(); if(r.ylwGone) return; const c = 트(r.code).toLowerCase(), v = 트(r.vendor); if(!c || !v) return; if(!m.has(c)) m.set(c, new Set()); m.get(c).add(v); });
-        처 = m; 셈(); }, () => { 처 = null; 셈(); }));
-    });
-  }).catch(() => {});
-}
-
+/* v1.1.0 셈·표·드롭·저장 = 공용 색상두께자재.js(영림원품목등록 입력설정 「구매자재설정」 과 같이 씀) */
 window.시작 = function(){
-  const { doc, onSnapshot } = window.fbRead;
-  onSnapshot(doc(window.db, ...표자리), s => { 값 = (s.exists() && s.data().값) || {}; 그리기(); }, e => 띠('창고를 읽지 못했습니다 ' + ((e && (e.code || e.message)) || '')));
-  폼구독();
+  document.getElementById('속').appendChild(색상두께자재.달기({ db:window.db, fbRead:window.fbRead }));
   칸넓이.달기(document.getElementById('속'), { 열쇠:'발주역입력_색상두께자재_칸넓이' });
 };
-
-function 칸글(키, 종){
-  const x = (값[키] || {})[종];
-  const 이름 = x ? `<span class="이름 저장" title="${글([x.코드, x.거래처].filter(Boolean).join(' · '))}">${글(x.이름 || x.코드)}</span><span class="cd">${글(x.코드)}</span>` : '';
-  return `<span class="선택">${이름}<button type="button" class="세모" data-k="${글(키)}" data-t="${종}">▾</button>${x ? `<button type="button" class="지움" data-k="${글(키)}" data-t="${종}" title="비우기">×</button>` : ''}</span>`;
-}
-function 그리기(){
-  if(후보) return;   /* 드롭이 열린 동안은 표를 안 갈아 끼움 — 닫을 때 */
-  const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
-  let h = '<table class="dpr-t"><thead><tr><th class="dpr-k">색상</th><th>두께</th><th>보드</th><th>엣지</th></tr></thead><tbody>';
-  for(const c of 색상들) for(const t of 두께들){ const 키 = c + '\t' + t;
-    h += `<tr><td class="dpr-k">${글(c)}</td><td class="num">${글(t)}</td><td class="고칸">${칸글(키, '보드')}</td><td class="고칸">${칸글(키, '엣지')}</td></tr>`; }
-  속.innerHTML = '<div class="표통">' + h + '</tbody></table></div>';
-  if(자){ const n = 속.querySelector('.표통'); n.scrollLeft = 자[0]; n.scrollTop = 자[1]; }
-}
-
-/* ── 드롭 ── */
-let 후보 = null, 지금 = null, 거름 = '', 찾글 = '';
-function 닫기(){ if(후보){ 후보.remove(); 후보 = null; } 지금 = null; 그리기(); }
-function 자리(){ if(!후보 || !지금) return; const r = 지금.단추.getBoundingClientRect(), 폭 = Math.min(420, innerWidth - 16);
-  const 왼 = Math.max(8, Math.min(r.left, innerWidth - 폭 - 8)), 위 = r.bottom + 10, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
-  Object.assign(후보.style, { left:왼 + 'px', top:위 + 'px', width:폭 + 'px', maxHeight:Math.max(120, Math.min(360, 끝 - 8 - 위)) + 'px' }); }
-function 목록(){
-  const { 키, 종 } = 지금, t = 키.split('\t')[1], 원 = 종 === '보드' ? 보드목록 : 엣지목록;
-  if(!원) return null;
-  return 원.map(m => ({ m, 근:종 === '보드' ? (보드맞음(m, t) ? `소분류 ${m.sm} = 두께 ${t}` : '') : 엣지근거(m, t) }))
-    .sort((a, b) => (!a.근) - (!b.근) || (a.m.name || a.m.code).localeCompare(b.m.name || b.m.code) || a.m.code.localeCompare(b.m.code));
-}
-function 그리드롭(){
-  const 목 = 목록(), 고른 = ((값[지금.키] || {})[지금.종] || {}).코드;
-  if(!목){ 후보.innerHTML = `<div class="msg">${window.폼로그인 === false ? '입력폼 로그인 필요' : '읽는 중…'}</div>`; 자리(); return; }
-  const 업체들 = [...new Set(목.flatMap(x => x.m.처))].sort((a, b) => a.localeCompare(b));
-  const 낱 = 찾글.toLowerCase().split(/\s+/).filter(Boolean);
-  const 보일 = 목.filter(x => (!거름 || x.m.처.includes(거름)) && 낱.every(w => (x.m.name + ' ' + x.m.code + ' ' + x.m.spec).toLowerCase().includes(w)));
-  const 입 = 후보.querySelector('.찾칸 input'), 둔글 = 입 ? 입.value : 찾글, 커 = 입 && document.activeElement === 입;
-  후보.innerHTML = `<div class="칩줄">${['', ...업체들].map(v => `<button type="button" data-v="${글(v)}" class="${v === 거름 ? 'on' : ''}">${글(v || '전체')} ${목.filter(x => !v || x.m.처.includes(v)).length}</button>`).join('')}</div>`
-    + `<div class="찾칸"><input type="search" placeholder="찾기" autocomplete="off" value="${글(둔글)}"></div>`
-    + 보일.map((x, i) => `<div data-i="${i}" class="${x.근 ? '맞음' : ''}${x.m.code === 고른 ? ' 고름' : ''}" title="${글([x.근 || '', x.m.spec, x.m.처.join(', ')].filter(Boolean).join(' · '))}">${글(x.m.name || x.m.code)}<span class="cd">${글(x.m.code)}${x.m.처.length ? ' · ' + 글(x.m.처.join(', ')) : ''}</span></div>`).join('')
-    + (보일.length ? '' : '<div class="msg">없음</div>');
-  후보.보일 = 보일;
-  if(커){ const n = 후보.querySelector('.찾칸 input'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
-  자리();
-}
-function 열기(단추){
-  if(후보) 후보.remove();
-  지금 = { 키:단추.dataset.k, 종:단추.dataset.t, 단추 }; 거름 = ''; 찾글 = '';
-  후보 = document.createElement('div'); 후보.className = 'vpd'; document.body.appendChild(후보);
-  후보.addEventListener('click', e => {
-    e.stopPropagation();   /* 다시 그리면 누른 단추가 떨어져 나가 바깥 누름으로 잘못 닫히지 않게 */
-    const c = e.target.closest('.칩줄 button'); if(c){ 거름 = c.dataset.v; 그리드롭(); return; }
-    const d = e.target.closest('div[data-i]'); if(d && 후보.보일){ 고르기(후보.보일[+d.dataset.i].m); }
-  });
-  후보.addEventListener('input', e => { if(e.target.matches('.찾칸 input')){ 찾글 = e.target.value; 그리드롭(); } });
-  그리드롭();
-}
-function 저장(키, 종, v){
-  const { doc, setDoc, deleteField } = window.fbRead;
-  const 남 = !v && !Object.keys(값[키] || {}).some(k => k !== 종);   /* 줄이 다 비면 그 줄 칸째 지움 */
-  setDoc(doc(window.db, ...표자리), { 값:{ [키]: 남 ? deleteField() : { [종]: v || deleteField() } }, 고친때:new Date().toISOString() }, { merge:true })
-    .then(() => 띠(''), e => 띠('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')));
-}
-function 고르기(m){ const { 키, 종 } = 지금; 저장(키, 종, { 코드:m.code, 이름:m.name, 거래처:m.처.join(', ') }); 닫기(); }
-document.addEventListener('click', e => {
-  const s = e.target.closest('.세모'); if(s){ e.stopPropagation(); if(후보 && 지금 && 지금.단추 === s){ 닫기(); return; } 열기(s); return; }
-  const x = e.target.closest('.지움'); if(x){ if(confirm('비우겠습니까?')) 저장(x.dataset.k, x.dataset.t, null); return; }
-  if(후보 && !e.target.closest('.vpd')) 닫기();
-});
-document.addEventListener('keydown', e => { if(e.key === 'Escape' && 후보) 닫기(); });
-document.addEventListener('scroll', e => { if(후보 && !(e.target.closest && e.target.closest('.vpd'))) 자리(); }, true);
-window.addEventListener('resize', 자리);
 </script>
 </body>
 </html>

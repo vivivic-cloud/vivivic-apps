@@ -1,0 +1,170 @@
+/* 발주역입력 / 색상 × 두께 자재 선택표 — 공용(색상두께자재.html 쪽 · 영림원품목등록 입력설정 「구매자재설정」 탭이 같이 씀).
+   v1 (12-01): 색상두께자재.html v1.0.2 안 셈·그림·드롭·저장을 그대로 옮김(값·글·색 안 바꿈). 고칠 땐 이 파일만 — 두 쪽이 같이 바뀐다.
+   쓰는 법: const 통 = 색상두께자재.달기({ db, fbRead:{doc,setDoc,onSnapshot} }) → div.표통 · 그 쪽 #속 에 넣음. 여러 번 불러도 같은 통(구독 한 번).
+   저장 = 창고 발주역입력_색상두께자재/선택표 {값:{'색상⇥두께':{보드:{코드,이름,거래처}, 엣지:{…}}}, 고친때} merge · onSnapshot.
+   목록 = 입력폼('erp-input' 로그인) erp_materials 완료(ylwGone 뺌) md·pb = 보드 · ed 중 구매거래처 해피코·양지데코 = 엣지 · erp_purprices 완료 구매거래처 = 업체 칩. 로그인 없으면 목록 빔. */
+(function(){
+if(window.색상두께자재) return;
+const 색상들 = ['201','크림버치','내추럴오크','블랙'], 두께들 = ['28','18','15','12','2.7'];
+const 표자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_색상두께자재','선택표'];
+const V = 'https://www.gstatic.com/firebasejs/11.2.0/';
+const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const 트 = v => String(v ?? '').trim();
+const 별명 = v => String(v ?? '').replace(/유한가구/g,'진아산업');
+let 값 = {}, 보드목록 = null, 엣지목록 = null, 통 = null, 띠el = null, 쓸 = null, 지움 = null;
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.색두띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red,#FF3B30);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
+.색두 .선택{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.색두 .선택 .이름.저장{color:#1565c0}
+.색두 .선택 .cd{font-size:10.5px;color:var(--vg-muted,#9C9C98)}
+.색두 .세모,.색두 .지움{font:inherit;font-size:10.5px;line-height:16px;height:18px;padding:0 5px;border:1px solid var(--vg-edge,#E2E2DF);border-radius:4px;background:var(--vg-fill,#F4F4F2);color:var(--vg-muted,#9C9C98);cursor:pointer}
+.색두 .지움:hover{color:var(--vg-red,#FF3B30);border-color:var(--vg-red,#FF3B30)}
+.색두 .세모:hover{color:var(--vg-ink,#111110)}
+.색두 .dpr-t td.고칸{min-width:120px}
+.색두드롭{position:fixed;z-index:50;background:var(--vg-bg,#fff);border:1px solid #C7C7C3;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.12);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.색두드롭 div{padding:4px 8px;font-size:11.5px;line-height:1.3;border-bottom:1px solid #EDEDEA;cursor:pointer;white-space:nowrap}
+.색두드롭 div:hover{background:var(--vg-fill,#F4F4F2)}
+.색두드롭 div.msg{color:var(--vg-muted,#9C9C98);cursor:default}
+.색두드롭 .cd{font-size:10.5px;font-weight:500;color:var(--vg-muted,#9C9C98);margin-left:5px}
+.색두드롭 .칩줄{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-bottom:1px solid #EDEDEA;cursor:default;white-space:normal}
+.색두드롭 .칩줄 button{font:inherit;font-size:11px;padding:1px 8px;border:1px solid var(--vg-edge,#E2E2DF);border-radius:999px;background:#fff;color:var(--vg-body,#1A1A19);cursor:pointer}
+.색두드롭 .칩줄 button.on{background:var(--vg-ink,#111110);border-color:var(--vg-ink,#111110);color:#fff}
+.색두드롭 .찾칸{padding:6px 8px;border-bottom:1px solid #EDEDEA;cursor:default}
+.색두드롭 .찾칸:hover{background:none}
+.색두드롭 .찾칸 input{width:100%;height:24px;padding:1px 6px;font:inherit;font-size:12px;border:1px solid var(--vg-edge,#E2E2DF);border-radius:4px;outline:none}
+.색두드롭 div.맞음{box-shadow:inset 3px 0 0 #1565c0}
+.색두드롭 div.고름{font-weight:700}
+@media (max-width:600px){.색두드롭 .찾칸 input{font-size:16px;height:28px}}
+</style>`);
+function 띠(말){ if(!띠el){ 띠el = document.createElement('div'); 띠el.className = '색두띠'; 띠el.hidden = true; document.body.appendChild(띠el); } 띠el.textContent = 말; 띠el.hidden = !말; }
+
+/* 두께 — 영림원품목등록 v2.27.0 두께값들 와 같은 셈(소수점 없이 적힌 2자리 이상 = 첫 자리 뒤 소수점으로도 · 2.7 ≈ 3) */
+function 두께값들(g){ g = 트(g); if(!g) return []; const 목 = new Set(), n = parseFloat(g); if(!isNaN(n)) 목.add(n);
+  if(/^\d{2,}$/.test(g)) 목.add(parseFloat(g[0] + '.' + g.slice(1)));
+  const 끝 = new Set(); for(const v of 목){ const r = Math.round(v*1000)/1000; 끝.add(r); if(r===2.7 || r===3){ 끝.add(2.7); 끝.add(3); } } return [...끝]; }
+const 끝숫자 = s => { const x = 트(s).match(/(\d+(?:\.\d+)?)(?!.*\d)/); return x ? x[1] : ''; };
+function 보드맞음(m, t){ const a = 두께값들(t), b = 두께값들(끝숫자(m.sm)); return a.some(v => b.includes(v)); }
+/* 엣지 — 해피코 「…N mm용」 N = 보드 두께 · 양지데코 「두께*폭」 폭 = 보드 두께 + 3(품목등록 원본 짝 12→15 · 18→21 · 28→31) */
+function 엣지근거(m, t){
+  const T = parseFloat(t), 글들 = m.name + ' ' + m.spec;
+  const h = 글들.match(/(\d+(?:\.\d+)?)\s*mm\s*용/i);
+  if(m.처.includes('해피코') && h) return parseFloat(h[1]) === T ? `이름 「${h[0]}」 = 보드 ${t}` : '';
+  const w = 글들.match(/\d+(?:\.\d+)?\s*[*×xX]\s*(\d+(?:\.\d+)?)/);
+  if(m.처.includes('양지데코') && w) return parseFloat(w[1]) === T + 3 ? `폭 ${w[1]} = 보드 ${t} + 3` : '';
+  return '';
+}
+
+function 폼구독(){
+  Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]).then(([A, U, F]) => {
+    지움 = F.deleteField;
+    const 설정 = { apiKey:'AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs', authDomain:'vivivic-4b7ef.firebaseapp.com', projectId:'vivivic-4b7ef',
+      storageBucket:'vivivic-4b7ef.firebasestorage.app', messagingSenderId:'830175660542', appId:'1:830175660542:web:9054030480c8280af8d8af' };
+    const app = A.getApps().find(a => a.name === 'erp-input') || A.initializeApp(설정, 'erp-input'), fs = F.getFirestore(app);
+    let 끄기 = [], 자재 = null, 처 = null;
+    const 셈 = () => {
+      if(!자재 || !처){ 보드목록 = 엣지목록 = null; 그리기(); return; }
+      const 보 = [], 엣 = [];
+      for(const r of 자재){ const 길 = String(r.small || '').split('>').map(트), big = (길[0] || '').toLowerCase();
+        const m = { code:트(r.code), name:트(r.name), spec:트(r.spec), sm:길[길.length-1] || '', 처:[...(처.get(트(r.code).toLowerCase()) || [])].map(별명) };
+        if(!m.code) continue;
+        if(big === 'md' || big === 'pb') 보.push(m);
+        else if(big === 'ed' && m.처.some(v => v === '해피코' || v === '양지데코')) 엣.push(m); }
+      보드목록 = 보; 엣지목록 = 엣; 그리기();
+    };
+    U.onAuthStateChanged(U.getAuth(app), u => {
+      끄기.forEach(f => f()); 끄기 = []; 자재 = 처 = null;
+      const 들 = !!(u && !u.isAnonymous); 로그인 = 들; window.폼로그인 = 들;   /* 쓰기지킴 로그인필요 */
+      if(!들){ 셈(); return; }
+      끄기.push(F.onSnapshot(F.query(F.collection(fs, 'erp_materials'), F.where('status', '==', '완료')), s => { 자재 = s.docs.map(d => d.data()).filter(r => !r.ylwGone); 셈(); }, () => { 자재 = null; 셈(); }));
+      끄기.push(F.onSnapshot(F.query(F.collection(fs, 'erp_purprices'), F.where('status', '==', '완료')), s => {
+        const m = new Map(); s.docs.forEach(d => { const r = d.data(); if(r.ylwGone) return; const c = 트(r.code).toLowerCase(), v = 트(r.vendor); if(!c || !v) return; if(!m.has(c)) m.set(c, new Set()); m.get(c).add(v); });
+        처 = m; 셈(); }, () => { 처 = null; 셈(); }));
+    });
+  }).catch(() => {});
+}
+let 로그인 = undefined;
+
+function 칸글(키, 종){
+  const x = (값[키] || {})[종];
+  const 이름 = x ? `<span class="이름 저장" title="${글([x.코드, x.거래처].filter(Boolean).join(' · '))}">${글(x.이름 || x.코드)}</span><span class="cd">${글(x.코드)}</span>` : '';
+  return `<span class="선택">${이름}<button type="button" class="세모" data-k="${글(키)}" data-t="${종}">▾</button>${x ? `<button type="button" class="지움" data-k="${글(키)}" data-t="${종}" title="비우기">×</button>` : ''}</span>`;
+}
+function 그리기(){
+  if(후보 || !통) return;   /* 드롭이 열린 동안은 표를 안 갈아 끼움 — 닫을 때 */
+  const 자 = [통.scrollLeft, 통.scrollTop];
+  let h = '<table class="dpr-t"><thead><tr><th class="dpr-k">색상</th><th>두께</th><th>보드</th><th>엣지</th></tr></thead><tbody>';
+  for(const c of 색상들) for(const t of 두께들){ const 키 = c + '\t' + t;
+    h += `<tr><td class="dpr-k">${글(c)}</td><td class="num">${글(t)}</td><td class="고칸">${칸글(키, '보드')}</td><td class="고칸">${칸글(키, '엣지')}</td></tr>`; }
+  통.innerHTML = h + '</tbody></table>';
+  통.scrollLeft = 자[0]; 통.scrollTop = 자[1];
+}
+
+/* ── 드롭 ── */
+let 후보 = null, 지금 = null, 거름 = '', 찾글 = '';
+function 닫기(){ if(후보){ 후보.remove(); 후보 = null; } 지금 = null; 그리기(); }
+function 자리(){ if(!후보 || !지금) return; const r = 지금.단추.getBoundingClientRect(), 폭 = Math.min(420, innerWidth - 16);
+  const 왼 = Math.max(8, Math.min(r.left, innerWidth - 폭 - 8)), 위 = r.bottom + 10, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
+  Object.assign(후보.style, { left:왼 + 'px', top:위 + 'px', width:폭 + 'px', maxHeight:Math.max(120, Math.min(360, 끝 - 8 - 위)) + 'px' }); }
+function 목록(){
+  const { 키, 종 } = 지금, t = 키.split('\t')[1], 원 = 종 === '보드' ? 보드목록 : 엣지목록;
+  if(!원) return null;
+  return 원.map(m => ({ m, 근:종 === '보드' ? (보드맞음(m, t) ? `소분류 ${m.sm} = 두께 ${t}` : '') : 엣지근거(m, t) }))
+    .sort((a, b) => (!a.근) - (!b.근) || (a.m.name || a.m.code).localeCompare(b.m.name || b.m.code) || a.m.code.localeCompare(b.m.code));
+}
+function 그리드롭(){
+  const 목 = 목록(), 고른 = ((값[지금.키] || {})[지금.종] || {}).코드;
+  if(!목){ 후보.innerHTML = `<div class="msg">${로그인 === false ? '입력폼 로그인 필요' : '읽는 중…'}</div>`; 자리(); return; }
+  const 업체들 = [...new Set(목.flatMap(x => x.m.처))].sort((a, b) => a.localeCompare(b));
+  const 낱 = 찾글.toLowerCase().split(/\s+/).filter(Boolean);
+  const 보일 = 목.filter(x => (!거름 || x.m.처.includes(거름)) && 낱.every(w => (x.m.name + ' ' + x.m.code + ' ' + x.m.spec).toLowerCase().includes(w)));
+  const 입 = 후보.querySelector('.찾칸 input'), 둔글 = 입 ? 입.value : 찾글, 커 = 입 && document.activeElement === 입;
+  후보.innerHTML = `<div class="칩줄">${['', ...업체들].map(v => `<button type="button" data-v="${글(v)}" class="${v === 거름 ? 'on' : ''}">${글(v || '전체')} ${목.filter(x => !v || x.m.처.includes(v)).length}</button>`).join('')}</div>`
+    + `<div class="찾칸"><input type="search" placeholder="찾기" autocomplete="off" value="${글(둔글)}"></div>`
+    + 보일.map((x, i) => `<div data-i="${i}" class="${x.근 ? '맞음' : ''}${x.m.code === 고른 ? ' 고름' : ''}" title="${글([x.근 || '', x.m.spec, x.m.처.join(', ')].filter(Boolean).join(' · '))}">${글(x.m.name || x.m.code)}<span class="cd">${글(x.m.code)}${x.m.처.length ? ' · ' + 글(x.m.처.join(', ')) : ''}</span></div>`).join('')
+    + (보일.length ? '' : '<div class="msg">없음</div>');
+  후보.보일 = 보일;
+  if(커){ const n = 후보.querySelector('.찾칸 input'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+  자리();
+}
+function 열기(단추){
+  if(후보) 후보.remove();
+  지금 = { 키:단추.dataset.k, 종:단추.dataset.t, 단추 }; 거름 = ''; 찾글 = '';
+  후보 = document.createElement('div'); 후보.className = '색두드롭'; document.body.appendChild(후보);
+  후보.addEventListener('click', e => {
+    e.stopPropagation();   /* 다시 그리면 누른 단추가 떨어져 나가 바깥 누름으로 잘못 닫히지 않게 */
+    const c = e.target.closest('.칩줄 button'); if(c){ 거름 = c.dataset.v; 그리드롭(); return; }
+    const d = e.target.closest('div[data-i]'); if(d && 후보.보일){ 고르기(후보.보일[+d.dataset.i].m); }
+  });
+  후보.addEventListener('input', e => { if(e.target.matches('.찾칸 input')){ 찾글 = e.target.value; 그리드롭(); } });
+  그리드롭();
+}
+function 저장(키, 종, v){
+  const { doc, setDoc } = 쓸.fbRead;
+  if(!지움){ 띠('저장하지 못했습니다 — 아직 읽는 중'); return; }
+  const 남 = !v && !Object.keys(값[키] || {}).some(k => k !== 종);   /* 줄이 다 비면 그 줄 칸째 지움 */
+  setDoc(doc(쓸.db, ...표자리), { 값:{ [키]: 남 ? 지움() : { [종]: v || 지움() } }, 고친때:new Date().toISOString() }, { merge:true })
+    .then(() => 띠(''), e => 띠('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')));
+}
+function 고르기(m){ const { 키, 종 } = 지금; 저장(키, 종, { 코드:m.code, 이름:m.name, 거래처:m.처.join(', ') }); 닫기(); }
+document.addEventListener('click', e => {
+  if(!통) return;
+  const s = e.target.closest('.색두 .세모'); if(s){ e.stopPropagation(); if(후보 && 지금 && 지금.단추 === s){ 닫기(); return; } 열기(s); return; }
+  const x = e.target.closest('.색두 .지움'); if(x){ if(confirm('비우겠습니까?')) 저장(x.dataset.k, x.dataset.t, null); return; }
+  if(후보 && !e.target.closest('.색두드롭')) 닫기();
+});
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && 후보) 닫기(); });
+document.addEventListener('scroll', e => { if(후보 && !(e.target.closest && e.target.closest('.색두드롭'))) 자리(); }, true);
+window.addEventListener('resize', 자리);
+
+window.색상두께자재 = {
+  달기(o){
+    if(통) return 통;
+    쓸 = o; 통 = document.createElement('div'); 통.className = '표통 색두';
+    통.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>';
+    o.fbRead.onSnapshot(o.fbRead.doc(o.db, ...표자리), s => { 값 = (s.exists() && s.data().값) || {}; 그리기(); }, e => 띠('창고를 읽지 못했습니다 ' + ((e && (e.code || e.message)) || '')));
+    폼구독();
+    return 통;
+  }
+};
+})();
