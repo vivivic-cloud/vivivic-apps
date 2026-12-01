@@ -45,38 +45,55 @@
       if(같 >= 6 && (!넘 || (단 && !단.disabled))) return { f, x, 넘, 못, 단, 메:x.querySelector('.row .msg') }; }
     throw new Error('입력폼 ' + k + ' 받기 상자 못 읽음'); }
   function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); }catch(e){} }
-  async function 저장(){
+  /* v2.212.0 분배 방(사장님 「입력폼에 전송되는 상황을 중계하면서 오류가 없는지 등록저장 버튼 쪽에서 확인되어야 할 것 같은데. 화면은 새로고침한 적 없고 버튼은 저장중이라고 떠」)
+     까닭(12-01 11:01Z): 품목 57·분류 2 는 저장됐으나 저장 뒤 받기 상자가 다시 셈해 넘길 0 → 「등록대기」 단추가 막힌 채라 「메시지 바뀜 + 단추 켜짐」 끝 판정이 5분 내내 안 맞음 → 중단(입력폼 저장 대답 없음).
+     고침: 끝 = 받기 상자 메시지가 새 글(「n건 등록대기」 또는 오류 bad)로 바뀜 · 단추 상태 안 봄 · 2초마다 입력폼 문서를 읽어 새로 생긴 id 를 바로 기록.만든 에 씀(중간에 멈춰도 해제·이어하기) ·
+     중계 = window.등록중계 {글, 색, t} → 등록저장 아래 표시(폼남은칠) · 단계마다 「n/7 메뉴 · 넘김 n」 · 결과 마우스 · 오류·멈춤 빨강 · 중단 기록에 누름 = 이어서(넘길 0 단계 건너뜀) 또는 해제(확인창 둘) */
+  const 짧 = { 'items':'품목', 'materials':'재공품', 'boms':'BOM', 'itemflows':'공정흐름', 'itemmats':'소요자재', 'itemwcs':'워크센터', 'contracts':'외주계약' };
+  let 중계줄 = [];
+  function 중계(글, 색, 더){ window.등록중계 = { 글, 색, t:중계줄.concat(더 ? [더] : []).join('\n') }; try{ if(window.폼남은칠) 폼남은칠(); }catch(e){} }
+  async function 만든씀(전){ const 후 = await 내것(); let n = 0; for(const c of 컬){ const 새 = [...후[c]].filter(id => !전[c].has(id) && !((기록.만든 || {})[c] || []).includes(id)); if(새.length){ 기록.만든 = 기록.만든 || {}; 기록.만든[c] = (기록.만든[c] || []).concat(새); n += 새.length; } }
+    if(n) await 기록쓰기(기록); return n; }
+  async function 저장(이어){
     document.querySelectorAll('#고름 .흐름줄 .chip.저장막힌').forEach(b => b.classList.remove('저장막힌'));
     for(const [u] of 메뉴){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'), 표 = b && b.querySelector('.흐름표');
       if(표 && 표.classList.contains('bad') && !표.classList.contains('주황') && !표.classList.contains('노랑')){ 막음(u, '등록저장 막음 — ' + 표.textContent); return; } }   /* 빨강만(주황·노랑 = 그대로 넘길 수 있음) */
     if(window.작업쪽){ 도는중 = '확인 중'; 등록저장칠(); let 다 = false;   /* v2.199.0 분배 방 「등록저장 직전엔 입력폼 상태를 한 번 새로 받아 비교 — 다르면 빨강으로 막고 새로고침 필요」 */
       try{ 다 = await 폼새로다름(); }catch(e){ 다 = true; 새로필요 = '입력폼 못 읽음'; } 도는중 = ''; 등록저장칠(); if(다) return; }
     if(!(window.등록계산끝 && 등록계산끝())) return;
-    if(!confirm('입력폼 등록대기로 저장하겠습니까?')) return;
-    도는중 = '보내기 셈'; 등록저장칠(); 보내기못 = '';
+    if(!이어 && !confirm('입력폼 등록대기로 저장하겠습니까?')) return;
+    중계줄 = []; 도는중 = '보내기 셈'; 등록저장칠(); 보내기못 = ''; 중계('보내기', '못');
     try{
-      { const 못 = await 보내기다쓰기(); if(못.length){ 보내기못 = 못.join(' · '); return; } }   /* v2.199.0 보내기 = 이때 셈해 씀(입력마다 안 씀) — 입력폼 받기 상자는 이것을 읽음 */
+      { const 못 = await 보내기다쓰기(); if(못.length){ 보내기못 = 못.join(' · '); 중계('보내기 못 함', 'bad', 보내기못); return; } }   /* v2.199.0 보내기 = 이때 셈해 씀(입력마다 안 씀) — 입력폼 받기 상자는 이것을 읽음 */
       도는중 = '확인 중'; 등록저장칠();
-      for(const [u, k] of 메뉴){ const y = await 상자(k); if(y.못){ 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; } }
-      기록 = { 상태:'저장중', 때:new Date().toISOString(), 만든:{} }; await 기록쓰기(기록);
-      for(const [u, k] of 메뉴){ 도는중 = '저장 중 ' + (메뉴.findIndex(m => m[1] === k) + 1) + '/' + 메뉴.length; 등록저장칠();
-        const y = await 상자(k); if(y.못){ 기록.상태 = '중단'; 기록.까닭 = u + ' 못 넘길 ' + y.못; await 기록쓰기(기록); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; }
-        if(!y.넘) continue;
-        const 전 = await 내것(), 옛글 = y.메 ? y.메.textContent : ''; y.단.click(); let 끝 = false;
-        for(let i = 0; i < 600; i++){ await 잠(500); const m = y.메 && y.메.textContent; if(m && m !== 옛글 && !y.단.disabled){ 끝 = true; break; } if(m && /bad/.test(y.메.className) && m !== 옛글){ 끝 = true; break; } }
-        const 후 = await 내것(); for(const c of 컬){ const 새 = [...후[c]].filter(id => !전[c].has(id)); if(새.length) 기록.만든[c] = (기록.만든[c] || []).concat(새); }
+      for(const [u, k] of 메뉴){ const i = 메뉴.findIndex(m => m[1] === k) + 1; 중계('확인 ' + i + '/' + 메뉴.length + ' ' + 짧[k], '못');
+        const y = await 상자(k); if(y.못){ 중계(짧[k] + ' 못 넘길 ' + y.못, 'bad', 짧[k] + ' 못 넘길 ' + y.못); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; } }
+      기록 = { 상태:'저장중', 때:new Date().toISOString(), 만든:이어 && 기록 && 기록.만든 ? 기록.만든 : {} }; await 기록쓰기(기록);
+      for(const [u, k] of 메뉴){ const i = 메뉴.findIndex(m => m[1] === k) + 1; 도는중 = '저장 중 ' + i + '/' + 메뉴.length; 등록저장칠(); 중계(i + '/' + 메뉴.length + ' ' + 짧[k], '주황');
+        const y = await 상자(k); if(y.못){ 기록.상태 = '중단'; 기록.까닭 = u + ' 못 넘길 ' + y.못; await 기록쓰기(기록); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' 못 넘길 ' + y.못, 'bad', 기록.까닭); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; }
+        if(!y.넘){ 중계줄.push(짧[k] + ' 넘김 0'); continue; }
+        중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' · ' + y.넘, '주황');
+        const 전 = await 내것(), 옛글 = y.메 ? y.메.textContent : ''; y.단.click(); let 끝 = false, 생김 = 0;
+        for(let j = 0; j < 600; j++){ await 잠(500);
+          const m = y.메 && y.메.textContent, 나 = y.메 && /bad/.test(y.메.className);
+          if(m && m !== 옛글){ 끝 = true; break; }   /* v2.212.0 단추 상태 안 봄(저장 뒤 넘길 0 = 단추 막힘이 맞음) */
+          if(j % 4 === 3){ 생김 += await 만든씀(전); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' · ' + y.넘 + (생김 ? ' · 생김 ' + 생김 : '') + ' · ' + Math.round((j + 1) / 2) + '초', '주황'); }
+          if(나) break; }
+        생김 += await 만든씀(전);
         const 나쁨 = y.메 && /bad/.test(y.메.className);
-        if(!끝 || 나쁨){ 기록.상태 = '중단'; 기록.까닭 = u + ' — ' + (끝 ? y.메.textContent : '입력폼 저장 대답 없음'); await 기록쓰기(기록); 막음(u, '등록저장 중단 — ' + 기록.까닭); return; }
-        await 기록쓰기(기록); }
-      기록.상태 = '완료'; delete 기록.까닭; await 기록쓰기(기록);
-    }catch(e){ console.warn('등록저장', e); if(기록){ 기록.상태 = '중단'; 기록.까닭 = String(e.message || e).slice(0, 200); try{ await 기록쓰기(기록); }catch(x){} } }
+        if(!끝 || 나쁨){ 기록.상태 = '중단'; 기록.까닭 = u + ' — ' + (끝 ? y.메.textContent : '입력폼 저장 대답 없음'); await 기록쓰기(기록); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' 중단', 'bad', 기록.까닭 + ' · 생김 ' + 생김); 막음(u, '등록저장 중단 — ' + 기록.까닭); return; }
+        중계줄.push(짧[k] + ' 넘김 ' + y.넘 + ' · 생김 ' + 생김 + ' · ' + y.메.textContent); await 기록쓰기(기록); }
+      기록.상태 = '완료'; delete 기록.까닭; await 기록쓰기(기록); 중계('7/7 완료', 'ok');
+    }catch(e){ console.warn('등록저장', e); 중계('중단', 'bad', String(e.message || e).slice(0, 200)); if(기록){ 기록.상태 = '중단'; 기록.까닭 = String(e.message || e).slice(0, 200); try{ await 기록쓰기(기록); }catch(x){} } }
     finally{ 도는중 = ''; const f = document.getElementById('등록저장창'); if(f) f.remove(); await 상태갱신(); 등록저장칠(); } }
-  async function 해제(){ if(!confirm('입력폼 등록대기 ' + 만든수() + '건을 지우겠습니까?')) return; 도는중 = '해제 중'; 등록저장칠();
+  async function 해제(){ if(!confirm('입력폼 등록대기 ' + 만든수() + '건을 지우겠습니까?')) return; 도는중 = '해제 중'; 등록저장칠(); window.등록중계 = null;
     try{ await 폼(); await 상태갱신(); if(Object.values(상태).some(v => ['진행중', '완료', '오류', '수정대기'].includes(v))) return;
       for(const [c, ids] of Object.entries(기록.만든 || {})) for(const id of (ids || [])) await F.deleteDoc(F.doc(fs, 'erp_' + c, id));
       기록 = { 상태:'해제', 때:new Date().toISOString(), 만든:{} }; await 기록쓰기(기록);
     }catch(e){ console.warn('등록저장 해제', e); } finally{ 도는중 = ''; await 상태갱신(); 등록저장칠(); } }
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#등록저장'); if(!b || b.disabled) return; e.stopPropagation(); if(만든수()) 해제(); else 저장(); }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#등록저장'); if(!b || b.disabled) return; e.stopPropagation();
+    if(만든수() && 기록 && 기록.상태 !== '완료'){ if(confirm('이어서 입력폼 등록대기로 저장하겠습니까?')) 저장(true); else 해제(); return; }   /* v2.212.0 중단·저장중 기록 = 이어서(넘길 0 단계 건너뜀) 또는 해제 */
+    if(만든수()) 해제(); else 저장(); }, true);
   function 시작(){ if(!window.fbRead || !window.db){ setTimeout(시작, 500); return; } const { doc, onSnapshot } = window.fbRead;
     onSnapshot(doc(window.db, ...기록자리), d => { 기록 = d.exists() ? d.data() : null; 상태갱신(); 등록저장칠(); }, () => {}); }
   시작(); if(window.폼결과 && 폼결과.듣기) 폼결과.듣기(() => { 상태예약(); 등록저장칠(); });
