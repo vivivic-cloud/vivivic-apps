@@ -28,8 +28,9 @@ const 시험글 = ['[HEADER]', 'TYPE=BPP', '', '[VARIABLES]', 'PAN=LPX|764||4|',
   '@ WAIT, "", "", 1, "", 0 : 1, 1, 0, 2, 1, 0',
   '', '[VBSCRIPT]', ''].join('\r\n');
 
-const 파일들 = [['OKAM 1200/764 side(O-O)..bpp', 'k1', 100, 1], ['OKAM 1200/Door/615x566 Door.bpp', 'k2', 100, 1],
-               ['RIO (FRONT 50mm)/a.bpp', 'k3', 100, 1]];
+const 올해 = new Date().getFullYear();
+const 파일들 = [['OKAM 1200/764 side(O-O)..bpp', 'k1', 100, new Date(올해, 8, 18, 17, 13).getTime()], ['OKAM 1200/Door/615x566 Door.bpp', 'k2', 100, new Date(2019, 9, 18, 10, 29).getTime()],
+               ['RIO (FRONT 50mm)/a.bpp', 'k3', 100, new Date(올해, 10, 3, 9, 0).getTime()]];   // 넷째 칸 = 원본 수정일(ms)
 const 속 = { k1: 시험글, k2: 시험글, k3: 시험글 };
 
 await 서버();
@@ -77,7 +78,7 @@ await p.evaluate(([파일들, 속]) => {
 await p.tap('#borh-work .borh-tile:nth-child(2)');
 await p.waitForTimeout(300);
 const 폴더 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto));
-재기('맨 위에 폴더 둘이 보이나', 폴더.join('|') === 'OKAM 1200|RIO (FRONT 50mm)', 폴더.join('|'));
+재기('맨 위에 폴더 둘이 보이나(원본 수정일 최근 순)', 폴더.join('|') === 'RIO (FRONT 50mm)|OKAM 1200', 폴더.join('|'));
 await p.tap('[data-bpb-into="OKAM 1200"]'); await p.waitForTimeout(200);
 const 안 = await p.evaluate(() => [[...document.querySelectorAll('#bpb-folders [data-bpb-into]')].map(x => x.dataset.bpbInto).join(','),
   [...document.querySelectorAll('#bpb-list .bpb-row')].map(x => x.textContent).join(',')]);
@@ -152,42 +153,17 @@ const 바2 = await p.$$eval('[data-bpb-key="k1"] .borf-t b', b => b.map(x => x.t
 재기('업체별 단품명에 더하면 바도 같이 바뀜', 바2[1] === 'OKAM 1200 상부장 / OKAM1200 상부 / OKAM 상부 새이름-측판', 바2.join(' | '));
 재기('← 를 누르면 그 파일의 폴더로 돌아오나', await p.evaluate(() => !document.querySelector('#bpb-view').classList.contains('bhide') ? false
   : document.querySelector('#bpb-path').textContent.includes('OKAM 1200')));
-/* v1.20.0 최근 사용 — 연 파일·그 폴더 = 표지 · 맨 위(최근 순) */
-const 열기록 = await p.evaluate(() => window.__곳간.get('boring_bpp_open/최근'));
-재기('파일을 열면 연 때를 남김', 열기록 && typeof 열기록.값.k1.보링변환 === 'number', JSON.stringify(열기록));
-const 표지k1 = await p.$eval('[data-bpb-key="k1"]', b => [b.classList.contains('bpb-used'), (b.querySelector('.bpb-recent') || {}).title || '', (b.querySelector('.bpb-recent') || {}).textContent || '']);
-const 오늘 = (() => { const d = new Date(), z = n => String(n).padStart(2, '0'); return z(d.getMonth() + 1) + '-' + z(d.getDate()); })();
-재기('파일 바에 최근 사용 날짜를 바로 적음(올해 = 「MM-DD」)', 표지k1[2] === 오늘, 표지k1[2]);
-const 옛날 = await p.evaluate(() => new Date(2025, 10, 3, 12).getTime());
-재기('연 파일 = 「최근 사용」 · 날짜는 마우스', 표지k1[0] && /^최근 사용 \d{4}-\d\d-\d\d \d\d:\d\d · 보링변환에서 엶$/.test(표지k1[1]), 표지k1.join(' | '));
+/* v1.21.0 날짜 = 원본 파일 수정일(목록 넷째 칸) · 차례 = 최근 순 · 연 때는 안 씀 */
+const 표지k1 = await p.$eval('[data-bpb-key="k1"] .bpb-recent', b => [b.textContent, b.title]);
+재기('파일 바에 원본 수정일(올해 = 「MM-DD」 · 마우스 = 시각)', 표지k1[0] === '09-18' && 표지k1[1] === '원본 파일 수정일 ' + 올해 + '-09-18 17:13', 표지k1.join(' | '));
+재기('파일을 열어도 「연 때」 기록 안 씀', !(await p.evaluate(() => window.__곳간.has('boring_bpp_open/최근'))));
 await p.tap('#bpb-up'); await p.waitForTimeout(200);
-let 뿌리 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + (x.querySelector('.bpb-recent') ? '*' : '')));
-재기('그 파일이 든 폴더도 표지 · 맨 위', 뿌리.join('|') === 'OKAM 1200*|RIO (FRONT 50mm)', 뿌리.join('|'));
-await p.tap('[data-bpb-into="RIO (FRONT 50mm)"]'); await p.waitForTimeout(150);
-await p.tap('[data-bpb-key="k3"]'); await p.waitForTimeout(400);
-await p.tap('#bpb-up'); await p.waitForTimeout(150); await p.tap('#bpb-up'); await p.waitForTimeout(200);
-뿌리 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + (x.querySelector('.bpb-recent') ? '*' : '')));
-재기('더 최근에 연 폴더가 1순위', 뿌리.join('|') === 'RIO (FRONT 50mm)*|OKAM 1200*', 뿌리.join('|'));
-const 안열린 = await p.evaluate(() => { window.__곳간.set('boring_bpp_open/최근', { 값: { k2: { PC: Date.now() + 1000 } } }); return window.fbFirestore.setDoc({ 길: 'x/y' }, {}); });
-await p.waitForTimeout(150);
-뿌리 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + (x.querySelector('.bpb-recent') ? '*' : '')));
-const pc = await p.$eval('[data-bpb-into="OKAM 1200"] .bpb-recent', e => e.title).catch(() => '');
-await p.evaluate(t => { window.__곳간.set('boring_bpp_open/최근', { 값: { k3: { PC: t } } }); return window.fbFirestore.setDoc({ 길: 'x/z' }, { n: 1 }); }, 옛날);
-await p.waitForTimeout(200);
-const 다른해 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + '=' + ((x.querySelector('.bpb-recent') || {}).textContent || '')));
-재기('올해가 아니면 「YY-MM-DD」 · 기록 없는 폴더는 비움', 다른해.join('|') === 'RIO (FRONT 50mm)=25-11-03|OKAM 1200=', 다른해.join('|'));
-await p.evaluate(() => { window.__곳간.set('boring_bpp_open/최근', { 값: { k2: { PC: Date.now() + 1000 } } }); return window.fbFirestore.setDoc({ 길: 'x/y' }, {}); });
-await p.waitForTimeout(150);
-뿌리 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + (x.querySelector('.bpb-recent') ? '*' : '')));
-재기('기계 PC 자리(출처 PC)도 같은 표지', 뿌리.join('|') === 'OKAM 1200*|RIO (FRONT 50mm)' && /기계 PC 최근 항목/.test(pc), 뿌리.join('|') + ' ' + pc);
-/* v1.20.1 쓰기 실패 = 빨간 「기록 못 함」(까닭 = 마우스) · 삼키지 않음 */
-await p.evaluate(() => { const 원 = window.fbFirestore.setDoc; window.fbFirestore.setDoc = (r, v, o) => r.길 === 'boring_bpp_open/최근' ? Promise.reject({ code: 'permission-denied' }) : 원(r, v, o); });
-await p.tap('[data-bpb-into="OKAM 1200"]'); await p.waitForTimeout(150); await p.tap('[data-bpb-into="Door"]'); await p.waitForTimeout(150);
-await p.tap('[data-bpb-key="k2"]'); await p.waitForTimeout(400);
-const 위탓 = await p.$eval('#bpb-cnt .bpb-recent.bad', e => e.title).catch(() => '');
-await p.tap('#bpb-up'); await p.waitForTimeout(200);
-const 바탓 = await p.$eval('[data-bpb-key="k2"]', b => [!!b.querySelector('.bpb-recent.bad'), (b.querySelector('.bpb-recent:not(.bad)') || {}).title || '']);
-재기('쓰기 실패 = 도면 위·파일 바 빨간 「기록 못 함」 · 못 쓴 기록은 안 셈(앞 PC 기록만)', /permission-denied/.test(위탓) && 바탓[0] && /기계 PC/.test(바탓[1]), 위탓 + ' ' + 바탓);
+const 뿌리 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + '=' + ((x.querySelector('.bpb-recent') || {}).textContent || '')));
+재기('폴더 = 안 파일 중 가장 늦은 날짜 · 최근 순', 뿌리.join('|') === 'RIO (FRONT 50mm)=11-03|OKAM 1200=09-18', 뿌리.join('|'));
+await p.tap('[data-bpb-into="OKAM 1200"]'); await p.waitForTimeout(150);
+const 안목 = await p.$$eval('#bpb-folders [data-bpb-into], #bpb-list [data-bpb-key]', b => b.map(x => (x.dataset.bpbInto || x.dataset.bpbKey) + '=' + ((x.querySelector('.bpb-recent') || {}).textContent || '')));
+재기('올해가 아니면 「YY-MM-DD」', 안목.join('|') === 'Door=19-10-18|k1=09-18', 안목.join('|'));
+await p.tap('#bpb-up'); await p.waitForTimeout(150);
 재기('화면 오류 0', 오류.length === 0, 오류.join(' | '));
 
 // 맥에 드라이브가 붙어 있으면 — 진짜 파일 전부를 그 읽는 자로 그려 본다
