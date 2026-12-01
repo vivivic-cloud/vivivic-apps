@@ -1,5 +1,6 @@
 <!-- ==========================================
      보링변환.html
+     버전: v1.21.1 (2026-12-01) — 한글 입력이 자음·모음으로 쪼개지던 것: 보링작업지시서 단품명·부속명 드롭 찾기 칸 · 보링파일 단품명 드롭 찾기 칸을 칠 때마다 다시 만들던 것 → 칸은 그대로 두고 목록만 바꿈. 사장님 「보링작업지시서-- 한글입력 자음모음 분리되고 있다」
      버전: v1.21.0 (2026-12-01) — 보링파일 날짜 = 원본 파일 수정일(목록 「때」 = 맥 mtime) · 파일·폴더 바에 날짜(올해 MM-DD · 아니면 YY-MM-DD · 폴더 = 안 가장 늦은 것) · 차례 = 그 날짜 최근 순 · v1.20 「화면에서 연 때」(boring_bpp_open) 걷음. 사장님 「이게 지금 여기서 연 최근이 업데이트되는게 아니라 최초문서에 기록된 날을 가져오라는건데 맞자?」
      버전: v1.20.3 (2026-12-01) — 최근 사용 출처 「영림원품목등록 검색에서 엶」 이름 더함(영림원품목등록 보링수량 검색 창이 같은 기록 boring_bpp_open/최근 에 씀).
      버전: v1.20.2 (2026-12-01) — 보링파일 최근 사용 표지 글 = 날짜(올해 「12-01」 · 아니면 「25-11-03」) · 폴더 = 안 파일 중 가장 최근 · 기록 없는 바 = 비움. 사장님 「파일마다 최근사용일이 표기 되어야 할것 같아」
@@ -565,7 +566,7 @@ html:not([data-borhome="1"])[data-borscreen="wo"] #bor-app{ display:none; }
 
     <div class="borh-tiles" id="borh-mine"></div>
 
-    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.21.0</b></p>
+    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.21.1</b></p>
   </div>
 </div>
 
@@ -686,7 +687,7 @@ html:not([data-borhome="1"])[data-borscreen="wo"] #bor-app{ display:none; }
   <div class="bhead">
     <span class="bday">보링변환</span>
     <span class="brole">CIX → BPP</span>
-    <span class="bsub" id="b-ver">v1.21.0</span>
+    <span class="bsub" id="b-ver">v1.21.1</span>
   </div>
 
   <button class="btile" id="b-pick" type="button">
@@ -2282,6 +2283,28 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
          **이름 글자로 묶지 않는다 — 원래 단품코드로 묶고, 보일 때마다 지금 창고 값으로 이름을 다시 만든다.** 그래서 업체별 단품명에서
          더하거나 바꾸면 여기 드롭·파일 바가 바로 같이 바뀐다. */
     const 데이터 = ['artifacts', appId, 'public', 'data'];
+    /* v1.21.1 (12-01) 사장님 「보링작업지시서-- 한글입력 자음모음 분리되고 있다」 — 칠 때마다 상자를 innerHTML 로 통째 다시 만들어
+       찾기 칸(input)이 새로 생기며 한글 조합이 끊겼다. 이제 새 글(h)을 옆에서 만들어, 찾기 칸(지킬)만 그 자리에 그대로 두고 나머지 자식만 바꾼다. */
+    window.칸지킴바꿈 = function(상자, h, 지킬){
+        const 옛 = 상자.querySelector(지킬);
+        const 새 = document.createElement('div'); 새.innerHTML = h;
+        const 새칸 = 새.querySelector(지킬);
+        if (!옛 || !새칸) { 상자.innerHTML = h; return; }
+        /* 옛 칸(살아 있는 것)은 한 번도 옮기지 않는다 — 옮기면 포커스·조합이 끊김. 길 위 조상은 두고 형제만 새것으로 바꿈 */
+        const 길 = []; for (let n = 새칸; n && n !== 새; n = n.parentNode) 길.unshift(n);
+        let 산곳 = 상자, 새곳 = 새;
+        for (const 마디 of 길) {
+            const 산마디 = 마디 === 새칸 ? 옛 : [...산곳.children].find(x => x.contains(옛));
+            if (!산마디 || 산마디.parentNode !== 산곳 || 산마디.tagName !== 마디.tagName) { 상자.innerHTML = h; return; }
+            const 새자식 = [...새곳.childNodes], k = 새자식.indexOf(마디);
+            [...산곳.childNodes].forEach(x => { if (x !== 산마디) x.remove(); });
+            새자식.slice(0, k).forEach(x => 산곳.insertBefore(x, 산마디));
+            새자식.slice(k + 1).forEach(x => 산곳.appendChild(x));
+            if (마디 !== 새칸) { [...산마디.attributes].forEach(a => { if (!마디.hasAttribute(a.name)) 산마디.removeAttribute(a.name); });
+                                 [...마디.attributes].forEach(a => 산마디.setAttribute(a.name, a.value)); }
+            산곳 = 산마디; 새곳 = 마디;
+        }
+    };
     const 별명 = v => String(v == null ? '' : v).replace(/유한가구/g, '진아산업');
     const 문서이름 = u => String(u).replace(/\//g, '／');
     const 키 = c => String(c == null ? '' : c).trim().toLowerCase();
@@ -2393,7 +2416,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
                         (후.length > 300 ? '<p>' + (후.length - 300) + '개 더 있습니다 — 찾는 말을 더 넣어 주세요</p>' : '')
                         : '<p>' + (다 === null ? '읽는 중입니다' : '맞는 단품이 없습니다') + '</p>') + '</div></div>';
             }
-            $('bpb-dan').innerHTML = h;
+            칸지킴바꿈($('bpb-dan'), h, '#bpb-find');   /* v1.21.1 찾기 칸은 다시 안 만듦 — 한글 조합(자음·모음) 안 끊김 */
 
             const 부 = 값.부속명 || '', 목 = 부속목록();
             let s = '<button type="button" class="bpb-fld" data-bpb-open="부"><span class="bpb-v' + (부 ? '' : ' bpb-empty') + '">' +
@@ -2439,8 +2462,8 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
         });
         document.addEventListener('input', e => {
             if (e.target.id !== 'bpb-find') return;
-            찾는말 = e.target.value || ''; const at = e.target.selectionStart;
-            칸그리기(); const f = $('bpb-find'); if (f) { f.focus(); try { f.setSelectionRange(at, at); } catch (x) {} }
+            찾는말 = e.target.value || '';
+            칸그리기();                                   // 찾기 칸은 그대로(칸지킴바꿈) — 포커스·커서·조합 그대로
         });
         return { 듣기, 표면, 칸그리기, 닫기: () => { 열림 = ''; 찾는말 = ''; }, 제품들, 부속목록 };
     })();
@@ -2655,7 +2678,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
                            : '<p>' + (목.length ? '맞는 부속명이 없습니다' : '부속명을 읽는 중입니다') + '</p>') + '</div>';
         }
         const 스크롤 = 창.querySelector('.bpb-opts') ? 창.querySelector('.bpb-opts').scrollTop : 0;
-        창.innerHTML = h;
+        칸지킴바꿈(창, h, '#bwo-dfind');                 // v1.21.1 찾기 칸은 다시 안 만듦 — 한글 조합 안 끊김
         const o = 창.querySelector('.bpb-opts'); if (o) o.scrollTop = 스크롤;
     }
     function 열기(b, 일){
@@ -2707,8 +2730,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') 닫기(); });
     document.addEventListener('input', e => {
-        if (e.target.id === 'bwo-dfind') { 찾말 = e.target.value || ''; const at = e.target.selectionStart; 창그리기();
-            const f = $('bwo-dfind'); if (f) { f.focus(); try { f.setSelectionRange(at, at); } catch (x) {} } return; }
+        if (e.target.id === 'bwo-dfind') { 찾말 = e.target.value || ''; 창그리기(); return; }   // 찾기 칸은 그대로(칸지킴바꿈)
         if (e.target.id === 'bwo-find') 그리기();
     });
     document.addEventListener('change', e => { if (e.target.id === 'bwo-sheet') 그리기(); });

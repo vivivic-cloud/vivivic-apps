@@ -40,6 +40,15 @@ const p = await (await 브.newContext({ ...devices['iPhone 12'], viewport: { wid
 const 오류 = []; p.on('pageerror', e => { if (!/firebasejs/.test(String(e))) 오류.push(String(e)); });   // 파이어베이스는 막아 두었다 — 그 오류는 셈하지 않는다
 await p.route(/gstatic\.com/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
 await p.goto(주소);
+
+/* v1.21.1 한글 조합 — 입력기(IME) 조합 중에도 찾기 칸이 다시 안 만들어지나: 「오캄」 「측판」 */
+async function 한글치기(sel, 글자들){
+  const c = await p.context().newCDPSession(p); await p.focus(sel);
+  await p.evaluate(s => { document.querySelector(s).__같은칸 = 1; }, sel);
+  for (const 낱 of 글자들){ for (const 조 of 낱[0]) { await c.send('Input.imeSetComposition', { text: 조, selectionStart: 조.length, selectionEnd: 조.length }); await p.waitForTimeout(40); }
+    await c.send('Input.insertText', { text: 낱[1] }); await p.waitForTimeout(60); }
+  return p.evaluate(s => { const e = document.querySelector(s); return [e.value, e.__같은칸 === 1, document.activeElement === e]; }, sel);
+}
 await p.waitForTimeout(400);
 await p.evaluate(([파일들, 속]) => {
   /* 가짜 창고 — 문서·모음·쓰기. 업체별 단품명(교체·추가 포함)과 부속명 자료도 같은 꼴로 넣는다 */
@@ -125,6 +134,10 @@ await p.screenshot({ path: path.join(path.dirname(fileURLToPath(import.meta.url)
 /* ── v1.15.0 단품명(여럿 · 업체 거르기) · 부속 고르기 · 저장 · 파일 바 표면 ── */
 await p.tap('[data-bpb-open="단"]'); await p.waitForTimeout(150);
 const 처음후보 = await p.$$eval('#bpb-dan .bpb-opt', b => b.map(x => x.textContent));
+const 조3 = await 한글치기('#bpb-find', [[['ㅇ', '오'], '오'], [['ㅋ', '카', '캄'], '캄']]);
+const 조3목 = await p.$$eval('#bpb-dan .bpb-opt', b => b.map(x => x.textContent));
+재기('보링파일 단품명 찾기 칸 한글 「오캄」 조합 그대로', 조3.join() === '오캄,true,true', 조3.join() + ' / ' + 조3목.length);
+await p.fill('#bpb-find', ''); await p.waitForTimeout(100);
 재기('단품 드롭 — 더한 이름까지 「이름 / 더한 이름」 한 줄', 처음후보.some(t => t.startsWith('OKAM 1200 상부장 / OKAM1200 상부')), 처음후보.join(' | '));
 await p.tap('[data-bpb-u="유한가구"]'); await p.waitForTimeout(150);
 const 거른 = await p.$$eval('#bpb-dan .bpb-opt', b => b.map(x => x.textContent));

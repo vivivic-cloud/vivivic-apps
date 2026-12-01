@@ -29,6 +29,15 @@ const p = await (await 브.newContext({ ...devices['iPhone 12'], viewport: { wid
 const 오류 = []; p.on('pageerror', e => { if (!/firebasejs/.test(String(e))) 오류.push(String(e)); });
 await p.route(/gstatic\.com/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
 await p.goto(주소);
+
+/* v1.21.1 한글 조합 — 입력기(IME) 조합 중에도 찾기 칸이 다시 안 만들어지나: 「오캄」 「측판」 */
+async function 한글치기(sel, 글자들){
+  const c = await p.context().newCDPSession(p); await p.focus(sel);
+  await p.evaluate(s => { document.querySelector(s).__같은칸 = 1; }, sel);
+  for (const 낱 of 글자들){ for (const 조 of 낱[0]) { await c.send('Input.imeSetComposition', { text: 조, selectionStart: 조.length, selectionEnd: 조.length }); await p.waitForTimeout(40); }
+    await c.send('Input.insertText', { text: 낱[1] }); await p.waitForTimeout(60); }
+  return p.evaluate(s => { const e = document.querySelector(s); return [e.value, e.__같은칸 === 1, document.activeElement === e]; }, sel);
+}
 await p.waitForTimeout(400);
 await p.evaluate(목록 => {
   const 곳간 = new Map(), 넣기 = (길, v) => 곳간.set(길, v);
@@ -71,6 +80,9 @@ if (!process.env.WO_JSON) {
   const 거른 = await p.$$eval('#bwo-drop .bpb-opt', b => b.map(x => x.textContent));
   재기('업체 거르기', 거른.length === 1 && /벤치 1200 화이트/.test(거른[0]), 거른.join(','));
   await p.tap('#bwo-drop [data-wo-u=""]'); await p.waitForTimeout(100);
+  const 조1 = await 한글치기('#bwo-dfind', [[['ㅇ', '오'], '오'], [['ㅋ', '카', '캄'], '캄']]);
+  재기('단품명 찾기 칸 한글 「오캄」 조합 그대로(칸 그대로·포커스 그대로)', 조1.join() === '오캄,true,true', 조1.join());
+  await p.fill('#bwo-dfind', ''); await p.waitForTimeout(100);
   await p.fill('#bwo-dfind', '로건 1200'); await p.waitForTimeout(100);
   const 찾은 = await p.$$eval('#bwo-drop .bpb-opt', b => b.map(x => x.textContent));
   재기('찾기 = 더한 이름까지', 찾은.length === 1 && /로건 1200 벤치수납장 \/ 로건1200벤치/.test(찾은[0]), 찾은.join(','));
@@ -109,6 +121,10 @@ if (!process.env.WO_JSON) {
   // v1.19.0 같은 이름 칸 자동 — 시트·제품 달라도 · 띄어쓰기 무시 · 손 값은 안 덮음
   const 팔 = 'tbody[data-wo-id="로건,벤치수납장@B34"]';
   await p.tap(벤치 + ' [data-wo-sok="B9:0"]'); await p.waitForTimeout(150);
+  const 조2 = await 한글치기('#bwo-dfind', [[['ㅊ', '츠', '측'], '측'], [['ㅍ', '파', '판'], '판']]);
+  const 조2목 = await p.$$eval('#bwo-drop .bpb-opt', b => b.map(x => x.textContent));
+  재기('부속명 찾기 칸 한글 「측판」 조합 그대로 · 목록은 걸러짐', 조2.join() === '측판,true,true' && 조2목.join() === '측판', 조2.join() + ' / ' + 조2목.join());
+  await p.fill('#bwo-dfind', ''); await p.waitForTimeout(100);
   await p.tap('#bwo-drop [data-wo-sv="지판"]'); await p.waitForTimeout(200);
   let 팔글 = await p.$$eval(팔 + ' [data-wo-sok="B37:0"]', b => b.map(x => [x.textContent, x.classList.contains('bwo-auto'), x.title]));
   재기('같은 이름 「지판」 다른 제품 칸 = 자동(보라·까닭 마우스)', 팔글[0][0] === '지판' && 팔글[0][1] && /자동/.test(팔글[0][2]), JSON.stringify(팔글));
@@ -134,6 +150,9 @@ if (!process.env.WO_JSON) {
   재기('손으로 고른 칸은 안 덮음', 팔글[0] === '도어R' && JSON.stringify(팔저.부속.B37) === '["도어R"]', 팔글.join(',') + ' ' + JSON.stringify(팔저.부속));
   const 자저 = await p.evaluate(() => window.__곳간.get('boring_order_auto/같은이름'));
   재기('자동 값 저장(이름 열쇠)', 자저 && JSON.stringify(자저.값['지판'].부속) === '["측판"]' && JSON.stringify(자저.값['측판(2)'].부속) === '["측판","도어L"]', JSON.stringify(자저 && 자저.값));
+  const 조4 = await 한글치기('#bwo-find', [[['ㄹ', '로'], '로'], [['ㄱ', '거', '건'], '건']]);
+  재기('맨 위 찾기 칸 한글 「로건」 조합 그대로', 조4.join() === '로건,true,true', 조4.join());
+  await p.fill('#bwo-find', ''); await p.waitForTimeout(100);
   // 찾기 · 시트 거르기
   await p.fill('#bwo-find', '로건1200벤치'); await p.waitForTimeout(150);
   const 찾 = await p.$$eval('#bwo-list tbody[data-wo-id]', t => t.map(x => x.dataset.woId));
