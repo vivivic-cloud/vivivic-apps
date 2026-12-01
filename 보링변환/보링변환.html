@@ -1,5 +1,6 @@
 <!-- ==========================================
      보링변환.html
+     버전: v1.14.0 (2026-12-01) — 「보링파일」 박스: 구글드라이브 관리프로그램/보링파일 의 .bpp 를 폴더 꼴대로 보이고, 누르면 그때 읽어 셈해 NRS 2D 도면 꼴(A4 · mm SVG)로 그린다. 사장님 「이거 파일별로 그림으로보여줄 수 있냐 도면 방식은 깃에 배포된 nrs 2d도면 방식으로 - 파일을 누르면 그때 그때 계산하는 방식으로 보여주는 프로그램」
      버전: v1.13.1 (2026-11-23) — 쓰기지킴: 공용 쓰기 안전장치 ../shared/쓰기지킴.js 부름 — 옛 판 창이면 저장 멈춤(위 빨간 띠) · 같은 문서 10초 50번 넘게 쓰면 멈춤(주황) · 같은 내용 10초 안 다시 쓰기 건너뜀. 사장님 「이 앱은 앞으로 여러 사람이 계속 쓰게 될 앱인데, 이런 문제(옛 판 창이 공개 문서를 끝없이 덮어쓰기)는 발생 안 해야 되는 거 아닌가요?」
      버전: v1.13.0 (2026-10-06) — 구멍을 **지름대로 크게·작게** 그린다.
      전에는 최소 크기에 먹혀 5파이와 8파이가 똑같아 보였다.
@@ -358,6 +359,57 @@ html[data-borb="1"] #borb-sheet{ display:flex; }
 .borf-again:active{ background:var(--vg-fill); }
 .borf-again[disabled]{ opacity:.45; cursor:default; }
 
+/* ═══ 보링파일 (v1.14.0) ═══════════════════════════════════════════════════
+   화면 갈래는 「파일」 과 같은 꼴 — data-borscreen="bpps" 일 때만 보인다. */
+#bor-bpp{ display:none; }
+html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-bpp{ display:block; }
+html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
+#bpb-crumb.on{ display:flex; }
+/* 도면 한 쪽 — NRS(cabinet-studio) 의 `.svgwrap .page` 와 `.pg` 를 그대로 옮겼다.
+   A4 한 장(210×297) 비율, SVG 단위가 곧 mm 다. 색은 NRS :root 값 그대로다
+   (--ink #1A1A19 · --ink2 #6E6E6A · --ink3 #9C9C98 · --dim #FF3B30 · --hidden #9C9C98 · --head #111110). */
+.bpb-page{position:relative;width:100%;aspect-ratio:210/297;margin:12px auto 0;border:1px solid #E2E2DF;background:#fff}
+.bpb-page svg{width:100%;height:100%;display:block}
+.pg text{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,monospace;fill:#6E6E6A;dominant-baseline:central}
+.pg .ln{stroke:#1A1A19;stroke-width:.35px;fill:none}
+.pg .ln2{stroke:#9C9C98;stroke-width:.2px}
+.pg .dim{stroke:#FF3B30;stroke-width:.18px}
+.pg .t1{font-size:5px;fill:#111110;font-weight:700}
+.pg .t2{font-size:3.6px;fill:#1A1A19}
+.pg .t3{font-size:3px;fill:#FF3B30}
+.pg .t4{font-size:2.9px;fill:#9C9C98}
+.pg .t5{font-size:2.5px;fill:#9C9C98}
+.pg .tv{font-size:3.2px;fill:#1A1A19}
+@media (max-width:760px){.pg .t1{font-size:8px}.pg .t2{font-size:6px}.pg .t3{font-size:5.2px}.pg .t4{font-size:4.8px}.pg .t5{font-size:4.2px}.pg .tv{font-size:4.6px}}
+/* 구멍 — NRS 에는 구멍 그림이 없다(보링은 아직 안 그린다 · §4.98270). 선 굵기·색은 NRS 의 것을 그대로 쓴다:
+   윗면 = 겉선 색으로 칠 · 아랫면 = NRS 숨은선(HIDDEN, 점선) · 옆면 구멍의 깊이 = 숨은선 */
+.pg .구멍{fill:#1A1A19;stroke:none}
+.pg .뒷구멍{fill:none;stroke:#1A1A19;stroke-width:.25px;stroke-dasharray:.9 .6}
+.pg .숨은{fill:none;stroke:#9C9C98;stroke-width:.2px;stroke-dasharray:.9 .6}
+/* 파일 줄 — 「파일」 화면의 .borf-row 와 같은 모양. 이름만 갈랐다:
+   「파일」 화면이 문서 전체에서 .borf-row · [data-into] 누름을 받으므로 같은 이름을 쓰면 그쪽이 가로챈다. */
+.bpb-row{
+  position:relative; display:flex; align-items:center; gap:12px; min-height:44px;
+  background:var(--vg-fill); border-radius:999px; padding:8px 16px 8px 8px;
+  cursor:pointer; border:0; width:100%; transition:transform .12s;
+  font:inherit; color:inherit; text-align:left;
+}
+.bpb-row:active{ transform:scale(.985); }
+.bpb-row .borf-ico{
+  width:40px; height:40px; border-radius:50%; flex:none; display:grid; place-items:center;
+  background:#fff; font-size:10px; font-weight:800; letter-spacing:-.2px; color:var(--vg-soft);
+}
+.bpb-row .borf-t{
+  flex:1; min-width:0; font-size:14.5px; font-weight:600;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.bpb-row .borf-t i{
+  display:block; font-style:normal; font-size:11px; color:var(--vg-muted); font-weight:400;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;
+}
+/* 표 — 가로로 밀리는 것은 표 안에서만(.bread 가 overflow-x:auto) */
+.bpb-t th,.bpb-t td{white-space:nowrap}
+
 .bhide{display:none !important;}
 </style>
 </head>
@@ -383,6 +435,15 @@ html[data-borb="1"] #borb-sheet{ display:flex; }
           <span class="borh-pct">.cix 를 .bpp 로</span>
         </span>
       </button>
+      <!-- v1.14.0 (12-01) 사장님 「이거 파일별로 그림으로보여줄 수 있냐 도면 방식은 깃에 배포된 nrs 2d도면 방식으로
+           - 파일을 누르면 그때 그때 계산하는 방식으로 보여주는 프로그램」 -->
+      <button type="button" class="borh-tile borh-light" onclick="borOpenBpps()">
+        <span class="borh-ico" id="borh-bpp-ico"></span>
+        <span>
+          <span class="borh-nm">보링파일</span>
+          <span class="borh-pct">파일별 도면</span>
+        </span>
+      </button>
     </div>
 
     <!-- 사장님이 만드신 박스. 일하는 박스(위)와 자리부터 갈라 둔다 —
@@ -398,7 +459,7 @@ html[data-borb="1"] #borb-sheet{ display:flex; }
 
     <div class="borh-tiles" id="borh-mine"></div>
 
-    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.13.1</b></p>
+    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.14.0</b></p>
   </div>
 </div>
 
@@ -445,13 +506,51 @@ html[data-borb="1"] #borb-sheet{ display:flex; }
   </div>
 </div>
 
+<!-- ═══ 보링파일 — 파일별 도면 (v1.14.0 · 12-01) ═══════════════════════════
+     구글드라이브 「관리프로그램/보링파일」 의 .bpp 를 폴더 꼴 그대로 보이고, 누르면 **그때** 읽어
+     셈해서 NRS 2D 도면 꼴(A4 한 쪽 · mm 단위 SVG)로 그린다. 그린 것을 담아 두지 않는다. -->
+<div id="bor-bpp">
+  <div class="bwrap">
+    <div class="bhead">
+      <span class="bday">보링파일</span>
+      <span class="brole">BPP</span>
+      <span class="bsub" id="bpb-sub">—</span>
+    </div>
+
+    <div class="borh-crumb" id="bpb-crumb">
+      <button type="button" id="bpb-up" aria-label="뒤로">←</button>
+      <span class="borh-path" id="bpb-path"></span>
+      <span class="borh-cnt" id="bpb-cnt"></span>
+    </div>
+
+    <div id="bpb-list-wrap">
+      <div class="borh-tiles bhide" id="bpb-folders"></div>
+      <div class="borf-list" id="bpb-list"></div>
+    </div>
+    <div class="borf-empty bhide" id="bpb-none"></div>
+
+    <div class="bhide" id="bpb-view">
+      <div class="bpb-page" id="bpb-page"></div>
+      <div class="bsec"><b>읽은 것</b><span id="bpb-n"></span></div>
+      <div class="bread bpb-t" id="bpb-read"></div>
+      <div class="bnote bhide" id="bpb-drop"></div>
+      <div class="bsec"><b>이렇게 읽었습니다</b></div>
+      <div class="bhow" id="bpb-how"></div>
+      <div class="bsec bhide" id="bpb-skip-head"><b>안 읽은 자리</b></div>
+      <div class="bread bwrap-td bpb-t bhide" id="bpb-skip"></div>
+      <div class="bsec bhide" id="bpb-unk-head"><b>못 읽은 것</b></div>
+      <div class="bread bwrap-td bpb-t bhide" id="bpb-unk"></div>
+    </div>
+  </div>
+</div>
+
 <div id="bor-app">
 <div class="bwrap">
 
   <div class="bhead">
     <span class="bday">보링변환</span>
     <span class="brole">CIX → BPP</span>
-    <span class="bsub" id="b-ver">v1.13.1</span>
+    <span class="bsub" id="b-ver">v1.14.0</span>
   </div>
 
   <button class="btile" id="b-pick" type="button">
@@ -758,9 +857,33 @@ function bpp읽기(글){
     구멍.push(값);
   });
 
+  /* v1.14.0 (12-01) — 「보링파일」 도면이 쓰는 것 두 가지를 **덧붙인다.** 위에서 읽던 것
+     (판·구멍·줄정보·못읽은줄)은 한 글자도 안 바꿨다 — 되짚기·바꾸기 화면은 그대로다.
+       변수 — [VARIABLES] 의 PAN=이름|값| 전부. 이름은 작은 글자로(값에 lpy/2 · LPY/2 가 섞여 온다)
+       가공 — [PROGRAM] 칸의 줄 전부. 맨 앞 @(켜짐)·'(꺼짐), 이름(BG·BH·BV·WAIT…),
+              「:」 앞뒤를 쉼표로 쪼갠 것. 꼴이 안 맞는 줄은 읽음:false 로 그 줄 그대로 든다. */
+  const 변수 = {};
+  줄들.forEach(s => {
+    const m = /^PAN=([A-Za-z_][A-Za-z0-9_]*)\|([^|]*)\|/.exec(s.trim());
+    if (m) 변수[m[1].toLowerCase()] = m[2];
+  });
+  const 가공 = [];
+  let 프로그램안 = false;
+  줄들.forEach((날, n) => {
+    const s = 날.trim();
+    if (/^\[[A-Z]+\]$/.test(s)) { 프로그램안 = s === '[PROGRAM]'; return; }
+    if (!프로그램안 || !s) return;
+    const m = /^([@'])\s*([A-Za-z_][A-Za-z0-9_]*)\s*,/.exec(s);
+    const 나눔 = s.indexOf(' :');
+    if (!m || 나눔 < 0) { 가공.push({ 줄: n + 1, 날것: 날, 읽음: false }); return; }
+    const 꼬리글 = s.slice(나눔 + 2);
+    가공.push({ 줄: n + 1, 날것: 날, 읽음: true, 켜짐: m[1] === '@', 이름: m[2].toUpperCase(),
+                머리: 쉼표쪼개기(s.slice(0, 나눔)), 꼬리: 꼬리글.trim() ? 쉼표쪼개기(꼬리글) : [] });
+  });
+
   // cix읽기 와 같은 꼴로 돌려준다 — 화면이 둘을 갈라 보지 않아도 되게
   return { 꼴: 'bpp', 판: 판, 구멍: 구멍, 줄정보: 줄정보, 못읽은줄: 못읽은줄,
-           버린것: { GEOTEXT: 0, VB: 0 }, 모르는것: [] };
+           버린것: { GEOTEXT: 0, VB: 0 }, 모르는것: [], 변수: 변수, 가공: 가공 };
 }
 
 /* ── 되짚어 확인 ────────────────────────────────────────────────────────
@@ -1040,7 +1163,7 @@ $('b-drive').onclick = () => {
 $('b-go').onclick = () => 바꾸기();
 
 // 시험이 안에서 재도록 내놓는다 — 화면에는 아무 것도 더하지 않는다
-window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, 쉼표쪼개기 };
+window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, 쉼표쪼개기, 껍질벗기기 };
 })();
 </script>
 
@@ -1847,6 +1970,412 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
     (function 기다리기(n){
         if (붙었나) return;
         try { window.borFilesSync(); } catch (e) {}
+        if (!붙었나 && n < 20) setTimeout(() => 기다리기(n + 1), 1500);
+    })(0);
+})();
+</script>
+
+<!-- 표 칸 넓이 조절 — 집이 같이 쓰는 한 벌(발주역입력/칸넓이.js v4). 고치지 않고 부르기만 한다. -->
+<script src="../발주역입력/칸넓이.js?v=4"></script>
+<script>
+/* ══ 보링파일 — 파일별 도면 (v1.14.0 · 12-01) ════════════════════════════════
+   사장님(12-01): 「이거 파일별로 그림으로보여줄 수 있냐 도면 방식은 깃에 배포된 nrs 2d도면 방식으로
+   - 파일을 누르면 그때 그때 계산하는 방식으로 보여주는 프로그램」
+
+   · 목록  = artifacts/vivivic-4b7ef/public/data/boring_bpp_list/목록 의 `글`(JSON) — [[길, 열쇠, 크기, 고친때], …]
+             길은 「보링파일」 폴더 밑에서부터다(`OKAM 1200/764 side(O-O)..bpp`). 나무는 길만으로 짓는다.
+   · 파일 속 = boring_bpp/<열쇠> 의 `글` — .bpp 글자 그대로. **누를 때 한 번 받아 그 자리에서 읽고 셈해 그린다.**
+             그린 것은 어디에도 담지 않는다.
+   · 읽는 자는 하나다 — window.보링.bpp읽기. 여기서는 그것이 돌려준 `가공`·`변수`를 쓴다.
+   · 셈(식재기)은 **그림에만** 쓴다. 표에는 파일 글자 그대로다(lpy/2 는 lpy/2 로).
+   · 이 화면은 창고에 **쓰지 않는다.** 읽기만 한다. */
+(function(){
+    const appId = 'vivivic-4b7ef', 목록칸 = 'boring_bpp_list', 속칸 = 'boring_bpp';
+    const $ = id => document.getElementById(id);
+    const _e = v => String(v == null ? '' : v)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+    let 파일들 = [];          // [{길, 열쇠, 크기, 때}]
+    let 받았나 = false, 목록없다 = false, 목록탓 = '';
+    let 지금길 = [];          // 들어와 있는 폴더
+    let 보는것 = null;        // 열어 본 파일 {길, 열쇠}
+    let 붙었나 = false;
+
+    /* ── 셈 — 그림에만 쓴다 ─────────────────────────────────────────────
+       숫자 · + − × ÷ · 괄호 · PAN= 이름(lpx·LPY… 큰 글자 작은 글자 같게)만 받는다.
+       그 밖의 꼴이 오면 null — 그 구멍은 안 그리고 「그림에 못 그린 구멍」 으로 센다. */
+    function 식재기(글, 변수, 깊이){
+        깊이 = 깊이 || 0;
+        const s = String(글 == null ? '' : 글).trim();
+        if (!s || 깊이 > 6) return null;
+        const t = s.match(/\d+(?:\.\d*)?|\.\d+|[A-Za-z_][A-Za-z0-9_]*|[-+*/()]|\S/g) || [];
+        let i = 0;
+        const 인자 = () => {
+            const x = t[i++];
+            if (x === undefined) throw 0;
+            if (x === '-') return -인자();
+            if (x === '+') return 인자();
+            if (x === '(') { const v = 합(); if (t[i++] !== ')') throw 0; return v; }
+            if (/^[\d.]/.test(x)) return parseFloat(x);
+            if (/^[A-Za-z_]/.test(x)) {
+                const k = x.toLowerCase();
+                if (!변수 || !(k in 변수)) throw 0;
+                const v = 식재기(window.보링.껍질벗기기(변수[k]), 변수, 깊이 + 1);
+                if (v === null) throw 0;
+                return v;
+            }
+            throw 0;
+        };
+        const 곱 = () => { let v = 인자();
+            while (t[i] === '*' || t[i] === '/') { const o = t[i++], r = 인자(); v = o === '*' ? v * r : v / r; }
+            return v; };
+        const 합 = () => { let v = 곱();
+            while (t[i] === '+' || t[i] === '-') { const o = t[i++], r = 곱(); v = o === '+' ? v + r : v - r; }
+            return v; };
+        try { const v = 합(); return (i === t.length && Number.isFinite(v)) ? v : null; }
+        catch (e) { return null; }
+    }
+
+    /* ── 구멍 줄 하나를 그릴 자리들로 편다 ─────────────────────────────
+       「:」 뒤 자리(1부터): 1 SIDE · 2 CRN · 3 X · 4 Y · 5 Z · 6 DP · 7 DIA · 9 RTY · 10 DX · 11 DY · 15 NRP · 33 ID.
+       9~15째 이름은 사장님 파일에 「\BG … RTY=rpY DX=0 DY=288 R=0 DA=0 NRP=2」 로 적힌 줄이 있어 그 차례로 맞췄다.
+       ⚠ 꼭짓점·옆면 자리는 짐작이다 — 「이렇게 읽었습니다」 에 그대로 적는다. 바꾸면 거기도 같이 고쳐라. */
+    const 구멍이름 = { BG:1, BH:1, BV:1 };
+    const 쓰는자리 = new Set([0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 14, 32]);
+    function 펴기(줄, 판, 변수){
+        const 꼬 = 줄.꼬리, 셈 = i => 식재기(꼬[i], 변수);
+        const side = 셈(0), x = 셈(2), y = 셈(3), dp = 셈(5), dia = 셈(6);
+        const rty = 셈(8), ddx = 셈(9) || 0, ddy = 셈(10) || 0, nrp = 셈(14);
+        const 꼭짓점들 = window.보링.껍질벗기기(꼬[1] || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (side === null || x === null || y === null || !꼭짓점들.length) return null;
+        if (!꼭짓점들.every(c => /^[1-4]$/.test(c))) return null;
+        if (![0, 1, 2, 3, 4, 5].includes(side)) return null;
+        const n = ((rty === 0 || rty === 1) && nrp >= 1) ? Math.round(nrp) : 1;
+        const { W, H, T } = 판;
+        const 자리 = [];
+        for (const c of 꼭짓점들) {
+            for (let k = 0; k < n; k++) {
+                const lx = x + k * ddx, ly = y + k * ddy;
+                if (side === 0 || side === 5) {
+                    // 꼭짓점 1 = 왼쪽 위 · 2 = 왼쪽 아래 · 3 = 오른쪽 아래 · 4 = 오른쪽 위 (Y 0 이 판 위쪽)
+                    const X = (c === '3' || c === '4') ? W - lx : lx;
+                    const Y = (c === '2' || c === '3') ? H - ly : ly;
+                    자리.push({ 면: side, X, Y, dia, dp });
+                } else {
+                    // 옆면 — 1 왼쪽 · 3 오른쪽(세로 변) · 2 아래쪽 · 4 위쪽(가로 변).
+                    // X = 그 변을 따라 잰 자리, Y = 윗면에서 두께 쪽으로 잰 자리(0 이면 두께 가운데로 그린다)
+                    const 세로변 = side === 1 || side === 3;
+                    const 따라 = 세로변 ? ((c === '2' || c === '3') ? H - lx : lx)
+                                        : ((c === '3' || c === '4') ? W - lx : lx);
+                    const 두께 = ly === 0 ? T / 2 : ly;
+                    자리.push({ 면: side, 따라, 두께, dia, dp });
+                }
+            }
+        }
+        return 자리;
+    }
+
+    /* ── 도면 한 쪽 — NRS 부속쪽SVG 와 같은 꼴 ─────────────────────────
+       viewBox 0 0 210 297, 단위 = mm. 여백 10 · 머리글 · 밑줄 · 왼쪽 13 은 세로 치수 자리 ·
+       오른쪽 66 은 정보 칸 · 아래는 가로 치수 자리. 치수선·글자 자·글꼴은 NRS 의 것 그대로다.
+       판(겉면) 둘레에 두께만큼 옆면 넷을 1.5 띄워 편다 — NRS 가 겉면 옆에 두께를 나란히 놓는 그 꼴이다. */
+    const A4 = { W:210, H:297, 여백:10, 정보:66 };
+    const n2 = n => String(Math.round(n * 100) / 100);
+    const fmt = n => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+    const 글자폭 = (str, em) => [...str].reduce((a, c) => a + (c.charCodeAt(0) > 127 ? em : em * 0.62), 0);
+    const 줄여서 = (str, em, 넓이) => { let t = str;
+        while (t.length > 1 && 글자폭(t + '…', em) > 넓이) t = t.slice(0, -1);
+        return t === str ? str : t + '…'; };
+
+    function 도면쪽(것, 이름, 폴더길){
+        const 변수 = 것.변수 || {};
+        const W = 식재기(것.판.LPX, 변수), H = 식재기(것.판.LPY, 변수), T = 식재기(것.판.LPZ, 변수);
+        const M = A4.여백, x0 = M, x1 = A4.W - M, o = [];
+        const 선 = (ax,ay,bx,by,c) => o.push(`<line class="${c}" x1="${n2(ax)}" y1="${n2(ay)}" x2="${n2(bx)}" y2="${n2(by)}"/>`);
+        const 글 = (str,x,y,c,a) => o.push(`<text class="${c}" x="${n2(x)}" y="${n2(y)}" text-anchor="${a || 'middle'}">${_e(String(str))}</text>`);
+        const 가로치수 = (ax,bx,y,str) => { 선(ax,y-2.6,ax,y+1,'dim'); 선(bx,y-2.6,bx,y+1,'dim'); 선(ax,y,bx,y,'dim'); 글(str,(ax+bx)/2,y+3.4,'t3'); };
+        const 세로치수 = (ay,by,x,str) => { 선(x-1,ay,x+2.6,ay,'dim'); 선(x-1,by,x+2.6,by,'dim'); 선(x,ay,x,by,'dim');
+            o.push(`<text class="t3" x="${n2(x-2.6)}" y="${n2((ay+by)/2)}" text-anchor="middle" transform="rotate(-90 ${n2(x-2.6)} ${n2((ay+by)/2)})">${_e(str)}</text>`); };
+
+        // 머리글 — NRS 는 「부속 도면 — 이름」 · 오른쪽 작은 글. 여기는 파일 이름 · 폴더 길이다.
+        // ⚠ 자를 때는 폰 글자 크기로 잰다(NRS §4.9844 — 2.9 로 재면 375 에서 쪽 밖으로 잘린다)
+        글(줄여서(이름, 6, x1 - x0), x0, M + 2, 't2', 'start');
+        글(줄여서(폴더길 || '', 4.8, x1 - x0), x1, M + 9, 't4', 'end');
+        선(x0, M + 12, x1, M + 12, 'ln2');
+
+        const ix = x1 - A4.정보;
+        const 켜진구멍 = (것.가공 || []).filter(g => g.읽음 && g.켜짐 && 구멍이름[g.이름]);
+        const 꺼진 = (것.가공 || []).filter(g => g.읽음 && !g.켜짐).length;
+        const 줄수 = 3 + ['BG','BH','BV'].filter(n => 켜진구멍.some(g => g.이름 === n)).length + (꺼진 ? 1 : 0) + 2;
+        const 정보끝 = M + 14.5 + 17 + (줄수 - 1) * 7.2;      // 정보 칸 마지막 줄 (못 그린 줄 한 줄 몫까지 잡는다)
+        let 그린수 = 0, 못그린 = 0;
+
+        if (W === null || H === null || T === null || W <= 0 || H <= 0 || T <= 0) {
+            글('판 크기를 못 셌습니다 — 그림 없이 표만 보입니다', x0, M + 22, 't4', 'start');
+            못그린 = 켜진구멍.length;
+        } else {
+            const 틈 = 1.5;
+            /* 정보 칸(오른쪽 위) 밑부터는 쪽 폭을 다 쓴다 — 판 하나만 그리는 쪽이라 NRS 처럼 오른쪽 66 을
+               아래까지 비워 두면 폰에서 그림이 3분의 1 크기로 눌린다(375 에서 재 봤다). */
+            const ax0 = x0 + 13, ax1 = x1, ay0 = 정보끝 + 8, ay1 = A4.H - M - 4 - 12;
+            const k = Math.min((ax1 - ax0 - 2 * 틈) / (W + 2 * T), (ay1 - ay0 - 2 * 틈) / (H + 2 * T));
+            const w = W * k, h = H * k, tw = T * k;
+            const 전체w = w + 2 * (tw + 틈), 전체h = h + 2 * (tw + 틈);
+            const fx = ax0 + (ax1 - ax0 - 전체w) / 2 + tw + 틈, fy = ay0 + (ay1 - ay0 - 전체h) / 2 + tw + 틈;
+            const 네모 = (x, y, ww, hh) => o.push(`<rect class="ln" x="${n2(x)}" y="${n2(y)}" width="${n2(ww)}" height="${n2(hh)}"/>`);
+            네모(fx, fy, w, h);                                   // 윗면 (SIDE 0)
+            네모(fx - 틈 - tw, fy, tw, h);                        // SIDE 1 — 왼쪽 옆면
+            네모(fx + w + 틈, fy, tw, h);                         // SIDE 3 — 오른쪽 옆면
+            네모(fx, fy - 틈 - tw, w, tw);                        // SIDE 4 — 위쪽 옆면
+            네모(fx, fy + h + 틈, w, tw);                         // SIDE 2 — 아래쪽 옆면
+            글('SIDE 4', fx + w / 2, fy - 틈 - tw - 2.2, 't5');
+            글('SIDE 1', fx - 틈 - tw / 2, fy - 틈 - tw - 2.2, 't5');
+            글('SIDE 3', fx + w + 틈 + tw / 2, fy - 틈 - tw - 2.2, 't5');
+            글('SIDE 2', fx + w / 2, fy + h + 틈 + tw + 2.4, 't5');
+
+            /* 반지름 — 보링변환 도면의 자(10-06 「지름에 따라 보링표현의 크기를 달리」)를 mm 로 옮겼다.
+               최소 0.45, 그보다 작으면 먹히지 않고 줄기만(0.27 + 0.4×참). 큰 지름이 늘 더 크다. */
+            const 반지름 = d => { if (d === null || d <= 0) return null; const 참 = d / 2 * k; return 참 >= 0.45 ? 참 : 0.27 + 0.4 * 참; };
+            const 동그라미 = (cx, cy, r, cls) => o.push(`<circle class="${cls}" cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(r === null ? 0.45 : r)}"${r === null ? ' style="fill:none;stroke:#1A1A19;stroke-width:.2px"' : ''}/>`);
+            const 숨은네모 = (x, y, ww, hh) => o.push(`<rect class="숨은" x="${n2(Math.min(x, x + ww))}" y="${n2(Math.min(y, y + hh))}" width="${n2(Math.abs(ww))}" height="${n2(Math.abs(hh))}"/>`);
+
+            for (const 줄 of 켜진구멍) {
+                const 자리 = 펴기(줄, { W, H, T }, 변수);
+                if (!자리) { 못그린++; continue; }
+                for (const p of 자리) {
+                    const r = 반지름(p.dia);
+                    if (p.면 === 0 || p.면 === 5) {
+                        동그라미(fx + p.X * k, fy + p.Y * k, r, p.면 === 0 ? '구멍' : '뒷구멍');
+                    } else {
+                        const 반 = (p.dia || 0) / 2 * k, 깊 = (p.dp || 0) * k;
+                        if (p.면 === 1) { 동그라미(fx - 틈 - p.두께 * k, fy + p.따라 * k, r, '구멍'); if (깊) 숨은네모(fx, fy + p.따라 * k - 반, 깊, 2 * 반); }
+                        if (p.면 === 3) { 동그라미(fx + w + 틈 + p.두께 * k, fy + p.따라 * k, r, '구멍'); if (깊) 숨은네모(fx + w, fy + p.따라 * k - 반, -깊, 2 * 반); }
+                        if (p.면 === 4) { 동그라미(fx + p.따라 * k, fy - 틈 - p.두께 * k, r, '구멍'); if (깊) 숨은네모(fx + p.따라 * k - 반, fy, 2 * 반, 깊); }
+                        if (p.면 === 2) { 동그라미(fx + p.따라 * k, fy + h + 틈 + p.두께 * k, r, '구멍'); if (깊) 숨은네모(fx + p.따라 * k - 반, fy + h, 2 * 반, -깊); }
+                    }
+                    그린수++;
+                }
+            }
+            // 치수 — NRS 그대로: 가로는 아래, 두께는 그 옆, 세로는 왼쪽
+            const 아래 = fy + h + 틈 + tw + 4.5 + 2.4;
+            가로치수(fx, fx + w, 아래, fmt(W));
+            가로치수(fx + w + 틈, fx + w + 틈 + tw, 아래, fmt(T));
+            세로치수(fy, fy + h, fx - 틈 - tw - 4.5, fmt(H));
+        }
+
+        // 정보 칸 — NRS 의 부속 정보 줄 꼴(이름 t4 왼쪽 · 값 t2 오른쪽 · 7.2 간격). 값은 파일 글자 그대로다.
+        const ty = M + 14.5;
+        const 셈 = 이름 => 켜진구멍.filter(g => g.이름 === 이름).length;
+        const 줄 = [['LPX', 것.판.LPX == null ? '—' : 것.판.LPX], ['LPY', 것.판.LPY == null ? '—' : 것.판.LPY],
+                    ['LPZ', 것.판.LPZ == null ? '—' : 것.판.LPZ]];
+        ['BG', 'BH', 'BV'].forEach(n => { if (셈(n)) 줄.push([n, 셈(n) + '줄']); });
+        if (꺼진) 줄.push(["' 꺼진 줄", 꺼진 + '줄']);
+        줄.push(['그린 구멍', 그린수 + '개']);
+        if (못그린) 줄.push(['못 그린 줄', 못그린 + '줄']);
+        글(줄여서(이름.replace(/\.bpp$/i, ''), 8, A4.정보), ix, ty + 8, 't1', 'start');
+        선(ix, ty + 11, x1, ty + 11, 'ln2');
+        줄.forEach(([a, b], j) => { const y = ty + 17 + j * 7.2;
+            const 길다 = 글자폭(String(a), 4.8) + 글자폭(String(b), 6) > (x1 - ix);
+            글(a, ix, y, 't4', 'start'); 글(b, x1, y, 길다 ? 'tv' : 't2', 'end'); });
+
+        const svg = `<svg class="pg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${A4.W} ${A4.H}" role="img" aria-label="${_e(이름)} 보링 도면">${o.join('')}</svg>`;
+        return { svg, 그린수, 못그린 };
+    }
+
+    /* ── 읽은 것 표 · 이렇게 읽었습니다 · 안 읽은 자리 · 못 읽은 것 ── */
+    function 표그리기(것, 그림){
+        const 구멍줄 = (것.가공 || []).filter(g => g.읽음 && 구멍이름[g.이름]);
+        const 칸 = ['번호', '줄', 'SIDE', 'CRN', 'X', 'Y', 'Z', '깊이', '지름', 'RTY', 'DX', 'DY', 'NRP', 'ID'];
+        const 값 = (꼬, i) => 꼬[i] == null ? '' : 꼬[i];
+        $('bpb-read').innerHTML = 구멍줄.length ? '<table><thead><tr>' + 칸.map(c => '<th>' + _e(c) + '</th>').join('') +
+            '</tr></thead><tbody>' + 구멍줄.map((g, i) => '<tr>' + [i + 1, (g.켜짐 ? '@ ' : "' ") + g.이름,
+                값(g.꼬리,0), window.보링.껍질벗기기(값(g.꼬리,1)), 값(g.꼬리,2), 값(g.꼬리,3), 값(g.꼬리,4),
+                값(g.꼬리,5), 값(g.꼬리,6), 값(g.꼬리,8), 값(g.꼬리,9), 값(g.꼬리,10), 값(g.꼬리,14),
+                window.보링.껍질벗기기(값(g.꼬리,32))]
+                .map(v => '<td>' + _e(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table>' : '';
+        $('bpb-read').classList.toggle('bhide', !구멍줄.length);
+        $('bpb-n').textContent = '구멍 줄 ' + 구멍줄.length;
+        const 곁 = [];
+        if (그림.못그린) 곁.push('그림에 못 그린 줄 ' + 그림.못그린);
+        $('bpb-drop').textContent = 곁.join(' · ');
+        $('bpb-drop').classList.toggle('bhide', !곁.length);
+
+        /* 이렇게 읽었습니다 — ⚠ 지어내지 마라. 위 펴기()·도면쪽() 이 **실제로 하는 그대로**다.
+           안 쓰는 값은 「읽었지만 도면에 아직 안 씁니다」 로 적는다. */
+        const 것들 = [
+            [1, '[PROGRAM] 칸의 줄을 다 읽었습니다. 맨 앞이 @ 인 줄만 그렸고, \' 로 시작하는 줄은 표에만 적었습니다'],
+            [1, '@ BG · @ BH · @ BV 줄을 구멍으로 그렸습니다. 그 밖의 줄은 「못 읽은 것」 에 그대로 적었습니다'],
+            [1, '「:」 뒤 1~7째 자리를 차례로 SIDE·CRN·X·Y·Z·깊이(DP)·지름(DIA) 으로 읽었습니다'],
+            [1, '9·10·11·15째 자리를 RTY·DX·DY·NRP 로 읽었습니다 — 파일에 「\\BG … RTY=rpY DX=0 DY=288 R=0 DA=0 NRP=2」 로 적힌 줄이 있어 그 차례에 맞췄습니다'],
+            [1, 'RTY 가 0 이나 1 이면 첫 구멍에서 DX·DY 만큼씩 옮겨 가며 NRP 개를 그렸습니다'],
+            [1, 'PAN=LPX · LPY · LPZ 에서 판 크기를 읽었습니다'],
+            [1, 'lpy/2 · 33+7.5+1 같은 식은 PAN= 값을 넣어 셈해서 그렸습니다 — 표에는 파일 글자 그대로 둡니다'],
+            [1, 'CRN 1 은 왼쪽 위, 2 는 왼쪽 아래, 3 은 오른쪽 아래, 4 는 오른쪽 위 꼭짓점에서 잰 것으로 읽었습니다 — Y 0 이 판 위쪽입니다'],
+            [1, 'CRN 에 "1,4" 처럼 둘 이상 있으면 그 꼭짓점마다 다 그렸습니다'],
+            [1, 'SIDE 0 은 윗면으로 읽어 까만 동그라미로 그렸습니다'],
+            [1, 'SIDE 5 는 아랫면으로 읽어 점선 동그라미로, 위에서 본 자리 그대로 그렸습니다 — 뒤집어 재는지는 모릅니다'],
+            [1, 'SIDE 1 은 왼쪽, 3 은 오른쪽, 2 는 아래쪽, 4 는 위쪽 옆면으로 짐작해 판 둘레에 두께만큼 펼쳐 그렸습니다'],
+            [1, '옆면 구멍의 X 는 그 옆면을 따라 잰 자리, Y 는 윗면에서 두께 쪽으로 잰 자리로 읽었습니다'],
+            [1, '옆면 구멍의 Y 가 0 이면 두께 가운데로 그렸습니다 — 짐작입니다'],
+            [1, '옆면 구멍의 깊이는 판 위에 점선 네모로 그렸습니다'],
+            [1, '지름은 동그라미 크기로 썼습니다 — 너무 작으면 보이게 키웁니다'],
+            [0, '윗면·아랫면 구멍의 깊이는 읽었지만 도면에 아직 안 씁니다'],
+            [0, 'Z 는 읽었지만 도면에 아직 안 씁니다'],
+            [0, 'ID 는 읽었지만 도면에 아직 안 씁니다'],
+        ];
+        $('bpb-how').innerHTML = 것들.map(([씀, 글]) => '<p' + (씀 ? '' : ' class="bhow-no"') + '>' + _e(글) + '</p>').join('');
+
+        // 안 읽은 자리 — 구멍 줄에서 우리가 안 쓰는 자리를 값과 함께 다 드러낸다
+        const 모음 = new Map();
+        구멍줄.forEach(g => g.꼬리.forEach((v, i) => {
+            if (쓰는자리.has(i)) return;
+            const 이름 = (i + 1) + '째 자리';
+            if (!모음.has(이름)) 모음.set(이름, new Set());
+            모음.get(이름).add(String(v));
+        }));
+        const 안읽음 = [...모음.entries()];
+        $('bpb-skip').innerHTML = 안읽음.length ? '<table><thead><tr><th>자리</th><th>적혀 있던 값</th></tr></thead><tbody>' +
+            안읽음.map(([a, s]) => '<tr><td>' + _e(a) + '</td><td>' + _e([...s].join(' · ')) + '</td></tr>').join('') + '</tbody></table>' : '';
+        $('bpb-skip').classList.toggle('bhide', !안읽음.length);
+        $('bpb-skip-head').classList.toggle('bhide', !안읽음.length);
+
+        // 못 읽은 것 — 구멍이 아닌 줄 · 꼴이 안 맞는 줄. 몇째 줄인지와 그 줄 그대로
+        const 못 = (것.가공 || []).filter(g => !g.읽음 || !구멍이름[g.이름]);
+        $('bpb-unk').innerHTML = 못.length ? '<table><thead><tr><th>이름</th><th>적혀 있던 값</th></tr></thead><tbody>' +
+            못.map(g => '<tr><td>' + _e(g.줄 + '째 줄') + '</td><td>' + _e(g.날것.trim()) + '</td></tr>').join('') + '</tbody></table>' : '';
+        $('bpb-unk').classList.toggle('bhide', !못.length);
+        $('bpb-unk-head').classList.toggle('bhide', !못.length);
+    }
+
+    /* ── 목록 · 나무 ── */
+    const 폴더길 = p => p.split('/').slice(0, -1);
+    function 이자리(){
+        const 폴더 = new Map(), 파일 = [];
+        const n = 지금길.length;
+        파일들.forEach(f => {
+            const 조각 = 폴더길(f.길);
+            for (let i = 0; i < n; i++) if (조각[i] !== 지금길[i]) return;
+            if (조각.length > n) 폴더.set(조각[n], (폴더.get(조각[n]) || 0) + 1);
+            else 파일.push(f);
+        });
+        const 순 = (a, b) => a.localeCompare(b, 'ko');
+        return { 폴더: [...폴더.entries()].sort((a, b) => 순(a[0], b[0])),
+                 파일: 파일.sort((a, b) => 순(a.길, b.길)) };
+    }
+    const 파일이름 = p => p.split('/').pop();
+    function 그리기(){
+        if (!$('bpb-list')) return;
+        const 보기 = !!보는것;
+        $('bpb-view').classList.toggle('bhide', !보기);
+        $('bpb-list-wrap').classList.toggle('bhide', 보기);
+        const 자리 = 보기 ? 폴더길(보는것.길) : 지금길;
+        $('bpb-crumb').classList.toggle('on', 보기 || 지금길.length > 0);
+        const 이름들 = ['보링파일'].concat(자리).concat(보기 ? [파일이름(보는것.길)] : []);
+        $('bpb-path').innerHTML = 이름들.length > 1
+            ? '<i>' + 이름들.slice(0, -1).map(_e).join(' › ') + ' › </i>' + _e(이름들[이름들.length - 1]) : '';
+        $('bpb-sub').textContent = 받았나 ? 파일들.length + '개' : '—';
+        if (보기) { $('bpb-cnt').textContent = ''; return; }
+
+        const 여기 = 이자리();
+        const 밑에든수 = 여기.폴더.reduce((a, b) => a + b[1], 0) + 여기.파일.length;
+        $('bpb-cnt').textContent = 밑에든수 + '개';
+        $('bpb-folders').innerHTML = 여기.폴더.map(([이름, 수]) =>
+            '<button type="button" class="borh-tile borh-light" data-bpb-into="' + _e(이름) + '">' +
+              '<span class="borh-ico">' + (typeof window.bor아이콘 === 'function' ? window.bor아이콘('folder', 22) : '') + '</span>' +
+              '<span><span class="borh-nm">' + _e(이름) + '</span><span class="borh-pct">' + 수 + '개</span></span></button>').join('');
+        $('bpb-folders').classList.toggle('bhide', !여기.폴더.length);
+        $('bpb-list').innerHTML = 여기.파일.map(f =>
+            '<button type="button" class="bpb-row" data-bpb-key="' + _e(f.열쇠) + '">' +
+              '<span class="borf-ico">BPP</span>' +
+              '<span class="borf-t">' + _e(파일이름(f.길)) + '</span></button>').join('');
+        const 빈말 = $('bpb-none');
+        const 말 = 목록탓 ? 목록탓
+                 : !받았나 ? '목록을 읽어 오는 중입니다'
+                 : 목록없다 ? '아직 올라온 보링파일 목록이 없습니다'
+                 : (여기.폴더.length + 여기.파일.length) ? '' : '이 폴더에는 .bpp 가 없습니다';
+        빈말.textContent = 말;
+        빈말.classList.toggle('bhide', !말);
+    }
+
+    /* ── 창고에서 읽기 — 읽기만 한다 ── */
+    function 문서(칸, id){ const F = window.fbFirestore; return F.doc(window.db, 'artifacts', appId, 'public', 'data', 칸, id); }
+    function 한번읽기(칸, id){
+        return new Promise((res, rej) => {
+            let 끝 = false, 끊기 = null;
+            const 마침 = (f, v) => { if (끝) return; 끝 = true; if (끊기) try { 끊기(); } catch (e) {} f(v); };
+            try {
+                끊기 = window.fbFirestore.onSnapshot(문서(칸, id),
+                    s => 마침(res, s && s.exists() ? s.data() : null),
+                    e => 마침(rej, e));
+                if (끝 && 끊기) try { 끊기(); } catch (e) {}
+            } catch (e) { 마침(rej, e); }
+        });
+    }
+    window.borBppSync = function(){
+        if (붙었나 || !window.db || !window.fbFirestore) return;
+        붙었나 = true;
+        window.fbFirestore.onSnapshot(문서(목록칸, '목록'), s => {
+            받았나 = true; 목록탓 = '';
+            const d = s && s.exists() ? s.data() : null;
+            목록없다 = !d || !d.글;
+            try {
+                파일들 = 목록없다 ? [] : JSON.parse(d.글).map(([길, 열쇠, 크기, 때]) => ({ 길, 열쇠, 크기, 때 }));
+            } catch (e) { 파일들 = []; 목록탓 = '목록을 풀지 못했습니다'; }
+            // 들어와 있던 자리가 사라졌으면 있는 데까지 물러난다
+            while (지금길.length && !파일들.some(f => 지금길.every((p, i) => 폴더길(f.길)[i] === p))) 지금길.pop();
+            그리기();
+        }, e => { 받았나 = true; 목록탓 = '목록을 읽지 못했습니다 — ' + ((e && e.code) || (e && e.message) || ''); 그리기(); });
+    };
+
+    let 차례 = 0;
+    async function 열기(열쇠){
+        const f = 파일들.find(x => x.열쇠 === 열쇠); if (!f) return;
+        보는것 = f; const 이번 = ++차례;
+        $('bpb-page').innerHTML = '';
+        ['bpb-read','bpb-skip','bpb-unk','bpb-skip-head','bpb-unk-head','bpb-drop'].forEach(id => $(id).classList.add('bhide'));
+        $('bpb-how').innerHTML = '<p>파일을 읽는 중입니다</p>';
+        그리기(); window.scrollTo(0, 0);
+        let d;
+        try { d = await 한번읽기(속칸, 열쇠); }
+        catch (e) { if (이번 === 차례) $('bpb-how').innerHTML = '<p>파일을 읽지 못했습니다 — ' + _e((e && e.code) || (e && e.message) || '') + '</p>'; return; }
+        if (이번 !== 차례) return;                       // 그새 다른 파일을 누르셨다
+        if (!d || typeof d.글 !== 'string') { $('bpb-how').innerHTML = '<p>이 파일의 속이 아직 안 올라왔습니다</p>'; return; }
+        // ★ 여기서 그때 읽고 셈해서 그린다 — 담아 둔 그림은 없다
+        const 것 = window.보링.bpp읽기(d.글);
+        const 그림 = 도면쪽(것, 파일이름(f.길), 폴더길(f.길).join(' › '));
+        $('bpb-page').innerHTML = 그림.svg;
+        표그리기(것, 그림);
+    }
+
+    document.addEventListener('click', e => {
+        if (!e.target.closest || !e.target.closest('#bor-bpp')) return;
+        const 들 = e.target.closest('[data-bpb-into]');
+        if (들) { e.preventDefault(); 지금길 = 지금길.concat(들.dataset.bpbInto); 그리기(); window.scrollTo(0, 0); return; }
+        const 줄 = e.target.closest('[data-bpb-key]');
+        if (줄) { e.preventDefault(); 열기(줄.dataset.bpbKey); return; }
+        if (e.target.closest('#bpb-up')) {
+            e.preventDefault();
+            if (보는것) { 지금길 = 폴더길(보는것.길); 보는것 = null; 차례++; }
+            else 지금길 = 지금길.slice(0, -1);
+            그리기(); return;
+        }
+    });
+
+    window.borOpenBpps = () => {
+        document.documentElement.setAttribute('data-borscreen', 'bpps');
+        document.documentElement.removeAttribute('data-borhome');
+        window.borBppSync(); 그리기(); window.scrollTo(0, 0);
+    };
+    // 시험이 안에서 재도록 — 화면에는 아무것도 더하지 않는다
+    window.보링파일 = { 식재기, 펴기, 도면쪽 };
+
+    (function(){ const el = $('borh-bpp-ico');
+        if (el && typeof window.bor아이콘 === 'function') el.innerHTML = window.bor아이콘('file-text', 22); })();
+    if (window.칸넓이) window.칸넓이.달기($('bor-bpp'), { 열쇠: '보링변환_보링파일_칸넓이', 표: '.bpb-t table' });
+    그리기();
+    (function 기다리기(n){
+        if (붙었나) return;
+        try { window.borBppSync(); } catch (e) {}
         if (!붙었나 && n < 20) setTimeout(() => 기다리기(n + 1), 1500);
     })(0);
 })();

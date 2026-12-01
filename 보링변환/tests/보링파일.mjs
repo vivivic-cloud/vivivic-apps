@@ -1,0 +1,119 @@
+/* 보링파일(v1.14.0) — 폴더를 눌러 들어가 .bpp 를 누르면 그 자리에서 읽어 A4 도면을 그리는지 잰다.
+   폰 375px · 진짜 손가락(tap). 창고는 같은 꼴의 가짜 칸으로 끼운다(bpp1.mjs 와 같은 방법).
+
+       node 보링변환/tests/보링파일.mjs
+
+   파일 속은 이 시험 안에 박은 줄(사장님 파일 「OKAM 1200/764 side(O-O)..bpp」 의 구멍 줄 꼴)을 쓴다.
+   맥에 드라이브가 붙어 있으면 BORING_DIR=<보링파일 폴더> 로 진짜 파일 전부를 그려 본다. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { 브라우저열기, devices, 서버 } from '../../에이엠티/tests/도구/터.mjs';
+
+const 잰것 = [];
+const 재기 = (이름, 됐나, 곁 = '') => { 잰것.push(됐나); console.log((됐나 ? '  ✓ ' : '  ✗ ') + 이름 + (곁 ? '   [' + 곁 + ']' : '')); };
+
+const 줄 = (이름, 꼬리) => `@ ${이름}, "", "", 1, "", 0 : ${꼬리}`;
+const 꼬리 = (side, crn, x, y, dp, dia, rty, dx, dy, nrp, id) =>
+  `${side}, "${crn}", ${x}, ${y}, 0, ${dp}, ${dia}, 0, ${rty}, ${dx}, ${dy}, 0, 0, 0, ${nrp}, "", 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, -1, "${id}", 0, "", "", 0`;
+const 시험글 = ['[HEADER]', 'TYPE=BPP', '', '[VARIABLES]', 'PAN=LPX|764||4|', 'PAN=LPY|396||4|', 'PAN=LPZ|36||4|', '',
+  '[PROGRAM]',
+  줄('BH', 꼬리(1, '1', 60, 9, 29, 8, 0, 275, 0, 2, 'P1001')),          // 옆면 · X 로 275 띄워 2개
+  줄('BH', 꼬리(3, '4', 'lpy/2', 9, 29, 8, 1, 0, 18, 2, 'P1002')),     // 식 · Y 로 18 띄워 2개
+  줄('BG', 꼬리(0, '1,4', 34, 60, 14, 15, 1, 0, 275, 2, 'P1003')),     // 꼭짓점 둘 × 2개 = 4
+  줄('BG', 꼬리(5, '1', 116, '33+7.5+1', 2, 3.1, -1, 0, 0, 0, 'P1004')),
+  "' BG, \"\", \"\", 1, \"\", 0 : " + 꼬리(0, '1', 10, 10, 2, 5, -1, 0, 0, 0, 'P1005'),   // 꺼진 줄 — 안 그린다
+  '@ WAIT, "", "", 1, "", 0 : 1, 1, 0, 2, 1, 0',
+  '', '[VBSCRIPT]', ''].join('\r\n');
+
+const 파일들 = [['OKAM 1200/764 side(O-O)..bpp', 'k1', 100, 1], ['OKAM 1200/Door/615x566 Door.bpp', 'k2', 100, 1],
+               ['RIO (FRONT 50mm)/a.bpp', 'k3', 100, 1]];
+const 속 = { k1: 시험글, k2: 시험글, k3: 시험글 };
+
+await 서버();
+const 주소 = 'http://127.0.0.1:8899/' + encodeURIComponent('보링변환') + '/' + encodeURIComponent('보링변환.html');
+const 브 = await 브라우저열기();
+const p = await (await 브.newContext({ ...devices['iPhone 12'], viewport: { width: 375, height: 812 } })).newPage();
+const 오류 = []; p.on('pageerror', e => { if (!/firebasejs/.test(String(e))) 오류.push(String(e)); });   // 파이어베이스는 막아 두었다 — 그 오류는 셈하지 않는다
+await p.route(/gstatic\.com/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+await p.goto(주소);
+await p.waitForTimeout(400);
+await p.evaluate(([파일들, 속]) => {
+  const 곳간 = { boring_bpp_list: new Map([['목록', { 글: JSON.stringify(파일들) }]]),
+                boring_bpp: new Map(Object.entries(속).map(([k, v]) => [k, { 글: v }])) };
+  window.__읽은것 = [];
+  window.db = {};
+  window.fbFirestore = {
+    doc: (...a) => ({ 이름: a[a.length - 2], id: a[a.length - 1] }),
+    collection: () => ({}),
+    onSnapshot: (ref, cb) => { window.__읽은것.push(ref.이름 + '/' + ref.id);
+      const m = 곳간[ref.이름] || new Map();
+      setTimeout(() => cb({ exists: () => m.has(ref.id), data: () => m.get(ref.id) }), 20); return () => {}; },
+  };
+  window.borBppSync();
+}, [파일들, 속]);
+
+await p.tap('#borh-work .borh-tile:nth-child(2)');
+await p.waitForTimeout(300);
+const 폴더 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto));
+재기('맨 위에 폴더 둘이 보이나', 폴더.join('|') === 'OKAM 1200|RIO (FRONT 50mm)', 폴더.join('|'));
+await p.tap('[data-bpb-into="OKAM 1200"]'); await p.waitForTimeout(200);
+const 안 = await p.evaluate(() => [[...document.querySelectorAll('#bpb-folders [data-bpb-into]')].map(x => x.dataset.bpbInto).join(','),
+  [...document.querySelectorAll('#bpb-list .bpb-row')].map(x => x.textContent).join(',')]);
+재기('OKAM 1200 안 — 폴더 Door · 파일 하나', 안[0] === 'Door' && 안[1].includes('764 side(O-O)..bpp'), 안.join(' / '));
+재기('누르기 전에는 파일 속을 안 읽었나', !(await p.evaluate(() => window.__읽은것.some(s => s.startsWith('boring_bpp/')))));
+await p.tap('[data-bpb-key="k1"]'); await p.waitForTimeout(400);
+const 잰 = await p.evaluate(() => ({
+  읽은: window.__읽은것.filter(s => s.startsWith('boring_bpp/')),
+  면: document.querySelectorAll('#bpb-page circle.구멍').length,
+  뒷: document.querySelectorAll('#bpb-page circle.뒷구멍').length,
+  숨은: document.querySelectorAll('#bpb-page rect.숨은').length,
+  vb: (document.querySelector('#bpb-page svg') || {}).getAttribute?.('viewBox'),
+  표줄: document.querySelectorAll('#bpb-read tbody tr').length,
+  표글: [...document.querySelectorAll('#bpb-read tbody tr')].map(r => r.children[4].textContent + '/' + r.children[5].textContent),
+  못: [...document.querySelectorAll('#bpb-unk tbody tr')].map(r => r.textContent),
+  치수: [...document.querySelectorAll('#bpb-page text.t3')].map(t => t.textContent),
+  넘침: document.documentElement.scrollWidth,
+}));
+재기('누르면 그 파일 하나만 그때 읽나', 잰.읽은.join() === 'boring_bpp/k1', 잰.읽은.join());
+재기('A4 한 쪽(0 0 210 297)', 잰.vb === '0 0 210 297', 잰.vb);
+// 옆면 2 + 2 · 윗면 2꼭짓점×2 = 4 → 까만 8 · 아랫면 1 · 옆면 깊이 4 · 꺼진 줄은 안 그림
+재기('까만 동그라미 8 (옆면 4 + 윗면 4)', 잰.면 === 8, String(잰.면));
+재기('점선 동그라미 1 (SIDE 5)', 잰.뒷 === 1, String(잰.뒷));
+재기('옆면 깊이 점선 네모 4', 잰.숨은 === 4, String(잰.숨은));
+재기('표는 꺼진 줄까지 5줄 · 글자 그대로(lpy/2 · 33+7.5+1)', 잰.표줄 === 5 && 잰.표글.includes('lpy/2/9') && 잰.표글.includes('116/33+7.5+1'), 잰.표글.join(' '));
+재기('WAIT 는 못 읽은 것에 그 줄 그대로', 잰.못.length === 1 && 잰.못[0].includes('@ WAIT'), 잰.못.join());
+재기('치수 764 · 36 · 396', ['764', '36', '396'].every(v => 잰.치수.includes(v)), 잰.치수.join(','));
+재기('375 에서 가로로 안 넘침', 잰.넘침 <= 375, String(잰.넘침));
+const 중심 = await p.evaluate(() => { const c = [...document.querySelectorAll('#bpb-page circle.구멍')];
+  return c.map(x => x.getAttribute('cx') + ',' + x.getAttribute('cy')); });
+console.log('    구멍 중심', 중심.join(' '));
+await p.screenshot({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), '../shots/보링파일-375.png'), fullPage: false });
+await p.tap('#bpb-up'); await p.waitForTimeout(200);
+재기('← 를 누르면 그 파일의 폴더로 돌아오나', await p.evaluate(() => !document.querySelector('#bpb-view').classList.contains('bhide') ? false
+  : document.querySelector('#bpb-path').textContent.includes('OKAM 1200')));
+재기('화면 오류 0', 오류.length === 0, 오류.join(' | '));
+
+// 맥에 드라이브가 붙어 있으면 — 진짜 파일 전부를 그 읽는 자로 그려 본다
+const 뿌리길 = process.env.BORING_DIR;
+if (뿌리길 && fs.existsSync(뿌리길)) {
+  const 모두 = [];
+  (function 걷기(d){ for (const n of fs.readdirSync(d)) { const q = path.join(d, n);
+    if (fs.statSync(q).isDirectory()) 걷기(q); else if (/\.bpp$/i.test(n)) 모두.push(q); } })(뿌리길);
+  let 판못 = 0, 못그린 = 0, 그린 = 0, 터짐 = 0; const 판못것 = [];
+  for (let i = 0; i < 모두.length; i += 200) {
+    const 묶 = 모두.slice(i, i + 200).map(q => [path.relative(뿌리길, q), fs.readFileSync(q, 'utf8')]);
+    const r = await p.evaluate(묶 => 묶.map(([n, 글]) => { try {
+      const 것 = window.보링.bpp읽기(글); const g = window.보링파일.도면쪽(것, n, '');
+      return [n, g.그린수, g.못그린, /판 크기를 못 셌습니다/.test(g.svg)]; } catch (e) { return [n, -1, 0, false, String(e)]; } }), 묶);
+    r.forEach(([n, a, b, c]) => { if (a < 0) 터짐++; else { 그린 += a; 못그린 += b; if (c) { 판못++; 판못것.push(n); } } });
+  }
+  console.log(`    진짜 파일 ${모두.length}개 · 그린 구멍 ${그린} · 못 그린 줄 ${못그린} · 판 못 셈 ${판못} · 터짐 ${터짐}`);
+  if (판못것.length) console.log('    판 못 셈:', 판못것.slice(0, 5).join(' | '));
+  재기('진짜 파일 전부 터지지 않고 그려지나', 터짐 === 0);
+}
+
+await 브.close();
+const 실패 = 잰것.filter(x => !x).length;
+console.log(`\n${잰것.length - 실패} 통과 · ${실패} 실패`);
+process.exit(실패 ? 1 : 0);
