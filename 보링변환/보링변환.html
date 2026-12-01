@@ -1,5 +1,6 @@
 <!-- ==========================================
      보링변환.html
+     버전: v1.18.0 (2026-12-01) — 「보링작업지시서」 박스: 보링작업지시서양식 엑셀 모든 시트의 제품(표 위 제품명)마다 부속명·사이즈·보링수량·자재색상 목록표 · 제품명 = 업체별 단품명 검색·고르기(여럿, 제품 「분할」 칸마다 따로) · 부속명 = 영림원품목등록 부속명 드롭(줄 「분할」 칸마다 따로, 수량은 원래 그대로) · boring_order_pick 에 저장. 사장님 「…이 파일의 모든 시트를 분석해서 제품명 기준의 부속명의 위에 제시한 열의값이 나타나는 목록표를 만들어줘 …」 「각시트별 제품명 분리도 가능하게해줘」
      버전: v1.17.0 (2026-12-01) — 읽기·셈·도면(bpp읽기·식재기·펴기·세기·도면쪽)을 보링도면.js 하나로 옮김(코드 그대로) — 영림원품목등록 보링수량 검색이 같은 한 벌을 씀. 사장님 「품목등록업로드 의 보링수량 칸 우클릭시 검색 … 해당파일의 도면을 팝업으로 … 제품도면 부만」
      버전: v1.16.1 (2026-12-01) — 보링파일: 여백 판 크기를 셈한 숫자로(1201+0.3 → 1201.3) · 도면 글자 「…」 자르기 없앰(줄이고, 넘치면 줄 바꿈) · 목록 바·위쪽 길도 줄 바꿈. 사장님 「판재사이즈 LPX LPY 값을 정확하게 보여줘 .... 처리되지 않게 사이즈 적당히 줄이고 혹시 +,- 값이 있다면 계산해서 보여줘라」
      버전: v1.16.0 (2026-12-01) — 보링파일: 여백에 판 크기 크게(LPX × LPY · LPZ, 글자 그대로) · 실제 구멍 수(펼친 자리 · 같은 면·자리·지름 겹침 1개 · 윗면·아랫면 관통 1개) · 보링 수량 표(Ø별 수직·수평·합계 · 총 합계). 사장님 「최종파일의 판재 x y 값을 파일여백에 좀 크게 … 보링의 수량도 … 물리적인 실제 구멍의 숫자」 「지름별 … 수직/수평 … 파이별 … 전체 총 보링의 합계」
@@ -452,6 +453,52 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
 /* 표 — 가로로 밀리는 것은 표 안에서만(.bread 가 overflow-x:auto) */
 .bpb-t th,.bpb-t td{white-space:nowrap}
 
+/* ═══ 보링작업지시서 (v1.18.0) ═════════════════════════════════════════════
+   data-borscreen="wo" 일 때만. 표는 하나(제품 머리 줄 + 부속 줄) — 가로 밀기는 표 안에서만(.bread) */
+#bor-wo{ display:none; }
+html:not([data-borhome="1"])[data-borscreen="wo"] #bor-wo{ display:block; }
+html:not([data-borhome="1"])[data-borscreen="wo"] #bor-app{ display:none; }
+.bwo-bad{ margin:10px 0 0; border:1px solid #F3B4AE; background:#FFF4F2; border-radius:14px; padding:10px 12px; font-size:12.5px; color:#B3261E; }
+.bwo-bad b{ display:block; font-size:13px; margin:0 0 4px; }
+.bwo-bad div{ padding:2px 0; overflow-wrap:anywhere; }
+.bwo-bar{ display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 0; }
+.bwo-bar input, .bwo-bar select{ flex:1 1 160px; min-width:0; border:1px solid var(--vg-edge); border-radius:12px; padding:10px 12px;
+  font:inherit; font-size:16px; background:#fff; outline:none; color:var(--vg-ink); }
+.bwo-t td, .bwo-t th{ text-align:left !important; vertical-align:top; }
+.bwo-t td.bwo-n{ text-align:right !important; }
+.bwo-t tr.bwo-p td{ background:#F6F6F4; border-top:2px solid var(--vg-ink); white-space:normal; padding:8px 8px 6px; }
+.bwo-t tr.bwo-p.bwo-x td{ border-top-color:#D93025; background:#FFF4F2; }
+.bwo-ph{ position:sticky; left:8px; width:min(calc(100vw - 72px), 860px); }
+.bwo-ph > b{ display:block; font-size:14.5px; color:var(--vg-ink); overflow-wrap:anywhere; }
+.bwo-ph > i{ display:block; font-style:normal; font-size:11px; color:var(--vg-muted); font-weight:500; margin:1px 0 6px; overflow-wrap:anywhere; }
+.bwo-ph > i.bwo-err{ color:#D93025; font-weight:700; }
+.bwo-cells{ display:flex; flex-direction:column; gap:6px; }
+.bwo-cell{ display:flex; align-items:flex-start; gap:6px; flex-wrap:wrap; background:#fff; border:1px solid var(--vg-edge); border-radius:12px; padding:5px 6px; }
+.bwo-cell > em{ font-style:normal; font-size:11px; color:var(--vg-muted); font-weight:700; padding:6px 2px 0; flex:none; }
+.bwo-chip{ display:inline-flex; align-items:center; gap:4px; background:var(--vg-fill); border-radius:10px; padding:3px 2px 3px 9px;
+  font-size:12.5px; font-weight:700; color:var(--vg-ink); max-width:100%; }
+.bwo-chip span{ overflow-wrap:anywhere; }
+.bwo-chip span i{ font-style:normal; font-weight:400; color:var(--vg-muted); font-size:10.5px; margin-left:4px; }
+.bwo-chip button{ border:0; background:transparent; width:28px; height:28px; font:inherit; font-size:15px; color:var(--vg-soft); cursor:pointer; flex:none; }
+.bwo-btn{ border:1px solid var(--vg-edge); background:#fff; border-radius:9px; min-height:32px; padding:0 9px; font:inherit; font-size:12.5px;
+  color:var(--vg-ink); cursor:pointer; flex:none; }
+.bwo-btn.bwo-dd{ color:var(--vg-muted); }
+.bwo-btn.bwo-sm{ color:var(--vg-soft); font-size:11.5px; min-height:28px; padding:0 7px; }
+.bwo-sok{ display:inline-flex; align-items:center; min-height:30px; min-width:96px; border:1px dashed #C7C7C3; border-radius:8px; background:#fff;
+  padding:0 7px; font:inherit; font-size:12.5px; color:var(--vg-muted); cursor:pointer; text-align:left; }
+.bwo-sok.on{ border-style:solid; color:#1565c0; font-weight:700; }
+.bwo-sokc{ display:flex; align-items:center; gap:4px; }
+.bwo-t td.bwo-split{ border-bottom:1px dashed var(--vg-line); }
+.bwo-t tr.bwo-x2 td{ color:#D93025; }
+#bwo-drop{ position:fixed; z-index:60; background:#fff; border:1px solid var(--vg-edge); border-radius:14px; box-shadow:0 8px 28px rgba(0,0,0,.16);
+  padding:8px; width:min(420px, calc(100vw - 16px)); }
+#bwo-drop input{ width:100%; border:1px solid var(--vg-edge); border-radius:10px; padding:9px 11px; font:inherit; font-size:16px; outline:none; }
+#bwo-drop .borb-chips{ margin:6px 0 0; gap:6px; }
+#bwo-drop .borb-chip{ padding:5px 10px; font-size:12px; }
+#bwo-drop .bpb-opts{ max-height:min(320px, 45vh); }
+#bwo-drop .bwo-dh{ display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--vg-muted); margin:0 2px 6px; }
+#bwo-drop .bwo-dh button{ border:0; background:transparent; font:inherit; font-size:13px; font-weight:700; color:var(--vg-ink); min-height:32px; cursor:pointer; }
+
 .bhide{display:none !important;}
 </style>
 </head>
@@ -486,6 +533,14 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
           <span class="borh-pct">파일별 도면</span>
         </span>
       </button>
+      <!-- v1.18.0 (12-01) 사장님 「폴더에 보링작업지시서양식 이 있는데 … 제품명 기준의 부속명의 위에 제시한 열의값이 나타나는 목록표를 만들어줘」 -->
+      <button type="button" class="borh-tile borh-light" onclick="borOpenWo()">
+        <span class="borh-ico" id="borh-wo-ico"></span>
+        <span>
+          <span class="borh-nm">보링작업지시서</span>
+          <span class="borh-pct">제품별 부속 목록</span>
+        </span>
+      </button>
     </div>
 
     <!-- 사장님이 만드신 박스. 일하는 박스(위)와 자리부터 갈라 둔다 —
@@ -501,7 +556,7 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
 
     <div class="borh-tiles" id="borh-mine"></div>
 
-    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.17.0</b></p>
+    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.18.0</b></p>
   </div>
 </div>
 
@@ -595,13 +650,34 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
   </div>
 </div>
 
+<!-- ═══ 보링작업지시서 (v1.18.0 · 12-01) ═════════════════════════════════════
+     보링작업지시서양식 엑셀의 모든 시트를 맥에서 읽어(tools/작업지시서읽기.py) 창고 boring_order/목록 에 둔 것을 보인다.
+     제품(표 위 제품명) 마다 부속명·사이즈·보링수량·자재색상. 고른 단품명·부속명·분할 = boring_order_pick/{시트@칸} -->
+<div id="bor-wo">
+  <div class="bwrap">
+    <div class="bhead">
+      <span class="bday">보링작업지시서</span>
+      <span class="brole">ORDER</span>
+      <span class="bsub" id="bwo-sub">—</span>
+    </div>
+    <div class="bnote" id="bwo-sum"></div>
+    <div class="bwo-bad bhide" id="bwo-bad"></div>
+    <div class="bwo-bar">
+      <input type="search" id="bwo-find" placeholder="제품·부속·단품 찾기" autocomplete="off">
+      <select id="bwo-sheet"><option value="">시트 전부</option></select>
+    </div>
+    <div class="bnote bhide" id="bwo-save"></div>
+    <div class="bread bwo-t" id="bwo-list"></div>
+  </div>
+</div>
+
 <div id="bor-app">
 <div class="bwrap">
 
   <div class="bhead">
     <span class="bday">보링변환</span>
     <span class="brole">CIX → BPP</span>
-    <span class="bsub" id="b-ver">v1.17.0</span>
+    <span class="bsub" id="b-ver">v1.18.0</span>
   </div>
 
   <button class="btile" id="b-pick" type="button">
@@ -2188,7 +2264,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
         let 부속받기 = { 옛: [], 머: undefined, 조: null }, 부속사본 = null;
         let 고른것 = {};                      // 파일 열쇠 → 저장된 것
         let 들었나 = false;
-        const 다시 = () => { 그리기(); 칸그리기(); };
+        const 다시 = () => { 그리기(); 칸그리기(); document.dispatchEvent(new Event('보링고름')); };   // v1.18.0 보링작업지시서도 같은 자료를 씀
 
         function 제품들(){
             if (!업체들) return null;
@@ -2374,6 +2450,237 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
         try { window.borBppSync(); } catch (e) {}
         if (!붙었나 && n < 20) setTimeout(() => 기다리기(n + 1), 1500);
     })(0);
+})();
+</script>
+
+<script>
+/* ═══ 보링작업지시서 (v1.18.0 · 12-01) ═════════════════════════════════════════
+   사장님(그대로): 「폴더에 보링작업지시서양식 이 있는데 제시한 사진의 빨간색 표기부분이 제품명이고 이하위에 표안에 보링작업열 값이
+   부속명 마감사이즈가 사이즈 수량이 보링수량이야 간혹 자재색상열에 값이 있는것도 있어 이 파일의 모든 시트를 분석해서 제품명 기준의
+   부속명의 위에 제시한 열의값이 나타나는 목록표를 만들어줘 - 제품명은 업체별단품명 검색 선택을 통해 일치 시켜야 하고 각 부속명도
+   영림원 품목등록의 부속명 드롭선택으로 일치시켜야해 -- 각부속명 로앤/이룸 출고내역처럼 분할이 되어 각각 부속명선택이 되게 해야 하고
+   분할시 수량은 1/2가 아니고 동일수량이 나타나야 해」 · 「각시트별 제품명 분리도 가능하게해줘」
+   · 읽기: boring_order/목록 (글 = JSON — 맥에서 tools/작업지시서읽기.py 가 엑셀 모든 시트를 읽어 올림) · boring_order_pick 모음
+   · 단품명·부속명 목록 = 보링파일의 고름(업체별 단품명 · 영림원품목등록 반제품 부속명) 그대로
+   · 쓰기: 고를 때만 boring_order_pick/{시트@칸} = {시트, 칸, 이름, 제품:[{단품:[{업체,코드,이름}]}] (제품 분할 칸마다),
+           부속:{줄칸:[부속명…]} (줄 분할 칸마다 — 수량은 나누지 않고 칸마다 원래 수량), 고친때} */
+(function(){
+    'use strict';
+    const appId = 'vivivic-4b7ef', 데이터 = ['artifacts', appId, 'public', 'data'];
+    const $ = id => document.getElementById(id);
+    const _e = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const 키 = c => String(c == null ? '' : c).trim().toLowerCase();
+    const 별명 = v => String(v == null ? '' : v).replace(/유한가구/g, '진아산업');
+    let 목록 = undefined;           // undefined = 읽는 중 · null = 없음
+    let 고른 = {};                  // id → 저장된 것
+    let 붙었나 = false;
+    const 고름 = () => window.보링파일 && window.보링파일.고름;
+    const 제품들 = () => { const g = 고름(); return g ? g.제품들() : null; };
+    const 이름줄 = p => [p.이름].concat(p.더한이름 || []).filter(Boolean).join(' / ');
+    const 찾기 = (u, 코드) => (제품들() || []).find(p => p.업체 === u && 키(p.코드) === 키(코드));
+    const 값of = id => { const g = 고른[id] || {};
+        const 제 = Array.isArray(g.제품) && g.제품.length ? g.제품.map(x => ({ 단품: (x && x.단품) || [] })) : [{ 단품: [] }];
+        return { 제품: 제, 부속: (g.부속 && typeof g.부속 === 'object') ? g.부속 : {} }; };
+    const 나눔of = (v, 칸) => { const a = v.부속[칸]; return Array.isArray(a) && a.length ? a.slice() : ['']; };
+
+    /* ── 그리기 ── */
+    function 보일제품(){
+        if (!목록) return [];
+        const 시 = $('bwo-sheet').value, 낱 = ($('bwo-find').value || '').toLowerCase().split(/\s+/).filter(Boolean);
+        return 목록.제품.filter(p => {
+            if (시 && p.시트 !== 시) return false;
+            if (!낱.length) return true;
+            const v = 값of(p.id);
+            const 글 = [p.이름, p.시트].concat(p.줄.map(r => r.부속 + ' ' + r.사이즈 + ' ' + r.색상))
+                .concat(Object.values(v.부속).flat())
+                .concat(v.제품.flatMap(c => c.단품.map(d => { const q = 찾기(d.업체, d.코드); return (q ? 이름줄(q) : d.이름) + ' ' + d.코드; })))
+                .join(' ').toLowerCase();
+            return 낱.every(w => 글.includes(w)); });
+    }
+    function 제품몸(p){
+        const v = 값of(p.id), n = v.제품.length;
+        const 칸들 = v.제품.map((c, i) => '<div class="bwo-cell">' + (n > 1 ? '<em>' + (i + 1) + '</em>' : '') +
+            c.단품.map((d, j) => { const q = 찾기(d.업체, d.코드);
+                return '<span class="bwo-chip"><span>' + _e(q ? 이름줄(q) : (d.이름 || d.코드)) + '<i>' + _e(별명(d.업체)) + ' · ' + _e(q ? q.지금코드 : d.코드) +
+                       (q || 제품들() === null ? '' : ' · 업체별 단품명에 없음') + '</i></span>' +
+                       '<button type="button" data-wo-undan="' + i + ':' + j + '" aria-label="빼기">×</button></span>'; }).join('') +
+            '<button type="button" class="bwo-btn bwo-dd" data-wo-dan="' + i + '">' + (c.단품.length ? '+ 단품' : '단품명 고르기') + ' ▾</button>' +
+            (n > 1 ? '<button type="button" class="bwo-btn bwo-sm" data-wo-pjoin="' + i + '" title="이 칸 합치기">⋈</button>' : '') + '</div>').join('');
+        const 머리 = '<tr class="bwo-p' + (p.문제 && p.문제.length ? ' bwo-x' : '') + '"><td colspan="7"><div class="bwo-ph"><b>' + _e(p.이름) + '</b>' +
+            '<i>' + _e(p.시트) + ' · ' + _e(p.칸) + (p.수량칸 ? ' · 수량 칸 「' + _e(p.수량칸) + '」' : '') + ' · 부속 ' + p.줄.length + '줄</i>' +
+            (p.문제 && p.문제.length ? '<i class="bwo-err">' + _e(p.문제.join(' · ')) + '</i>' : '') +
+            '<div class="bwo-cells">' + 칸들 + '</div>' +
+            '<div style="margin-top:6px"><button type="button" class="bwo-btn bwo-sm" data-wo-psplit="1">제품명 분할</button></div></div></td></tr>';
+        const 줄 = p.줄.map(r => {
+            const 나 = 나눔of(v, r.칸), m = 나.length;
+            return 나.map((부, k) => {
+                const 속 = '<td class="' + (k < m - 1 ? 'bwo-split' : '') + '"><span class="bwo-sokc"><button type="button" class="bwo-sok' + (부 ? ' on' : '') +
+                    '" data-wo-sok="' + _e(r.칸) + ':' + k + '">' + _e(부 || '부속명 ▾') + '</button>' +
+                    (k === 0 ? '<button type="button" class="bwo-btn bwo-sm" data-wo-split="' + _e(r.칸) + '">분할</button>'
+                             : '<button type="button" class="bwo-btn bwo-sm" data-wo-join="' + _e(r.칸) + ':' + k + '" title="합치기">⋈</button>') + '</span></td>';
+                const 수 = '<td class="bwo-n' + (k < m - 1 ? ' bwo-split' : '') + '">' + _e(r.수량) + '</td>';
+                if (k > 0) return '<tr>' + 속 + 수 + '</tr>';
+                const rs = m > 1 ? ' rowspan="' + m + '"' : '';
+                return '<tr><td' + rs + '>' + _e(r.부속) + '</td>' + 속 + '<td' + rs + '>' + _e(r.사이즈) + '</td>' + 수 +
+                       '<td' + rs + '>' + _e(r.색상) + '</td><td' + rs + '>' + _e(r.비고) + '</td><td' + rs + '>' + _e(p.시트) + ' · ' + _e(r.칸) + '</td></tr>';
+            }).join(''); }).join('');
+        return 머리 + (줄 || '<tr class="bwo-x2"><td colspan="7">표 아래 줄을 못 읽었습니다</td></tr>');
+    }
+    function 그리기(){
+        const 판 = $('bwo-list'); if (!판) return;
+        if (목록 === undefined) { 판.innerHTML = '<p style="padding:14px;margin:0;color:var(--vg-muted)">읽는 중입니다</p>'; return; }
+        if (목록 === null) { 판.innerHTML = '<p style="padding:14px;margin:0;color:#D93025">작업지시서를 아직 창고에 올리지 않았습니다 — 맥에서 python3 보링변환/tools/작업지시서읽기.py "&lt;엑셀&gt;" --올려</p>'; return; }
+        const 들 = 보일제품(), 왼 = 판.scrollLeft;
+        판.innerHTML = '<table><thead><tr><th>부속(지시서)</th><th>부속명</th><th>사이즈</th><th>보링수량</th><th>자재색상</th><th>비고</th><th>시트 · 칸</th></tr></thead>' +
+            들.map(p => '<tbody data-wo-id="' + _e(p.id) + '">' + 제품몸(p) + '</tbody>').join('') + '</table>' +
+            (들.length ? '' : '<p style="padding:14px;margin:0;color:var(--vg-muted)">맞는 제품이 없습니다</p>');
+        판.scrollLeft = 왼;
+        $('bwo-sub').textContent = 들.length + ' / ' + 목록.제품.length + ' 제품';
+    }
+    function 한제품다시(id){
+        const p = 목록 && 목록.제품.find(x => x.id === id), tb = [...document.querySelectorAll('#bwo-list tbody[data-wo-id]')].find(t => t.dataset.woId === id);
+        if (p && tb) tb.innerHTML = 제품몸(p); else 그리기();
+    }
+    function 머리그리기(){
+        if (!목록) { $('bwo-sum').textContent = ''; $('bwo-bad').classList.add('bhide'); return; }
+        const 줄수 = 목록.제품.reduce((a, p) => a + p.줄.length, 0), 문 = 목록.제품.filter(p => p.문제 && p.문제.length);
+        $('bwo-sum').textContent = (목록.파일 || '') + ' · 시트 ' + 목록.시트수 + ' · 제품 ' + 목록.제품.length + ' · 부속 줄 ' + 줄수 +
+            ' · 못 읽음 ' + 목록.못읽음.length + (목록.읽은때 ? ' · 읽은 때 ' + new Date(목록.읽은때).toLocaleString('ko-KR') : '');
+        const 나쁨 = 목록.못읽음.map(m => '<div>' + _e(m.시트) + (m.칸 ? ' · ' + _e(m.칸) : '') + ' — ' + _e(m.왜) + (m.줄수 ? '(줄 ' + m.줄수 + ')' : '') + '</div>')
+            .concat(문.map(p => '<div>' + _e(p.시트) + ' · ' + _e(p.칸) + ' 「' + _e(p.이름) + '」 — ' + _e(p.문제.join(' · ')) + '</div>'));
+        $('bwo-bad').innerHTML = 나쁨.length ? '<b>못 읽은 것 ' + 나쁨.length + '</b>' + 나쁨.join('') : '';
+        $('bwo-bad').classList.toggle('bhide', !나쁨.length);
+        const 시 = $('bwo-sheet'), 전 = 시.value;
+        시.innerHTML = '<option value="">시트 전부 (' + 목록.시트.length + ')</option>' + 목록.시트.map(t => {
+            const n = 목록.제품.filter(p => p.시트 === t).length; return '<option value="' + _e(t) + '">' + _e(t) + ' · 제품 ' + n + '</option>'; }).join('');
+        시.value = 전;
+    }
+
+    /* ── 저장 ── */
+    function 저장(id, 새){
+        const p = 목록.제품.find(x => x.id === id); if (!p) return;
+        const 값 = { 시트: p.시트, 칸: p.칸, 이름: p.이름, 제품: 새.제품, 부속: 새.부속, 고친때: new Date().toISOString() };
+        고른 = Object.assign({}, 고른, { [id]: 값 }); 한제품다시(id);
+        const F = window.fbFirestore, 알림 = $('bwo-save');
+        Promise.resolve().then(() => F.setDoc(F.doc(window.db, ...데이터, 'boring_order_pick', id), 값))
+            .then(() => 알림.classList.add('bhide'),
+                  e => { 알림.textContent = '저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || ''); 알림.classList.remove('bhide'); });
+    }
+
+    /* ── 드롭(칸 옆에 뜨는 고르기 창 하나) ── */
+    let 창 = null, 창일 = null, 찾말 = '', 거른 = '';
+    function 닫기(){ if (창) { 창.remove(); 창 = null; 창일 = null; 찾말 = ''; } }
+    function 창그리기(){
+        if (!창 || !창일) return;
+        const v = 값of(창일.id);
+        let h;
+        if (창일.종 === '단') {
+            const 다 = 제품들(), 고른열 = new Set((v.제품[창일.i] || { 단품: [] }).단품.map(d => d.업체 + '\t' + 키(d.코드)));
+            const 업들 = [...new Set((다 || []).map(p => p.업체))];
+            const 낱 = 찾말.toLowerCase().split(/\s+/).filter(Boolean);
+            const 후 = (다 || []).filter(p => !거른 || p.업체 === 거른).filter(p => {
+                const 글 = (이름줄(p) + ' ' + p.코드 + ' ' + p.지금코드 + ' ' + (p.더한코드 || []).join(' ')).toLowerCase(); return 낱.every(w => 글.includes(w)); });
+            h = '<div class="bwo-dh"><span>단품명 — 여럿 고름' + (v.제품.length > 1 ? ' · 칸 ' + (창일.i + 1) : '') + '</span><button type="button" data-wo-close>닫기</button></div>' +
+                '<input type="search" id="bwo-dfind" placeholder="이름·코드로 찾기" autocomplete="off" value="' + _e(찾말) + '">' +
+                '<div class="borb-chips">' + [''].concat(업들).map(u => '<button type="button" class="borb-chip' + (u === 거른 ? ' on' : '') + '" data-wo-u="' + _e(u) + '">' + _e(u ? 별명(u) : '전부') + '</button>').join('') + '</div>' +
+                '<div class="bpb-opts">' + (후.length ? 후.slice(0, 300).map(p => { const 열 = p.업체 + '\t' + 키(p.코드);
+                    return '<button type="button" class="bpb-opt' + (고른열.has(열) ? ' on' : '') + '" data-wo-pick="' + _e(열) + '">' + _e(이름줄(p)) +
+                           '<i>' + _e(별명(p.업체)) + ' · ' + _e(p.지금코드) + (고른열.has(열) ? ' · 고름' : '') + '</i></button>'; }).join('') +
+                    (후.length > 300 ? '<p>' + (후.length - 300) + '개 더 있습니다 — 찾는 말을 더 넣어 주세요</p>' : '')
+                    : '<p>' + (다 === null ? '업체별 단품명을 읽는 중입니다' : '맞는 단품이 없습니다') + '</p>') + '</div>';
+        } else {
+            const 지금 = 나눔of(v, 창일.칸)[창일.k] || '', g = 고름(), 목 = g ? g.부속목록() : [];
+            const 낱 = 찾말.toLowerCase().split(/\s+/).filter(Boolean);
+            const 후 = 목.filter(t => 낱.every(w => t.toLowerCase().includes(w)));
+            h = '<div class="bwo-dh"><span>부속명 · 줄 ' + _e(창일.칸) + '</span><button type="button" data-wo-close>닫기</button></div>' +
+                '<input type="search" id="bwo-dfind" placeholder="부속명 찾기" autocomplete="off" value="' + _e(찾말) + '">' +
+                '<div class="bpb-opts">' + (지금 ? '<button type="button" class="bpb-opt" data-wo-sv="">× 풀기</button>' : '') +
+                (후.length ? 후.map(t => '<button type="button" class="bpb-opt' + (t === 지금 ? ' on' : '') + '" data-wo-sv="' + _e(t) + '">' + _e(t) + '</button>').join('')
+                           : '<p>' + (목.length ? '맞는 부속명이 없습니다' : '부속명을 읽는 중입니다') + '</p>') + '</div>';
+        }
+        const 스크롤 = 창.querySelector('.bpb-opts') ? 창.querySelector('.bpb-opts').scrollTop : 0;
+        창.innerHTML = h;
+        const o = 창.querySelector('.bpb-opts'); if (o) o.scrollTop = 스크롤;
+    }
+    function 열기(b, 일){
+        닫기(); 창일 = 일;
+        창 = document.createElement('div'); 창.id = 'bwo-drop'; document.body.appendChild(창); 창그리기();
+        const q = b.getBoundingClientRect(), vh = window.visualViewport ? visualViewport.height : innerHeight, w = 창.offsetWidth, h = 창.offsetHeight;
+        const x = Math.max(8, Math.min(q.left, innerWidth - w - 8));
+        let y = q.bottom + 6; if (y + h > vh - 8) y = Math.max(8, q.top - 6 - h);
+        창.style.left = x + 'px'; 창.style.top = y + 'px';
+        const f = $('bwo-dfind'); if (f && matchMedia('(pointer:fine)').matches) f.focus();
+    }
+
+    document.addEventListener('click', e => {
+        const t = e.target; if (!t.closest) return;
+        if (창 && !t.closest('#bwo-drop') && !t.closest('[data-wo-dan],[data-wo-sok]')) 닫기();
+        if (t.closest('#bwo-drop')) {
+            if (t.closest('[data-wo-close]')) { 닫기(); return; }
+            const u = t.closest('[data-wo-u]'); if (u) { 거른 = u.dataset.woU; 창그리기(); return; }
+            const pk = t.closest('[data-wo-pick]');
+            if (pk) { const [업, k] = pk.dataset.woPick.split('\t'), q = 찾기(업, k); if (!q) return;
+                const v = 값of(창일.id), 칸 = v.제품[창일.i]; const i = 칸.단품.findIndex(d => d.업체 === 업 && 키(d.코드) === k);
+                if (i >= 0) 칸.단품.splice(i, 1); else 칸.단품.push({ 업체: 업, 코드: q.코드, 이름: 이름줄(q) });
+                저장(창일.id, v); 창그리기(); return; }
+            const sv = t.closest('[data-wo-sv]');
+            if (sv) { const v = 값of(창일.id), 나 = 나눔of(v, 창일.칸); 나[창일.k] = sv.dataset.woSv; v.부속[창일.칸] = 나; const id = 창일.id; 닫기(); 저장(id, v); return; }
+            return;
+        }
+        const tb = t.closest('#bwo-list tbody[data-wo-id]'); if (!tb) return;
+        const id = tb.dataset.woId;
+        const dan = t.closest('[data-wo-dan]');
+        if (dan) { if (창 && 창일 && 창일.종 === '단' && 창일.id === id && 창일.i === +dan.dataset.woDan) { 닫기(); return; } 열기(dan, { 종: '단', id, i: +dan.dataset.woDan }); return; }
+        const sok = t.closest('[data-wo-sok]');
+        if (sok) { const s = sok.dataset.woSok, c = s.lastIndexOf(':'), 칸 = s.slice(0, c), k = +s.slice(c + 1);
+            if (창 && 창일 && 창일.종 === '부' && 창일.id === id && 창일.칸 === 칸 && 창일.k === k) { 닫기(); return; }
+            열기(sok, { 종: '부', id, 칸, k }); return; }
+        const v = 값of(id);
+        const ud = t.closest('[data-wo-undan]');
+        if (ud) { const [i, j] = ud.dataset.woUndan.split(':').map(Number); v.제품[i].단품.splice(j, 1); 저장(id, v); return; }
+        if (t.closest('[data-wo-psplit]')) { v.제품.push({ 단품: [] }); 저장(id, v); return; }
+        const pj = t.closest('[data-wo-pjoin]');
+        if (pj) { const i = +pj.dataset.woPjoin, 뺀 = v.제품.splice(i, 1)[0];
+            if (뺀.단품.length && !confirm('제품명 칸 ' + (i + 1) + ' 을(를) 합치면 그 칸에 고른 단품 ' + 뺀.단품.length + '개가 빠집니다. 합치겠습니까?')) return;
+            저장(id, v); return; }
+        const sp = t.closest('[data-wo-split]');
+        if (sp) { const 칸 = sp.dataset.woSplit, 나 = 나눔of(v, 칸); 나.push(''); v.부속[칸] = 나; 저장(id, v); return; }
+        const jn = t.closest('[data-wo-join]');
+        if (jn) { const s = jn.dataset.woJoin, c = s.lastIndexOf(':'), 칸 = s.slice(0, c), k = +s.slice(c + 1), 나 = 나눔of(v, 칸);
+            나.splice(k, 1); if (나.length === 1 && !나[0]) delete v.부속[칸]; else v.부속[칸] = 나; 저장(id, v); return; }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') 닫기(); });
+    document.addEventListener('input', e => {
+        if (e.target.id === 'bwo-dfind') { 찾말 = e.target.value || ''; const at = e.target.selectionStart; 창그리기();
+            const f = $('bwo-dfind'); if (f) { f.focus(); try { f.setSelectionRange(at, at); } catch (x) {} } return; }
+        if (e.target.id === 'bwo-find') 그리기();
+    });
+    document.addEventListener('change', e => { if (e.target.id === 'bwo-sheet') 그리기(); });
+    document.addEventListener('보링고름', () => { if (document.documentElement.getAttribute('data-borscreen') !== 'wo') return; 창그리기(); });
+    let 고름그림 = 0;
+    document.addEventListener('보링고름', () => { clearTimeout(고름그림); 고름그림 = setTimeout(() => { if (목록) 그리기(); }, 300); });
+
+    window.borWoSync = function(){
+        if (붙었나 || !window.db || !window.fbFirestore) return;
+        붙었나 = true;
+        const F = window.fbFirestore;
+        F.onSnapshot(F.doc(window.db, ...데이터, 'boring_order', '목록'), s => {
+            try { 목록 = s.exists() ? JSON.parse(s.data().글) : null; } catch (x) { 목록 = null; }
+            머리그리기(); 그리기(); }, () => { 목록 = null; 머리그리기(); 그리기(); });
+        if (F.collection) F.onSnapshot(F.collection(window.db, ...데이터, 'boring_order_pick'), q => {
+            const m = {}; q.forEach(d => { m[d.id] = d.data(); }); 고른 = m; if (목록) 그리기(); 창그리기(); }, () => {});
+        const g = 고름(); if (g) g.듣기();
+    };
+    window.borOpenWo = () => {
+        document.documentElement.setAttribute('data-borscreen', 'wo');
+        document.documentElement.removeAttribute('data-borhome');
+        window.borWoSync(); 그리기(); window.scrollTo(0, 0);
+    };
+    window.보링작업지시서 = { 값of, 보일제품, 그리기 };
+    (function(){ const el = $('borh-wo-ico'); if (el && typeof window.bor아이콘 === 'function') el.innerHTML = window.bor아이콘('clipboard-list', 22); })();
+    if (window.칸넓이) window.칸넓이.달기($('bor-wo'), { 열쇠: '보링변환_작업지시서_칸넓이', 표: '.bwo-t table' });
+    그리기();
+    (function 기다리기(n){ if (붙었나) return; try { window.borWoSync(); } catch (e) {} if (!붙었나 && n < 20) setTimeout(() => 기다리기(n + 1), 1500); })(0);
 })();
 </script>
 
