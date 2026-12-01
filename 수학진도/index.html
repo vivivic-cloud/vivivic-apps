@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>중2 수학 진도 테스트</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --ink:#16191d; --muted:#5f6772; --rule:#d9dee5;
+  --acc:#2457c5; --acc-soft:#e8eefb; --ok:#1d7a46; --ok-soft:#e5f4ea; --no:#c0392b; --no-soft:#fbe8e6;
+  --mid:#a86a00; --mid-soft:#fdf2dc; --tip:#fffbea; --tip-rule:#f0dc8a;
+  --f:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1114; --card:#181b20; --ink:#e7e9ec; --muted:#9aa2ad; --rule:#2c3138;
+  --acc:#7ea2ff; --acc-soft:#1d2740; --ok:#5fcf8c; --ok-soft:#14291d; --no:#ff8a7d; --no-soft:#331a17;
+  --mid:#f2b84b; --mid-soft:#2f2614; --tip:#24210f; --tip-rule:#5a4f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1114; --card:#181b20; --ink:#e7e9ec; --muted:#9aa2ad; --rule:#2c3138;
+  --acc:#7ea2ff; --acc-soft:#1d2740; --ok:#5fcf8c; --ok-soft:#14291d; --no:#ff8a7d; --no-soft:#331a17;
+  --mid:#f2b84b; --mid-soft:#2f2614; --tip:#24210f; --tip-rule:#5a4f1d; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.7;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) 80px max(16px,env(safe-area-inset-left,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto}
+
+/* 위 막대 */
+.top{position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--rule);
+  margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top-in{max-width:720px;margin:0 auto}
+.top-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top h1{margin:0;font-size:1.05rem;font-weight:700;letter-spacing:-.01em}
+.top .cnt{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--rule);border-radius:99px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .3s}
+
+/* 카드 */
+.card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:18px 18px 16px;margin-top:16px}
+.label{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.04em;padding:2px 9px;border-radius:99px;margin-bottom:8px}
+.label.ex{background:var(--acc-soft);color:var(--acc)}
+.label.pr{background:var(--mid-soft);color:var(--mid)}
+.unit-h{margin:18px 0 0}
+.unit-h small{display:block;color:var(--muted);font-size:.85rem;font-weight:600}
+.unit-h h2{margin:2px 0 0;font-size:1.4rem;letter-spacing:-.02em}
+.unit-h p{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+.q{font-size:1.05rem;margin:0}
+.q b{font-weight:700}
+
+/* 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--rule);background:var(--card);
+  border-radius:10px;padding:10px 16px;font-weight:600;min-height:44px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+:root[data-theme="dark"] .btn.pri{color:#0f1114}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.pri{color:#0f1114}}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sol{margin-top:14px;border-color:var(--acc);color:var(--acc)}
+.row{display:flex;gap:10px;margin-top:18px}
+.row .btn{flex:1}
+
+/* 풀이 */
+.steps{margin:14px 0 0;padding:14px 14px 4px;border-radius:10px;background:var(--acc-soft)}
+.steps ol{margin:0;padding-left:1.3em}
+.steps li{margin-bottom:10px}
+.steps li b{display:block}
+.tip{margin-top:12px;padding:10px 14px;border:1px solid var(--tip-rule);background:var(--tip);border-radius:10px;font-size:.93rem}
+.tip strong{display:block;margin-bottom:2px}
+.tip ul{margin:0;padding-left:1.2em}
+
+/* 실전 문제 */
+.pq{margin-top:4px}
+.pq + .pq{margin-top:22px;padding-top:18px;border-top:1px dashed var(--rule)}
+.pq .num{font-weight:700;color:var(--mid);margin-right:4px}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--rule);background:var(--card);border-radius:10px;padding:9px 12px;min-height:46px}
+.opt .n{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--muted);display:grid;place-items:center;font-size:.85rem;font-weight:700;color:var(--muted)}
+.opt.sel{border-color:var(--acc);background:var(--acc-soft)}
+.opt.sel .n{background:var(--acc);border-color:var(--acc);color:var(--card)}
+.opt.dk{color:var(--muted);font-size:.92rem}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.right .n{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.opt.wrong{border-color:var(--no);background:var(--no-soft)}
+.opt.wrong .n{background:var(--no);border-color:var(--no);color:var(--card)}
+.opts.done .opt{cursor:default}
+.verdict{margin-top:10px;padding:10px 14px;border-radius:10px;font-size:.95rem}
+.verdict.ok{background:var(--ok-soft)}
+.verdict.no{background:var(--no-soft)}
+.verdict strong{margin-right:6px}
+.verdict.ok strong{color:var(--ok)}
+.verdict.no strong{color:var(--no)}
+
+/* 수식 */
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;line-height:1.2;margin:0 2px}
+.fr>span:first-child{border-bottom:1.3px solid currentColor;padding:0 3px}
+.fr>span:last-child{padding:0 3px}
+.dt{position:relative;display:inline-block}
+.dt::before{content:"";position:absolute;top:.05em;left:50%;width:3.5px;height:3.5px;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+.m{font-family:"Times New Roman",Georgia,serif;font-style:italic}
+sup{font-size:.72em;line-height:0}
+.box{display:inline-block;border:1px solid currentColor;padding:0 5px;border-radius:3px;line-height:1.3}
+.sys{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+.sys::before{content:"{";font-size:2.2em;font-weight:200;line-height:1}
+.sys>span{display:flex;flex-direction:column;line-height:1.5}
+
+/* 처음·결과 */
+.hero{margin-top:22px}
+.hero h2{font-size:1.5rem;margin:0 0 6px;letter-spacing:-.02em}
+.hero p{margin:0 0 6px;color:var(--muted)}
+.how{margin:0;padding-left:1.2em}
+.how li{margin-bottom:4px}
+.ulist{list-style:none;margin:0;padding:0}
+.ulist li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--rule)}
+.ulist li:first-child{border-top:0}
+.ulist .no{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:.82rem;font-weight:700;background:var(--bg);color:var(--muted)}
+.ulist .nm{flex:1;min-width:0}
+.ulist .nm small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3}
+.ulist button.lk{border:0;background:none;padding:0;text-align:left;width:100%;display:flex;align-items:center;gap:10px}
+.pill{flex:none;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pill.p2{background:var(--ok-soft);color:var(--ok)}
+.pill.p1{background:var(--mid-soft);color:var(--mid)}
+.pill.p0{background:var(--no-soft);color:var(--no)}
+.pill.pn{background:var(--bg);color:var(--muted)}
+.start-here{border:2px solid var(--acc)}
+.big{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px;color:var(--acc)}
+.score{font-variant-numeric:tabular-nums}
+.note{color:var(--muted);font-size:.85rem;margin-top:24px;text-align:center}
+.back{border:0;background:none;color:var(--muted);padding:8px 0;font-size:.9rem;margin-top:10px}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="top-row"><h1>중2 수학 진도 테스트</h1><span class="cnt" id="cnt"></span></div>
+  <div class="bar"><i id="bar" style="width:0"></i></div>
+</div></header>
+<main class="wrap" id="app"></main>
+
+<script>
+/* ── 수식 도우미 ── */
+const F=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;   // 분수
+const D=s=>[...s].map(c=>`<span class="dt">${c}</span>`).join('');            // 순환마디 점
+const M=s=>`<span class="m">${s}</span>`;                                       // 문자
+const S=(a,b)=>`<span class="sys"><span><span>${a}</span><span>${b}</span></span></span>`; // 연립
+const x=M('x'), y=M('y'), a=M('a');
+
+/* ── 단원 자료: 예제 1 + 실전 2 ── */
+const UNITS=[
+{t:'유리수와 순환소수', s:'유한소수 판별 · 순환소수를 분수로',
+ ex:{q:`순환소수 0.${D('45')} 를 기약분수로 나타내어라.`,
+  steps:[
+   ['순환소수를 문자로 놓는다', `${x} = 0.454545… 라고 하자.`],
+   ['순환마디만큼 자리를 옮긴다', `순환마디가 45, 두 자리이므로 양변에 100을 곱한다.<br>100${x} = 45.454545…`],
+   ['두 식을 빼서 끝없는 부분을 없앤다', `100${x} − ${x} = 45.4545… − 0.4545…<br>99${x} = 45`],
+   ['약분한다', `${x} = ${F(45,99)} = ${F(5,11)}`]],
+  tip:['분모를 소인수분해했을 때 소인수가 <b>2와 5뿐</b>이면 유한소수, 다른 소인수가 있으면 순환소수예요. (기약분수로 만든 다음에 봐요)',
+       `0.${D('ab')} = ${F('ab','99')} , 0.a${D('b')} = ${F('ab − a','90')} 처럼 공식으로도 바꿀 수 있어요.`]},
+ ps:[
+  {q:'다음 중 유한소수로 나타낼 수 있는 것은?', o:[F(3,14),F(7,20),F(1,6),F(5,12),F(2,15)], a:1,
+   w:`${F(7,20)} 의 분모 20 = 2<sup>2</sup>×5 로 소인수가 2와 5뿐이에요. 나머지는 분모에 7이나 3이 있어요.`},
+  {q:`순환소수 0.1${D('6')} 을 기약분수로 나타낸 것은?`, o:[F(16,99),F(8,45),F(1,6),F(3,20),F(1,9)], a:2,
+   w:`${x}=0.1666… 이면 100${x}=16.66…, 10${x}=1.66… 이므로 90${x}=15, ${x}=${F(15,90)}=${F(1,6)} 이에요.`}]},
+
+{t:'식의 계산', s:'지수법칙 · 단항식의 곱셈과 나눗셈 · 다항식 계산',
+ ex:{q:`(2${x}<sup>2</sup>${y})<sup>3</sup> ÷ 4${x}<sup>3</sup>${y}<sup>2</sup> 을 간단히 하여라.`,
+  steps:[
+   ['거듭제곱을 먼저 푼다', `괄호 안의 모든 것에 3제곱을 해요. 2<sup>3</sup>=8, (${x}<sup>2</sup>)<sup>3</sup>=${x}<sup>6</sup>, ${y}<sup>3</sup><br>→ 8${x}<sup>6</sup>${y}<sup>3</sup>`],
+   ['나눗셈을 분수로 바꾼다', `8${x}<sup>6</sup>${y}<sup>3</sup> ÷ 4${x}<sup>3</sup>${y}<sup>2</sup> = ${F(`8${x}<sup>6</sup>${y}<sup>3</sup>`,`4${x}<sup>3</sup>${y}<sup>2</sup>`)}`],
+   ['수는 수끼리, 같은 문자는 지수끼리 뺀다', `8÷4 = 2, ${x}<sup>6−3</sup> = ${x}<sup>3</sup>, ${y}<sup>3−2</sup> = ${y}`],
+   ['답', `2${x}<sup>3</sup>${y}`]],
+  tip:[`${a}<sup>m</sup>×${a}<sup>n</sup> = ${a}<sup>m+n</sup>, (${a}<sup>m</sup>)<sup>n</sup> = ${a}<sup>mn</sup>, ${a}<sup>m</sup>÷${a}<sup>n</sup> = ${a}<sup>m−n</sup> (m&gt;n)`,
+       '괄호 앞에 − 가 있으면 괄호 안 모든 항의 부호가 바뀌어요.']},
+ ps:[
+  {q:`${a}<sup>4</sup> × ${a}<sup>3</sup> ÷ ${a}<sup>2</sup> 을 간단히 한 것은?`, o:[`${a}<sup>14</sup>`,`${a}<sup>9</sup>`,`${a}<sup>6</sup>`,`${a}<sup>5</sup>`,`${a}<sup>24</sup>`], a:3,
+   w:`곱하면 지수를 더하고(4+3=7), 나누면 빼요(7−2=5). 그래서 ${a}<sup>5</sup> 이에요.`},
+  {q:`3${x}(2${x} − 1) − 2(${x}<sup>2</sup> + 4${x}) 를 간단히 한 것은?`, o:[`8${x}<sup>2</sup> − 11${x}`,`4${x}<sup>2</sup> − 11${x}`,`4${x}<sup>2</sup> − 5${x}`,`4${x}<sup>2</sup> + 5${x}`,`4${x}<sup>2</sup> − 3${x}`], a:1,
+   w:`6${x}<sup>2</sup> − 3${x} − 2${x}<sup>2</sup> − 8${x} = 4${x}<sup>2</sup> − 11${x}. 뒤 괄호 앞의 −2 를 두 항 모두에 곱하는 게 핵심이에요.`}]},
+
+{t:'일차부등식', s:'부등식의 성질 · 일차부등식 풀기 · 활용',
+ ex:{q:`일차부등식 2 − 3${x} ≤ 11 을 풀어라.`,
+  steps:[
+   ['상수항을 오른쪽으로 옮긴다(이항)', `2 를 옮기면 부호가 바뀌어요.<br>−3${x} ≤ 11 − 2 → −3${x} ≤ 9`],
+   ['양변을 '+x+'의 계수로 나눈다', `양변을 −3 으로 나눠요.`],
+   ['<span style="color:var(--no)">음수로 나누면 부등호 방향이 바뀐다</span>', `≤ 가 ≥ 로 뒤집혀요.<br>${x} ≥ ${F(9,'−3')} → ${x} ≥ −3`],
+   ['답', `${x} ≥ −3`]],
+  tip:['양변에 같은 <b>양수</b>를 곱하거나 나누면 부등호 그대로, <b>음수</b>를 곱하거나 나누면 부등호 방향이 바뀌어요.',
+       '활용 문제는 “이하·이상·넘지 않는” 같은 말을 부등호로 바꾸는 게 시작이에요.']},
+ ps:[
+  {q:`일차부등식 5 − 2${x} &lt; 1 의 해는?`, o:[`${x} &lt; 2`,`${x} &gt; −2`,`${x} &lt; −2`,`${x} &gt; 3`,`${x} &gt; 2`], a:4,
+   w:`−2${x} &lt; −4 에서 양변을 −2 로 나누면 부등호가 바뀌어 ${x} &gt; 2 예요.`},
+  {q:'한 개에 1200원인 빵을 사고 배송비 3000원을 더 냈다. 전체 금액이 15000원 이하가 되게 하려면 빵을 최대 몇 개까지 살 수 있을까?', o:['8개','9개','10개','11개','12개'], a:2,
+   w:`빵을 ${x}개라 하면 1200${x} + 3000 ≤ 15000, 1200${x} ≤ 12000, ${x} ≤ 10. 최대 10개예요.`}]},
+
+{t:'연립일차방정식', s:'가감법 · 대입법 · 활용',
+ ex:{q:`연립방정식 ${S(`${x} + ${y} = 7`,`2${x} − ${y} = 5`)} 를 풀어라.`,
+  steps:[
+   ['없앨 문자를 고른다', `${y} 의 계수가 +1, −1 이라 두 식을 더하면 ${y} 가 사라져요(가감법).`],
+   ['두 식을 더한다', `(${x} + ${y}) + (2${x} − ${y}) = 7 + 5<br>3${x} = 12 → ${x} = 4`],
+   ['구한 값을 한 식에 넣는다', `${x} + ${y} = 7 에 ${x} = 4 를 넣으면 4 + ${y} = 7 → ${y} = 3`],
+   ['검산한다', `2×4 − 3 = 5 ✓ 그래서 해는 ${x} = 4, ${y} = 3`]],
+  tip:['계수가 같으면 빼고, 부호만 다르면 더해요. 안 맞으면 한 식에 수를 곱해서 맞춰요.',
+       '활용 문제는 모르는 것 두 개를 '+x+', '+y+'로 놓고 식 두 개를 세워요.']},
+ ps:[
+  {q:`연립방정식 ${S(`${x} + 2${y} = 8`,`3${x} − 2${y} = 0`)} 의 해는?`, o:[`${x}=3, ${y}=2`,`${x}=2, ${y}=3`,`${x}=4, ${y}=2`,`${x}=2, ${y}=4`,`${x}=0, ${y}=4`], a:1,
+   w:`두 식을 더하면 4${x} = 8, ${x} = 2. 첫 식에 넣으면 2 + 2${y} = 8, ${y} = 3 이에요.`},
+  {q:'닭과 토끼가 모두 10마리 있고 다리 수의 합이 28개이다. 토끼는 몇 마리일까?', o:['6마리','5마리','4마리','3마리','2마리'], a:2,
+   w:`닭 ${x}, 토끼 ${y} 라 하면 ${x}+${y}=10, 2${x}+4${y}=28. 첫 식에 2를 곱해 빼면 2${y}=8, ${y}=4 예요.`}]},
+
+{t:'일차함수와 그래프', s:'기울기 · '+x+'절편 · '+y+'절편 · 식 구하기',
+ ex:{q:`두 점 (1, 3), (3, 7)을 지나는 일차함수의 식을 구하여라.`,
+  steps:[
+   ['기울기를 구한다', `기울기 = ${F(y+'의 증가량',x+'의 증가량')} = ${F('7 − 3','3 − 1')} = ${F(4,2)} = 2`],
+   ['식의 모양을 정한다', `${y} = 2${x} + b 꼴이에요. b 는 아직 몰라요.`],
+   ['한 점을 넣어 b 를 구한다', `(1, 3)을 넣으면 3 = 2×1 + b → b = 1`],
+   ['답', `${y} = 2${x} + 1`]],
+  tip:[`${y} = a${x} + b 에서 a 는 기울기, b 는 ${y}절편이에요.`,
+       `${x}절편은 ${y}=0 을 넣어서, ${y}절편은 ${x}=0 을 넣어서 구해요.`]},
+ ps:[
+  {q:`일차함수 ${y} = −3${x} + 6 의 그래프의 ${x}절편과 ${y}절편은?`, o:[`${x}절편 6, ${y}절편 2`,`${x}절편 −2, ${y}절편 6`,`${x}절편 2, ${y}절편 −6`,`${x}절편 2, ${y}절편 6`,`${x}절편 3, ${y}절편 6`], a:3,
+   w:`${y}=0 이면 0 = −3${x} + 6, ${x} = 2. ${x}=0 이면 ${y} = 6 이에요.`},
+  {q:`기울기가 −2 이고 점 (2, 1)을 지나는 직선의 식은?`, o:[`${y} = −2${x} + 5`,`${y} = −2${x} − 3`,`${y} = 2${x} − 3`,`${y} = −2${x} + 3`,`${y} = −2${x} + 1`], a:0,
+   w:`${y} = −2${x} + b 에 (2, 1)을 넣으면 1 = −4 + b, b = 5 예요.`}]},
+
+{t:'일차함수와 일차방정식의 관계', s:'일차방정식의 그래프 · 두 직선의 교점과 연립방정식',
+ ex:{q:`두 직선 ${y} = ${x} + 1 과 ${y} = −${x} + 5 의 교점의 좌표를 구하여라.`,
+  steps:[
+   ['교점의 뜻을 떠올린다', `교점은 두 직선 위에 동시에 있는 점이에요. 그래서 두 식을 연립방정식으로 풀면 돼요.`],
+   [y+' 끼리 같게 놓는다', `${x} + 1 = −${x} + 5`],
+   [x+' 를 구한다', `2${x} = 4 → ${x} = 2`],
+   [y+' 를 구한다', `${y} = 2 + 1 = 3. 교점은 (2, 3)`]],
+  tip:[`일차방정식 a${x} + b${y} + c = 0 은 ${y} 에 대해 풀면 일차함수 ${y} = −${F('a','b')}${x} − ${F('c','b')} 가 돼요.`,
+       '두 직선이 평행하면 교점이 없고(해가 없음), 완전히 겹치면 해가 무수히 많아요.']},
+ ps:[
+  {q:`일차방정식 3${x} + 2${y} − 6 = 0 의 그래프의 기울기는?`, o:['3',F(2,3),'−'+F(2,3),F(3,2),'−'+F(3,2)], a:4,
+   w:`${y} 에 대해 풀면 2${y} = −3${x} + 6, ${y} = −${F(3,2)}${x} + 3 이라 기울기는 −${F(3,2)} 예요.`},
+  {q:`두 직선 ${y} = 3${x} − 2 와 ${y} = ${x} + 4 의 교점의 좌표는?`, o:['(2, 6)','(7, 3)','(3, 7)','(1, 5)','(−3, 1)'], a:2,
+   w:`3${x} − 2 = ${x} + 4 에서 2${x} = 6, ${x} = 3. ${y} = 3 + 4 = 7 이에요.`}]},
+
+{t:'삼각형의 성질', s:'이등변삼각형 · 삼각형의 외심과 내심',
+ ex:{q:`AB = AC 인 이등변삼각형 ABC 에서 ∠A = 40° 일 때, ∠B 의 크기를 구하여라.`,
+  steps:[
+   ['이등변삼각형의 성질', `AB = AC 이면 두 밑각 ∠B 와 ∠C 의 크기가 같아요.`],
+   ['세 각의 합은 180°', `∠B + ∠C = 180° − 40° = 140°`],
+   ['반으로 나눈다', `∠B = 140° ÷ 2 = 70°`],
+   ['답', `∠B = 70°`]],
+  tip:['<b>외심 O</b>(세 변의 수직이등분선의 교점): 세 꼭짓점까지 거리가 같다. ∠BOC = 2∠A',
+       '<b>내심 I</b>(세 내각의 이등분선의 교점): 세 변까지 거리가 같다. ∠BIC = 90° + ½∠A']},
+ ps:[
+  {q:`AB = AC 인 이등변삼각형 ABC 에서 ∠B = 65° 일 때, ∠A 의 크기는?`, o:['65°','50°','70°','115°','40°'], a:1,
+   w:`∠C = ∠B = 65° 이므로 ∠A = 180° − 65° − 65° = 50° 예요.`},
+  {q:`점 I 가 삼각형 ABC 의 내심이고 ∠A = 70° 일 때, ∠BIC 의 크기는?`, o:['140°','110°','145°','125°','135°'], a:3,
+   w:`∠BIC = 90° + ½×70° = 90° + 35° = 125° 예요.`}]},
+
+{t:'사각형의 성질', s:'평행사변형 · 여러 가지 사각형',
+ ex:{q:`평행사변형 ABCD 에서 ∠A = 110° 일 때, ∠B, ∠C, ∠D 의 크기를 구하여라.`,
+  steps:[
+   ['마주 보는 각은 같다', `∠C = ∠A = 110°`],
+   ['이웃한 두 각의 합은 180°', `AD ∥ BC 라서 ∠A + ∠B = 180° → ∠B = 70°`],
+   ['나머지 한 각', `∠D = ∠B = 70°`],
+   ['답', `∠B = 70°, ∠C = 110°, ∠D = 70°`]],
+  tip:['평행사변형: 두 쌍의 대변이 각각 평행하고 길이가 같다. 두 쌍의 대각의 크기가 같다. <b>두 대각선은 서로를 이등분</b>한다.',
+       '직사각형은 대각선 길이가 같고, 마름모는 대각선이 서로 수직이에요.']},
+ ps:[
+  {q:`평행사변형 ABCD 에서 ∠B 가 ∠A 의 3배일 때, ∠C 의 크기는?`, o:['45°','60°','90°','120°','135°'], a:0,
+   w:`∠A + ∠B = 180° 이고 ∠B = 3∠A 이므로 4∠A = 180°, ∠A = 45°. ∠C = ∠A = 45° 예요.`},
+  {q:`평행사변형 ABCD 의 두 대각선의 교점을 O 라 하자. AC = 14, BD = 10 일 때, AO + BO 의 값은?`, o:['24','17','12','10','14'], a:2,
+   w:`대각선은 서로를 이등분하므로 AO = 7, BO = 5. 합은 12 예요.`}]},
+
+{t:'도형의 닮음', s:'닮음비 · 넓이의 비 · 평행선과 선분의 비',
+ ex:{q:`△ABC ∽ △DEF 이고 닮음비가 2 : 3 이다. AB = 6 cm 일 때 DE 의 길이와, 두 삼각형의 넓이의 비를 구하여라.`,
+  steps:[
+   ['대응하는 변을 찾는다', `AB 와 DE 가 대응해요(순서대로 A↔D, B↔E).`],
+   ['비례식을 세운다', `2 : 3 = 6 : DE → 2×DE = 18 → DE = 9 cm`],
+   ['넓이의 비는 닮음비의 제곱', `2<sup>2</sup> : 3<sup>2</sup> = 4 : 9`],
+   ['답', `DE = 9 cm, 넓이의 비 4 : 9`]],
+  tip:['닮음비가 m : n 이면 넓이의 비는 m<sup>2</sup> : n<sup>2</sup>, 부피의 비는 m<sup>3</sup> : n<sup>3</sup> 이에요.',
+       '삼각형에서 DE ∥ BC 이면 AD : AB = AE : AC = DE : BC 예요.']},
+ ps:[
+  {q:'닮음비가 3 : 5 인 두 삼각형이 있다. 작은 삼각형의 넓이가 18 cm² 일 때 큰 삼각형의 넓이는?', o:['30 cm²','36 cm²','45 cm²','54 cm²','50 cm²'], a:4,
+   w:`넓이의 비는 9 : 25. 9 : 25 = 18 : S 에서 S = 50 cm² 예요.`},
+  {q:`△ABC 에서 변 AB 위의 점 D, 변 AC 위의 점 E 에 대해 DE ∥ BC 이다. AD = 4, DB = 2, DE = 6 일 때 BC 의 길이는?`, o:['12','8','10','9','7.5'], a:3,
+   w:`AB = 4 + 2 = 6. AD : AB = DE : BC 이므로 4 : 6 = 6 : BC, BC = 9 예요.`}]},
+
+{t:'피타고라스 정리', s:'직각삼각형의 세 변 · 직각삼각형 판별',
+ ex:{q:`직각을 낀 두 변의 길이가 6 cm, 8 cm 인 직각삼각형의 빗변의 길이를 구하여라.`,
+  steps:[
+   ['피타고라스 정리', `직각삼각형에서 (빗변)<sup>2</sup> = (한 변)<sup>2</sup> + (다른 변)<sup>2</sup>`],
+   ['값을 넣는다', `c<sup>2</sup> = 6<sup>2</sup> + 8<sup>2</sup> = 36 + 64 = 100`],
+   ['제곱해서 100 이 되는 양수', `c = 10 (길이는 양수)`],
+   ['답', `10 cm`]],
+  tip:['빗변은 직각의 맞은편, 가장 긴 변이에요.',
+       '세 변 a, b, c (c 가 가장 김)에서 a<sup>2</sup> + b<sup>2</sup> = c<sup>2</sup> 이면 직각삼각형이에요. 3·4·5, 5·12·13, 6·8·10 은 외워 두면 편해요.']},
+ ps:[
+  {q:'빗변의 길이가 13 cm, 다른 한 변의 길이가 5 cm 인 직각삼각형의 나머지 한 변의 길이는?', o:['8 cm','10 cm','12 cm','14 cm','18 cm'], a:2,
+   w:`13<sup>2</sup> − 5<sup>2</sup> = 169 − 25 = 144 = 12<sup>2</sup>. 그래서 12 cm 예요.`},
+  {q:'세 변의 길이가 다음과 같은 삼각형 중 직각삼각형은?', o:['2, 3, 4','3, 4, 6','4, 5, 6','6, 7, 9','5, 12, 13'], a:4,
+   w:`5<sup>2</sup> + 12<sup>2</sup> = 25 + 144 = 169 = 13<sup>2</sup>. 나머지는 가장 긴 변의 제곱과 맞지 않아요.`}]},
+
+{t:'경우의 수와 확률', s:'경우의 수 · 확률의 뜻과 계산',
+ ex:{q:'서로 다른 주사위 2개를 동시에 던질 때, 나온 눈의 수의 합이 5일 확률을 구하여라.',
+  steps:[
+   ['모든 경우의 수', `주사위 하나에 6가지씩, 6 × 6 = 36 가지`],
+   ['합이 5인 경우를 빠짐없이 쓴다', `(1, 4), (2, 3), (3, 2), (4, 1) → 4 가지`],
+   ['확률 = (일어나는 경우) ÷ (모든 경우)', `${F(4,36)} = ${F(1,9)}`],
+   ['답', F(1,9)]],
+  tip:['A 그리고 B (동시에·잇따라) → 곱하기, A 또는 B (동시에 안 일어남) → 더하기.',
+       'n명 중 대표 1명과 부대표 1명처럼 <b>순서 있게</b> 뽑으면 n × (n − 1) 가지예요.']},
+ ps:[
+  {q:'동전 3개를 동시에 던질 때, 앞면이 정확히 2개 나올 확률은?', o:[F(1,8),F(1,4),F(3,8),F(1,2),F(5,8)], a:2,
+   w:`모든 경우는 2×2×2 = 8. 앞앞뒤, 앞뒤앞, 뒤앞앞 3가지라 ${F(3,8)} 이에요.`},
+  {q:'5명 중에서 대표 1명과 부대표 1명을 뽑는 경우의 수는?', o:['10','15','25','20','9'], a:3,
+   w:`대표 5가지, 남은 4명 중 부대표 4가지, 5 × 4 = 20 이에요. 역할이 달라 순서가 있어요.`}]}
+];
+
+const MARK=['①','②','③','④','⑤'];
+const KEY='suhak-jindo-v1';
+let st={scr:'intro',u:0,open:{},prac:{},sel:{},graded:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.sel)st=Object.assign(st,s)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+
+const app=document.getElementById('app');
+function score(u){if(!st.graded[u])return null;const s=st.sel[u]||[];return UNITS[u].ps.reduce((n,p,i)=>n+(s[i]===p.a?1:0),0)}
+function pill(u){const s=score(u);if(s===null)return '<span class="pill pn">안 봄</span>';
+  return s===2?'<span class="pill p2">2/2 탄탄</span>':s===1?'<span class="pill p1">1/2 복습</span>':'<span class="pill p0">0/2 처음부터</span>'}
+function paintTop(){const n=UNITS.length,d=Object.keys(st.graded).length;
+  document.getElementById('cnt').textContent=st.scr==='unit'?`${st.u+1} / ${n} 단원`:st.scr==='result'?'결과':'';
+  document.getElementById('bar').style.width=(d/n*100)+'%'}
+
+function intro(){
+  const any=Object.keys(st.graded).length>0;
+  app.innerHTML=`
+  <section class="hero">
+    <h2>어디서부터 공부할지 찾아봐요</h2>
+    <p>중2 수학 ${UNITS.length}개 단원을 차례로 봐요. 단원마다 이렇게 해요.</p>
+  </section>
+  <div class="card"><ol class="how">
+    <li><b>예제</b>를 먼저 풀어 봐요.</li>
+    <li>막히면 <b>풀이 보기</b>를 눌러 단계별 설명을 봐요.</li>
+    <li><b>실전 문제 2개</b>를 풀고 채점해요. 모르면 솔직하게 “모르겠어요”를 눌러요.</li>
+    <li>다 풀면 <b>어느 단원부터 진도를 나가면 되는지</b> 알려 줘요.</li>
+  </ol></div>
+  <div class="card"><ul class="ulist">${UNITS.map((U,i)=>`<li><span class="no">${i+1}</span><span class="nm">${U.t}<small>${U.s}</small></span>${pill(i)}</li>`).join('')}</ul></div>
+  <div class="row">${any?`<button class="btn" data-go="result">결과 보기</button>`:''}<button class="btn pri" data-go="start">${any?'이어서 하기':'테스트 시작'}</button></div>
+  <p class="note">풀이 기록은 이 기기 브라우저에만 저장돼요.</p>`;
+}
+
+function unit(){
+  const u=st.u,U=UNITS[u],g=!!st.graded[u],sel=st.sel[u]||[],showP=st.prac[u]||g;
+  app.innerHTML=`
+  <div class="unit-h"><small>단원 ${u+1}</small><h2>${U.t}</h2><p>${U.s}</p></div>
+  <div class="card">
+    <span class="label ex">예제</span>
+    <p class="q">${U.ex.q}</p>
+    <button class="btn sol" data-act="sol" aria-expanded="${!!st.open[u]}">${st.open[u]?'풀이 접기 ▴':'풀이 보기 ▾'}</button>
+    <div ${st.open[u]?'':'hidden'}>
+      <div class="steps"><ol>${U.ex.steps.map(s=>`<li><b>${s[0]}</b>${s[1]}</li>`).join('')}</ol></div>
+      <div class="tip"><strong>💡 핵심 정리</strong><ul>${U.ex.tip.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+    </div>
+  </div>
+  ${showP?`
+  <div class="card">
+    <span class="label pr">실전 문제</span>
+    ${U.ps.map((p,i)=>`
+    <div class="pq">
+      <p class="q"><span class="num">${i+1}.</span>${p.q}</p>
+      <div class="opts${g?' done':''}">${p.o.map((o,k)=>{
+        let c='opt';if(g){if(k===p.a)c+=' right';else if(sel[i]===k)c+=' wrong'}else if(sel[i]===k)c+=' sel';
+        return `<button class="${c}" data-q="${i}" data-k="${k}" ${g?'disabled':''}><span class="n">${k+1}</span><span>${o}</span></button>`}).join('')}
+        ${(()=>{let c='opt dk';if(g&&sel[i]===-1)c+=' wrong';else if(!g&&sel[i]===-1)c+=' sel';
+          return `<button class="${c}" data-q="${i}" data-k="-1" ${g?'disabled':''}><span class="n">?</span><span>모르겠어요</span></button>`})()}
+      </div>
+      ${g?`<div class="verdict ${sel[i]===p.a?'ok':'no'}"><strong>${sel[i]===p.a?'맞았어요':'틀렸어요'}</strong>정답 ${MARK[p.a]}. ${p.w}</div>`:''}
+    </div>`).join('')}
+  </div>`:''}
+  <div class="row">
+    ${!showP?`<button class="btn pri wide" data-act="prac">실전 문제 풀기 →</button>`:
+      !g?`<button class="btn pri wide" data-act="grade" ${sel[0]!=null&&sel[1]!=null?'':'disabled'}>채점하기</button>`:
+      `<button class="btn pri wide" data-act="next">${u+1<UNITS.length?'다음 단원 →':'결과 보기 →'}</button>`}
+  </div>
+  <button class="back" data-act="home">← 단원 목록</button>`;
+}
+
+function result(){
+  const done=UNITS.map((_,i)=>score(i));
+  const total=done.reduce((n,s)=>n+(s||0),0);
+  const graded=done.filter(s=>s!==null).length;
+  const start=done.findIndex(s=>s!==2);
+  const weak=done.map((s,i)=>s!==null&&s<2?i:-1).filter(i=>i>=0&&i!==start);
+  let head;
+  if(start===-1)head=`<p>중2 과정이 모두 탄탄해요.</p><div class="big">중3 진도로 넘어가요</div><p class="score">${UNITS.length*2}문제 중 ${total}문제 맞힘</p>`;
+  else if(done[start]===null)head=`<p>${start}단원까지는 모두 맞혔어요. 아직 안 본 단원이 있어요.</p><div class="big">${start+1}. ${UNITS[start].t}</div><p>이 단원부터 테스트를 이어서 해 보세요.</p>`;
+  else head=`<p>여기서부터 진도를 나가세요</p><div class="big">${start+1}. ${UNITS[start].t}</div><p class="score">${graded}개 단원 ${graded*2}문제 중 ${total}문제 맞힘</p>`;
+  const base=(done[0]===0||done[1]===0)?`<div class="tip"><strong>💡 먼저 볼 것</strong>1·2단원에서 막혔다면 중1의 <b>정수와 유리수 계산</b>, <b>문자와 식(일차방정식)</b>을 짧게 복습하고 시작하면 훨씬 수월해요.</div>`:'';
+  app.innerHTML=`
+  <div class="card start-here" style="margin-top:22px">${head}
+    ${start>=0&&done[start]!==null?`<p style="margin-top:8px">예제와 풀이부터 다시 천천히 보고, 실전 문제를 다시 풀어 보세요.</p>`:''}
+    ${weak.length?`<p style="margin-top:8px">그 다음 함께 복습할 단원: <b>${weak.map(i=>`${i+1}. ${UNITS[i].t}`).join(', ')}</b></p>`:''}
+    ${base}
+    ${start>=0?`<div class="row"><button class="btn pri wide" data-u="${start}">${start+1}단원 열기</button></div>`:''}
+  </div>
+  <div class="card"><ul class="ulist">${UNITS.map((U,i)=>`<li><button class="lk" data-u="${i}"><span class="no">${i+1}</span><span class="nm">${U.t}<small>${U.s}</small></span>${pill(i)}</button></li>`).join('')}</ul></div>
+  <div class="row"><button class="btn" data-act="home">단원 목록</button><button class="btn" data-act="reset" id="reset">처음부터 다시</button></div>
+  <p class="note">단원을 누르면 예제·풀이·채점한 문제를 다시 볼 수 있어요.</p>`;
+}
+
+function render(){paintTop();if(st.scr==='unit')unit();else if(st.scr==='result')result();else intro();}
+function go(scr,u){st.scr=scr;if(u!==undefined)st.u=u;save();render();window.scrollTo(0,0)}
+
+let resetArm=false;
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.go==='start'){const f=UNITS.findIndex((_,i)=>!st.graded[i]);return go(f===-1?'result':'unit',f===-1?undefined:f)}
+  if(b.dataset.go==='result')return go('result');
+  if(b.dataset.u!==undefined)return go('unit',+b.dataset.u);
+  if(b.dataset.q!==undefined){const u=st.u,q=+b.dataset.q,k=+b.dataset.k;(st.sel[u]=st.sel[u]||[null,null])[q]=k;save();
+    const y=window.scrollY;unit();window.scrollTo(0,y);return}
+  const act=b.dataset.act;const u=st.u;
+  if(act==='sol'){st.open[u]=!st.open[u];save();const y=window.scrollY;unit();window.scrollTo(0,y)}
+  else if(act==='prac'){st.prac[u]=true;save();const y=window.scrollY;unit();window.scrollTo(0,y);
+    const c=app.querySelectorAll('.card')[1];if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(act==='grade'){st.graded[u]=true;save();const y=window.scrollY;render();window.scrollTo(0,y)}
+  else if(act==='next'){if(u+1<UNITS.length)go('unit',u+1);else go('result')}
+  else if(act==='home')go('intro');
+  else if(act==='reset'){
+    if(!resetArm){resetArm=true;b.textContent='한 번 더 누르면 지워져요';setTimeout(()=>{resetArm=false;if(b.isConnected)b.textContent='처음부터 다시'},3000);return}
+    resetArm=false;st={scr:'intro',u:0,open:{},prac:{},sel:{},graded:{}};save();go('intro')}
+});
+render();
+</script>
+</body>
+</html>
