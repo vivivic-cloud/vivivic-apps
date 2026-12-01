@@ -1,5 +1,6 @@
 <!-- ==========================================
      보링변환.html
+     버전: v1.15.1 (2026-12-01) — 보링파일 폴더 줄 틀이 타일 격자(2칸)로 남아 바 둘이 한 줄에 붙던 것 → 한 줄에 하나.
      버전: v1.15.0 (2026-12-01) — 보링파일: 폴더도 기다란 바 · 파일 안에 단품명(업체별 단품명 · 여럿 · 업체 거르기 · 「단품 추가」 이름까지 같은 제품)·부속(입력폼 반제품 부속명) 두 칸 · boring_bpp_pick 에 저장 · 파일 바 표면 「이름 / 더한 이름-부속명」 제품마다 한 줄 + 원래 파일 이름. 사장님 「목록이 많아서 박스형태가 아니라 기다란 바 형태로 … 단품명, 부속 의 두가지 섹션 … 단품명은 멀티선택」
      버전: v1.14.0 (2026-12-01) — 「보링파일」 박스: 구글드라이브 관리프로그램/보링파일 의 .bpp 를 폴더 꼴대로 보이고, 누르면 그때 읽어 셈해 NRS 2D 도면 꼴(A4 · mm SVG)로 그린다. 사장님 「이거 파일별로 그림으로보여줄 수 있냐 도면 방식은 깃에 배포된 nrs 2d도면 방식으로 - 파일을 누르면 그때 그때 계산하는 방식으로 보여주는 프로그램」
      버전: v1.13.1 (2026-11-23) — 쓰기지킴: 공용 쓰기 안전장치 ../shared/쓰기지킴.js 부름 — 옛 판 창이면 저장 멈춤(위 빨간 띠) · 같은 문서 10초 50번 넘게 쓰면 멈춤(주황) · 같은 내용 10초 안 다시 쓰기 건너뜀. 사장님 「이 앱은 앞으로 여러 사람이 계속 쓰게 될 앱인데, 이런 문제(옛 판 창이 공개 문서를 끝없이 덮어쓰기)는 발생 안 해야 되는 거 아닌가요?」
@@ -491,7 +492,7 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
 
     <div class="borh-tiles" id="borh-mine"></div>
 
-    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.15.0</b></p>
+    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.15.1</b></p>
   </div>
 </div>
 
@@ -556,7 +557,7 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
     </div>
 
     <div id="bpb-list-wrap">
-      <div class="borh-tiles bhide" id="bpb-folders"></div>
+      <div class="borf-list bhide" id="bpb-folders"></div>   <!-- v1.15.1 폴더도 한 줄씩(타일 격자 아님) -->
       <div class="borf-list" id="bpb-list"></div>
     </div>
     <div class="borf-empty bhide" id="bpb-none"></div>
@@ -588,7 +589,7 @@ html:not([data-borhome="1"])[data-borscreen="bpps"] #bor-app{ display:none; }
   <div class="bhead">
     <span class="bday">보링변환</span>
     <span class="brole">CIX → BPP</span>
-    <span class="bsub" id="b-ver">v1.15.0</span>
+    <span class="bsub" id="b-ver">v1.15.1</span>
   </div>
 
   <button class="btile" id="b-pick" type="button">
