@@ -26,6 +26,7 @@ const 데이터 = ['artifacts', 'vivivic-4b7ef', 'public', 'data'];
 const _e = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const 파일이름 = p => String(p).split('/').pop();
 const 폴더길 = p => String(p).split('/').slice(0, -1);
+const old밑 = p => 폴더길(p).some(x => String(x).trim().toLowerCase() === 'old');   /* 12-01 사장님 「검색파일중 폴더명 old에 들어있는 파일은 검색에 안나타나게」 */
 const 수글 = n => n == null ? '—' : (Math.round(n * 10) / 10).toString();
 const 규수 = 규 => (String(규 || '').match(/(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number);
 const 오차 = 2;
@@ -47,7 +48,7 @@ function 한번(칸, id){
 function 목록읽기(){
     if(읽는중) return 읽는중;
     읽는중 = Promise.all([한번('boring_bpp_list', '목록'), 한번('boring_bpp_size', '목록').catch(() => null)]).then(([목, 크]) => {
-        파일들 = 목 && 목.글 ? JSON.parse(목.글).map(([길, 열쇠, 크, 때]) => ({ 길, 열쇠, 때 })) : [];
+        파일들 = 목 && 목.글 ? JSON.parse(목.글).map(([길, 열쇠, 크, 때]) => ({ 길, 열쇠, 때 })).filter(f => !old밑(f.길)) : [];   /* v9 경로 어느 단계든 폴더 이름이 정확히 old(대소문자 무관)면 뺌 */
         크기 = new Map(); if(크 && 크.글) for(const [열쇠, W, H, T, 수] of JSON.parse(크.글)) 크기.set(열쇠, { W, H, T, 수 });
         if(!목) 읽기탓 = '아직 올라온 보링파일 목록이 없습니다';
     }).catch(e => { 읽는중 = null; 읽기탓 = '보링파일 목록을 읽지 못했습니다 — ' + ((e && e.code) || (e && e.message) || ''); });
