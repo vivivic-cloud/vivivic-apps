@@ -80,6 +80,9 @@ function 맞는정도(f, 부){
     if((줄부 === 측판L || 줄부 === 측판R) && 들.has(측판공)) return 1;
     return 0;
 }
+/* 같은 제품 확인 폴더 안 — 같은 폴더 · 또는 바로 위 폴더에 바로 든 파일(위 폴더가 맨 위가 아닐 때) · 그 아래 다른 하위 폴더는 안 봄 */
+const 기준폴더 = f => { if(!상 || !상.기준 || !상.기준.length) return null; const 폴 = 폴더길(f.길).join('/');
+    return 상.기준.find(x => 폴 === x.폴 || (x.부모 && 폴 === x.부모)) || null; };
 /* 파일명으로 판단한 부속명 글(사장님 「해당입력칸의 부속명을 파악해서 표기해달란말이야」) — 낱말 없으면 '' */
 function 부속글(f){ const 들 = 이름부속(파일이름(f.길));
     return ['상판', '지판', '중측판', '고정선반', 측판L, 측판R, 측판공].filter(x => 들.has(x)).join('·'); }
@@ -105,7 +108,7 @@ const css = `
 .bs-바.bs-폴 .bs-표지{color:#b07a1a}.bs-바.bs-폴 .bs-t{font-weight:600}
 .bs-바 .bs-t{flex:1;min-width:0;word-break:break-all}.bs-바 .bs-t i{font-style:normal;color:#9b9a97;font-size:11px;margin-left:6px}
 .bs-바 .bs-n{color:#9b9a97;font-size:11px;white-space:nowrap}
-.bs-바.bs-맞{box-shadow:inset 3px 0 0 #2383e2}.bs-바.bs-공{box-shadow:inset 3px 0 0 #a9cdf0}
+.bs-바.bs-맞{box-shadow:inset 3px 0 0 #2383e2}.bs-바.bs-폴맞{background:#f2f8fd}.bs-바.bs-폴맞.on{background:#e7f3fb}.bs-n.bs-크다름{color:#d9730d}.bs-바.bs-공{box-shadow:inset 3px 0 0 #a9cdf0}
 .bs-부{flex:none;font-size:11px;color:#787774;background:#f1f1ef;border-radius:4px;padding:0 5px;white-space:nowrap}.bs-부.bs-부맞{color:#0b6bcb;background:#e7f3fb}.bs-부.bs-부공{color:#0b6bcb}
 .bs-머 .bs-부{font-size:12px;color:#0b6bcb;background:#e7f3fb;font-weight:600}
 .bs-말{color:#9b9a97;padding:8px 2px}
@@ -172,8 +175,16 @@ function 열기(td, 처음){
     const 품명 = (() => { const t = tr.closest('table'); if(!t) return ''; const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim());
         const i = 머.indexOf('품명'); return i >= 0 && tr.cells[i] ? tr.cells[i].textContent.trim() : ''; })();
     const 부속 = String((typeof 공꼬리 !== 'undefined' && 공꼬리.get && 공꼬리.get(p)) || 품명.split('_').pop() || '').trim().toLowerCase();
+    /* 같은 제품(품목등록업로드 「모품목(상위 품번)」 같은 줄) 다른 부속에 확인된 보링파일 폴더 — 사장님(12-01) 「…선택된 파일의 동일폴더 또는 그 직전폴더의 파일의 부속명을 확인하여 입력탄의 부속명과 일치성이 확인되면 해당 부속 검색의 1순위 … 입력칸 같은제품 안에만 해당」
+       연결 값(손 값 「보링파일」)을 열 때마다 읽음 → 확인·지움·바꿈을 그대로 따라감 · 여러 부속이 다른 폴더면 모두 */
+    const 기준 = (() => { const t = tr.closest('table'); if(!t) return []; const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim());
+        const mi = 머.findIndex(h => h.startsWith('모품목')); if(mi < 0) return []; const 모 = (tr.cells[mi] && tr.cells[mi].textContent.trim()) || ''; if(!모) return [];
+        const 들 = []; for(const r of t.querySelectorAll('tbody tr')){ if(r === tr || !r.dataset.p || !r.cells[mi] || r.cells[mi].textContent.trim() !== 모) continue;
+            const c = 연결값(r.dataset.p); if(!c || !c.길) continue; const 폴 = 폴더길(c.길).join('/');
+            if(!들.some(x => x.폴 === 폴)) 들.push({ 폴, 부모: 폴더길(c.길).slice(0, -1).join('/'), 길: c.길 }); }
+        return 들; })();
     const 부속보임 = String((typeof 공꼬리 !== 'undefined' && 공꼬리.get && 공꼬리.get(p)) || 품명.split('_').pop() || '').trim();
-    상 = { p, 규, 품명, 부속, 부속보임, 지금길: [], 찾: '', 고른: null, 처음 };
+    상 = { p, 규, 품명, 부속, 부속보임, 기준, 지금길: [], 찾: '', 고른: null, 처음 };
     창 = document.createElement('div'); 창.className = 'bs-막';
     창.innerHTML = `<div class="bs-창" role="dialog" aria-label="보링파일 검색"><div class="bs-머"><b>보링파일</b><span class="bs-줄">${상.부속보임 ? '<span class="bs-부">' + _e(상.부속보임) + '</span> ' : ''}${_e([품명, p, 규 && ('규격 ' + 규)].filter(Boolean).join(' · '))}</span><button class="bs-닫" title="닫기">×</button></div>
       <div class="bs-몸"><div class="bs-목"></div><div class="bs-보 bs-빔"></div></div></div>`;
@@ -192,20 +203,21 @@ function 목그리기(찾는중){
     const 목 = 창 && 창.querySelector('.bs-목'); if(!목) return;
     if(!파일들){ 목.innerHTML = '<div class="bs-말">' + _e(읽기탓 || '보링파일 목록을 읽는 중입니다') + '</div>'; return; }
     const 바 = (f, 길보임) => { const k = 크기 && 크기.get(f.열쇠);   /* 텍스트 목록 한 줄(사장님 「폴더와 파일이 구분된 텍스트 목록」) — 폴더 안에선 길 안 붙임 */
-        const 정 = 맞는정도(f, 상.부속), 맞 = 정 === 2, 부 = 부속글(f);
-        return `<button type="button" class="bs-바${상.고른 === f.열쇠 ? ' on' : ''}${맞 ? ' bs-맞' : 정 ? ' bs-공' : ''}" data-key="${_e(f.열쇠)}"${부 ? ' title="파일명 낱말 = ' + _e(부) + (맞 ? ' — 이 칸 부속명 ' + _e(상.부속보임) + ' 과 같음' : 정 ? ' — 이 칸 ' + _e(상.부속보임) + ' 에 쓸 수 있는 공용(2순위)' : '') + '"' : ''}><span class="bs-표지">파일</span><span class="bs-t">${_e(파일이름(f.길))}${길보임 ? '<i>' + _e(폴더길(f.길).join(' › ')) + '</i>' : ''}</span>`
+        const 정 = 맞는정도(f, 상.부속), 맞 = 정 === 2, 부 = 부속글(f), 기 = 정 && 기준폴더(f), 크다름 = 기 && !비슷(상.규, k);
+        return `<button type="button" class="bs-바${상.고른 === f.열쇠 ? ' on' : ''}${맞 ? ' bs-맞' : 정 ? ' bs-공' : ''}${기 ? ' bs-폴맞' : ''}" data-key="${_e(f.열쇠)}"${부 ? ' title="파일명 낱말 = ' + _e(부) + (맞 ? ' — 이 칸 부속명 ' + _e(상.부속보임) + ' 과 같음' : 정 ? ' — 이 칸 ' + _e(상.부속보임) + ' 에 쓸 수 있는 공용(2순위)' : '') + (기 ? '\n같은 제품에서 확인한 파일 폴더 — ' + _e(파일이름(기.길)) + ' (' + _e(기.폴 || '보링파일') + ')' : '') + (크다름 ? '\n사이즈가 이 칸 규격 ' + _e(상.규 || '—') + ' 과 2mm 넘게 다름' : '') + '"' : ''}><span class="bs-표지">파일</span><span class="bs-t">${_e(파일이름(f.길))}${길보임 ? '<i>' + _e(폴더길(f.길).join(' › ')) + '</i>' : ''}</span>`
             + (부 ? `<span class="bs-부${맞 ? ' bs-부맞' : 정 ? ' bs-부공' : ''}">${_e(부)}</span>` : '')
-            + `<span class="bs-n">${k ? _e(수글(k.W) + '×' + 수글(k.H) + '×' + 수글(k.T) + ' · ' + k.수 + '개') : ''}</span></button>`; };
+            + `<span class="bs-n${크다름 ? ' bs-크다름' : ''}">${k ? _e(수글(k.W) + '×' + 수글(k.H) + '×' + 수글(k.T) + ' · ' + k.수 + '개') : ''}</span></button>`; };
     let h = '';
     if(!찾는중) h += `<input class="bs-찾" type="search" placeholder="파일·폴더 이름 찾기" value="${_e(상.찾)}">`;
-    const 차합 = f => { const k = 크기.get(f.열쇠), c = 견줌(상.규, k.W, k.H); return c.차[0] + c.차[1]; };
-    const 비슷들 = 크기 && 크기.size ? 파일들.filter(f => 비슷(상.규, 크기.get(f.열쇠))).sort((x, y) => (맞는정도(y, 상.부속) - 맞는정도(x, 상.부속)) || 차합(x) - 차합(y) || x.길.localeCompare(y.길, 'ko')) : [];   /* ① 이름 맞음 + 사이즈 유사 → ② 사이즈 유사(차이 작은 것 먼저) */
+    const 폴순 = f => (맞는정도(f, 상.부속) && 기준폴더(f)) ? 1 : 0;   /* ① 같은 제품 확인 폴더 안 + 부속명 일치(사이즈 안 맞아도) */
+    const 차합 = f => { const k = 크기.get(f.열쇠), c = k && 견줌(상.규, k.W, k.H); return c ? c.차[0] + c.차[1] : 1e9; };
+    const 비슷들 = 크기 && 크기.size ? 파일들.filter(f => 비슷(상.규, 크기.get(f.열쇠)) || 폴순(f)).sort((x, y) => (폴순(y) - 폴순(x)) || (맞는정도(y, 상.부속) - 맞는정도(x, 상.부속)) || 차합(x) - 차합(y) || x.길.localeCompare(y.길, 'ko')) : [];   /* ① 같은 제품 확인 폴더 + 부속명 → ② 부속명 + 사이즈 유사 → ③ 사이즈 유사(차이 작은 것 먼저) */
     const 아래 = [];
     if(상.찾.trim()){
         const q = 상.찾.trim().toLowerCase(), 맞 = 파일들.filter(f => f.길.toLowerCase().includes(q));
         아래.push(`<div class="bs-h">찾은 파일 ${맞.length}</div>` + (맞.slice(0, 300).map(f => 바(f, true)).join('') || '<div class="bs-말">없음</div>') + (맞.length > 300 ? '<div class="bs-말">앞 300개만 — 더 좁혀 찾으세요</div>' : ''));
     } else {
-        아래.push('<div class="bs-비슷"><div class="bs-h">규격 ' + _e(상.규 || '—') + ' ±2mm 파일 ' + 비슷들.length + '</div>'
+        아래.push('<div class="bs-비슷"><div class="bs-h">규격 ' + _e(상.규 || '—') + ' ±2mm 파일 ' + 비슷들.filter(f => 비슷(상.규, 크기.get(f.열쇠))).length + (비슷들.some(f => 폴순(f) && !비슷(상.규, 크기.get(f.열쇠))) ? ' · 같은 제품 폴더 ' + 비슷들.filter(f => 폴순(f) && !비슷(상.규, 크기.get(f.열쇠))).length : '') + '</div>'
             + (크기 && 크기.size ? (비슷들.map(f => 바(f, true)).join('') || '<div class="bs-말">없음</div>') : '<div class="bs-말">사이즈 색인이 아직 없습니다</div>') + '</div>');
         const n = 상.지금길.length, 폴더 = new Map(), 파 = [];
         for(const f of 파일들){ const 조 = 폴더길(f.길); if(상.지금길.some((x, i) => 조[i] !== x)) continue; if(조.length > n) 폴더.set(조[n], (폴더.get(조[n]) || 0) + 1); else 파.push(f); }
