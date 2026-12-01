@@ -15,7 +15,12 @@
    · 확인 = 영림원품목등록 바꿈() 한 번 — 「보링수량」 = 합계 · 「보링파일」 = 연결(JSON {열쇠, 길, W, H, T, 수, 때}) 같은 품번 손 값에.
      연결 칸은 화면에 안 보이는 손 값 칸이다 — 오른쪽 단추 「연결된 도면 보기」 가 저장된 값만으로 보인다(파일 다시 안 부름). 도면 그림만 「도면 그리기」 를 누를 때 한 번.
    · 규격 견줌 = 보이기만(막지 않음). 규격 「가로*세로」 두 수 ↔ LPX·LPY, 돌려도 같음 · 차이 mm 그대로 적음.
-   · 사이즈 비슷한 파일 = 색인의 W·H 가 규격 두 수와 각각 2mm 안(돌려도) — 폴더 목록 위에 먼저. */
+   · 사이즈 비슷한 파일 = 색인의 W·H 가 규격 두 수와 각각 2mm 안(돌려도) — 폴더 목록 위에 먼저.
+   · v7(12-01) 최근 사용 — 사장님 「영림원품목등록의 보링수량 「검색」 창에 나타나게 해달라는거였눈데?」(앞 말씀 「폴더나 파일에 최근 열린기록이 있으면 치근 사용으로 알려주고 선택목록 1순위로 올려줘」 · 「파일마다 최근사용일이 표기 되어야 할것 같아」)
+       기록 = boring_bpp_open/최근 { 값: { 열쇠: { 영림원품목등록: ms, 보링변환: ms, PC: ms } } } — 보링변환(v1.20)과 같은 문서 · 출처마다 따로 · 보이는 때 = 가장 늦은 것.
+       이 창에서 파일을 누를 때 merge 로 그 칸만 씀(실패 = 빨간 「기록 못 함」 · 까닭 마우스). 창을 열 때마다 한 번 새로 읽음.
+       파일·폴더 줄 끝에 날짜(올해 「12-01」 · 아니면 「25-11-03」 · 폴더 = 안 파일 중 가장 늦은 것) · 폴더 둘러보기 목록 = 기록 있는 것 맨 위(최근 순), 나머지 가나다 그대로.
+       ±2mm·찾기 목록 차례는 그대로(그 목록 1순위 규칙이 따로 있음) — 날짜만 붙음. */
 (function(){
 'use strict';
 const 데이터 = ['artifacts', 'vivivic-4b7ef', 'public', 'data'];
@@ -28,6 +33,25 @@ const 오차 = 2;
 const 합계 = 그림 => 그림.수량 ? 그림.수량.합계 : null;   /* 도면 「보링 합계」 = 보링도면.세기(펼침·겹침·관통 합침 — 보링변환 v1.16.0) · 판 크기 못 셈 = null */
 
 let 파일들 = null, 크기 = null, 읽기탓 = '', 읽는중 = null;
+/* v7 최근 사용 */
+let 최근 = {}; const 기록탓 = {};
+const 출처이름 = { 영림원품목등록: '영림원품목등록 검색에서 엶', 보링변환: '보링변환에서 엶', PC: '기계 PC 최근 항목' };
+function 최근때(열쇠){ const x = 최근[열쇠]; if(!x || typeof x !== 'object') return null;
+    let 큰 = null; for(const [k, v] of Object.entries(x)) if(typeof v === 'number' && (!큰 || v > 큰[1])) 큰 = [k, v]; return 큰; }
+const z2 = n => String(n).padStart(2, '0');
+const 짧은날 = ms => { const d = new Date(ms), md = z2(d.getMonth() + 1) + '-' + z2(d.getDate()); return d.getFullYear() === new Date().getFullYear() ? md : String(d.getFullYear()).slice(2) + '-' + md; };
+const 긴날 = ms => { const d = new Date(ms); return d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate()) + ' ' + z2(d.getHours()) + ':' + z2(d.getMinutes()); };
+const 날표 = 큰 => 큰 ? '<span class="bs-날" title="' + _e('최근 사용 ' + 긴날(큰[1]) + ' · ' + (출처이름[큰[0]] || 큰[0])) + '">' + 짧은날(큰[1]) + '</span>' : '';
+const 탓표 = 열쇠 => 기록탓[열쇠] ? '<span class="bs-날 bs-날탓" title="' + _e(기록탓[열쇠]) + '">기록 못 함</span>' : '';
+function 최근읽기(){ return 한번('boring_bpp_open', '최근').then(d => { 최근 = (d && d.값 && typeof d.값 === 'object') ? d.값 : {}; }).catch(() => {}); }
+function 최근쓰기(열쇠){
+    const F = window.fbRead, 때 = Date.now(), 전 = 최근[열쇠];
+    최근 = Object.assign({}, 최근, { [열쇠]: Object.assign({}, 전, { 영림원품목등록: 때 }) }); delete 기록탓[열쇠];
+    Promise.resolve().then(() => { if(!window.db || !F || !F.setDoc) throw new Error('창고에 아직 안 붙음');
+        return F.setDoc(F.doc(window.db, ...데이터, 'boring_bpp_open', '최근'), { 값: { [열쇠]: { 영림원품목등록: 때 } } }, { merge: true }); })
+      .catch(e => { 기록탓[열쇠] = '최근 사용 기록을 못 남김 — ' + ((e && (e.code || e.message)) || '까닭 모름');
+          const x = Object.assign({}, 최근); if(전) x[열쇠] = 전; else delete x[열쇠]; 최근 = x; if(창) 목그리기(); });
+}
 const 속캐시 = new Map();
 
 function 한번(칸, id){
@@ -112,6 +136,7 @@ const css = `
 .bs-부{flex:none;font-size:11px;color:#787774;background:#f1f1ef;border-radius:4px;padding:0 5px;white-space:nowrap}.bs-부.bs-부맞{color:#0b6bcb;background:#e7f3fb}.bs-부.bs-부공{color:#0b6bcb}
 .bs-머 .bs-부{font-size:12px;color:#0b6bcb;background:#e7f3fb;font-weight:600}
 .bs-말{color:#9b9a97;padding:8px 2px}
+.bs-날{flex:none;font-size:11px;font-weight:700;color:#33691E;background:#E6F4D2;border-radius:4px;padding:0 5px;white-space:nowrap}.bs-날.bs-날탓{color:#fff;background:#D93025}
 .bs-그림 svg{width:100%;height:auto;max-height:52vh;display:block;background:#fff}
 .bs-그림 .pg text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;fill:#1a1a19}
 .bs-그림 .pg .t1{font-size:4.2px;font-weight:600}.bs-그림 .pg .t2{font-size:3.4px}.bs-그림 .pg .t3{font-size:2.9px;fill:#FF3B30}.bs-그림 .pg .t4{font-size:2.6px;fill:#787774}.bs-그림 .pg .t5{font-size:2.2px;fill:#9b9a97}
@@ -225,7 +250,7 @@ function 열기(td, 처음){
     창.querySelector('.bs-목').addEventListener('input', e => { if(e.target.classList.contains('bs-찾')){ 상.찾 = e.target.value; 목그리기(true); } });
     창.querySelector('.bs-보').addEventListener('click', 보누름);
     목그리기();
-    목록읽기().then(() => { if(!창) return;
+    Promise.all([목록읽기(), 최근읽기()]).then(() => { if(!창) return;
         if(처음 === 'linked'){ const c = 연결값(p); if(c){ 상.지금길 = 폴더길(c.길); 연결보기(c); } }
         목그리기(); });
 }
@@ -236,7 +261,7 @@ function 목그리기(찾는중){
         const 정 = 맞는정도(f, 상.부속), 맞 = 정 === 2, 부 = 부속글(f), 기 = 정 && 기준폴더(f), 크다름 = 기 && !비슷(상.규, k);
         return `<button type="button" class="bs-바${상.고른 === f.열쇠 ? ' on' : ''}${맞 ? ' bs-맞' : 정 ? ' bs-공' : ''}${기 ? ' bs-폴맞' : ''}" data-key="${_e(f.열쇠)}"${부 ? ' title="파일명 낱말 = ' + _e(부) + (맞 ? ' — 이 칸 부속명 ' + _e(상.부속보임) + ' 과 같음' : 정 ? ' — 이 칸 ' + _e(상.부속보임) + ' 에 쓸 수 있는 공용(2순위)' : '') + (기 ? '\n같은 제품에서 확인한 파일 폴더 — ' + _e(파일이름(기.길)) + ' (' + _e(기.폴 || '보링파일') + ')' : '') + (크다름 ? '\n사이즈가 이 칸 규격 ' + _e(상.규 || '—') + ' 과 2mm 넘게 다름' : '') + '"' : ''}><span class="bs-표지">파일</span><span class="bs-t">${_e(파일이름(f.길))}${길보임 ? '<i>' + _e(폴더길(f.길).join(' › ')) + '</i>' : ''}</span>`
             + (부 ? `<span class="bs-부${맞 ? ' bs-부맞' : 정 ? ' bs-부공' : ''}">${_e(부)}</span>` : '')
-            + `<span class="bs-n${크다름 ? ' bs-크다름' : ''}">${k ? _e(수글(k.W) + '×' + 수글(k.H) + '×' + 수글(k.T) + ' · ' + k.수 + '개') : ''}</span></button>`; };
+            + `<span class="bs-n${크다름 ? ' bs-크다름' : ''}">${k ? _e(수글(k.W) + '×' + 수글(k.H) + '×' + 수글(k.T) + ' · ' + k.수 + '개') : ''}</span>${날표(최근때(f.열쇠))}${탓표(f.열쇠)}</button>`; };
     let h = '';
     if(!찾는중) h += `<input class="bs-찾" type="search" placeholder="파일·폴더 이름 찾기" value="${_e(상.찾)}">`;
     const 폴순 = f => (맞는정도(f, 상.부속) && 기준폴더(f)) ? 1 : 0;   /* ① 같은 제품 확인 폴더 안 + 부속명 일치(사이즈 안 맞아도) */
@@ -249,12 +274,15 @@ function 목그리기(찾는중){
     } else {
         아래.push('<div class="bs-비슷"><div class="bs-h">규격 ' + _e(상.규 || '—') + ' ±2mm 파일 ' + 비슷들.filter(f => 비슷(상.규, 크기.get(f.열쇠))).length + (비슷들.some(f => 폴순(f) && !비슷(상.규, 크기.get(f.열쇠))) ? ' · 같은 제품 폴더 ' + 비슷들.filter(f => 폴순(f) && !비슷(상.규, 크기.get(f.열쇠))).length : '') + '</div>'
             + (크기 && 크기.size ? (비슷들.map(f => 바(f, true)).join('') || '<div class="bs-말">없음</div>') : '<div class="bs-말">사이즈 색인이 아직 없습니다</div>') + '</div>');
-        const n = 상.지금길.length, 폴더 = new Map(), 파 = [];
-        for(const f of 파일들){ const 조 = 폴더길(f.길); if(상.지금길.some((x, i) => 조[i] !== x)) continue; if(조.length > n) 폴더.set(조[n], (폴더.get(조[n]) || 0) + 1); else 파.push(f); }
+        const n = 상.지금길.length, 폴더 = new Map(), 파 = [], 폴때 = new Map();
+        for(const f of 파일들){ const 조 = 폴더길(f.길); if(상.지금길.some((x, i) => 조[i] !== x)) continue;
+            if(조.length > n){ 폴더.set(조[n], (폴더.get(조[n]) || 0) + 1); const 큰 = 최근때(f.열쇠); if(큰){ const 전 = 폴때.get(조[n]); if(!전 || 큰[1] > 전[1]) 폴때.set(조[n], 큰); } }
+            else 파.push(f); }
         const 순 = (a, b) => a.localeCompare(b, 'ko');
+        const 먼저 = (ta, tb, 뒤) => (ta && tb) ? tb[1] - ta[1] : ta ? -1 : tb ? 1 : 뒤;   /* v7 최근 사용 맨 위(최근 순) · 나머지 가나다 */
         아래.push('<div class="bs-길"><button data-up="0">보링파일</button>' + 상.지금길.map((x, i) => ' › <button data-up="' + (i + 1) + '">' + _e(x) + '</button>').join('') + '</div>'
-            + [...폴더.entries()].sort((a, b) => 순(a[0], b[0])).map(([이름, 수]) => `<button type="button" class="bs-바 bs-폴" data-into="${_e(이름)}"><span class="bs-표지">폴더</span><span class="bs-t">${_e(이름)}</span><span class="bs-n">${수}개</span></button>`).join('')
-            + 파.sort((a, b) => 순(a.길, b.길)).map(f => 바(f)).join(''));
+            + [...폴더.entries()].sort((a, b) => 먼저(폴때.get(a[0]), 폴때.get(b[0]), 순(a[0], b[0]))).map(([이름, 수]) => `<button type="button" class="bs-바 bs-폴" data-into="${_e(이름)}"><span class="bs-표지">폴더</span><span class="bs-t">${_e(이름)}</span><span class="bs-n">${수}개</span>${날표(폴때.get(이름))}</button>`).join('')
+            + 파.sort((a, b) => 먼저(최근때(a.열쇠), 최근때(b.열쇠), 순(a.길, b.길))).map(f => 바(f)).join(''));
     }
     if(찾는중){ 목.querySelectorAll(':scope > :not(.bs-찾)').forEach(x => x.remove()); 목.insertAdjacentHTML('beforeend', 아래.join('')); }
     else 목.innerHTML = h + 아래.join('');
@@ -269,6 +297,7 @@ let 차례 = 0;
 function 파일보기(열쇠){
     const f = 파일들.find(x => x.열쇠 === 열쇠); if(!f) return;
     상.고른 = 열쇠; const 이번 = ++차례;
+    최근쓰기(열쇠);   /* v7 연 때 남김 — 목록은 다시 안 그림(고른 줄 자리 그대로) · 실패하면 그때 다시 그려 빨간 표지 */
     창.querySelectorAll('.bs-바[data-key]').forEach(b => b.classList.toggle('on', b.dataset.key === 열쇠));   /* 목록은 그대로 — 다른 파일을 바로 고를 수 있게 */
     const 보 = 창.querySelector('.bs-보'); 보.classList.remove('bs-빔');
     보.innerHTML = '<div class="bs-말">' + _e(파일이름(f.길)) + ' — 읽는 중입니다</div>';
