@@ -17,7 +17,7 @@ const 목록 = process.env.WO_JSON ? JSON.parse(fs.readFileSync(process.env.WO_J
   제품: [
     { id: '로건,벤치수납장@B6', 시트: '로건,벤치수납장', 칸: 'B6', 이름: '1200벤치 수납장(W)', 수량칸: '수량', 문제: [],
       줄: [줄('지판', '1200*400', '', 'B9'), 줄('도어', '1200*400', '', 'B10'), 줄('측판(2)', '362*395', '24', 'B11')] },
-    { id: '로건,벤치수납장@B34', 시트: '로건,벤치수납장', 칸: 'B34', 이름: '800벤치 수납장(W)', 수량칸: '수량', 문제: [], 줄: [줄('지판', '800*400', '12', 'B37')] },
+    { id: '로건,벤치수납장@B34', 시트: '로건,벤치수납장', 칸: 'B34', 이름: '800벤치 수납장(W)', 수량칸: '수량', 문제: [], 줄: [줄('지판', '800*400', '12', 'B37'), 줄('측판 (2)', '362*395', '30', 'B38')] },
     { id: '알렉스@A3', 시트: '알렉스', 칸: 'A3', 이름: 'ALEX 1900', 수량칸: '', 문제: ['수량 칸을 못 찾음(머리: 1500)'], 줄: [줄('가와L', '1900*401', '', 'A6', '18T-백색')] },
   ],
   못읽음: [{ 시트: '알렉스', 칸: 'Q3', 왜: '제품명을 못 찾음', 줄수: 2 }] };
@@ -106,6 +106,34 @@ if (!process.env.WO_JSON) {
   await p.tap(벤치 + ' [data-wo-join="B11:1"]'); await p.waitForTimeout(150);
   저 = await p.evaluate(() => window.__곳간.get('boring_order_pick/로건,벤치수납장@B6'));
   재기('줄 합치기', !('B11' in 저.부속), JSON.stringify(저.부속));
+  // v1.19.0 같은 이름 칸 자동 — 시트·제품 달라도 · 띄어쓰기 무시 · 손 값은 안 덮음
+  const 팔 = 'tbody[data-wo-id="로건,벤치수납장@B34"]';
+  await p.tap(벤치 + ' [data-wo-sok="B9:0"]'); await p.waitForTimeout(150);
+  await p.tap('#bwo-drop [data-wo-sv="지판"]'); await p.waitForTimeout(200);
+  let 팔글 = await p.$$eval(팔 + ' [data-wo-sok="B37:0"]', b => b.map(x => [x.textContent, x.classList.contains('bwo-auto'), x.title]));
+  재기('같은 이름 「지판」 다른 제품 칸 = 자동(보라·까닭 마우스)', 팔글[0][0] === '지판' && 팔글[0][1] && /자동/.test(팔글[0][2]), JSON.stringify(팔글));
+  let 팔저 = await p.evaluate(() => window.__곳간.get('boring_order_pick/로건,벤치수납장@B34'));
+  재기('자동 칸은 제품 문서에 손 값으로 안 씀', !팔저 || !팔저.부속 || !팔저.부속.B37, JSON.stringify(팔저));
+  // 분할 — 측판(2) 를 나눠 고르면 「측판 (2)」 도 똑같이 나뉨, 수량 그대로
+  await p.tap(벤치 + ' [data-wo-sok="B11:0"]'); await p.waitForTimeout(150);
+  await p.tap('#bwo-drop [data-wo-sv="측판"]'); await p.waitForTimeout(200);
+  await p.tap(벤치 + ' [data-wo-split="B11"]'); await p.waitForTimeout(200);
+  await p.tap(벤치 + ' [data-wo-sok="B11:1"]'); await p.waitForTimeout(150);
+  await p.tap('#bwo-drop [data-wo-sv="도어L"]'); await p.waitForTimeout(200);
+  팔글 = await p.$$eval(팔 + ' [data-wo-sok^="B38:"]', b => b.map(x => x.textContent + (x.classList.contains('bwo-auto') ? '*' : '')));
+  const 팔수 = await p.$$eval(팔 + ' td.bwo-n', t => t.map(x => x.textContent));
+  재기('띄어쓰기만 다른 「측판 (2)」 도 똑같이 나뉘고 자동', 팔글.join(',') === '측판*,도어L*', 팔글.join(','));
+  재기('자동 분할도 수량 그대로', 팔수.join(',') === '12,30,30', 팔수.join(','));
+  // 손 값 보존 — B37 을 손으로 바꾼 뒤 B9 를 다시 골라도 B37 그대로
+  await p.tap(팔 + ' [data-wo-sok="B37:0"]'); await p.waitForTimeout(150);
+  await p.tap('#bwo-drop [data-wo-sv="도어R"]'); await p.waitForTimeout(200);
+  await p.tap(벤치 + ' [data-wo-sok="B9:0"]'); await p.waitForTimeout(150);
+  await p.tap('#bwo-drop [data-wo-sv="측판"]'); await p.waitForTimeout(200);
+  팔글 = await p.$$eval(팔 + ' [data-wo-sok="B37:0"]', b => b.map(x => x.textContent + (x.classList.contains('bwo-auto') ? '*' : '')));
+  팔저 = await p.evaluate(() => window.__곳간.get('boring_order_pick/로건,벤치수납장@B34'));
+  재기('손으로 고른 칸은 안 덮음', 팔글[0] === '도어R' && JSON.stringify(팔저.부속.B37) === '["도어R"]', 팔글.join(',') + ' ' + JSON.stringify(팔저.부속));
+  const 자저 = await p.evaluate(() => window.__곳간.get('boring_order_auto/같은이름'));
+  재기('자동 값 저장(이름 열쇠)', 자저 && JSON.stringify(자저.값['지판'].부속) === '["측판"]' && JSON.stringify(자저.값['측판(2)'].부속) === '["측판","도어L"]', JSON.stringify(자저 && 자저.값));
   // 찾기 · 시트 거르기
   await p.fill('#bwo-find', '로건1200벤치'); await p.waitForTimeout(150);
   const 찾 = await p.$$eval('#bwo-list tbody[data-wo-id]', t => t.map(x => x.dataset.woId));

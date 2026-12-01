@@ -1,5 +1,6 @@
 <!-- ==========================================
      보링변환.html
+     버전: v1.19.0 (2026-12-01) — 보링작업지시서: 부속명을 고르면 엑셀 「보링작업」 글자가 같은 모든 칸(시트·제품 달라도 · 띄어쓰기 무시)에 같은 부속명·분할이 자동(보라 · 까닭 = 마우스) · 손으로 고른 칸은 안 덮음 · 자동 값 = boring_order_auto/같은이름. 사장님 「보링작업지시서-- 부속명 선택시 기재된 명칭이 동일한 상황인 모든 칸에 선택된 부속명이 자동으로 오게 해줘」 「이미골라둔 칸 사람이 직접 선택한 칸은 덮어씌우지 않게 해주세요」
      버전: v1.18.0 (2026-12-01) — 「보링작업지시서」 박스: 보링작업지시서양식 엑셀 모든 시트의 제품(표 위 제품명)마다 부속명·사이즈·보링수량·자재색상 목록표 · 제품명 = 업체별 단품명 검색·고르기(여럿, 제품 「분할」 칸마다 따로) · 부속명 = 영림원품목등록 부속명 드롭(줄 「분할」 칸마다 따로, 수량은 원래 그대로) · boring_order_pick 에 저장. 사장님 「…이 파일의 모든 시트를 분석해서 제품명 기준의 부속명의 위에 제시한 열의값이 나타나는 목록표를 만들어줘 …」 「각시트별 제품명 분리도 가능하게해줘」
      버전: v1.17.0 (2026-12-01) — 읽기·셈·도면(bpp읽기·식재기·펴기·세기·도면쪽)을 보링도면.js 하나로 옮김(코드 그대로) — 영림원품목등록 보링수량 검색이 같은 한 벌을 씀. 사장님 「품목등록업로드 의 보링수량 칸 우클릭시 검색 … 해당파일의 도면을 팝업으로 … 제품도면 부만」
      버전: v1.16.1 (2026-12-01) — 보링파일: 여백 판 크기를 셈한 숫자로(1201+0.3 → 1201.3) · 도면 글자 「…」 자르기 없앰(줄이고, 넘치면 줄 바꿈) · 목록 바·위쪽 길도 줄 바꿈. 사장님 「판재사이즈 LPX LPY 값을 정확하게 보여줘 .... 처리되지 않게 사이즈 적당히 줄이고 혹시 +,- 값이 있다면 계산해서 보여줘라」
@@ -487,6 +488,7 @@ html:not([data-borhome="1"])[data-borscreen="wo"] #bor-app{ display:none; }
 .bwo-sok{ display:inline-flex; align-items:center; min-height:30px; min-width:96px; border:1px dashed #C7C7C3; border-radius:8px; background:#fff;
   padding:0 7px; font:inherit; font-size:12.5px; color:var(--vg-muted); cursor:pointer; text-align:left; }
 .bwo-sok.on{ border-style:solid; color:#1565c0; font-weight:700; }
+.bwo-sok.bwo-auto{ background:#F1EAFB; border-color:#B79AE0; color:#6A3FB5; }
 .bwo-sokc{ display:flex; align-items:center; gap:4px; }
 .bwo-t td.bwo-split{ border-bottom:1px dashed var(--vg-line); }
 .bwo-t tr.bwo-x2 td{ color:#D93025; }
@@ -556,7 +558,7 @@ html:not([data-borhome="1"])[data-borscreen="wo"] #bor-app{ display:none; }
 
     <div class="borh-tiles" id="borh-mine"></div>
 
-    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.18.0</b></p>
+    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.19.0</b></p>
   </div>
 </div>
 
@@ -677,7 +679,7 @@ html:not([data-borhome="1"])[data-borscreen="wo"] #bor-app{ display:none; }
   <div class="bhead">
     <span class="bday">보링변환</span>
     <span class="brole">CIX → BPP</span>
-    <span class="bsub" id="b-ver">v1.18.0</span>
+    <span class="bsub" id="b-ver">v1.19.0</span>
   </div>
 
   <button class="btile" id="b-pick" type="button">
@@ -2481,7 +2483,36 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
     const 값of = id => { const g = 고른[id] || {};
         const 제 = Array.isArray(g.제품) && g.제품.length ? g.제품.map(x => ({ 단품: (x && x.단품) || [] })) : [{ 단품: [] }];
         return { 제품: 제, 부속: (g.부속 && typeof g.부속 === 'object') ? g.부속 : {} }; };
-    const 나눔of = (v, 칸) => { const a = v.부속[칸]; return Array.isArray(a) && a.length ? a.slice() : ['']; };
+    /* v1.19.0 같은 이름 칸 — 엑셀 「보링작업」 글자(띄어쓰기·대소문자 무시)가 같은 칸끼리. 손 값 = 그 제품 문서 부속[칸] ·
+       자동 값 = boring_order_auto/같은이름 값[이름키] = {부속:[…], 곳, 때} (마지막으로 손으로 고른 칸의 값) · 손 값이 먼저 */
+    let 자동 = {};
+    const 이름키 = t => String(t == null ? '' : t).replace(/\s+/g, '').toLowerCase();
+    const 줄of = (id, 칸) => { const p = 목록 && 목록.제품.find(x => x.id === id); return p ? [p, p.줄.find(r => r.칸 === 칸)] : [null, null]; };
+    function 보임(id, 칸, v, r){
+        v = v || 값of(id); if (!r) r = 줄of(id, 칸)[1];
+        const 손 = v.부속[칸];
+        if (Array.isArray(손) && 손.length) return { 나: 손.slice(), 자: null };
+        const a = r && 자동[이름키(r.부속)];
+        if (a && Array.isArray(a.부속) && a.부속.length) return { 나: a.부속.slice(), 자: a };
+        return { 나: [''], 자: null };
+    }
+    function 같은이름쓰기(p, r, 나){
+        const k = 이름키(r.부속); if (!k) return;
+        const 새 = Object.assign({}, 자동);
+        if (나.some(Boolean)) 새[k] = { 부속: 나.slice(), 곳: p.시트 + ' · ' + r.칸, 때: new Date().toISOString() }; else delete 새[k];
+        if (JSON.stringify(새[k] && 새[k].부속) === JSON.stringify(자동[k] && 자동[k].부속) && !!새[k] === !!자동[k]) return;
+        자동 = 새; 그리기();
+        const F = window.fbFirestore, 알림 = $('bwo-save'), 쓸 = { 값: 새, 고친때: new Date().toISOString() };   // 지금 값을 잡아 둠(그 사이 받은 옛 스냅숏이 자동을 바꿔도)
+        Promise.resolve().then(() => F.setDoc(F.doc(window.db, ...데이터, 'boring_order_auto', '같은이름'), 쓸))
+            .catch(e => { 알림.textContent = '같은 이름 칸을 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || ''); 알림.classList.remove('bhide'); });
+    }
+    /* 한 칸을 손으로 바꿈 — 그 칸 = 손 값(전부 빈칸이면 손 값 지움) + 같은 이름 칸 자동 값 */
+    function 손바꿈(id, 칸, 나){
+        const [p, r] = 줄of(id, 칸); if (!p || !r) return;
+        const v = 값of(id);
+        if (나.some(Boolean) || 나.length > 1) v.부속[칸] = 나; else delete v.부속[칸];
+        저장(id, v); 같은이름쓰기(p, r, 나);
+    }
 
     /* ── 그리기 ── */
     function 보일제품(){
@@ -2492,7 +2523,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
             if (!낱.length) return true;
             const v = 값of(p.id);
             const 글 = [p.이름, p.시트].concat(p.줄.map(r => r.부속 + ' ' + r.사이즈 + ' ' + r.색상))
-                .concat(Object.values(v.부속).flat())
+                .concat(p.줄.flatMap(r => 보임(p.id, r.칸, v, r).나))
                 .concat(v.제품.flatMap(c => c.단품.map(d => { const q = 찾기(d.업체, d.코드); return (q ? 이름줄(q) : d.이름) + ' ' + d.코드; })))
                 .join(' ').toLowerCase();
             return 낱.every(w => 글.includes(w)); });
@@ -2512,9 +2543,10 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
             '<div class="bwo-cells">' + 칸들 + '</div>' +
             '<div style="margin-top:6px"><button type="button" class="bwo-btn bwo-sm" data-wo-psplit="1">제품명 분할</button></div></div></td></tr>';
         const 줄 = p.줄.map(r => {
-            const 나 = 나눔of(v, r.칸), m = 나.length;
+            const 보 = 보임(p.id, r.칸, v, r), 나 = 보.나, m = 나.length;
+            const 자표 = 보.자 ? ' bwo-auto" title="' + _e('자동 — 같은 이름 「' + r.부속 + '」 · ' + (보.자.곳 || '') + ' 에서 고름') : '';
             return 나.map((부, k) => {
-                const 속 = '<td class="' + (k < m - 1 ? 'bwo-split' : '') + '"><span class="bwo-sokc"><button type="button" class="bwo-sok' + (부 ? ' on' : '') +
+                const 속 = '<td class="' + (k < m - 1 ? 'bwo-split' : '') + '"><span class="bwo-sokc"><button type="button" class="bwo-sok' + (부 ? ' on' : '') + 자표 +
                     '" data-wo-sok="' + _e(r.칸) + ':' + k + '">' + _e(부 || '부속명 ▾') + '</button>' +
                     (k === 0 ? '<button type="button" class="bwo-btn bwo-sm" data-wo-split="' + _e(r.칸) + '">분할</button>'
                              : '<button type="button" class="bwo-btn bwo-sm" data-wo-join="' + _e(r.칸) + ':' + k + '" title="합치기">⋈</button>') + '</span></td>';
@@ -2589,7 +2621,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
                     (후.length > 300 ? '<p>' + (후.length - 300) + '개 더 있습니다 — 찾는 말을 더 넣어 주세요</p>' : '')
                     : '<p>' + (다 === null ? '업체별 단품명을 읽는 중입니다' : '맞는 단품이 없습니다') + '</p>') + '</div>';
         } else {
-            const 지금 = 나눔of(v, 창일.칸)[창일.k] || '', g = 고름(), 목 = g ? g.부속목록() : [];
+            const 지금 = 보임(창일.id, 창일.칸, v).나[창일.k] || '', g = 고름(), 목 = g ? g.부속목록() : [];
             const 낱 = 찾말.toLowerCase().split(/\s+/).filter(Boolean);
             const 후 = 목.filter(t => 낱.every(w => t.toLowerCase().includes(w)));
             h = '<div class="bwo-dh"><span>부속명 · 줄 ' + _e(창일.칸) + '</span><button type="button" data-wo-close>닫기</button></div>' +
@@ -2624,7 +2656,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
                 if (i >= 0) 칸.단품.splice(i, 1); else 칸.단품.push({ 업체: 업, 코드: q.코드, 이름: 이름줄(q) });
                 저장(창일.id, v); 창그리기(); return; }
             const sv = t.closest('[data-wo-sv]');
-            if (sv) { const v = 값of(창일.id), 나 = 나눔of(v, 창일.칸); 나[창일.k] = sv.dataset.woSv; v.부속[창일.칸] = 나; const id = 창일.id; 닫기(); 저장(id, v); return; }
+            if (sv) { const 나 = 보임(창일.id, 창일.칸).나, id = 창일.id, 칸 = 창일.칸; 나[창일.k] = sv.dataset.woSv; 닫기(); 손바꿈(id, 칸, 나); return; }
             return;
         }
         const tb = t.closest('#bwo-list tbody[data-wo-id]'); if (!tb) return;
@@ -2644,10 +2676,10 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
             if (뺀.단품.length && !confirm('제품명 칸 ' + (i + 1) + ' 을(를) 합치면 그 칸에 고른 단품 ' + 뺀.단품.length + '개가 빠집니다. 합치겠습니까?')) return;
             저장(id, v); return; }
         const sp = t.closest('[data-wo-split]');
-        if (sp) { const 칸 = sp.dataset.woSplit, 나 = 나눔of(v, 칸); 나.push(''); v.부속[칸] = 나; 저장(id, v); return; }
+        if (sp) { const 칸 = sp.dataset.woSplit, 나 = 보임(id, 칸, v).나; 나.push(''); 손바꿈(id, 칸, 나); return; }
         const jn = t.closest('[data-wo-join]');
-        if (jn) { const s = jn.dataset.woJoin, c = s.lastIndexOf(':'), 칸 = s.slice(0, c), k = +s.slice(c + 1), 나 = 나눔of(v, 칸);
-            나.splice(k, 1); if (나.length === 1 && !나[0]) delete v.부속[칸]; else v.부속[칸] = 나; 저장(id, v); return; }
+        if (jn) { const s = jn.dataset.woJoin, c = s.lastIndexOf(':'), 칸 = s.slice(0, c), k = +s.slice(c + 1), 나 = 보임(id, 칸, v).나;
+            나.splice(k, 1); 손바꿈(id, 칸, 나); return; }
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') 닫기(); });
     document.addEventListener('input', e => {
@@ -2669,6 +2701,8 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
             머리그리기(); 그리기(); }, () => { 목록 = null; 머리그리기(); 그리기(); });
         if (F.collection) F.onSnapshot(F.collection(window.db, ...데이터, 'boring_order_pick'), q => {
             const m = {}; q.forEach(d => { m[d.id] = d.data(); }); 고른 = m; if (목록) 그리기(); 창그리기(); }, () => {});
+        F.onSnapshot(F.doc(window.db, ...데이터, 'boring_order_auto', '같은이름'), s => {
+            const x = s.exists() ? s.data().값 : null; 자동 = (x && typeof x === 'object') ? x : {}; if (목록) 그리기(); 창그리기(); }, () => {});
         const g = 고름(); if (g) g.듣기();
     };
     window.borOpenWo = () => {
@@ -2676,7 +2710,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
         document.documentElement.removeAttribute('data-borhome');
         window.borWoSync(); 그리기(); window.scrollTo(0, 0);
     };
-    window.보링작업지시서 = { 값of, 보일제품, 그리기 };
+    window.보링작업지시서 = { 값of, 보일제품, 그리기, 보임, 이름키, 자동: () => 자동 };
     (function(){ const el = $('borh-wo-ico'); if (el && typeof window.bor아이콘 === 'function') el.innerHTML = window.bor아이콘('clipboard-list', 22); })();
     if (window.칸넓이) window.칸넓이.달기($('bor-wo'), { 열쇠: '보링변환_작업지시서_칸넓이', 표: '.bwo-t table' });
     그리기();
