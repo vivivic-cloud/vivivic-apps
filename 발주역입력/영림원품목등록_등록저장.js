@@ -14,7 +14,8 @@
     const app = A.getApps().find(a => a.name === 'erp-input'); if(!app) throw new Error('입력폼 로그인 없음'); F = M; fs = M.getFirestore(app); }
   async function 내것(){ await 폼(); const o = {}; for(const c of 컬){ const q = await F.getDocs(F.query(F.collection(fs, 'erp_' + c), F.where('bd.출처', '==', '영림원품목등록'))); o[c] = new Set(q.docs.map(d => d.id)); } return o; }
   const 만든수 = () => 기록 && 기록.만든 ? Object.values(기록.만든).reduce((a, x) => a + (x || []).length, 0) : 0;
-  async function 상태갱신(){ if(!기록 || !기록.만든 || !window.폼로그인) return; try{ await 폼(); const n = {};
+  let 로그인읽음 = false;   /* v2.217.2 기록이 로그인보다 먼저 오면 상태를 안 읽던 것 — 로그인 뒤 한 번 읽음 */
+  async function 상태갱신(){ if(!기록 || !기록.만든 || !window.폼로그인) return; 로그인읽음 = true; try{ await 폼(); const n = {};
       for(const [c, ids] of Object.entries(기록.만든)) for(const id of (ids || [])){ const d = await F.getDoc(F.doc(fs, 'erp_' + c, id)); n[c + '/' + id] = d.exists() ? (d.data().__part ? '조각' : (d.data().status || '대기')) : '없음'; }
       상태 = n; await 끝닫기(n); }catch(e){ console.warn('등록저장 상태', e); } window.등록저장칠(); }
   /* v2.217.0 분배 방(사장님 「입력폼저장완료 단추가 다음 제품을 위해 다시 등록저장으로 돌아오게」) — 완료 기록의 만든 문서가 모두 입력폼 「완료」(조각 = 머리 따름 · 없음 = 지워진 문서, 막지 않음 — 되돌릴 것이 없음)면 기록을 「끝남」 으로 닫음(만든 = {}) → 단추 「등록저장」
@@ -30,6 +31,7 @@
   window.등록저장칠 = function(){ const b = document.getElementById('등록저장'); if(!b) return; b.classList.remove('저장완료', '중단', '막힘');
     if(도는중){ b.disabled = true; b.textContent = 도는중; b.title = ''; return; }
     if(!window.폼로그인){ b.disabled = true; b.textContent = '등록저장'; b.title = '입력폼 로그인 필요'; return; }
+    if(!로그인읽음 && 기록 && 기록.만든) 상태예약();
     const n = 만든수();
     if(!기록 || !n){ const 새 = window.등록새로막힘 ? 등록새로막힘() : '';   /* v2.199.0 계산 끝나기 전 = 막힘 · 등록중 쪽 입력폼 변동 = 빨강 */
       if(!(window.등록계산끝 && 등록계산끝())){ b.disabled = true; b.textContent = '등록저장'; b.title = '계산 중'; return; }
