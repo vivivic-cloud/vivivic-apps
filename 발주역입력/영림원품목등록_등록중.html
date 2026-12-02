@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 영림원품목등록_등록중 — 영림원품목등록 중 아직 등록이 다 안 끝난 제품만(셈·화면 = 공용 영림원품목등록.js, window.작업쪽).
      분배 방(사장님, 11-29): 「등록 중인 제품」만 다루는 새 작업 페이지(버벅임 해결) — 기존 영림원품목등록은 그대로(완료 보기용).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.42
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.43
+     v1.0.43(12-02): 「기록」 한 줄 — 조혼가구부속명 v1.17.0 가공단가 = 부속별 단가 파일.
      v1.0.42(12-02): 「기록」 한 줄 — 조혼가구부속명 v1.16.0 조혼생산제품정보 줄 삭제.
      v1.0.41(12-02): 「기록」 한 줄 — 품목등록test서버용 v1.10.0 폐기품번 변경 새 품번으로 완료·잠김·칩.
      v1.0.40(12-02): 사장님 지시(분배 방 전달) — 품목등록업로드 화면 열 차례: 투입수량·재단률·합판코드·필름코드·필름 소요량(M) = 영문명 바로 앞(화면만).
@@ -63,7 +64,7 @@
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.0.42</div>
+  <div class="badge">v1.0.43</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="영림원품목등록_등록중.html" class="on">영림원품목등록 등록중</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="머리줄"><h1>영림원품목등록 등록중</h1><div id="설정" class="탭단추" hidden><div class="설정이름">입력설정</div><div class="기타줄"></div></div></div>
@@ -80,7 +81,7 @@
 <script src="칸넓이.js?v=4"></script>   <!-- v2.33.0 모든 표 칸 넓이 조정(마우스·손가락) -->
 <script>칸넓이.달기(document.getElementById('속'), { 열쇠:'영림원품목등록_칸넓이', 묶음: () => { const b = document.querySelector('.탭단추 .chip.on:not([data-t])'); return b ? b.dataset.u : ''; } });</script>
 <script src="색상두께자재.js?v=5"></script>   <!-- v2.218.0 색상 목록(색상두께자재.목록셈) -->
-<script src="영림원품목등록.js?v=2.219.2"></script>   <!-- 셈·화면(두 쪽 같이) -->
+<script src="영림원품목등록.js?v=2.219.3"></script>   <!-- 셈·화면(두 쪽 같이) -->
 <script src="../보링변환/보링도면.js?v=2"></script><script src="보링검색.js?v=10"></script>   <!-- v1.0.10 보링수량 검색 -->
 <script src="../shared/폼결과.js?v=5b"></script>   <!-- v2.179.0 입력폼 지금 상태 · v4 등록중 쪽 고정 -->
 <script src="영림원품목등록_등록저장.js?v=2.217.2"></script>

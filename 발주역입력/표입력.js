@@ -1,6 +1,7 @@
 /* 발주역입력 표 입력 — 모든 입력 표가 같게 움직이는 공통 파일(11-21 — 보드매입현황 v1.41.0 · 영림원품목등록 v2.35.0 부터)
    사장님(그대로): 「그냥 입력값 플러스 버튼으로 드레그 하면 복사되게 하고 방향키로 이동시 즉시 입력가능 상황 만들어 주세요.
                   그리고 한번 입련된건 기억해서 드롭다운 목록에 나타나게 해주세요」
+   v13.1(12-02): 목록 줄 x.다름 → 주황 왼쪽 줄(쓰는 쪽만 — 없으면 전과 같음).
    v8(11-27): 드롭 칸 ▾ = 칸 안 글자 끝 바로 뒤(글을 가리지 않게) — 세모그리기 · 글범위.
    v8.1~2(11-27): td.드롭칸 오른쪽 여백 28px(터치 36px) = ▾ 자리 + 손잡이 비킴 — 글이 칸을 꽉 채워도 글 끝 뒤 칸 안에 ▾ · + 손잡이 안 가림.
    v9(11-27): 사장님 「야 모든 드롭선택 버튼 입력된 텍스트 좀 안 가리게 해야. 전부 적용 좀 해. 텍스트 끝에 셀 안에 두라니까」 —
@@ -47,6 +48,7 @@
     '.표입력목록 div{padding:4px 10px;white-space:nowrap;cursor:pointer;border-left:3px solid transparent}' +
     '.표입력목록 div:hover,.표입력목록 div.지금{background:#F4F4F2}' +
     '.표입력목록 div.맞음{border-left-color:#1565c0}' +
+    '.표입력목록 div.다름{border-left-color:#F57C00}' +   /* v13.1 줄 x.다름 = 주황 왼쪽 줄(조혼가구부속명 가공단가 부속명 다름) */
     '.표입력목록 div.기억{color:#1565c0}' +
     '.표입력목록 div .곁{color:#9C9C98;margin-left:6px}' +
     '.표입력목록 div .덧{color:#2e5a1e;font-weight:600;margin-left:8px}' +
@@ -516,7 +518,7 @@
     const 업줄 = 업있 ? `<div class="업줄">${업들.map(([n, c]) => `<label data-업="${글(n)}" title="${글(n === 업없음 ? '입력폼 등록완료 업체 없음' : '입력폼 등록완료 업체')} · ${c}"><input type="checkbox"${끔.has(n) ? '' : ' checked'}>${글(n)}</label>`).join('')}</div>` : '';
     [...창.querySelectorAll(':scope > div:not(.창머리)')].forEach(d => d.remove());
     창.querySelector('.창업').innerHTML = 업줄;
-    창.insertAdjacentHTML('beforeend', 창상.보.length ? 창상.보.map((x, i) => `<div data-i="${i}" class="${[x.맞음 ? '맞음' : '', i === 창상.고 ? '지금' : ''].join(' ')}"${x.title ? ` title="${글(x.title)}"` : ''}>${글(x.표 != null ? x.표 : x.v)}${x.글 && x.글 !== x.v ? `<span class="곁">${글(x.글)}</span>` : ''}${x.덧 ? `<span class="덧">${글(x.덧)}</span>` : ''}</div>`).join('') : '<div class="창빈">없음</div>');
+    창.insertAdjacentHTML('beforeend', 창상.보.length ? 창상.보.map((x, i) => `<div data-i="${i}" class="${[x.맞음 ? '맞음' : '', x.다름 ? '다름' : '', i === 창상.고 ? '지금' : ''].join(' ')}"${x.title ? ` title="${글(x.title)}"` : ''}>${글(x.표 != null ? x.표 : x.v)}${x.글 && x.글 !== x.v ? `<span class="곁">${글(x.글)}</span>` : ''}${x.덧 ? `<span class="덧">${글(x.덧)}</span>` : ''}</div>`).join('') : '<div class="창빈">없음</div>');
     창.style.display = 'block'; 창자리(); }
   function 창열기(앵커, 줄들, 열쇠, 고름){
     if(!창.isConnected) document.body.append(창);
