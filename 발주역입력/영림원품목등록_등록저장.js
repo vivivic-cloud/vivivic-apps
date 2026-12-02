@@ -1,4 +1,4 @@
-/* 영림원품목등록 등록저장 — 영림원품목등록.html · 영림원품목등록_등록중.html 같이 씀(v2.199.0). 폼결과.js 뒤에 부름. */
+/* 영림원품목등록 등록저장 — v2.217.0 완료 기록 = 만든 문서 모두 입력폼 완료면 「끝남」 으로 닫음 · 영림원품목등록.html · 영림원품목등록_등록중.html 같이 씀(v2.199.0). 폼결과.js 뒤에 부름. */
 폼결과.듣기(() => { try{ 공통확인(); }catch(e){} try{ 모두보내기(); 등록잠금갱신(); }catch(e){} });
 /* v2.195.0 분배 방(사장님 「영림원품목등록 흐름 제일 끝에 등록저장 버튼을 만들어, 누르면 입력폼과의 문제점을 한번 확인하고 흐름대로 입력폼 해당에 대기저장 버튼 누른 저장 상태가 되게 해 줘. 이렇게 입력폼에 대기 저장이 완료되면 입력폼저장완료로 바뀌고, 다시 누르면 입력폼 해당 저장 전체 해제 — 단 입력폼 쪽에서 어느 흐름 하나라도 입력이 시작되면 버튼은 비활성」)
    흐름 줄 끝 #등록저장. 누름 = ① 흐름 단추 확인필요 있으면 그 탭으로(저장 안 함) ② 숨은 창에 입력폼을 메뉴마다 열어 「영림원품목등록」 받기 상자 「못 넘길」(앞 단계 「먼저 등록하세요」 뺌) 있으면 그 흐름 탭으로(저장 안 함)
@@ -16,7 +16,15 @@
   const 만든수 = () => 기록 && 기록.만든 ? Object.values(기록.만든).reduce((a, x) => a + (x || []).length, 0) : 0;
   async function 상태갱신(){ if(!기록 || !기록.만든 || !window.폼로그인) return; try{ await 폼(); const n = {};
       for(const [c, ids] of Object.entries(기록.만든)) for(const id of (ids || [])){ const d = await F.getDoc(F.doc(fs, 'erp_' + c, id)); n[c + '/' + id] = d.exists() ? (d.data().__part ? '조각' : (d.data().status || '대기')) : '없음'; }
-      상태 = n; }catch(e){ console.warn('등록저장 상태', e); } window.등록저장칠(); }
+      상태 = n; await 끝닫기(n); }catch(e){ console.warn('등록저장 상태', e); } window.등록저장칠(); }
+  /* v2.217.0 분배 방(사장님 「입력폼저장완료 단추가 다음 제품을 위해 다시 등록저장으로 돌아오게」) — 완료 기록의 만든 문서가 모두 입력폼 「완료」(조각 = 머리 따름 · 없음 = 지워진 문서, 막지 않음 — 되돌릴 것이 없음)면 기록을 「끝남」 으로 닫음(만든 = {}) → 단추 「등록저장」
+     하나라도 대기·진행중·오류·수정대기 = 그대로 잠금 · 쓰기 직전 기록 문서를 다시 읽어 같은 기록(때)일 때만 씀 */
+  async function 끝닫기(n){ if(!기록 || 기록.상태 !== '완료' || !만든수()) return; const 값 = Object.values(n).filter(v => v !== '조각');
+    if(!값.length || 값.some(v => v !== '완료' && v !== '없음')) return;
+    const { doc, getDoc } = window.fbRead, d = await getDoc(doc(window.db, ...기록자리)), 지금 = d.exists() ? d.data() : null;
+    if(!지금 || 지금.상태 !== '완료' || 지금.때 !== 기록.때) return;
+    const 새 = { 상태:'끝남', 때:new Date().toISOString(), 만든:{}, 지난:{ 때:기록.때, 완료:값.filter(v => v === '완료').length, 없음:값.filter(v => v === '없음').length } };
+    await 기록쓰기(새); 기록 = 새; 상태 = {}; }
   const 상태예약 = () => { clearTimeout(상태틀); 상태틀 = setTimeout(상태갱신, 1000); };
   let 보내기못 = '';   /* v2.199.0 등록저장 때 보내기 셈·쓰기 못 함 */
   window.등록저장칠 = function(){ const b = document.getElementById('등록저장'); if(!b) return; b.classList.remove('저장완료', '중단', '막힘');
