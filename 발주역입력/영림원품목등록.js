@@ -2615,9 +2615,9 @@ function 바꿈(목){
   if(목.some(x => x.k === '#품번')){ const d = new Date(), 때 = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace('T', ' ');   /* v2.165.0 품목등록업로드 품번 칸(폐기·겹침 줄) = 폐기 상세와 같은 #품번바꿈 */
     목 = [].concat(...목.map(x => { if(x.k !== '#품번') return [x]; const 원 = 원번(x.p), v = String(x.v ?? '').trim(), 지금 = 품번바꿈들().get(원) || 원; if(v === 지금) return [];
       return [{ p:바꿈자리, k:'번@' + 원, v: v === 원 ? '' : v }].concat(v && v !== 원 ? [{ p:바꿈자리, k:'기록@' + 원 + '→' + v, v:때 }] : []); })); if(!목.length) return; }
-  if(목.some(x => x.k === '색상' && x.v === '#신규')){   /* v2.218.0 「신규색상입력」 = 이름 묻고 구매자재설정 색상목록에 더한 뒤 그 색상 */
-    const x = 목.find(y => y.k === '색상' && y.v === '#신규'), 명 = String(prompt('색상 이름') || '').trim(); 목 = 목.filter(y => !(y.k === '색상' && y.v === '#신규'));
-    if(명 && !제품완료(x.p) && window.색상두께자재) 색상두께자재.색더하기(window.db, window.fbRead, 명).then(id => { if(id) 바꿈([{ p:x.p, k:'색상', v:id }]); }, e => 폼상태('색상 저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')));
+  if(목.some(x => x.k === '색상' && x.v === '신규색상입력')){   /* v2.218.0 「신규색상입력」 = 이름 묻고 구매자재설정 색상목록에 더한 뒤 그 색상 */
+    const x = 목.find(y => y.k === '색상' && y.v === '신규색상입력'), 명 = String(prompt('색상 이름') || '').trim(); 목 = 목.filter(y => !(y.k === '색상' && y.v === '신규색상입력'));
+    if(명 && !제품완료(x.p) && window.색상두께자재) 색상두께자재.색더하기(window.db, window.fbRead, 명).then(id => { const 넣 = n => { if(!id) return; if((색설정.목록 || []).some(o => o.id === id)) 바꿈([{ p:x.p, k:'색상', v:id }]); else if(n < 50) setTimeout(() => 넣(n + 1), 200); }; 넣(0); }, e => 폼상태('색상 저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')));
     if(!목.length) return; }
   캐시비움();   /* v2.119.0 */
   let n = 0, 틀림 = null;
@@ -2655,7 +2655,7 @@ function 바꿈(목){
   목 = 목.filter(x => {   /* v2.6.0 공정흐름 = 목록 안 값(또는 빈칸)만 · v2.22.0 목록 = 입력폼 공정흐름 */
     if(String(x.k).startsWith('wcr@')){ x.v = String(x.v ?? '').trim(); if(x.v && !/^[1-9][0-9]*$/.test(x.v)){ 막음알림(null, '우선순위 = 1 · 2 · 3 …'); return false; } return true; }   /* v2.52.0 */
     if(x.k==='보링수량' && !보링있음(x.p)){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll('td[data-k="보링수량"]')].find(t => t.parentNode.dataset.p===x.p) : null; 막음알림(td, 보링막글); return false; }   /* v2.92.0 */
-    if(x.k==='색상'){ if(제품완료(x.p)){ 막음알림(null, '영림원 등록 완료 제품 — 색상 못 고름'); return false; } return true; }   /* v2.218.0 */
+    if(x.k==='색상'){ if(제품완료(x.p)){ 막음알림(null, '영림원 등록 완료 제품 — 색상 못 고름'); return false; } x.v = String(x.v ?? '').trim(); const c = (색설정.목록 || []).find(o => o.이름 === x.v || o.id === x.v); if(x.v && !c){ 막음알림(null, '구매자재설정 색상 목록에 없음'); return false; } if(c) x.v = c.id; return true; }   /* 화면 = 이름 · 저장 = id */   /* v2.218.0 */
     if(엣지관련칸.includes(x.k) && (엣지없부속(x.p) || !엣지있음(x.p))){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll(`td[data-k="${x.k}"]`)].find(t => t.parentNode.dataset.p===x.p) : null; if(td && td.dataset.반==='1'){ 막음알림(td, 엣지막글(true)); return false; } }   /* v2.157.0 엣지 관련 칸 한 규칙 */   /* v2.155.0 */
     if(x.k==='결보호' && NC흐름(x.p)){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll('td[data-k="결보호"]')].find(t => t.parentNode.dataset.p===x.p) : null; if(td && td.dataset.반==='1'){ 막음알림(td, NC막글); return false; } }   /* v2.156.0 */
     if(x.k==='결보호'){ x.v = String(x.v ?? '').trim().toUpperCase(); return !x.v || 결보호값.includes(x.v); }   /* v2.110.0 O · X(또는 빈칸)만 */
@@ -2755,9 +2755,9 @@ function 편집달기(통){
       칸: td => td.classList.contains('편'),
       막음: td => td.classList.contains('막음'),
       알림: (td, 글) => 막음알림(td, 글),
-      읽기: td => td.classList.contains('공자동') || td.dataset.k === '#품번' ? td.textContent.trim() : 값(td.parentNode.dataset.p, td.dataset.k),
+      읽기: td => td.dataset.k === '색상' ? td.textContent.trim() : td.classList.contains('공자동') || td.dataset.k === '#품번' ? td.textContent.trim() : 값(td.parentNode.dataset.p, td.dataset.k),
       쓰기: 목 => 바꿈(목.map(([td, v]) => ({ p:td.parentNode.dataset.p, k:td.dataset.k, v }))),
-      목록: td => { if(td.dataset.k === '색상') return (색설정.목록 || []).map(c => ({ v:c.id, 글:c.이름 === c.id ? '' : c.이름 })).concat([{ v:'#신규', 글:'신규색상입력' }]);   /* v2.218.0 */
+      목록: td => { if(td.dataset.k === '색상') return (색설정.목록 || []).map(c => ({ v:c.이름, 글:'' })).concat([{ v:'신규색상입력', 글:'' }]);   /* v2.218.0 */
         const t = 고를칸[td.dataset.k]; if(!t) return [];
         const 두 = 두께짝[t] ? 값(td.parentNode.dataset.p, 두께짝[t]) : '';
         const 원 = t==='결보호' ? 결보호값.map(c => ({ code:c, name:'' })) : t==='엣지수' ? 엣지수.map(c => ({ code:c, name:'' })) : t==='공정' ? 공정목록.map(c => ({ code:c, name:'' })) : t==='외주' ? 외주목록 : 합판거름(자재차례(자재목록[t], 두, t), t, 두);
