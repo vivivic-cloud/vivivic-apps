@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 조혼가구부속명 — 드라이브 「하준이형」 엑셀(조혼가구 발주서 시트들) 목록. 사장님 11-24 「발주역입력 메뉴에 조혼가구부속명 메뉴를 만들고 폴더에 하준이형 파일을 목록으로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.15.3
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.16.0
+     v1.16.0(12-02): 사장님 지시(분배 방 전달) — 조혼생산제품정보 부속(반제품) 줄 품명 칸 「삭제」 = 그 제품(단품) 안 그 줄 하나만(_입력.삭제[줄키@단품코드]) · 화면·_보내기(영림원품목등록 조혼 구역)에서 빠짐.
      v1.15.2(11-28): 사장님(11-28) 「로그인이 될 때까지 안 나오게 하면 되잖아」 → 「바꿔」 — 공정흐름·합판/필름·기본구매처 드롭 = 입력폼 erp_ 완료(로그인 기기) · 공개 사본 안 읽음(로그인 전 = 빈 드롭·칩 없음) · 쓰기 안 함(쓰기지킴 로그인필요).
      v1.15.1(11-28): 사장님 「입력폼 등록대기 저장 안 한 건은 일반 상황이나 마찬가지잖아」 — 입력폼 문서 없는 제품 = 칩 없음(넘길·못 넘김 걷음).
      v1.15.0(11-28): 분배 방 사장님 「드롭 선택 시 거래처명 필터 기능 모든 드롭 선택 칸에 적용시켜」 — 조혼생산제품정보 합판코드·필름코드 드롭 = 거래처 체크·거래처명(표입력.js v11 · 거래처 = ../shared/구매처.js 입력폼 구매단가 완료).
@@ -207,7 +208,7 @@ html,body{height:100%;overflow:hidden}
 .생산표 tbody tr.표입력줄 > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22))}
 .생산표 .저장값{color:#1565c0;font-weight:700}
 .생산표 td.부속칸 input{display:block;width:140px;height:20px;margin-top:2px;padding:0 4px;font:inherit;font-size:11px;border:1px solid #C7C7C3;border-radius:3px}
-.생산표 td.부속칸 input.숨{display:none}.생산표 .부찾단추{display:inline-block;vertical-align:middle;width:16px;height:16px;margin-left:3px;padding:0;border:1px solid #C7C7C3;border-radius:3px;background:var(--vg-bg) no-repeat center/10px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='6.5' cy='6.5' r='4.5' fill='none' stroke='%23555' stroke-width='2'/%3E%3Cpath d='M10 10l4.5 4.5' stroke='%23555' stroke-width='2'/%3E%3C/svg%3E");cursor:pointer}   /* v1.11.0 고른 줄 = 검색 칸 숨김 · 이 단추를 누를 때만 */
+.생산표 td.부속칸 input.숨{display:none}.생산표 .줄삭제{font:inherit;font-size:10.5px;line-height:14px;height:16px;margin-left:4px;padding:0 4px;vertical-align:middle;border:1px solid #C7C7C3;border-radius:3px;background:#fff;color:#9C9C98;cursor:pointer}.생산표 .줄삭제:hover{color:#FF3B30;border-color:#FF3B30}.생산표 .부찾단추{display:inline-block;vertical-align:middle;width:16px;height:16px;margin-left:3px;padding:0;border:1px solid #C7C7C3;border-radius:3px;background:var(--vg-bg) no-repeat center/10px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='6.5' cy='6.5' r='4.5' fill='none' stroke='%23555' stroke-width='2'/%3E%3Cpath d='M10 10l4.5 4.5' stroke='%23555' stroke-width='2'/%3E%3C/svg%3E");cursor:pointer}   /* v1.11.0 고른 줄 = 검색 칸 숨김 · 이 단추를 누를 때만 */
 .vpd{position:fixed;z-index:70;background:#fff;border:1px solid #C7C7C3;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:auto;font-size:12px}
 .vpd>div{padding:5px 9px;cursor:pointer;white-space:nowrap}.vpd>div:hover{background:var(--vg-fill)}
 .vpd>div.msg{color:var(--vg-muted);cursor:default}.vpd .cd{font-size:10.5px;font-weight:500;color:var(--vg-muted);margin-left:5px}   /* v1.10.0 로앤·이룸과 같은 드롭 글 */
@@ -230,7 +231,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.15.3</div>
+  <div class="badge">v1.16.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html" class="on">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구부속명</h1>
@@ -431,6 +432,7 @@ function 생산다시(){ 생산보내기(); if(고른 === 생산메뉴) 생산�
    단품 = _입력.단품[묶음키] = [{코드,이름}…](옛 꼴 {코드,이름} 하나도 읽음) — 단품마다 같은 묶음이 한 벌(고른 차례, 고른 단품 바로 아래) · 체크 = 체크[묶음키⇥코드](첫 벌은 옛 체크[묶음키]도 읽음)
    부속 = _입력.부속['@' + 원래 부속명(구성)] — 같은 원래 부속명이면 모든 묶음·모든 벌이 같은 부속명(옛 줄마다 열쇠가 있으면 그것이 먼저) */
 const 단품들 = 키 => { const x = ((생산.입력 || {}).단품 || {})[키]; return Array.isArray(x) ? x.filter(y => y && y.코드) : x && x.코드 ? [x] : []; };
+const 지운줄 = (x, 고) => !!(((생산.입력 || {}).삭제 || {})[x.키 + '@' + (고 ? 고.코드 : '')]);   /* v1.16.0 사장님 지시 — 줄 삭제(그 제품(벌) 안 그 줄 하나 · _입력.삭제[줄키@단품코드]) */
 const 부속값 = x => { const 부 = (생산.입력 || {}).부속 || {}; return 부[x.키] || 부['@' + x.부] || ''; };
 /* v1.6.0 사장님 「투입수량 보드두께 엣지두께 엣지W 엣지D 열의 위치가 영림원품목등록업로드와 같은 위치에 있게 투입수량은 소요량으로 그 외 열 속성들 동일하게 만들어줘 입력방식도 동일하게 표기방식도 표사용도 모두 동일하게 만들어 놓고 채워보자」
    칸 = 영림원품목등록 품목등록업로드 앞 덧칸 차례 그대로(보드두께 · 엣지두께 · 보링수량 · 공정흐름 · 소요량 · 엣지W · 엣지D · 결보호) · (공통 자리) 부속명 · 품명(붙박이) · 품번 · 규격 · 품목자산분류 · 모품목(상위 품번).
@@ -539,7 +541,7 @@ function 생산그리기(){
       else h += '<td></td>'; });
     h += `<td class="막음 잠김" data-k="가공단가" data-알림="${반막}" title="${반막}"></td></tr>`;
     /* 반제품 줄 */
-    for(const x of 줄){ const 확 = 부속값(x), 부명 = 확 || x.부, 흐름 = 덧값(x, '공정흐름'), 재 = /재단/.test(흐름), 엣 = /엣지/.test(흐름) && !x.엣없, 보 = /보링/.test(흐름);
+    for(const x of 줄){ if(지운줄(x, 고)) continue; const 확 = 부속값(x), 부명 = 확 || x.부, 흐름 = 덧값(x, '공정흐름'), 재 = /재단/.test(흐름), 엣 = /엣지/.test(흐름) && !x.엣없, 보 = /보링/.test(흐름);
       const 꼭칸 = k => !덧값(x, k) && (k === '공정흐름' || k === '소요량' || (재 && k === '보드두께') || (엣 && ['엣지두께','엣지W','엣지D'].includes(k)) || (보 && k === '보링수량'));
       h += `<tr class="하위" data-m="${글(ck)}" data-p="${글(x.키)}" data-c="${글(고 ? 고.코드 : '')}" data-부="${글(부명)}"${열?'':' hidden'}>` + 덧칸.map(k => {
         if(k === '보링수량' && 흐름.trim() === '조혼가공통합') return `<td class="막음 잠김" data-k="보링수량" data-알림="공정흐름에 보링 없음" title="공정흐름에 보링 없음"></td>`;   /* v1.13.1 영림원품목등록 보링있음 막음과 같음 */
@@ -549,7 +551,7 @@ function 생산그리기(){
         const t = 손 != null ? '손 값' + (규 ? ' — 규칙 값 ' + 규.v + '(' + 규.왜 + ') · 지우면 규칙 값' : '') : 규 ? '자동 — ' + 규.왜 : 빨 ? ((k === '엣지W' || k === '엣지D') && !꼭칸(k) ? '엣지면 ' + x.엣지면 + ' — 바꾸는 규칙 없음' : '꼭 채울 칸') : 살말;
         return `<td class="${cls}" data-k="${k}" title="${글(t)}">${글(손 != null ? 손 : 규 ? 규.v : '')}</td>`; }).join('') + '<td></td>';
       칸.forEach((k, i) => {
-        if(k === '품명') h += `<td class="dpr-k 품명칸 부속칸 꼭" title="${글(고 ? 품명말 + ' · 구성 「' + x.구 + '」' : '단품명을 고름')}"><div>${글(반품명(고, 부명))}${확 ? '<button type="button" class="부찾단추" title="부속명 다시 검색"></button>' : ''}</div><input type="text" class="부속찾${확 ? ' 숨' : ''}" data-k="${글('@' + x.부)}" data-r="${글(x.키)}" value="${글(확)}" autocomplete="off" title="${글('부속명 — 구성 「' + x.구 + '」' + (확 ? ' → 고른 부속명(같은 부속명 모두)' : ''))}"></td>`;
+        if(k === '품명') h += `<td class="dpr-k 품명칸 부속칸 꼭" title="${글(고 ? 품명말 + ' · 구성 「' + x.구 + '」' : '단품명을 고름')}"><div>${글(반품명(고, 부명))}${확 ? '<button type="button" class="부찾단추" title="부속명 다시 검색"></button>' : ''}<button type="button" class="줄삭제" data-d="${글(x.키 + '@' + (고 ? 고.코드 : ''))}" title="이 제품에서 이 줄 삭제">삭제</button></div><input type="text" class="부속찾${확 ? ' 숨' : ''}" data-k="${글('@' + x.부)}" data-r="${글(x.키)}" value="${글(확)}" autocomplete="off" title="${글('부속명 — 구성 「' + x.구 + '」' + (확 ? ' → 고른 부속명(같은 부속명 모두)' : ''))}"></td>`;
         else if(k === '품번'){ const 번 = 반품번(x, 고, 부명); h += 고 ? `<td class="편 살구${번.손 ? ' 저장값' : 번.v ? ' 공자동' : ' 꼭'}" data-k="품번" title="${글(번.손 ? '손 값' : 번.v ? '자동 — ' + 번.왜 : '부속명 「' + 부명 + '」 — 품목등록업로드 품번에 부속코드 없음')}">${글(번.v)}</td>` : `<td class="꼭" title="단품명을 고름"></td>`; }
         else if(k === '규격') h += `<td title="${글(x.규말)}"${x.규?'':' class="꼭"'}>${글(x.규)}</td>`;
         else if(k === '품목자산분류') h += `<td>반제품</td>`;
@@ -643,7 +645,7 @@ function 생산보내기(){   /* 체크한 벌(단품 고른 것) → _보내기
       const 앞 = '조혼:' + u + ':' + b.행 + ':' + 고.코드;
       const 제값 = {}; if(손값(고.코드, '품목설명')) 제값.품목설명 = 손값(고.코드, '품목설명');
       줄.push({ v:새v({ ...고정값, 기본구매처:'조혼가구', 품명:고.이름, 품번:고.코드, 품목자산분류:'제품', 기준단위:'EA', 품목대분류:분류값(고.코드, '품목대분류', ''), 품목중분류:분류값(고.코드, '품목중분류', ''), 품목소분류:분류값(고.코드, '품목소분류', '') }), 행:앞, 열쇠:고.코드, 값:제값 });   /* v1.8.0 제품 품명 = 단품명(품목등록업로드와 같음) */
-      for(const x of 생산줄들(u, b)){ const 행 = 앞 + ':' + x.행, 부명 = 부속값(x) || x.부, 값 = {}; for(const k of 덧칸) if(k !== '소요량') 값[k] = 덧값(x, k); 값['투입수량@' + 고.코드] = 덧값(x, '소요량'); for(const k of ['기본구매처','품목설명','합판코드','필름코드','가공단가']) if(손값(x.키, k) && !(k === '필름코드' && x.엣없)) 값[k] = 손값(x.키, k); 값.조혼엣지 = x.엣없 ? '' : '있음';   /* v1.9.7 영림원품목등록 조혼가공통합 줄 엣지 유무 */   /* v1.6.0 손 값 → 규칙 값 */
+      for(const x of 생산줄들(u, b)){ if(지운줄(x, 고)) continue; const 행 = 앞 + ':' + x.행, 부명 = 부속값(x) || x.부, 값 = {}; for(const k of 덧칸) if(k !== '소요량') 값[k] = 덧값(x, k); 값['투입수량@' + 고.코드] = 덧값(x, '소요량'); for(const k of ['기본구매처','품목설명','합판코드','필름코드','가공단가']) if(손값(x.키, k) && !(k === '필름코드' && x.엣없)) 값[k] = 손값(x.키, k); 값.조혼엣지 = x.엣없 ? '' : '있음';   /* v1.9.7 영림원품목등록 조혼가공통합 줄 엣지 유무 */   /* v1.6.0 손 값 → 규칙 값 */
         const 번 = 반품번(x, 고, 부명).v;   /* v1.9.0 열쇠 = 품번(영림원품목등록 한제품번호·값 열쇠와 같음), 없으면 #행 */
         줄.push({ v:새v({ ...고정값, 품명:반품명(고, 부명), 품번:번, 규격:x.규, 품목자산분류:'반제품', 기준단위:'EA', 품목대분류:분류값(x.키, '품목대분류', 고.코드), 품목중분류:분류값(x.키, '품목중분류', 고.코드), 품목소분류:분류값(x.키, '품목소분류', 고.코드), '모품목(상위 품번)':고.코드, 투입수량:덧값(x, '소요량') }), 행, 열쇠:번 || '#' + 행, 값 }); } }); }
   const 글자 = JSON.stringify(줄); if(글자 === 생산.판) return; 생산.판 = 글자;
@@ -686,6 +688,7 @@ document.addEventListener('click', e => {
   const x = e.target.closest('#속 .생산표 .단품빼기'); if(x){ if(!confirm('삭제하겠습니까?')) return; const 키 = x.dataset.g, c = x.dataset.c;
     if(((생산.입력 || {}).체크 || {})[키 + '\t' + c]) 생산쓰기('체크', 키 + '\t' + c, '');
     생산쓰기('단품', 키, 단품들(키).filter(y => y.코드 !== c)); return; }
+  const 삭 = e.target.closest('#속 .생산표 .줄삭제'); if(삭){ e.stopPropagation(); const tr = 삭.closest('tr'); if(confirm('「' + (tr.dataset.부 || '') + '」 줄을 삭제하겠습니까?')) 생산쓰기('삭제', 삭.dataset.d, new Date().toISOString()); return; }   /* v1.16.0 */
   const 부단 = e.target.closest('#속 .생산표 .부찾단추'); if(부단){ const i = 부단.closest('td').querySelector('.부속찾'); if(i){ i.classList.remove('숨'); i.focus(); i.select(); } return; }   /* v1.11.0 */
   if(생산창 && !e.target.closest('.vpd') && !찾칸(e)) 생산닫기();
 });
