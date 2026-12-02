@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.60.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.61.0
+     v1.61.0(12-02): 분배 방(사장님) 「보드/엣지 매입현황에 진아산업 「구매+가공품목」을 만들어 주세요. 방식은 현진산업과 똑같아요」 — 거래처 단추 「진아산업」(구매 내역 없음 · 메뉴 구매+가공품목만) · 줄 = 영림원품목등록(등록중 쪽을 숨은 창으로 열어 그 셈 그대로 — 보일품목 반제품 중 품명에 「멤브레인」 + 공정흐름 공정에 nc멤브레인) 부속마다 한 줄 · 원장 = 그 부속 합판코드 · 가공단가 · 구매단가(빈칸 = 임시) 칸 · 보내기 _가공품목_진아산업(입력폼 구매+가공품목 받기 그대로) · 영림원 거래처 진아산업에 국내매입거래처가 없으면 구매단가 칸 주황(까닭 마우스) + 보내기 임시.
      v1.60.1(12-01): 분배 방(사장님) 「분류 기본값 자동」 취소 — v1.60.0 구매분류()·m_big/m_mid/m_small 기본값·빈칸 빨강 까닭·구매+가공 가공품 분류 기본값 걷음 = 분류 칸·가공품 분류 v1.59.55 와 같음(다른 칸 그대로).
      v1.60.0(11-30): 분배 방(사장님 「구매자재 관련 대중소를 구매, 구매_자재, 구매_자재_해당거래처명(엘데코...)으로 … 자동세팅」 · 「수입품의 경우 수입_자재_거래처명」 · 「수입 여부 - 외자」) — 영림원보내기 분류 칸 · 구매+가공품목 가공품 분류 기본값 = 내자 구매 / 구매_자재 / 구매_자재_{구매거래처} · 외자 수입 / 수입_자재 / 수입_자재_{구매거래처}(유한가구 = 진아산업) · 손 값·입력폼 완료 자재 값 먼저 · 내외자·거래처 빈칸 = 빈칸 빨강(마우스 까닭).
      v1.59.54(11-28): 사장님 「글씨로 수정된 내용 보고 한 거 합계상 문제 없으면 보고 없게」 — 손글씨 정정(날짜·수량)은 그 서류의 금액·합계가 정정 반영 값으로 계산(수량×단가×1.1)과 맞으면 표시·차이 안 냄(흰 줄) · 금액/합계 차이가 남는 서류만 정정과 함께 표시. 맞는지 = 서류마다 줄 금액=수량×단가×1.1 이고 합계=줄 계산 합.
@@ -498,6 +499,7 @@ html,body{height:100%;overflow:hidden}
 .가공표 td.바뀜,.가공표 td.바뀜 input{background:#FFF3B0!important}
 .가공표 td.대기칸{background:#EFEFEC}.가공표 td.대기칸 input{color:#6B6B67}   /* v1.48.0 단계 대기·진행중 */
 .가공표 td.고칠칸{background:#FFE9E7;box-shadow:inset 0 0 0 2px var(--vg-red)}
+.가공표 td.막힘{background:#FFF1E0;box-shadow:inset 0 0 0 2px #F57C00}   /* v1.61.0 진아산업 국내매입거래처 없음 */
 @media (max-width:600px){.가공표 td.dpr-k,.가공표 th.dpr-k,.완료건표 td.dpr-k,.완료건표 th.dpr-k{max-width:140px;white-space:normal;overflow-wrap:anywhere}}   /* v1.59.35 폰 — 맨 앞 붙박이 자재명 칸이 화면을 다 덮지 않게(줄바꿈) */
 .가공표 td.참고값 input,.가공표 td.따.참고값{color:#A3A39F}
 .가공표 td.분류새,.폼표.가공표 tr.오류 td.분류새{background:#FFF7C2;box-shadow:inset 0 0 0 2px #E5B800}
@@ -515,7 +517,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.60.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.61.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -566,7 +568,8 @@ window.목록읽기 = async function(){
 
 function 거래처단추(){
   document.getElementById('거래처').innerHTML = 시트들.map(s => `<button class="chip" data-s="${글(s)}">${글(s)}</button>`).join('') +
-    `<button class="chip" data-s="해피코">해피코</button>` +   /* v1.16.0 「중국엣지필름」 → v1.19.0 「해피코」(사장님) — 거래처 하나로 */
+    `<button class="chip" data-s="해피코">해피코</button>` +
+    `<button class="chip" data-s="${진아}">${진아}</button>` +   /* v1.61.0 진아산업 — 구매 내역 없음 · 구매+가공품목만 */   /* v1.16.0 「중국엣지필름」 → v1.19.0 「해피코」(사장님) — 거래처 하나로 */
     `<button class="chip" data-s="__거래처">거래처 연결</button>` +   /* v1.6.0 — 영림원 기존 거래처와 연결(지은 이름) */
     `<button class="chip" data-s="__엑셀">엑셀 새로 불러오기</button>`;   /* v1.9.0 — 새 판 엑셀(지은 이름) */
   document.querySelectorAll('#거래처 .chip').forEach(b => { b.onclick = () => 시트고름(b.dataset.s); b.classList.toggle('on', b.dataset.s===고른); });
@@ -578,6 +581,7 @@ async function 시트고름(s){
   if(s==='__거래처'){ 연결그리기(); return; }
   if(s==='__엑셀'){ 엑셀그리기(); return; }
   if(s===해피코){ 중국고름(); return; }
+  if(s===진아){ 진아고름(); return; }   /* v1.61.0 */
   const 속 = document.getElementById('속');
   if(!받은[s]){
     속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>';
@@ -3038,7 +3042,7 @@ function 가공품목저장(s){
     try{
       const { doc, setDoc } = window.fbRead, 지금 = new Date().toISOString();
       const 줄 = [...가공품목[s]].map(([가공, v]) => ({ 가공, 원장:v.원장, 값:v.값 }));
-      const 보줄 = 가공품목줄들(s), 옛 = 가공품목보내기[s];
+      const 보줄 = s===진아 ? 진아줄들() : 가공품목줄들(s), 옛 = 가공품목보내기[s];   /* v1.61.0 */
       const 보 = !보줄 || (옛 && 고른값(옛.줄 || []) === 고른값(보줄)) ? 옛 : { 판:((옛 && 옛.판) || 0) + 1, 고친때:지금, 줄:보줄 };
       await setDoc(doc(window.db, ...폼자리, 가공품목문서(s)), { 거래처:s, 줄, ...(보 ? { 보내기:보 } : {}), 고친때:지금 }, { mergeFields:['거래처','줄','고친때'].concat(보 ? ['보내기'] : []) });   /* 결과 칸(입력폼이 씀)은 안 건드림 */
       가공품목보내기[s] = 보;
@@ -3077,7 +3081,8 @@ function 가공단계(s, r, 단){
   const x = ((가공품목결과[s] || {})[r.열쇠] || {})[단];
   return x && x.상태 ? x : { 상태:'' };
 }
-function 가공품목그리기(){   /* v1.59.29 분배 방 사장님 「구매+가공품목 … 완료된 구매+가공품만 보이는 페이지로 바꿔. 구매자재·가공완료품·오류건 이딴 거 다 삭제하고 완료된 것만 보이게 바꾸고, 여기서 고치기·신규등록 다 되게 구성해」 — 표 하나 */
+function 가공품목그리기(){ if(고른===진아){ 진아그리기(); return; } 가공품목그리기원(); }   /* v1.61.0 */
+function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구매+가공품목 … 완료된 구매+가공품만 보이는 페이지로 바꿔. 구매자재·가공완료품·오류건 이딴 거 다 삭제하고 완료된 것만 보이게 바꾸고, 여기서 고치기·신규등록 다 되게 구성해」 — 표 하나 */
   const s = 고른, 속 = document.getElementById('속'); 가공다시미룸 = false;
   if(!받은[s]){ 속.innerHTML = '<div class="state"><div class="big">표 없음</div></div>'; return; }
   if(!가공품목[s] || !폼값[s] || !연결 || !완료.자재 || !완료.공정 || !완료.흐름){   /* v1.59.30 거래처 연결(구매거래처)까지 받은 뒤 그림·보냄 — 전엔 연결 전에 열면 보내기 구매거래처가 빈칸으로 다시 써졌음 */
@@ -3175,6 +3180,132 @@ function 가공품목그리기(){   /* v1.59.29 분배 방 사장님 「구매+�
   열손달기(표); 열너비맞춤(표);
   const 옛 = 가공품목보내기[s];
   if((보줄.length || 옛) && 고른값((옛 && 옛.줄) || []) !== 고른값(보줄) && !가공품목저장중[s]) 가공품목저장(s);
+}
+
+/* ==== v1.61.0 진아산업 구매+가공품목 (12-02) — 분배 방(사장님) 「보드/엣지 매입현황에 진아산업 「구매+가공품목」을 만들어 주세요. 방식은 현진산업과 똑같아요」
+   진아산업 = 영림원품목등록 부속 중 이름에 「멤브레인」 이 든 모든 부속의 NC멤브레인 가공 업체 · 구매 내역(엑셀) 없음 → 거래처 단추만 · 메뉴 = 구매+가공품목.
+   줄 = 영림원품목등록 등록중 쪽(같은 셈 파일)을 숨은 창으로 열어 보일품목() 반제품 중 품명에 「멤브레인」 + 공정흐름 공정에 nc멤브레인(_nm) — 열 때마다 새로(새 부속이 생기면 따라옴) · 숨은 창 쓰기 막음.
+   원장 = 그 부속 합판코드(영림원품목등록 값 그대로 · 입력폼 완료 원장 아니면 임시) · 가공품 자재(자재명·자재번호·규격·분류) · 가공단가 · 구매단가 = 손 값(창고 _가공품목_진아산업 줄 값 — 단가는 창고에만) · 구매단가 빈칸 = 임시.
+   보내기 꼴 = 현진 구매+가공품목과 같음(입력폼 구매+가공품목 받기 · mixPlan) · 영림원 거래처 「진아산업」 거래처종류에 국내매입거래처가 없으면 구매단가 칸 주황 + 보내기 임시(구매단가등록 막힘). */
+const 진아 = '진아산업', 진아창주소 = '영림원품목등록_등록중.html';
+let 진아부속 = null, 진아부속왜 = '', 진아받는중 = null, 진아종류 = null;
+async function 진아종류받기(){
+  try{ const { doc, getDoc } = window.fbRead, d = await getDoc(doc(window.db, ...폼자리, '_영림원거래처'));
+    const z = ((d.exists() ? d.data().줄 : []) || []).find(x => 트(x.거래처) === 진아); 진아종류 = z ? [].concat(z.거래처종류 || []) : []; }catch(e){ 진아종류 = null; }
+}
+const 진아국내 = () => !!진아종류 && 진아종류.includes('국내매입거래처');
+const 진아막힘말 = () => 진아종류 === null ? '영림원 거래처 목록을 못 읽음' : `영림원 거래처 「${진아}」 거래처종류 = ${진아종류.length ? 진아종류.join(' · ') : '없음'} — 국내매입거래처가 없어 구매단가등록이 막힘(영림원 입력 작업자 방에서 사장님 허락)`;
+function 진아부속받기(){   /* 숨은 창 = 영림원품목등록 등록중 쪽 — 그 셈(보일품목·BOM흐름·값) 그대로 읽기만 */
+  if(진아받는중) return 진아받는중;
+  진아받는중 = new Promise((ok, no) => {
+    const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+    f.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:800px;border:0;visibility:hidden';
+    f.src = 진아창주소 + '?진아=' + Date.now(); document.body.appendChild(f);
+    const t0 = Date.now(), 끝 = (e, r) => { clearInterval(재); try{ f.remove(); }catch(_){} 진아받는중 = null; e ? no(e) : ok(r); };
+    const 식 = `(() => { if(typeof 받음끝==='undefined' || !받음끝 || typeof 공정읽음==='undefined' || !공정읽음) return null; const 품 = 보일품목(); if(!품) return null;
+      return JSON.stringify(품.filter(o => o.반 && String(o.명 || '').includes('멤브레인') && (o.공들 || []).some(x => String(x).trim().toLowerCase()==='nc멤브레인'))
+        .map(o => ({ p:o.p, 명:o.명, 규:o.규, 모:o.모, 흐름:(o.f || {}).v || '', 합판:String(값(o.p, '합판코드') || '').trim() }))); })()`;
+    const 재 = setInterval(() => { let w; try{ w = f.contentWindow; }catch(e){ return; } if(!w) return;
+      try{ if(w.쓰기지킴 && !w.쓰기지킴.상태.멈춤) w.쓰기지킴.상태.멈춤 = '시험'; }catch(e){}   /* 숨은 창 = 읽기만 */
+      let r = null; try{ r = w.eval(식); }catch(e){}
+      if(r){ 끝(null, JSON.parse(r)); return; }
+      if(Date.now() - t0 > 90000) 끝(new Error('영림원품목등록 셈을 받지 못했습니다(90초) — 입력폼 로그인 확인'));
+    }, 150);
+  });
+  return 진아받는중;
+}
+async function 진아고름(){
+  볼것 = '가공품목';
+  const el = document.getElementById('볼것');
+  el.innerHTML = `<button class="chip on" data-k="가공품목">${글(가공품목메뉴)}</button>`;
+  el.querySelector('.chip').onclick = () => 진아그리기();
+  const 속 = document.getElementById('속'); 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>';
+  try{ await Promise.all([가공품목받기(진아), 진아종류받기()]); }catch(e){ if(고른===진아) 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; return; }
+  if(고른!==진아) return;
+  진아부속왜 = ''; 진아그리기();
+  try{ 진아부속 = await 진아부속받기(); }catch(e){ 진아부속왜 = (e && e.message) || ''; }
+  if(고른===진아 && 볼것==='가공품목') 진아그리기();
+}
+function 진아값(b){   /* 부속 한 줄 값 — 원장 = 합판코드 · 그 밖 = 손 값 */
+  const 저 = (가공품목[진아] && 가공품목[진아].get(b.p)) || { 원장:'', 값:{} }, v = 저.값 || {};
+  const 원 = b.합판 ? 자재찾기(b.합판) : null, o = { 자재번호:b.합판, 신규:!!b.합판 && !원 };
+  for(const n of ['자재명','규격','기준단위','대분류','중분류','소분류']) o[n] = 원 ? 원[n] : '';
+  const c = { 대분류:트(v.m_big), 중분류:트(v.m_mid), 소분류:트(v.m_small) };
+  const 자 = { 자재명:트(v.m_name), 자재번호:트(v.m_code), 규격:트(v.m_spec), 품목자산분류:'원자재', 자재상태:'사용', 기준단위:'EA', 자재소분류:c.소분류 };
+  return { v, o, c, 자, 가공단가:트(v.가공단가), 구매단가:트(v.구매단가) };
+}
+function 진아줄들(){
+  if(!진아부속 || !가공품목[진아] || !완료.자재) return null;
+  return 진아부속.map(b => {
+    const { o, c, 자, 가공단가, 구매단가 } = 진아값(b), 임시 = [];
+    if(!o.자재번호) 임시.push('원장'); else if(o.신규) 임시.push('원장(입력폼 완료 원장 아님)');
+    for(const n of ['대분류','중분류','소분류']) if(!c[n]) 임시.push(n);
+    if(!자.자재번호) 임시.push('자재번호'); if(!자.자재명) 임시.push('자재명');
+    if(!구매단가) 임시.push('구매단가');
+    if(!진아국내()) 임시.push('구매거래처(국내매입거래처 아님)');
+    const 구 = {}; for(const f of 폼칸.filter(f => f.g==='구매단가등록')) 구[f.l] = '';
+    Object.assign(구, { 구매거래처:진아, 품명:자.자재명, 품번:자.자재번호, 규격:자.규격, 단위:자.기준단위, 내외자구분:'내수', 통화:'KRW', 단가:구매단가, 적용시작일:'2026-01-01' });
+    const r = { 열쇠:b.p, 상태:'보냄', 가공:{ 납품제품명:b.명, 규격:b.규, 구매거래처:진아, 단가:가공단가 }, 구매단가등록:구,
+      원장:{ ...o, 신규:false }, 공정:{ 공정명:'NC멤브레인', 신규:false },
+      분류:{ 품목구분:'자재', ...c, 신규:!!(c.대분류 && c.중분류 && c.소분류) && !분류있음(c.대분류, c.중분류, c.소분류) }, 자재등록:자, 공정품:{ 공정:'NC멤브레인' }, 임시 };
+    r.지문 = 가공지문(r);
+    return r; });
+}
+function 진아그리기(){
+  const 속 = document.getElementById('속'); 가공다시미룸 = false;
+  if(!가공품목[진아] || !완료.자재){ 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; return; }
+  if(!진아부속){ 속.innerHTML = `<div class="state"><div class="big">${진아부속왜 ? '영림원품목등록 부속을 받지 못했습니다' : '영림원품목등록 부속 받는 중…'}</div>${진아부속왜 ? `<div class="why">${글(진아부속왜)}</div>` : ''}</div>`; return; }
+  const 폼순 = { 완료:0, 진행중:1, 수정대기:2, 대기:3, 오류:4 };
+  const 폼문서 = (k, 번, 처) => (((window.폼완료대기 || {})[k]) || []).filter(d => !(d.ylwGone && d.status === '완료') && 트(d.code).toLowerCase() === 트(번).toLowerCase() && (!처 || 트(d.vendor) === 처)).sort((a, b) => (폼순[a.status] ?? 5) - (폼순[b.status] ?? 5));
+  const 폼상태 = 번 => { if(!번) return { 글:'', 제:'' }; const 자 = 폼문서('자재', 번)[0]; if(!자) return { 글:'', 제:'' };
+    if(자.status !== '완료') return { 글:자.status || '대기', 제:자.status === '오류' ? 트(자.agentNote) : '' };
+    const 구 = 폼문서('구매단가', 번, 진아)[0]; return 구 && 구.status !== '완료' ? { 글:구.status || '대기', 제:구.status === '오류' ? 트(구.agentNote) : '' } : { 글:'', 제:'' }; };
+  const 열 = l => ` data-열="${글('진아_' + l)}"`;
+  const 칸들 = [ {부:'명', l:'품명'}, {부:'p', l:'품번'}, {부:'규', l:'규격'}, {부:'모', l:'모품목(상위 품번)'}, {부:'흐름', l:'공정흐름'},
+    {원:'자재번호', l:'자재번호'}, {원:'자재명', l:'자재명'}, {원:'업체', l:'업체'},
+    {k:'m_name', l:'자재명'}, {k:'m_code', l:'자재번호'}, {k:'m_spec', l:'규격'}, {k:'m_big', l:'대분류', 분:0}, {k:'m_mid', l:'중분류', 분:1}, {k:'m_small', l:'소분류', 분:2},
+    {k:'가공단가', l:'가공단가', n:1}, {k:'구매단가', l:'구매단가', n:1} ];
+  const 묶자리 = i => i===0 || i===5 || i===8 || i===14;
+  let h = `<table class="dpr-t 폼표 가공표"><thead><tr><th class="묶" colspan="5">부속(영림원품목등록)</th><th class="묶" colspan="3">원장</th><th class="묶" colspan="6">구매+가공 자재</th><th class="묶" colspan="2">단가</th><th class="묶" rowspan="2"${열('상태')}></th></tr><tr>` +
+    칸들.map((f, i) => `<th class="${[i===0 ? 'dpr-k' : '', 묶자리(i) ? '묶' : ''].filter(Boolean).join(' ')}"${열(f.l + i)}>${글(f.l)}</th>`).join('') + '</tr></thead><tbody>';
+  const 번들 = 진아부속.map(b => 트(진아값(b).자.자재번호).toLowerCase());
+  for(const b of 진아부속){
+    const 값 = 진아값(b), 폼 = 폼상태(값.자.자재번호), 잠 = !!폼.글 || (값.자.자재번호 && (폼문서('자재', 값.자.자재번호)[0] || {}).status === '완료');
+    h += `<tr data-key="${글(b.p)}">` + 칸들.map((f, i) => {
+      const 묶 = (i===0 ? ' dpr-k' : '') + (묶자리(i) ? ' 묶' : '');
+      if(f.부) return `<td class="참${묶}">${글(b[f.부])}</td>`;
+      if(f.원){ let v = '', 색 = '', 제 = ''; if(f.원==='업체') v = 원장업체(값.o.자재번호); else v = 값.o[f.원];
+        if(f.원==='자재번호'){ if(!v){ 색 = '임칸'; 제 = '합판코드 빈칸(영림원품목등록)'; } else if(값.o.신규){ 색 = '분류틀'; 제 = '입력폼 완료 원장 아님'; } }
+        return `<td class="따${묶} ${색}"${제 ? ` title="${글(제)}"` : ''}>${글(v)}</td>`; }
+      const v = f.분 != null ? 값.c[['대분류','중분류','소분류'][f.분]] : f.k==='m_name' ? 값.자.자재명 : f.k==='m_code' ? 값.자.자재번호 : f.k==='m_spec' ? 값.자.규격 : 값[f.k];
+      let 색 = '', 제 = '';
+      if(f.k==='구매단가' && !진아국내()){ 색 = '막힘'; 제 = 진아막힘말(); }
+      else if(!v && f.k!=='m_spec'){ 색 = '임칸'; 제 = 임시말; }
+      if(f.k==='m_code' && v){ const 겹 = 번들.filter(x => x === v.toLowerCase()).length > 1 || (!잠 && 기존자재(v)); if(겹){ 색 = '분류틀'; 제 = '자재번호 겹침' + (기존자재(v) ? ' — 「' + (기존자재(v).자재명 || '') + '」' : ''); } }
+      if(잠 && /^m_/.test(f.k)) return `<td class="따${묶} ${색}"${제 ? ` title="${글(제)}"` : ''}>${글(v)}</td>`;
+      return `<td class="입${묶} ${색}${f.n ? ' num' : ''}"${제 ? ` title="${글(제)}"` : ''}><input data-가="${f.k}" value="${글(v)}" autocomplete="off"></td>`;
+    }).join('') + `<td class="등록 묶">${폼.글 ? `<span class="폼상태글"${폼.제 ? ` title="${글(폼.제)}"` : ''}>${글(폼.글)}</span>` : ''}</td></tr>`;
+  }
+  h += '</tbody></table>';
+  속.innerHTML = `<div class="폼줄"><span id="가공상태" class="폼상태"></span></div><div class="표통">${h}<div class="글">${진아부속.length}줄</div></div>`;
+  const 표 = 속.querySelector('.가공표');
+  표.querySelectorAll('input[data-가]').forEach(el => {
+    el.onchange = () => { const 키 = el.closest('tr').dataset.key, k = el.dataset.가, v = 트(el.value), 옛 = 가공품목[진아].get(키) || { 원장:'', 값:{} }, 새 = { ...옛.값 };
+      if(v) 새[k] = v; else delete 새[k]; 가공품목[진아].set(키, { 원장:'', 값:새 }); 가공품목저장(진아); 진아그리기(); };
+    el.onkeydown = e => { if(e.key==='Enter') el.blur(); };
+  });
+  const 목록 = td => { const el = td.querySelector('input[data-가]'); if(!el) return []; const f = 칸들.find(x => x.k===el.dataset.가) || {}; if(f.분 == null) return [];
+    const tr = td.closest('tr'), 읽 = kk => 트((tr.querySelector(`input[data-가="m_${kk}"]`) || {}).value), 위 = [읽('big'), 읽('mid')].slice(0, f.분);
+    return [...new Set(완료분류().filter(x => 위.every((y, j) => x[j]===y)).map(x => x[f.분]))].map(v => ({ v })); };
+  (window.표입력 ? 표입력.표 : (t, 어) => window.터치범위 && 터치범위.표(t, 어))(표, {
+    이름:'진아가공', 열: td => { const el = td.querySelector('input[data-가]'); return el ? '진아가공_' + el.dataset.가 : ''; }, 목록,
+    칸: td => !!td.querySelector('input[data-가]:not(:disabled)'),
+    읽기: td => { const el = td.querySelector('input[data-가]'); return el ? el.value : td.textContent.trim(); },
+    쓰기: 목 => { for(const [td, v0] of 목){ const el = td.querySelector('input[data-가]'); if(!el || el.disabled) continue; const v = String(v0 ?? ''); if(el.value===v) continue; el.value = v; el.dispatchEvent(new Event('change', { bubbles:true })); } }
+  });
+  열손달기(표); 열너비맞춤(표);
+  const 보줄 = 진아줄들(), 옛 = 가공품목보내기[진아];
+  if(보줄 && 고른값((옛 && 옛.줄) || []) !== 고른값(보줄) && !가공품목저장중[진아]) 가공품목저장(진아);
 }
 
 /* ===== 명세서(거래명세서) — 월별명세 아래에 그 달 명세서 글자 + 사진 단추. 창고 발주역입력_명세서/{거래처}_{yyyy-mm}(없으면 안 보임). 읽기만. ===== */
