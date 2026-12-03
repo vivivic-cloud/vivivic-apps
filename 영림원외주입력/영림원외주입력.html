@@ -526,7 +526,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v413</span>
+    <span class="ver">v414</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9250,9 +9250,13 @@ function hqPush(){var w=HQ_FR&&HQ_FR.contentWindow;if(!HQ_FREADY||!PS.data||!w||
 function hqParts(k){var c=String((k&&k.ingCode)||'').trim(),t=function(x){return String(x==null?'':x).trim();};if(!c)return [];
   var ds=(data.boms||[]).filter(function(d){return d&&d.status!=='오류'&&!ylwGone(d)&&t(d.pcode)===c;});
   ds.sort(function(a,b){return verPad(t(a.pver))<verPad(t(b.pver))?-1:verPad(t(a.pver))>verPad(t(b.pver))?1:(t(a.proc)<t(b.proc)?-1:1);});
+  /* v414 사장님 「입력폼에 등록완료된 해당 제품의 반자제가 부속명으로 나타나야 합니다.」 — 하위 품목 중 4 품목등록(erp_items) 품목자산분류 「반제품」 · status 「완료」(영림원에서 지운 것 뺌) 인 줄만.
+     부속명 = 그 품목 문서 품명(name) · 품번 = code · 사이즈 = 그 문서 규격(spec) · 소요량 = BOM 줄 qn/qd. 완료 아닌 반제품·원자재 줄은 안 보임(배포 때 해당 0줄). */
+  var semi=function(cc){return (data.items||[]).filter(function(x){return x&&t(x.code)===cc&&t(x.asset)==='반제품'&&x.status==='완료'&&!ylwGone(x);})[0]||null;};
   var out=[];ds.forEach(function(d){(d.rows||[]).filter(function(r){return r&&(t(r.ccode)||t(r.cname));}).slice().sort(function(a,b){return (Number(a.order)||0)-(Number(b.order)||0);}).forEach(function(r){
+    var it=semi(t(r.ccode));if(!it)return;
     var qn=Number(r.qn),qd=Number(r.qd==null||t(r.qd)===''?1:r.qd),q=(isFinite(qn)&&qd>0)?Math.round(qn/qd*1e6)/1e6:t(r.qn);
-    out.push({부속명:t(r.cname),품번:t(r.ccode),규격:t(r.cspec),공정:t(r.proc)||t(d.proc),수량:q});});});
+    out.push({부속명:t(it.name),품번:t(it.code),규격:t(it.spec),공정:t(r.proc)||t(d.proc),수량:q});});});
   return out;}
 /* v409 사장님 12-03 「목록에 상태를 붙이고 이곳의 목록은 업체별단품명 목록 입니다.」
    조립발주 「ING단품명」 선택 목록 = 업체별 단품명 본사(HQ_ITEMS, 발주역입력_업체별단품/본사) 단품 — 원장 ING 탭 목록 안 씀 · 각 단품 옆 칩 = hqSt(v404 와 같은 셈·색), 없으면 칩 없음 + 마우스 「입력폼 품목 없음」.
