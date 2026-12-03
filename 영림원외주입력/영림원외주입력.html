@@ -526,7 +526,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v400</span>
+    <span class="ver">v401</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9186,10 +9186,13 @@ function pdmLab(v){var k=pdmKind(v),p=(k==='pur'||k==='none')?[]:pdmProcs(v);ret
    메인 거래처 박스를 두 묶음으로(화면만, 저장 자료·업체 안 화면 그대로). 나눔 근거 = 이미 있는 분류 pdmKind(v233):
      생산발주 = 공정 단서(제품별공정별워크센터등록 itemwcs · 외주계약등록 contracts) 있는 조립·가공·조립가공 업체.
      구매발주 = 구매 단서만(구매단가 purprices · 구매발주 purords/purchases) 있는 구매 전용 + 단서 없어도 구매+가공품목(v319 구매발주 묶음 mix) 거래처 · 구매 줄 창고 박스(pdmIsWh, 입고 = 구매발주 입고).
-     그 밖(단서 없음) = 미정 묶음(있을 때만) — 어느 쪽인지 확인 안 됨.
+     위 단서가 없으면 1 거래처등록(erp_vendors 완료) 거래처종류: 외주가공거래처만 = 생산발주 · 해외매입/국내매입만 = 구매발주.
+     그 밖(둘 다·없음) = 미정 묶음(있을 때만) — 어느 쪽인지 확인 안 됨.
    옛 생산/외주 「발주서」 박스 자료(erp_asmbox·erp_asmpo)는 v227·v228 사장님 지시로 뺀 것이라 다시 안 보임. 자주 쓰는 업체·이벤트·모두보기는 묶음마다. */
-var PDM_SIDES=[['prod','생산발주','조립·가공 업체 (공정 등록)'],['pur','구매발주','구매 전용 · 구매+가공 · 입고 창고'],['none','미정','분류 단서 없음']];
-function pdmSide(v){var k=pdmKind(v);if(k==='asm'||k==='proc'||k==='both')return 'prod';if(k==='pur'||mixRowsOf(v).length||pdmIsWh(v))return 'pur';return 'none';}
+var PDM_SIDES=[['prod','생산발주','조립·가공 업체 · 외주가공거래처'],['pur','구매발주','구매 전용 · 구매+가공 · 입고 창고 · 매입거래처'],['none','미정','분류 단서 없음']];
+function pdmSide(v){var k=pdmKind(v);if(k==='asm'||k==='proc'||k==='both')return 'prod';if(k==='pur'||mixRowsOf(v).length||pdmIsWh(v))return 'pur';
+  var pk=false,bk=false;(data.vendors||[]).forEach(function(r){if(String(r.name||'').trim()!==v||r.status!=='완료'||ylwGone(r))return;(r.kinds||[]).forEach(function(x){if(x==='외주가공거래처')pk=true;else if(x==='해외매입거래처'||x==='국내매입거래처')bk=true;});});   /* 공정·구매 단서 없으면 1 거래처등록 거래처종류 */
+  return pk&&!bk?'prod':bk&&!pk?'pur':'none';}
 /* v236 조립처 발주링크(11-15) — 사장님 「조립업체링크로 들어온 발주가 입력폼 모든 발주의 시작 입니다.」
    조립업체(pdmKind asm·both, 등록 자료가 바뀌면 저절로 따라감)마다 링크 하나 = 조립처발주.html#<열쇠 32자>.
    열쇠 문서 erp_asmlink/<열쇠> = {vendor, items, at} — 폼이 「링크 복사」·「공유」를 누를 때 없으면 만들고, 이 화면이 열려 있으면 제품 목록(items)을 등록 자료에 맞춤.
