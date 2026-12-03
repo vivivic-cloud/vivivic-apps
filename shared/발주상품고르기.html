@@ -84,19 +84,20 @@
                     </div>
                 </div>`;
         }
-        /* (영림원외주입력 v413) opt.부속 = function(k) → [{부속명, 품번, 규격, 공정, 수량}] — 넘기는 쪽만(조립발주): 부속카드 자료를 원장 대신 이것으로.
-             카드 틀 = 같은 부속카드 · 둘째 줄 = 품번 · 셋째 줄 = 공정 · 사이즈 = 규격(「가*세」면 「가 X 세」) · 수량 = 소요량. 빈 배열 = 「없음」. 안 넘기면 예전 그대로(원장). */
+        /* (영림원외주입력 v413·v415) opt.부속 = function(k) → [{부속명, 원장:[{코드,규격}], 엣지필름:[{코드,규격}]}] — 넘기는 쪽만(조립발주): 부속카드 자료를 원장 대신 이것으로.
+             카드 = 부속카드와 같은 틀(색·글자 크기)에 부속명 · 원장 코드·규격 · 엣지필름 코드·규격만. 빈 배열 = 「없음」. 안 넘기면 예전 그대로(원장). */
         let 폼부속 = null;
         function 폼부속그림(k) {
             let a = []; try { a = 폼부속(k) || []; } catch (e) { console.warn(e); }
-            let basicHtml = '';
-            a.forEach((x, i) => {
-                const sp = String(x.규격 == null ? '' : x.규격).trim(), wd = sp.split('*');
-                let c = 발주상품고르기.부속카드({ isAmt: true, 부속명: esc(x.부속명), plateName: esc(x.품번), finishColor: '', finish: esc(x.공정),
-                    w: wd.length === 2 ? esc(wd[0].trim()) : esc(sp), d: wd.length === 2 ? esc(wd[1].trim()) : '', deleteBtn: '', cardKey: 'form-' + i, qty: esc(x.수량), actionsHtml: '' });
-                if (wd.length !== 2) c = c.replace(/ X <\/span>/, '</span>');
-                basicHtml += c;
-            });
+            const 줄 = (lab, l) => `<span class="text-[9px] text-gray-400">${lab}</span>` + (l.length ? l.map(o => `<span class="text-[9px] text-[#787774] font-medium">${esc(o.코드)}${o.규격 ? ` · ${esc(o.규격)}` : ''}</span>`).join('') : '<span class="text-[9px] text-[#787774]">&nbsp;</span>');
+            const basicHtml = a.map(x => `
+                    <div class="p-2 rounded-lg shadow-sm flex flex-col gap-1 relative border bg-white border-[#ededeb]">
+                        <div class="flex flex-col min-w-0 flex-1" style="word-break:break-all;overflow-wrap:anywhere">
+                            <span class="text-[10px] font-bold text-[#37352f]">${esc(x.부속명)}</span>
+                            ${줄('원장', x.원장 || [])}
+                            ${줄('엣지필름', x.엣지필름 || [])}
+                        </div>
+                    </div>`).join('');
             document.getElementById('identity-list-container').innerHTML =
                 `<div id="order-item-view" class="ordered-item border-b border-[#f1f1ef] last:border-none">
                     <div class="px-4 py-2 flex items-center gap-3">

@@ -526,7 +526,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v414</span>
+    <span class="ver">v415</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9239,7 +9239,7 @@ function hqPickRow(){var k=HQ_PICK;if(!k)return null;var c0=String(k.ingCode||''
   var c=hqSt(x.code);return tb(h('tr',{},h('td',{},x.code),h('td',{title:c?null:'입력폼 품목 없음'},x.name,c?h('span',{class:'등칩','data-등상':c[0],title:c[1]},c[0]):null),h('td',{},x.wc),h('td',{},x.cls)));}
 function hqFrame(){   /* 공용 검색칸 iframe — 한 번 만들어 다시 그려도 그대로(옮기면 다시 읽힘) */
   if(HQ_FR)return HQ_FR;HQ_FREADY=false;
-  var fr=h('iframe',{class:'psframe',title:'조립발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=413'});   /* v411 옛 공용 html 캐시 때문에 v409 칩 목록이 안 뜸 → 주소에 판 번호 */
+  var fr=h('iframe',{class:'psframe',title:'조립발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=415'});   /* v411 옛 공용 html 캐시 때문에 v409 칩 목록이 안 뜸 → 주소에 판 번호 */
   fr.addEventListener('load',function(){HQ_FREADY=true;hqPush();});HQ_FR=fr;psLoad().then(hqPush);return fr;}
 function hqPush(){var w=HQ_FR&&HQ_FR.contentWindow;if(!HQ_FREADY||!PS.data||!w||!w.발주상품고르기보기||HQ_FW===w)return;HQ_FW=w;
   w.발주상품고르기보기.고르면(function(k){HQ_PICK=k||null;var r=document.querySelector('.hqpick');if(r)r.replaceChildren(hqPickRow()||'');});
@@ -9253,10 +9253,20 @@ function hqParts(k){var c=String((k&&k.ingCode)||'').trim(),t=function(x){return
   /* v414 사장님 「입력폼에 등록완료된 해당 제품의 반자제가 부속명으로 나타나야 합니다.」 — 하위 품목 중 4 품목등록(erp_items) 품목자산분류 「반제품」 · status 「완료」(영림원에서 지운 것 뺌) 인 줄만.
      부속명 = 그 품목 문서 품명(name) · 품번 = code · 사이즈 = 그 문서 규격(spec) · 소요량 = BOM 줄 qn/qd. 완료 아닌 반제품·원자재 줄은 안 보임(배포 때 해당 0줄). */
   var semi=function(cc){return (data.items||[]).filter(function(x){return x&&t(x.code)===cc&&t(x.asset)==='반제품'&&x.status==='완료'&&!ylwGone(x);})[0]||null;};
-  var out=[];ds.forEach(function(d){(d.rows||[]).filter(function(r){return r&&(t(r.ccode)||t(r.cname));}).slice().sort(function(a,b){return (Number(a.order)||0)-(Number(b.order)||0);}).forEach(function(r){
-    var it=semi(t(r.ccode));if(!it)return;
-    var qn=Number(r.qn),qd=Number(r.qd==null||t(r.qd)===''?1:r.qd),q=(isFinite(qn)&&qd>0)?Math.round(qn/qd*1e6)/1e6:t(r.qn);
-    out.push({부속명:t(it.name),품번:t(it.code),규격:t(it.spec),공정:t(r.proc)||t(d.proc),수량:q});});});
+  /* v415 사장님 「부속카드에는 해당부속의 부속명과 소요자재-원장 엣지필름 - 코드, 규격 이 나타나면 됩니다.」 · 「제품명을 중복으로 보여줄 필요없습니다.」
+     카드 한 장 = 완료 반자재 하나: 부속명 · 원장[{코드,규격}] · 엣지필름[{코드,규격}] (소요량·사이즈·공정 안 보임).
+     소요자재 = 그 반자재의 제품별공정별소요자재(erp_itemmats, 오류·ylwGone 뺌, 공정차수 낮은 것 하나) mats 줄 중 5 자재등록(erp_materials) 「원자재」:
+     공정 「재단」 줄 = 원장 · 공정 「엣지」 줄 = 엣지필름(T 시험 공정 T재단·T엣지 같음). 코드 = 줄 ccode · 규격 = 그 자재 문서 spec.
+     부속명 표시 = 반자재 품명에서 앞의 제품명(그 단품 품목 품명 · BOM 모품목명 · 고른 이름 중 앞에 붙은 가장 긴 것)과 뒤 구분자(- _ · 빈칸)를 뗀 나머지 — 화면만, 문서 값 그대로. */
+  var mat=function(cc){return (data.materials||[]).filter(function(x){return x&&t(x.code)===cc&&x.status!=='오류'&&!ylwGone(x);})[0]||null;};
+  var pn=[t(k.code)].concat((data.items||[]).filter(function(x){return x&&t(x.code)===c&&x.status!=='오류';}).map(function(x){return t(x.name);}),ds.map(function(d){return t(d.pname);})).filter(Boolean).sort(function(a,b){return b.length-a.length;});
+  var short=function(n){for(var i=0;i<pn.length;i++)if(n.indexOf(pn[i])===0){var r=n.slice(pn[i].length).replace(/^[\s\-_·]+/,'');if(r)return r;}return n;};
+  var out=[],seen={};ds.forEach(function(d){(d.rows||[]).filter(function(r){return r&&(t(r.ccode)||t(r.cname));}).slice().sort(function(a,b){return (Number(a.order)||0)-(Number(b.order)||0);}).forEach(function(r){
+    var it=semi(t(r.ccode));if(!it||seen[t(it.code)])return;seen[t(it.code)]=1;
+    var im=(data.itemmats||[]).filter(function(x){return x&&t(x.code)===t(it.code)&&x.status!=='오류'&&!ylwGone(x);}).sort(function(a,b){return verPad(t(a.rev))<verPad(t(b.rev))?-1:1;})[0],pl=[],ed=[],ps={};
+    ((im&&im.mats)||[]).forEach(function(x){var cc=t(x&&x.ccode),m=mat(cc);if(!m||t(m.asset)!=='원자재')return;var pr=t(x.proc),o={코드:cc,규격:t(m.spec)};
+      if(ps[pr+'|'+cc])return;ps[pr+'|'+cc]=1;if(/^T?재단$/.test(pr))pl.push(o);else if(/^T?엣지$/.test(pr))ed.push(o);});
+    out.push({부속명:short(t(it.name)),원장:pl,엣지필름:ed});});});
   return out;}
 /* v409 사장님 12-03 「목록에 상태를 붙이고 이곳의 목록은 업체별단품명 목록 입니다.」
    조립발주 「ING단품명」 선택 목록 = 업체별 단품명 본사(HQ_ITEMS, 발주역입력_업체별단품/본사) 단품 — 원장 ING 탭 목록 안 씀 · 각 단품 옆 칩 = hqSt(v404 와 같은 셈·색), 없으면 칩 없음 + 마우스 「입력폼 품목 없음」.
