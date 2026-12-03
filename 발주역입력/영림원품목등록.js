@@ -2586,7 +2586,7 @@ function 조립짜기(칸){
     둠('공정', '조립'); 둠('표시순서', 순.get(m)); 둠('하위품명', r.v[ni]); 둠('하위품번', r.v[pi]); 둠('하위규격', gi>=0 ? r.v[gi] : null);
     둠('하위BOM차수', '00'); 둠('투입단위', ui>=0 ? r.v[ui] : null); 둠('소요량(분자)', 자); 둠('소요량(분모)', 모);
     둠('사내Loss율', 0); 둠('사외Loss율', 0); 둠('비고', '반제품 투입');
-    out.push({ 행:'조립', v, 자동:true });
+    out.push({ 행:'조립', v, 자동:true, 합:여럿 });
   }
   return { 줄:out, 제 };
 }
@@ -2713,6 +2713,7 @@ function 연동칠(){
   if(계산시트[고른]) 계산그리기(고른);   /* v2.24.0 · v2.26.0 */
   BOM모칠();   /* v2.12.0 */
   for(const z of 조립줄){   /* v2.3.0 투입수량 → BOM 조립 줄(모품목 z.m → 반제품 z.번) 소요량 */
+    if(z.합) continue;   /* v2.234.2 진아 공통부속에 부속 여럿 = 조립짜기 합 그대로(부속 하나 값으로 덮지 않음) */
     const v = 값(z.번, '투입수량@' + z.m).trim(), c = z.tr.cells, 파 = 파랑(z.번, '투입수량@' + z.m);
     if(!v){ for(const [i,w] of [[z.i자, z.자],[z.i모, z.모]]){ if(i<0) continue; c[i].textContent = w; c[i].classList.remove('저장값'); c[i].removeAttribute('title'); } continue; }
     if(z.i자>=0){ c[z.i자].textContent = v; c[z.i자].classList.toggle('저장값', 파); c[z.i자].title = `${품목시트} ${z.번} 투입수량`; }
@@ -3249,7 +3250,7 @@ function 표만들기(칸, 줄, 이름){
     if(i모명>=0) 줄.forEach((r, n) => { if(r.재모) return; const td = trs[n].cells[i모명]; 모줄.push({ td, 명:String(r.v[i모명]??'').trim(), 원:td.getAttribute('title')||'' }); });
     const i자 = 몫('소요량(분자)'), i모 = 몫('소요량(분모)'); 조립줄 = [];   /* v2.3.0 투입수량 짝 = 조립 줄 */
     줄.forEach((r, n) => { if(String(r.v[gi]??'').trim()!=='조립') return;
-      조립줄.push({ tr:trs[n], m:String(r.v[mi]??'').trim(), 번:String(r.v[i번]??'').trim(), 자:String(r.v[i자]??''), 모:String(r.v[i모]??''), i자, i모 }); });
+      조립줄.push({ tr:trs[n], m:String(r.v[mi]??'').trim(), 번:String(r.v[i번]??'').trim(), 합:r.합, 자:String(r.v[i자]??''), 모:String(r.v[i모]??''), i자, i모 }); });
     setTimeout(연동칠);
   }
   return 통;
