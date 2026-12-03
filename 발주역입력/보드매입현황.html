@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.73.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.74.0
+    v1.74.0(12-03): 분배 방(사장님 「해당줄에 화끈하게 완료된 줄로 보이게 해주세요」) — 진아산업 단가표 등록완료 줄(끝 칸 「완료」 · 안 보낸 바뀜 없음) = 줄 전체 초록. 값·보내기·입력·현진산업은 그대로.
     v1.73.0(12-03): 분배 방(사장님 「진아 등록저장 버튼 - 해당줄에 각각 나타나게 해줘」) — 진아산업 단가표 줄마다(묶인 줄 하나) 「등록저장」 · 누른 줄만 입력폼 보내기 · 위의 전체 단추 없앰(현진산업은 그대로) · 옛 부속 줄은 누른 줄의 부속 것만 지운.{열쇠} 로.
     v1.72.0(12-03): 진아산업 단가표 「영림원 부속」 목록에서 하나를 고르면 규격이 똑같은 부속을 함께 고름(다른 단가표 줄에 이은 부속은 뺌 · × 로 지운 것은 다시 안 붙음 · 붙여넣기는 적은 값 그대로)
     v1.71.0(12-03): 분배 방(사장님 승인) — ① 진아산업 「구매+가공품목」 메뉴 없앰 → 「단가표」가 그 자리 ② 단가표에 원장·필름 칸(필름 = 2.5M당 생산량) · 규격·대·중·소분류 · 상태 — 단가표 품목 하나 = 진아산업 구매품(분류 → 자재 → 구매단가) ③ 현진산업 구매+가공품목 · 진아 단가표 「등록저장」 — 누를 때만 입력폼 보내기(입력 즉시 보내기 없앰 · 보낸 줄은 안 빠짐).
@@ -529,6 +530,9 @@ html,body{height:100%;overflow:hidden}
 #속 .진아단가표 td.보낼칸,#속 .가공표 td.보낼칸{box-shadow:inset 4px 0 0 #F57C00}
 #속 #가공보냄.보낼,#속 button.진보냄.보낼{background:#F57C00;border-color:#E65100;color:#fff}#속 #가공보냄.저장완료,#속 button.진보냄.저장완료{background:#C8E6C9;border-color:#66BB6A;color:#000}#속 #가공보냄.저장완료:disabled,#속 button.진보냄.저장완료:disabled{opacity:1}
 #속 button.진보냄{white-space:nowrap}
+/* v1.74.0 등록완료 줄 = 줄 전체 초록(끝 칸 「완료」 와 같은 근거 · 안 보낸(바뀐) 줄 제외) — 빨강·노랑 칸은 그 색 그대로 */
+#속 .진아단가표 tr.진완 td:not(.분류틀):not(.분류새):not(.진거절){background:#A5D6A7;color:var(--vg-ink)}
+#속 .진아단가표 tr.진완 td.dpr-k{box-shadow:inset 6px 0 0 #2e7d32}
 #속 td.파일없음{background:#FFE9E7;box-shadow:inset 0 0 0 2px var(--vg-red)}   /* v1.63.0 NAS 에 없는 명세표 파일 */   /* v1.62.0 거래명세 사이즈 같음 = 자동(회색) */   /* v1.61.0 진아산업 국내매입거래처 없음 */
 @media (max-width:600px){.가공표 td.dpr-k,.가공표 th.dpr-k,.완료건표 td.dpr-k,.완료건표 th.dpr-k{max-width:140px;white-space:normal;overflow-wrap:anywhere}}   /* v1.59.35 폰 — 맨 앞 붙박이 자재명 칸이 화면을 다 덮지 않게(줄바꿈) */
 .가공표 td.참고값 input,.가공표 td.따.참고값{color:#A3A39F}
@@ -547,7 +551,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.73.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.74.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -3441,7 +3445,7 @@ function 진아명세그리기(){
         const 칸 = (k, 값, 고, 원) => { const 입 = `<input data-진고="${글(g.키)}" data-k="${k}" value="${글(값)}" autocomplete="off">`;
           return `<td class="입${고 ? ' 단고침' : ''}" rowspan="${n}"${고 ? ` title="${글(원)}"` : ''}>${k==='품목' ? `<div class="진품"><input type="checkbox" class="진골" data-진골="${글(g.키)}"${진아골.has(g.키) ? ' checked' : ''}>${입}</div>` : 입}</td>`; };
         return 단.map(([d, 일], i) => { const 첫 = gi === 0 && i === 0;
-          return '<tr>' + (첫 ? 부칸 + 재칸('원장', 진아원장줄(대)) + 재칸('필름', 진아필름들(대)) : '') + (i === 0 ? 칸('품목', v.품목, v.고품, g.품목) + 칸('사이즈', v.사이즈, v.고사, [...g.사이즈].join(' · ')) : '') + (첫 ? 진아글칸.map(번칸).join('') : '') + `<td class="num">${글(수(d))}</td><td>${글(일.slice().sort().join(' · '))}</td>` + (첫 ? 상칸 : '') + '</tr>'; }).join(''); }).join(''); }).join('') + '</tbody></table></div><datalist id="진아빈"></datalist>';
+          return (상 === '완료' && !주 ? '<tr class="진완">' : '<tr>') + (첫 ? 부칸 + 재칸('원장', 진아원장줄(대)) + 재칸('필름', 진아필름들(대)) : '') + (i === 0 ? 칸('품목', v.품목, v.고품, g.품목) + 칸('사이즈', v.사이즈, v.고사, [...g.사이즈].join(' · ')) : '') + (첫 ? 진아글칸.map(번칸).join('') : '') + `<td class="num">${글(수(d))}</td><td>${글(일.slice().sort().join(' · '))}</td>` + (첫 ? 상칸 : '') + '</tr>'; }).join(''); }).join(''); }).join('') + '</tbody></table></div><datalist id="진아빈"></datalist>';
   속.onclick = async e => { const b = e.target.closest('a.진아사본'); if(!b) return; e.preventDefault();   /* v1.65.0 */
     const w = window.open('', '실명세서', 'popup=yes,width=1000,height=760');
     try{ const { st, ref, getDownloadURL } = window.fbStorage; w.location.href = await getDownloadURL(ref(st, b.dataset.p)); }catch(x){ try{ w.close(); }catch(_){} 큰알림('명세표를 열지 못했습니다 — ' + ((x && (x.code || x.message)) || '')); } };
