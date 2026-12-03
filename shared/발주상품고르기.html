@@ -89,13 +89,30 @@
         hidePartAll = function (mode) { _hidePartAll(mode); 부속지움(); };
 
         /* 부르는 쪽이 원장·발주처를 넘긴다 — 조혼가구 switchSupplier 처럼 resetSearchLabel → onSupplierChange */
+        /* (영림원외주입력 v408) 열기의 셋째 값 opt — 넘기는 쪽만 바뀐다(안 넘기면 예전 그대로):
+             opt.이름   = { ing:'…', category:'…' } 검색 방법 단추 글자
+             opt.처음   = 'ing' 등 — 열 때 그 방법을 골라 둠
+             opt.분류원장 = 카테고리 방법에서만 쓰는 원장(대·중·소분류 칸만 다른 것). 다른 방법은 data 그대로 */
+        let 원장 = [], 분류원장 = null;
+        const 원래이름 = {};
+        document.querySelectorAll('.method-chip').forEach(c => { if (c.firstChild && c.firstChild.nodeType === 3) 원래이름[c.dataset.mode] = c.firstChild.textContent; });
+        const _selectSearchMethod = selectSearchMethod;
+        selectSearchMethod = function (mode, label) { currentFullData = (mode === 'category' && 분류원장) ? 분류원장 : 원장; _selectSearchMethod(mode, label); };
+
         window.발주상품고르기보기 = {
-            열기(data, supplier) {
-                currentFullData = data || [];
+            열기(data, supplier, opt) {
+                opt = opt || {};
+                원장 = data || []; 분류원장 = opt.분류원장 || null;
+                currentFullData = 원장;
                 고른발주처 = supplier || '조혼가구';
+                document.querySelectorAll('.method-chip').forEach(c => {
+                    const m = c.dataset.mode; if (!(m in 원래이름)) return;
+                    c.firstChild.textContent = (opt.이름 && opt.이름[m]) || 원래이름[m];
+                });
                 resetSearchLabel();
                 onSupplierChange();
                 부속지움();
+                if (opt.처음) switchSearchTab(opt.처음);
             },
             고르면(fn) { 고르면알림 = typeof fn === 'function' ? fn : null; }
         };
