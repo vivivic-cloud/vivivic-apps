@@ -9257,12 +9257,12 @@ var PS_HQ_SUP='본사';
    본사 박스(조립발주 hqPush · 거래처 박스 hqvPush)만 공용 iframe 열기에 셋째 값(hqOpt)을 넘김 — 안 넘기는 다른 화면(조혼가구·입력폼 발주 상품검색)은 그대로.
    단추 = 조립발주 「ING단품명」 · 거래처 박스 「제품목록」 · 둘 다 「카테고리」→「대중소분류검색」 · 처음 방법 = ing.
    대중소분류검색 목록 = 그 품목 코드(원장 ing단품코드 · ② 입력폼 품번)의 입력폼 6 품목등록 품목소분류(없으면 7 자재등록 자재소분류) 「대 > 중 > 소」(오류·영림원에서 지운 것 뺌).
-   분류 없는 품목은 대·중·소 빈칸(「선택없음」, ② 갈래 예전 그대로 — v409 빼던 것 되돌림). 넷째 칸(색상)은 원장 그대로. */
+   분류 없는 품목은 대·중·소 빈칸(「선택없음」, ② 갈래 예전 그대로 — v410 빼던 것 되돌림). 넷째 칸(색상)은 원장 그대로. */
 function hqCls(code){var ds=hqvDoc(String(code==null?'':code).trim()).filter(hqvOk),p=String((ds[0]&&ds[0].small)||'').split(CLS_SEP).map(purTrim);
   return p.length===3&&p.every(Boolean)?p:null;}
 function hqCatData(d,sup){if(!d||d.length<2)return null;var h=d[0],iS=h.indexOf('ing발주처'),iC=h.indexOf('ing단품코드'),L=['대분류','중분류','소분류'].map(function(n){return h.indexOf(n);});
   if(iS<0||iC<0||L.indexOf(-1)>=0)return null;var nv=function(x){return String(x==null?'':x).trim();},out=[h];
-  for(var j=1;j<d.length;j++){var r=d[j];if(!r||nv(r[iS])!==sup)continue;var c=hqCls(r[iC])||['','',''],x=r.slice();L.forEach(function(i,k){x[i]=c[k];});out.push(x);}   /* v409 분류 없는 품목도 빼지 않음(빈칸 = 「선택없음」, ② 갈래 예전 그대로) */
+  for(var j=1;j<d.length;j++){var r=d[j];if(!r||nv(r[iS])!==sup)continue;var c=hqCls(r[iC])||['','',''],x=r.slice();L.forEach(function(i,k){x[i]=c[k];});out.push(x);}   /* v410 분류 없는 품목도 빼지 않음(빈칸 = 「선택없음」, ② 갈래 예전 그대로) */
   return out;}
 function hqOpt(asm,cat){return {이름:asm?{category:'대중소분류검색'}:{ing:'제품목록',category:'대중소분류검색'},처음:'ing',분류원장:cat};}
 function hqItemTable(){if(HQ_ITEMS==null)return h('p',{class:'msg'},'불러오는 중…');if(!HQ_ITEMS.length)return pdmTodoNone();
