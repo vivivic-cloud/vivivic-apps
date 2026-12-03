@@ -133,6 +133,7 @@
         /* (영림원외주입력 v409) opt.ing목록 = [{v, t, code, st, tip}] — ING단품명 방법의 선택 목록을 이것으로(넘기는 쪽만):
              v = 원장 ing단품명(원장에 없으면 '') · t = 보이는 이름 · code = 단품코드 · st/tip = 상태 칩(등칩)·마우스 글.
              (v412) 기본 select 목록이 떠도(터치 등) 상태가 보이게 option 글 앞에도 「[완료] 」 꼴로 붙임.
+             (v430) 쓰임:['제품명-부속명'…] 이 있으면 줄 마우스 글(title) 상태 글 다음 줄부터 하나씩 — 구매 박스만 넘김.
              원장에 있는 것(v) = 예전 그대로 onCodeChange → 부속카드 · 원장에 없는 것 = 부속카드 없이 고른 것만 알림({code:t, ingCode:code}). */
         let ing목록 = null;
         /* (영림원외주입력 v428) 줄에 업:[업체…] 가 있으면(공정 박스만 넘김) 목록 맨 위 = 업체 체크 줄 — 꼴은 영림원품목등록 표입력.js v10 「업줄」 그대로(목록 안 위에 붙음) ·
@@ -172,7 +173,7 @@
             }
             const 업수 = new Map(); if (업있) ing전체.forEach(x => (x.업 || []).forEach(n => 업수.set(n, (업수.get(n) || 0) + 1)));
             const 업줄 = 업있 ? `<div class="업줄">${[...업수].sort((a, b) => (a[0] === '확인 안 됨') - (b[0] === '확인 안 됨') || b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(([n, c]) => `<label data-업="${esc(n)}" title="${esc(n)} · ${c}"><input type="checkbox"${ing켬.has(n) ? ' checked' : ''}>${esc(n)}</label>`).join('')}</div>` : '';
-            p.innerHTML = 업줄 + ing목록.map((x, i) => `<div data-ingi="${i}"${String(i) === sel.dataset.ingi ? ' class="on"' : ''} title="${esc(x.st ? x.tip : '입력폼 품목 없음')}">${esc(x.t)}${x.st ? `<span class="등칩" data-등상="${esc(x.st)}">${esc(x.st)}</span>` : ''}</div>`).join('');
+            p.innerHTML = 업줄 + ing목록.map((x, i) => `<div data-ingi="${i}"${String(i) === sel.dataset.ingi ? ' class="on"' : ''} title="${esc([x.st ? x.tip : '입력폼 품목 없음'].concat(Array.isArray(x.쓰임) ? x.쓰임 : []).join('\n'))}">${esc(x.t)}${x.st ? `<span class="등칩" data-등상="${esc(x.st)}">${esc(x.st)}</span>` : ''}</div>`).join('');
             p.querySelectorAll('div[data-ingi]').forEach(d => d.addEventListener('click', () => ing고름(+d.dataset.ingi)));
             p.querySelectorAll('label[data-업]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); const n = l.dataset.업; ing켬.has(n) ? ing켬.delete(n) : ing켬.add(n); ing목록채움(ing전체); }));
         }
