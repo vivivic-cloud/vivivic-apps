@@ -526,7 +526,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v416</span>
+    <span class="ver">v417</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9261,6 +9261,10 @@ function hqParts(k){var c=String((k&&k.ingCode)||'').trim(),t=function(x){return
   var mat=function(cc){return (data.materials||[]).filter(function(x){return x&&t(x.code)===cc&&x.status!=='오류'&&!ylwGone(x);})[0]||null;};
   var pn=[t(k.code)].concat((data.items||[]).filter(function(x){return x&&t(x.code)===c&&x.status!=='오류';}).map(function(x){return t(x.name);}),ds.map(function(d){return t(d.pname);})).filter(Boolean).sort(function(a,b){return b.length-a.length;});
   var short=function(n){for(var i=0;i<pn.length;i++)if(n.indexOf(pn[i])===0){var r=n.slice(pn[i].length).replace(/^[\s\-_·]+/,'');if(r)return r;}return n;};
+  /* v417 사장님 「크림버치_상판     크림버치 이런 정보는 필요없어요」 — 부속명에서 색 이름도 뺌(화면만). 색 = 그 단품 품목(erp_items, 오류 뺌) 품목소분류(small) 소분류 칸의 마지막 「_」 뒤 낱말
+     (예 「리빙룸_수납장_발리오크」 → 발리오크 · 「…_색상없음」 = 색 없음). 부속명에 그 색이 있으면 마지막 색 뒤(구분자 - _ · 빈칸 뗌)만, 남는 게 없거나 색이 없으면 위 short 그대로. */
+  var cols=(data.items||[]).filter(function(x){return x&&t(x.code)===c&&x.status!=='오류';}).map(function(x){var p=t(x.small).split(CLS_SEP),l=t(p[p.length-1]),i=l.lastIndexOf('_');return i>=0?t(l.slice(i+1)):'';}).filter(function(x){return x&&x!=='색상없음';});
+  var noCol=function(n){for(var i=0;i<cols.length;i++){var j=n.lastIndexOf(cols[i]);if(j>=0){var r=n.slice(j+cols[i].length).replace(/^[\s\-_·]+/,'');if(r)return r;}}return short(n);};
   var out=[],seen={};ds.forEach(function(d){(d.rows||[]).filter(function(r){return r&&(t(r.ccode)||t(r.cname));}).slice().sort(function(a,b){return (Number(a.order)||0)-(Number(b.order)||0);}).forEach(function(r){
     var it=semi(t(r.ccode));if(!it||seen[t(it.code)])return;seen[t(it.code)]=1;
     var im=(data.itemmats||[]).filter(function(x){return x&&t(x.code)===t(it.code)&&x.status!=='오류'&&!ylwGone(x);}).sort(function(a,b){return verPad(t(a.rev))<verPad(t(b.rev))?-1:1;})[0],pl=[],ed=[],ps={};
@@ -9270,7 +9274,7 @@ function hqParts(k){var c=String((k&&k.ingCode)||'').trim(),t=function(x){return
        원장 줄 중 구매+가공품(자재 문서 bd.출처 「구매+가공품목」 · bd.단계 「자재」 — 구매+가공품목 받기 mixPlan 이 넘긴 가공 자재)이 있으면 그것만(그 원장 민판 줄 뺌), 없으면 원장 그대로.
        소요자재 = 코드만 · 규격 = 반자재 품목 spec(부속명 옆) */
     var mx=pl.filter(function(o){var m=mat(o.코드),b=m&&m.bd;return !!b&&b['출처']==='구매+가공품목'&&b['단계']==='자재';});if(mx.length)pl=mx;
-    out.push({부속명:short(t(it.name)),규격:t(it.spec),원장:pl.map(function(o){return {코드:o.코드};}),엣지필름:ed.map(function(o){return {코드:o.코드};})});});});
+    out.push({부속명:noCol(t(it.name)),규격:t(it.spec),원장:pl.map(function(o){return {코드:o.코드};}),엣지필름:ed.map(function(o){return {코드:o.코드};})});});});
   return out;}
 /* v409 사장님 12-03 「목록에 상태를 붙이고 이곳의 목록은 업체별단품명 목록 입니다.」
    조립발주 「ING단품명」 선택 목록 = 업체별 단품명 본사(HQ_ITEMS, 발주역입력_업체별단품/본사) 단품 — 원장 ING 탭 목록 안 씀 · 각 단품 옆 칩 = hqSt(v404 와 같은 셈·색), 없으면 칩 없음 + 마우스 「입력폼 품목 없음」.
