@@ -526,7 +526,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v408</span>
+    <span class="ver">v409</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9243,7 +9243,14 @@ function hqFrame(){   /* 공용 검색칸 iframe — 한 번 만들어 다시 �
   fr.addEventListener('load',function(){HQ_FREADY=true;hqPush();});HQ_FR=fr;psLoad().then(hqPush);return fr;}
 function hqPush(){var w=HQ_FR&&HQ_FR.contentWindow;if(!HQ_FREADY||!PS.data||!w||!w.발주상품고르기보기||HQ_FW===w)return;HQ_FW=w;
   w.발주상품고르기보기.고르면(function(k){HQ_PICK=k||null;var r=document.querySelector('.hqpick');if(r)r.replaceChildren(hqPickRow()||'');});
-  w.발주상품고르기보기.열기(PS.data,PS_HQ_SUP,hqOpt(true,hqCatData(PS.data,PS_HQ_SUP)));}
+  w.발주상품고르기보기.열기(PS.data,PS_HQ_SUP,Object.assign(hqOpt(true,hqCatData(PS.data,PS_HQ_SUP)),{ing목록:hqIngList()}));}
+/* v409 사장님 12-03 「목록에 상태를 붙이고 이곳의 목록은 업체별단품명 목록 입니다.」
+   조립발주 「ING단품명」 선택 목록 = 업체별 단품명 본사(HQ_ITEMS, 발주역입력_업체별단품/본사) 단품 — 원장 ING 탭 목록 안 씀 · 각 단품 옆 칩 = hqSt(v404 와 같은 셈·색), 없으면 칩 없음 + 마우스 「입력폼 품목 없음」.
+   고르면: 원장(psLoad) 본사 줄 중 ing단품코드 = 그 단품코드가 있으면 그 원장 ing단품명으로 예전 그대로 부속카드 · 없으면 부속카드 없이 고른 줄(hqPickRow)만.
+   공용 iframe 에는 열기 opt.ing목록 으로만 넘김(안 넘기는 조혼가구·거래처 박스·발주 상품검색은 그대로). 상태가 바뀌면 hqItemTable 다시 그릴 때 목록만 새로 씀. */
+function hqIngList(){var d=PS.data||[],hd=d[0]||[],iS=hd.indexOf('ing발주처'),iC=hd.indexOf('ing단품코드'),nv=function(x){return String(x==null?'':x).trim();},m={};
+  if(iS>=0&&iC>=0)for(var j=1;j<d.length;j++){var r=d[j];if(r&&nv(r[iS])===PS_HQ_SUP&&nv(r[iC])&&!m[nv(r[iC])]&&nv(r[0]))m[nv(r[iC])]=nv(r[0]);}
+  return (HQ_ITEMS||[]).map(function(x){var c=hqSt(x.code);return {v:m[x.code]||'',t:x.name,code:x.code,st:c?c[0]:'',tip:c?c[1]:''};});}
 var PS_HQ_SUP='본사';
 /* v408 사장님 12-03 「본사 발주검색시 ing단품명 버튼의 이름은 조립발주 검색에만 그렇게 표기하고 나머지 박스에서는 제품목록 이라는 이름으로 표기되게 해주세요.
    카테고리검색의 명칭은 대중소분류검색으로변경하고 해당 업체 품목의 대중소분류가 나타나게 해주세요. 그리고 현재의 ing단품명 검색 방식이 기본세팅 검색방식으로 보이게 해주세요」
@@ -9259,6 +9266,7 @@ function hqCatData(d,sup){if(!d||d.length<2)return null;var h=d[0],iS=h.indexOf(
   return out;}
 function hqOpt(asm,cat){return {이름:asm?{category:'대중소분류검색'}:{ing:'제품목록',category:'대중소분류검색'},처음:'ing',분류원장:cat};}
 function hqItemTable(){if(HQ_ITEMS==null)return h('p',{class:'msg'},'불러오는 중…');if(!HQ_ITEMS.length)return pdmTodoNone();
+  if(HQ_FW&&HQ_FW.발주상품고르기보기&&HQ_FW.발주상품고르기보기.ing목록)try{HQ_FW.발주상품고르기보기.ing목록(hqIngList());}catch(e){}   /* v409 */
   return h('div',{},h('div',{class:'hqpick'},hqPickRow()),PS.err?h('p',{class:'msg bad'},PS.err):null,hqFrame());}
 /* v407 사장님 12-03 「본사 각 거래처 박스에 조립발주 박스의 검색과 동일한 방식의 거래처별 품목이 나타나게 해주세요 이품목목록또한 영림원입 입력완료 상태를 보여줘야 합니다」
    본사 › 생산발주·구매발주에서 들어온 거래처 박스(PDM_VIA 있을 때 = 본사 관점)에만 — 같은 박스를 다른 메뉴에서 열면 안 보임.

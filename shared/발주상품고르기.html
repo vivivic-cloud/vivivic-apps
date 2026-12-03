@@ -99,6 +99,45 @@
         const _selectSearchMethod = selectSearchMethod;
         selectSearchMethod = function (mode, label) { currentFullData = (mode === 'category' && 분류원장) ? 분류원장 : 원장; _selectSearchMethod(mode, label); };
 
+        /* (영림원외주입력 v409) opt.ing목록 = [{v, t, code, st, tip}] — ING단품명 방법의 선택 목록을 이것으로(넘기는 쪽만):
+             v = 원장 ing단품명(원장에 없으면 '') · t = 보이는 이름 · code = 단품코드 · st/tip = 상태 칩(등칩)·마우스 글.
+             원장에 있는 것(v) = 예전 그대로 onCodeChange → 부속카드 · 원장에 없는 것 = 부속카드 없이 고른 것만 알림({code:t, ingCode:code}). */
+        let ing목록 = null;
+        const ing판 = () => document.getElementById('ing-목록');
+        function ing닫기() { const p = ing판(); if (p) p.classList.add('hidden'); }
+        function ing목록채움(list) {
+            ing목록 = list || [];
+            if (!document.getElementById('ing-목록-css')) {
+                const st = document.createElement('style'); st.id = 'ing-목록-css';
+                st.textContent = '.등칩{display:inline-block;margin-left:6px;padding:0 5px;border-radius:8px;font-size:10px;font-weight:700;line-height:15px;border:1px solid transparent;vertical-align:middle}.등칩[data-등상="대기"]{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.등칩[data-등상="진행중"]{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.등칩[data-등상="완료"]{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}.등칩[data-등상="오류"]{background:#FDE2E1;color:#b91c1c;border-color:#b91c1c}#ing-목록>div.on{background:#f1f1ef}';
+                document.head.appendChild(st);
+            }
+            const sel = document.getElementById('sel-ing-code'), wrap = document.getElementById('ing-select-wrap');
+            if (!sel || !wrap) return;
+            const 전 = sel.dataset.ingi || '';
+            sel.innerHTML = '<option value=""></option>' + ing목록.map((x, i) => `<option value="${esc(x.v || '#' + i)}" data-ingi="${i}">${esc(x.t)}</option>`).join('');
+            sel.disabled = false;
+            if (전 !== '' && ing목록[전]) sel.selectedIndex = +전 + 1;
+            let p = ing판();
+            if (!p) {
+                p = document.createElement('div'); p.id = 'ing-목록'; p.className = 'search-results-list hidden custom-scrollbar';
+                wrap.style.position = 'relative'; wrap.appendChild(p);
+                const 열기 = e => { if (!ing목록) return; e.preventDefault(); sel.focus(); p.classList.contains('hidden') ? (p.classList.remove('hidden'), p.querySelector('.on') && p.querySelector('.on').scrollIntoView({ block: 'nearest' })) : ing닫기(); };
+                sel.addEventListener('mousedown', 열기);
+                sel.addEventListener('keydown', e => { if (ing목록 && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown')) 열기(e); else if (e.key === 'Escape') ing닫기(); });
+                document.addEventListener('mousedown', e => { if (!wrap.contains(e.target)) ing닫기(); });
+            }
+            p.innerHTML = ing목록.map((x, i) => `<div data-ingi="${i}"${String(i) === sel.dataset.ingi ? ' class="on"' : ''} title="${esc(x.st ? x.tip : '입력폼 품목 없음')}">${esc(x.t)}${x.st ? `<span class="등칩" data-등상="${esc(x.st)}">${esc(x.st)}</span>` : ''}</div>`).join('');
+            p.querySelectorAll('div').forEach(d => d.addEventListener('click', () => ing고름(+d.dataset.ingi)));
+        }
+        function ing고름(i) {
+            const x = ing목록 && ing목록[i], sel = document.getElementById('sel-ing-code'); if (!x || !sel) return;
+            sel.selectedIndex = i + 1; sel.dataset.ingi = String(i); ing닫기();
+            ing판().querySelectorAll('div').forEach(d => d.classList.toggle('on', d.dataset.ingi === String(i)));
+            sel.dispatchEvent(new Event('change'));
+            if (!x.v) { hidePartAll('ing'); adjustIngSelectWidth(x.t); 알림({ code: x.t, ingCode: x.code, supplier: getCurrentSupplier(), rowIndexes: [] }); }
+        }
+
         window.발주상품고르기보기 = {
             열기(data, supplier, opt) {
                 opt = opt || {};
@@ -112,8 +151,11 @@
                 resetSearchLabel();
                 onSupplierChange();
                 부속지움();
+                ing목록 = null; ing닫기(); { const sl = document.getElementById('sel-ing-code'); if (sl) delete sl.dataset.ingi; }
+                if (opt.ing목록) ing목록채움(opt.ing목록);
                 if (opt.처음) switchSearchTab(opt.처음);
             },
+            ing목록(list) { if (ing목록) ing목록채움(list); },
             고르면(fn) { 고르면알림 = typeof fn === 'function' ? fn : null; }
         };
         부속지움();
@@ -127,6 +169,8 @@
                 const r = document.getElementById('search-results');
                 let hgt = document.getElementById('page-발주하기').getBoundingClientRect().bottom + 2;
                 if (r && !r.classList.contains('hidden')) hgt = Math.max(hgt, r.getBoundingClientRect().bottom + 8);
+                const q = document.getElementById('ing-목록');
+                if (q && !q.classList.contains('hidden')) hgt = Math.max(hgt, q.getBoundingClientRect().bottom + 8);
                 hgt = Math.ceil(hgt);
                 if (hgt !== 전) { 전 = hgt; fe.style.height = hgt + 'px'; }
             }, 150);
