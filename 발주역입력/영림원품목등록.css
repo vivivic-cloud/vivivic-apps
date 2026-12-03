@@ -200,3 +200,4 @@ body.받는중 #속 .표통,body.받는중 #고름 .흐름표{visibility:hidden}
 #고름 .흐름표.폼남은.중계{left:auto;right:0;transform:none}   /* v2.212.0 등록저장 중계 = 오른쪽 맞춤(흐름 줄 끝 넘지 않게) */
 td.색자동{color:#6a1b9a !important}   /* v2.218.0 색상 자동 값 */
 #흐름전환{display:inline-flex;gap:6px;flex:none}#흐름전환 .chip:disabled{opacity:.5;cursor:not-allowed}   /* v2.224.0 기존 / 조혼 */
+#고름 #등록저장{box-sizing:border-box;width:45px;height:26px;padding:0 2px;line-height:11px;white-space:normal;word-break:break-all;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;text-align:center}#고름 .저장묶음{position:sticky;right:0;z-index:1;background:var(--vg-bg,#fff);box-shadow:-3px 0 0 var(--vg-bg,#fff)}   /* v2.236.3 사장님 「등록저장 버튼이 화면에 짤립니다」 — 단추 크기 고정(긴 글 = 두 줄) · 좁은 화면 = 흐름 줄 오른쪽 끝에 붙어 늘 보임 */
