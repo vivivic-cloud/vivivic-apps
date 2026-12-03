@@ -101,6 +101,7 @@
 
         /* (영림원외주입력 v409) opt.ing목록 = [{v, t, code, st, tip}] — ING단품명 방법의 선택 목록을 이것으로(넘기는 쪽만):
              v = 원장 ing단품명(원장에 없으면 '') · t = 보이는 이름 · code = 단품코드 · st/tip = 상태 칩(등칩)·마우스 글.
+             (v412) 기본 select 목록이 떠도(터치 등) 상태가 보이게 option 글 앞에도 「[완료] 」 꼴로 붙임.
              원장에 있는 것(v) = 예전 그대로 onCodeChange → 부속카드 · 원장에 없는 것 = 부속카드 없이 고른 것만 알림({code:t, ingCode:code}). */
         let ing목록 = null;
         const ing판 = () => document.getElementById('ing-목록');
@@ -115,7 +116,7 @@
             const sel = document.getElementById('sel-ing-code'), wrap = document.getElementById('ing-select-wrap');
             if (!sel || !wrap) return;
             const 전 = sel.dataset.ingi || '';
-            sel.innerHTML = '<option value=""></option>' + ing목록.map((x, i) => `<option value="${esc(x.v || '#' + i)}" data-ingi="${i}">${esc(x.t)}</option>`).join('');
+            sel.innerHTML = '<option value=""></option>' + ing목록.map((x, i) => `<option value="${esc(x.v || '#' + i)}" data-ingi="${i}">${esc((x.st ? '[' + x.st + '] ' : '') + x.t)}</option>`).join('');
             sel.disabled = false;
             if (전 !== '' && ing목록[전]) sel.selectedIndex = +전 + 1;
             let p = ing판();
