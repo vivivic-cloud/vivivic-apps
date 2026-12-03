@@ -135,13 +135,24 @@
              (v412) 기본 select 목록이 떠도(터치 등) 상태가 보이게 option 글 앞에도 「[완료] 」 꼴로 붙임.
              원장에 있는 것(v) = 예전 그대로 onCodeChange → 부속카드 · 원장에 없는 것 = 부속카드 없이 고른 것만 알림({code:t, ingCode:code}). */
         let ing목록 = null;
+        /* (영림원외주입력 v428) 줄에 업:[업체…] 가 있으면(공정 박스만 넘김) 목록 맨 위 = 업체 체크 줄 — 꼴은 영림원품목등록 표입력.js v10 「업줄」 그대로(목록 안 위에 붙음) ·
+             체크한 업체 줄만 남김 · 하나도 체크 안 함 = 전부(v426 동작 그대로) · 업 없는 목록은 예전 그대로. ing전체 = 넘겨받은 목록 · ing목록 = 보이는 줄(순번 기준) */
+        let ing전체 = null, ing켬 = new Set();
+        const ing업있 = () => !!ing전체 && ing전체.some(x => Array.isArray(x.업));
+        const ing보임 = x => !ing켬.size || !Array.isArray(x.업) || x.업.some(n => ing켬.has(n));
         const ing판 = () => document.getElementById('ing-목록');
         function ing닫기() { const p = ing판(); if (p) p.classList.add('hidden'); }
         function ing목록채움(list) {
-            ing목록 = list || [];
+            const 전고름 = (() => { const sl = document.getElementById('sel-ing-code'), x = sl && ing목록 && ing목록[sl.dataset.ingi]; return x ? x.code : null; })();
+            ing전체 = list || [];
+            const 업있 = ing업있();
+            if (업있) { const 다 = new Set(); ing전체.forEach(x => (x.업 || []).forEach(n => 다.add(n))); ing켬.forEach(n => { if (!다.has(n)) ing켬.delete(n); }); } else ing켬.clear();
+            ing목록 = 업있 ? ing전체.filter(ing보임) : ing전체;
+            if (업있) { const sl = document.getElementById('sel-ing-code'); if (sl) { const i = 전고름 == null ? -1 : ing목록.findIndex(x => x.code === 전고름); if (i >= 0) sl.dataset.ingi = String(i); else delete sl.dataset.ingi; } }
             if (!document.getElementById('ing-목록-css')) {
                 const st = document.createElement('style'); st.id = 'ing-목록-css';
-                st.textContent = '.등칩{display:inline-block;margin-left:6px;padding:0 5px;border-radius:8px;font-size:10px;font-weight:700;line-height:15px;border:1px solid transparent;vertical-align:middle}.등칩[data-등상="대기"]{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.등칩[data-등상="진행중"]{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.등칩[data-등상="완료"]{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}.등칩[data-등상="오류"]{background:#FDE2E1;color:#b91c1c;border-color:#b91c1c}#ing-목록>div.on{background:#f1f1ef}';
+                st.textContent = '.등칩{display:inline-block;margin-left:6px;padding:0 5px;border-radius:8px;font-size:10px;font-weight:700;line-height:15px;border:1px solid transparent;vertical-align:middle}.등칩[data-등상="대기"]{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.등칩[data-등상="진행중"]{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.등칩[data-등상="완료"]{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}.등칩[data-등상="오류"]{background:#FDE2E1;color:#b91c1c;border-color:#b91c1c}#ing-목록>div.on{background:#f1f1ef}' +
+                    '#ing-목록>div.업줄{display:flex;flex-wrap:wrap;gap:3px 10px;padding:4px 10px 5px;white-space:normal;cursor:default;border-bottom:1px solid #E4E4E0;position:sticky;top:0;background:#fff;z-index:1;font-size:12px;font-weight:400}#ing-목록>div.업줄:hover{background:#fff}#ing-목록 .업줄 label{display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap}#ing-목록 .업줄 input{margin:0}';   /* v428 = 표입력.js v10 업줄 */
                 document.head.appendChild(st);
             }
             const sel = document.getElementById('sel-ing-code'), wrap = document.getElementById('ing-select-wrap');
@@ -159,8 +170,11 @@
                 sel.addEventListener('keydown', e => { if (ing목록 && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown')) 열기(e); else if (e.key === 'Escape') ing닫기(); });
                 document.addEventListener('mousedown', e => { if (!wrap.contains(e.target)) ing닫기(); });
             }
-            p.innerHTML = ing목록.map((x, i) => `<div data-ingi="${i}"${String(i) === sel.dataset.ingi ? ' class="on"' : ''} title="${esc(x.st ? x.tip : '입력폼 품목 없음')}">${esc(x.t)}${x.st ? `<span class="등칩" data-등상="${esc(x.st)}">${esc(x.st)}</span>` : ''}</div>`).join('');
-            p.querySelectorAll('div').forEach(d => d.addEventListener('click', () => ing고름(+d.dataset.ingi)));
+            const 업수 = new Map(); if (업있) ing전체.forEach(x => (x.업 || []).forEach(n => 업수.set(n, (업수.get(n) || 0) + 1)));
+            const 업줄 = 업있 ? `<div class="업줄">${[...업수].sort((a, b) => (a[0] === '확인 안 됨') - (b[0] === '확인 안 됨') || b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(([n, c]) => `<label data-업="${esc(n)}" title="${esc(n)} · ${c}"><input type="checkbox"${ing켬.has(n) ? ' checked' : ''}>${esc(n)}</label>`).join('')}</div>` : '';
+            p.innerHTML = 업줄 + ing목록.map((x, i) => `<div data-ingi="${i}"${String(i) === sel.dataset.ingi ? ' class="on"' : ''} title="${esc(x.st ? x.tip : '입력폼 품목 없음')}">${esc(x.t)}${x.st ? `<span class="등칩" data-등상="${esc(x.st)}">${esc(x.st)}</span>` : ''}</div>`).join('');
+            p.querySelectorAll('div[data-ingi]').forEach(d => d.addEventListener('click', () => ing고름(+d.dataset.ingi)));
+            p.querySelectorAll('label[data-업]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); const n = l.dataset.업; ing켬.has(n) ? ing켬.delete(n) : ing켬.add(n); ing목록채움(ing전체); }));
         }
         function ing고름(i) {
             const x = ing목록 && ing목록[i], sel = document.getElementById('sel-ing-code'); if (!x || !sel) return;
@@ -183,7 +197,7 @@
                 resetSearchLabel();
                 onSupplierChange();
                 부속지움();
-                ing목록 = null; ing닫기(); { const sl = document.getElementById('sel-ing-code'); if (sl) delete sl.dataset.ingi; }
+                ing목록 = null; ing전체 = null; ing켬 = new Set(); ing닫기(); { const sl = document.getElementById('sel-ing-code'); if (sl) delete sl.dataset.ingi; }
                 if (opt.ing목록) ing목록채움(opt.ing목록);
                 if (opt.처음) switchSearchTab(opt.처음);
             },
