@@ -770,15 +770,18 @@ function 진아원장줄(g){   /* v2.233.0 단가표 원장·소요량 = 원장 
     if(!번 || !원장) return null;
     return { 번, 명:(x && x.name) || null, 규:(x && x.spec) || null, 량:n > 0 ? n : '' }; }).filter(Boolean);
 }
-/* v2.233.0 단가표 「영림원 부속」 드롭(보드매입현황이 숨은 창에서 부름) = 품목등록업로드에 나타난 부속(기존·조혼) 중 공정흐름에 NC멤브레인이 있는 것 — 품명 조건 없음 · 공통으로 묶인 줄은 원래 품번으로 풀어 줌 */
+/* v2.233.0 단가표 「영림원 부속」 드롭(보드매입현황이 숨은 창에서 부름) = 품목등록업로드에 나타난 부속(기존·조혼) 중 공정흐름에 NC멤브레인이 있는 것 — 품명 조건 없음 ·
+   품번 = 화면 품번(사람이 묶은 공통반자재는 공통 품번) · 단가표가 만든 공통부속 줄은 단가표에 적힌 부속 품번으로 보여 줌 */
 function 진아부속목록(){ return 전체로(() => {
   const 품 = 보일품목(); if(!품) return null;
-  const I = k => 품목칸.indexOf(k), pi = I('품번'), ni = I('품명'), ai = I('품목자산분류'), gi = I('규격'), mi = I('모품목(상위 품번)'), 트 = (v, i) => i < 0 ? '' : String(v[i] ?? '').trim();
-  const 보일 = 한제품번호() || new Set(), 줄 = [].concat(...품목조각), 밖 = [], 본 = new Set();
+  const I = k => 품목칸.indexOf(k), pi = I('품번'), ni = I('품명'), gi = I('규격'), mi = I('모품목(상위 품번)'), 트 = (v, i) => i < 0 ? '' : String(v[i] ?? '').trim();
+  const 밖 = [], 본 = new Set(), 넣 = (p, 명, 규, 모, 흐, 합) => { if(p && !본.has(p)){ 본.add(p); 밖.push({ p, 명, 규, 모, 흐름:흐, 합판:합 }); } };
+  const 원줄 = [].concat(...품목원.filter(Boolean));
   for(const o of 품){ if(!o.반 || !흐름공정(o.f.v).공들.some(x => String(x).trim().toLowerCase() === 'nc멤브레인')) continue;
-    for(const r of 줄){ if(트(r.v, ai) !== '반제품' || 트(r.v, pi) !== o.p || !보일.has(트(r.v, mi))) continue;
-      const q = r.번원 || r.공원 || o.p; if(본.has(q)) continue; 본.add(q);
-      밖.push({ p:q, 명:r.원명 || 트(r.v, ni), 규:트(r.v, gi), 모:트(r.v, mi), 흐름:o.f.v, 합판:String(값(q, '합판코드') || 값(o.p, '합판코드') || '').trim() }); } }
+    const g = 공통번묶(o.p), 합 = String(값(o.p, '합판코드') || '').trim();
+    if(g && g.진아){ for(const p of (진아묶음들.find(x => x.id === g.id) || { 줄:[] }).줄){ const q = 바꾼원(p) || p, r = 원줄.find(z => 트(z.v, pi) === q);
+        넣(p, r ? 트(r.v, ni) : o.명, r ? 트(r.v, gi) : o.규, r ? 트(r.v, mi) : o.모, o.f.v, 합); } continue; }
+    넣(o.p, o.명, o.규, o.모, o.f.v, 합); }
   return 밖; }); }
 function 가공비직접(p){ const f = 접미열쇠(BOM흐름(p).v); if(!f) return null; for(const k of Object.keys(가공비직접흐름)) if(접미열쇠(k) === f) return 가공비직접흐름[k]; return null; }
 function 가공단가기(o, 공){
@@ -1510,9 +1513,13 @@ function 캐시예약(){ if(!캐시틀) 캐시틀 = setTimeout(() => { 캐시틀
 function 공통묶음들(){ if(공통캐시) return 공통캐시; 캐시예약(); return 공통캐시 = 공통묶음셈(); }
 function 공통묶음셈(){
   const 키 = new Set(Object.keys(입력[공통자리] || {})); for(const x of 더럽.keys()) if(x.startsWith(공통자리 + '\t')) 키.add(x.slice(공통자리.length + 1));
-  const 진줄 = new Set(진아묶음들.flatMap(g => g.줄));   /* v2.233.0 진아 단가표 줄 = 공통 묶음(부속 하나여도) */
-  return [...키].filter(k => k.startsWith('줄@')).map(k => { const id = k.slice(2), 줄 = [...new Set(원값(공통자리, k).split('|').map(x => x.trim()).filter(Boolean))].filter(q => !진줄.has(q));
-    return { id, 줄, 명:원값(공통자리, '명@' + id).trim(), 번:원값(공통자리, '번@' + id).trim(), 대:원값(공통자리, '대@' + id).trim(), 중:원값(공통자리, '중@' + id).trim(), 소:원값(공통자리, '소@' + id).trim() }; }).filter(g => g.줄.length >= 2).concat(진아묶음들.map(g => Object.assign({}, g, { 대:공통대, 중:원값(공통자리, '중@' + g.id).trim(), 소:원값(공통자리, '소@' + g.id).trim() })))
+  const 손 = [...키].filter(k => k.startsWith('줄@')).map(k => { const id = k.slice(2), 줄 = [...new Set(원값(공통자리, k).split('|').map(x => x.trim()).filter(Boolean))];
+    return { id, 줄, 명:원값(공통자리, '명@' + id).trim(), 번:원값(공통자리, '번@' + id).trim(), 대:원값(공통자리, '대@' + id).trim(), 중:원값(공통자리, '중@' + id).trim(), 소:원값(공통자리, '소@' + id).trim() }; }).filter(g => g.줄.length >= 2);
+  /* v2.233.0 진아 단가표 줄 = 공통 묶음(부속 하나여도). 고른 부속이 사람이 묶은 공통반자재 품번이면 그 묶음의 부속 모두를 가져옴(그 묶음 중·소분류 이어받음) · 품번을 바꾼 부속 = 원래 품번 */
+  const 진 = 진아묶음들.map(g => { const 흡 = [], 줄 = [...new Set(g.줄.flatMap(p => { const m = 손.find(x => x.번 === p); if(m){ 흡.push(m); return m.줄; } return [바꾼원(p) || p]; }))];
+    return Object.assign({}, g, { 줄, 흡:흡.map(m => m.번), 대:공통대, 중:원값(공통자리, '중@' + g.id).trim() || ((흡.find(m => m.중) || {}).중 || ''), 소:원값(공통자리, '소@' + g.id).trim() || ((흡.find(m => m.소) || {}).소 || '') }); });
+  const 진줄 = new Set(진.flatMap(g => g.줄));
+  return 손.map(g => Object.assign(g, { 줄:g.줄.filter(q => !진줄.has(q)) })).filter(g => g.줄.length >= 2).concat(진)
     .sort((a, b) => 공통차례(a) - 공통차례(b) || (a.id < b.id ? -1 : 1));   /* v2.119.1 저장 뒤에도 같은 차례 */
 }
 function 공통차례(g){ if(!품목칸) return 0; const pi = 품목칸.indexOf('품번'); let i = 0; for(const z of 품목원){ for(const r of (z || [])){ if(g.줄.includes(String(r.v[pi] ?? '').trim())) return i; i++; } } return i; }
@@ -1657,7 +1664,7 @@ function 공통더후보(id){ const g = 공통묶음들().find(x => x.id===id); 
   const 들 = 원줄.filter(z => g.줄.includes(트(z, pi))); if(!들.length) return [];
   const 원 = 값(트(들[0], pi), '합판코드').trim(), 크들 = 들.map(크기).filter(k => k.length >= 2); if(!원 || !크들.length) return [];
   const 다른묶 = new Map(); 공통묶음들().forEach(h => { if(h.id!==id) h.줄.forEach(q => 다른묶.set(q, h)); });
-  const 목 = [], 본 = new Set(g.줄.concat(진아묶음들.flatMap(h => h.줄))), 범 = 후보범위(원줄);   /* v2.233.0 진아 단가표 부속 = 옮길 후보 아님 */
+  const 목 = [], 본 = new Set(g.줄.concat(공통묶음들().filter(h => h.진아).flatMap(h => h.줄))), 범 = 후보범위(원줄);   /* v2.233.0 진아 단가표 부속 = 옮길 후보 아님 */
   for(const r of 원줄){ if(트(r, ai)!=='반제품') continue; const q = 트(r, pi); if(!q || 본.has(q)) continue; 본.add(q); if(!범.has(q)) continue;   /* v2.200.0 */
     if(값(q, '합판코드').trim() !== 원) continue; const k = 크기(r); if(k.length < 2) continue;
     { const 쪽 = 도어쪽(q, 트(r, ni)), 묶쪽 = 줄쪽들(g.줄); if(쪽 && 묶쪽.size && !(묶쪽.size === 1 && 묶쪽.has(쪽))) continue; }   /* v2.189.0 도어 L·R 안 섞음 */
@@ -1701,7 +1708,7 @@ document.addEventListener('click', e => { const 묶 = e.target.closest && e.targ
 const 값 = (p,k) => { if(색칸.has(k)){ const c = 색값(p, k); if(c) return c.v; }   /* v2.218.0 제품 색상 = 손 값보다 먼저 */
   const v = 원값(p,k); if(v !== '') return v;
   { const j = 조혼값.get(p); if(j && j[k] != null && j[k] !== '') return String(j[k]); }   /* v2.159.0 조혼생산제품정보 메뉴 값(손 값 다음) */
-  if(!k.startsWith('투입수량@')){ const g = 공통번묶(p); if(g){ const 들 = [...new Set(g.줄.map(q => 원값(q, k).trim() || (동일칸.has(k) ? ((동일값(q, k) || {}).v || '') : '')).filter(Boolean))]; if(들.length === 1) return 들[0]; if(들.length > 1) return ''; if(g.진아 && k === '공정흐름' && 공정목록.includes('NC멤브레인')) return 'NC멤브레인'; } }   /* v2.233.0 진아 단가표에 이은 부속 = NC멤브레인 부속만 · v2.115.0 공통 번호 = 묶인 줄 손 값이 하나일 때 */
+  if(!k.startsWith('투입수량@')){ const g = 공통번묶(p); if(g){ if(g.진아) for(const n of g.흡 || []){ const w = 원값(n, k); if(w !== '') return w; } const 들 = [...new Set(g.줄.map(q => 원값(q, k).trim() || (동일칸.has(k) ? ((동일값(q, k) || {}).v || '') : '')).filter(Boolean))]; if(들.length === 1) return 들[0]; if(들.length > 1) return ''; if(g.진아 && k === '공정흐름' && 공정목록.includes('NC멤브레인')) return 'NC멤브레인'; } }   /* v2.233.0 진아 단가표에 이은 부속 = NC멤브레인 부속만 · v2.115.0 공통 번호 = 묶인 줄 손 값이 하나일 때 */
   if(k.startsWith('투입수량@')) return 시트투입(p, k.slice(5));   /* v2.100.0 품목등록test서버용 투입수량 */
   if(!동일칸.has(k)) return v; if(k==='공정흐름' && 공꼬리.get(p)==='중측판'){ const a = 부속규칙(p, k); if(a) return a.v; }   /* v2.140.0 사장님 「중측판 조건에 맞으면 「재단-엣지-우라홈-보링」이라니까」 — 중측판 공정흐름 = 규칙이 동일속성보다 먼저(손 값은 그대로 먼저) */
   const d = 동일값(p,k); if(d && d.v) return d.v; const a = 부속규칙(p, k); return a ? a.v : ''; };   /* v2.139.0 손 값·동일속성 다 비면 부속명 규칙 */
