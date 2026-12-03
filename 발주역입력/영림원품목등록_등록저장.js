@@ -1,4 +1,4 @@
-/* 영림원품목등록 등록저장 — v2.217.0 완료 기록 = 만든 문서 모두 입력폼 완료면 「끝남」 으로 닫음 · 영림원품목등록.html · 영림원품목등록_등록중.html 같이 씀(v2.199.0). 폼결과.js 뒤에 부름. */
+/* 영림원품목등록 등록저장 — v2.223.0 등록 버튼 막음 권한 · v2.217.0 완료 기록 = 만든 문서 모두 입력폼 완료면 「끝남」 으로 닫음 · 영림원품목등록.html · 영림원품목등록_등록중.html 같이 씀(v2.199.0). 폼결과.js 뒤에 부름. */
 폼결과.듣기(() => { try{ 공통확인(); }catch(e){} try{ 모두보내기(); 등록잠금갱신(); }catch(e){} });
 /* v2.195.0 분배 방(사장님 「영림원품목등록 흐름 제일 끝에 등록저장 버튼을 만들어, 누르면 입력폼과의 문제점을 한번 확인하고 흐름대로 입력폼 해당에 대기저장 버튼 누른 저장 상태가 되게 해 줘. 이렇게 입력폼에 대기 저장이 완료되면 입력폼저장완료로 바뀌고, 다시 누르면 입력폼 해당 저장 전체 해제 — 단 입력폼 쪽에서 어느 흐름 하나라도 입력이 시작되면 버튼은 비활성」)
    흐름 줄 끝 #등록저장. 누름 = ① 흐름 단추 확인필요 있으면 그 탭으로(저장 안 함) ② 숨은 창에 입력폼을 메뉴마다 열어 「영림원품목등록」 받기 상자 「못 넘길」(앞 단계 「먼저 등록하세요」 뺌) 있으면 그 흐름 탭으로(저장 안 함)
@@ -8,10 +8,15 @@
   const 기록자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록','_등록저장'];
   const 메뉴 = [['본사창고관리','warehouses'],['본사창고관리','workcenters'],['품목등록업로드','items'],['자재등록(재공품)','materials'],['BOM등록업로드','boms'],['품목별공정흐름유형등록','itemflows'],['제품별공정별소요자재등록','itemmats'],['제품별공정별워크센터등록','itemwcs'],['외주계약등록','contracts']];
   const 컬 = ['warehouses','workcenters','classes','depts','items','materials','boms','itemflows','itemmats','itemwcs','contracts'];
-  let 기록 = null, 상태 = {}, 도는중 = '', F = null, fs = null, 상태틀 = 0;
+  let 기록 = null, 상태 = {}, 도는중 = '', F = null, fs = null, 상태틀 = 0, 폼앱 = null;
+  /* v2.223.0 분배 방(사장님 「권한에 「등록 버튼 막음」을 새로 만들어 주세요 … 입력폼 「등록대기」 단추와 영림원품목등록 「등록저장」 단추만 회색으로 막혀요」) — 입력폼 erp_staff/{uid}.regBlock === true = 이 단추 막음(마우스 까닭) */
+  let 막음권한 = false, 권한uid = '', 권한끄기 = null;
+  async function 권한읽기(){ try{ await 폼(); const A = await import('https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js'); const u = A.getAuth(폼앱).currentUser, id = u && !u.isAnonymous ? u.uid : '';
+      if(id === 권한uid) return; 권한uid = id; if(권한끄기){ 권한끄기(); 권한끄기 = null; } 막음권한 = false;
+      if(id) 권한끄기 = F.onSnapshot(F.doc(fs, 'erp_staff', id), d => { 막음권한 = !!(d.exists() && d.data().regBlock === true); window.등록저장칠(); }, () => {}); }catch(e){} }
   const 잠 = ms => new Promise(r => setTimeout(r, ms));
   async function 폼(){ if(fs) return; const V = 'https://www.gstatic.com/firebasejs/11.2.0/'; const [A, M] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-firestore.js')]);
-    const app = A.getApps().find(a => a.name === 'erp-input'); if(!app) throw new Error('입력폼 로그인 없음'); F = M; fs = M.getFirestore(app); }
+    const app = A.getApps().find(a => a.name === 'erp-input'); if(!app) throw new Error('입력폼 로그인 없음'); 폼앱 = app; F = M; fs = M.getFirestore(app); }
   async function 내것(){ await 폼(); const o = {}; for(const c of 컬){ const q = await F.getDocs(F.query(F.collection(fs, 'erp_' + c), F.where('bd.출처', '==', '영림원품목등록'))); o[c] = new Set(q.docs.map(d => d.id)); } return o; }
   const 만든수 = () => 기록 && 기록.만든 ? Object.values(기록.만든).reduce((a, x) => a + (x || []).length, 0) : 0;
   let 로그인읽음 = false;   /* v2.217.2 기록이 로그인보다 먼저 오면 상태를 안 읽던 것 — 로그인 뒤 한 번 읽음 */
@@ -31,6 +36,7 @@
   window.등록저장칠 = function(){ const b = document.getElementById('등록저장'); if(!b) return; b.classList.remove('저장완료', '중단', '막힘');
     if(도는중){ b.disabled = true; b.textContent = 도는중; b.title = ''; return; }
     if(!window.폼로그인){ b.disabled = true; b.textContent = '등록저장'; b.title = '입력폼 로그인 필요'; return; }
+    권한읽기(); if(막음권한){ b.disabled = true; b.textContent = '등록저장'; b.title = '등록 버튼 막음 권한'; return; }
     if(!로그인읽음 && 기록 && 기록.만든) 상태예약();
     const n = 만든수();
     if(!기록 || !n){ const 새 = window.등록새로막힘 ? 등록새로막힘() : '';   /* v2.199.0 계산 끝나기 전 = 막힘 · 등록중 쪽 입력폼 변동 = 빨강 */

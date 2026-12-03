@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v396 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v397 -->
 <!-- v396(12-01): 사장님 「… 이 규칙 지워」 — WC_RULE 조립 규칙만 지움(조립 = 등록된 워크센터 모두) · 재단·엣지·보링·NC 그대로. -->
 <!-- v368(11-28): 사장님 「이걸 바꿔야 하는 거 아니야? 원장이 외부 원장이라고」 — 구매+가공품목 받기 mixPlan 에서 원장분류·원장 등록 뺌(원장 = 그 업체 영림원보내기 · 이 줄은 짝만). -->
 <!-- v365(11-28): 사장님 「한 장의 BOM 아래에 … 원장 한 장 + 가공 한 장」 · 「원장은 현진에서 또는 다른 업체에서」 · 「재단으로 바꾸세요」 — 구매+가공품목 등록 = 원장분류·원장 · 분류·가공 자재(원자재) · 가공 구매단가(새 단계) · 공정·공정흐름 안 넘김 / 묶음 발주 = 구매발주 두 줄(원장 = 그 원장 완료 구매단가의 매입처 · 가공 = 이 거래처 · 수량 1:1 · 입고창고 같음) · 원장 수량 칸 뺌. -->
@@ -524,7 +524,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v396</span>
+    <span class="ver">v397</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -4765,7 +4765,7 @@ function renderBdReg(){
     var noPerm=bdNoPerm();   /* v284 권한 없는 단계가 있으면 누르기 전에 막음 */
     if(noPerm.length)res.prepend(h('div',{class:'bdrfail'},'이 계정은 '+noPerm.join(' · ')+' 등록 권한이 없음 — 등록대기를 할 수 없습니다(담당자 관리에서 권한).'));
     if(BDR.fail)res.prepend(h('div',{class:'bdrfail'},BDR.fail));
-    goBtn.hidden=false;goBtn.disabled=!go||BDR.busy||noPerm.length>0;goBtn.textContent=go?'등록대기 '+go+'건':'등록대기';
+    goBtn.hidden=false;goBtn.disabled=!go||BDR.busy||noPerm.length>0||regBlocked();goBtn.textContent=go?'등록대기 '+go+'건':'등록대기';goBtn.title=regBlocked()?REGB_T:null;
     goBtn.onclick=function(){
       if(BDR.busy||!go)return;
       if(!db){BDR.msg='저장소에 연결되지 않아 넘기지 못했습니다.';BDR.bad=true;draw();return;}
@@ -4966,7 +4966,7 @@ function renderMix(){
     if(MIX.fail)res.prepend(h('div',{class:'bdrfail'},MIX.fail));
     var noPerm=P.map(function(g){return g.key;}).filter(function(k){return !canCol('erp_'+k,'w');});
     if(noPerm.length)res.prepend(h('div',{class:'bdrfail'},'이 계정은 '+noPerm.map(function(k){return BYKEY[k].title;}).join(' · ')+' 등록 권한이 없음 — 등록대기를 할 수 없습니다(담당자 관리에서 권한).'));
-    goBtn.hidden=false;goBtn.disabled=!go||MIX.busy||noPerm.length>0;goBtn.textContent=go?'등록대기 '+go+'건':'등록대기';
+    goBtn.hidden=false;goBtn.disabled=!go||MIX.busy||noPerm.length>0||regBlocked();goBtn.textContent=go?'등록대기 '+go+'건':'등록대기';goBtn.title=regBlocked()?REGB_T:null;
     goBtn.onclick=function(){
       if(MIX.busy||!go)return;
       if(!db){MIX.msg='저장소에 연결되지 않아 넘기지 못했습니다.';MIX.bad=true;draw();return;}
@@ -5022,8 +5022,8 @@ function wipInBox(){
           return h('tr',{},h('td',{},mixScrT(o.k)),h('td',{},c.map(function(k){return bdTr(dd[k]);}).filter(Boolean).join(' · ')),h('td',{title:dd.agentNote||null},h('span',{class:'chip '+o.st},o.st)));})));});}
     var noPerm=P.map(function(g){return g.key;}).filter(function(k){return !canCol('erp_'+k,'w');});
     msg.textContent=WIP.msg;msg.className='msg'+(WIP.bad?' bad':'');
-    goBtn.disabled=!go||WIP.busy||noPerm.length>0;goBtn.textContent=go?'등록대기 '+go+'건':'등록대기';
-    goBtn.title=noPerm.length?noPerm.map(function(k){return BYKEY[k].title;}).join(' · ')+' 쓰기 권한 없음':null;
+    goBtn.disabled=!go||WIP.busy||noPerm.length>0||regBlocked();goBtn.textContent=go?'등록대기 '+go+'건':'등록대기';
+    goBtn.title=regBlocked()?REGB_T:(noPerm.length?noPerm.map(function(k){return BYKEY[k].title;}).join(' · ')+' 쓰기 권한 없음':null);
     goBtn.onclick=function(){
       if(WIP.busy||!go||!db)return;
       if(['classes','materials'].some(function(k){return data[k]==null;}))return;
@@ -5343,7 +5343,7 @@ function yinBox(key){
     var np=!canCol('erp_'+key,'w');
     msg.textContent=YINS.msg;msg.className='msg'+(YINS.bad?' bad':'');
     var npd=!!(ND&&ND.length)&&!canCol('erp_depts','w'),npc=!!(NC&&NC.length)&&!canCol('erp_classes','w');
-    goBtn.disabled=!P.go.length||YINS.busy||np||ND==null||npd||NC==null||npc;goBtn.textContent=P.go.length?'등록대기 '+P.go.length+'건':'등록대기';goBtn.title=np?s.title+' 쓰기 권한 없음':(npd?BYKEY.depts.title+' 쓰기 권한 없음':(npc?BYKEY.classes.title+' 쓰기 권한 없음':(NC==null?BYKEY.classes.title+' 자료를 읽는 중':null)));
+    goBtn.disabled=!P.go.length||YINS.busy||np||ND==null||npd||NC==null||npc||regBlocked();goBtn.textContent=P.go.length?'등록대기 '+P.go.length+'건':'등록대기';goBtn.title=regBlocked()?REGB_T:np?s.title+' 쓰기 권한 없음':(npd?BYKEY.depts.title+' 쓰기 권한 없음':(npc?BYKEY.classes.title+' 쓰기 권한 없음':(NC==null?BYKEY.classes.title+' 자료를 읽는 중':null)));
     goBtn.onclick=function(){
       if(YINS.busy||!P.go.length||!db)return;
       YINS.busy=true;YINS.msg='';YINS.bad=false;draw();yinMatOv(P);
@@ -5414,7 +5414,7 @@ function iwInBox(){
     parts.push(hbarFor(tw),tw);
     var np=!canCol('erp_itemwcs','w');
     msg.textContent=IWIN.msg;msg.className='msg'+(IWIN.bad?' bad':'');
-    goBtn.disabled=!P.go.length||IWIN.busy||np;goBtn.textContent=P.go.length?'등록대기 '+P.go.length+'건':'등록대기';goBtn.title=np?'제품별공정별워크센터등록 쓰기 권한 없음':null;
+    goBtn.disabled=!P.go.length||IWIN.busy||np||regBlocked();goBtn.textContent=P.go.length?'등록대기 '+P.go.length+'건':'등록대기';goBtn.title=regBlocked()?REGB_T:(np?'제품별공정별워크센터등록 쓰기 권한 없음':null);
     goBtn.onclick=function(){
       if(IWIN.busy||!P.go.length||!db)return;
       IWIN.busy=true;IWIN.msg='';IWIN.bad=false;draw();
@@ -10242,7 +10242,8 @@ function erpTop(){
   w.firstChild.textContent=(ME&&ME.name?ME.name+' · ':'')+ERP_USER.id;
 }
 function staffTime(t){var d=new Date(t);return isNaN(d)?'—':pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());}
-function staffDraftOf(x){var p={};MENUS.forEach(function(m){var o=permOf(x.perms,m.k)||{};p[m.k]={r:!!o.r,w:!!o.w,d:!!o.d};});return {uid:x.uid,name:x.name||'',admin:x.admin===true,perms:p};}
+var REGB_T='등록 버튼 막음 권한';function regBlocked(){return !!(typeof ME!=='undefined'&&ME&&ME.regBlock===true);}
+function staffDraftOf(x){var p={};MENUS.forEach(function(m){var o=permOf(x.perms,m.k)||{};p[m.k]={r:!!o.r,w:!!o.w,d:!!o.d};});return {uid:x.uid,name:x.name||'',admin:x.admin===true,regBlock:x.regBlock===true,perms:p};}
 function renderStaff(){
   erpClear();
   if(!ME||ME.admin!==true){if(!ME)erpWait();else renderNoPerm();return;}
@@ -10274,6 +10275,7 @@ function staffEditor(x){
   var D=STAFF_DRAFT,self=ERP_USER&&x.uid===ERP_USER.uid,msg=h('span',{class:'msg','aria-live':'polite'});
   var nameIn=h('input',{type:'text',value:D.name,'aria-label':'이름',on:{input:function(){D.name=nameIn.value;}}});
   var adm=h('input',{type:'checkbox',checked:D.admin,disabled:self,on:{change:function(){D.admin=adm.checked;staffDraw();}}});
+  var rb=h('input',{type:'checkbox',checked:!!D.regBlock,on:{change:function(){D.regBlock=rb.checked;}}});
   var OPS=[['r','보기'],['w','저장'],['d','삭제']];
   var setOp=function(k,op,v){var p=D.perms[k];p[op]=v;if(op!=='r'&&v)p.r=true;if(op==='r'&&!v){p.w=false;p.d=false;}};
   var allOn=function(op){return MENUS.every(function(m){return D.perms[m.k][op];});};
@@ -10287,13 +10289,13 @@ function staffEditor(x){
     var name=D.name.trim(),who=name||x.vpId||x.email||'';
     if(!confirm(who+' 권한을 저장합니다.'))return;
     save.disabled=true;
-    var perms=D.admin?{}:D.perms,o={name:name,admin:self?true:D.admin,perms:perms,cols:colPerms(perms),ok:D.admin||anyPerm(perms),permAt:new Date().toISOString(),permBy:ERP_USER?ERP_USER.id:''};
+    var perms=D.admin?{}:D.perms,o={name:name,admin:self?true:D.admin,regBlock:!!D.regBlock,perms:perms,cols:colPerms(perms),ok:D.admin||anyPerm(perms),permAt:new Date().toISOString(),permBy:ERP_USER?ERP_USER.id:''};
     db.staffSet(x.uid,o).then(function(){STAFF_MSG=['저장했습니다.',''];},function(e){STAFF_MSG=['저장하지 못했습니다. '+errText(e),' bad'];})
       .then(function(){save.disabled=false;staffDraw();});}}},'저장');
   if(STAFF_MSG){msg.textContent=STAFF_MSG[0];msg.className='msg'+STAFF_MSG[1];}
   var undo=h('button',{type:'button',class:'btn',on:{click:function(){STAFF_DRAFT=staffDraftOf(x);staffDraw();}}},'되돌리기');
   return [h('h3',{},(x.name||x.vpId||x.email||'')+' 권한'),
-    h('div',{class:'staffbar'},h('label',{},'이름',nameIn),h('label',{},adm,'관리자')),
+    h('div',{class:'staffbar'},h('label',{},'이름',nameIn),h('label',{},adm,'관리자'),h('label',{},rb,'등록 버튼 막음')),
     h('div',{class:'tw'},h('table',{},h('thead',{},head),h('tbody',{},body))),
     h('div',{class:'actions'},save,undo,msg)];
 }
@@ -10362,8 +10364,8 @@ dbP.then(function(d){
   db=d;
   if(db){   /* v115 내 권한 → 화면, 담당자 목록(관리자·첫 관리자 지정) */
     db.staffSeen().then(function(){if(ERP_USER&&ERP_USER.boss)return db.staffSet(ERP_USER.uid,{admin:true});}).catch(function(e){console.warn('담당자 기록 못 함',e);});   /* v259 첫 관리자(규칙의 사장님 이메일) = 관리자 */
-    db.staffMe(function(me){var was=ME?JSON.stringify([ME.admin,ME.perms]):null;ME=me||{};erpTop();
-      if(was!==JSON.stringify([ME.admin,ME.perms])){erpFixCur();renderNav();renderSum();renderStep();}},function(e){console.warn('내 권한 못 읽음',e);ME={};erpTop();renderNav();renderStep();});
+    db.staffMe(function(me){var was=ME?JSON.stringify([ME.admin,ME.perms,ME.regBlock]):null;ME=me||{};erpTop();
+      if(was!==JSON.stringify([ME.admin,ME.perms,ME.regBlock])){erpFixCur();renderNav();renderSum();renderStep();}},function(e){console.warn('내 권한 못 읽음',e);ME={};erpTop();renderNav();renderStep();});
     db.staffAll(function(list){STAFF=list;renderNav();if(cur==='staff'&&staffDraw)staffDraw();else if(cur==='ids'&&idsDraw)idsDraw();else if(ME&&!canMenu(menuOf(cur),'r'))renderStep();},function(){STAFF=null;STAFF_ERR=true;});
   }
   if(!db){ME={admin:true};   /* 연결 못 함 — 예전처럼 화면은 보이고 저장은 안 됨 */
