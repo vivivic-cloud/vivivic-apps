@@ -84,7 +84,7 @@
                     </div>
                 </div>`;
         }
-        /* (영림원외주입력 v413·v415·v416) opt.부속 = function(k) → [{부속명, 규격, 원장:[{코드}], 엣지필름:[{코드}]}] — 규격 = 부속명 옆(v416) · o.이름 있으면 코드 대신 이름(v418) · x.소요량 = 오른쪽 수량칸(부속카드 수량칸과 같은 색, v419) — 넘기는 쪽만(조립발주): 부속카드 자료를 원장 대신 이것으로.
+        /* (영림원외주입력 v413·v415·v416) opt.부속 = function(k) → [{부속명, 규격, 원장:[{코드}], 엣지필름:[{코드}]}] — 규격 = 부속명 옆(v416) · o.이름 있으면 코드 대신 이름(v418) · x.소요량 = 오른쪽 수량칸(부속카드 수량칸과 같은 색, v419) · v420 부속명 한 줄(넘치면 … · 마우스 = 전체) · 규격 = 늘 둘째 줄(사장님 「사이즈정보가 열변경 되지않도록」) — 넘기는 쪽만(조립발주): 부속카드 자료를 원장 대신 이것으로.
              카드 = 부속카드와 같은 틀(색·글자 크기)에 부속명 · 원장 코드·규격 · 엣지필름 코드·규격만. 빈 배열 = 「없음」. 안 넘기면 예전 그대로(원장). */
         let 폼부속 = null;
         function 폼부속그림(k) {
@@ -94,7 +94,8 @@
                     <div class="p-2 rounded-lg shadow-sm flex flex-col gap-1 relative border bg-white border-[#ededeb]">
                         <div class="flex justify-between items-start gap-1">
                         <div class="flex flex-col min-w-0 flex-1" style="word-break:break-all;overflow-wrap:anywhere">
-                            <span class="text-[10px] font-bold text-[#37352f]">${esc(x.부속명)}${x.규격 ? ` <span class="text-[9px] font-medium text-[#787774]">${esc(x.규격)}</span>` : ''}</span>
+                            <span class="text-[10px] font-bold text-[#37352f]" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.부속명)}">${esc(x.부속명)}</span>
+                            <span class="text-[9px] font-medium text-[#787774]" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em">${x.규격 ? esc(x.규격) : '&nbsp;'}</span>
                             ${줄('원장', x.원장 || [])}
                             ${줄('엣지필름', x.엣지필름 || [])}
                         </div>
