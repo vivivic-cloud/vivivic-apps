@@ -526,7 +526,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v409</span>
+    <span class="ver">v410</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9257,12 +9257,12 @@ var PS_HQ_SUP='본사';
    본사 박스(조립발주 hqPush · 거래처 박스 hqvPush)만 공용 iframe 열기에 셋째 값(hqOpt)을 넘김 — 안 넘기는 다른 화면(조혼가구·입력폼 발주 상품검색)은 그대로.
    단추 = 조립발주 「ING단품명」 · 거래처 박스 「제품목록」 · 둘 다 「카테고리」→「대중소분류검색」 · 처음 방법 = ing.
    대중소분류검색 목록 = 그 품목 코드(원장 ing단품코드 · ② 입력폼 품번)의 입력폼 6 품목등록 품목소분류(없으면 7 자재등록 자재소분류) 「대 > 중 > 소」(오류·영림원에서 지운 것 뺌).
-   분류 없는 품목은 대중소분류검색 목록에서 빠짐(제품목록·상품검색에는 그대로). 넷째 칸(색상)은 원장 그대로. */
+   분류 없는 품목은 대·중·소 빈칸(「선택없음」, ② 갈래 예전 그대로 — v409 빼던 것 되돌림). 넷째 칸(색상)은 원장 그대로. */
 function hqCls(code){var ds=hqvDoc(String(code==null?'':code).trim()).filter(hqvOk),p=String((ds[0]&&ds[0].small)||'').split(CLS_SEP).map(purTrim);
   return p.length===3&&p.every(Boolean)?p:null;}
 function hqCatData(d,sup){if(!d||d.length<2)return null;var h=d[0],iS=h.indexOf('ing발주처'),iC=h.indexOf('ing단품코드'),L=['대분류','중분류','소분류'].map(function(n){return h.indexOf(n);});
   if(iS<0||iC<0||L.indexOf(-1)>=0)return null;var nv=function(x){return String(x==null?'':x).trim();},out=[h];
-  for(var j=1;j<d.length;j++){var r=d[j];if(!r||nv(r[iS])!==sup)continue;var c=hqCls(r[iC]);if(!c)continue;var x=r.slice();L.forEach(function(i,k){x[i]=c[k];});out.push(x);}
+  for(var j=1;j<d.length;j++){var r=d[j];if(!r||nv(r[iS])!==sup)continue;var c=hqCls(r[iC])||['','',''],x=r.slice();L.forEach(function(i,k){x[i]=c[k];});out.push(x);}   /* v409 분류 없는 품목도 빼지 않음(빈칸 = 「선택없음」, ② 갈래 예전 그대로) */
   return out;}
 function hqOpt(asm,cat){return {이름:asm?{category:'대중소분류검색'}:{ing:'제품목록',category:'대중소분류검색'},처음:'ing',분류원장:cat};}
 function hqItemTable(){if(HQ_ITEMS==null)return h('p',{class:'msg'},'불러오는 중…');if(!HQ_ITEMS.length)return pdmTodoNone();
@@ -9313,7 +9313,7 @@ function hqvPush(){var w=HQV.fr&&HQV.fr.contentWindow;if(!HQV.ready||!w||!w.발�
   var led=hqvInLedger(HQV.v);HQV.src=led?'ledger':'form';HQV.fw=w;
   w.발주상품고르기보기.고르면(function(k){HQV.pick=k||null;var r=document.querySelector('.hqvpick');if(r)r.replaceChildren(hqvPickRow()||'');});
   if(led)w.발주상품고르기보기.열기(PS.data,hqvSup(HQV.v),hqOpt(false,hqCatData(PS.data,hqvSup(HQV.v))));   /* v408 */
-  else{var fd=hqvData(HQV.v,hqvForm(HQV.v,HQV.side));w.발주상품고르기보기.열기(fd,HQV.v,hqOpt(false,fd.filter(function(r,i){return !i||(r[2]&&r[3]&&r[4]);})));try{var pc=w.document.getElementById('product-name-container');if(pc)pc.style.display='none';}catch(e){}}}
+  else{var fd=hqvData(HQV.v,hqvForm(HQV.v,HQV.side));w.발주상품고르기보기.열기(fd,HQV.v,hqOpt(false,null));try{var pc=w.document.getElementById('product-name-container');if(pc)pc.style.display='none';}catch(e){}}}
 function hqvSection(v,side){   /* 거래처 박스 안 「품목」 — iframe 은 한 번 만들어 다시 그려도 그대로 */
   HQV={v:v,side:side,fr:null,ready:false,fw:null,pick:null,src:''};
   var fr=h('iframe',{class:'psframe',title:v+' 품목 검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html'});
