@@ -32,7 +32,7 @@ def 자리목록():
             continue
         n = n.strip("'")
         out.append(('입력폼/' + k, '입력폼 › ' + ((n + '. ') if n.isdigit() else '') + t))
-    for k, t in [('bdreg', '구매자재 일괄등록'), ('bdmix', '구매+가공품목'), ('pdm', '구매발주납품 관리'), ('vappr', '구매/발주 품의'),
+    for k, t in [('bdreg', '구매자재 일괄등록'), ('bdmix', '구매+가공품목'), ('pdm', '생산/구매발주납품관리'), ('vappr', '구매/발주 품의'),
                  ('vpnames', '벤더피아 상품명연결'), ('stocks', '물류 · [물류] 재고현황'), ('staff', '담당자 관리'), ('vperm', '거래처별 발주권한관리'), ('ids', '아이디관리')]:
         out.append(('입력폼/' + k, '입력폼 › ' + t))
     nav = s[s.index('id="topnav"'):s.index('</header>')]
