@@ -526,7 +526,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v426</span>
+    <span class="ver">v427</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9432,8 +9432,10 @@ function vbProdItems(v){var t=purTrim,ok=function(d){return d&&d.status==='완�
 var VB_NOASM='확인 안 됨';
 function vbAsmIx(){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);},isA=function(p){return /^T?조립$/.test(t(p));},up={},asm={};
   var addA=function(c,vn){c=t(c);vn=t(vn);if(!c||!vn)return;var a=asm[c]||(asm[c]=[]);if(a.indexOf(vn)<0)a.push(vn);};
-  var wcV={};(data.workcenters||[]).filter(hqvOk).forEach(function(w){if(t(w.name))wcV[t(w.name)]=t(w.vendor)||t(w.name);});
-  (data.itemwcs||[]).filter(ok).forEach(function(d){var w=t(d.wc);if(w&&isA(d.proc))addA(d.code,wcV[w]||w);});
+  /* v427 사장님 「창고그룹이 본사인 워크센터는 - 본사로 통일해 주세요」 — 워크센터의 현장창고(whSite, 빈칸이면 워크센터와 같은 이름 창고)가 2 창고등록 창고그룹 「본사」(완료·오류 아님·ylwGone 아님 → pdmHqWhs 와 같은 근거) 이면 체크 칸 이름 = 본사(PDM_HQ) */
+  var whG={};(data.warehouses||[]).filter(hqvOk).forEach(function(w){if(t(w.name))whG[t(w.name)]=t(w.group);});
+  var wcV={};(data.workcenters||[]).filter(hqvOk).forEach(function(w){var n=t(w.name);if(n)wcV[n]=whG[t(w.whSite)||n]==='본사'?PDM_HQ:(t(w.vendor)||n);});
+  (data.itemwcs||[]).filter(ok).forEach(function(d){var w=t(d.wc);if(w&&isA(d.proc))addA(d.code,wcV[w]||(whG[w]==='본사'?PDM_HQ:w));});
   (data.contracts||[]).filter(ok).forEach(function(d){(d.rows||[]).forEach(function(r){if(r&&isA(r.proc))addA(r.pcode,d.vendor);});});
   (data.boms||[]).filter(ok).forEach(function(d){var pc=t(d.pcode);if(pc)(d.rows||[]).forEach(function(r){var c=t(r&&r.ccode);if(c&&c!==pc){var a=up[c]||(up[c]=[]);if(a.indexOf(pc)<0)a.push(pc);}});});
   return {up:up,asm:asm};}
