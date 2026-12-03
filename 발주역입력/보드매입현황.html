@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.76.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.76.1
+    v1.76.1(12-03): 단가표가 창고 변경을 바로 받음(영림원품목등록에서 넣은 중·소분류) · 저장은 바뀐 칸만(옛 줄 전체로 덮지 않음).
     v1.76.0(12-03): 분배 방(사장님 「진아산업 단가표의 대중소 분류 영림원품목등로에서 변경되면 동시 변경되게 연결해줘」) — 진아 단가표 대·중·소 = 영림원품목등록 공통반자재 탭 진아 공통부속 분류와 한 자리(창고 _진아거래명세.묶음[대표].중·소 · 어느 쪽에서 고쳐도 같음) · 대분류 = 「공통부속」 고정(보기만) · 옛 원자재 분류(md…) = 묶음[대표].옛분류 로 옮겨 남김.
     v1.75.0(12-03): 분배 방(사장님 「이곳은 이제 구매품 등록하는곳이 아닌 단가표에서 선택된 품목을 해당 단가표의 품목명으로 표기해 주는곳」 · 「네 1개의 공통부속」 · 「완료후에는 아무 수정 입력이 불가능」) — 진아산업 단가표 「등록저장」·구매품(자재·구매단가) 보내기 없음 · 상태 = 입력폼 품목(자재번호) · 완료 줄 = 초록 + 모든 칸 보기만 · 「영림원 부속」 목록 = 품목등록업로드에 나타난 NC멤브레인 부속(품명 조건 없음).
     v1.74.0(12-03): 분배 방(사장님 「해당줄에 화끈하게 완료된 줄로 보이게 해주세요」) — 진아산업 단가표 등록완료 줄(끝 칸 「완료」 · 안 보낸 바뀜 없음) = 줄 전체 초록. 값·보내기·입력·현진산업은 그대로.
@@ -551,7 +552,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.76.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.76.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -3302,7 +3303,16 @@ function 진아부속받기(){   /* 숨은 창 = 영림원품목등록 등록중
 }
 let 진아합 = {}; const 진아골 = new Set();   /* v1.70.0 진아합 = 같은 문서 합침 {원열쇠: 대표 원열쇠 | ''} — 여러 품목+사이즈 줄 = 영림원 품목 하나(값 = 묶음[대표]) · 진아골 = 단가표에서 고른 줄 */
 let 진아명세 = null, 진아NAS = null, 진아사본 = null, 진아고침 = {}, 진아묶정 = {};   /* v1.67.0 진아묶정 = 같은 문서 묶음 {원열쇠:{부속:[품번], 자재:[{번, 량}], 번, 명}} — 단가표 한 줄 = 진아 가공구매품 하나 */   /* v1.66.0 진아고침 = 같은 문서 고침 {묶음 원열쇠(품목⇥정렬 사이즈): {품목, 사이즈}} — 단가표에서 고친 값(명세 원본 그대로) */   /* v1.65.0 진아사본 = 같은 문서 사본 {파일:{이름: Storage 경로}, 올린때} — NAS 사진 사본(실명세서와 같은 길) */   /* v1.63.0 진아NAS = 같은 문서 NAS {주소, 파일:{이름: 경로}, 찾은때} — NAS File Station 진아산업(가공) 월별 폴더(읽기만) */   /* v1.62.0 창고 _진아거래명세 {줄:[{월,일자,파일,비고,품목,사이즈,수량,단가,공급가액,세액}], 출처, 올린때} — 구글시트 시트1 명세 49줄(올리는 도구는 저장소 밖 · 단가·금액 = 창고에만) */
-async function 진아명세받기(){ try{ const { doc, getDoc } = window.fbRead, d = await getDoc(doc(window.db, ...폼자리, '_진아거래명세')); 진아명세 = d.exists() ? (d.data().줄 || []) : []; 진아NAS = d.exists() ? (d.data().NAS || null) : null; 진아사본 = d.exists() ? (d.data().사본 || null) : null; 진아고침 = d.exists() ? (d.data().고침 || {}) : {}; 진아묶정 = d.exists() ? (d.data().묶음 || {}) : {}; 진아합 = d.exists() ? (d.data().합침 || {}) : {}; }catch(e){ 진아명세 = null; } }
+/* v1.76.1 사장님 「어디서 변경해도 이셋은 똑같이」 — 창고를 한 번만 읽어 영림원품목등록에서 넣은 중·소분류가 열린 단가표에 안 나오던 것 → 처음 읽은 뒤 계속 들음 */
+function 진아담기(d){ 진아명세 = d.exists() ? (d.data().줄 || []) : []; 진아NAS = d.exists() ? (d.data().NAS || null) : null; 진아사본 = d.exists() ? (d.data().사본 || null) : null; 진아고침 = d.exists() ? (d.data().고침 || {}) : {}; 진아묶정 = d.exists() ? (d.data().묶음 || {}) : {}; 진아합 = d.exists() ? (d.data().합침 || {}) : {}; }
+const 진아판 = x => JSON.stringify(x, (k, v) => v && typeof v==='object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
+let 진아듣는중 = false, 진아밀림 = false;
+function 진아듣기(){ const { doc, onSnapshot } = window.fbRead; if(진아듣는중 || !onSnapshot) return; 진아듣는중 = true;
+  onSnapshot(doc(window.db, ...폼자리, '_진아거래명세'), d => { const 판 = () => 진아판([진아명세, 진아NAS, 진아사본, 진아고침, 진아묶정, 진아합]), 옛 = 판(); 진아담기(d); if(판() === 옛) return; 진아밀림 = true; 진아밀린그리기(); }, () => { 진아듣는중 = false; }); }
+function 진아밀린그리기(){ if(!진아밀림) return; const a = document.activeElement; if(a && a.tagName==='INPUT' && a.type!=='checkbox') return;   /* 치는 중 = 칸을 나온 뒤 */
+  진아밀림 = false; if(고른 === 진아 && 볼것 === '거래명세') 진아명세그리기(); else 진아단가다시(); }
+document.addEventListener('focusout', () => setTimeout(진아밀린그리기, 200));
+async function 진아명세받기(){ try{ const { doc, getDoc } = window.fbRead, d = await getDoc(doc(window.db, ...폼자리, '_진아거래명세')); 진아담기(d); 진아듣기(); }catch(e){ 진아명세 = null; } }
 const 진아묶of = p => Object.keys(진아묶정).find(k => ((진아묶정[k] || {}).부속 || []).includes(p)) || '';   /* v1.68.0 부속 품번 → 단가표 줄(묶음 원열쇠) */
 /* v1.71.0 분배 방(사장님 「단가표에서 원장·필름·소요량(필름은 2.5M당 생산량)을 정하고」) — 단가표 가공 소요자재(묶음.자재)를 원장 · 필름 두 칸으로. 원장 = 대분류 md·pb 이거나 이은 부속의 원장(합판코드) · 그 밖 = 필름.
    필름 량 = 2.5M당 생산량(모든 필름 2.5M 고정) → 영림원 = 1M당 생산량 = ÷2.5, 소수 둘째 자리까지 올림(영림원품목등록 BOM 이 같은 셈). 원장 량은 그대로 */
@@ -3311,8 +3321,9 @@ const 진아원장인 = (번, 원들) => { const x = 자재찾기(번); return �
 const 진아원장줄 = 키 => { const 원 = 진아원장들(키); return ((진아묶정[키] || {}).자재 || []).filter(z => 트(z.번) && 진아원장인(z.번, 원)); };
 const 진아필름들 = 키 => { const 원 = 진아원장들(키); return ((진아묶정[키] || {}).자재 || []).filter(z => 트(z.번) && !진아원장인(z.번, 원)); };
 const 진아일M = 량 => { const n = Number(트(량).replace(/,/g, '')); return n > 0 ? String(Math.ceil(n / 2.5 * 100 - 1e-7) / 100) : ''; };
-async function 진아묶저장(키, 새){ if(진아잠(키)) return; 진아묶정 = { ...진아묶정, [키]:새 };   /* v1.67.0 묶음 한 줄만(merge) */
-  try{ const { doc, setDoc } = window.fbRead; await setDoc(doc(window.db, ...폼자리, '_진아거래명세'), { 묶음:{ [키]:새 } }, { merge:true }); }catch(e){ 큰알림('단가표 연결을 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); }
+async function 진아묶저장(키, 새){ if(진아잠(키)) return; const 옛 = 진아묶정[키] || {}, 바뀐 = Object.fromEntries(Object.entries(새).filter(([k, v]) => 진아판(v) !== 진아판(옛[k])));   /* v1.76.1 바뀐 칸만 씀 — 줄 전체를 쓰면 다른 화면에서 넣은 중·소가 옛 값으로 덮임 */
+  if(!Object.keys(바뀐).length) return; 진아묶정 = { ...진아묶정, [키]:새 };
+  try{ const { doc, setDoc } = window.fbRead; await setDoc(doc(window.db, ...폼자리, '_진아거래명세'), { 묶음:{ [키]:바뀐 } }, { merge:true }); }catch(e){ 큰알림('단가표 연결을 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); }
   진아단가다시(); }
 /* v1.70.0 사장님 「사이즈가 유사한 제품을 하나의 품목으로 묶을 수 있게 … 둘 중 어느 발주서가 들어와도 동일한 영림원등록명으로 인지」 — 원 품목+사이즈 → 진아대표 → 묶음[대표] 한 벌 · 묶음 값은 옮기거나 지우지 않음(다른 줄 값을 다 담은 줄이 대표 · 값이 서로 다르면 못 묶음) */
 const 진아대표 = k => 트(진아합[k]) || k;
@@ -3432,7 +3443,7 @@ function 진아명세그리기(){
       el.onchange = async () => { const 키 = el.dataset.진고, k = el.dataset.k, g = 묶.get(키), 원 = k==='품목' ? g.품목 : [...g.사이즈].join(' · '), v = 트(el.value), 넣 = v === 원 ? '' : v;   /* v1.66.0 원래와 같으면 고침 지움 */
         if(진아잠(키)) return;
         const 새 = { ...(진아고침[키] || {}), [k]:넣 }; 진아고침 = { ...진아고침, [키]:새 };
-        try{ const { doc, setDoc } = window.fbRead; await setDoc(doc(window.db, ...폼자리, '_진아거래명세'), { 고침:{ [키]:새 } }, { merge:true }); }catch(e){ 큰알림('단가표 고침을 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); }
+        try{ const { doc, setDoc } = window.fbRead; await setDoc(doc(window.db, ...폼자리, '_진아거래명세'), { 고침:{ [키]:{ [k]:넣 } } }, { merge:true }); }catch(e){ 큰알림('단가표 고침을 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); }
         진아명세그리기(); }; });
     진아표달기(속.querySelector('table.진아단가표'), 묶);
     return; }   /* v1.64.0 사장님 「단가표 메뉴를 따로 … 거래명세 화면에는 명세 표만」 */

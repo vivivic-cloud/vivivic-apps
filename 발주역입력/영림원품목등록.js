@@ -1072,13 +1072,15 @@ const 계산시트 = {
         const 다른 = k => 차.length > 1 && k.length >= 2 && 규열쇠(k) !== 기준, 차말 = k => '규격 ' + k.join('*') + ' — 묶음 기준 ' + 기준 + '(' + 차[0][1] + '줄)과 ' + Math.max(...k.slice().sort((a, b) => a - b).map((v, j) => Math.abs(v - Number(기준.split('*')[j])))) + 'mm 다름';
         const 합 = c => Object.assign(c, { rs:g.진아 ? n : n + 1, 선:1 }), 참 = (v, t, 선) => Object.assign({ v, 참:1, t }, 선 ? { 선:1 } : {});
         const 섞 = (() => { const L = 들.filter(z => 도어쪽(String(z.v[pi] ?? '').trim(), String(z.v[ni] ?? '').trim()) === 'L').length, R = 들.filter(z => 도어쪽(String(z.v[pi] ?? '').trim(), String(z.v[ni] ?? '').trim()) === 'R').length; return L && R ? 'L·R 섞임 — 도어L ' + L + '줄 · 도어R ' + R + '줄' : ''; })();   /* v2.189.0 */
+        const 진원 = g.진아 ? (() => { const 원 = 진아원장줄(g), 필 = 진아필름줄(g).filter(Boolean);   /* v2.236.2 진아 공통부속 원장 칸 = 단가표 원장(부속 원래 원장 아님) · 필름·단가 = 마우스 */
+          return { v:원.filter(Boolean).map(w => w.번).join(' · '), t:[진말, ...원.filter(Boolean).map(w => '원장 ' + w.번 + (w.량 ? ' · 1매에서 ' + w.량 + '개' : ' · 소요량 빈칸')), ...필.map(f => '필름 ' + f.번 + ' · 1M에서 ' + (f.량 || '빈칸') + '개'), '단가 ' + (g.단 !== '' && g.단 != null ? Number(g.단).toLocaleString('ko-KR') + '원' : '빈칸')].join(' · ') }; })() : null;
         들.forEach((z, i) => { const 명 = 참(String(z.v[ni] ?? '').trim(), '원래 품명 — 모품목 ' + String(z.v[mi] ?? '').trim(), !i), 번 = Object.assign(참(String(z.v[pi] ?? '').trim(), g.진아 ? '원래 품번 — ' + 진말 : '원래 품번 — 지우면 이 묶음에서 뺌', !i), g.진아 ? {} : { 편:{ p:공통자리, k:'#빼@' + g.id + '@' + String(z.v[pi] ?? '').trim() } });   /* v2.133.0 빼기 */
           if(다른(크들[i])){ 명.모 = 차말(크들[i]); 번.모 = 차말(크들[i]); }
           /* v2.132.0 사장님 「공통반자재 — 목록에 해당 품명에 소요되는 원장 표기가 보이게 해주세요」 — 줄마다 그 반제품 원장(합판코드 보이는 값 = BOM 재단 하위와 같은 값) · 묶음 원장과 다르면 주황 */
           const 줄원 = 값(String(z.v[pi] ?? '').trim(), '합판코드').trim(), 원칸 = 참(줄원, '원장(합판코드) — ' + String(z.v[pi] ?? '').trim(), !i);
           if(줄원 !== 묶원) 원칸.모 = '원장 ' + (줄원 || '빈칸') + ' — 묶음 원장 ' + (묶원 || '빈칸') + '과 다름';
           줄.push(i ? [{ 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, 명, 원칸, 번]
-            : [합(Object.assign(참(String(대.v[gi] ?? '').trim(), '규격 — ' + [...new Set(들.map(x => String(x.v[gi] ?? '').trim()))].join(' / ')), 차.length > 1 ? { 모:'규격이 서로 다름 — ' + 차.map(([k, n]) => k + ' ' + n + '줄').join(' / ') } : {}, 섞 ? { 꼭:1, 모:섞 } : {})), 합(Object.assign(참(묶원, '원장(합판코드)'), 원다름 ? { 모:'원장이 서로 다름 — ' + 원다름 } : {})),
+            : [합(Object.assign(참(String(대.v[gi] ?? '').trim(), '규격 — ' + [...new Set(들.map(x => String(x.v[gi] ?? '').trim()))].join(' / ')), 차.length > 1 ? { 모:'규격이 서로 다름 — ' + 차.map(([k, n]) => k + ' ' + n + '줄').join(' / ') } : {}, 섞 ? { 꼭:1, 모:섞 } : {})), 합(진원 ? 참(진원.v, 진원.t) : Object.assign(참(묶원, '원장(합판코드)'), 원다름 ? { 모:'원장이 서로 다름 — ' + 원다름 } : {})),
                합(g.진아 ? Object.assign(참(g.명, 진말 + ' · 자재명'), g.명 ? {} : { 꼭:1, 모:'단가표 자재명 빈칸' }) : Object.assign(글칸(공통자리, '명@' + g.id, '', '공통반자재 품목명 — 묶인 줄 모두 이 품명', '공통반자재 품목명'), { 드롭:1 })), 합(번칸), ...공통분류칸(g, 대).map(합), 합({ v:String(모.length), t:모.join(' · ') }), 명, 원칸, 번]); });
         if(g.진아) continue;   /* v2.233.0 진아 = 해제·더하기 줄·후보 없음 */
         { const 막 = 해제막힘(g); 해제칸 = 막 ? { v:'해제', cls:'공해제 공해제막', t:막 } : { v:'해제', cls:'공해제', 키:{ p:공통자리, k:'#해@' + g.id } }; }   /* v2.201.0 묶음 해제 */
