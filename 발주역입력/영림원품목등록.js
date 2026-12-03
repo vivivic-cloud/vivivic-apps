@@ -3261,11 +3261,13 @@ function 표만들기(칸, 줄, 이름){
 let 흐름틀 = 0;
 /* v2.113.0 「확인필요」 누름 = 그 탭 빨강 줄로 — 다시 누르면 다음 줄 */
 const 확인차례 = {};
-const 확인줄들 = () => [...document.querySelectorAll('#속 .표통 table.dpr-t > tbody > tr')].filter(tr => !tr.hidden && tr.querySelector(':scope > td.꼭, :scope > td.목록밖'));
+/* v2.234.3 분배 방 사장님 「품목등록업로드 확인필요 하일라이트줄」 — 가는 줄 = 숫자 셈(흐름칸셈)과 같은 칸 전부(빨강·주황·노랑) · 잠긴 줄(tr.등록줄) 뺌(셈도 뺌) */
+const 확인칸고름 = () => [...흐름빨, ...흐름주, ...흐름노].map(k => ':scope > td.' + k).join(', ');
+const 확인줄들 = () => { const 고름 = 확인칸고름(); return [...document.querySelectorAll('#속 .표통 table.dpr-t > tbody > tr')].filter(tr => !tr.hidden && !tr.classList.contains('등록줄') && tr.querySelector(고름)); };
 function 확인가기(열쇠, 다음){
   const 들 = 확인줄들(); if(!들.length) return false;
   let i = 다음 ? (확인차례[열쇠] ?? -1) + 1 : 0; if(i >= 들.length) i = 0; 확인차례[열쇠] = i;
-  const tr = 들[i], td = tr.querySelector(':scope > td.꼭, :scope > td.목록밖'), 통 = tr.closest('.표통');
+  const tr = 들[i], td = tr.querySelector(확인칸고름()), 통 = tr.closest('.표통');
   document.querySelectorAll('#속 tr.확인지금').forEach(x => x.classList.remove('확인지금')); tr.classList.add('확인지금');
   const 붙 = tr.querySelector(':scope > td.dpr-k'), 왼 = 붙 ? 붙.offsetWidth : 0, 머 = (통.querySelector('thead') || {}).offsetHeight || 0;
   const t = 통.getBoundingClientRect(), r = tr.getBoundingClientRect(), c = td.getBoundingClientRect();
