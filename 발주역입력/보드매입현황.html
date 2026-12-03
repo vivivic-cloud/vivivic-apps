@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.65.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.66.0
+     v1.66.0(12-03): 분배 방(사장님) — 진아산업 단가표 품목·사이즈 고침(창고 _진아거래명세.고침 · 묶음 원열쇠 그대로 = 그 명세 줄 일자·단가 이어짐 · 거래명세 원본 그대로) · 구매+가공품목 구매단가 맞춤(자동·±2mm 드롭) = 고친 사이즈 기준 · 손 값 그대로.
      v1.65.0(12-03): 분배 방(사장님 ③) — 진아산업 거래명세 「명세표 파일」 = Firebase Storage 사본(NAS 사진 → 보기본, 실명세서와 같은 길) · 누르면 새 창 이미지 · 사본 없음 = 빨강(까닭 마우스) · NAS File Station 링크 걷음.
      v1.64.0(12-03): 분배 방(사장님) — 진아산업 메뉴줄 「거래명세」 옆 「단가표」 = 품목+사이즈 단가표 따로(내용·셈 그대로) · 거래명세 화면 = 명세 표만.
      v1.63.0(12-03): 분배 방(사장님) — 진아산업 거래명세 「명세표 파일」 = NAS File Station 링크(창고 _진아거래명세.NAS 파일 경로 · 없으면 빨강·까닭 마우스) · 아래 「품목 + 사이즈」 단가표(가로·세로 뒤바뀜 같은 사이즈 · 단가 여럿 = 일자별).
@@ -507,6 +508,7 @@ html,body{height:100%;overflow:hidden}
 .가공표 td.고칠칸{background:#FFE9E7;box-shadow:inset 0 0 0 2px var(--vg-red)}
 .가공표 td.막힘{background:#FFF1E0;box-shadow:inset 0 0 0 2px #F57C00}
 .가공표 td.단자동 input{color:#6B6B67}
+#속 .진아단가표 td.단고침 input{color:#1565C0}   /* v1.66.0 고친 품목·사이즈 = 파랑(마우스 = 원래 값) */
 #속 td.파일없음{background:#FFE9E7;box-shadow:inset 0 0 0 2px var(--vg-red)}   /* v1.63.0 NAS 에 없는 명세표 파일 */   /* v1.62.0 거래명세 사이즈 같음 = 자동(회색) */   /* v1.61.0 진아산업 국내매입거래처 없음 */
 @media (max-width:600px){.가공표 td.dpr-k,.가공표 th.dpr-k,.완료건표 td.dpr-k,.완료건표 th.dpr-k{max-width:140px;white-space:normal;overflow-wrap:anywhere}}   /* v1.59.35 폰 — 맨 앞 붙박이 자재명 칸이 화면을 다 덮지 않게(줄바꿈) */
 .가공표 td.참고값 input,.가공표 td.따.참고값{color:#A3A39F}
@@ -525,7 +527,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.65.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.66.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -3227,11 +3229,13 @@ function 진아부속받기(){   /* 숨은 창 = 영림원품목등록 등록중
   });
   return 진아받는중;
 }
-let 진아명세 = null, 진아NAS = null, 진아사본 = null;   /* v1.65.0 진아사본 = 같은 문서 사본 {파일:{이름: Storage 경로}, 올린때} — NAS 사진 사본(실명세서와 같은 길) */   /* v1.63.0 진아NAS = 같은 문서 NAS {주소, 파일:{이름: 경로}, 찾은때} — NAS File Station 진아산업(가공) 월별 폴더(읽기만) */   /* v1.62.0 창고 _진아거래명세 {줄:[{월,일자,파일,비고,품목,사이즈,수량,단가,공급가액,세액}], 출처, 올린때} — 구글시트 시트1 명세 49줄(올리는 도구는 저장소 밖 · 단가·금액 = 창고에만) */
-async function 진아명세받기(){ try{ const { doc, getDoc } = window.fbRead, d = await getDoc(doc(window.db, ...폼자리, '_진아거래명세')); 진아명세 = d.exists() ? (d.data().줄 || []) : []; 진아NAS = d.exists() ? (d.data().NAS || null) : null; 진아사본 = d.exists() ? (d.data().사본 || null) : null; }catch(e){ 진아명세 = null; } }
+let 진아명세 = null, 진아NAS = null, 진아사본 = null, 진아고침 = {};   /* v1.66.0 진아고침 = 같은 문서 고침 {묶음 원열쇠(품목⇥정렬 사이즈): {품목, 사이즈}} — 단가표에서 고친 값(명세 원본 그대로) */   /* v1.65.0 진아사본 = 같은 문서 사본 {파일:{이름: Storage 경로}, 올린때} — NAS 사진 사본(실명세서와 같은 길) */   /* v1.63.0 진아NAS = 같은 문서 NAS {주소, 파일:{이름: 경로}, 찾은때} — NAS File Station 진아산업(가공) 월별 폴더(읽기만) */   /* v1.62.0 창고 _진아거래명세 {줄:[{월,일자,파일,비고,품목,사이즈,수량,단가,공급가액,세액}], 출처, 올린때} — 구글시트 시트1 명세 49줄(올리는 도구는 저장소 밖 · 단가·금액 = 창고에만) */
+async function 진아명세받기(){ try{ const { doc, getDoc } = window.fbRead, d = await getDoc(doc(window.db, ...폼자리, '_진아거래명세')); 진아명세 = d.exists() ? (d.data().줄 || []) : []; 진아NAS = d.exists() ? (d.data().NAS || null) : null; 진아사본 = d.exists() ? (d.data().사본 || null) : null; 진아고침 = d.exists() ? (d.data().고침 || {}) : {}; }catch(e){ 진아명세 = null; } }
+const 진아묶키 = r => { const k = 진아크기(r.사이즈); return r.품목 + '\t' + (k ? [...k].sort((a, b) => a - b).join('*') : r.사이즈); };   /* v1.66.0 묶음 원열쇠(뒤바뀜 같음) */
+const 진아실 = r => { const g = 진아고침[진아묶키(r)] || {}; return { 품목:트(g.품목) || r.품목, 사이즈:트(g.사이즈) || r.사이즈 }; };   /* v1.66.0 사장님 「단가표에서 품목·사이즈를 고칠 수 있게 … 구매단가 맞춤은 고친 사이즈를 기준으로」 */
 const 진아크기 = t => { const m = String(t || '').match(/^\s*(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+(?:\.\d+)?)\s*$/); return m ? [+m[1], +m[2]] : null; };
 function 진아후보(규){ const a = 진아크기(규), 정 = [], 근 = []; if(!a || !진아명세) return { 정, 근 };
-  for(const r of 진아명세){ const b = 진아크기(r.사이즈); if(!b || r.단가 === '' || r.단가 == null) continue;
+  for(const r0 of 진아명세){ const 실 = 진아실(r0), r = { ...r0, 품목:실.품목, 사이즈:실.사이즈 }, b = 진아크기(r.사이즈); if(!b || r.단가 === '' || r.단가 == null) continue;
     const 같 = (a[0]===b[0] && a[1]===b[1]) || (a[0]===b[1] && a[1]===b[0]), 가 = (Math.abs(a[0]-b[0]) <= 2 && Math.abs(a[1]-b[1]) <= 2) || (Math.abs(a[0]-b[1]) <= 2 && Math.abs(a[1]-b[0]) <= 2);
     if(같) 정.push(r); else if(가) 근.push(r); }
   const 늦 = (x, y) => String(y.일자).localeCompare(String(x.일자)); 정.sort(늦); 근.sort(늦); return { 정, 근 }; }
@@ -3245,16 +3249,24 @@ function 진아명세그리기(){
     return `<td class="파일없음" title="${글(!진아사본 ? '명세표 사본 목록 없음' : '명세표 사본 없음 — NAS 진아산업(가공) 사진을 Storage 에 올린 것 중 이 이름 없음(' + (진아사본.올린때 || '') + ')')}">${글(r.파일)}</td>`; };
   /* v1.63.0 사장님 「품목 + 사이즈로 중복 없이 묶은 단가표 … 가로·세로 뒤바뀐 사이즈는 같은 사이즈로 … 단가가 여러 개면 일자별로 함께」 */
   const 묶 = new Map();
-  for(const r of 진아명세){ const k = 진아크기(r.사이즈), 키 = r.품목 + '\t' + (k ? [...k].sort((a, b) => a - b).join('*') : r.사이즈); if(!묶.has(키)) 묶.set(키, { 품목:r.품목, 사이즈:new Set(), 단:new Map() });
+  for(const r of 진아명세){ const 키 = 진아묶키(r); if(!묶.has(키)) 묶.set(키, { 키, 품목:r.품목, 사이즈:new Set(), 단:new Map() });   /* v1.66.0 묶음 = 원열쇠 그대로(고쳐도 그 줄들 이어짐) */
     const g = 묶.get(키); g.사이즈.add(r.사이즈); const d = String(r.단가 ?? ''); if(!g.단.has(d)) g.단.set(d, []); g.단.get(d).push(r.일자); }
-  const 묶들 = [...묶.values()].sort((a, b) => a.품목.localeCompare(b.품목, 'ko') || [...a.사이즈][0].localeCompare([...b.사이즈][0]));
-  const 단표 = `<div class="표"><table class="dpr-t 진아단가표"><thead><tr><th class="dpr-k">품목</th><th>사이즈</th><th>단가</th><th>일자</th></tr></thead><tbody>` +
-    묶들.map(g => { const 단 = [...g.단].sort((a, b) => String(b[1].slice().sort().pop()).localeCompare(String(a[1].slice().sort().pop()))), n = 단.length;
-      return 단.map(([d, 일], i) => '<tr>' + (i === 0 ? `<td class="dpr-k" rowspan="${n}">${글(g.품목)}</td><td rowspan="${n}">${글([...g.사이즈].join(' · '))}</td>` : '') + `<td class="num">${글(수(d))}</td><td>${글(일.slice().sort().join(' · '))}</td></tr>`).join(''); }).join('') + '</tbody></table></div>';
+  const 보 = g => { const x = 진아고침[g.키] || {}; return { 품목:트(x.품목) || g.품목, 사이즈:트(x.사이즈) || [...g.사이즈].join(' · '), 고품:!!트(x.품목), 고사:!!트(x.사이즈) }; };
+  const 묶들 = [...묶.values()].sort((a, b) => 보(a).품목.localeCompare(보(b).품목, 'ko') || 보(a).사이즈.localeCompare(보(b).사이즈));
+  const 단표 = `<div class="표"><table class="dpr-t 폼표 진아단가표"><thead><tr><th class="dpr-k">품목</th><th>사이즈</th><th>단가</th><th>일자</th></tr></thead><tbody>` +
+    묶들.map(g => { const 단 = [...g.단].sort((a, b) => String(b[1].slice().sort().pop()).localeCompare(String(a[1].slice().sort().pop()))), n = 단.length, v = 보(g);
+      const 칸 = (k, 값, 고, 원) => `<td class="입${k==='품목' ? ' dpr-k' : ''}${고 ? ' 단고침' : ''}" rowspan="${n}"${고 ? ` title="${글(원)}"` : ''}><input data-진고="${글(g.키)}" data-k="${k}" value="${글(값)}" autocomplete="off"></td>`;
+      return 단.map(([d, 일], i) => '<tr>' + (i === 0 ? 칸('품목', v.품목, v.고품, g.품목) + 칸('사이즈', v.사이즈, v.고사, [...g.사이즈].join(' · ')) : '') + `<td class="num">${글(수(d))}</td><td>${글(일.slice().sort().join(' · '))}</td></tr>`).join(''); }).join('') + '</tbody></table></div>';
   속.onclick = async e => { const b = e.target.closest('a.진아사본'); if(!b) return; e.preventDefault();   /* v1.65.0 */
     const w = window.open('', '실명세서', 'popup=yes,width=1000,height=760');
     try{ const { st, ref, getDownloadURL } = window.fbStorage; w.location.href = await getDownloadURL(ref(st, b.dataset.p)); }catch(x){ try{ w.close(); }catch(_){} 큰알림('명세표를 열지 못했습니다 — ' + ((x && (x.code || x.message)) || '')); } };
-  if(볼것==='단가표'){ 속.innerHTML = `<div class="표통">${단표}<div class="글">${묶들.length}</div></div>`; return; }   /* v1.64.0 사장님 「단가표 메뉴를 따로 … 거래명세 화면에는 명세 표만」 */
+  if(볼것==='단가표'){ 속.innerHTML = `<div class="표통">${단표}<div class="글">${묶들.length}</div></div>`;
+    속.querySelectorAll('input[data-진고]').forEach(el => { el.onkeydown = e => { if(e.key==='Enter') el.blur(); };
+      el.onchange = async () => { const 키 = el.dataset.진고, k = el.dataset.k, g = 묶.get(키), 원 = k==='품목' ? g.품목 : [...g.사이즈].join(' · '), v = 트(el.value), 넣 = v === 원 ? '' : v;   /* v1.66.0 원래와 같으면 고침 지움 */
+        const 새 = { ...(진아고침[키] || {}), [k]:넣 }; 진아고침 = { ...진아고침, [키]:새 };
+        try{ const { doc, setDoc } = window.fbRead; await setDoc(doc(window.db, ...폼자리, '_진아거래명세'), { 고침:{ [키]:새 } }, { merge:true }); }catch(e){ 큰알림('단가표 고침을 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); }
+        진아명세그리기(); }; });
+    return; }   /* v1.64.0 사장님 「단가표 메뉴를 따로 … 거래명세 화면에는 명세 표만」 */
   속.innerHTML = `<div class="표통"><div class="표"><table class="dpr-t"><thead><tr>${칸.map(([, t], i) => `<th${i===0 ? ' class="dpr-k"' : ''}>${글(t)}</th>`).join('')}</tr></thead><tbody>` +
     진아명세.map(r => '<tr>' + 칸.map(([k, , n], i) => k === '파일' ? 파일칸(r) : `<td class="${[i===0 ? 'dpr-k' : '', n ? 'num' : ''].filter(Boolean).join(' ')}">${글(n ? 수(r[k]) : r[k])}</td>`).join('') + '</tr>').join('') + `</tbody></table></div><div class="글">${진아명세.length}줄</div></div>`;
 }
