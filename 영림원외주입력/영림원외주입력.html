@@ -9399,6 +9399,7 @@ function vbPurPanel(v){var P={pick:null,fw:null,ready:false},list=vbPurList(v),p
     try{var pc=w.document.getElementById('product-name-container');if(pc)pc.style.display='none';}catch(e){}};
   fr.addEventListener('load',function(){P.ready=true;push();});
   return h('div',{class:'vbpur'},pk,fr);}
+window.vbPurPanel=vbPurPanel;   /* v421 묶음(IIFE) 밖·콘솔에서도 부름 */
 /* v236 조립처 발주링크(11-15) — 사장님 「조립업체링크로 들어온 발주가 입력폼 모든 발주의 시작 입니다.」
    조립업체(pdmKind asm·both, 등록 자료가 바뀌면 저절로 따라감)마다 링크 하나 = 조립처발주.html#<열쇠 32자>.
    열쇠 문서 erp_asmlink/<열쇠> = {vendor, items, at} — 폼이 「링크 복사」·「공유」를 누를 때 없으면 만들고, 이 화면이 열려 있으면 제품 목록(items)을 등록 자료에 맞춤.
