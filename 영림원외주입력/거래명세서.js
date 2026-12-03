@@ -1,4 +1,4 @@
-/* 거래명세서.js v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -30,7 +30,7 @@
     '.stm.stm table th,.stm.stm table td{text-align:left;white-space:nowrap;word-break:keep-all;vertical-align:middle}' +
     '.stm.stm table td.n,.stm.stm table th.n{text-align:right}.stm table td.n{font-variant-numeric:tabular-nums}' +
     '.stm table tbody tr:hover td{background:transparent}' +
-    '.stm tr.월 td{cursor:pointer}.stm tr.월:hover td{background:var(--fill4)}.stm tr.월.on td{font-weight:900;box-shadow:inset 0 -2px 0 var(--ink)}' +
+    '.stm tr.월 td{cursor:pointer}.stm tr.월:hover td:not(.주){background:var(--fill4)}.stm tr.월.on td{font-weight:900;box-shadow:inset 0 -2px 0 var(--ink)}' +
     '.stm tr.계 td{font-weight:900;border-top:2px solid var(--ink)}' +
     '.stm table tbody tr td.주{background:#FFE9C7}.stm table tbody tr td.빨{background:#FFD9D6}' +
     '.stm table tbody tr td.못{box-shadow:inset 0 0 0 2px var(--red,#d33)}' +
@@ -43,7 +43,7 @@
     '.stm input.고침,.stm select.고름{height:28px;box-sizing:border-box;border:1px solid rgba(60,60,67,.3);border-radius:8px;padding:0 8px;font:inherit;font-size:12px;background-color:#fff;width:auto}' +
     '.stm input.고침{width:110px}.stm td.n input.고침{text-align:right}.stm input.고침.나쁨{border-color:var(--red,#d33)}' +
     '.stm .조각{display:block;position:relative;overflow:hidden;border:1px solid rgba(60,60,67,.18);border-radius:6px;background:#fff;cursor:zoom-in;width:160px;height:44px;padding:0}' +
-    '.stm .조각 img{position:absolute;max-width:none}.stm .조각.통 img{position:static;display:block;width:100%;height:100%;object-fit:contain}' +
+    '.stm .조각 img{position:absolute;max-width:none}.stm .조각.통 img{position:static;display:block;width:100%;height:100%;object-fit:contain}.stm .조각.전{height:112px}' +
     '.stm button.값{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer}.stm button.값:hover{text-decoration:underline;text-underline-offset:3px}';
   document.head.appendChild(꼴);
 
@@ -137,7 +137,7 @@
   /* ---- 칸 ---- */
   function 조각(S, sv, e){
     const 사진들 = [].concat(sv.사진 || []), 길 = e.사진 || 사진들[e.쪽 || 0]; if(!길) return null;
-    const img = h('img', { alt:'' }), box = h('button', { type:'button', class:'조각' + (e.사진 || !e.자리 ? ' 통' : ''), 'aria-label':'스캔 크게', on:{ click:ev => { ev.stopPropagation(); 실명세서(S.ctx, e.사진 ? 사진들 : 길); } } }, img);
+    const img = h('img', { alt:'' }), box = h('button', { type:'button', class:'조각' + (e.사진 || !e.자리 ? ' 통' : '') + (!e.사진 && !e.자리 ? ' 전' : ''), 'aria-label':'스캔 크게', on:{ click:ev => { ev.stopPropagation(); 실명세서(S.ctx, e.사진 ? 사진들 : 길); } } }, img);
     if(!e.사진 && e.자리) img.addEventListener('load', () => {
       const [x, y, w, hh] = e.자리.map(Number), W = img.naturalWidth, H = img.naturalHeight; if(!(w > 0 && hh > 0 && W)) return;
       const s = Math.min(240 / (w * W), 72 / (hh * H));
