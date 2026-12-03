@@ -61,6 +61,7 @@
             else k = P.pickCategory(d, sup, ['sel-l1', 'sel-l2', 'sel-l3', 'sel-l4'].map(id => document.getElementById(id).value));
             if (!k) { 부속지움(); return; }
             알림(k);
+            if (폼부속) { 폼부속그림(k); return; }
             const h = d[0];
             let basicHtml = '', specialHtml = '';
             k.rowIndexes.forEach(i => {
@@ -80,6 +81,31 @@
                     </div>
                     <div id="details-container-view" class="flex flex-col gap-3 px-4 pb-3">
                         <div id="details-view" class="flex flex-col gap-4">${발주상품고르기.부속묶음(basicHtml, specialHtml)}</div>
+                    </div>
+                </div>`;
+        }
+        /* (영림원외주입력 v413) opt.부속 = function(k) → [{부속명, 품번, 규격, 공정, 수량}] — 넘기는 쪽만(조립발주): 부속카드 자료를 원장 대신 이것으로.
+             카드 틀 = 같은 부속카드 · 둘째 줄 = 품번 · 셋째 줄 = 공정 · 사이즈 = 규격(「가*세」면 「가 X 세」) · 수량 = 소요량. 빈 배열 = 「없음」. 안 넘기면 예전 그대로(원장). */
+        let 폼부속 = null;
+        function 폼부속그림(k) {
+            let a = []; try { a = 폼부속(k) || []; } catch (e) { console.warn(e); }
+            let basicHtml = '';
+            a.forEach((x, i) => {
+                const sp = String(x.규격 == null ? '' : x.규격).trim(), wd = sp.split('*');
+                let c = 발주상품고르기.부속카드({ isAmt: true, 부속명: esc(x.부속명), plateName: esc(x.품번), finishColor: '', finish: esc(x.공정),
+                    w: wd.length === 2 ? esc(wd[0].trim()) : esc(sp), d: wd.length === 2 ? esc(wd[1].trim()) : '', deleteBtn: '', cardKey: 'form-' + i, qty: esc(x.수량), actionsHtml: '' });
+                if (wd.length !== 2) c = c.replace(/ X <\/span>/, '</span>');
+                basicHtml += c;
+            });
+            document.getElementById('identity-list-container').innerHTML =
+                `<div id="order-item-view" class="ordered-item border-b border-[#f1f1ef] last:border-none">
+                    <div class="px-4 py-2 flex items-center gap-3">
+                        <div class="flex items-center gap-2 overflow-hidden flex-1">
+                            <span class="card-hint-wrap font-bold text-[12px] truncate text-[#37352f]">${esc(k.code)}</span>
+                        </div>
+                    </div>
+                    <div id="details-container-view" class="flex flex-col gap-3 px-4 pb-3">
+                        <div id="details-view" class="flex flex-col gap-4">${발주상품고르기.부속묶음(basicHtml, '')}</div>
                     </div>
                 </div>`;
         }
@@ -136,13 +162,13 @@
             sel.selectedIndex = i + 1; sel.dataset.ingi = String(i); ing닫기();
             ing판().querySelectorAll('div').forEach(d => d.classList.toggle('on', d.dataset.ingi === String(i)));
             sel.dispatchEvent(new Event('change'));
-            if (!x.v) { hidePartAll('ing'); adjustIngSelectWidth(x.t); 알림({ code: x.t, ingCode: x.code, supplier: getCurrentSupplier(), rowIndexes: [] }); }
+            if (!x.v) { hidePartAll('ing'); adjustIngSelectWidth(x.t); const k = { code: x.t, ingCode: x.code, supplier: getCurrentSupplier(), rowIndexes: [] }; 알림(k); if (폼부속) 폼부속그림(k); }
         }
 
         window.발주상품고르기보기 = {
             열기(data, supplier, opt) {
                 opt = opt || {};
-                원장 = data || []; 분류원장 = opt.분류원장 || null;
+                원장 = data || []; 분류원장 = opt.분류원장 || null; 폼부속 = typeof opt.부속 === 'function' ? opt.부속 : null;
                 currentFullData = 원장;
                 고른발주처 = supplier || '조혼가구';
                 document.querySelectorAll('.method-chip').forEach(c => {
