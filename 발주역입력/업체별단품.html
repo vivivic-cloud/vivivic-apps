@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.13.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.14.0
+     v1.14.0(12-03): 사장님 「업체별단품명 업체별 페이지에 상단에 텍스트 검색으로 목록의 단품을 검색할 수 있게 해줘」 — 업체 단추 아래 검색칸(#찾칸) = 지금 업체 표에서 그 글자가 든 줄만 보임(줄에 보이는 글 전체 · 띄어 쓴 낱말 모두 들어야 · 대소문자 무시). 보이기만 거름(자료·순서·칸 그대로) · 업체 바꿔도·표 다시 그려도 검색어 유지 · 지우면 원래대로.
      v1.13.0(11-30): 사장님 「새로 고침 눌렀을 때 공개사본을 새로 받게 해주시면 되잖아요.」 — 제목 옆 「새로고침」 = 벤더피아연동 공개 사본(납품내역_단품목록·납품내역_상품목록)을 창고에서 다시 읽음(shared 읽기(fb, 다시)) → 양품·빨강·검색 목록 제자리 다시 칠함(표 안 갈아 끼움 — 치던 검색 칸 그대로). 읽기만(공유 주소도). 마우스 = 사본 올린 때.
      v1.12.0(11-30): 사장님 「등록 완료된 단품명도 추가해야 합니다.」 — 전달완료 단품 칸(파란 줄 칸은 원래 열려 있음)도 「단품 추가」·추가분 「×」 엶(공유 주소 규칙 그대로). 원래 단품 단추·교체·되돌리기 막음과 회색은 그대로 — 원래 단품에만, 추가분 줄(.덧)은 보통 색·눌림.
      v1.11.0(11-30): 사장님 「보기 전용에 해당 추가만 가능하게 못하나요?」 → 「공유 페이지에서 추가된 것만 다시 뺄 수 있게 해주시면 되지 않나요?」 — 공유 주소에서 「단품 추가」 저장만 엶(그 저장 때만 쓰기지킴 멈춤 「공유」 를 잠깐 풂 · 교체·되돌리기 등은 그대로 막음).
@@ -118,6 +119,11 @@ header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wra
 .쪽길+h1{padding-top:14px}
 h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:var(--vg-ink);padding:4px 0 12px}
 .months{display:flex;flex-wrap:wrap;gap:6px}
+/* v1.14.0 표 위 단품 찾기 */
+.찾줄{margin-top:12px}
+.찾줄 input{width:260px;max-width:100%;height:28px;padding:0 10px;font:inherit;font-size:12.5px;border:1px solid var(--vg-edge);border-radius:999px;background:#fff;color:var(--vg-ink);outline:none}
+.찾줄 input:focus{border-color:var(--vg-ink)}
+.찾줄 input::placeholder{color:var(--vg-muted)}
 .chip{border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.45;padding:5px 12px;background:#fff;
   border:1px solid var(--vg-edge);color:var(--vg-body);cursor:pointer;font-variant-numeric:tabular-nums;transition:all .12s;position:relative}
 .chip::after{content:"";position:absolute;inset:-8px -3px}
@@ -193,11 +199,12 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.13.0</div>
+  <div class="badge">v1.14.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
 <div class="months" id="고름"></div>
+<div class="찾줄"><input type="search" id="찾칸" placeholder="단품 찾기" autocomplete="off" enterkeyhint="search"></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
 <div id="속"></div>
 </div>
@@ -423,7 +430,18 @@ function 그리기(d){
   if(옛자리){ 통.scrollLeft = 옛자리[0]; 통.scrollTop = 옛자리[1]; }
   색칠();
   VP단품단추.칠하기(속);
+  줄거르기();
 }
+
+/* v1.14.0 단품 찾기 — 보이기만 거름 */
+function 줄거르기(){
+  const 낱 = document.getElementById('찾칸').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  document.querySelectorAll('#속 .dpr-t tbody > tr').forEach(tr => {
+    const t = 낱.length ? tr.textContent.toLowerCase() : '';
+    tr.style.display = !낱.length || 낱.every(w => t.includes(w)) ? '' : 'none';
+  });
+}
+document.getElementById('찾칸').addEventListener('input', 줄거르기);
 
 /* ════ v1.13.0 새로고침 — 공개 사본 다시 읽기(읽기만) ════
    처음 = 쪽 열 때 한 번 getDocs(실시간 아님). 누르면 shared 가 받아 둔 것을 버리고 다시 getDocs → 칠할곳(표)을 제자리에서 다시 칠함 · 열린 검색 칸은 목록만 새로. */
