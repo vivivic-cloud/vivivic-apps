@@ -29,7 +29,13 @@
    11-25 [새 지시 비요크완료공유] 사장님(그대로): 「비요크선불비 변경 다른 사용자가 수정완료 작업시 이미 수정 완료된 정보가 초록색변경이 안되어 있습니다.」
    → 연두 기준 = 이 브라우저 기억이 아니라 **벤더피아 주문관리 목록 「선불비」 = 그 줄 「선불 수정」**(누가 어디서 저장했든 같게).
      목록 선불비 = 상세 배송정보 dGrid 선불비(11-25 잼 14줄 같음) → 상세는 안 엶(요청 안 늘림).
-     다시 열 때(임시): 기억한 이음·연두로 먼저 칠하고, **연두 아닌 이은 줄만** 주문관리를 다시 물어 새 선불비로 고쳐 칠함(연두 줄은 안 물음). */
+     다시 열 때(임시): 기억한 이음·연두로 먼저 칠하고, **연두 아닌 이은 줄만** 주문관리를 다시 물어 새 선불비로 고쳐 칠함(연두 줄은 안 물음).
+   12-03 [새 지시 비요크수기금액] 사장님(그대로): 「비요크선불비변경에 변경할 선불비를 5000원 고정이 아닌 수기입력이 가능하게 해주고
+       해당 선불비 입력후 체크 저장시 해당 목록의 선불이를 벤더치아에서 변경해주기로」
+   → 「저장」 옆 금액 칸 하나(숫자만·천 단위 쉼표). 「저장」 = 그 금액으로 체크한 이은 줄 저장(저장 길은 그대로). 칸이 비었거나 숫자가 아니면 안 함(붉게).
+     목표 금액 = 수기로 저장한 줄은 그 금액(파일 기억 `vp비요크` `목표:{줄번호:금액}`, 이 브라우저에만), 아니면 파일 「선불 수정」.
+     연두 = 이은 주문관리 목록 「선불비」 = 목표 금액. 표의 「선불 수정」 칸도 목표 금액을 보인다(파일 값은 기억의 `줄` 에 그대로).
+     (임시) 다른 컴퓨터는 `목표` 를 모른다 → 파일 「선불 수정」 과 견줘, 수기 금액이 파일 값과 다르면 그 줄은 노랑으로 보인다. */
 (() => {
   if (window.__vp비요크돌았나) return;
   window.__vp비요크돌았나 = true;
@@ -123,6 +129,7 @@
       #vp-root .vp-비요크줄 label.vp-올리기{display:inline-block;padding:3px 10px;border:1px solid #c0c0c0;border-radius:4px;background:#f5f5f5;cursor:pointer;font-size:12px}
       #vp-root .vp-비요크줄 label.vp-올리기 input{display:none}
       #vp-root .vp-비요크줄 button.vp-지우기{width:auto;margin:0;height:auto;min-height:0;line-height:normal;font-weight:400;font-family:inherit;padding:3px 10px;border:1px solid #c0c0c0;border-radius:4px;background:#fff;cursor:pointer;font-size:12px;color:#5f5e5a}
+      #vp-root .vp-비요크줄 input.vp-비요크금액{width:7em;margin:0;height:auto;min-height:0;line-height:normal;padding:3px 6px;border:1px solid #c0c0c0;border-radius:4px;background:#fff;font:inherit;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
       #vp-root .vp-비요크메모{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0;font-size:12px;color:#1a1a19;white-space:pre-wrap}
       #vp-root .vp-비요크셈{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 6px;font-size:12px;font-variant-numeric:tabular-nums}
       #vp-root .vp-비요크셈 b{font-weight:700}
@@ -137,7 +144,7 @@
   }
   const 줄틀 = document.createElement("div");
   줄틀.className = "vp-비요크줄";
-  줄틀.innerHTML = `<label class="vp-올리기">파일 올리기<input type="file" accept=".xlsx"></label><span class="vp-비요크파일"></span><button type="button" class="vp-지우기" hidden>지우기</button><button type="button" class="vp-지우기 vp-선불저장" hidden>저장</button>`;
+  줄틀.innerHTML = `<label class="vp-올리기">파일 올리기<input type="file" accept=".xlsx"></label><span class="vp-비요크파일"></span><button type="button" class="vp-지우기" hidden>지우기</button><input type="text" class="vp-비요크금액" inputmode="numeric" autocomplete="off" placeholder="선불비" aria-label="선불비" hidden><button type="button" class="vp-지우기 vp-선불저장" hidden>저장</button>`;
   const 메모틀 = document.createElement("div"); 메모틀.className = "vp-비요크메모";
   const 셈틀 = document.createElement("div"); 셈틀.className = "vp-비요크셈";
   /* 11-25 [새 지시 비요크저장현황] 저장 단추 바로 아래 — 지금 하는 일·끝난 뒤 현황(표 위 숫자 칸과 같은 꼴) */
@@ -151,14 +158,25 @@
     상태틀.innerHTML = (Array.isArray(칸들) ? 칸들 : 칸들 ? [[칸들]] : []).map(([이름, 값]) => "<span>" + 글막(이름) + (값 == null ? "" : " <b>" + 글막(값) + "</b>") + "</span>").join("");
     상태틀.hidden = !상태틀.innerHTML;
   }
-  const 파일칸 = 줄틀.querySelector("input"), 파일글 = 줄틀.querySelector(".vp-비요크파일"), 지우기단추 = 줄틀.querySelector(".vp-지우기:not(.vp-선불저장)"), 저장단추 = 줄틀.querySelector(".vp-선불저장");
+  const 파일칸 = 줄틀.querySelector("input"), 파일글 = 줄틀.querySelector(".vp-비요크파일"), 지우기단추 = 줄틀.querySelector(".vp-지우기:not(.vp-선불저장)"), 저장단추 = 줄틀.querySelector(".vp-선불저장"), 금액칸 = 줄틀.querySelector(".vp-비요크금액");
+  /* [새 지시 비요크수기금액] 금액 칸 — 숫자만, 천 단위 쉼표. 커서는 끝에서 센 자리로 되돌림 */
+  금액칸.addEventListener("input", () => {
+    const 뒤 = 금액칸.value.length - (금액칸.selectionEnd == null ? 금액칸.value.length : 금액칸.selectionEnd);
+    const 숫자 = 금액칸.value.replace(/[^\d]/g, "").replace(/^0+(?=\d)/, "");
+    const 새 = 숫자 ? Number(숫자).toLocaleString("ko-KR") : "";
+    if (새 === 금액칸.value) return;
+    금액칸.value = 새;
+    const 자리 = Math.max(0, 새.length - 뒤);
+    try { 금액칸.setSelectionRange(자리, 자리); } catch (e) { /* 없음 */ }
+  });
+  금액칸.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); 저장단추.click(); } });
 
   const 수 = (x) => { const n = Number(String(x || "").replace(/,/g, "")); return Number.isFinite(n) ? n : 0; };
   const 돈 = (n) => n.toLocaleString("ko-KR");
   let 지금 = null;                                   // 지금 그린 자료 — 잇기가 도는 동안 바뀌면(지우기·새 파일) 멈춘다
   function 셈그리기(자료) {
     const 선불 = 자료.머리.indexOf("선불비"), 수정 = 자료.머리.findIndex((h) => h.replace(/\s/g, "") === "선불수정");
-    const 합 = (i) => (i < 0 ? 0 : 자료.줄.reduce((s, x) => s + 수(x[i]), 0));
+    const 합 = (i) => (i < 0 ? 0 : 자료.줄.reduce((s, x, k) => s + (i === 수정 ? 목표금액(자료, k) || 0 : 수(x[i])), 0));
     const 칸 = (이름, 값) => `<span>${이름} <b>${값}</b></span>`;
     셈틀.innerHTML = 칸("줄", 돈(자료.줄.length)) + 칸("연결", 돈(Object.keys(자료.이음 || {}).length))
       + (자료.찾는중 ? 칸("확인", 돈(자료.찾는중[0]) + "/" + 돈(자료.찾는중[1])) : "")
@@ -166,21 +184,25 @@
       + (선불 >= 0 ? 칸("선불비", 돈(합(선불))) : "") + (수정 >= 0 ? 칸("선불 수정", 돈(합(수정))) : "");
   }
   function 기억하기(자료) {
-    try { localStorage.setItem(열쇠, JSON.stringify({ 파일: 자료.파일, 때: 자료.때, 머리: 자료.머리, 메모: 자료.메모, 줄: 자료.줄, 이음: 자료.이음 || {}, 완료: 자료.완료 || {} })); }
+    try { localStorage.setItem(열쇠, JSON.stringify({ 파일: 자료.파일, 때: 자료.때, 머리: 자료.머리, 메모: 자료.메모, 줄: 자료.줄, 이음: 자료.이음 || {}, 완료: 자료.완료 || {}, 목표: 자료.목표 || {} })); }
     catch (e) { window.VP말?.(앞줄 + "기억 못 함"); }
   }
   async function 그리기(자료) {
     지금 = 자료;
     자료.이음 = 자료.이음 || {};
     자료.완료 = 자료.완료 || {};
+    자료.목표 = 자료.목표 || {};
     파일글.textContent = 자료.파일 + (자료.때 ? " · " + new Date(자료.때).toLocaleString("ko-KR") : "");
     지우기단추.hidden = false;
-    저장단추.hidden = false;
+    저장단추.hidden = false; 금액칸.hidden = false;
     메모틀.replaceChildren(...자료.메모.map((m) => Object.assign(document.createElement("span"), { textContent: m })));
     셈그리기(자료);
     알림.textContent = ""; 상태("");
     if (!자료.줄.length) { window.VP비요크표.비우기(); return; }
-    await window.VP비요크표.그리기(자료.머리, 자료.줄, { 고름: true });
+    /* 「선불 수정」 칸 = 목표 금액(수기로 저장한 줄은 그 금액) — 파일 값(자료.줄)은 그대로 둔다 */
+    const 수정칸 = 수정자리(자료);
+    const 표줄 = 수정칸 < 0 ? 자료.줄 : 자료.줄.map((x, k) => (자료.목표[k] == null ? x : Object.assign([...x], { [수정칸]: String(자료.목표[k]) })));
+    await window.VP비요크표.그리기(자료.머리, 표줄, { 고름: true });
     if (지금 !== 자료) return;
     /* 기억해 둔 이음 — 송장번호가 그대로인 줄만 */
     const 송 = 자료.머리.indexOf("송장번호");
@@ -295,14 +317,29 @@
     window.VP말?.(앞줄 + "잇기 물음" + 물음 + " 새연결" + 새로 + " 연결" + Object.keys(자료.이음).length + " 완료" + Object.keys(자료.완료).length + " " + ((performance.now() - t0) / 1000).toFixed(1) + "초 시작" + (시작 ? "있음" : "기본"));
   }
 
-  /* [새 지시 비요크완료공유] 줄 k 가 완료(연두)인가 — 이은 주문관리 줄 「선불비」 = 「선불 수정」, 또는 이 화면 저장 확인(완료 기억) */
+  /* [새 지시 비요크완료공유] 줄 k 가 완료(연두)인가 — 이은 주문관리 줄 「선불비」 = 목표 금액(수기 금액 또는 「선불 수정」), 또는 이 화면 저장 확인(완료 기억) */
+  const 수정자리 = (자료) => 자료.머리.findIndex((h) => h.replace(/\s/g, "") === "선불수정");
+  /* [새 지시 비요크수기금액] 줄 k 의 목표 금액 = 수기로 저장한 금액(목표 기억), 없으면 파일 「선불 수정」. 둘 다 없으면 null */
+  function 목표금액(자료, k) {
+    if (자료.목표 && 자료.목표[k] != null && Number.isFinite(Number(자료.목표[k]))) return Number(자료.목표[k]);
+    const 수정칸 = 수정자리(자료);
+    const 값 = 수정칸 >= 0 && 자료.줄[k] ? String(자료.줄[k][수정칸] || "").trim() : "";
+    return /\d/.test(값) && Number.isFinite(Number(값.replace(/,/g, ""))) ? 수(값) : null;
+  }
+  function 목표칸보이기(자료, k) {
+    const 수정칸 = 수정자리(자료);
+    const tr = (r.querySelector(".vp-table table.vp-촘촘 tbody") || { rows: [] }).rows[k];
+    if (수정칸 < 0 || !tr) return;
+    const td = tr.cells[수정칸 + (tr.cells[0] && tr.cells[0].classList.contains("vp-고름칸") ? 1 : 0)];
+    const 금액 = 목표금액(자료, k);
+    if (td && 금액 != null) td.textContent = String(금액);
+  }
   function 완료판정(자료, k) {
-    const 수정칸 = 자료.머리.findIndex((h) => h.replace(/\s/g, "") === "선불수정");
-    const v = 자료.이음[k], 값 = 수정칸 >= 0 && 자료.줄[k] ? String(자료.줄[k][수정칸] || "").trim() : "";
+    const v = 자료.이음[k];
     const 선 = v && Array.isArray(v.머리) ? v.머리.indexOf("선불비") : -1;
     const 벤더 = 선 >= 0 && Array.isArray(v.줄) ? String(v.줄[선] == null ? "" : v.줄[선]).trim() : "";
-    const 금액 = 수(값);
-    const 맞음 = !!v && /\d/.test(값) && (자료.완료[k] === 금액 || (벤더 !== "" && 수(벤더) === 금액));
+    const 금액 = 목표금액(자료, k);
+    const 맞음 = !!v && 금액 != null && (자료.완료[k] === 금액 || (벤더 !== "" && 수(벤더) === 금액));
     if (맞음) 자료.완료[k] = 금액; else delete 자료.완료[k];
     const tr = (r.querySelector(".vp-table table.vp-촘촘 tbody") || { rows: [] }).rows[k];
     if (tr) tr.classList.toggle("vp-완료줄", 맞음);
@@ -412,23 +449,26 @@
   저장단추.addEventListener("click", async () => {
     const 자료 = 지금;
     if (!자료 || 저장중) return;
-    const 수정 = 자료.머리.findIndex((h) => h.replace(/\s/g, "") === "선불수정");
-    if (수정 < 0) { 상태("저장 못 함 — 「선불 수정」 칸이 없습니다.", "탈"); return; }
+    /* [새 지시 비요크수기금액] 금액 = 저장 옆 칸에 적은 값(숫자만) — 비었거나 숫자가 아니면 안 함 */
+    const 금액글 = 금액칸.value.replace(/[,\s]/g, "");
+    if (!금액글) { 상태("저장 안 함 — 선불비 금액을 적어 주세요.", "탈"); 금액칸.focus(); return; }
+    if (!/^\d+$/.test(금액글) || !Number.isSafeInteger(Number(금액글))) { 상태("저장 안 함 — 선불비 금액은 숫자만 적어 주세요.", "탈"); 금액칸.focus(); return; }
+    const 금액 = Number(금액글);
     const 몸줄 = [...(r.querySelector(".vp-table table.vp-촘촘 tbody") || { rows: [] }).rows];
     const 고른 = 몸줄.map((tr, k) => (tr.querySelector("input.vp-줄고름:checked") ? k : -1)).filter((k) => k >= 0);
-    const 할 = 고른.filter((k) => 자료.이음[k] && String(자료.줄[k][수정] || "").trim() !== "" && Number.isFinite(Number(String(자료.줄[k][수정]).replace(/,/g, ""))));
+    const 할 = 고른.filter((k) => 자료.이음[k]);
     if (!할.length) {
-      상태(고른.length ? [["저장할 줄 없음 — 체크", 고른.length + "줄"], ["연결·「선불 수정」 값 있는 줄", "0"]] : "저장할 줄을 체크해 주세요 (CS 앞 체크 칸).", "탈");
+      상태(고른.length ? [["저장할 줄 없음 — 체크", 고른.length + "줄"], ["주문관리와 연결된 줄", "0"]] : "저장할 줄을 체크해 주세요 (CS 앞 체크 칸).", "탈");
       return;
     }
     const 뺀 = 고른.length - 할.length;
     const 물은때 = performance.now();
-    if (!window.confirm("체크한 " + 할.length + "줄의 선불비를 「선불 수정」 값으로 벤더피아 주문에 저장합니다." + (뺀 ? "\n(연결 안 됐거나 값이 없는 " + 뺀 + "줄은 뺍니다)" : ""))) {
+    if (!window.confirm("선불비 " + 돈(금액) + "원\n체크한 " + 할.length + "줄의 벤더피아 주문 선불비를 이 금액으로 저장합니다." + (뺀 ? "\n(주문관리와 연결 안 된 " + 뺀 + "줄은 뺍니다)" : ""))) {
       /* 확인 창이 눈 깜짝할 새 「취소」 로 돌아오면 크롬이 이 화면의 확인 창을 막은 것 */
       상태(performance.now() - 물은때 < 50 ? "저장 안 함 — 확인 창이 막혔습니다. 이 화면을 새로고침(F5)한 뒤 다시 눌러 주세요." : "저장 안 함 (확인 창에서 취소)", performance.now() - 물은때 < 50 ? "탈" : "");
       return;
     }
-    저장중 = true; 저장단추.disabled = true; 지우기단추.disabled = true;
+    저장중 = true; 저장단추.disabled = true; 지우기단추.disabled = true; 금액칸.disabled = true;
     const 날 = 자료.머리.indexOf("주문등록일");
     const 날들 = 날 >= 0 ? 자료.줄.map((x) => 날읽기(x[날])).filter(Boolean) : [];
     const 시작 = 날들.length ? 날글(new Date(Math.min(...날들) - 7 * 864e5)) : "";
@@ -442,7 +482,6 @@
     try {
       for (const k of 할) {
         if (지금 !== 자료) return;
-        const 금액 = 수(자료.줄[k][수정]);
         const tr = 몸줄[k];
         차례++;
         if (tr) { tr.classList.add("vp-저장중줄"); tr.scrollIntoView({ block: "nearest" }); }
@@ -450,6 +489,7 @@
         try {
           const 답 = await 선불비저장한줄(자료.이음[k], 금액, 시작, 단계);
           if (답.결과 === "같음") 자료.저장셈.같음++; else 자료.저장셈.됨++;
+          자료.목표[k] = 금액; 목표칸보이기(자료, k);   // 벤더피아에 들어간 금액 = 이 줄의 목표
           자료.완료[k] = 금액;
           const 이음 = { ...자료.이음[k], 상품명: 답.새줄.상품명 || 자료.이음[k].상품명, 줄: 답.새줄.줄, 머리: 답.새줄.머리 };
           자료.이음[k] = 이음; window.VP비요크표.잇기(k, 이음); 완료칠하기(k);
@@ -469,7 +509,7 @@
         const 남음 = 할.length - 자료.저장셈.됨 - 자료.저장셈.같음 - 자료.저장셈.실패;
         상태([["저장 끝", ((performance.now() - t0) / 1000).toFixed(0) + "초"], ...셈칸(), ...(남음 ? [["안 함", 남음]] : []), ...(탈글 ? [[탈글]] : [])], 탈글 ? "탈" : "");
       }
-      저장중 = false; 저장단추.disabled = false; 지우기단추.disabled = false;
+      저장중 = false; 저장단추.disabled = false; 지우기단추.disabled = false; 금액칸.disabled = false;
       기억하기(자료);
       window.VP말?.(앞줄 + "저장 됨" + 자료.저장셈.됨 + " 같음" + 자료.저장셈.같음 + " 실패" + 자료.저장셈.실패 + "/" + 할.length + " " + ((performance.now() - t0) / 1000).toFixed(1) + "초");
     }
@@ -496,7 +536,7 @@
     window.VP비요크표.비우기();
     파일글.textContent = ""; 메모틀.replaceChildren(); 셈틀.replaceChildren(); 알림.textContent = ""; 상태("");
     지우기단추.hidden = true;
-    저장단추.hidden = true;
+    저장단추.hidden = true; 금액칸.hidden = true;
   });
 
   let 기억 = null;

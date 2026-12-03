@@ -195,6 +195,26 @@ document.getElementById('btnSave').addEventListener('click', function (e) { if (
     const 체크 = (ks) => p.evaluate((ks) => { const 줄 = [...document.querySelectorAll('#vp-root tbody tr')]; 줄.forEach((tr, k) => { const c = tr.querySelector('input.vp-줄고름'); if (c.checked !== ks.includes(k)) c.click(); }); }, ks);
     await 체크([]);
     재(await p.evaluate(() => document.querySelector('#vp-root .vp-비요크상태').hidden), '누르기 전 현황 칸 = 숨음(빈 칸 안 보임)');
+    /* [비요크수기금액] 금액 칸 — 저장 단추 옆 · 같은 꼴 · 숫자만·쉼표 · 비었거나 숫자 아니면 안 함 */
+    const 금액넣기 = (v) => p.evaluate((v) => { const e = document.querySelector('#vp-root .vp-비요크금액'); e.value = ''; e.focus(); }, v).then(() => v === '' ? null : p.type('#vp-root .vp-비요크금액', v));
+    { const 칸 = await p.evaluate(() => { const e = document.querySelector('#vp-root .vp-비요크금액'), b = document.querySelector('#vp-root .vp-선불저장'); const a = e.getBoundingClientRect(), c = b.getBoundingClientRect(), s = getComputedStyle(e), t = getComputedStyle(b);
+        return { 보임: !e.hidden && a.width > 0, 옆: Math.abs(a.top - c.top) < 6 && c.left - a.right >= 0 && c.left - a.right < 30, 꼴: s.fontSize === t.fontSize && s.borderTopColor === t.borderTopColor && s.borderRadius === t.borderRadius, 넓이: a.width, 쪽가로: document.documentElement.scrollWidth > innerWidth + 1 }; });
+      재(칸.보임 && 칸.옆 && 칸.꼴 && 칸.넓이 < 130 && !칸.쪽가로, '금액 칸 = 저장 단추 바로 앞 · 같은 꼴(글 크기·테두리) · 작음 · 쪽 가로 0: ' + JSON.stringify(칸)); }
+    await 금액넣기('12a34567');
+    재(await p.$eval('#vp-root .vp-비요크금액', (e) => e.value) === '1,234,567', '금액 칸 = 숫자만 · 천 단위 쉼표: ' + await p.$eval('#vp-root .vp-비요크금액', (e) => e.value));
+    await 체크([0, 1]);
+    await 금액넣기('');
+    { let 창 = 0; const 셈창 = () => 창++; p.on('dialog', 셈창);
+      await p.click('#vp-root .vp-선불저장'); await p.waitForTimeout(100);
+      const 판 = await 판읽기(p);
+      재(/금액을 적어/.test(판.상태) && /vp-탈/.test(판.상태꼴) && !창 && !상세.열림.length, '금액 칸 비고 저장 = 붉게 · 확인 창·벤더피아 0: ' + 판.상태);
+      await p.evaluate(() => { const e = document.querySelector('#vp-root .vp-비요크금액'); e.value = '5천'; });
+      await p.click('#vp-root .vp-선불저장'); await p.waitForTimeout(100);
+      const 판2 = await 판읽기(p);
+      재(/숫자만/.test(판2.상태) && /vp-탈/.test(판2.상태꼴) && !창 && !상세.열림.length, '숫자 아닌 금액 = 붉게 · 저장 안 함: ' + 판2.상태);
+      p.off('dialog', 셈창); }
+    await 금액넣기('5000');
+    await 체크([]);
     await p.click('#vp-root .vp-선불저장');
     { const 판 = await 판읽기(p);
       재(/체크해 주세요/.test(판.상태) && /vp-탈/.test(판.상태꼴) && !상세.보냄.length && !상세.열림.length, '체크 없이 저장 = 단추 밑 붉은 현황 글 · 벤더피아 0: ' + 판.상태);
@@ -217,7 +237,7 @@ document.getElementById('btnSave').addEventListener('click', function (e) { if (
     재(본상태.some(([t, n, c]) => /저장 중\s*1\/2/.test(t) && /번째 줄/.test(t) && /(찾는|여는|확인|누름)/.test(t) && n === 1 && /vp-하는중/.test(c)) && 본상태.some(([t]) => /저장 중\s*2\/2/.test(t)), '하는 동안 = 저장 중 1/2 → 2/2 · 몇 번째 줄 · 단계 · 그 줄 테두리: ' + [...new Set(본상태.map((x) => x[0]))].slice(0, 4).join(' | '));
     const 끝상태 = (await 판읽기(p)).상태;
     재(/저장 끝/.test(끝상태) && /저장됨\s*1/.test(끝상태) && /이미 같음\s*1/.test(끝상태) && /실패\s*0/.test(끝상태) && !(await p.evaluate(() => document.querySelectorAll('#vp-root tr.vp-저장중줄').length)), '끝 현황 = 저장됨 1 · 이미 같음 1 · 실패 0 · 테두리 걷힘: ' + 끝상태);
-    재(/2줄/.test(창글) && /1줄은 뺍니다/.test(창글), '확인 창 = 저장할 2줄 · 연결 안 된 1줄 뺌');
+    재(/2줄/.test(창글) && /1줄은 뺍니다/.test(창글) && /5,000원/.test(창글), '확인 창 = 금액 5,000원 · 저장할 2줄 · 연결 안 된 1줄 뺌: ' + 창글.replace(/\n/g, ' / '));
     재(/저장\s*1\/2/.test(셈글) && /같음\s*1/.test(셈글) && !/실패/.test(셈글), '셈 = 저장 1/2 · 같음 1: ' + 셈글);
     재(상세.보냄.length === 1 && /^7711=5000 55,가상몰,GAZZA1,12$/.test(상세.보냄[0]), '상세 저장 제출 1번(같은 줄은 안 누름) · 금액 5000 · 여는 값 다섯(안 번호·매출처코드·매출처·상품코드·vendorCd): ' + 상세.보냄.join(' | '));
     재(상세.값[7711] === 5000, '흉내 벤더피아 선불비 = 5000');
@@ -280,6 +300,45 @@ document.getElementById('btnSave').addEventListener('click', function (e) { if (
     await p.click('#vp-root .vp-선불저장');
     await 저장끝();
     재(/저장됨\s*1/.test((await 판읽기(p)).상태) && 상세.보냄.length === 1, '값이 돌아오면 같은 줄 저장됨: ' + (await 판읽기(p)).상태);
+    /* [비요크수기금액] 금액 7,000 으로 줄0·줄1 저장 → 벤더피아 7000 · 「선불 수정」 칸 7000 · 연두 · 기억 목표 */
+    Object.assign(상세, { 값: { 7701: 5000, 7711: 5000 }, 보냄: [], 열림: [] });
+    await 금액넣기('7000');
+    await 체크([0, 1]);
+    { let 창7 = ''; p.once('dialog', (d) => { 창7 = d.message(); d.accept(); });
+      await p.click('#vp-root .vp-선불저장');
+      await 저장끝();
+      const 판7 = await 판읽기(p);
+      재(/7,000원/.test(창7) && /2줄/.test(창7), '확인 창 = 적은 금액 7,000원 · 2줄: ' + 창7.replace(/\n/g, ' / '));
+      재(상세.보냄.length === 2 && 상세.보냄.every((x) => /^77[01]1=7000 /.test(x)) && 상세.값[7701] === 7000 && 상세.값[7711] === 7000, '두 줄 다 7000 으로 제출 · 흉내 벤더피아 7000: ' + 상세.보냄.join(' | '));
+      재(/저장됨\s*2/.test(판7.상태), '현황 = 저장됨 2: ' + 판7.상태);
+      const 수정글 = await p.evaluate(() => [...document.querySelectorAll('#vp-root tbody tr')].map((tr) => tr.cells[23].textContent));
+      재(수정글[0] === '7000' && 수정글[1] === '7000' && 수정글[2] === '5000', '표 「선불 수정」 칸 = 목표 금액(저장한 줄 7000 · 다른 줄은 파일 5000): ' + 수정글.join(','));
+      재(판7.칠[0] === 연두 && 판7.칠[1] === 연두, '7,000 저장된 줄 = 연두');
+      재(/선불 수정\s*29,000/.test(판7.셈), '셈 「선불 수정」 합 = 목표 금액 합(7000+7000+5000×3): ' + 판7.셈);
+      const 기 = await p.evaluate(() => JSON.parse(localStorage.getItem('vp비요크')));
+      재(기.목표 && 기.목표[0] === 7000 && 기.목표[1] === 7000 && 기.줄[0][22] === '5000', '기억 = 목표 {0:7000,1:7000} · 파일 값은 그대로 5000'); }
+    /* 다른 컴퓨터처럼(목표·완료 기억 없음): 목록 선불비 7,000 은 파일 5,000 과 달라 노랑 — 「임시」 */
+    Object.assign(목록선불, { 0: '7,000', 1: '7,000' });
+    await p.evaluate(() => { const k = JSON.parse(localStorage.getItem('vp비요크')); k.목표 = {}; k.완료 = {}; localStorage.setItem('vp비요크', JSON.stringify(k)); });
+    { const { p: p7 } = await 쪽열기(ctx);
+      await p7.waitForFunction(() => document.querySelectorAll('#vp-root table.vp-촘촘 tbody tr').length > 0, null, { timeout: 15000 });
+      await p7.waitForFunction(() => !/확인/.test(document.querySelector('#vp-root .vp-비요크셈').textContent), null, { timeout: 15000 }).catch(() => {});
+      const 판 = await 판읽기(p7);
+      재(판.칠[0] === 노랑 && 판.칠[1] === 노랑, '(임시) 목표 기억 없는 브라우저 = 파일 5,000 과 견줌 → 7,000 줄은 노랑: ' + 판.칠.slice(0, 2).join(' / '));
+      /* 그 브라우저에서도 7,000 을 적어 저장하면 「이미 같음」 → 연두 */
+      Object.assign(상세, { 값: { 7701: 7000, 7711: 7000 }, 보냄: [], 열림: [] });
+      await p7.evaluate(() => { const e = document.querySelector('#vp-root .vp-비요크금액'); e.focus(); });
+      await p7.type('#vp-root .vp-비요크금액', '7000');
+      await p7.evaluate(() => [...document.querySelectorAll('#vp-root tbody tr')].slice(0, 2).forEach((tr) => tr.querySelector('input.vp-줄고름').click()));
+      p7.once('dialog', (d) => d.accept());
+      await p7.click('#vp-root .vp-선불저장');
+      await p7.waitForFunction(() => !document.querySelector('#vp-root .vp-선불저장').disabled, null, { timeout: 30000 });
+      const 판b = await 판읽기(p7);
+      재(/이미 같음\s*2/.test(판b.상태) && !상세.보냄.length && 판b.칠[0] === 연두 && 판b.칠[1] === 연두, '같은 금액을 적어 저장 = 이미 같음 2 · 제출 0 · 연두: ' + 판b.상태);
+      await p7.close(); }
+    /* 뒤 검사용으로 기억을 파일 값(5,000) 상태로 되돌림 */
+    await p.evaluate(() => { const k = JSON.parse(localStorage.getItem('vp비요크')); k.목표 = {}; k.완료 = {}; localStorage.setItem('vp비요크', JSON.stringify(k)); });
+    for (const x of Object.keys(목록선불)) delete 목록선불[x];
     await 체크([]);
     재(판.메모 && 판.메모.includes('가짜 메모 3건/ 37000원') && 판.메모.includes('62000>25000'), '맨 위 메모 글 보임');
     재(/선불비\s*62,000/.test(판.셈) && /선불 수정\s*25,000/.test(판.셈), '셈 합: ' + 판.셈);
