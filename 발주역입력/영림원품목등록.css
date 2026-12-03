@@ -201,3 +201,4 @@ body.받는중 #속 .표통,body.받는중 #고름 .흐름표{visibility:hidden}
 #고름 .저장묶음{position:relative;display:inline-flex;flex-shrink:0}#고름 .흐름표.폼남은{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin:0;line-height:12px;white-space:nowrap}#고름 .흐름표.폼남은.못{background:#E0E0E0;color:#616161}   /* v2.208.0 등록저장 옆 — 입력폼에 지금 목록과 관계없는 대기·저장 전 줄(없음 = 연두 · 있음 = 주황/빨강 · 못 셈 = 회색) */
 #고름 .흐름표.폼남은.중계{left:auto;right:0;transform:none}   /* v2.212.0 등록저장 중계 = 오른쪽 맞춤(흐름 줄 끝 넘지 않게) */
 td.색자동{color:#6a1b9a !important}   /* v2.218.0 색상 자동 값 */
+#흐름전환{display:inline-flex;gap:6px;flex:none}#흐름전환 .chip:disabled{opacity:.5;cursor:not-allowed}   /* v2.224.0 기존 / 조혼 */
