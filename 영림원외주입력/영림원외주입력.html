@@ -9239,7 +9239,7 @@ function hqPickRow(){var k=HQ_PICK;if(!k)return null;var c0=String(k.ingCode||''
   var c=hqSt(x.code);return tb(h('tr',{},h('td',{},x.code),h('td',{title:c?null:'입력폼 품목 없음'},x.name,c?h('span',{class:'등칩','data-등상':c[0],title:c[1]},c[0]):null),h('td',{},x.wc),h('td',{},x.cls)));}
 function hqFrame(){   /* 공용 검색칸 iframe — 한 번 만들어 다시 그려도 그대로(옮기면 다시 읽힘) */
   if(HQ_FR)return HQ_FR;HQ_FREADY=false;
-  var fr=h('iframe',{class:'psframe',title:'조립발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html'});
+  var fr=h('iframe',{class:'psframe',title:'조립발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=409'});   /* v409 옛 공용 html 캐시 안 쓰게 */
   fr.addEventListener('load',function(){HQ_FREADY=true;hqPush();});HQ_FR=fr;psLoad().then(hqPush);return fr;}
 function hqPush(){var w=HQ_FR&&HQ_FR.contentWindow;if(!HQ_FREADY||!PS.data||!w||!w.발주상품고르기보기||HQ_FW===w)return;HQ_FW=w;
   w.발주상품고르기보기.고르면(function(k){HQ_PICK=k||null;var r=document.querySelector('.hqpick');if(r)r.replaceChildren(hqPickRow()||'');});
