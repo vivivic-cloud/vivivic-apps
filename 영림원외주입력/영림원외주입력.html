@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v398 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v399 -->
+<!-- v399(12-03): 진아산업 단가표 = 구매품 등록 화면 아님(발주역입력 보드매입현황 v1.75.0) — 「구매+가공품목」 받기·결과·묶음 발주에서 진아산업 옛 보내기 줄 뺌. -->
 <!-- v398(12-03): 분배 방(사장님 「조혼생산제품정보의 영림원품목등록에 따른 흐름을 따로」 · 「등록저장등 입력폼으로 자료가 가는 상황은 절대로 분리」) — 「영림원품목등록」 받기 상자(6~13·12 워크센터·7 재공품)를 기존 / 조혼 둘로(조혼 상자 = 조혼 줄이 있을 때만), 상자마다 「등록대기」. 나눔 = 보내기 `_흐름`. 창고·워크센터등록 = 공통 한 상자. -->
 <!-- v396(12-01): 사장님 「… 이 규칙 지워」 — WC_RULE 조립 규칙만 지움(조립 = 등록된 워크센터 모두) · 재단·엣지·보링·NC 그대로. -->
 <!-- v368(11-28): 사장님 「이걸 바꿔야 하는 거 아니야? 원장이 외부 원장이라고」 — 구매+가공품목 받기 mixPlan 에서 원장분류·원장 등록 뺌(원장 = 그 업체 영림원보내기 · 이 줄은 짝만). -->
@@ -525,7 +526,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v398</span>
+    <span class="ver">v399</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -4812,8 +4813,9 @@ var mixDraw=null;
 var WIP_ID='_재공품_영림원품목등록',WIP_VN='영림원품목등록',WIP_SRC='영림원품목등록';
 function mixSrcOf(vn){return vn===WIP_VN?WIP_SRC:MIX_SRC;}
 function mixIdOf(vn){return vn===WIP_VN?WIP_ID:MIX_PRE+vn;}
+/* v399(12-03) 사장님 「이곳은 이제 구매품 등록하는곳이 아닌 …」 — 진아산업 단가표는 구매품 보내기가 없어짐: 옛 보내기 줄(창고에 남음)을 구매+가공품목 받기·결과·발주에서 뺌 */
 function mixVendors(all){var ok=function(d){return d['보내기']&&Array.isArray(d['보내기']['줄']);};
-  var a=(BD.docs||[]).filter(function(d){return d.id.indexOf(MIX_PRE)===0&&ok(d);}).map(function(d){return {vn:d.id.slice(MIX_PRE.length),d:d};}).sort(function(a,b){return a.vn.localeCompare(b.vn,'ko');});
+  var a=(BD.docs||[]).filter(function(d){return d.id.indexOf(MIX_PRE)===0&&d.id!==MIX_PRE+'진아산업'&&ok(d);}).map(function(d){return {vn:d.id.slice(MIX_PRE.length),d:d};}).sort(function(a,b){return a.vn.localeCompare(b.vn,'ko');});
   if(all)(BD.docs||[]).forEach(function(d){if(d.id===WIP_ID&&ok(d))a.push({vn:WIP_VN,d:d});});
   return a;}
 function mixRows(d){return d['보내기']['줄'].filter(function(r){return r&&r['상태']==='보냄';});}
