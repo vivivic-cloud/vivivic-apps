@@ -231,8 +231,8 @@ def flow_pub(docs, data, dry):   # 폼 bdFlowPub (v313) — _공정흐름 = 영�
 
 
 MIX_PRE, MIX_SRC = '_가공품목_', '구매+가공품목'
-MIX_ST = ['원장분류', '원장', '공정', '공정흐름', '분류', '자재']
-MIX_KEY = {'원장분류': 'classes', '원장': 'materials', '공정': 'processes', '공정흐름': 'flows', '분류': 'classes', '자재': 'materials'}
+MIX_ST = ['원장분류', '원장', '공정', '공정흐름', '분류', '자재', '구매단가']   # 폼 MIX_ST(v365)
+MIX_KEY = {'원장분류': 'classes', '원장': 'materials', '공정': 'processes', '공정흐름': 'flows', '분류': 'classes', '자재': 'materials', '구매단가': 'purprices'}
 
 
 def mix_doc(st, vn, k, data):   # 폼 mixDoc
@@ -258,7 +258,9 @@ def mix_pub(docs, data, dry):   # 폼 mixResSync — 바뀐 칸만 · 문서 없
             if not isinstance(r, dict) or r.get('상태') != '보냄': continue
             k = r.get('열쇠')
             for st in MIX_ST:
-                v = res_of(mix_stage_doc(st, vn, r, data))
+                doc = mix_stage_doc(st, vn, r, data)
+                if st == '구매단가' and not doc: continue   # 손으로 넣은 완료 단가 칸(폼 mixPurHand)은 폼이 관리 — 여기선 지우지 않음
+                v = res_of(doc)
                 o = (old.get(k) or {}).get(st) if isinstance(old.get(k), dict) else None
                 if o != v: ch.append((k, st, v, o))
         for k, st, v, o in ch:
