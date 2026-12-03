@@ -526,7 +526,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v402</span>
+    <span class="ver">v403</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9195,22 +9195,32 @@ var PDM_SIDES=[['prod','생산발주','조립·가공 업체 · 외주가공거�
    본사 생산 = 4 워크센터등록 워크센터구분 「자체생산」(본사-A공장 등, 사장님-규칙 「자체생산은 … 조립 워크센터로 나타낸다」) → 생산발주 = 주간생산계획(erp_prods) 중 그 워크센터 줄이 있는 것. */
 var PDM_HQ='본사',PDM_HQ_GRPS=['구매발주','생산발주'];
 function pdmHqWhs(){var a=['T본사','본사'];(data.warehouses||[]).forEach(function(w){var n=purTrim(w&&w.name);if(n&&w.status!=='오류'&&!ylwGone(w)&&purTrim(w.group)==='본사'&&a.indexOf(n)<0)a.push(n);});return a;}
-function pdmHqWcs(){var a=[];(data.workcenters||[]).forEach(function(w){var n=purTrim(w&&w.name);if(n&&w.status!=='오류'&&!ylwGone(w)&&w.kind==='자체생산'&&a.indexOf(n)<0)a.push(n);});return a;}
 function pdmHqPur(){var ws=pdmHqWhs();return pdmPurPos(true).map(function(p){var r=p.rows.filter(function(x){return ws.indexOf(x.wh)>=0;});return r.length?Object.assign({},p,{rows:r}):null;}).filter(Boolean).reverse();}
-function pdmHqProd(){var ws=pdmHqWcs();return (data.prods||[]).filter(function(d){return d&&d.status!=='오류'&&!ylwGone(d)&&(d.rows||[]).some(function(r){return r&&ws.indexOf(purTrim(r.wc))>=0;});})
-  .sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''));});}
-function pdmHqList(g){return g==='생산발주'?pdmHqProd():pdmHqPur();}
-function pdmHqView(g){var ps=pdmHqList(g);
-  if(!ps.length)return pdmTodoNone();
-  if(g==='구매발주')return h('div',{},ps.map(function(p){return h('div',{class:'rowcard pdmpo'},pdmPoHead(p),pdmPoRows(p.rows));}));
-  var ws=pdmHqWcs();
-  return h('div',{},ps.map(function(d){var rs=(d.rows||[]).filter(function(r){return r&&ws.indexOf(purTrim(r.wc))>=0;});
-    return h('div',{class:'rowcard pdmpo'},h('div',{},h('div',{class:'nt'},d.planNo||d.itemNo||'',h('span',{class:'chip '+(d.status||'')},d.status||'')),
-      h('dl',{},h('dt',{},'품명'),h('dd',{},d.itemName||''),h('dt',{},'품번'),h('dd',{},d.itemNo||''),h('dt',{},'생산계획수량'),h('dd',{},pdmNum(d.qty)),h('dt',{},'생산계획완료일'),h('dd',{},d.dueDate||''))),
-      h('div',{class:'pdmrows'},rs.map(function(r){return h('dl',{},h('dt',{},'공정'),h('dd',{},r.proc||''),h('dt',{},'워크센터'),h('dd',{},r.wc||''),r.qty!=null&&r.qty!==''?[h('dt',{},'지시수량'),h('dd',{},pdmNum(r.qty))]:null);})));}));}
 function pdmSide(v){var k=pdmKind(v);if(k==='asm'||k==='proc'||k==='both')return 'prod';if(k==='pur'||mixRowsOf(v).length||pdmIsWh(v))return 'pur';
   var pk=false,bk=false;(data.vendors||[]).forEach(function(r){if(String(r.name||'').trim()!==v||r.status!=='완료'||ylwGone(r))return;(r.kinds||[]).forEach(function(x){if(x==='외주가공거래처')pk=true;else if(x==='해외매입거래처'||x==='국내매입거래처')bk=true;});});   /* 공정·구매 단서 없으면 1 거래처등록 거래처종류 */
   return pk&&!bk?'prod':bk&&!pk?'pur':'none';}
+/* v403 사장님 12-03 「이거래처 박스하나에 발주하고 발주받고 납품받고 ....등등 모든 거래처 관련 모든 상황이 나타나고 입력과 보기를 관점에 따라 제한 할 예정」 · 「(모든 박스를 같은 박스로) 그렇게 해주세요」
+   거래처 박스 하나 = vbFace·vbTile·vbOpen(겉: 이름 + 분류 pdmLab + 관점별 내용 body) — 생산/구매발주납품관리 · 본사 › 구매발주·생산발주 · 구매/발주 품의 · 거래처별 발주권한관리가 모두 이것으로 그림.
+   거래처 목록 = vbList(관점): 메뉴마다 지금 기준 그대로(합칠 때 빼거나 넣지 않음) — pdm = pdmBoxes · vappr = pdmVendors 중 pdmIsReq · vperm = vrVendors · hqprod = 사장님 지정 4곳 · hqpur = 본사 창고로 들어오는 구매발주의 구매거래처.
+   관점별 보기·입력 제한 = 각 메뉴에 있던 것 그대로(새 규칙 없음, 사장님이 뒤에 정함). */
+var PDM_HQ_PROD=['진아산업','조혼가구','경기산업','다성씨엔씨산업'],   /* 사장님 「생산발주에는 진아산업 조혼가구 경기산업 다성씨엔시 박스」 — 영림원 거래처 이름 다성씨엔씨산업 */
+  PDM_ASMO='조립발주',PDM_VIA='',HQ_ITEMS=null,HQ_IU=null;
+function vbFace(v,o){o=o||{};var go=o.go,at=go?{role:'button',tabindex:'0','aria-expanded':o.on?'true':'false',on:{click:function(){go();},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}}}}:{};
+  return h('div',Object.assign({class:'asmface'},at),o.lead||null,h('b',{class:'asmtt asmvt'},v),o.lab===false?null:h('small',{class:'pdmpr'},o.lab||pdmLab(v)),o.body||null);}
+function vbTile(v,o){o=o||{};return h('div',{class:'asmtile asmv'+(o.cls?' '+o.cls:''),title:o.title||null},vbFace(v,o));}
+function vbOpen(v,o,inner){return h('div',{class:'asmtile asmv open'},vbFace(v,Object.assign({on:true},o||{})),inner==null?null:h('div',{class:'asmin'},inner));}
+function vbList(view){if(view==='vappr')return pdmVendors().filter(pdmIsReq);if(view==='vperm')return vrVendors();if(view==='hqprod')return PDM_HQ_PROD.slice();
+  if(view==='hqpur'){var a=[];pdmHqPur().forEach(function(p){if(p.vendor&&a.indexOf(p.vendor)<0)a.push(p.vendor);});return a;}return pdmBoxes();}
+/* 본사 › 생산발주 › 조립발주 = 업체별 단품명(발주역입력_업체별단품/본사)의 단품 → 조립처 발주 링크(v236 erp_asmlink, 업체 = 본사) 제품 목록 · 들어온 발주 */
+function hqRows(D){var c=(D&&D['칸'])||[],out=[],seen={};((D&&D['줄'])||[]).forEach(function(r){var v=(r&&r.v)||[],g=function(n){var i=c.indexOf(n);return i<0?'':String(v[i]==null?'':v[i]).trim();};
+  var code=g('단품코드');if(!code||seen[code])return;seen[code]=1;out.push({code:code,name:g('단품명')||code,wc:g('매입처'),cls:g('분류명')});});return out;}
+function hqItemStop(){if(HQ_IU){HQ_IU();HQ_IU=null;}HQ_ITEMS=null;}
+function hqItemWatch(redraw){hqItemStop();if(!db)return;
+  HQ_IU=db.collection(VP_PATH+'발주역입력_업체별단품').onSnapshot(function(sn){var d=sn.docs.filter(function(x){return x.id===PDM_HQ;})[0];HQ_ITEMS=d?hqRows(d.data()):[];redraw();},
+    function(e){console.warn('업체별 단품명 읽기',e);HQ_ITEMS=[];redraw();});}
+function hqItemTable(){if(HQ_ITEMS==null)return h('p',{class:'msg'},'불러오는 중…');if(!HQ_ITEMS.length)return pdmTodoNone();
+  return h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},['단품코드','단품명','매입처','분류명'].map(function(t){return h('th',{},t);}))),
+    h('tbody',{},HQ_ITEMS.map(function(x){return h('tr',{},h('td',{},x.code),h('td',{},x.name),h('td',{},x.wc),h('td',{},x.cls));}))));}
 /* v236 조립처 발주링크(11-15) — 사장님 「조립업체링크로 들어온 발주가 입력폼 모든 발주의 시작 입니다.」
    조립업체(pdmKind asm·both, 등록 자료가 바뀌면 저절로 따라감)마다 링크 하나 = 조립처발주.html#<열쇠 32자>.
    열쇠 문서 erp_asmlink/<열쇠> = {vendor, items, at} — 폼이 「링크 복사」·「공유」를 누를 때 없으면 만들고, 이 화면이 열려 있으면 제품 목록(items)을 등록 자료에 맞춤.
@@ -9220,6 +9230,7 @@ function pdmSide(v){var k=pdmKind(v);if(k==='asm'||k==='proc'||k==='both')return
 var PDM_ASM_STG='들어온 발주',PDM_LINKS=null,PDM_PO={},PDM_POU={},PDM_LU=null,PDM_ITEMSET={};
 function pdmIsAsm(v){var k=pdmKind(v);return k==='asm'||k==='both';}
 function pdmItems(v){
+  if(v===PDM_HQ)return (HQ_ITEMS||[]).map(function(x){return {code:x.code,name:x.name,spec:''};});   /* v403 본사 = 업체별 단품명 본사 단품 */
   var ok=function(d){return d&&d.status!=='오류'&&!ylwGone(d);},t=function(x){return String(x==null?'':x).trim();};
   var wcV={};(data.workcenters||[]).filter(ok).forEach(function(w){if(t(w.name))wcV[t(w.name)]=t(w.vendor)||t(w.name);});
   var me=function(n){n=t(n);return !!n&&(wcV[n]||n)===v;};
@@ -9234,12 +9245,14 @@ function pdmRid(){var a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012
 function pdmUrl(k){return new URL('조립처발주.html#'+k,location.href).href;}
 function pdmEnsure(v){   /* 링크 열쇠 — 없으면 만듦 */
   var l=pdmLinkOf(v);if(l)return Promise.resolve(l.id);
+  if(v===PDM_HQ&&!(HQ_ITEMS&&HQ_ITEMS.length))return Promise.reject(new Error('단품 목록 없음'));   /* v403 */
   if(!db)return Promise.reject(new Error('저장소 연결 없음'));
   var k=pdmRid();return db.collection('erp_asmlink').doc(k).create({vendor:v,items:pdmItems(v),at:new Date().toISOString()}).then(function(){return k;});
 }
 function pdmItemSync(){   /* 링크 제품 목록 = 지금 등록 자료(달라졌을 때만 고침) */
   if(!db||!PDM_LINKS||!canCol('erp_asmlink','w'))return;
-  pdmVendors().forEach(function(v){var l=pdmLinkOf(v);if(!l||!pdmIsAsm(v))return;var it=pdmItems(v),j=JSON.stringify(it);
+  pdmVendors().concat(HQ_ITEMS&&HQ_ITEMS.length?[PDM_HQ]:[]).forEach(function(v){var l=pdmLinkOf(v);if(!l||(v!==PDM_HQ&&!pdmIsAsm(v)))return;   /* v403 본사 조립발주도 */
+    var it=pdmItems(v),j=JSON.stringify(it);
     if(JSON.stringify(l.items||[])===j||PDM_ITEMSET[l.id]===j)return;PDM_ITEMSET[l.id]=j;
     db.collection('erp_asmlink').doc(l.id).update({items:it}).catch(function(e){console.warn('링크 제품 목록',e);delete PDM_ITEMSET[l.id];});});
 }
@@ -9247,6 +9260,7 @@ function pdmStop(){if(PDM_FU){PDM_FU();PDM_FU=null;}PDM_FLOW=null;PDM_RCV=null; 
   if(PDM_SHU){PDM_SHU();PDM_SHU=null;}PDM_SHIPS=null;pdmScanStop();   /* v239 배송기사 공유·스캔 */
   vrWatchStop();   /* v255 */
   if(PDM_FAVU){PDM_FAVU();PDM_FAVU=null;}PDM_FAV=null;   /* v323 자주 쓰는 업체 */
+  hqItemStop();   /* v403 */
   if(PDM_LU){PDM_LU();PDM_LU=null;}Object.keys(PDM_POU).forEach(function(k){PDM_POU[k]();});PDM_POU={};PDM_PO={};PDM_LINKS=null;}
 function pdmWatch(redraw){
   pdmStop();if(!db)return;
@@ -9682,7 +9696,7 @@ function pdmEvtTip(e){var a=e.on.slice();if(e.until)a.push('완료 '+pdmWhen(e.f
    묶음 = 발주서(들어온 발주 · 조립처) · 입고(입고대기·입고완료대기·입고완료 · 창고) · 구매발주(구매발주요청 · pdmIsReq) · 발주·납품(발주확인·생산중·납품대기·납품완료 · 구매처 — 말씀에 없어 넷째 묶음, 임시).
    깊이 0 목록 · 1 업체 · 2 묶음 · 3 칸 — 한 단계 = 기록 한 칸(뒤로·거래처 홈·휴대폰 뒤로). */
 var PDM_GRPS=['발주서','입고','구매발주','발주·납품'];
-function pdmGrpOf(g){if(!g)return '';if(PDM_STAGES.indexOf(g)>=0)return '발주·납품';if(g===PDM_ASM_STG)return '발주서';if(g===PDM_WH_STG||g===PDM_WH_DONE||g===PDM_WH_FIN)return '입고';if(g===PDM_REQ_STG||g===PDM_APPR_STG)return '구매발주';return '';}
+function pdmGrpOf(g){if(!g)return '';if(g===PDM_ASMO)return '생산발주';if(PDM_STAGES.indexOf(g)>=0)return '발주·납품';if(g===PDM_ASM_STG)return '발주서';if(g===PDM_WH_STG||g===PDM_WH_DONE||g===PDM_WH_FIN)return '입고';if(g===PDM_REQ_STG||g===PDM_APPR_STG)return '구매발주';return '';}
 function pdmDepth(v,g,gr){return v?(g?3:gr?2:1):0;}
 function pdmSt(d,v,gr,g){return {pdm:2,d:d,v:d>=1?v:'',gr:d>=2?gr:'',g:d>=3?g:''};}
 function pdmHist(){var s=history.state,d=pdmDepth(PDM_ON,PDM_STG,PDM_GRP);return !!(s&&s.pdm===2&&s.d===d&&s.v===PDM_ON&&s.g===PDM_STG&&s.gr===PDM_GRP);}   /* v253 지금 화면 = 기록 맨 위 칸 · v260 묶음 */
@@ -9783,8 +9797,8 @@ function renderPdm(){
     var bk=h('button',{type:'button',class:'btn pdmnavb',on:{click:function(){if(PDM_STG)go1(PDM_ON,'',PDM_GRP);else if(PDM_GRP)go1(PDM_ON);else go1('');}}},h('span',{'aria-hidden':'true'},'←'),'뒤로');   /* v260 칸 → 묶음 → 업체 → 목록 */
     var hm=PDM_STG||PDM_GRP?h('button',{type:'button',class:'btn pdmnavb',on:{click:function(){go1(PDM_ON);}}},h('span',{'aria-hidden':'true'},'⌂'),'거래처 홈'):null;
     return h('div',{class:'pdmnav'},bk,hm);};
-  var face=function(v,on){return h('div',{class:'asmface',role:'button',tabindex:'0','aria-expanded':on?'true':'false',
-    on:{click:function(){go1(on?'':v);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1(on?'':v);}}}},favBtn(v),h('b',{class:'asmtt asmvt'},v),h('small',{class:'pdmpr'},pdmLab(v)),todo(v));};   /* v233 분류 표시 · v234 맡은 공정 모두 · v245 할 일 */
+  var viaC=function(){var g=PDM_VIA;return g&&PDM_ON&&PDM_ON!==PDM_HQ?[h('button',{type:'button',on:{click:function(){go1(PDM_HQ);}}},PDM_HQ),h('i',{},'›'),h('button',{type:'button',on:{click:function(){go1(PDM_HQ,'',g);}}},g),h('i',{},'›')]:[];};   /* v403 본사에서 들어온 거래처 = 경로에 본사 › 묶음 */
+  var face=function(v,on){return vbFace(v,{on:on,go:function(){go1(on?'':v);},lead:favBtn(v),body:todo(v)});};   /* v403 거래처 박스 하나 · v233 분류 · v234 공정 · v245 할 일 */
   var favBtn=function(v){var f=pdmIsFav(v),ok=canCol('erp_pdmfav','w')&&PDM_FAV!=null,er=PDM_FAVERR[v];   /* v323 자주 쓰는 업체 켜기/끄기 */
     return h('button',{type:'button',class:'pdmfav'+(f?' on':'')+(er?' bad':''),'aria-pressed':f?'true':'false','aria-label':'자주 쓰는 업체',title:er||'자주 쓰는 업체',disabled:!ok,
       on:{click:function(e){e.stopPropagation();pdmFavSet(v,!f,redo);},keydown:function(e){e.stopPropagation();}}},f?'★':'☆');};
@@ -9795,19 +9809,26 @@ function renderPdm(){
   var stgTodo=function(v,g){var t=pdmTodo(v);if(!t)return t===undefined?h('span',{class:'pdmnone'},'…'):null;var x=t.filter(function(y){return y.stg===g;})[0];
     return h('div',{class:'pdmtodos'},x&&x.n>0?h('span',{class:'pdmtodo'},pdmCallKids(x)):pdmTodoNone());};   /* 칸 박스 겉 */
   function redo(){if(pdmDraw===draw)draw();}
-  function hqDraw(){   /* v402 본사 = 구매발주 · 생산발주 묶음 → 목록(읽기만) */
-    if(PDM_HQ_GRPS.indexOf(PDM_GRP)<0)PDM_GRP='';PDM_STG='';
-    var crumb=function(last){return h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go1('');}}},'거래처'),h('i',{},'›'),last?[h('button',{type:'button',on:{click:function(){go1(PDM_HQ);}}},PDM_HQ),h('i',{},'›'),h('b',{},last)]:h('b',{},PDM_HQ));};
-    var tap=function(f){return {click:f,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();f();}}};};
-    if(PDM_GRP){var gn=PDM_GRP;
-      box.replaceChildren(navBar(),crumb(gn),h('div',{class:'asmgrid asmvg'},h('div',{class:'asmtile asmv open'},h('div',{class:'asmface',role:'button',tabindex:'0','aria-expanded':'true',on:tap(function(){go1(PDM_HQ);})},h('b',{class:'asmtt asmvt'},gn)),h('div',{class:'asmin'},pdmHqView(gn)))));return;}
-    var gt=function(gn){var l=pdmHqList(gn);return h('div',{class:'asmtile pdmgrp'},h('div',{class:'asmface',role:'button',tabindex:'0',on:tap(function(){go1(PDM_HQ,'',gn);})},
-      h('b',{class:'asmtt'},gn),h('span',{class:'asmn2'},String(l.length)),l.length?null:pdmTodoNone()));};
-    box.replaceChildren(navBar(),crumb(''),h('div',{class:'asmgrid asmvg'},h('div',{class:'asmtile asmv open'},h('div',{class:'asmface',role:'button',tabindex:'0','aria-expanded':'true',on:tap(function(){go1('');})},h('b',{class:'asmtt asmvt'},PDM_HQ)),
-      h('div',{class:'asmin'},h('div',{class:'asmgrid2 pdmgrps'},PDM_HQ_GRPS.map(gt))))));}
+  function hqDraw(){   /* v402 본사 = 구매발주 · 생산발주 · v403 묶음 안 = 같은 거래처 박스(본사 관점) + 조립발주 */
+    if(PDM_STG!==PDM_ASMO)PDM_STG='';if(PDM_STG)PDM_GRP=pdmGrpOf(PDM_STG);if(PDM_HQ_GRPS.indexOf(PDM_GRP)<0){PDM_GRP='';PDM_STG='';}
+    var crumb=function(gr,last){var a=[h('button',{type:'button',on:{click:function(){go1('');}}},'거래처'),h('i',{},'›')];
+      if(!gr)a.push(h('b',{},PDM_HQ));else{a.push(h('button',{type:'button',on:{click:function(){go1(PDM_HQ);}}},PDM_HQ),h('i',{},'›'));a.push(last?h('button',{type:'button',on:{click:function(){go1(PDM_HQ,'',gr);}}},gr):h('b',{},gr));if(last)a.push(h('i',{},'›'),h('b',{},last));}
+      return h('div',{class:'asmcrumb'},a);};
+    if(PDM_STG===PDM_ASMO){
+      box.replaceChildren(navBar(),crumb(PDM_GRP,PDM_ASMO),h('div',{class:'asmgrid asmvg'},vbOpen(PDM_ASMO,{lab:PDM_HQ,go:function(){go1(PDM_HQ,'',PDM_GRP);}},
+        [pdmLinkBar(PDM_HQ),h('h3',{class:'asmsub'},'단품',h('span',{},HQ_ITEMS==null?'':HQ_ITEMS.length+'건')),hqItemTable(),h('h3',{class:'asmsub'},PDM_ASM_STG),pdmPoList(PDM_HQ)])));return;}
+    var tiles=function(gn){var vs=vbList(gn==='생산발주'?'hqprod':'hqpur'),out=[];
+      if(gn==='생산발주')out.push(vbTile(PDM_ASMO,{lab:PDM_HQ,go:function(){go1(PDM_HQ,PDM_ASMO);},body:h('div',{class:'pdmtodos'},h('span',{class:'pdmnone'},HQ_ITEMS==null?'…':'단품 '+HQ_ITEMS.length))}));
+      vs.forEach(function(v){out.push(vbTile(v,{go:function(){PDM_VIA=gn;go1(v);},lead:favBtn(v),body:todo(v)}));});return out;};
+    if(PDM_GRP){var gn=PDM_GRP,ts=tiles(gn);
+      box.replaceChildren(navBar(),crumb(gn),h('div',{class:'asmgrid asmvg'},vbOpen(gn,{lab:PDM_HQ,go:function(){go1(PDM_HQ);}},ts.length?h('div',{class:'asmgrid asmvg'},ts):pdmTodoNone())));pdmHot(box);return;}
+    var gt=function(gn){var n=(gn==='생산발주'?1:0)+vbList(gn==='생산발주'?'hqprod':'hqpur').length,nm=(gn==='생산발주'?[PDM_ASMO]:[]).concat(vbList(gn==='생산발주'?'hqprod':'hqpur'));
+      return h('div',{class:'asmtile pdmgrp'},h('div',{class:'asmface',role:'button',tabindex:'0',on:{click:function(){go1(PDM_HQ,'',gn);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1(PDM_HQ,'',gn);}}}},
+        h('b',{class:'asmtt'},gn),h('span',{class:'asmn2'},String(n)),n?h('ul',{class:'asmnames'},nm.map(function(x){return h('li',{},x);})):pdmTodoNone()));};
+    box.replaceChildren(navBar(),crumb(''),h('div',{class:'asmgrid asmvg'},vbOpen(PDM_HQ,{lab:false,go:function(){go1('');}},h('div',{class:'asmgrid2 pdmgrps'},PDM_HQ_GRPS.map(gt)))));}
   function draw(){
     if(!box.isConnected){if(pdmDraw===draw)pdmDraw=null;pdmStop();return;}   /* v233 다른 메뉴로 갔으면 그만 · v236 링크 읽기도 끊음 */
-    if(PDM_ON&&PDM_ON!==PDM_HQ&&pdmBoxes().indexOf(PDM_ON)<0)PDM_ON='';
+    if(PDM_ON&&PDM_ON!==PDM_HQ&&pdmBoxes().indexOf(PDM_ON)<0&&PDM_HQ_PROD.indexOf(PDM_ON)<0)PDM_ON='';if(!PDM_ON)PDM_VIA='';
     if(PDM_ON===PDM_HQ){hqDraw();return;}   /* v402 본사 */
     var pur=!!PDM_ON&&pdmHasPur(PDM_ON),asm=!!PDM_ON&&pdmIsAsm(PDM_ON),wh=!!PDM_ON&&pdmIsWh(PDM_ON);   /* v237 창고 박스 = 입고대기 */
     var rq=!!PDM_ON&&(pdmIsReq(PDM_ON)||mixRowsOf(PDM_ON).length>0);   /* v319 구매+가공품목 있는 거래처도 */   /* v255 구매발주요청 = 구매 전용·미정 빼고 */
@@ -9819,21 +9840,20 @@ function renderPdm(){
     if(PDM_RCV&&PDM_RCV.k.indexOf('in|')===0&&!(PDM_STG===PDM_WH_STG&&PDM_RCV.k.slice(PDM_RCV.k.lastIndexOf('|')+1)===PDM_ON))PDM_RCV=null;   /* 다른 박스로 가면 입고확인 단계 닫음 */
     pdmItemSync();pdmDlvSync();pdmFinSync();   /* v251 입고완료 시각 */   /* v243 납품완료 → 구매납품입력 대기 */
     if(!PDM_ON){   /* v323 메인 = 자주 쓰는 업체 + 이벤트 업체 · 나머지 = 모두보기 */
-      var sd={},ev={};PDM_SIDES.forEach(function(x){sd[x[0]]={mn:[],rs:[]};});pdmBoxes().forEach(function(v){var e=pdmEvt(v);ev[v]=e;var o=sd[pdmSide(v)];(pdmIsFav(v)||pdmIsReg(v)||e.on.length||e.until?o.mn:o.rs).push(v);});   /* v400 생산발주·구매발주 나눔 */
-      var tile=function(v){var e=ev[v],x=!pdmIsFav(v)&&(e.on.length||e.until);return h('div',{class:'asmtile asmv'+(x?' pdmevt':''),title:pdmEvtTip(e)},face(v,false));};
+      var sd={},ev={};PDM_SIDES.forEach(function(x){sd[x[0]]={mn:[],rs:[]};});vbList('pdm').forEach(function(v){var e=pdmEvt(v);ev[v]=e;var o=sd[pdmSide(v)];(pdmIsFav(v)||pdmIsReg(v)||e.on.length||e.until?o.mn:o.rs).push(v);});   /* v400 생산발주·구매발주 나눔 */
+      var tile=function(v){var e=ev[v],x=!pdmIsFav(v)&&(e.on.length||e.until);return vbTile(v,{cls:x?'pdmevt':'',title:pdmEvtTip(e),go:function(){go1(v);},lead:favBtn(v),body:todo(v)});};   /* v403 */
       var side=function(x){var k=x[0],o=sd[k],al=!!PDM_ALL[k];if(k==='none'&&!o.mn.length&&!o.rs.length)return null;   /* 미정 = 있을 때만 */
         var all=o.rs.length?h('button',{type:'button',class:'btn pdmallb','aria-expanded':al?'true':'false',on:{click:function(){PDM_ALL[k]=!al;draw();}}},'모두보기',h('span',{class:'pdmalln'},String(o.rs.length)),h('span',{'aria-hidden':'true'},al?'▴':'▾')):null;
         return h('div',{class:'asmtile asmv open pdmside'},h('div',{class:'asmface',title:x[2]},h('b',{class:'asmtt asmvt'},x[1]),h('span',{class:'asmn2'},String(o.mn.length+o.rs.length))),
           h('div',{class:'asmin'},o.mn.length?h('div',{class:'asmgrid asmvg'},o.mn.map(tile)):'',all||'',al&&o.rs.length?h('div',{class:'asmgrid asmvg pdmrest'},o.rs.map(tile)):''));};
-      var hq=h('div',{class:'asmtile asmv open pdmside'},h('div',{class:'asmface'},h('b',{class:'asmtt asmvt'},PDM_HQ)),h('div',{class:'asmin'},h('div',{class:'asmgrid asmvg'},h('div',{class:'asmtile asmv'},
-        h('div',{class:'asmface',role:'button',tabindex:'0','aria-expanded':'false',on:{click:function(){go1(PDM_HQ);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1(PDM_HQ);}}}},
-          h('b',{class:'asmtt asmvt'},PDM_HQ),h('ul',{class:'asmnames'},PDM_HQ_GRPS.map(function(g){return h('li',{},g+' '+pdmHqList(g).length);})))))));   /* v402 본사 박스 */
+      var hq=h('div',{class:'asmtile asmv open pdmside'},h('div',{class:'asmface'},h('b',{class:'asmtt asmvt'},PDM_HQ)),h('div',{class:'asmin'},h('div',{class:'asmgrid asmvg'},
+        vbTile(PDM_HQ,{lab:false,go:function(){go1(PDM_HQ);},body:h('ul',{class:'asmnames'},PDM_HQ_GRPS.map(function(g){return h('li',{},g+' '+((g==='생산발주'?1:0)+vbList(g==='생산발주'?'hqprod':'hqpur').length));}))}))));   /* v402 본사 박스 */
       box.replaceChildren(h('div',{class:'asmgrid asmvg'},[hq].concat(PDM_SIDES.map(side).filter(Boolean))));pdmHot(box);return;}
     if(PDM_STG){   /* v231 단계 박스를 누르면 그 박스만 */
       var sf=h('div',{class:'asmface',role:'button',tabindex:'0','aria-expanded':'true',on:{click:function(){go1(PDM_ON,'',PDM_GRP);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1(PDM_ON,'',PDM_GRP);}}}},h('b',{class:'asmtt asmvt'},PDM_STG));   /* v260 칸 머리 = 묶음으로 */
       var vn=PDM_ON,inner=PDM_STG===PDM_REQ_STG?h('div',{class:'asmin'},pdmReqView(vn,redo)):PDM_STG===PDM_APPR_STG?h('div',{class:'asmin'},pdmApprView(vn,redo,false)):PDM_STG===PDM_ASM_STG?h('div',{class:'asmin'},pdmPoList(vn)):PDM_STG===PDM_WH_STG?h('div',{class:'asmin'},pdmInView(vn,redo)):PDM_STG===PDM_WH_DONE?h('div',{class:'asmin'},pdmInDoneView(vn)):PDM_STG===PDM_WH_FIN?h('div',{class:'asmin'},pdmFinView(vn,redo)):PDM_STG==='발주확인'?h('div',{class:'asmin'},pdmOkView(vn,redo)):PDM_STG==='생산중'?h('div',{class:'asmin'},pdmMakeView(vn,redo)):PDM_STG==='납품대기'?h('div',{class:'asmin'},pdmMakeView(vn,redo,'wait')):PDM_STG==='납품완료'?h('div',{class:'asmin'},pdmMakeView(vn,redo,'done')):null;   /* v238 생산중 */   /* v236 들어온 발주 · v237 발주확인·입고대기 */
       var fa=document.activeElement,fi=fa&&box.contains(fa)&&fa.getAttribute('data-pdmi'),fs=fi!=null&&fi!==false?[fa.selectionStart,fa.selectionEnd]:null;   /* 다시 그려도 입고수량 칸 커서 그대로 */
-      box.replaceChildren(navBar(),h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go1('');}}},'거래처'),h('i',{},'›'),h('button',{type:'button',on:{click:function(){go1(vn);}}},vn),h('i',{},'›'),h('button',{type:'button',on:{click:function(){go1(vn,'',PDM_GRP);}}},PDM_GRP),h('i',{},'›'),h('b',{},PDM_STG)),
+      box.replaceChildren(navBar(),h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go1('');}}},'거래처'),h('i',{},'›'),viaC(),h('button',{type:'button',on:{click:function(){go1(vn);}}},vn),h('i',{},'›'),h('button',{type:'button',on:{click:function(){go1(vn,'',PDM_GRP);}}},PDM_GRP),h('i',{},'›'),h('b',{},PDM_STG)),
         h('div',{class:'asmgrid asmvg'},h('div',{class:'asmtile open'},sf,inner)));
       if(fi!=null&&fi!==false){var ni=box.querySelector('input[data-pdmi="'+fi+'"]');if(ni){ni.focus();try{ni.setSelectionRange(fs[0],fs[1]);}catch(e){}}}
       return;}
@@ -9863,7 +9883,7 @@ function renderPdm(){
     }
     if(rq){var rq1=pdmReqOpen(PDM_ON);put('구매발주',PDM_REQ_STG,rq1&&rq1.length,pdmReqTile(PDM_ON,go1));var aw=vrApprWait(PDM_ON);put('구매발주',PDM_APPR_STG,aw&&aw.length,pdmApprTile(PDM_ON,go1));}   /* v266 구매품의 칸 */   /* v255 구매발주요청 칸(빈 칸도 늘) */
     if(PDM_GRP){var gn=PDM_GRP,gf=h('div',{class:'asmface',role:'button',tabindex:'0','aria-expanded':'true',on:{click:function(){go1(PDM_ON);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1(PDM_ON);}}}},h('b',{class:'asmtt asmvt'},gn));   /* v260 묶음 화면 */
-      box.replaceChildren(navBar(),h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go1('');}}},'거래처'),h('i',{},'›'),h('button',{type:'button',on:{click:function(){go1(PDM_ON);}}},PDM_ON),h('i',{},'›'),h('b',{},gn)),
+      box.replaceChildren(navBar(),h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go1('');}}},'거래처'),h('i',{},'›'),viaC(),h('button',{type:'button',on:{click:function(){go1(PDM_ON);}}},PDM_ON),h('i',{},'›'),h('b',{},gn)),
         h('div',{class:'asmgrid asmvg'},h('div',{class:'asmtile asmv open'},gf,h('div',{class:'asmin'},gn==='발주서'?pdmLinkBar(PDM_ON):null,h('div',{class:'asmgrid2'},T[gn]||[])))));
       pdmHot(box);return;}
     var gt=function(gn){   /* 묶음 박스 겉 = 칸 이름·건수 + 그 묶음 칸 할 일 알림(v245·v247 모양) */
@@ -9873,7 +9893,7 @@ function renderPdm(){
       return h('div',{class:'asmtile pdmgrp'},h('div',{class:'asmface',role:'button',tabindex:'0',on:{click:function(){go1(PDM_ON,'',gn);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1(PDM_ON,'',gn);}}}},
         h('b',{class:'asmtt'},gn),td,h('ul',{class:'asmnames'},(N[gn]||[]).map(function(x){return h('li',{},x);}))));};
     var stg=grs.length?h('div',{class:'asmin'},h('div',{class:'asmgrid2 pdmgrps'},grs.map(gt))):'';
-    box.replaceChildren(navBar(),h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go1('');}}},'거래처'),h('i',{},'›'),h('b',{},PDM_ON)),
+    box.replaceChildren(navBar(),h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go1('');}}},'거래처'),h('i',{},'›'),viaC(),h('b',{},PDM_ON)),
       h('div',{class:'asmgrid asmvg'},h('div',{class:'asmtile asmv open'},face(PDM_ON,true),stg)));
     pdmHot(box);   /* v247 */
   }
@@ -9884,6 +9904,7 @@ function renderPdm(){
   pdmShipWatch(redo);   /* v239 배송기사 공유 */
   pdmFlowWatch(redo);   /* v237 발주확인·입고확인 기록(pdmWatch 가 pdmStop 을 부르므로 그 뒤에) */
   pdmFavWatch(redo);   /* v323 자주 쓰는 업체 */
+  hqItemWatch(redo);   /* v403 본사 조립발주 단품 */
   vrWatch(redo,true);   /* v255 발주권한·구매발주요청 */
 }
 /* ---------- v255 구매발주요청 · 거래처별 발주권한관리 · 아이디관리 ----------
@@ -10151,20 +10172,18 @@ function renderVappr(){
   var goW=function(){VAP_ON='';VAP_WAIT=true;draw();top1();};   /* v271 */
   function draw(){
     if(!box.isConnected){if(vapDraw===draw)vapDraw=null;return;}
-    var vs=pdmVendors().filter(pdmIsReq);if(VAP_ON&&vs.indexOf(VAP_ON)<0)VAP_ON='';
+    var vs=vbList('vappr');if(VAP_ON&&vs.indexOf(VAP_ON)<0)VAP_ON='';   /* v403 */
     if(VAP_WAIT){var yl=ylwAllWait();   /* v271 영림원 입력대기 · v272 모든 메뉴 */
       box.replaceChildren(h('div',{class:'pdmnav'},h('button',{type:'button',class:'btn pdmnavb',on:{click:function(){go('');}}},h('span',{'aria-hidden':'true'},'←'),'뒤로')),
         h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go('');}}},'거래처'),h('i',{},'›'),h('b',{},'영림원 입력대기')),
         h('h3',{class:'asmsub'},'영림원 입력대기',h('span',{},yl===undefined?'':yl.n+'건')),vrYlwView(function(){if(vapDraw===draw)draw();}));return;}
     if(!VAP_ON){var yw=ylwAllWait();yw=yw&&yw.n;box.replaceChildren(h('div',{class:'asmgrid asmvg'},[h('div',{class:'asmtile asmv vrylw'},h('div',{class:'asmface',role:'button',tabindex:'0',on:{click:goW,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();goW();}}}},
         h('b',{class:'asmtt asmvt'},'영림원 입력대기'),h('span',{class:'asmn2'},yw===undefined?'…':String(yw)),vrYlwChip(yw)))].concat(vs.map(function(v){var wl=vrApprWait(v);
-      return h('div',{class:'asmtile asmv'},h('div',{class:'asmface',role:'button',tabindex:'0',on:{click:function(){go(v);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go(v);}}}},
-        h('b',{class:'asmtt asmvt'},v),h('small',{class:'pdmpr'},pdmLab(v)),pdmApprChip(wl&&wl.length)));}))));pdmHot(box);return;}
+      return vbTile(v,{go:function(){go(v);},body:pdmApprChip(wl&&wl.length)});}))));   /* v403 같은 거래처 박스 */pdmHot(box);return;}
     var v=VAP_ON;
     box.replaceChildren(h('div',{class:'pdmnav'},h('button',{type:'button',class:'btn pdmnavb',on:{click:function(){go('');}}},h('span',{'aria-hidden':'true'},'←'),'뒤로')),
       h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go('');}}},'거래처'),h('i',{},'›'),h('b',{},v)),
-      h('div',{class:'asmgrid asmvg'},h('div',{class:'asmtile asmv open'},h('div',{class:'asmface',role:'button',tabindex:'0',on:{click:function(){go('');}}},h('b',{class:'asmtt asmvt'},v),h('small',{class:'pdmpr'},pdmLab(v))),
-        h('div',{class:'asmin'},pdmApprView(v,function(){if(vapDraw===draw)draw();},true)))));
+      h('div',{class:'asmgrid asmvg'},vbOpen(v,{go:function(){go('');}},pdmApprView(v,function(){if(vapDraw===draw)draw();},true))));
   }
   mainEl.replaceChildren(h('section',{class:'card'},h('div',{class:'stephead'},h('h2',{},BYKEY.vappr.title)),box));
   vapDraw=draw;draw();vrWatch(function(){if(vapDraw===draw)draw();},true);
@@ -10195,10 +10214,9 @@ function renderVperm(){
   var draw=function(){
     if(!box.isConnected){if(vpmDraw===draw)vpmDraw=null;return;}   /* v257 다른 메뉴(구매발주납품 관리)의 읽기는 끊지 않음 */
     if(VPERMS==null){box.replaceChildren(h('p',{class:'msg'},'불러오는 중…'));return;}
-    var vs=vrVendors();if(VPM_ON&&vs.indexOf(VPM_ON)<0)VPM_ON='';
+    var vs=vbList('vperm');if(VPM_ON&&vs.indexOf(VPM_ON)<0)VPM_ON='';   /* v403 */
     if(!VPM_ON){box.replaceChildren(vs.length?h('div',{class:'asmgrid asmvg'},vs.map(function(v){var p=vrPermOf(v)||{};
-      return h('div',{class:'asmtile asmv'},h('div',{class:'asmface',role:'button',tabindex:'0',on:{click:function(){VPM_ON=v;VPM_D=vpmDraftOf(v);VPM_MSG=null;draw();},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();VPM_ON=v;VPM_D=vpmDraftOf(v);VPM_MSG=null;draw();}}}},
-        h('b',{class:'asmtt asmvt'},v),h('small',{class:'pdmpr'},pdmLab(v)),h('div',{class:'pdmtodos'},h('span',{class:'pdmnone'},VR_SECS.map(function(s){return s[1]+' '+(p[s[0]]||[]).length;}).join(' · ')))));})):h('div',{class:'empty'},'거래처가 없습니다.'));return;}
+      return vbTile(v,{go:function(){VPM_ON=v;VPM_D=vpmDraftOf(v);VPM_MSG=null;draw();},body:h('div',{class:'pdmtodos'},h('span',{class:'pdmnone'},VR_SECS.map(function(s){return s[1]+' '+(p[s[0]]||[]).length;}).join(' · ')))});})):   /* v403 같은 거래처 박스 */h('div',{class:'empty'},'거래처가 없습니다.'));return;}
     var v=VPM_ON,D=VPM_D||(VPM_D=vpmDraftOf(v)),msg=h('span',{class:'msg'+(VPM_MSG&&VPM_MSG[1]?' bad':''),role:'status'},VPM_MSG?VPM_MSG[0]:'');
     var secs=VR_SECS.map(function(s){
       var mx=s[0]==='mix',its=mx?mixRowsOf(v).map(function(x){var r=x.r,g=r['가공']||{},m=r['자재등록']||{},o=r['원장']||{};return {code:r['열쇠'],name:[g['납품제품명'],g['규격']].filter(Boolean).join(' '),c2:[m['자재번호'],m['자재명']].filter(Boolean).join(' · '),spec:[o['자재번호'],o['자재명']].filter(Boolean).join(' · '),unit:bdTr((r['공정']||{})['공정명'])};}):vrItems(s[0]),have={},cl=mx?{}:vrClues(v);its.forEach(function(m){have[m.code]=1;});   /* v319 구매+가공 = 가공 줄(열쇠) · 칸 = 가공 · 재공품 · 원장 · 공정 */
@@ -10217,7 +10235,7 @@ function renderVperm(){
     var undo=h('button',{type:'button',class:'btn',on:{click:function(){VPM_D=vpmDraftOf(v);VPM_MSG=null;draw();}}},'되돌리기');
     box.replaceChildren(h('div',{class:'pdmnav'},h('button',{type:'button',class:'btn pdmnavb',on:{click:function(){VPM_ON='';VPM_D=null;VPM_MSG=null;draw();}}},h('span',{'aria-hidden':'true'},'←'),'뒤로')),
       h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){VPM_ON='';VPM_D=null;VPM_MSG=null;draw();}}},'거래처'),h('i',{},'›'),h('b',{},v)),
-      h('div',{class:'asmgrid asmvg'},h('div',{class:'asmtile asmv open'},h('div',{class:'asmface'},h('b',{class:'asmtt asmvt'},v),h('small',{class:'pdmpr'},pdmLab(v))),h('div',{class:'asmin'},secs,h('div',{class:'actions'},save,undo,msg)))));
+      h('div',{class:'asmgrid asmvg'},vbOpen(v,{},secs.concat([h('div',{class:'actions'},save,undo,msg)]))));   /* v403 */
   };
   var imp=impBox(BYKEY.materials);   /* v257 사장님 「거래처 발주권한관리 품목을 영림원에서 불러오기로 리스트가작성되도록 해주세요」 — 5 자재등록과 같은 요청(erp_imports stepKey materials → 입력 작업자가 자재조회 500261 읽어 erp_materials) */
   var impBtn=h('button',{type:'button',class:'btn imp','aria-expanded':'false',on:{click:function(){imp.hidden=!imp.hidden;impBtn.setAttribute('aria-expanded',String(!imp.hidden));}}},ico('import'),'영림원에서 불러오기');
