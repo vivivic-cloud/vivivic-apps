@@ -526,7 +526,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v405</span>
+    <span class="ver">v406</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9201,7 +9201,7 @@ function pdmSide(v){var k=pdmKind(v);if(k==='asm'||k==='proc'||k==='both')return
   return pk&&!bk?'prod':bk&&!pk?'pur':'none';}
 /* v403 사장님 12-03 「이거래처 박스하나에 발주하고 발주받고 납품받고 ....등등 모든 거래처 관련 모든 상황이 나타나고 입력과 보기를 관점에 따라 제한 할 예정」 · 「(모든 박스를 같은 박스로) 그렇게 해주세요」
    거래처 박스 하나 = vbFace·vbTile·vbOpen(겉: 이름 + 분류 pdmLab + 관점별 내용 body) — 생산/구매발주납품관리 · 본사 › 구매발주·생산발주 · 구매/발주 품의 · 거래처별 발주권한관리가 모두 이것으로 그림.
-   거래처 목록 = vbList(관점): 메뉴마다 지금 기준 그대로(합칠 때 빼거나 넣지 않음) — pdm = pdmBoxes · vappr = pdmVendors 중 pdmIsReq · vperm = vrVendors · hqprod = 사장님 지정 4곳 · hqpur = 본사 창고로 들어오는 구매발주의 구매거래처.
+   거래처 목록 = vbList(관점): 메뉴마다 지금 기준 그대로(합칠 때 빼거나 넣지 않음) — pdm = pdmBoxes · vappr = pdmVendors 중 pdmIsReq · vperm = vrVendors · hqprod = 사장님 지정 4곳 · hqpur = 구매품이 있는 모든 거래처(v406 pdmPurVendors).
    관점별 보기·입력 제한 = 각 메뉴에 있던 것 그대로(새 규칙 없음, 사장님이 뒤에 정함). */
 var PDM_HQ_PROD=['진아산업','조혼가구','경기산업','다성씨엔씨산업'],   /* 사장님 「생산발주에는 진아산업 조혼가구 경기산업 다성씨엔시 박스」 — 영림원 거래처 이름 다성씨엔씨산업 */
   PDM_ASMO='조립발주',PDM_VIA='',HQ_ITEMS=null,HQ_IU=null;
@@ -9210,7 +9210,12 @@ function vbFace(v,o){o=o||{};var go=o.go,at=go?{role:'button',tabindex:'0','aria
 function vbTile(v,o){o=o||{};return h('div',{class:'asmtile asmv'+(o.cls?' '+o.cls:''),title:o.title||null},vbFace(v,o));}
 function vbOpen(v,o,inner){return h('div',{class:'asmtile asmv open'},vbFace(v,Object.assign({on:true},o||{})),inner==null?null:h('div',{class:'asmin'},inner));}
 function vbList(view){if(view==='vappr')return pdmVendors().filter(pdmIsReq);if(view==='vperm')return vrVendors();if(view==='hqprod')return PDM_HQ_PROD.slice();
-  if(view==='hqpur'){var a=[];pdmHqPur().forEach(function(p){if(p.vendor&&a.indexOf(p.vendor)<0)a.push(p.vendor);});return a;}return pdmBoxes();}
+  if(view==='hqpur')return pdmPurVendors();return pdmBoxes();}
+/* v406 사장님 12-03 「본사 구매발주에 구매품이 있는 모든 거래처박스가 나타나야 합니다」 → hqpur = 구매 단서(pdmKind 와 같은 근거: 구매단가등록 erp_purprices vendor · 구매발주 erp_purords·erp_purchases rows/pos vendor)가 있는 모든 거래처. 오류·ylwGone 문서 안 셈 · T 시험 거래처 뺌 · 가나다순. */
+function pdmPurVendors(){var a=[],ok=function(d){return d&&d.status!=='오류'&&!ylwGone(d);},t=function(x){return String(x==null?'':x).trim();},add=function(n){n=t(n);if(n&&!/^T/.test(n)&&a.indexOf(n)<0)a.push(n);};
+  (data.purprices||[]).filter(ok).forEach(function(d){add(d.vendor);});
+  ['purords','purchases'].forEach(function(k){(data[k]||[]).filter(ok).forEach(function(d){(d.rows||[]).concat(d.pos||[]).forEach(function(r){if(r)add(r.vendor);});});});
+  return a.sort(function(x,y){return x.localeCompare(y,'ko');});}
 /* 본사 › 생산발주 › 조립발주 = 업체별 단품명(발주역입력_업체별단품/본사)의 단품 → 조립처 발주 링크(v236 erp_asmlink, 업체 = 본사) 제품 목록 · 들어온 발주 */
 function hqRows(D){var c=(D&&D['칸'])||[],out=[],seen={};((D&&D['줄'])||[]).forEach(function(r){var v=(r&&r.v)||[],g=function(n){var i=c.indexOf(n);return i<0?'':String(v[i]==null?'':v[i]).trim();};
   var code=g('단품코드');if(!code||seen[code])return;seen[code]=1;out.push({code:code,name:g('단품명')||code,wc:g('매입처'),cls:g('분류명')});});return out;}
