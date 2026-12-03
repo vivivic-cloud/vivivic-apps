@@ -2,6 +2,8 @@
    사장님(그대로): 「그냥 입력값 플러스 버튼으로 드레그 하면 복사되게 하고 방향키로 이동시 즉시 입력가능 상황 만들어 주세요.
                   그리고 한번 입련된건 기억해서 드롭다운 목록에 나타나게 해주세요」
    v13.1(12-02): 목록 줄 x.다름 → 주황 왼쪽 줄(쓰는 쪽만 — 없으면 전과 같음).
+   v14(12-03): 쪽 옵션 셋(안 주면 전과 같음 — 보드매입현황 진아 단가표) — 놔둠:'선택자' = 칸 안의 그 입력 상자 누름은 이 파일이 안 잡음(원래 상자 그대로) ·
+     대신(td) = 고치기·드롭을 쪽이 맡는 칸이면 열고 true(글 치기·F2·두 번 누름·Alt+↓·폰 다시 누름) · 합친줄:true = 여러 줄 붙여넣기에서 위 rowspan 칸에 덮인 줄은 건너뜀(묶음 한 개 = 붙이는 한 줄).
    v8(11-27): 드롭 칸 ▾ = 칸 안 글자 끝 바로 뒤(글을 가리지 않게) — 세모그리기 · 글범위.
    v8.1~2(11-27): td.드롭칸 오른쪽 여백 28px(터치 36px) = ▾ 자리 + 손잡이 비킴 — 글이 칸을 꽉 채워도 글 끝 뒤 칸 안에 ▾ · + 손잡이 안 가림.
    v9(11-27): 사장님 「야 모든 드롭선택 버튼 입력된 텍스트 좀 안 가리게 해야. 전부 적용 좀 해. 텍스트 끝에 셀 안에 두라니까」 —
@@ -311,6 +313,7 @@
     const td = 머칸(), 어 = 지금.어;
     if(!td) return false;
     if(!어.칸(td)){ if(어.막음 && 어.막음(td) && 어.알림) 어.알림(td); return false; }
+    if(어.대신 && 어.대신(td)){ const v = 칸.value; 칸.value = ''; if(v && 창상){ 창상.찾.value = v; 창그림(); } return 방식 === '친'; }   /* v14 쪽이 맡는 칸 — 친 글자는 쪽이 연 찾기 칸으로(글쇠 = 그대로 · 겹친 칸에 이미 들어온 글 = 옮김) */
     편집 = { td, 방식, 원:어.읽기(td), 목록:목록들(td), 처음글:!!열기 };
     칸.classList.remove('숨음'); 칸.readOnly = !!(어.목록만 && 어.목록만(td) && matchMedia('(pointer:coarse)').matches);
     if(방식 === 'F2'){ 칸.value = 편집.원; } else if(첫글 != null){ 칸.value = 첫글; }
@@ -387,7 +390,9 @@
     const 어 = 지금.어, 줄 = String(글자).replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').map(l => l.split('\t').map(v => v.replace(/^"(.*)"$/s, '$1').replace(/""/g, '"')));
     const 모두 = 칸판().flat();
     if(줄.length === 1 && 줄[0].length === 1){ 막음보기(모두); 어.쓰기(모두.filter(td => 어.칸(td)).map(td => [td, 줄[0][0]])); 다시(); return; }
-    const [r0, c0] = 범위(), 표줄 = 줄들(지금.표), 아래 = 표줄.slice(r0).filter(tr => !tr.hidden), 목 = [], 닿은 = [];
+    const [r0, c0] = 범위(), 표줄 = 줄들(지금.표), 목 = [], 닿은 = [];
+    const 덮임 = tr => { const 격 = 격자(지금.표), ri = 표줄.indexOf(tr), td = (격.g[ri] || [])[c0]; return !!td && 격.자리.get(td)[0] !== ri; };   /* v14 합친줄 */
+    const 아래 = 표줄.slice(r0).filter(tr => !tr.hidden && !(어.합친줄 && 덮임(tr)));
     let 끝r = r0, 끝c = c0;
     for(let i = 0; i < 줄.length && i < 아래.length; i++){
       const 격 = 격자(지금.표), ri = 표줄.indexOf(아래[i]), 보칸 = [...new Set((격.g[ri] || []).slice(c0))].filter(td => td && 보임(td) && 격.자리.get(td)[0] === ri);   /* 합친 칸은 첫 줄에서만 */
@@ -402,6 +407,7 @@
 
   /* ── 마우스: 누름 = 고름 · 끌기 = 범위 · 두 번 = 고치기 ── */
   const 내표칸 = el => { const td = el && el.closest && el.closest('td'); const t = td && td.closest('table'); return t && 어들.has(t) && t.tBodies[0] && t.tBodies[0].contains(td) ? td : null; };
+  const 놔둠 = el => { const td = 내표칸(el), 어 = td && 어들.get(td.closest('table')); return !!(어 && 어.놔둠 && el.closest(어.놔둠)); };   /* v14 */
   const 쓸칸 = td => { const 어 = 어들.get(td.closest('table')); return 어.칸(td) || (어.막음 && 어.막음(td)); };
   let 최근톡 = 0;   /* 폰 누름 뒤 따라오는 흉내 마우스 이벤트는 무시(폰 = 터치범위가 맡음) */
   document.addEventListener('pointerdown', e => { if(e.pointerType === 'touch') 최근톡 = Date.now(); }, true);
@@ -410,6 +416,7 @@
     if(e.button !== 0 || 톡뒤()) return;
     if(e.target === 칸 || 목록.contains(e.target) || e.target === 손 || e.target === 세모) return;
     const td = 내표칸(e.target);
+    if(td && 놔둠(e.target)){ if(편집) 끝내기(true); 풀기(); return; }
     if(!td || !쓸칸(td) || (e.target.closest('input[type=checkbox],button,a,.칸끈'))){
       if(편집) 끝내기(true);
       if(!td && !e.target.closest('.터치띠,.터치손,.표입력목록,.표입력세모')) 풀기();
@@ -426,8 +433,8 @@
     지금.r1 = r; 지금.c1 = c; 그리기();
   }, true);
   addEventListener('mouseup', () => { if(끌기){ 끌기 = null; 다시(); } });
-  document.addEventListener('dblclick', e => { if(톡뒤()) return; const td = 내표칸(e.target); if(!td || !쓸칸(td)) return; e.preventDefault(); e.stopPropagation(); 고르기(td); 고치기('F2'); }, true);
-  document.addEventListener('click', e => { if(e.pointerType === 'touch' || 톡뒤()) return; const td = 내표칸(e.target); if(td && 쓸칸(td) && !e.target.closest('input[type=checkbox],button,a')){ e.stopPropagation(); } }, true);
+  document.addEventListener('dblclick', e => { if(톡뒤()) return; const td = 내표칸(e.target); if(!td || !쓸칸(td) || 놔둠(e.target)) return; e.preventDefault(); e.stopPropagation(); 고르기(td); 고치기('F2'); }, true);
+  document.addEventListener('click', e => { if(e.pointerType === 'touch' || 톡뒤()) return; const td = 내표칸(e.target); if(td && 쓸칸(td) && !놔둠(e.target) && !e.target.closest('input[type=checkbox],button,a')){ e.stopPropagation(); } }, true);
 
   /* ── + 끌기 = 복사(위·아래, 옆) ── */
   손.addEventListener('pointerdown', e => {
@@ -486,7 +493,7 @@
   let 앞톡 = null;
   document.addEventListener('pointerup', e => {
     if(e.pointerType !== 'touch') return;
-    const td = 내표칸(e.target); if(!td){ 앞톡 = null; return; }
+    const td = 내표칸(e.target); if(!td || 놔둠(e.target)){ 앞톡 = null; return; }
     const 터 = window.터치범위 && 터치범위.지금();
     const 같음 = 앞톡 === td && 터 && 터.표 === td.closest('table') && 터.범위[0] === 터.범위[2] && 터.범위[1] === 터.범위[3];
     앞톡 = td;
@@ -494,7 +501,7 @@
       const r = 줄들(지금.표).indexOf(td.parentNode); 지금.r0 = 지금.r1 = r; 지금.c0 = 지금.c1 = 열of(td);
       if(window.터치범위) 터치범위.끝(); 그리기(); 고치기('F2'); }   /* 목록은 ▾·글 치기로 */
   }, true);
-  document.addEventListener('click', e => { if(e.pointerType === 'touch' && 내표칸(e.target) && 쓸칸(내표칸(e.target))) { e.stopPropagation(); e.preventDefault(); } }, true);   /* 쪽 옛 폰 누름 동작 대신 */
+  document.addEventListener('click', e => { if(e.pointerType === 'touch' && 내표칸(e.target) && 쓸칸(내표칸(e.target)) && !놔둠(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);   /* 쪽 옛 폰 누름 동작 대신 */
 
   /* ── v11 고르기 창(표 밖 칸) — 줄 = [글 | {v, 글?, 덧?, 업?:[업체…], 맞음?, title?}] · 열쇠 = 업체 체크 기억 · 고름(v) ── */
   const 창 = 만들('div', '표입력목록 표입력창'); let 창상 = null;

@@ -29,10 +29,16 @@
   const 보임 = td => !!td && td.offsetParent !== null && !td.parentNode.hidden;
   const 줄들 = t => t.tBodies[0] ? [...t.tBodies[0].rows] : [];
   const 범위 = () => [Math.min(지금.r0, 지금.r1), Math.min(지금.c0, 지금.c1), Math.max(지금.r0, 지금.r1), Math.max(지금.c0, 지금.c1)];
+  /* v2(12-03) 쪽 옵션 합친줄:true = rowspan 표 — 열 자리로 셈(합친 칸은 첫 줄에서만) · 놔둠:'선택자' = 칸 안 그 상자 누름은 안 고름. 안 주면 전과 같음. */
+  function 격자(t){ const g = [], 자리 = new Map();
+    줄들(t).forEach((tr, r) => { g[r] = g[r] || []; let c = 0; for(const td of tr.cells){ while(g[r][c]) c++; const rs = Math.max(1, td.rowSpan || 1), cs = Math.max(1, td.colSpan || 1);
+      for(let i = 0; i < rs; i++){ g[r + i] = g[r + i] || []; for(let j = 0; j < cs; j++) g[r + i][c + j] = td; } 자리.set(td, [r, c]); c += cs; } });
+    return { g, 자리 }; }
+  const 열of = (t, td) => { const 어 = 어들.get(t); if(!어 || !어.합친줄) return td.cellIndex; const x = 격자(t).자리.get(td); return x ? x[1] : td.cellIndex; };
   function 칸판(){   /* 범위 안 보이는 칸 [[td…]…] (보이는 줄 · 보이는 열만) */
-    const [r0, c0, r1, c1] = 범위(), 줄 = 줄들(지금.표), 판 = [];
+    const [r0, c0, r1, c1] = 범위(), 줄 = 줄들(지금.표), 판 = [], 격 = 지금.어.합친줄 ? 격자(지금.표) : null;
     for(let r = r0; r <= r1; r++){ const tr = 줄[r]; if(!tr || tr.hidden) continue;
-      const 칸 = []; for(let c = c0; c <= c1; c++){ const td = tr.cells[c]; if(td && 보임(td)) 칸.push(td); }
+      const 칸 = []; for(let c = c0; c <= c1; c++){ const td = 격 ? (격.g[r] || [])[c] : tr.cells[c]; if(td && 보임(td) && (!격 || (격.자리.get(td)[0] === r && !칸.includes(td)))) 칸.push(td); }
       if(칸.length) 판.push(칸); }
     return 판;
   }
@@ -62,7 +68,7 @@
   const 다시 = () => { if(지금 && !그림틀) 그림틀 = requestAnimationFrame(그리기); };
   function 고르기(td){
     const 표 = td.closest('table'), 어 = 어들.get(표); if(!어) return false;
-    const r = 줄들(표).indexOf(td.parentNode), c = td.cellIndex;
+    const r = 줄들(표).indexOf(td.parentNode), c = 열of(표, td);
     지금 = { 표, 어, r0:r, c0:c, r1:r, c1:c }; 그리기(); return true;
   }
   const 표의칸 = (x, y) => {
@@ -81,7 +87,7 @@
     const n = 누름; 누름 = null;
     if(Math.hypot(e.clientX - n.x, e.clientY - n.y) > 10 || Date.now() - n.때 > 800) return;
     const td = n.el.closest && n.el.closest('td'), 표 = td && td.closest('table'), 어 = 표 && 어들.get(표);
-    if(어 && 어.칸(td)) 고르기(td); else 끝();
+    if(어 && 어.칸(td) && !(어.놔둠 && n.el.closest(어.놔둠))) 고르기(td); else 끝();
   }, true);
   addEventListener('scroll', 다시, true); addEventListener('resize', 다시);
   if(window.visualViewport){ visualViewport.addEventListener('resize', 다시); visualViewport.addEventListener('scroll', 다시); }
@@ -95,7 +101,7 @@
   });
   function 넓히기(){
     const td = 표의칸(끌기.x, 끌기.y); if(!td) return;
-    const r = 줄들(지금.표).indexOf(td.parentNode), c = td.cellIndex;
+    const r = 줄들(지금.표).indexOf(td.parentNode), c = 열of(지금.표, td);
     if(r !== 지금.r1 || c !== 지금.c1){ 지금.r1 = r; 지금.c1 = c; 그리기(); }
   }
   function 밀기(){
@@ -140,12 +146,14 @@
       const 줄 = String(글).replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').map(l => l.split('\t').map(v => v.replace(/^"(.*)"$/s, '$1').replace(/""/g, '"')));
       if(줄.length === 1 && 줄[0].length === 1){ 막음보기(모두); 쓰기(모두.filter(td => 어.칸(td)).map(td => [td, 줄[0][0]])); return; }
       /* 여러 칸 = 범위 왼쪽 위부터 보이는 줄·열 차례로(범위보다 크면 넓힘) */
-      const [r0, c0] = 범위(), 표줄 = 줄들(지금.표).slice(r0).filter(tr => !tr.hidden), 목 = [], 닿은 = [];
+      const [r0, c0] = 범위(), 모든줄 = 줄들(지금.표), 격 = 어.합친줄 ? 격자(지금.표) : null, 목 = [], 닿은 = [];
+      const 표줄 = 모든줄.slice(r0).filter(tr => { if(tr.hidden) return false; if(!격) return true; const ri = 모든줄.indexOf(tr), td = (격.g[ri] || [])[c0]; return !td || 격.자리.get(td)[0] === ri; });
       let 끝r = 지금.r1, 끝c = 지금.c1;
       for(let i = 0; i < 줄.length && i < 표줄.length; i++){
-        const 보칸 = [...표줄[i].cells].slice(c0).filter(보임);
+        const ri = 모든줄.indexOf(표줄[i]);
+        const 보칸 = 격 ? [...new Set((격.g[ri] || []).slice(c0))].filter(td => td && 보임(td) && 격.자리.get(td)[0] === ri) : [...표줄[i].cells].slice(c0).filter(보임);
         for(let j = 0; j < 줄[i].length && j < 보칸.length; j++){ const td = 보칸[j]; 닿은.push(td); if(어.칸(td)) 목.push([td, 줄[i][j]]);
-          끝r = Math.max(끝r, 줄들(지금.표).indexOf(td.parentNode)); 끝c = Math.max(끝c, td.cellIndex); }
+          끝r = Math.max(끝r, 줄들(지금.표).indexOf(td.parentNode)); 끝c = Math.max(끝c, 열of(지금.표, td)); }
       }
       지금.r0 = Math.min(지금.r0, 지금.r1); 지금.c0 = Math.min(지금.c0, 지금.c1); 지금.r1 = 끝r; 지금.c1 = 끝c;
       막음보기(닿은); 쓰기(목);
