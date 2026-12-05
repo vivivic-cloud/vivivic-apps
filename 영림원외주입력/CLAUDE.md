@@ -4,6 +4,9 @@
 > 영림원 입력 작업자는 `입력작업자/AGENTS.md` 부터 읽는다.
 > 입력대기 자동 입력(깨우미) 설계안(만들기 전, 사장님 허락 대기) = `입력작업자/자동입력-설계.md` (11-15).
 
+## v446 (12-05) — v445 가 안 먹던 것 고침
+- `.podbox td{white-space:normal;word-break:break-all}` 가 뒤에 있어 v445 규칙을 덮음 → 선택자 `.podbox .vbpo th/td` + `word-break:normal`(폰 폭만). 375px 배포본에서 한 줄 확인.
+
 ## v445 (12-05) — 폰 폭(≤640px) 발주관리 표 = 칸 한 줄(줄바꿈 없음)
 - 사장님 「발주관리 내역이 모바일 에서 열바뀜이 심해 시안성이 좋지 않습니다」. CSS 만: `.vbpo th,.vbpo td{white-space:nowrap}` (@media max-width:640px) — 칸 넓이 = 내용 · 가로는 `.tw` 안에서 밂(페이지는 안 밀림) · 칸넓이.js 그대로. PC 화면·다른 기능 그대로.
 
