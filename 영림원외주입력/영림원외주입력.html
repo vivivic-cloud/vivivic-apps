@@ -528,7 +528,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v442</span>
+    <span class="ver">v443</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9423,7 +9423,7 @@ function vbPurUse(){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&
    구매거래처 = 그 품번 구매단가등록 완료 거래처 드롭(하나면 저절로) · 창고 = 창고등록 완료 창고 전체 PUR_WHS(⏳ 임시) · 내외자구분·통화·단가 = 구매단가등록 값(purPriceOf, 고칠 수 있음).
    「발주」 = 창고(납품처)별로 문서를 나눠 erp_purchases 대기 저장(⏳ 임시 — 사장님 「납품처가 다르면 발주는 당연히 나눠야죠」 · 한 문서 안 구매거래처별 발주는 기존 흐름). 검사 = purchCheck·purchSaveCheck 그대로. 오류 = 칸 빨강(까닭 = 마우스). */
 function vbPurOrder(){var t=purTrim,s=BYKEY.purchases,O={rows:[],busy:false},box=h('div',{class:'vbord yg'});
-  var dateI=h('input',{type:'date',value:conToday()}),btn=h('button',{type:'button',class:'btn primary'},'발주');
+  var dateI=h('input',{type:'date',value:conToday()}),btn=h('button',{type:'button',class:'btn primary'},'발주하기');   /* v443 사장님 「구매 입력. 발주하기 버튼 만들어 주세요」 — 옛 「발주」는 필수 칸이 다 찰 때까지 회색(disabled)이라 못 누르는 단추로 보임 → 늘 누름 · 빈 칸이면 저장 않고 그 칸 빨강 + 첫 칸으로 */
   var curs=uniq(PUR_CURS.concat(IMP_CURS)),sel=function(opts,v){var e=h('select',{},h('option',{value:''},''),opts.map(function(o){return h('option',{value:o},o);}));if(v&&opts.indexOf(v)<0)e.append(h('option',{value:v},v));e.value=v||'';return e;};
   var fill=function(r){var p=purPriceOf(r.vendor,r.code,dateI.value);if(!p)return;['io','cur'].forEach(function(k){if(t(p[k]))r[k]=t(p[k]);});if(!isEmpty(p.price))r.price=String(p.price);};
   var errs=function(r){var e={},q=purQtyErr('요청수량')(r.qty);
@@ -9438,7 +9438,7 @@ function vbPurOrder(){var t=purTrim,s=BYKEY.purchases,O={rows:[],busy:false},box
     var es=O.rows.map(errs);if(es.some(function(e){return Object.keys(e).length;}))bad=true;
     else if(dateI.value)docs().forEach(function(d){var m=purchCheck(d.v)||purchSaveCheck(d.v,null);if(m){bad=true;d.rows.forEach(function(r){de.set(r,m);});}});
     O.rows.forEach(function(r,i){Object.keys(r.td||{}).forEach(function(k){var x=es[i][k]||(k==='wh'&&de.get(r))||'';r.td[k].classList.toggle('bad',!!x);r.td[k].title=x;});});
-    btn.disabled=O.busy||bad;};
+    O.bad=bad;btn.disabled=O.busy||!O.rows.length;};
   var draw=function(){
     /* v440 사장님 「화면 구성이 시안성이 좋지 않아요 구메하려는 품목이 정확히 보영야 하고 입력칸도 잘리면 안되요」 — 표 → 품목마다 카드: 위 = 품번·품명·규격·단위(잘림 없이 줄바꿈) · 아래 = 입력칸(칸마다 제 이름 머리 · 상자 넓이에 맞춰 줄바꿈 · 가로 밀기 없음) */
     var cell=function(lab,c,cls){return h('div',{class:'vbf'+(cls?' '+cls:'')},h('span',{class:'vbfl'},lab),c);};
@@ -9460,7 +9460,7 @@ function vbPurOrder(){var t=purTrim,s=BYKEY.purchases,O={rows:[],busy:false},box
     box.replaceChildren(O.rows.length?h('div',{class:'yghead'},h('label',{},'요청일',dateI),h('div',{style:'align-self:flex-end'},btn)):'',O.rows.length?list:'');
     mark();};
   dateI.addEventListener('change',function(){O.rows.forEach(fill);draw();});
-  btn.addEventListener('click',function(){if(O.busy||btn.disabled)return;if(!db){flash('저장소에 연결되지 않아 저장할 수 없습니다.',true);return;}
+  btn.addEventListener('click',function(){if(O.busy||btn.disabled)return;mark();if(O.bad){var f=box.querySelector('.vbf.bad input,.vbf.bad select')||(dateI.classList.contains('bad')?dateI:null);if(f){f.scrollIntoView({block:'center'});f.focus();}return;}if(!db){flash('저장소에 연결되지 않아 저장할 수 없습니다.',true);return;}
     var ds=docs(),stop=function(m){var e=new Error(m);e.vb=1;throw e;};O.busy=true;draw();
     freshCheck().then(function(old){if(old)stop(old);
       return ds.reduce(function(p,d){return p.then(function(){var m=purchCheck(d.v)||purchSaveCheck(d.v,null);if(m)stop(m);
