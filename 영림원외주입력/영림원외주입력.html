@@ -528,7 +528,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v443</span>
+    <span class="ver">v444</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9234,15 +9234,38 @@ function vbAll(){var t=function(x){return String(x==null?'':x).trim();},ok=funct
 /* v425 사장님 「각 구매 생산 납품 박스는 기존의 정사각 형태이고 박스안으로 들어갔을때 검색 페이지가 나타나야 합니다.」
    → 종류별 박스 = 정사각 vbTile · 누르면 그 박스 안(PDM_GRP = '구매'·'생산'·'납품', 기록 한 단계) = 구매 vbPurPanel(v) · 생산 vbProdPanel(v) · 납품 빈 페이지. 본사도 같음. */
 var VB_KB=['구매','생산','납품'];
-function vbKindNames(v){var k=v===PDM_HQ?'both':vbKind(v),a=!k?[]:VB_KB.filter(function(n){return n==='구매'?k!=='prod':n==='생산'?k!=='pur':true;});return v===PDM_HQ?a:a.concat([VB_STMT]);}   /* v434 거래처 박스마다 「거래명세서」(본사는 거래처 아님) */
+function vbKindNames(v){var k=v===PDM_HQ?'both':vbKind(v),a=!k?[]:VB_KB.filter(function(n){return n==='구매'?k!=='prod':n==='생산'?k!=='pur':true;});return (v===PDM_HQ?a:a.concat([VB_STMT])).concat([VB_PO]);}   /* v444 「발주관리」 = 본사·모든 거래처 박스 맨 끝   /* v434 거래처 박스마다 「거래명세서」(본사는 거래처 아님) */
 /* v434 사장님 12-04 「거래처명 박스 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리」 — 화면 = 거래명세서.js · 자료 형식 = 입력작업자/명세서-자료형식.md */
 var VB_STMT='거래명세서';
 function vbStmtPanel(v){if(!window.거래명세서)return null;var t=function(x){return String(x==null?'':x).trim();},ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);};
   var nm=function(out){var a=[];(data.vendors||[]).forEach(function(r){var n=t(r.name);if(!n||/^T/.test(n)||!ok(r)||(out&&(r.kinds||[]).indexOf('외주가공거래처')<0))return;if(a.indexOf(n)<0)a.push(n);});return a.sort(function(x,y){return x.localeCompare(y,'ko');});};
   return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
 function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){return vbTile(n,{lab:false,go:function(){go(n);}});});}
-function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:null;if(typeof f!=='function')return null;
+function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:n===VB_PO?vbPoPanel:null;if(typeof f!=='function')return null;
   try{return f(v)||null;}catch(e){console.warn('거래처 박스 내용',v,e);return null;}}
+/* v444 사장님 12-05 「모든 거래처 본사포함 박스에 발주관리 박스를 만들어 주세요. 이렇게 발주된 모든 거래를 관리하는 곳 입니다.」
+   vbPoPanel(v) = 「발주관리」 박스 안 = 입력폼 발주 문서 원장·공정 줄 목록(읽기만 · 저장·수정·삭제 없음). 근거 문서 = VB_PO_KEYS(CLAUDE.md v444).
+   거래처 박스 = 그 줄의 구매거래처(vendor) · 외주거래처(erp_prods 줄 wc → 4 워크센터등록 거래처) · 창고(wh → 그 창고 이름 = v 이거나 2 창고등록 외주거래처·위탁거래처 = v) 중 하나가 v · 본사 = 전부.
+   영림원에 없음(ylwGone) 뺌 · 자료 = 지켜보는 범위(대기·진행중·오류·수정대기 + 최근 RECENT_DAYS 일) · 새로 저장한 것부터. */
+var VB_PO='발주관리',VB_PO_KEYS=['purchases','purreqs','purapprs','purords','prods'];
+function vbPoRows(v){var t=purTrim,out=[],hq=v===PDM_HQ;
+  var wcV={};(data.workcenters||[]).forEach(function(w){if(w&&w.status!=='오류'&&t(w.name))wcV[t(w.name)]=t(w.vendor)||t(w.name);});
+  var whV={};(data.warehouses||[]).forEach(function(w){var n=t(w&&w.name);if(!n||w.status==='오류'||ylwGone(w))return;whV[n]=[n,t(w.cust),t(w.consign)].filter(Boolean);});
+  var mine=function(o){if(hq)return true;var wh=t(o.wh);return o.vendor===v||o.wc===v||(whV[wh]||[wh]).indexOf(v)>=0;};
+  var poOf=function(d,vn){return (d.pos||[]).filter(function(p){return p&&t(p.vendor)===vn;}).map(function(p){return t(p.pono);}).filter(Boolean)[0]||'';};
+  VB_PO_KEYS.forEach(function(k){(data[k]||[]).forEach(function(d){if(!d||ylwGone(d))return;
+    (d.rows||[]).forEach(function(r){if(!r)return;var o={k:k,d:d,code:t(r.ccode||r.itemNo),name:t(r.cname||r.itemName),qty:r.qty,wh:t(r.wh),st:d.status||''};
+      if(k==='prods'){var w=t(r.wc);o.wc=wcV[w]||w;o.vendor='';o.no=t(r.orderNo)||t(r.workNo)||t(d.planNo);}
+      else{o.vendor=t(r.vendor);o.wc='';o.req=k==='purords'?'':t(d.reqdate);
+        o.po=k==='purords'?t(d.podate):k==='purchases'&&poOf(d,o.vendor)?t(d.reqdate):'';   /* 구매 입력 = 품의일·발주일도 요청일(필드 hint) — 발주번호가 생긴 줄만 */
+        o.no=k==='purreqs'?t(d.reqno):k==='purapprs'?t(d.apprno):poOf(d,o.vendor)||(k==='purchases'?t(d.apprno)||t(d.reqno):'');}
+      if(mine(o))out.push(o);});});});
+  return out.sort(function(a,b){return String(b.d.createdAt||'').localeCompare(String(a.d.createdAt||''));});}
+function vbPoPanel(v){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return h('p',{class:'msg'},'…');
+  var rs=vbPoRows(v);if(!rs.length)return h('div',{class:'empty'},'없음');
+  return h('div',{class:'tw vbpo'},h('table',{},h('thead',{},h('tr',{},['메뉴','요청일','발주일','품번','품명','수량','구매거래처','외주거래처','창고','상태','영림원 번호'].map(function(s){return h('th',{},s);}))),
+    h('tbody',{},rs.map(function(o){return h('tr',{},h('td',{},BYKEY[o.k].title),h('td',{},o.req||''),h('td',{},o.po||''),h('td',{class:'mono'},o.code),h('td',{},o.name),h('td',{class:'num'},show(o.qty)),
+      h('td',{},o.vendor),h('td',{},o.wc),h('td',{},o.wh),h('td',{},h('span',{class:'chip '+o.st,title:o.d.agentNote||null},o.st)),h('td',{class:'mono'},o.no));}))));}
 function vbFace(v,o){o=o||{};var go=o.go,at=go?{role:'button',tabindex:'0','aria-expanded':o.on?'true':'false',on:{click:function(){go();},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}}}}:{};
   return h('div',Object.assign({class:'asmface'},at),o.lead||null,h('b',{class:'asmtt asmvt'},v),o.lab===false?null:h('small',{class:'pdmpr'},o.lab||pdmLab(v)),o.body||null);}
 function vbTile(v,o){o=o||{};return h('div',{class:'asmtile asmv'+(o.cls?' '+o.cls:''),title:o.title||null},vbFace(v,o));}
