@@ -184,6 +184,7 @@
                 wrap.style.position = 'relative'; wrap.appendChild(p);
                 const 열기 = e => { if (!ing목록) return; e.preventDefault(); sel.focus(); p.classList.contains('hidden') ? (p.classList.remove('hidden'), p.querySelector('.on') && p.querySelector('.on').scrollIntoView({ block: 'nearest' })) : ing닫기(); };
                 sel.addEventListener('mousedown', 열기);
+                sel.addEventListener('change', () => { if (ing고름중 || !ing목록) return; const i = sel.selectedIndex - 1, x = ing목록[i]; if (!x) return; if (x.v) { sel.dataset.ingi = String(i); return; } ing고름(i); });   /* (영림원외주입력 v441) 폰 = 브라우저 고르기 창으로 고름(목록 판 안 거침) → 같은 ing고름 · 사장님 「모바일 화면에서 구매 제품선택해도 아무 변경이 없다」 */
                 sel.addEventListener('keydown', e => { if (ing목록 && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown')) 열기(e); else if (e.key === 'Escape') ing닫기(); });
                 document.addEventListener('mousedown', e => { if (!wrap.contains(e.target)) ing닫기(); });
             }
@@ -194,11 +195,12 @@
             if (!p.dataset.쓰임) { p.dataset.쓰임 = '1'; p.addEventListener('scroll', 쓰임숨김); }
             p.querySelectorAll('label[data-업]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); const n = l.dataset.업; ing켬.has(n) ? ing켬.delete(n) : ing켬.add(n); ing목록채움(ing전체); }));
         }
+        let ing고름중 = false;
         function ing고름(i) {
             const x = ing목록 && ing목록[i], sel = document.getElementById('sel-ing-code'); if (!x || !sel) return;
             sel.selectedIndex = i + 1; sel.dataset.ingi = String(i); ing닫기();
             ing판().querySelectorAll('div').forEach(d => d.classList.toggle('on', d.dataset.ingi === String(i)));
-            sel.dispatchEvent(new Event('change'));
+            ing고름중 = true; try { sel.dispatchEvent(new Event('change')); } finally { ing고름중 = false; }
             if (!x.v) { hidePartAll('ing'); adjustIngSelectWidth(x.t); const k = { code: x.t, ingCode: x.code, supplier: getCurrentSupplier(), rowIndexes: [] }; 알림(k); if (폼부속) 폼부속그림(k); }
         }
 
