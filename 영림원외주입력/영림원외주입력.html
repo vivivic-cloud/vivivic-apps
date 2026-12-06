@@ -530,7 +530,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v453</span>
+    <span class="ver">v454</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -10240,7 +10240,7 @@ function renderPdm(){
         return h('div',{class:'asmtile asmv open pdmside'},h('div',{class:'asmface',title:x[2]},h('b',{class:'asmtt asmvt'},x[1]),h('span',{class:'asmn2'},String(o.mn.length+o.rs.length))),
           h('div',{class:'asmin'},o.mn.length?h('div',{class:'asmgrid asmvg'},o.mn.map(tile)):'',all||'',al&&o.rs.length?h('div',{class:'asmgrid asmvg pdmrest'},o.rs.map(tile)):''));};
       var hq=h('div',{class:'asmtile asmv open pdmside'},h('div',{class:'asmface'},h('b',{class:'asmtt asmvt'},PDM_HQ)),h('div',{class:'asmin'},h('div',{class:'asmgrid asmvg'},
-        vbTile(PDM_HQ,{lab:false,go:function(){go1(PDM_HQ);},body:h('ul',{class:'asmnames'},VB_OLD?PDM_HQ_GRPS.map(function(g){return h('li',{},g+' '+((g==='생산발주'?1:0)+vbList(g==='생산발주'?'hqprod':'hqpur').length));}):['구매','생산','납품',VB_PO,PDM_HQ_VM+' '+vbList('pdm').length].map(function(g){var w=g===VB_PO?vbPoWaitN(PDM_HQ):0;return h('li',{},g,w?h('span',{class:'vbwait'},String(w)):null);}))}))));   /* v422 */   /* v402 본사 박스 */
+        vbTile(PDM_HQ,{lab:false,go:function(){go1(PDM_HQ);},body:!VB_OLD?vbWaitNote(PDM_HQ):h('ul',{class:'asmnames'},VB_OLD?PDM_HQ_GRPS.map(function(g){return h('li',{},g+' '+((g==='생산발주'?1:0)+vbList(g==='생산발주'?'hqprod':'hqpur').length));}):['구매','생산','납품',VB_PO,PDM_HQ_VM+' '+vbList('pdm').length].map(function(g){var w=g===VB_PO?vbPoWaitN(PDM_HQ):0;return h('li',{},g,w?h('span',{class:'vbwait'},String(w)):null);}))}))));   /* v422 */   /* v402 본사 박스 */   /* v454 사장님 「본사 박스 표면에 이벤트가 없는 메뉴표기는 삭제하세요」 — 겉 = 이름 + 남은 건(「발주관리 N」, 다른 거래처 박스와 같은 칩)만 */
       box.replaceChildren(h('div',{class:'asmgrid asmvg'},[hq].concat(PDM_SIDES.map(side).filter(Boolean))));pdmHot(box);return;}
     if(PDM_STG){   /* v231 단계 박스를 누르면 그 박스만 */
       var sf=h('div',{class:'asmface',role:'button',tabindex:'0','aria-expanded':'true',on:{click:function(){go1(PDM_ON,'',PDM_GRP);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1(PDM_ON,'',PDM_GRP);}}}},h('b',{class:'asmtt asmvt'},PDM_STG));   /* v260 칸 머리 = 묶음으로 */
