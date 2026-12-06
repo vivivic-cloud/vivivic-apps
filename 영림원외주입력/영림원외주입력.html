@@ -384,7 +384,7 @@ table.sheet td.empty0{padding:14px;color:var(--muted)}
 .vbcards{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}.vbcard{border:1px solid var(--line2);border-radius:10px;padding:8px 10px;background:var(--bg,#fff)}.vbinfo{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:flex-start;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed var(--line2)}.vbinfo .vbcode{flex:0 1 auto;max-width:100%}.vbinfo .vbname{flex:1 1 200px}.vbinfo .vbdel{margin-left:auto}.vbv{font-size:13px;font-weight:700;white-space:normal;overflow-wrap:anywhere}.vbins{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 10px}.vbf{display:flex;flex-direction:column;gap:2px;min-width:0}.vbfl{font-size:11px;color:var(--muted)}.vbins .vbf input,.vbins .vbf select{width:100%;min-width:0;box-sizing:border-box}.vbins .vbf.bad input,.vbins .vbf.bad select{border-color:var(--red);box-shadow:0 0 0 1px var(--red);background:var(--red-bg)}   /* v440 본사 구매 발주 카드 */
 @media (max-width:640px){.vbcard{min-width:0;max-width:100%}.vbins{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:6px}.vbins .vbf{flex:0 0 140px}.vbins::-webkit-scrollbar{height:10px}.vbins::-webkit-scrollbar-track{background:var(--fill4)}.vbins::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:10px}}@supports not selector(::-webkit-scrollbar){.vbins{scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}}   /* v442 사장님 「모바일환경 구매 입력부 가로 열로 스크롤 배치해주길바래」 — 폰 폭 = 입력칸 가로 한 줄 · 그 안에서만 좌우 밀기(막대 보임) · PC 그대로 */
 .podbox .vbpo th,.podbox .vbpo td{white-space:nowrap;word-break:normal}   /* v446 .podbox td(normal·break-all)보다 세게 · v445 사장님 「발주관리 내역이 모바일 에서 열바뀜이 심해 시안성이 좋지 않습니다」 — 폰 폭 발주관리 표 칸 한 줄(줄바꿈 없음) · 가로는 .tw 안에서 밂 */
-.vbpogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;margin:4px 0 8px}.vbpocard{display:flex;flex-direction:column;gap:2px;min-width:0;padding:8px;border:1px solid #ededeb;border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);cursor:pointer}.vbpocard:hover,.vbpocard.on{border-color:var(--ink,#37352f)}.vbpotop{display:flex;align-items:flex-start;gap:4px}.vbpotop b{flex:1;min-width:0;font-size:12px;color:#37352f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vbpoq{flex-shrink:0;min-width:2.5rem;padding:0 4px;border-radius:4px;background:#eff6ff;color:#2563eb;font-size:11px;font-weight:900;text-align:center}.vbpoln{display:block;font-size:11px;color:#787774;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vbpoln i{font-style:normal;color:#9ca3af;margin-right:4px}.vbpost{margin-top:2px}.vbpost .chip{font-size:10px;padding:1px 6px}   .vbpobar{margin:4px 0 6px}.vbpobar .btn.on{background:var(--ink,#37352f);color:#fff;border-color:var(--ink,#37352f)}.vbpon{margin-left:6px;font-size:11px;opacity:.7}   /* v447 발주관리 카드(조립발주 부속카드 꼴) */ · v451 완료된발주보기 단추
+.vbpogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;margin:4px 0 8px}.vbpocard{display:flex;flex-direction:column;gap:2px;min-width:0;padding:8px;border:1px solid #ededeb;border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);cursor:pointer}.vbpocard:hover,.vbpocard.on{border-color:var(--ink,#37352f)}.vbpotop{display:flex;align-items:flex-start;gap:4px}.vbpotop b{flex:1;min-width:0;font-size:12px;color:#37352f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vbpoq{flex-shrink:0;min-width:2.5rem;padding:0 4px;border-radius:4px;background:#eff6ff;color:#2563eb;font-size:11px;font-weight:900;text-align:center}.vbpoln{display:block;font-size:11px;color:#787774;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vbpoln i{font-style:normal;color:#9ca3af;margin-right:4px}.vbpost{margin-top:2px}.vbpost .chip{font-size:10px;padding:1px 6px}   .vbpobar{margin:4px 0 6px}.vbpobar .btn.on{background:var(--ink,#37352f);color:#fff;border-color:var(--ink,#37352f)}.vbpon{margin-left:6px;font-size:11px;opacity:.7}   .vbwait{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:6px;background:var(--amber-bg,#fef3c7);color:var(--amber,#b45309);font-size:11px;font-weight:900;line-height:1.4}.vbwaitn{color:var(--amber,#b45309)}   /* v452 남은 건수 */   /* v447 발주관리 카드(조립발주 부속카드 꼴) */ · v451 완료된발주보기 단추
 .psframe{display:block;width:100%;height:420px;border:0;margin-top:12px;background:transparent}.vbprocs{display:flex;flex-direction:column;gap:8px;min-width:0}   /* v423 생산 박스 공정별 박스 */   /* v30 조혼가구 부품 자리 — 높이는 안에서 맞춘다 */
 /* v32 BOM 모품목 고르기 — 영림원 품목과 못 이은 줄은 빨갛게(사람이 하위품번을 고른다) */
 .ps.inform{margin:0 0 16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--fill4)}
@@ -530,7 +530,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v451</span>
+    <span class="ver">v452</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9242,7 +9242,7 @@ var VB_STMT='거래명세서';
 function vbStmtPanel(v){if(!window.거래명세서)return null;var t=function(x){return String(x==null?'':x).trim();},ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);};
   var nm=function(out){var a=[];(data.vendors||[]).forEach(function(r){var n=t(r.name);if(!n||/^T/.test(n)||!ok(r)||(out&&(r.kinds||[]).indexOf('외주가공거래처')<0))return;if(a.indexOf(n)<0)a.push(n);});return a.sort(function(x,y){return x.localeCompare(y,'ko');});};
   return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
-function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){return vbTile(n,{lab:false,go:function(){go(n);}});});}
+function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){var w=n===VB_PO?vbPoWaitN(v):0;return vbTile(n,{lab:false,go:function(){go(n);},body:w?h('span',{class:'asmn2 vbwaitn'},String(w)):null});});}   /* v452 발주관리 겉 = 남은 건수
 function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:n===VB_PO?vbPoPanel:null;if(typeof f!=='function')return null;
   try{return f(v)||null;}catch(e){console.warn('거래처 박스 내용',v,e);return null;}}
 /* v444 사장님 12-05 「모든 거래처 본사포함 박스에 발주관리 박스를 만들어 주세요. 이렇게 발주된 모든 거래를 관리하는 곳 입니다.」
@@ -9288,6 +9288,15 @@ function vbPoPanel(v){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))ret
         vis.length?h('div',{class:'vbpogrid'},vis.map(function(x){return vbPoCard(x,false,function(){VB_PO_SEL.key=x.key;draw();});})):h('div',{class:'empty'},'없음'));return;}
     box.replaceChildren(h('div',{class:'vbpogrid'},vbPoCard(G,true,function(){VB_PO_SEL.key='';draw();})),vbPoTable(G.rows));};
   draw();return box;}
+/* v452 사장님 「생산/구매발주납품관리 박스표면에 현재 영림원 등록 대기 이전의 발주 납품 건들이 있다면 해당 이벤트 남은 박스명 +건수 (발주관리 1) 의 표기를 해주세요」
+   남은 건 = 발주관리 카드와 같은 기준: vbPoGroups(vbPoRows(v)) 중 상태가 완료가 아닌 것(대기·진행중·오류·수정대기 · ylwGone 뺌). 0 이면 아무것도 안 그림.
+   거래처 박스 겉 = 「발주관리 N」 · 본사 박스 겉 = 박스 이름 줄의 발주관리 옆 N · 종류 박스(발주관리) 겉 = N. 구매·생산·납품 박스는 안에 건 목록이 없어 셀 것 없음(CLAUDE.md v452). */
+var VB_WAIT_C=null;
+function vbPoWaitN(v){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return 0;
+  var sig=VB_PO_KEYS.map(function(k){return data[k];}).concat([data.workcenters,data.warehouses]);
+  if(!VB_WAIT_C||VB_WAIT_C.sig.length!==sig.length||VB_WAIT_C.sig.some(function(x,i){return x!==sig[i];}))VB_WAIT_C={sig:sig,n:{}};
+  var c=VB_WAIT_C.n;if(c[v]==null)c[v]=vbPoGroups(vbPoRows(v)).filter(function(x){return x.st!=='완료';}).length;return c[v];}
+function vbWaitNote(v){var n=vbPoWaitN(v);return n?h('div',{class:'pdmtodos'},h('span',{class:'vbwait'},VB_PO+' '+n)):null;}
 function vbFace(v,o){o=o||{};var go=o.go,at=go?{role:'button',tabindex:'0','aria-expanded':o.on?'true':'false',on:{click:function(){go();},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}}}}:{};
   return h('div',Object.assign({class:'asmface'},at),o.lead||null,h('b',{class:'asmtt asmvt'},v),o.lab===false?null:h('small',{class:'pdmpr'},o.lab||pdmLab(v)),o.body||null);}
 function vbTile(v,o){o=o||{};return h('div',{class:'asmtile asmv'+(o.cls?' '+o.cls:''),title:o.title||null},vbFace(v,o));}
@@ -10169,7 +10178,7 @@ function renderPdm(){
   var favBtn=function(v){var f=pdmIsFav(v),ok=canCol('erp_pdmfav','w')&&PDM_FAV!=null,er=PDM_FAVERR[v];   /* v323 자주 쓰는 업체 켜기/끄기 */
     return h('button',{type:'button',class:'pdmfav'+(f?' on':'')+(er?' bad':''),'aria-pressed':f?'true':'false','aria-label':'자주 쓰는 업체',title:er||'자주 쓰는 업체',disabled:!ok,
       on:{click:function(e){e.stopPropagation();pdmFavSet(v,!f,redo);},keydown:function(e){e.stopPropagation();}}},f?'★':'☆');};
-  var todo=function(v){if(!VB_OLD)return null;var t=pdmTodo(v);   /* v422 옛 할 일 알림 숨김 */if(t===null)return null;if(t===undefined)return h('div',{class:'pdmtodos'},h('span',{class:'pdmnone'},'…'));
+  var todo=function(v){if(!VB_OLD)return vbWaitNote(v);var t=pdmTodo(v);   /* v422 옛 할 일 알림 숨김 */if(t===null)return null;if(t===undefined)return h('div',{class:'pdmtodos'},h('span',{class:'pdmnone'},'…'));
     var on=t.filter(function(x){return x.n>0;});
     return h('div',{class:'pdmtodos'},on.length?on.map(function(x){return h('button',{type:'button',class:'pdmtodo',
       on:{click:function(e){e.stopPropagation();go1(v,x.stg);},keydown:function(e){e.stopPropagation();}}},pdmCallKids(x));}):pdmTodoNone(),pdmPendNote(v));};   /* v254 흐린 입력대기 */
@@ -10225,7 +10234,7 @@ function renderPdm(){
         return h('div',{class:'asmtile asmv open pdmside'},h('div',{class:'asmface',title:x[2]},h('b',{class:'asmtt asmvt'},x[1]),h('span',{class:'asmn2'},String(o.mn.length+o.rs.length))),
           h('div',{class:'asmin'},o.mn.length?h('div',{class:'asmgrid asmvg'},o.mn.map(tile)):'',all||'',al&&o.rs.length?h('div',{class:'asmgrid asmvg pdmrest'},o.rs.map(tile)):''));};
       var hq=h('div',{class:'asmtile asmv open pdmside'},h('div',{class:'asmface'},h('b',{class:'asmtt asmvt'},PDM_HQ)),h('div',{class:'asmin'},h('div',{class:'asmgrid asmvg'},
-        vbTile(PDM_HQ,{lab:false,go:function(){go1(PDM_HQ);},body:h('ul',{class:'asmnames'},VB_OLD?PDM_HQ_GRPS.map(function(g){return h('li',{},g+' '+((g==='생산발주'?1:0)+vbList(g==='생산발주'?'hqprod':'hqpur').length));}):['구매','생산','납품',PDM_HQ_VM+' '+vbList('pdm').length].map(function(g){return h('li',{},g);}))}))));   /* v422 */   /* v402 본사 박스 */
+        vbTile(PDM_HQ,{lab:false,go:function(){go1(PDM_HQ);},body:h('ul',{class:'asmnames'},VB_OLD?PDM_HQ_GRPS.map(function(g){return h('li',{},g+' '+((g==='생산발주'?1:0)+vbList(g==='생산발주'?'hqprod':'hqpur').length));}):['구매','생산','납품',VB_PO,PDM_HQ_VM+' '+vbList('pdm').length].map(function(g){var w=g===VB_PO?vbPoWaitN(PDM_HQ):0;return h('li',{},g,w?h('span',{class:'vbwait'},String(w)):null);}))}))));   /* v422 */   /* v402 본사 박스 */
       box.replaceChildren(h('div',{class:'asmgrid asmvg'},[hq].concat(PDM_SIDES.map(side).filter(Boolean))));pdmHot(box);return;}
     if(PDM_STG){   /* v231 단계 박스를 누르면 그 박스만 */
       var sf=h('div',{class:'asmface',role:'button',tabindex:'0','aria-expanded':'true',on:{click:function(){go1(PDM_ON,'',PDM_GRP);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1(PDM_ON,'',PDM_GRP);}}}},h('b',{class:'asmtt asmvt'},PDM_STG));   /* v260 칸 머리 = 묶음으로 */
