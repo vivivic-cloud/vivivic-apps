@@ -531,7 +531,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v457</span>
+    <span class="ver">v458</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9254,7 +9254,7 @@ var VB_PO='발주관리',VB_PO_KEYS=['purchases','purreqs','purapprs','purords',
 function vbPoRows(v){var t=purTrim,out=[],hq=v===PDM_HQ;
   var wcV={};(data.workcenters||[]).forEach(function(w){if(w&&w.status!=='오류'&&t(w.name))wcV[t(w.name)]=t(w.vendor)||t(w.name);});
   var whV={};(data.warehouses||[]).forEach(function(w){var n=t(w&&w.name);if(!n||w.status==='오류'||ylwGone(w))return;whV[n]=[n,t(w.cust),t(w.consign)].filter(Boolean);});
-  var mine=function(o){if(hq)return true;var wh=t(o.wh);return o.vendor===v||o.wc===v||(whV[wh]||[wh]).indexOf(v)>=0;};
+  var mine=function(o){if(hq)return true;return o.vendor===v||o.wc===v;};   /* v458 사장님 「진아산업은 납품확인만 하면 되기때문에 진아산업쪽 발주에는 표기가 필요없습니다」 — 창고(납품처)로만 걸린 줄은 발주관리에서 뺌 → 납품 박스(vbDlvRows)에만 · 모든 거래처 같음 · 본사 = 전부 그대로 */
   var poOf=function(d,vn){return (d.pos||[]).filter(function(p){return p&&t(p.vendor)===vn;}).map(function(p){return t(p.pono);}).filter(Boolean)[0]||'';};
   VB_PO_KEYS.forEach(function(k){(data[k]||[]).forEach(function(d){if(!d||ylwGone(d))return;
     (d.rows||[]).forEach(function(r){if(!r)return;var o={k:k,d:d,code:t(r.ccode||r.itemNo),name:t(r.cname||r.itemName),qty:r.qty,wh:t(r.wh),st:d.status||''};
@@ -9312,7 +9312,7 @@ function vbWaitNote(v){var c=[[VB_PO,vbPoWaitN(v)],[VB_DV,vbDlvWaitN(v)]].filter
     return h('span',{class:'vbwait',role:'button',tabindex:'0',on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' ')go(e);else e.stopPropagation();}}},x[0]+' '+x[1]);}));}
 /* v453 사장님 「본사 거래처 관리 거래처 박스 최신 이벤트가 있는 순으로 보이게 해주세요」 — 본사 › 거래처관리 안만.
    이벤트 때 = 발주관리 카드와 같은 문서(vbPoRows(v), 완료 포함)의 doneAt·updatedAt·createdAt 중 가장 늦은 것. 때 있는 거래처 = 늦은 것부터 · 없는 거래처 = 뒤에 원래 순서(가나다) 그대로. */
-function vbEvtAt(v){var m='';vbPoRows(v).forEach(function(o){[o.d.doneAt,o.d.updatedAt,o.d.createdAt].forEach(function(x){x=String(x||'');if(x>m)m=x;});});return m;}
+function vbEvtAt(v){var m='';vbPoRows(v).concat(v===PDM_HQ?[]:vbDlvRows(v)).forEach(function(o){[o.d.doneAt,o.d.updatedAt,o.d.createdAt].forEach(function(x){x=String(x||'');if(x>m)m=x;});});return m;}
 function vbEvtSort(vs){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return vs;var at={};vs.forEach(function(v){at[v]=vbEvtAt(v);});
   var a=vs.filter(function(v){return at[v];}),b=vs.filter(function(v){return !at[v];});
   return a.sort(function(x,y){return at[y].localeCompare(at[x])||vs.indexOf(x)-vs.indexOf(y);}).concat(b);}
