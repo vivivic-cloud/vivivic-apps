@@ -532,7 +532,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v461</span>
+    <span class="ver">v462</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9311,10 +9311,10 @@ function vbPoView(v,rows,S,act){if(VB_PO_KEYS.some(function(k){return data[k]==n
   if(S.sel.v!==v)S.sel={v:v,key:''};var VB_PO_SEL=S.sel;
   var box=h('div',{class:'vbpobox'}),draw=function(){var G=gs.filter(function(x){return x.key===VB_PO_SEL.key;})[0];
     if(!G){VB_PO_SEL.key='';var nd=gs.filter(function(x){return x.st==='완료';}).length,vis=gs.filter(function(x){return S.done||x.st!=='완료';});   /* v451 완료 = 「완료된발주보기」 누를 때만 */
-      box.replaceChildren(nd?h('div',{class:'vbpobar'},h('button',{type:'button',class:'btn small'+(S.done?' on':''),'aria-pressed':S.done?'true':'false',on:{click:function(){S.done=!S.done;draw();}}},'완료된발주보기',h('span',{class:'vbpon'},String(nd)))):null,
+      box.replaceChildren(nd?h('div',{class:'vbpobar'},h('button',{type:'button',class:'btn small'+(S.done?' on':''),'aria-pressed':S.done?'true':'false',on:{click:function(){S.done=!S.done;draw();}}},'완료된발주보기',h('span',{class:'vbpon'},String(nd)))):'',
         vis.length?h('div',{class:'vbpogrid'},vis.map(function(x){return vbPoCard(x,false,function(){VB_PO_SEL.key=x.key;draw();},act);})):h('div',{class:'empty'},'없음'));return;}
     box.replaceChildren(h('div',{class:'vbpogrid'},vbPoCard(G,true,function(){VB_PO_SEL.key='';draw();},act)),vbPoTable(G.rows));};
-  draw();return box;}
+  draw();return box;}   /* v462 완료 0건이면 replaceChildren(null) 이 「null」 글자로 찍히던 것 → '' */
 /* v456 사장님 12-06 「진아산업의 경우 현재 발주된 제품을 받을 준비를 해야하는 상황이니 현재 발주관리에 있는 발주가 납품박스에 있어야 합니다」
    납품 박스 안 = 발주관리와 같은 자료(vbPoRows, 본사 = 전부) 중 받는 곳이 v 인 줄 = 줄 창고(wh)의 이름 · 2 창고등록 외주거래처(cust) · 위탁거래처(consign) 중 하나가 v.
    본사 = 외주·위탁거래처 없는 창고(본사 창고)로 받는 줄. 화면 = 발주관리 카드 그대로(vbPoView) · 완료는 「완료된발주보기」 뒤 · 고른 카드·단추 상태는 발주관리와 따로(VB_DV_ST). 읽기만. */

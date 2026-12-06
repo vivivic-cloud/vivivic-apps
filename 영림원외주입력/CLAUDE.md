@@ -4,6 +4,10 @@
 > 영림원 입력 작업자는 `입력작업자/AGENTS.md` 부터 읽는다.
 > 입력대기 자동 입력(깨우미) 설계안(만들기 전, 사장님 허락 대기) = `입력작업자/자동입력-설계.md` (11-15).
 
+## v462 (12-06) — 완료 발주 삭제 · 「null」 글자 고침
+- 사장님 「완료된 발주는 테스트로 이전에 입력완료된건이다 입력폼에서 삭제하라」(이 방에서 「발주 6 + 납품 11 삭제」) → 입력폼에서만 지움(영림원 TEST 그대로): erp_purchases 완료 6건 `583wJGVUUtgSyRUKGmHZ`(01-05 재하기업) · `SRRg6MBz6Op0OogeS63X`(01-05 엘데코·현진·신태광) · `TpIaiLCAD5fViOEXntxP`(02-02 신태광·현진) · `etwE0Kde7U8PHYxFOfF3`(01-05 현준보드·현진 → 진아) · `ntr5m2Cnsu23OGVaD3a8`(01-05 신태광·현진) · `wlNdyGidFO3T4kzF8RHK`(02-02 재하기업) + 거기 붙은 erp_purdelvs 완료 11건(ship 없음). 영림원 번호 등 전체 목록 = 분배 방 공유 메모 `완료발주_삭제목록_1206.md`. 지운 뒤 purchases·purreqs·purapprs·purords·prods·purdelvs 완료 0.
+- 완료 0건이 되자 발주관리 카드 위에 「null」 글자가 찍힘(v451 `vbPoView` 의 `replaceChildren(nd?…:null)`) → `''` 로.
+
 ## v461 (12-06) — 발주수량에 품목 단위
 - 사장님 「발주수량 표기시 해당 품목 단위로 표기하세요」. 대상: `vbPoCard` 「발주수량 N 단위」(발주관리·발주확인·납품확인·납품 카드 공통 · 본사·모든 거래처) + 카드를 눌렀을 때의 상세 표(`vbPoTable`) 수량 칸 「N 단위」.
 - 단위 = 문서 줄 `unit`. 비면 입력폼 품목 자료(`data.materials`·`data.items`, 오류·영림원 삭제 뺌)에서 품번(code)의 `unit`. 둘 다 없으면 단위 없이 숫자만(지어내지 않음). `vbPoRows` 의 `o.unit`.
