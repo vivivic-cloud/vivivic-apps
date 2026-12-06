@@ -532,7 +532,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v460</span>
+    <span class="ver">v461</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9257,9 +9257,10 @@ function vbPoRows(v){var t=purTrim,out=[],hq=v===PDM_HQ;
   var wcV={};(data.workcenters||[]).forEach(function(w){if(w&&w.status!=='오류'&&t(w.name))wcV[t(w.name)]=t(w.vendor)||t(w.name);});
   var whV={};(data.warehouses||[]).forEach(function(w){var n=t(w&&w.name);if(!n||w.status==='오류'||ylwGone(w))return;whV[n]=[n,t(w.cust),t(w.consign)].filter(Boolean);});
   var mine=function(o){if(hq)return true;return o.vendor===v||o.wc===v;};   /* v458 사장님 「진아산업은 납품확인만 하면 되기때문에 진아산업쪽 발주에는 표기가 필요없습니다」 — 창고(납품처)로만 걸린 줄은 발주관리에서 뺌 → 납품 박스(vbDlvRows)에만 · 모든 거래처 같음 · 본사 = 전부 그대로 */
+  var uM=null,unitOf=function(c){if(!c)return '';if(!uM){uM={};(data.materials||[]).concat(data.items||[]).forEach(function(x){var cc=t(x&&x.code),u=t(x&&x.unit);if(cc&&u&&x.status!=='오류'&&!ylwGone(x)&&!uM[cc])uM[cc]=u;});}return uM[c]||'';};
   var poOf=function(d,vn){return (d.pos||[]).filter(function(p){return p&&t(p.vendor)===vn;}).map(function(p){return t(p.pono);}).filter(Boolean)[0]||'';};
   VB_PO_KEYS.forEach(function(k){(data[k]||[]).forEach(function(d){if(!d||ylwGone(d))return;
-    (d.rows||[]).forEach(function(r){if(!r)return;var o={k:k,d:d,code:t(r.ccode||r.itemNo),name:t(r.cname||r.itemName),qty:r.qty,wh:t(r.wh),st:d.status||''};
+    (d.rows||[]).forEach(function(r){if(!r)return;var o={k:k,d:d,code:t(r.ccode||r.itemNo),name:t(r.cname||r.itemName),qty:r.qty,wh:t(r.wh),st:d.status||''};o.unit=t(r.unit)||unitOf(o.code);   /* v461 단위 = 줄 unit · 비면 입력폼 품목(items·materials) 품번의 unit · 없으면 빈칸(짓지 않음) */
       if(k==='prods'){var w=t(r.wc);o.wc=wcV[w]||w;o.vendor='';o.no=t(r.orderNo)||t(r.workNo)||t(d.planNo);}
       else{o.vendor=t(r.vendor);o.wc='';o.req=k==='purords'?'':t(d.reqdate);
         o.po=k==='purords'?t(d.podate):k==='purchases'&&poOf(d,o.vendor)?t(d.reqdate):'';   /* 구매 입력 = 품의일·발주일도 요청일(필드 hint) — 발주번호가 생긴 줄만 */
@@ -9277,7 +9278,7 @@ function vbPoCard(G,on,go,act){var t=purTrim,r0=G.rows[0],n=G.rows.length,qx=Num
   var ln=function(lab,val){return h('span',{class:'vbpoln'},lab?h('i',{},lab):null,val);};
   return h('div',{class:'vbpocard'+(on?' on':''),role:'button',tabindex:'0','aria-expanded':on?'true':'false',title:BYKEY[G.k].title,on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}}}},
     h('div',{class:'vbpotop'},h('b',{},(who||'—')+(wh?' → '+wh:''))),
-    ln('',r0.name+(n>1?' 외 '+(n-1)+'줄':'')),ln('발주수량',h('b',{class:'vbpoqn'},qs||'—')),dl?ln(dl[0],dl[1]):null,
+    ln('',r0.name+(n>1?' 외 '+(n-1)+'줄':'')),ln('발주수량',h('b',{class:'vbpoqn'},qs?qs+(r0.unit?' '+r0.unit:''):'—')),dl?ln(dl[0],dl[1]):null,
     h('div',{class:'vbpost'},vbPoChips(G),act&&vbPoPend(G)?vbPoOkBtn(G):null));}
 /* v460 사장님 12-06 「발주를 받은 발주업체 발주관리에는 발주확인 납품확인 두가지 박스 … 발주확인 버튼 … 본사에 시작된 발주관리의 카드상태는 … 확인 이전까지는 발주대기 … 확인시 발주확정 … 발주확정시 납품을 받을 업체의 납품관리에 이 발주카드가 나타나는 것으로」
    본사 구매 발주(vbPurOrder) 문서 = poWait:true · status 발주대기(입력 작업자는 대기만 집음 → 영림원 입력 안 됨). 받은 업체(구매거래처)가 「발주확인」 = poOk[업체] = {at,by}.
@@ -9292,7 +9293,7 @@ function vbPoConfirm(G,b){var t=purTrim,d=G.d,who=G.who;if(!db||!d.id||!who||!vb
   var vs=uniq((d.rows||[]).map(function(r){return t(r&&r.vendor);}).filter(Boolean)),u={poOk:ok,updatedAt:now};if(d.status==='발주대기'&&vs.every(function(x){return ok[x];}))u.status='대기';
   db.collection('erp_purchases').doc(d.id).update(u).then(function(){Object.assign(d,u);flash('발주확정');if(typeof pdmDraw==='function')pdmDraw();},function(e){b.disabled=false;flash('발주확인을 저장하지 못했습니다. '+errText(e),true);});}
 function vbPoTable(rs){return h('div',{class:'tw vbpo'},h('table',{},h('thead',{},h('tr',{},['메뉴','요청일','발주일','품번','품명','수량','구매거래처','외주거래처','창고','상태','영림원 번호'].map(function(s){return h('th',{},s);}))),
-    h('tbody',{},rs.map(function(o){return h('tr',{},h('td',{},BYKEY[o.k].title),h('td',{},o.req||''),h('td',{},o.po||''),h('td',{class:'mono'},o.code),h('td',{},o.name),h('td',{class:'num'},show(o.qty)),
+    h('tbody',{},rs.map(function(o){return h('tr',{},h('td',{},BYKEY[o.k].title),h('td',{},o.req||''),h('td',{},o.po||''),h('td',{class:'mono'},o.code),h('td',{},o.name),h('td',{class:'num'},show(o.qty)+(o.unit&&purTrim(o.qty)!==''?' '+o.unit:'')),
       h('td',{},o.vendor),h('td',{},o.wc),h('td',{},o.wh),h('td',{},h('span',{class:'chip '+o.st,title:o.d.agentNote||null},o.st)),h('td',{class:'mono'},o.no));}))));}
 function vbPoPanel(v){if(v===PDM_HQ)return vbPoView(v,vbPoRows(v),VB_PO_ST);   /* v460 본사 = 전처럼 카드 · 거래처 = 「발주확인」·「납품확인」 두 박스 */
   if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return h('p',{class:'msg'},'…');
