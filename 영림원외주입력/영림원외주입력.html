@@ -530,7 +530,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v452</span>
+    <span class="ver">v453</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9297,6 +9297,12 @@ function vbPoWaitN(v){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))ret
   if(!VB_WAIT_C||VB_WAIT_C.sig.length!==sig.length||VB_WAIT_C.sig.some(function(x,i){return x!==sig[i];}))VB_WAIT_C={sig:sig,n:{}};
   var c=VB_WAIT_C.n;if(c[v]==null)c[v]=vbPoGroups(vbPoRows(v)).filter(function(x){return x.st!=='완료';}).length;return c[v];}
 function vbWaitNote(v){var n=vbPoWaitN(v);return n?h('div',{class:'pdmtodos'},h('span',{class:'vbwait'},VB_PO+' '+n)):null;}
+/* v453 사장님 「본사 거래처 관리 거래처 박스 최신 이벤트가 있는 순으로 보이게 해주세요」 — 본사 › 거래처관리 안만.
+   이벤트 때 = 발주관리 카드와 같은 문서(vbPoRows(v), 완료 포함)의 doneAt·updatedAt·createdAt 중 가장 늦은 것. 때 있는 거래처 = 늦은 것부터 · 없는 거래처 = 뒤에 원래 순서(가나다) 그대로. */
+function vbEvtAt(v){var m='';vbPoRows(v).forEach(function(o){[o.d.doneAt,o.d.updatedAt,o.d.createdAt].forEach(function(x){x=String(x||'');if(x>m)m=x;});});return m;}
+function vbEvtSort(vs){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return vs;var at={};vs.forEach(function(v){at[v]=vbEvtAt(v);});
+  var a=vs.filter(function(v){return at[v];}),b=vs.filter(function(v){return !at[v];});
+  return a.sort(function(x,y){return at[y].localeCompare(at[x])||vs.indexOf(x)-vs.indexOf(y);}).concat(b);}
 function vbFace(v,o){o=o||{};var go=o.go,at=go?{role:'button',tabindex:'0','aria-expanded':o.on?'true':'false',on:{click:function(){go();},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}}}}:{};
   return h('div',Object.assign({class:'asmface'},at),o.lead||null,h('b',{class:'asmtt asmvt'},v),o.lab===false?null:h('small',{class:'pdmpr'},o.lab||pdmLab(v)),o.body||null);}
 function vbTile(v,o){o=o||{};return h('div',{class:'asmtile asmv'+(o.cls?' '+o.cls:''),title:o.title||null},vbFace(v,o));}
@@ -10191,7 +10197,7 @@ function renderPdm(){
     if(PDM_GRP){var kn=PDM_GRP;   /* v425 종류 박스 안 */
       box.replaceChildren(navBar(),h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go1('');}}},'거래처'),h('i',{},'›'),h('button',{type:'button',on:{click:function(){go1(PDM_HQ);}}},PDM_HQ),h('i',{},'›'),h('b',{},kn)),
         h('div',{class:'asmgrid asmvg'},vbOpen(kn,{lab:false,go:function(){go1(PDM_HQ);}},vbKindPage(PDM_HQ,kn))));return;}
-    var vs=vbList('pdm'),vm=vbOpen(PDM_HQ_VM,{lab:false},vs.length?h('div',{class:'asmgrid asmvg'},vs.map(function(v){return vbTile(v,{go:function(){PDM_VIA=PDM_HQ_VM;go1(v);},lead:favBtn(v),body:todo(v)});})):pdmTodoNone());
+    var vs=vbEvtSort(vbList('pdm')),vm=vbOpen(PDM_HQ_VM,{lab:false},vs.length?h('div',{class:'asmgrid asmvg'},vs.map(function(v){return vbTile(v,{go:function(){PDM_VIA=PDM_HQ_VM;go1(v);},lead:favBtn(v),body:todo(v)});})):pdmTodoNone());
     box.replaceChildren(navBar(),h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:function(){go1('');}}},'거래처'),h('i',{},'›'),h('b',{},PDM_HQ)),
       h('div',{class:'asmgrid asmvg'},vbOpen(PDM_HQ,{lab:false,go:function(){go1('');}},h('div',{class:'asmgrid asmvg'},vbKindBoxes(PDM_HQ,function(n){go1(PDM_HQ,'',n);}).concat([vm])))));pdmHot(box);}
   function hqDrawOld(){   /* v402 본사 = 구매발주 · 생산발주 · v403 묶음 안 = 같은 거래처 박스(본사 관점) + 조립발주 */
