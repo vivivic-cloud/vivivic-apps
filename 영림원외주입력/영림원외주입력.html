@@ -530,7 +530,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v455</span>
+    <span class="ver">v456</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9242,8 +9242,8 @@ var VB_STMT='거래명세서';
 function vbStmtPanel(v){if(!window.거래명세서)return null;var t=function(x){return String(x==null?'':x).trim();},ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);};
   var nm=function(out){var a=[];(data.vendors||[]).forEach(function(r){var n=t(r.name);if(!n||/^T/.test(n)||!ok(r)||(out&&(r.kinds||[]).indexOf('외주가공거래처')<0))return;if(a.indexOf(n)<0)a.push(n);});return a.sort(function(x,y){return x.localeCompare(y,'ko');});};
   return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
-function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){var w=n===VB_PO?vbPoWaitN(v):0;return vbTile(n,{lab:false,go:function(){go(n);},body:w?h('span',{class:'asmn2 vbwaitn'},String(w)):null});});}   /* v452 발주관리 겉 = 남은 건수 */
-function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:n===VB_PO?vbPoPanel:null;if(typeof f!=='function')return null;
+function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){var w=n===VB_PO?vbPoWaitN(v):n===VB_DV?vbDlvWaitN(v):0;return vbTile(n,{lab:false,go:function(){go(n);},body:w?h('span',{class:'asmn2 vbwaitn'},String(w)):null});});}   /* v452 발주관리 겉 = 남은 건수 */
+function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:n===VB_PO?vbPoPanel:n===VB_DV?vbDlvPanel:null;if(typeof f!=='function')return null;
   try{return f(v)||null;}catch(e){console.warn('거래처 박스 내용',v,e);return null;}}
 /* v444 사장님 12-05 「모든 거래처 본사포함 박스에 발주관리 박스를 만들어 주세요. 이렇게 발주된 모든 거래를 관리하는 곳 입니다.」
    vbPoPanel(v) = 「발주관리」 박스 안 = 입력폼 발주 문서 원장·공정 줄 목록(읽기만 · 저장·수정·삭제 없음). 근거 문서 = VB_PO_KEYS(CLAUDE.md v444).
@@ -9279,15 +9279,24 @@ function vbPoCard(G,on,go){var t=purTrim,r0=G.rows[0],n=G.rows.length,q=0,ok=tru
 function vbPoTable(rs){return h('div',{class:'tw vbpo'},h('table',{},h('thead',{},h('tr',{},['메뉴','요청일','발주일','품번','품명','수량','구매거래처','외주거래처','창고','상태','영림원 번호'].map(function(s){return h('th',{},s);}))),
     h('tbody',{},rs.map(function(o){return h('tr',{},h('td',{},BYKEY[o.k].title),h('td',{},o.req||''),h('td',{},o.po||''),h('td',{class:'mono'},o.code),h('td',{},o.name),h('td',{class:'num'},show(o.qty)),
       h('td',{},o.vendor),h('td',{},o.wc),h('td',{},o.wh),h('td',{},h('span',{class:'chip '+o.st,title:o.d.agentNote||null},o.st)),h('td',{class:'mono'},o.no));}))));}
-function vbPoPanel(v){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return h('p',{class:'msg'},'…');
-  var gs=vbPoGroups(vbPoRows(v));if(!gs.length)return h('div',{class:'empty'},'없음');
-  if(VB_PO_SEL.v!==v)VB_PO_SEL={v:v,key:''};
+function vbPoPanel(v){return vbPoView(v,vbPoRows(v),VB_PO_ST);}
+var VB_PO_ST={get sel(){return VB_PO_SEL;},set sel(x){VB_PO_SEL=x;},get done(){return VB_PO_DONE;},set done(x){VB_PO_DONE=x;}};
+function vbPoView(v,rows,S){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return h('p',{class:'msg'},'…');   /* v456 발주관리·납품 같은 카드 화면 — S = 고른 카드·완료된발주보기 (박스마다 따로) */
+  var gs=vbPoGroups(rows);if(!gs.length)return h('div',{class:'empty'},'없음');
+  if(S.sel.v!==v)S.sel={v:v,key:''};var VB_PO_SEL=S.sel;
   var box=h('div',{class:'vbpobox'}),draw=function(){var G=gs.filter(function(x){return x.key===VB_PO_SEL.key;})[0];
-    if(!G){VB_PO_SEL.key='';var nd=gs.filter(function(x){return x.st==='완료';}).length,vis=gs.filter(function(x){return VB_PO_DONE||x.st!=='완료';});   /* v451 완료 = 「완료된발주보기」 누를 때만 */
-      box.replaceChildren(nd?h('div',{class:'vbpobar'},h('button',{type:'button',class:'btn small'+(VB_PO_DONE?' on':''),'aria-pressed':VB_PO_DONE?'true':'false',on:{click:function(){VB_PO_DONE=!VB_PO_DONE;draw();}}},'완료된발주보기',h('span',{class:'vbpon'},String(nd)))):null,
+    if(!G){VB_PO_SEL.key='';var nd=gs.filter(function(x){return x.st==='완료';}).length,vis=gs.filter(function(x){return S.done||x.st!=='완료';});   /* v451 완료 = 「완료된발주보기」 누를 때만 */
+      box.replaceChildren(nd?h('div',{class:'vbpobar'},h('button',{type:'button',class:'btn small'+(S.done?' on':''),'aria-pressed':S.done?'true':'false',on:{click:function(){S.done=!S.done;draw();}}},'완료된발주보기',h('span',{class:'vbpon'},String(nd)))):null,
         vis.length?h('div',{class:'vbpogrid'},vis.map(function(x){return vbPoCard(x,false,function(){VB_PO_SEL.key=x.key;draw();});})):h('div',{class:'empty'},'없음'));return;}
     box.replaceChildren(h('div',{class:'vbpogrid'},vbPoCard(G,true,function(){VB_PO_SEL.key='';draw();})),vbPoTable(G.rows));};
   draw();return box;}
+/* v456 사장님 12-06 「진아산업의 경우 현재 발주된 제품을 받을 준비를 해야하는 상황이니 현재 발주관리에 있는 발주가 납품박스에 있어야 합니다」
+   납품 박스 안 = 발주관리와 같은 자료(vbPoRows, 본사 = 전부) 중 받는 곳이 v 인 줄 = 줄 창고(wh)의 이름 · 2 창고등록 외주거래처(cust) · 위탁거래처(consign) 중 하나가 v.
+   본사 = 외주·위탁거래처 없는 창고(본사 창고)로 받는 줄. 화면 = 발주관리 카드 그대로(vbPoView) · 완료는 「완료된발주보기」 뒤 · 고른 카드·단추 상태는 발주관리와 따로(VB_DV_ST). 읽기만. */
+var VB_DV='납품',VB_DV_ST={sel:{v:'',key:''},done:false};
+function vbDlvRows(v){var t=purTrim,hq=v===PDM_HQ,whV={};(data.warehouses||[]).forEach(function(w){var n=t(w&&w.name);if(!n||w.status==='오류'||ylwGone(w))return;whV[n]=[t(w.cust),t(w.consign)].filter(Boolean);});
+  return vbPoRows(PDM_HQ).filter(function(o){var wh=t(o.wh);if(!wh)return false;var who=whV[wh]||[];return hq?!who.length:(wh===v||who.indexOf(v)>=0);});}
+function vbDlvPanel(v){return vbPoView(v,vbDlvRows(v),VB_DV_ST);}
 /* v452 사장님 「생산/구매발주납품관리 박스표면에 현재 영림원 등록 대기 이전의 발주 납품 건들이 있다면 해당 이벤트 남은 박스명 +건수 (발주관리 1) 의 표기를 해주세요」
    남은 건 = 발주관리 카드와 같은 기준: vbPoGroups(vbPoRows(v)) 중 상태가 완료가 아닌 것(대기·진행중·오류·수정대기 · ylwGone 뺌). 0 이면 아무것도 안 그림.
    거래처 박스 겉 = 「발주관리 N」 · 본사 박스 겉 = 박스 이름 줄의 발주관리 옆 N · 종류 박스(발주관리) 겉 = N. 구매·생산·납품 박스는 안에 건 목록이 없어 셀 것 없음(CLAUDE.md v452). */
@@ -9296,8 +9305,10 @@ function vbPoWaitN(v){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))ret
   var sig=VB_PO_KEYS.map(function(k){return data[k];}).concat([data.workcenters,data.warehouses]);
   if(!VB_WAIT_C||VB_WAIT_C.sig.length!==sig.length||VB_WAIT_C.sig.some(function(x,i){return x!==sig[i];}))VB_WAIT_C={sig:sig,n:{}};
   var c=VB_WAIT_C.n;if(c[v]==null)c[v]=vbPoGroups(vbPoRows(v)).filter(function(x){return x.st!=='완료';}).length;return c[v];}
-function vbWaitNote(v){var n=vbPoWaitN(v);if(!n)return null;var go=function(e){e.stopPropagation();e.preventDefault();if(typeof PDM_GO==='function')PDM_GO(v,'',VB_PO);};   /* v455 칩 누름 = 그 거래처 발주관리 안으로 */
-  return h('div',{class:'pdmtodos'},h('span',{class:'vbwait',role:'button',tabindex:'0',on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' ')go(e);else e.stopPropagation();}}},VB_PO+' '+n));}
+function vbDlvWaitN(v){if(vbPoWaitN(v)==null||VB_PO_KEYS.some(function(k){return data[k]==null;}))return 0;var c=VB_WAIT_C.n,k=VB_DV+'|'+v;if(c[k]==null)c[k]=vbPoGroups(vbDlvRows(v)).filter(function(x){return x.st!=='완료';}).length;return c[k];}   /* v456 납품 남은 건 (발주관리 칩과 같은 기준) */
+function vbWaitNote(v){var c=[[VB_PO,vbPoWaitN(v)],[VB_DV,vbDlvWaitN(v)]].filter(function(x){return x[1];});if(!c.length)return null;   /* v455 칩 누름 = 그 거래처 발주관리 안으로 · v456 「납품 N」 칩 = 납품 안으로 */
+  return h('div',{class:'pdmtodos'},c.map(function(x){var go=function(e){e.stopPropagation();e.preventDefault();if(typeof PDM_GO==='function')PDM_GO(v,'',x[0]);};
+    return h('span',{class:'vbwait',role:'button',tabindex:'0',on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' ')go(e);else e.stopPropagation();}}},x[0]+' '+x[1]);}));}
 /* v453 사장님 「본사 거래처 관리 거래처 박스 최신 이벤트가 있는 순으로 보이게 해주세요」 — 본사 › 거래처관리 안만.
    이벤트 때 = 발주관리 카드와 같은 문서(vbPoRows(v), 완료 포함)의 doneAt·updatedAt·createdAt 중 가장 늦은 것. 때 있는 거래처 = 늦은 것부터 · 없는 거래처 = 뒤에 원래 순서(가나다) 그대로. */
 function vbEvtAt(v){var m='';vbPoRows(v).forEach(function(o){[o.d.doneAt,o.d.updatedAt,o.d.createdAt].forEach(function(x){x=String(x||'');if(x>m)m=x;});});return m;}
