@@ -157,12 +157,12 @@
             const x = ing목록 && ing목록[+d.dataset.ingi], a = x && Array.isArray(x.쓰임) ? x.쓰임 : [];
             if (!a.length) { 쓰임숨김(); return; }
             clearTimeout(쓰임t); const b = 쓰임칸(), r = d.getBoundingClientRect(), pr = ing판().getBoundingClientRect(), W = document.documentElement.clientWidth, H = window.innerHeight;
-            const 옆 = W - pr.right - 10;   /* 목록 오른쪽 남은 너비 — 200 넘으면 그 안에서 줄바꿈해 옆에, 아니면 목록 위에 겹침 */
-            b.innerHTML = a.map(s => `<div>${esc(s)}</div>`).join(''); b.classList.remove('hidden'); b.style.maxHeight = Math.max(60, H - 8) + 'px';
+            const 옆 = W - pr.right - 10;   /* 목록 오른쪽 남은 너비 — 200 넘으면 그 안에서 줄바꿈해 옆에, 아니면 목록 바로 아래(v474) */
+            /* (영림원외주입력 v474) 사장님 「커서 이동시 나타나는 관련 품목 때문에 선택목록이 가려져요」 — 옆 자리 없을 때 목록 위에 겹치던 것 → 목록 아래(iframe 높이가 그만큼 늘어남, 높이() 참고) */
+            b.innerHTML = a.map(s => `<div>${esc(s)}</div>`).join(''); b.classList.remove('hidden');
             b.style.left = '0px'; b.style.width = 'max-content'; b.style.maxWidth = (옆 >= 200 ? 옆 : Math.max(200, W - 8)) + 'px';
-            const bw = b.offsetWidth, bh = b.offsetHeight;
-            b.style.left = Math.max(4, 옆 >= 200 ? pr.right + 6 : W - 4 - bw) + 'px';
-            b.style.top = Math.max(4, Math.min(r.top, H - 4 - bh)) + 'px';
+            if (옆 >= 200) { b.style.maxHeight = Math.max(60, H - 8) + 'px'; const bh = b.offsetHeight; b.style.left = (pr.right + 6) + 'px'; b.style.top = Math.max(4, Math.min(r.top, H - 4 - bh)) + 'px'; }
+            else { b.style.maxHeight = ''; b.style.left = Math.max(4, pr.left) + 'px'; b.style.top = (pr.bottom + 4) + 'px'; }
         }
         function ing목록채움(list) {
             const 전고름 = (() => { const sl = document.getElementById('sel-ing-code'), x = sl && ing목록 && ing목록[sl.dataset.ingi]; return x ? x.code : null; })();
@@ -242,6 +242,8 @@
                 if (r && !r.classList.contains('hidden')) hgt = Math.max(hgt, r.getBoundingClientRect().bottom + 8);
                 const q = document.getElementById('ing-목록');
                 if (q && !q.classList.contains('hidden')) hgt = Math.max(hgt, q.getBoundingClientRect().bottom + 8);
+                const u = document.getElementById('ing-쓰임');   /* v474 목록 아래 쓰임 칸 */
+                if (u && !u.classList.contains('hidden')) hgt = Math.max(hgt, u.getBoundingClientRect().bottom + 8);
                 hgt = Math.ceil(hgt);
                 if (hgt !== 전) { 전 = hgt; fe.style.height = hgt + 'px'; }
             }, 150);
