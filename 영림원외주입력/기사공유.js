@@ -8,6 +8,7 @@ var FB_CONFIG={apiKey:"AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",authDomain:"vivi
 var V='https://www.gstatic.com/firebasejs/11.2.0/';
 var app=document.getElementById('app');
 var KEY=(location.hash||'').replace(/^#/,'');
+window.addEventListener('hashchange',function(){location.reload();});   /* 주소 # 만 바꿔도 그 열쇠 한 장으로 다시 읽음(앞 발주가 남아 보이지 않게) */
 function h(tag,props){
   var e=document.createElement(tag);props=props||{};
   Object.keys(props).forEach(function(k){var v=props[k];if(v==null||v===false)return;
@@ -40,7 +41,7 @@ function codes(bcText){
   if(bcText)lib('bc').then(function(JsBarcode){
     var sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('role','img');sv.setAttribute('aria-label','바코드 '+bcText);
     JsBarcode(sv,bcText,{format:'CODE128',width:1.6,height:64,fontSize:14,margin:16,displayValue:true});
-    sv.removeAttribute('width');sv.removeAttribute('height');bc.replaceChildren(sv);
+    sv.removeAttribute('height');bc.replaceChildren(sv);   /* 폭 = 바코드 제 폭(PC 에서 늘리지 않음) · 좁은 화면은 CSS max-width 로 줄임 */
   }).catch(function(){bc.replaceChildren(h('p',{class:'msg bad'},'바코드를 그리지 못했습니다.'));});
   return CODES;
 }
