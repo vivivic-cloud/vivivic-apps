@@ -75,6 +75,7 @@
 ## 3. 일하는 순서 (한 건마다)
 1. **대기 자료 읽기** — 파이어스토어 `vivivic-4b7ef`, 컬렉션 순서: `erp_depts`(v333) → `erp_vendors` → `warehouses`(v325) → `workcenters` → `classes` → `items` → `materials` → `processes` → `flows` → `boms` → `itemflows` → `itemmats` → `itemwcs`(⚠ 공정차수 없는 품목은 넣지 말고 오류 · 중간 공정은 재공품 완료 뒤, 3-6) → `contracts` → `imporders` → `imppays` → `impinvs` → `impbls` → `impins` → `purprices` → `purchases`·`purreqs`·`purapprs`·`purords`·`pomods` → `purdelvs` → `prods` → `proddlvs` → `prodmoves`(모두 `erp_` 앞붙임). 같은 단계는 `createdAt` 오름차순, `status` 대기만.
    - (폼 v460, 12-06) `erp_purchases` 의 `status` **발주대기**(`poWait:true`, 본사 구매 발주) = 받은 업체가 폼에서 「발주확인」 하기 전 → **집지 않는다**(오류·agentNote 도 적지 않음 · 앞 단계 막힘으로도 안 셈). 문서 안 구매거래처가 모두 확인하면 폼이 `status` 대기로 바꿈(`poOk` = {업체:{at,by}}) → 그때부터 평소대로 요청→품의→발주.
+   - (폼 v477, 12-07) 발주확인 때 받은 업체 줄의 `rows.duedate`(납기요청일) = 그 업체가 고른 **납품가능일**로 바뀐 값이다(`poOk[업체].dlv` 와 같음). 영림원 구매요청 「납기요청일」은 이 `duedate` 그대로 넣는다(→ 품의 요청납기일 → 발주 납품예정일로 이어짐). `rows.duedateReq` = 본사가 처음 요청한 날(폼 기록만 · 영림원에 넣지 않음).
    - 앞 단계에 대기·수정대기·오류가 남으면 뒤 단계는 건너뛰고 `agentNote` 에 이유(영림원에 이미 있는 자료는 예외). 단 생산(3-11)은 다른 품목의 대기·오류 때문에 건너뛰지 않는다.
 2. **진행중으로** — ⚠ 처리 직전 그 문서가 아직 있고 아직 `대기` 인지 다시 읽는다(사람이 폼에서 대기·오류를 지울 수 있다). 없으면 건너뜀. 시작하면 `status` 진행중.
 3. **영림원 입력** — 스크립트가 있으면 스크립트로, 없으면 `화면별-요령.md` 대로. 먼저 **조회해서 같은 것이 이미 있는지** 본다. 있으면 새로 만들지 않는다.
