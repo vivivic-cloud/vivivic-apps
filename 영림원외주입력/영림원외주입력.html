@@ -534,7 +534,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v468</span>
+    <span class="ver">v469</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9278,7 +9278,7 @@ function vbPoCard(G,on,go,act){var t=purTrim,r0=G.rows[0],n=G.rows.length,qx=Num
   var who=uniq(G.rows.map(function(o){return o.vendor||o.wc;}).filter(Boolean)).join(' · '),wh=uniq(G.rows.map(function(o){return o.wh;}).filter(Boolean)).join(' · ');
   var dl=r0.po?['발주일',r0.po]:r0.req?['요청일',r0.req]:null;
   var ln=function(lab,val){return h('span',{class:'vbpoln'},lab?h('i',{},lab):null,val);};
-  return h('div',{class:'vbpocard'+(on?' on':''),role:'button',tabindex:'0','aria-expanded':on?'true':'false',title:BYKEY[G.k].title,on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}}}},
+  return h('div',{class:'vbpocard'+(on?' on':''),role:'button',tabindex:'0','aria-expanded':on?'true':'false',on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}}}},
     h('div',{class:'vbpotop'},h('b',{},(who||'—')+(wh?' → '+wh:''))),
     ln('',r0.name+(n>1?' 외 '+(n-1)+'줄':'')),ln('발주수량',h('b',{class:'vbpoqn'},qs?qs+(r0.unit?' '+r0.unit:''):'—')),dl?ln(dl[0],dl[1]):null,vbPoDlv(G)?ln('납품가능일',h('b',{class:'vbpodv'},vbPoDlv(G))):null,
     on&&act&&vbPoPend(G)?vbPoOkRow(G):h('div',{class:'vbpost'},vbPoChips(G)));}   /* v464 납품가능일 = 받은 업체가 발주확인 때 달력에서 고른 날 · 상세 화면에서만 달력+발주확인 */   /* v463 사장님 「발주카드 터치후 상세내용 확인후 발주확인 버튼」 — 단추는 카드 목록엔 없고 카드를 눌러 상세 표가 나온 화면(on)에만 · 받는 업체 모두 같은 길 */
@@ -9307,8 +9307,8 @@ function vbPoSheet(G,back,act){var t=purTrim,r0=G.rows[0],uq=function(a){return 
   var qOf=function(o){var x=Number(o.qty),q=t(o.qty)===''?'':isFinite(x)?String(Math.round(x*1e6)/1e6):t(o.qty);return q?q+(o.unit?' '+o.unit:''):'—';};
   var kv=function(k,v,c){return v?h('div',{class:'vbpskv'},h('i',{},k),h('b',{class:c||null},v)):null;};
   return h('div',{class:'vbpsheet'},
-    h('div',{class:'vbpshd',role:'button',tabindex:'0','aria-expanded':'true',title:BYKEY[G.k].title,on:{click:back,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();back();}}}},h('b',{},(G.who||'—')+(wh?' → '+wh:''))),
-    h('div',{class:'vbpsgrid'},kv(G.k==='prods'?'외주거래처':'구매거래처',G.who),kv('창고',wh),kv('요청일',r0.req),kv('발주일',r0.po),kv('납품가능일',dlv,'vbpodv'),kv('영림원 번호',no,'mono'),kv('메뉴',BYKEY[G.k].title)),
+    h('div',{class:'vbpshd',role:'button',tabindex:'0','aria-expanded':'true',on:{click:back,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();back();}}}},h('b',{},(G.who||'—')+(wh?' → '+wh:''))),
+    h('div',{class:'vbpsgrid'},kv(G.k==='prods'?'외주거래처':'구매거래처',G.who),kv('창고',wh),kv('요청일',r0.req),kv('발주일',r0.po),kv('납품가능일',dlv,'vbpodv'),kv('영림원 번호',no,'mono'))),   /* v469 사장님 「메뉴 … 이 정보가 발주카드에 따라다닐 필요 없습니다」 — 메뉴 줄·마우스 올림 글자 뺌 */
     h('div',{class:'vbpsrows'},G.rows.map(function(o){return h('div',{class:'vbpsrow'},h('div',{class:'vbpsnm'},h('b',{},o.name||'—'),h('span',{class:'mono'},[o.code,o.spec].filter(Boolean).join(' · '))),h('b',{class:'vbpsq'},qOf(o)));})),
     act&&vbPoPend(G)?vbPoOkRow(G):h('div',{class:'vbpost'},vbPoChips(G)));}
 function vbPoPanel(v){if(v===PDM_HQ)return vbPoView(v,vbPoRows(v),VB_PO_ST);   /* v460 본사 = 전처럼 카드 · 거래처 = 「발주확인」·「납품확인」 두 박스 */
