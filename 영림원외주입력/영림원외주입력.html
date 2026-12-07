@@ -9909,7 +9909,13 @@ function qrsFind(k){if(!db)return Promise.resolve(null);
       if(!G.rows.length)return null;}
     else{var sh=vbPoShipOf(G);if(!sh||sh.k!==k)return null;}
     return /^납품(대기|준비)$/.test(vbPoStage(G))?G:null;});}
-function qrsShow(G){if(QRS.stop){var f=QRS.stop;QRS.stop=null;f();}var box=qrsEl();if(!box)return;box.replaceChildren(vbPoSheet(G,qrsClose,null));box.hidden=false;}
+function qrsShow(G){qrsClose();   /* v485 사장님 12-07 「스캔시 나타나는 발주 페이지는 생산처 기사공유 페이지와 같은 팝업페이지가 나타나고 해당 발주제품과 수량에 집중할 수 있도록 자잘한 내용은 나타나지 않도록」 — 카메라 닫고 팝업(폼 dialog.stepdlg) · 머리 = 기사공유 페이지 제목과 같은 「구매거래처 → 납품창고」 · 줄 = 품명 + 발주수량·단위(발주서 줄 꼴 vbpsrow) · 품번·규격·날짜·번호·상태 칩 없음 · 닫기 */
+  var t=purTrim,wh=uniq(G.rows.map(function(o){return o.wh;}).filter(Boolean)).join(' · ');
+  var qOf=function(o){var x=Number(o.qty),q=t(o.qty)===''?'':isFinite(x)?String(Math.round(x*1e6)/1e6):t(o.qty);return q?q+(o.unit?' '+o.unit:''):'—';};
+  var dlg=h('dialog',{class:'stepdlg','aria-label':'발주'});
+  dlg.append(h('h3',{},(G.who||'—')+(wh?' → '+wh:'')),h('div',{class:'vbpsrows'},G.rows.map(function(o){return h('div',{class:'vbpsrow'},h('div',{class:'vbpsnm'},h('b',{},o.name||'—')),h('b',{class:'vbpsq'},qOf(o)));})),
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn',on:{click:function(){dlg.close();}}},'닫기')));
+  dlg.addEventListener('close',function(){dlg.remove();});document.body.append(dlg);dlg.showModal();}
 function pdmRecvRows(r,hl){   /* 입고확인 기록 — 발주수량·입고수량·차이 · v249 hl 'blink' = 고친 줄 입고수량·차이 붉게 깜박임 · 'red' = 붉게만 */
   return h('div',{class:'pdmrows'},(r.items||[]).map(function(x){var d=Math.round((Number(x.qty)-Number(x.poqty||0))*100)/100,rc=d&&hl?(hl==='blink'?' pdmred pdmblink':' pdmred'):'';
     return h('dl',{},h('dt',{},'품명'),h('dd',{},x.cname),h('dt',{},'품번'),h('dd',{},x.ccode),h('dt',{},'발주수량'),h('dd',{},pdmNum(x.poqty)),h('dt',{},'입고수량'),h('dd',{class:rc?rc.trim():null},pdmNum(x.qty)),
