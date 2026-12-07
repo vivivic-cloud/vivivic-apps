@@ -88,7 +88,6 @@ h1{font-size:clamp(1.375rem,5vw,1.875rem);line-height:1.2;margin:0 0 6px;font-we
 .pill.ok{background:var(--green-bg);color:var(--green);border-color:#bbf7d0}
 .banner{background:var(--red-bg);color:var(--red);border:1px solid var(--red-line);padding:10px 14px;border-radius:12px;margin:0 0 16px;font-size:13px;font-weight:700}
 .app{display:grid;grid-template-columns:248px minmax(0,1fr);gap:24px;align-items:start}
-#qrscanbtn{white-space:nowrap;flex-shrink:0}   /* v480 폰 폭에서 글자 세로로 안 깨지게 */
 #qnabtn.qnaon{background:#FFF7C2;border-color:#E5B800}   /* v369 대기 질문 있음 */
 /* 단계 줄 — .nav-link (활성: #f1f1ef + 안쪽 테두리 #ededeb) */
 nav{display:flex;flex-direction:column;gap:4px;position:sticky;top:80px}
@@ -537,8 +536,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v481</span>
-    <button type="button" class="btn small" id="qrscanbtn" hidden>QR스캔</button>   <!-- v480 사장님 12-07 「모든 거래처 메인 상단에 큐알스캔 버튼」 -->
+    <span class="ver">v482</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -564,7 +562,6 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
     <h1>외주자료 입력폼</h1>
     <div class="sum" id="sum" aria-live="polite"></div>
   </div>
-  <div id="qrscan" hidden></div>   <!-- v480 QR스캔 카메라·스캔한 발주서 -->
   <div id="banner"></div>
   <div class="app">
     <nav id="nav" aria-label="등록 단계"></nav>
@@ -9874,14 +9871,15 @@ function pdmScanBar(w,redraw){
   return h('div',{},h('div',{class:'asmbar'},bt,h('span',{class:'msg'+(PDM_SMSG.w===w&&PDM_SMSG.bad?' bad':''),role:'status'},PDM_SMSG.w===w?PDM_SMSG.t:'')),PDM_SCANEL||null);
 }
 /* v480 사장님 12-07 「모든 거래처 메인 상단에 큐알스캔 버튼을 만들어 주세요 납풍대기중인 해당 발주의 기사공유 큐알이 스캔되면 해당정보가 나타납니다.」
-   머리띠 「QR스캔」(로그인한 모든 계정 = 본사·모든 거래처) → 카메라(v239 입고처 스캔과 같은 html5-qrcode · pdmLib('scan')) → 'VVSHIP:'+열쇠(v479 기사공유 QR · 기사공유.html#열쇠 주소도) 읽으면
-   erp_purship/<열쇠> 한 장 get(v479 규칙 그대로 · 규칙 바꿈 없음) · kind 'vb' 만 → 그 발주 = 발주관리 발주서 한 장(vbPoSheet, 단추 없음) #qrscan 에. 머리 누르면 닫힘.
+   v482: 거래처 박스 메인(본사 박스 포함) 뒤로 단추 줄 「QR스캔」(v480·v481 머리띠 단추는 없앰) → 카메라(v239 입고처 스캔과 같은 html5-qrcode · pdmLib('scan')) → 'VVSHIP:'+열쇠(v479 기사공유 QR · 기사공유.html#열쇠 주소도) 읽으면
+   erp_purship/<열쇠> 한 장 get(v479 규칙 그대로 · 규칙 바꿈 없음) · kind 'vb' 만 → 그 발주 = 발주관리 발주서 한 장(vbPoSheet, 단추 없음) QR스캔 단추 줄 아래(QRS.box)에. 머리 누르면 닫힘.
    폼 자료에 그 구매 문서(src)가 있으면 실제 발주(G)로 그림 — 단계가 납품대기·납품준비가 아니거나 그 업체 poShip 열쇠가 다르면 아무것도 안 보임. 자료에 없으면(권한 없는 거래처) 기사공유 사본으로 그림.
    엉뚱한 QR = 아무것도 안 보이고 카메라 계속. */
-var QRS={stop:null,el:null,bad:{}};
-function qrsEl(){return document.getElementById('qrscan');}
+var QRS={stop:null,box:null,bad:{}};   /* v482 사장님 「거래처 박스에 들어가면 메인에 스캔기능」 — 머리띠에서 빼고 거래처 박스 메인(깊이 1) 뒤로 단추 줄에 · 자리 = 다시 그려도 같은 칸(QRS.box)을 옮겨 붙임 */
+function qrsEl(){if(!QRS.box){QRS.box=h('div',{});QRS.box.hidden=true;}return QRS.box;}
+function qrsBtn(){return h('button',{type:'button',class:'btn pdmnavb',on:{click:function(e){var b=e.currentTarget;b.removeAttribute('title');var box=qrsEl();if(QRS.stop||!box.hidden)qrsClose();else qrsOpen(b);}}},'QR스캔');}
 function qrsClose(){if(QRS.stop){var f=QRS.stop;QRS.stop=null;f();}var b=qrsEl();if(b){b.replaceChildren();b.hidden=true;}}
-function qrsOpen(){qrsClose();var box=qrsEl();if(!box)return;
+function qrsOpen(btn){qrsClose();var box=qrsEl();if(!box)return;
   var el=h('div',{class:'pdmscan',id:'qrcam'+Math.random().toString(36).slice(2,8)}),reader=null,on=false,stopped=false,busy=false;
   var stop=function(){stopped=true;if(reader&&on){on=false;try{reader.stop().catch(function(){});}catch(e){}}};QRS.stop=stop;
   box.replaceChildren(el);box.hidden=false;
@@ -9892,7 +9890,7 @@ function qrsOpen(){qrsClose();var box=qrsEl();if(!box)return;
       if(!m||QRS.bad[m[1]])return;busy=true;
       qrsFind(m[1]).then(function(G){if(stopped)return;if(!G){QRS.bad[m[1]]=1;busy=false;return;}qrsShow(G);},function(e){console.warn('QR스캔',e);QRS.bad[m[1]]=1;busy=false;});
     },function(){}).then(function(){on=true;if(stopped)stop();});
-  }).catch(function(e){console.warn('QR스캔',e);qrsClose();var b=document.getElementById('qrscanbtn');if(b)b.title='카메라를 열지 못했습니다';});
+  }).catch(function(e){console.warn('QR스캔',e);qrsClose();if(btn)btn.title='카메라를 열지 못했습니다';});
 }
 function qrsFind(k){if(!db)return Promise.resolve(null);
   return db.collection('erp_purship').doc(k).get().then(function(S){var t=purTrim;if(!S||S.kind!=='vb')return null;   /* 폼 껍데기 get = 문서 값 또는 null */
@@ -9904,7 +9902,6 @@ function qrsFind(k){if(!db)return Promise.resolve(null);
     else{var sh=vbPoShipOf(G);if(!sh||sh.k!==k)return null;}
     return /^납품(대기|준비)$/.test(vbPoStage(G))?G:null;});}
 function qrsShow(G){if(QRS.stop){var f=QRS.stop;QRS.stop=null;f();}var box=qrsEl();if(!box)return;box.replaceChildren(vbPoSheet(G,qrsClose,null));box.hidden=false;}
-(function(){var b=document.getElementById('qrscanbtn');if(b)b.addEventListener('click',function(){b.removeAttribute('title');var box=qrsEl();if(QRS.stop||(box&&!box.hidden))qrsClose();else qrsOpen();});})();
 function pdmRecvRows(r,hl){   /* 입고확인 기록 — 발주수량·입고수량·차이 · v249 hl 'blink' = 고친 줄 입고수량·차이 붉게 깜박임 · 'red' = 붉게만 */
   return h('div',{class:'pdmrows'},(r.items||[]).map(function(x){var d=Math.round((Number(x.qty)-Number(x.poqty||0))*100)/100,rc=d&&hl?(hl==='blink'?' pdmred pdmblink':' pdmred'):'';
     return h('dl',{},h('dt',{},'품명'),h('dd',{},x.cname),h('dt',{},'품번'),h('dd',{},x.ccode),h('dt',{},'발주수량'),h('dd',{},pdmNum(x.poqty)),h('dt',{},'입고수량'),h('dd',{class:rc?rc.trim():null},pdmNum(x.qty)),
@@ -10297,7 +10294,8 @@ function renderPdm(){
   var navBar=function(){   /* v253 사장님 「각 거래처박스 뒤로가기 버튼 또는 각 거래처 홈으로 가기 버튼을 만들어 주세요.」 — 뒤로 = 한 단계 위 · 거래처 홈 = 그 업체 박스 처음(칸 화면에서만) */
     var bk=h('button',{type:'button',class:'btn pdmnavb',on:{click:function(){if(PDM_STG)go1(PDM_ON,'',PDM_GRP);else if(PDM_GRP)go1(PDM_ON);else go1('');}}},h('span',{'aria-hidden':'true'},'←'),'뒤로');   /* v260 칸 → 묶음 → 업체 → 목록 */
     var hm=PDM_STG||PDM_GRP?h('button',{type:'button',class:'btn pdmnavb',on:{click:function(){go1(PDM_ON);}}},h('span',{'aria-hidden':'true'},'⌂'),'거래처 홈'):null;
-    return h('div',{class:'pdmnav'},bk,hm);};
+    var main1=!!PDM_ON&&!PDM_GRP&&!PDM_STG;   /* v482 거래처 박스 메인(본사 박스 포함)만 QR스캔 */
+    if(!main1)return h('div',{class:'pdmnav'},bk,hm);var fr=document.createDocumentFragment();fr.append(h('div',{class:'pdmnav'},bk,hm,qrsBtn()),qrsEl());return fr;};   /* replaceChildren 은 배열을 못 받음 → 조각 */
   var viaC=function(){var g=PDM_VIA;return g&&PDM_ON&&PDM_ON!==PDM_HQ?[h('button',{type:'button',on:{click:function(){go1(PDM_HQ);}}},PDM_HQ),h('i',{},'›'),h('button',{type:'button',on:{click:function(){if(g===PDM_HQ_VM)go1(PDM_HQ);else go1(PDM_HQ,'',g);}}},g),h('i',{},'›')]:[];};   /* v422 거래처관리 = 본사 박스 안 */   /* v403 본사에서 들어온 거래처 = 경로에 본사 › 묶음 */
   var face=function(v,on){return vbFace(v,{on:on,go:function(){go1(on?'':v);},lead:favBtn(v),body:todo(v)});};   /* v403 거래처 박스 하나 · v233 분류 · v234 공정 · v245 할 일 */
   var favBtn=function(v){var f=pdmIsFav(v),ok=canCol('erp_pdmfav','w')&&PDM_FAV!=null,er=PDM_FAVERR[v];   /* v323 자주 쓰는 업체 켜기/끄기 */
@@ -10338,7 +10336,8 @@ function renderPdm(){
         h('b',{class:'asmtt'},gn),h('span',{class:'asmn2'},String(n)),n?h('ul',{class:'asmnames'},nm.map(function(x){return h('li',{},x);})):pdmTodoNone()));};
     box.replaceChildren(navBar(),crumb(''),h('div',{class:'asmgrid asmvg'},vbOpen(PDM_HQ,{lab:false,go:function(){go1('');}},h('div',{class:'asmgrid2 pdmgrps'},PDM_HQ_GRPS.map(gt)))));}
   function draw(){
-    if(!box.isConnected){if(pdmDraw===draw)pdmDraw=null;pdmStop();return;}   /* v233 다른 메뉴로 갔으면 그만 · v236 링크 읽기도 끊음 */
+    if(!box.isConnected){if(pdmDraw===draw)pdmDraw=null;pdmStop();qrsClose();return;}   /* v233 다른 메뉴로 갔으면 그만 · v236 링크 읽기도 끊음 · v482 QR스캔도 닫음 */
+    if(!PDM_ON||PDM_GRP||PDM_STG)qrsClose();   /* v482 거래처 박스 메인을 떠나면 카메라·발주서 닫음 */
     if(PDM_ON&&PDM_ON!==PDM_HQ&&vbList('pdm').indexOf(PDM_ON)<0&&PDM_HQ_PROD.indexOf(PDM_ON)<0)PDM_ON='';if(!PDM_ON)PDM_VIA='';
     if(PDM_ON===PDM_HQ){hqDraw();return;}   /* v402 본사 */
     var pur=!!PDM_ON&&pdmHasPur(PDM_ON),asm=!!PDM_ON&&pdmIsAsm(PDM_ON),wh=!!PDM_ON&&pdmIsWh(PDM_ON);   /* v237 창고 박스 = 입고대기 */
@@ -10866,7 +10865,6 @@ function erpTop(){
   var w=document.getElementById('erp-who');
   if(!w){w=h('div',{id:'erp-who',class:'who'},h('span',{}),h('button',{type:'button',class:'btn small',on:{click:function(){if(window.erpOut)window.erpOut();}}},'로그아웃'));bar.append(w);}
   w.firstChild.textContent=(ME&&ME.name?ME.name+' · ':'')+ERP_USER.id;
-  var qb=document.getElementById('qrscanbtn');if(qb)qb.hidden=false;   /* v480 QR스캔 = 로그인한 모든 계정 */
 }
 function staffTime(t){var d=new Date(t);return isNaN(d)?'—':pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());}
 var REGB_T='등록 버튼 막음 권한';function regBlocked(){return !!(typeof ME!=='undefined'&&ME&&ME.regBlock===true);}
