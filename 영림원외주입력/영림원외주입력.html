@@ -9879,18 +9879,25 @@ var QRS={stop:null,box:null,bad:{}};   /* v482 사장님 「거래처 박스에 
 function qrsEl(){if(!QRS.box){QRS.box=h('div',{});QRS.box.hidden=true;}return QRS.box;}
 function qrsBtn(){return h('button',{type:'button',class:'btn pdmnavb',on:{click:function(e){var b=e.currentTarget;b.removeAttribute('title');var box=qrsEl();if(QRS.stop||!box.hidden)qrsClose();else qrsOpen(b);}}},'QR스캔');}
 function qrsClose(){if(QRS.stop){var f=QRS.stop;QRS.stop=null;f();}var b=qrsEl();if(b){b.replaceChildren();b.hidden=true;}}
+function qrsKey(tx){tx=String(tx||'').trim();var m=/^VVSHIP:([A-Za-z0-9]{32})$/.exec(tx)||/기사공유\.html#([A-Za-z0-9]{32})$/.exec(tx);return m?m[1]:'';}
 function qrsOpen(btn){qrsClose();var box=qrsEl();if(!box)return;
   var el=h('div',{class:'pdmscan',id:'qrcam'+Math.random().toString(36).slice(2,8)}),reader=null,on=false,stopped=false,busy=false;
-  var stop=function(){stopped=true;if(reader&&on){on=false;try{reader.stop().catch(function(){});}catch(e){}}};QRS.stop=stop;
-  box.replaceChildren(el);box.hidden=false;
+  var stop=function(){stopped=true;var p=Promise.resolve();if(reader&&on){on=false;try{p=reader.stop().catch(function(){});}catch(e){}}return p;};QRS.stop=stop;
+  /* v483 사장님 12-07 「큐알 스캔시 사진업로드로도 가능 하게 해줘」 — 카메라 위 「사진업로드」(갤러리·파일 고르기) → 카메라 끄고 html5-qrcode scanFile → 같은 qrsFind · 맞지 않는 사진 = 아무것도 안 보이고 카메라 다시 */
+  var fi=h('input',{type:'file',accept:'image/*',hidden:true}),fb=h('button',{type:'button',class:'btn small',on:{click:function(){fi.value='';fi.click();}}},'사진업로드');
+  fi.addEventListener('change',function(){var f=fi.files&&fi.files[0];if(!f)return;busy=true;fb.disabled=true;
+    var tmp=h('div',{id:'qrimg'+Math.random().toString(36).slice(2,8),hidden:true});document.body.append(tmp);
+    var again=function(){tmp.remove();if(QRS.stop===stop||QRS.stop===null&&box.isConnected&&!box.hidden)qrsOpen(btn);};
+    stop().then(function(){return pdmLib('scan');}).then(function(L){var r2=new L.Html5Qrcode(tmp.id,{formatsToSupport:[L.Html5QrcodeSupportedFormats.QR_CODE],verbose:false});return r2.scanFile(f,false).finally(function(){try{r2.clear();}catch(e){}});})
+      .then(function(tx){var k=qrsKey(tx);return k?qrsFind(k):null;}).then(function(G){if(G){tmp.remove();qrsShow(G);}else again();},function(e){console.warn('QR사진',e);again();});});
+  box.replaceChildren(h('div',{class:'asmbar'},fb,fi),el);box.hidden=false;
   pdmLib('scan').then(function(L){if(stopped)return;var F=L.Html5QrcodeSupportedFormats;
     reader=new L.Html5Qrcode(el.id,{formatsToSupport:[F.QR_CODE],verbose:false});
     return reader.start({facingMode:'environment'},{fps:10,qrbox:function(a,b){var z=Math.floor(Math.min(a,b)*0.8);return {width:z,height:z};}},function(tx){
-      if(busy||stopped)return;var m=/^VVSHIP:([A-Za-z0-9]{32})$/.exec(String(tx||'').trim())||/기사공유\.html#([A-Za-z0-9]{32})$/.exec(String(tx||'').trim());
-      if(!m||QRS.bad[m[1]])return;busy=true;
-      qrsFind(m[1]).then(function(G){if(stopped)return;if(!G){QRS.bad[m[1]]=1;busy=false;return;}qrsShow(G);},function(e){console.warn('QR스캔',e);QRS.bad[m[1]]=1;busy=false;});
+      var k=qrsKey(tx);if(busy||stopped||!k||QRS.bad[k])return;busy=true;
+      qrsFind(k).then(function(G){if(stopped)return;if(!G){QRS.bad[k]=1;busy=false;return;}qrsShow(G);},function(e){console.warn('QR스캔',e);QRS.bad[k]=1;busy=false;});
     },function(){}).then(function(){on=true;if(stopped)stop();});
-  }).catch(function(e){console.warn('QR스캔',e);qrsClose();if(btn)btn.title='카메라를 열지 못했습니다';});
+  }).catch(function(e){console.warn('QR스캔',e);el.remove();if(btn)btn.title='카메라를 열지 못했습니다';});   /* v483 카메라 없어도 사진업로드는 남김 */
 }
 function qrsFind(k){if(!db)return Promise.resolve(null);
   return db.collection('erp_purship').doc(k).get().then(function(S){var t=purTrim;if(!S||S.kind!=='vb')return null;   /* 폼 껍데기 get = 문서 값 또는 null */
