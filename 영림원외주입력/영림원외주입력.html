@@ -312,7 +312,7 @@ nav .navlist{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px 12px;pa
 .fsbox{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--fill4)}.fsbox>summary{cursor:pointer;font-size:14px;font-weight:800}.fsbox .fsbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:10px}.fsbox .fsbar label{flex:1 1 240px;font-size:12px;font-weight:700}.fsbox .editimpact.wait{background:var(--amber-bg);border-color:#fde68a;color:var(--amber)}.fsbox td.fspk input{width:20px;height:20px;margin:0}.fsbox .fsmsg{display:block;margin-top:8px}   /* v97 엣지필름 바꾸기 */
 .fssteps{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:10px 0 0;padding:0;font-size:12px;font-weight:700}.fssteps li{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--muted)}.fssteps li.done{background:var(--green-bg);border-color:#bbf7d0;color:var(--green)}.fssteps li.on{background:var(--ink);border-color:var(--ink);color:#fff}.fsnext{margin:6px 0 0;font-size:13px;font-weight:700}.fswork,.fscount{margin:4px 0 0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.fsbox pre.last{margin:8px 0 0;font:inherit;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}   /* v98 흐름 표시 */
 dialog.stepdlg{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;margin:auto;padding:16px;border:1px solid var(--line);border-radius:12px;overflow:auto;overflow-x:hidden}dialog.stepdlg::backdrop{background:rgba(0,0,0,.45)}dialog.stepdlg h3{margin:0 0 6px;font-size:16px}   /* v98 공용 등록 팝업 */
-dialog.qrsdlg h3{font-size:22px;line-height:1.3;margin:0 0 6px}.qrsdlg .vbpsrow{flex-wrap:wrap;padding:14px 0}.qrsdlg .vbpsnm b{font-size:22px;line-height:1.3}.qrsdlg .vbpsq{font-size:28px}.vbrcvq{display:flex;align-items:baseline;gap:8px;width:100%;flex-wrap:wrap}.vbrcvq i{font-style:normal;font-size:12px;color:#787774;min-width:72px}.qrsdlg .vbrcvq i{font-size:16px;min-width:96px}.vbrcvq b{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums}.qrsdlg .vbrcvq b{font-size:26px}.vbrcvq b.dif{color:var(--red,#dc2626)}.vbrcvrow{flex-wrap:wrap}.vbrcvrow .vbpsnm{flex-basis:100%}   /* v488 발주서 안에서 품명이 한 글자씩 세로로 깨지던 것 */
+dialog.qrsdlg h3{font-size:22px;line-height:1.3;margin:0 0 6px}.qrsdlg .vbpsrow{flex-wrap:wrap;padding:14px 0}.qrsdlg .vbpsnm b{font-size:22px;line-height:1.3}.qrsdlg .vbpsq{font-size:28px}.vbrcvq{display:flex;align-items:baseline;gap:8px;width:100%;flex-wrap:wrap}.vbrcvq i{font-style:normal;font-size:12px;color:#787774;min-width:72px}.qrsdlg .vbrcvq i{font-size:16px;min-width:96px}.vbrcvq b{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums}.qrsdlg .vbrcvq b{font-size:26px}.vbrcvq b.dif{color:var(--red,#dc2626)}.vbrcvrow{flex-wrap:wrap}.vbrcvrow .vbpsnm{flex:1 1 0}.vbrcvrow>.vbrcvq{flex-basis:100%}.qrsdlg .vbrcvrow .vbpsnm{flex-basis:100%}   /* v488 발주서 안에서 품명이 한 글자씩 세로로 깨지던 것 */
 .vbrcvq input.need{border-color:#ef4444;background:#fef2f2}.vbrcvq input{width:120px;font-size:16px;font-weight:900;text-align:right}.qrsdlg .vbrcvq input{width:130px;font-size:28px;min-height:56px}.qrsdlg .vbrcvq{flex-wrap:nowrap}.qrsdlg .vbrcvq i{min-width:84px}   /* v487 현장 팝업 = 품명·수량 크게 · 확인수량 칸 */
 dialog.cdoc{width:min(900px,calc(100vw - 24px))}dialog.cdoc h4{margin:12px 0 4px;font-size:14px}.cdocimg{display:block;width:100%;height:auto;border:1px solid var(--line)}   /* v232 영림원 서류 보기 */
 .edbox select.edneed{border-color:var(--amber);background-color:var(--amber-bg)}   /* v61 아직 안 고른 칸 */
@@ -540,7 +540,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v489</span>
+    <span class="ver">v490</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9343,12 +9343,12 @@ function vbPoConfirm(G,b,dlv){var t=purTrim,d=G.d,who=G.who;if(!db||!d.id||!who|
    v466까지 표의 수량 칸 class 'num' 이 왼쪽 단계 번호 동그라미(.num 28px·50%)와 겹쳐 폰에서 「100 M」이 「10」으로 잘려 보였음 → 발주서에선 vbpsq. 머리(구매거래처 → 창고)를 다시 누르면 카드 목록. 모든 거래처·본사 같음. */
 function vbPoSheet(G,back,act){var t=purTrim,r0=G.rows[0],uq=function(a){return uniq(a.filter(Boolean)).join(' · ');},wh=uq(G.rows.map(function(o){return o.wh;})),dlv=vbPoDlv(G),no=uq(G.rows.map(function(o){return o.no;}));
   var qOf=function(o){var x=Number(o.qty),q=t(o.qty)===''?'':isFinite(x)?String(Math.round(x*1e6)/1e6):t(o.qty);return q?q+(o.unit?' '+o.unit:''):'—';};
-  var kv=function(k,v,c){return v?h('div',{class:'vbpskv'},h('i',{},k),h('b',{class:c||null},v)):null;};
+  var kv=function(k,v,c){return v?h('div',{class:'vbpskv'},h('i',{},k),h('b',{class:c||null},v)):null;},RP=vbRcvSheetParts(G,act);
   return h('div',{class:'vbpsheet'},
     h('div',{class:'vbpshd',role:'button',tabindex:'0','aria-expanded':'true',on:{click:back,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();back();}}}},h('b',{},(G.who||'—')+(wh?' → '+wh:''))),
     h('div',{class:'vbpsgrid'},kv(G.k==='prods'?'외주거래처':'구매거래처',G.who),kv('납품창고',wh),kv('요청일',r0.req),kv('납기요청일',vbPoDueEl(G)),kv('발주일',r0.po),kv('영림원 번호',no,'mono')),   /* v483 사장님 「요청일보다 납기일이 늦어질때만 비교」 — 발주서·카드의 납품가능일 칸 뺌(발주확인 뒤 납기요청일이 곧 납품가능일, 늦어질 때만 vbPoDueEl 비교) */   /* v469 사장님 「메뉴 … 이 정보가 발주카드에 따라다닐 필요 없습니다」 — 메뉴 줄·마우스 올림 글자 뺌 */
-    h('div',{class:'vbpsrows'},G.rows.map(function(o){return h('div',{class:'vbpsrow'},h('div',{class:'vbpsnm'},h('b',{},o.name||'—'),h('span',{class:'mono'},[o.code,o.spec].filter(Boolean).join(' · '))),h('b',{class:'vbpsq'},qOf(o)));})),
-    vbRcvSheet(G,act),   /* v487 납품수량 확인 */
+    h('div',{class:'vbpsrows'},G.rows.map(function(o,i){var ln=RP?RP.lines[i]:[];return h('div',{class:'vbpsrow'+(ln.length?' vbrcvrow':'')},h('div',{class:'vbpsnm'},h('b',{},o.name||'—'),h('span',{class:'mono'},[o.code,o.spec].filter(Boolean).join(' · '))),h('b',{class:'vbpsq'},qOf(o)),ln);})),
+    RP&&RP.mine?h('div',{class:'vbpost'},RP.btn):null,   /* v487 납품수량 확인 · v490 품목 줄 안으로 */
     act===G.who&&vbPoPend(G)?vbPoOkRow(G):h('div',{class:'vbpost'},vbPoChips(G).slice(1),act===G.who&&G.k==='purchases'&&G.st==='완료'&&/^납품(대기|준비|수량확인중)$/.test(vbPoStage(G))?vbPoShipBtn(G):null,h('button',{type:'button',class:'btn small vbpstb '+vbPoStage(G),disabled:true},vbPoStage(G))));}   /* v471 act = 지금 보는 거래처 · 발주확인은 받은 업체(G.who) 화면에서만 · 나머지 단계 = 누를 수 없는 상태 단추 */
 function vbPoPanel(v){return vbPoView(v,vbPoAll(v),VB_PO_ST,v);}   /* v471 발주확인·납품확인 박스 없앰 → 발주관리 = 카드 목록 하나(본사·모든 거래처) */
 var VB_PO_ST={get sel(){return VB_PO_SEL;},set sel(x){VB_PO_SEL=x;},get done(){return VB_PO_DONE;},set done(x){VB_PO_DONE=x;}};
@@ -9912,11 +9912,11 @@ function vbRcvDlv(G,R){var t=purTrim,d=G.d;if(!db||!R||R.st!=='ok'||!R.dlv||!d||
   db.collection('erp_purdelvs').doc(R.dlv).create({purId:d.id,purCol:'erp_purchases',pono:G.rows[0].no,vendor:G.who,dlvdate:pdmYmd(R.okAt||new Date().toISOString()),rows:rows,dlvno:'',status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(BYKEY.purdelvs),ship:R.k})
     .catch(function(e){console.warn('구매납품 대기 못 만듦',R.dlv,e);delete VB_RCV_BUSY[R.dlv];});}
 function vbRcvSync(){if(!db||!data.purchases||data.purdelvs==null||!canCol('erp_purdelvs','w'))return;vbPoGroups(vbPoRows(PDM_HQ)).forEach(function(G){var R=vbRcvOf(G);if(R&&R.st==='ok')vbRcvDlv(G,R);});}
-function vbRcvBody(G,act,big,after){var R=vbRcvOf(G),stg=vbPoStage(G),side=G.d&&G.d.id&&canCol('erp_purchases','w')?(act===G.who?'sup':vbRcvIsRecv(G,act)?'rcv':''):'';   /* 줄마다 품명·발주수량(+확인중이면 양쪽 수량, 맞춘 뒤면 확인수량) · 내 차례면 확인수량 칸 + 「확인」 */
+function vbRcvParts(G,act,big,after){var R=vbRcvOf(G),stg=vbPoStage(G),side=G.d&&G.d.id&&canCol('erp_purchases','w')?(act===G.who?'sup':vbRcvIsRecv(G,act)?'rcv':''):'';   /* 줄마다 (발주수량) + 확인중이면 양쪽 수량 · 맞춘 뒤면 확인수량 · 내 차례면 확인수량 칸 + 「확인」 */
   var mine=side==='rcv'?(stg==='납품준비'||(R&&R.st==='check'&&R.turn==='rcv')):side==='sup'?!!(R&&R.st==='check'&&R.turn==='sup'):false;
   var ins=[],btn=h('button',{type:'button',class:'btn primary'+(big?'':' small'),disabled:true},'확인');
   var sync=function(){var ok=ins.every(function(x){return x.value.trim()!==''&&isFinite(Number(x.value));});ins.forEach(function(x){x.classList.toggle('need',x.value.trim()===''||!isFinite(Number(x.value)));});btn.disabled=!ok;};
-  var rows=G.rows.map(function(o,i){var po=vbRcvN(o.qty),u=o.unit,ln=[h('div',{class:'vbrcvq'},h('i',{},'발주수량'),h('b',{},vbRcvQ(po,u)))];
+  var lines=G.rows.map(function(o,i){var po=vbRcvN(o.qty),u=o.unit,ln=big?[h('div',{class:'vbrcvq'},h('i',{},'발주수량'),h('b',{},vbRcvQ(po,u)))]:[];   /* 발주서는 오른쪽 파란 발주수량이 이미 있음 */
     if(R&&R.st==='check'){var sq=vbRcvN((R.sup||[])[i]),rq=vbRcvN((R.rcv||[])[i]);
       if(R.sup&&sq!==po)ln.push(h('div',{class:'vbrcvq'},h('i',{},'생산처 수량'),h('b',{class:sq!==rq?'dif':null},vbRcvQ(sq,u))));
       ln.push(h('div',{class:'vbrcvq'},h('i',{},'납품처 수량'),h('b',{class:rq!==(R.sup?sq:po)?'dif':null},vbRcvQ(rq,u))));}
@@ -9924,12 +9924,15 @@ function vbRcvBody(G,act,big,after){var R=vbRcvOf(G),stg=vbPoStage(G),side=G.d&&
     if(mine){var ik=(G.d.id||'')+'|'+G.who+'|'+side+'|'+i,inp=h('input',{type:'number',inputmode:'decimal',step:'any',class:'need','aria-label':'확인수량 '+(o.name||''),value:VB_RCV_IN[ik]||'',
         on:{input:function(){VB_RCV_IN[ik]=inp.value;sync();},click:function(e){e.stopPropagation();},keydown:function(e){e.stopPropagation();}}});ins.push(inp);
       ln.push(h('label',{class:'vbrcvq'},h('i',{},'확인수량'),inp,u?h('b',{},u):null));}
-    return h('div',{class:'vbpsrow vbrcvrow'},h('div',{class:'vbpsnm'},h('b',{},o.name||'—')),ln);});
+    return ln;});
   btn.addEventListener('click',function(e){e.stopPropagation();vbRcvSave(G,side,ins.map(function(x){return vbRcvN(x.value);}),btn,after);});sync();
-  return h('div',{},h('div',{class:'vbpsrows'},rows),mine||big?h('div',{class:'vbpost'},mine?btn:null,big?h('button',{type:'button',class:'btn small vbpstb '+stg,disabled:true},stg):null):null);}   /* 상태 단추 = 팝업만(발주서는 아래 기존 줄에 있음) */
-function vbRcvSheet(G,act){var R=vbRcvOf(G),side=act===G.who?'sup':vbRcvIsRecv(G,act)?'rcv':'';   /* 발주서 안 = 확인중·완료대기이거나 납품처 차례일 때만(그 밖엔 기존 발주서 그대로) */
+  return {lines:lines,mine:mine,btn:btn,stg:stg};}
+function vbRcvBody(G,act,big,after){var P=vbRcvParts(G,act,big,after);   /* 현장 팝업 = 품명 + 수량 줄 */
+  return h('div',{},h('div',{class:'vbpsrows'},G.rows.map(function(o,i){return h('div',{class:'vbpsrow vbrcvrow'},h('div',{class:'vbpsnm'},h('b',{},o.name||'—')),P.lines[i]);})),
+    h('div',{class:'vbpost'},P.mine?P.btn:null,h('button',{type:'button',class:'btn small vbpstb '+P.stg,disabled:true},P.stg)));}
+function vbRcvSheetParts(G,act){var R=vbRcvOf(G),side=act===G.who?'sup':vbRcvIsRecv(G,act)?'rcv':'';   /* v490 발주서 = 확인 줄을 따로 두지 않고 품목 줄 아래에 붙임(확인중·완료대기이거나 납품처 차례일 때만) */
   if(G.k!=='purchases'||G.st!=='완료')return null;if(!R&&side!=='rcv')return null;if(!R&&vbPoStage(G)!=='납품준비')return null;
-  return vbRcvBody(G,act,false,null);}
+  return vbRcvParts(G,act,false,null);}
 function qrsKey(tx){tx=String(tx||'').trim();var m=/^VVSHIP:([A-Za-z0-9]{32})$/.exec(tx)||/기사공유\.html#([A-Za-z0-9]{32})$/.exec(tx);return m?m[1]:'';}
 function qrsOpen(btn){qrsClose();var box=qrsEl();if(!box)return;
   var el=h('div',{class:'pdmscan',id:'qrcam'+Math.random().toString(36).slice(2,8)}),reader=null,on=false,stopped=false,busy=false;
