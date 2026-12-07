@@ -536,7 +536,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v483</span>
+    <span class="ver">v484</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9883,7 +9883,7 @@ function qrsKey(tx){tx=String(tx||'').trim();var m=/^VVSHIP:([A-Za-z0-9]{32})$/.
 function qrsOpen(btn){qrsClose();var box=qrsEl();if(!box)return;
   var el=h('div',{class:'pdmscan',id:'qrcam'+Math.random().toString(36).slice(2,8)}),reader=null,on=false,stopped=false,busy=false;
   var stop=function(){stopped=true;var p=Promise.resolve();if(reader&&on){on=false;try{p=reader.stop().catch(function(){});}catch(e){}}return p;};QRS.stop=stop;
-  /* v483 사장님 12-07 「큐알 스캔시 사진업로드로도 가능 하게 해줘」 — 카메라 위 「사진업로드」(갤러리·파일 고르기) → 카메라 끄고 html5-qrcode scanFile → 같은 qrsFind · 맞지 않는 사진 = 아무것도 안 보이고 카메라 다시 */
+  /* v484 사장님 12-07 「큐알 스캔시 사진업로드로도 가능 하게 해줘」 — 카메라 위 「사진업로드」(갤러리·파일 고르기) → 카메라 끄고 html5-qrcode scanFile → 같은 qrsFind · 맞지 않는 사진 = 아무것도 안 보이고 카메라 다시 */
   var fi=h('input',{type:'file',accept:'image/*',hidden:true}),fb=h('button',{type:'button',class:'btn small',on:{click:function(){fi.value='';fi.click();}}},'사진업로드');
   fi.addEventListener('change',function(){var f=fi.files&&fi.files[0];if(!f)return;busy=true;fb.disabled=true;
     var tmp=h('div',{id:'qrimg'+Math.random().toString(36).slice(2,8),hidden:true});document.body.append(tmp);
@@ -9897,7 +9897,7 @@ function qrsOpen(btn){qrsClose();var box=qrsEl();if(!box)return;
       var k=qrsKey(tx);if(busy||stopped||!k||QRS.bad[k])return;busy=true;
       qrsFind(k).then(function(G){if(stopped)return;if(!G){QRS.bad[k]=1;busy=false;return;}qrsShow(G);},function(e){console.warn('QR스캔',e);QRS.bad[k]=1;busy=false;});
     },function(){}).then(function(){on=true;if(stopped)stop();});
-  }).catch(function(e){console.warn('QR스캔',e);el.remove();if(btn)btn.title='카메라를 열지 못했습니다';});   /* v483 카메라 없어도 사진업로드는 남김 */
+  }).catch(function(e){console.warn('QR스캔',e);el.remove();if(btn)btn.title='카메라를 열지 못했습니다';});   /* v484 카메라 없어도 사진업로드는 남김 */
 }
 function qrsFind(k){if(!db)return Promise.resolve(null);
   return db.collection('erp_purship').doc(k).get().then(function(S){var t=purTrim;if(!S||S.kind!=='vb')return null;   /* 폼 껍데기 get = 문서 값 또는 null */
