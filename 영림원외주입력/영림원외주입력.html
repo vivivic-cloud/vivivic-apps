@@ -537,7 +537,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v485</span>
+    <span class="ver">v486</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9909,7 +9909,7 @@ function qrsFind(k){if(!db)return Promise.resolve(null);
       if(!G.rows.length)return null;}
     else{var sh=vbPoShipOf(G);if(!sh||sh.k!==k)return null;}
     return /^납품(대기|준비)$/.test(vbPoStage(G))?G:null;});}
-function qrsShow(G){qrsClose();   /* v485 사장님 12-07 「스캔시 나타나는 발주 페이지는 생산처 기사공유 페이지와 같은 팝업페이지가 나타나고 해당 발주제품과 수량에 집중할 수 있도록 자잘한 내용은 나타나지 않도록」 — 카메라 닫고 팝업(폼 dialog.stepdlg) · 머리 = 기사공유 페이지 제목과 같은 「구매거래처 → 납품창고」 · 줄 = 품명 + 발주수량·단위(발주서 줄 꼴 vbpsrow) · 품번·규격·날짜·번호·상태 칩 없음 · 닫기 */
+function qrsShow(G){qrsClose();   /* v486 사장님 12-07 「스캔시 나타나는 발주 페이지는 생산처 기사공유 페이지와 같은 팝업페이지가 나타나고 해당 발주제품과 수량에 집중할 수 있도록 자잘한 내용은 나타나지 않도록」 — 카메라 닫고 팝업(폼 dialog.stepdlg) · 머리 = 기사공유 페이지 제목과 같은 「구매거래처 → 납품창고」 · 줄 = 품명 + 발주수량·단위(발주서 줄 꼴 vbpsrow) · 품번·규격·날짜·번호·상태 칩 없음 · 닫기 */
   var t=purTrim,wh=uniq(G.rows.map(function(o){return o.wh;}).filter(Boolean)).join(' · ');
   var qOf=function(o){var x=Number(o.qty),q=t(o.qty)===''?'':isFinite(x)?String(Math.round(x*1e6)/1e6):t(o.qty);return q?q+(o.unit?' '+o.unit:''):'—';};
   var dlg=h('dialog',{class:'stepdlg','aria-label':'발주'});
