@@ -540,7 +540,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v490</span>
+    <span class="ver">v491</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9894,15 +9894,24 @@ function vbRcvIsRecv(G,v){return !!(v&&G&&G.d&&v!==G.who&&vbRecvRows(v).some(fun
 function vbRcvN(x){var n=Number(x);return isFinite(n)?Math.round(n*1e6)/1e6:NaN;}
 function vbRcvQ(n,u){return isFinite(n)?String(n)+(u?' '+u:''):'—';}
 var VB_RCV_IN={},VB_RCV_BUSY={};   /* 치던 확인수량(다시 그려도 남김) · 구매납품 대기 만드는 중 */
+/* v491 사장님 12-08 「최초 납품상황에서 기사의 큐알을 스캔한 납품처의 수량이 변경되면 기사공유 페이지에 변경상황이 나타나며 해당페이지에서 현장기사가 해당수량을 확인 하면 이 정보가 생산처로 가고 생산처에서 변경수량을 확인해야 납품등록대기 … 이때 부터 생산처 수량 변경시 납품처에서 재확인 … 일치 시킨쪽 확인으로 납품등록대기」
+   납품처 첫 입력이 발주수량과 다르면 turn 'drv'(기사 차례, R.drv=1) + 기사공유 문서 erp_purship/<열쇠>.recv = {at, by, items[{ccode,cname,cspec,unit,poqty,qty}]}(v239 꼴) → 기사 페이지에 바뀐 수량 · 「확인」 = doneAt 한 칸(11-15 배포된 규칙 그대로: recv 뒤 doneAt 없을 때만) → 그 뒤 생산처 차례(vbRcvTurn 이 PDM_SHIPS doneAt 으로 봄).
+   그 뒤 주고받기는 v487 그대로(기사 없이). recv 를 못 적었으면(erp_purship 쓰기 권한 없는 계정) 권한 있는 화면이 vbRcvShipSync 로 적음. */
+function vbRcvShip(k){return (PDM_SHIPS||[]).filter(function(x){return x.id===k;})[0]||null;}
+function vbRcvTurn(R){if(!R||R.st!=='check')return '';if(R.turn==='drv'){var sh=vbRcvShip(R.k);return sh&&sh.doneAt&&sh.recv?'sup':'drv';}return R.turn;}
+var VB_RCV_SHIPBUSY={};
+function vbRcvShipPut(G,R){if(!db||!R||R.turn!=='drv'||!R.k||!canCol('erp_purship','w'))return;var sh=vbRcvShip(R.k);if(PDM_SHIPS==null||(sh&&sh.recv)||VB_RCV_SHIPBUSY[R.k])return;VB_RCV_SHIPBUSY[R.k]=1;
+  var items=G.rows.map(function(o,i){return {ccode:o.code,cname:o.name,cspec:o.spec||'',unit:o.unit||'',poqty:vbRcvN(o.qty),qty:vbRcvN((R.rcv||[])[i])};});
+  db.collection('erp_purship').doc(R.k).update({recv:{at:R.at||new Date().toISOString(),by:R.by||pdmWho(),items:items}}).catch(function(e){console.warn('기사공유 recv 못 적음',R.k,e);delete VB_RCV_SHIPBUSY[R.k];});}
 function vbRcvSave(G,side,vals,b,after){var d=G.d,who=G.who,now=new Date().toISOString(),n=null,k=(vbPoShipOf(G)||{}).k||'';if(!db||!d.id||!k)return;b.disabled=true;
   db.collection('erp_purchases').doc(d.id).updateIf(function(cur){var all=Object.assign({},cur.poRecv||{}),R=all[who]||null;
-    if(side==='rcv'?!(!R||(R.st==='check'&&R.turn==='rcv')):!(R&&R.st==='check'&&R.turn==='sup'))return null;   /* 그 사이 차례가 바뀌었으면 안 씀 */
+    var tn=vbRcvTurn(R);if(side==='rcv'?!(!R||(R.st==='check'&&tn==='rcv')):!(R&&R.st==='check'&&tn==='sup'))return null;   /* 그 사이 차례가 바뀌었으면 안 씀 · v491 기사 확인 뒤 = 생산처 차례 */
     var base=G.rows.map(function(o){return vbRcvN(o.qty);}),ref=side==='rcv'?(R&&R.sup||base):R.rcv;
     var same=vals.length===ref.length&&vals.every(function(v,i){return v===vbRcvN(ref[i]);});
     n=Object.assign({sup:base},R||{},{k:k,at:now,by:pdmWho()});n[side]=vals;
-    if(same){n.st='ok';n.turn='';n.qty=vals;n.dlv='vbrecv_'+k;n.okAt=now;}else{n.st='check';n.turn=side==='rcv'?'sup':'rcv';}
+    if(same){n.st='ok';n.turn='';n.qty=vals;n.dlv='vbrecv_'+k;n.okAt=now;}else{n.st='check';n.turn=side==='rcv'?(R&&R.drv?'sup':'drv'):'rcv';if(side==='rcv')n.drv=1;}   /* v491 납품처 첫 변경 = 기사 차례 */
     n.log=((R&&R.log)||[]).concat([{side:side,vals:vals,at:now,by:pdmWho()}]).slice(-20);all[who]=n;return {poRecv:all};})
-  .then(function(ok){if(!ok){flash('다른 쪽에서 먼저 바꿨습니다.',true);}else{var ps=Object.assign({},d.poRecv||{});ps[who]=n;d.poRecv=ps;flash(n.st==='ok'?'납품완료대기':'납품수량확인중');if(n.st==='ok')vbRcvDlv(G,n);Object.keys(VB_RCV_IN).forEach(function(x){if(x.indexOf(d.id+'|')===0)delete VB_RCV_IN[x];});}
+  .then(function(ok){if(!ok){flash('다른 쪽에서 먼저 바꿨습니다.',true);}else{var ps=Object.assign({},d.poRecv||{});ps[who]=n;d.poRecv=ps;flash(n.st==='ok'?'납품완료대기':'납품수량확인중');if(n.st==='ok')vbRcvDlv(G,n);if(n.turn==='drv')vbRcvShipPut(G,n);Object.keys(VB_RCV_IN).forEach(function(x){if(x.indexOf(d.id+'|')===0)delete VB_RCV_IN[x];});}
     if(typeof pdmDraw==='function')pdmDraw();if(after)after();},function(e){flash('확인수량을 저장하지 못했습니다. '+errText(e),true);})
   .then(function(){b.disabled=false;});}
 function vbRcvDlv(G,R){var t=purTrim,d=G.d;if(!db||!R||R.st!=='ok'||!R.dlv||!d||!d.id||!canCol('erp_purdelvs','w')||data.purdelvs==null)return;
@@ -9911,15 +9920,16 @@ function vbRcvDlv(G,R){var t=purTrim,d=G.d;if(!db||!R||R.st!=='ok'||!R.dlv||!d||
   var rows=G.rows.map(function(o,i){return {cname:o.name,ccode:o.code,cspec:o.spec||'',unit:o.unit||'',poqty:vbRcvN(o.qty),qty:vbRcvN((R.qty||[])[i]),price:(src[i]||{}).price,wh:o.wh};});
   db.collection('erp_purdelvs').doc(R.dlv).create({purId:d.id,purCol:'erp_purchases',pono:G.rows[0].no,vendor:G.who,dlvdate:pdmYmd(R.okAt||new Date().toISOString()),rows:rows,dlvno:'',status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(BYKEY.purdelvs),ship:R.k})
     .catch(function(e){console.warn('구매납품 대기 못 만듦',R.dlv,e);delete VB_RCV_BUSY[R.dlv];});}
-function vbRcvSync(){if(!db||!data.purchases||data.purdelvs==null||!canCol('erp_purdelvs','w'))return;vbPoGroups(vbPoRows(PDM_HQ)).forEach(function(G){var R=vbRcvOf(G);if(R&&R.st==='ok')vbRcvDlv(G,R);});}
+function vbRcvSync(){if(!db||!data.purchases)return;vbPoGroups(vbPoRows(PDM_HQ)).forEach(function(G){var R=vbRcvOf(G);if(R&&R.st==='ok')vbRcvDlv(G,R);if(R&&R.st==='check'&&R.turn==='drv')vbRcvShipPut(G,R);});}   /* v491 기사 recv 도 */
 function vbRcvParts(G,act,big,after){var R=vbRcvOf(G),stg=vbPoStage(G),side=G.d&&G.d.id&&canCol('erp_purchases','w')?(act===G.who?'sup':vbRcvIsRecv(G,act)?'rcv':''):'';   /* 줄마다 (발주수량) + 확인중이면 양쪽 수량 · 맞춘 뒤면 확인수량 · 내 차례면 확인수량 칸 + 「확인」 */
-  var mine=side==='rcv'?(stg==='납품준비'||(R&&R.st==='check'&&R.turn==='rcv')):side==='sup'?!!(R&&R.st==='check'&&R.turn==='sup'):false;
+  var tn=vbRcvTurn(R),mine=side==='rcv'?(stg==='납품준비'||(R&&R.st==='check'&&tn==='rcv')):side==='sup'?!!(R&&R.st==='check'&&tn==='sup'):false;
   var ins=[],btn=h('button',{type:'button',class:'btn primary'+(big?'':' small'),disabled:true},'확인');
   var sync=function(){var ok=ins.every(function(x){return x.value.trim()!==''&&isFinite(Number(x.value));});ins.forEach(function(x){x.classList.toggle('need',x.value.trim()===''||!isFinite(Number(x.value)));});btn.disabled=!ok;};
   var lines=G.rows.map(function(o,i){var po=vbRcvN(o.qty),u=o.unit,ln=big?[h('div',{class:'vbrcvq'},h('i',{},'발주수량'),h('b',{},vbRcvQ(po,u)))]:[];   /* 발주서는 오른쪽 파란 발주수량이 이미 있음 */
     if(R&&R.st==='check'){var sq=vbRcvN((R.sup||[])[i]),rq=vbRcvN((R.rcv||[])[i]);
       if(R.sup&&sq!==po)ln.push(h('div',{class:'vbrcvq'},h('i',{},'생산처 수량'),h('b',{class:sq!==rq?'dif':null},vbRcvQ(sq,u))));
-      ln.push(h('div',{class:'vbrcvq'},h('i',{},'납품처 수량'),h('b',{class:rq!==(R.sup?sq:po)?'dif':null},vbRcvQ(rq,u))));}
+      ln.push(h('div',{class:'vbrcvq'},h('i',{},'납품처 수량'),h('b',{class:rq!==(R.sup?sq:po)?'dif':null},vbRcvQ(rq,u))));
+      if(tn==='drv'&&i===G.rows.length-1)ln.push(h('div',{class:'vbrcvq'},h('i',{},'기사 확인'),h('b',{},'대기')));}   /* v491 */
     if(R&&R.st==='ok')ln.push(h('div',{class:'vbrcvq'},h('i',{},'확인수량'),h('b',{},vbRcvQ(vbRcvN((R.qty||[])[i]),u))));
     if(mine){var ik=(G.d.id||'')+'|'+G.who+'|'+side+'|'+i,inp=h('input',{type:'number',inputmode:'decimal',step:'any',class:'need','aria-label':'확인수량 '+(o.name||''),value:VB_RCV_IN[ik]||'',
         on:{input:function(){VB_RCV_IN[ik]=inp.value;sync();},click:function(e){e.stopPropagation();},keydown:function(e){e.stopPropagation();}}});ins.push(inp);

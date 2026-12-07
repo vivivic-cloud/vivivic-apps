@@ -62,3 +62,4 @@ textarea{resize:vertical;min-height:72px}
 .head dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 12px;margin:0;font-size:13px}.head dt{color:var(--muted);font-weight:700}.head dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .bc{display:flex;justify-content:center;margin:4px 0}.bc svg{display:block;max-width:100%;height:auto}   /* v479 기사공유 바코드 */
 .head dd .late{color:var(--red);font-weight:800}.head dd s{color:var(--faint)}   /* v479 기사공유 납기요청일 늦어짐 */
+.po dd.late{color:var(--red);font-weight:800}   /* v3(12-08) 기사공유 납품처 확인수량이 발주수량과 다름 */
