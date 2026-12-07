@@ -20,6 +20,9 @@
         html, body { background: transparent; }
         /* (영림원외주입력 v472) 사장님 「상품선택시 이상한 테두리 때문에 필터링체크가 잘려요」 — 검색칸 겹 상자(notion-card 테두리·안쪽 여백) 뺌. 조혼가구 본 화면은 이 html 을 안 씀 */
         #filter-container { padding: 0; }
+        /* (영림원외주입력 v473) 좁은 화면(폰) — 제품목록 드롭이 글 길이만큼 넓어져 오른쪽이 잘리던 것: 폭 = 글 길이, 화면 폭 넘으면 화면 폭 · 넘친 줄만 줄바꿈 */
+        #ing-목록 { min-width: 0; width: max-content; max-width: calc(100vw - 4px); }
+        #ing-목록 > div[data-ingi] { white-space: normal; overflow-wrap: anywhere; }
     </style>
 </head>
 <body>
