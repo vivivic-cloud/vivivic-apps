@@ -536,7 +536,8 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v479</span>
+    <span class="ver">v480</span>
+    <button type="button" class="btn small" id="qrscanbtn" hidden>QR스캔</button>   <!-- v480 사장님 12-07 「모든 거래처 메인 상단에 큐알스캔 버튼」 -->
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -562,6 +563,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
     <h1>외주자료 입력폼</h1>
     <div class="sum" id="sum" aria-live="polite"></div>
   </div>
+  <div id="qrscan" hidden></div>   <!-- v480 QR스캔 카메라·스캔한 발주서 -->
   <div id="banner"></div>
   <div class="app">
     <nav id="nav" aria-label="등록 단계"></nav>
@@ -9870,6 +9872,38 @@ function pdmScanBar(w,redraw){
   bt.addEventListener('click',function(){PDM_SMSG={w:'',t:'',bad:false};if(PDM_SCANEL)pdmScanStop();else pdmScanStart(w,redraw);redraw();});
   return h('div',{},h('div',{class:'asmbar'},bt,h('span',{class:'msg'+(PDM_SMSG.w===w&&PDM_SMSG.bad?' bad':''),role:'status'},PDM_SMSG.w===w?PDM_SMSG.t:'')),PDM_SCANEL||null);
 }
+/* v480 사장님 12-07 「모든 거래처 메인 상단에 큐알스캔 버튼을 만들어 주세요 납풍대기중인 해당 발주의 기사공유 큐알이 스캔되면 해당정보가 나타납니다.」
+   머리띠 「QR스캔」(로그인한 모든 계정 = 본사·모든 거래처) → 카메라(v239 입고처 스캔과 같은 html5-qrcode · pdmLib('scan')) → 'VVSHIP:'+열쇠(v479 기사공유 QR · 기사공유.html#열쇠 주소도) 읽으면
+   erp_purship/<열쇠> 한 장 get(v479 규칙 그대로 · 규칙 바꿈 없음) · kind 'vb' 만 → 그 발주 = 발주관리 발주서 한 장(vbPoSheet, 단추 없음) #qrscan 에. 머리 누르면 닫힘.
+   폼 자료에 그 구매 문서(src)가 있으면 실제 발주(G)로 그림 — 단계가 납품대기·납품준비가 아니거나 그 업체 poShip 열쇠가 다르면 아무것도 안 보임. 자료에 없으면(권한 없는 거래처) 기사공유 사본으로 그림.
+   엉뚱한 QR = 아무것도 안 보이고 카메라 계속. */
+var QRS={stop:null,el:null,bad:{}};
+function qrsEl(){return document.getElementById('qrscan');}
+function qrsClose(){if(QRS.stop){var f=QRS.stop;QRS.stop=null;f();}var b=qrsEl();if(b){b.replaceChildren();b.hidden=true;}}
+function qrsOpen(){qrsClose();var box=qrsEl();if(!box)return;
+  var el=h('div',{class:'pdmscan',id:'qrcam'+Math.random().toString(36).slice(2,8)}),reader=null,on=false,stopped=false,busy=false;
+  var stop=function(){stopped=true;if(reader&&on){on=false;try{reader.stop().catch(function(){});}catch(e){}}};QRS.stop=stop;
+  box.replaceChildren(el);box.hidden=false;
+  pdmLib('scan').then(function(L){if(stopped)return;var F=L.Html5QrcodeSupportedFormats;
+    reader=new L.Html5Qrcode(el.id,{formatsToSupport:[F.QR_CODE],verbose:false});
+    return reader.start({facingMode:'environment'},{fps:10,qrbox:function(a,b){var z=Math.floor(Math.min(a,b)*0.8);return {width:z,height:z};}},function(tx){
+      if(busy||stopped)return;var m=/^VVSHIP:([A-Za-z0-9]{32})$/.exec(String(tx||'').trim())||/기사공유\.html#([A-Za-z0-9]{32})$/.exec(String(tx||'').trim());
+      if(!m||QRS.bad[m[1]])return;busy=true;
+      qrsFind(m[1]).then(function(G){if(stopped)return;if(!G){QRS.bad[m[1]]=1;busy=false;return;}qrsShow(G);},function(e){console.warn('QR스캔',e);QRS.bad[m[1]]=1;busy=false;});
+    },function(){}).then(function(){on=true;if(stopped)stop();});
+  }).catch(function(e){console.warn('QR스캔',e);qrsClose();var b=document.getElementById('qrscanbtn');if(b)b.title='카메라를 열지 못했습니다';});
+}
+function qrsFind(k){if(!db)return Promise.resolve(null);
+  return db.collection('erp_purship').doc(k).get().then(function(S){var t=purTrim;if(!S||S.kind!=='vb')return null;   /* 폼 껍데기 get = 문서 값 또는 null */
+    var id=(/^erp_purchases\/(.+)$/.exec(t(S.src))||[])[1]||'',who=t(S.vendor);
+    var G=data.purchases?vbPoGroups(vbPoRows(PDM_HQ)).filter(function(x){return x.k==='purchases'&&x.d.id===id&&x.who===who;})[0]:null;
+    if(!G){var ps={};ps[who]={k:k};
+      G={key:'qr|'+k,k:'purchases',d:{id:id,poShip:ps},st:'완료',who:who,rows:(S.items||[]).map(function(x){return {k:'purchases',code:t(x.ccode),name:t(x.cname),spec:t(x.cspec),unit:t(x.unit),qty:x.poqty,wh:t(S.wh),no:t(S.pono),vendor:who,wc:'',due:t(S.due),due0:t(S.due0),req:'',po:''};})};
+      if(!G.rows.length)return null;}
+    else{var sh=vbPoShipOf(G);if(!sh||sh.k!==k)return null;}
+    return /^납품(대기|준비)$/.test(vbPoStage(G))?G:null;});}
+function qrsShow(G){if(QRS.stop){var f=QRS.stop;QRS.stop=null;f();}var box=qrsEl();if(!box)return;box.replaceChildren(vbPoSheet(G,qrsClose,null));box.hidden=false;}
+(function(){var b=document.getElementById('qrscanbtn');if(b)b.addEventListener('click',function(){b.removeAttribute('title');var box=qrsEl();if(QRS.stop||(box&&!box.hidden))qrsClose();else qrsOpen();});})();
 function pdmRecvRows(r,hl){   /* 입고확인 기록 — 발주수량·입고수량·차이 · v249 hl 'blink' = 고친 줄 입고수량·차이 붉게 깜박임 · 'red' = 붉게만 */
   return h('div',{class:'pdmrows'},(r.items||[]).map(function(x){var d=Math.round((Number(x.qty)-Number(x.poqty||0))*100)/100,rc=d&&hl?(hl==='blink'?' pdmred pdmblink':' pdmred'):'';
     return h('dl',{},h('dt',{},'품명'),h('dd',{},x.cname),h('dt',{},'품번'),h('dd',{},x.ccode),h('dt',{},'발주수량'),h('dd',{},pdmNum(x.poqty)),h('dt',{},'입고수량'),h('dd',{class:rc?rc.trim():null},pdmNum(x.qty)),
@@ -10831,6 +10865,7 @@ function erpTop(){
   var w=document.getElementById('erp-who');
   if(!w){w=h('div',{id:'erp-who',class:'who'},h('span',{}),h('button',{type:'button',class:'btn small',on:{click:function(){if(window.erpOut)window.erpOut();}}},'로그아웃'));bar.append(w);}
   w.firstChild.textContent=(ME&&ME.name?ME.name+' · ':'')+ERP_USER.id;
+  var qb=document.getElementById('qrscanbtn');if(qb)qb.hidden=false;   /* v480 QR스캔 = 로그인한 모든 계정 */
 }
 function staffTime(t){var d=new Date(t);return isNaN(d)?'—':pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());}
 var REGB_T='등록 버튼 막음 권한';function regBlocked(){return !!(typeof ME!=='undefined'&&ME&&ME.regBlock===true);}
