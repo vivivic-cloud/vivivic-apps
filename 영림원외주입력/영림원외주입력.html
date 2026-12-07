@@ -535,7 +535,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v474</span>
+    <span class="ver">v475</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9242,14 +9242,14 @@ function vbAll(){var t=function(x){return String(x==null?'':x).trim();},ok=funct
 /* v425 사장님 「각 구매 생산 납품 박스는 기존의 정사각 형태이고 박스안으로 들어갔을때 검색 페이지가 나타나야 합니다.」
    → 종류별 박스 = 정사각 vbTile · 누르면 그 박스 안(PDM_GRP = '구매'·'생산'·'납품', 기록 한 단계) = 구매 vbPurPanel(v) · 생산 vbProdPanel(v) · 납품 빈 페이지. 본사도 같음. */
 var VB_KB=['구매','생산'];   /* v466 사장님 12-07 「거래처별 박스에 납품박스는 모두 없애 주세요 납품확인박스로 대체」 — 납품 종류 박스·「납품 N」 칩 없앰(본사 포함) · 받을 발주는 발주관리 › 납품확인(vbDcRows) */
-function vbKindNames(v){var k=v===PDM_HQ?'both':vbKind(v),a=!k?[]:VB_KB.filter(function(n){return n==='구매'?k!=='prod':n==='생산'?k!=='pur':true;});return (v===PDM_HQ?a:a.concat([VB_STMT])).concat([VB_PO]);}   /* v444 「발주관리」 = 본사·모든 거래처 박스 맨 끝   /* v434 거래처 박스마다 「거래명세서」(본사는 거래처 아님) */
+function vbKindNames(v){var k=v===PDM_HQ?'both':vbKind(v),a=!k?[]:VB_KB.filter(function(n){return n==='구매'?k!=='prod':n==='생산'?k!=='pur':true;});return (v===PDM_HQ?a:a.concat([VB_STMT])).concat([VB_PO]).concat(v===PDM_HQ?[VB_YW]:[]);}   /* v475 본사만 「영림원등록대기」 맨 끝 */   /* v444 「발주관리」 = 본사·모든 거래처 박스 맨 끝   /* v434 거래처 박스마다 「거래명세서」(본사는 거래처 아님) */
 /* v434 사장님 12-04 「거래처명 박스 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리」 — 화면 = 거래명세서.js · 자료 형식 = 입력작업자/명세서-자료형식.md */
 var VB_STMT='거래명세서';
 function vbStmtPanel(v){if(!window.거래명세서)return null;var t=function(x){return String(x==null?'':x).trim();},ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);};
   var nm=function(out){var a=[];(data.vendors||[]).forEach(function(r){var n=t(r.name);if(!n||/^T/.test(n)||!ok(r)||(out&&(r.kinds||[]).indexOf('외주가공거래처')<0))return;if(a.indexOf(n)<0)a.push(n);});return a.sort(function(x,y){return x.localeCompare(y,'ko');});};
   return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
-function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){var w=n===VB_PO?vbPoWaitN(v):0;return vbTile(n,{lab:false,go:function(){go(n);},body:w?h('span',{class:'asmn2 vbwaitn'},String(w)):null});});}   /* v452 발주관리 겉 = 남은 건수 */
-function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:n===VB_PO?vbPoPanel:null;if(typeof f!=='function')return null;
+function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){var w=n===VB_PO?vbPoWaitN(v):n===VB_YW?vbYwN():0;return vbTile(n,{lab:false,go:function(){go(n);},body:w?h('span',{class:'asmn2 vbwaitn'},String(w)):null});});}   /* v452 발주관리 겉 = 남은 건수 */
+function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:n===VB_PO?vbPoPanel:n===VB_YW?vbYwPanel:null;if(typeof f!=='function')return null;
   try{return f(v)||null;}catch(e){console.warn('거래처 박스 내용',v,e);return null;}}
 /* v444 사장님 12-05 「모든 거래처 본사포함 박스에 발주관리 박스를 만들어 주세요. 이렇게 발주된 모든 거래를 관리하는 곳 입니다.」
    vbPoPanel(v) = 「발주관리」 박스 안 = 입력폼 발주 문서 원장·공정 줄 목록(읽기만 · 저장·수정·삭제 없음). 근거 문서 = VB_PO_KEYS(CLAUDE.md v444).
@@ -9341,11 +9341,18 @@ function vbPoAll(v){var rs=vbPoRows(v);if(v===PDM_HQ)return rs;var seen={};rs.fo
    남은 건 = 발주관리 카드와 같은 기준: vbPoGroups(vbPoRows(v)) 중 상태가 완료가 아닌 것(대기·진행중·오류·수정대기 · ylwGone 뺌). 0 이면 아무것도 안 그림.
    거래처 박스 겉 = 「발주관리 N」 · 본사 박스 겉 = 박스 이름 줄의 발주관리 옆 N · 종류 박스(발주관리) 겉 = N. 구매·생산·납품 박스는 안에 건 목록이 없어 셀 것 없음(CLAUDE.md v452). */
 var VB_WAIT_C=null;
+/* v475 사장님 12-07 「본사에 영림원등록대기 박스를 만들어 이렇게 등록대기중인 모든 발주박스가 들어오게 해주세요」
+   본사 › 「영림원등록대기」 = 발주관리와 같은 자료(vbPoRows(본사) = VB_PO_KEYS 구매·구매요청·품의·구매발주·생산, 거래처 구분 없음) 중 영림원 등록을 기다리는 발주 카드(vbPoCard → 발주서 vbPoSheet). 읽기만.
+   상태 = VB_YW_ST(대기·수정대기·진행중·오류): 입력 작업자 AGENTS 2절 대기 → 진행중(처리 시작) → 완료/오류(오류 = 고쳐 다시 대기), 수정대기 = 완료 건을 고쳐 다시 등록 기다림 — 넷 다 영림원 등록이 끝나지 않은 것(품의 「영림원 입력대기」 ylwAllWait 와 같은 범위). 발주대기(받은 업체 확인 전)·완료 뺌. 진행중·오류는 카드에 그 칩. 겉 N = 카드 수 · 0 이면 칩 없음. */
+var VB_YW='영림원등록대기',VB_YW_ST=['대기','수정대기','진행중','오류'],VB_YW_S={sel:{v:'',key:''},done:false};
+function vbYwRows(){return vbPoRows(PDM_HQ).filter(function(o){return VB_YW_ST.indexOf(o.st)>=0&&!vbRowPend(o);});}
+function vbYwN(){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return 0;return vbPoGroups(vbYwRows()).length;}
+function vbYwPanel(v){return vbPoView(VB_YW,vbYwRows(),VB_YW_S,PDM_HQ);}
 function vbPoWaitN(v){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return 0;
   var sig=VB_PO_KEYS.map(function(k){return data[k];}).concat([data.workcenters,data.warehouses,data.purdelvs]);
   if(!VB_WAIT_C||VB_WAIT_C.sig.length!==sig.length||VB_WAIT_C.sig.some(function(x,i){return x!==sig[i];}))VB_WAIT_C={sig:sig,n:{}};
   var c=VB_WAIT_C.n;if(c[v]==null){c[v]=vbPoGroups(vbPoAll(v)).filter(function(x){return vbPoStage(x)!=='납품완료';}).length;}return c[v];}   /* v471 남은 건 = 납품완료 아닌 카드 */   /* v466 거래처 = 발주확인 남은 것 + 납품확인 남은 것(받을 발주 포함) */
-function vbWaitNote(v){var c=[[VB_PO,vbPoWaitN(v)]].filter(function(x){return x[1];});if(!c.length)return null;   /* v455 칩 누름 = 그 거래처 발주관리 안으로 · v456 「납품 N」 칩 = 납품 안으로 */
+function vbWaitNote(v){var c=[[VB_PO,vbPoWaitN(v)]].concat(v===PDM_HQ?[[VB_YW,vbYwN()]]:[]).filter(function(x){return x[1];});if(!c.length)return null;   /* v455 칩 누름 = 그 거래처 발주관리 안으로 · v456 「납품 N」 칩 = 납품 안으로 */
   return h('div',{class:'pdmtodos'},c.map(function(x){var go=function(e){e.stopPropagation();e.preventDefault();if(typeof PDM_GO==='function')PDM_GO(v,'',x[0]);};
     return h('span',{class:'vbwait',role:'button',tabindex:'0',on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' ')go(e);else e.stopPropagation();}}},x[0]+' '+x[1]);}));}
 /* v453 사장님 「본사 거래처 관리 거래처 박스 최신 이벤트가 있는 순으로 보이게 해주세요」 — 본사 › 거래처관리 안만.
