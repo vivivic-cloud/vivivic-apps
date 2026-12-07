@@ -535,7 +535,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v475</span>
+    <span class="ver">v476</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9316,7 +9316,7 @@ function vbPoSheet(G,back,act){var t=purTrim,r0=G.rows[0],uq=function(a){return 
   var kv=function(k,v,c){return v?h('div',{class:'vbpskv'},h('i',{},k),h('b',{class:c||null},v)):null;};
   return h('div',{class:'vbpsheet'},
     h('div',{class:'vbpshd',role:'button',tabindex:'0','aria-expanded':'true',on:{click:back,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();back();}}}},h('b',{},(G.who||'—')+(wh?' → '+wh:''))),
-    h('div',{class:'vbpsgrid'},kv(G.k==='prods'?'외주거래처':'구매거래처',G.who),kv('창고',wh),kv('요청일',r0.req),kv('발주일',r0.po),kv('납품가능일',dlv,'vbpodv'),kv('영림원 번호',no,'mono')),   /* v469 사장님 「메뉴 … 이 정보가 발주카드에 따라다닐 필요 없습니다」 — 메뉴 줄·마우스 올림 글자 뺌 */
+    h('div',{class:'vbpsgrid'},kv(G.k==='prods'?'외주거래처':'구매거래처',G.who),kv('납품창고',wh),kv('요청일',r0.req),kv('발주일',r0.po),kv('납품가능일',dlv,'vbpodv'),kv('영림원 번호',no,'mono')),   /* v469 사장님 「메뉴 … 이 정보가 발주카드에 따라다닐 필요 없습니다」 — 메뉴 줄·마우스 올림 글자 뺌 */
     h('div',{class:'vbpsrows'},G.rows.map(function(o){return h('div',{class:'vbpsrow'},h('div',{class:'vbpsnm'},h('b',{},o.name||'—'),h('span',{class:'mono'},[o.code,o.spec].filter(Boolean).join(' · '))),h('b',{class:'vbpsq'},qOf(o)));})),
     act===G.who&&vbPoPend(G)?vbPoOkRow(G):h('div',{class:'vbpost'},vbPoChips(G).slice(1),h('button',{type:'button',class:'btn small vbpstb '+vbPoStage(G),disabled:true},vbPoStage(G))));}   /* v471 act = 지금 보는 거래처 · 발주확인은 받은 업체(G.who) 화면에서만 · 나머지 단계 = 누를 수 없는 상태 단추 */
 function vbPoPanel(v){return vbPoView(v,vbPoAll(v),VB_PO_ST,v);}   /* v471 발주확인·납품확인 박스 없앰 → 발주관리 = 카드 목록 하나(본사·모든 거래처) */
@@ -9570,7 +9570,7 @@ function vbPurOrder(){var t=purTrim,s=BYKEY.purchases,O={rows:[],busy:false},box
         h('div',{class:'vbins'},
           fd('qty','요청수량',h('input',{type:'number',step:'any',min:'0',value:r.qty}),1),
           fd('duedate','납기요청일',h('input',{type:'date',value:r.duedate})),
-          fd('wh','창고',sel(PUR_WHS,r.wh)),
+          fd('wh','납품창고',sel(PUR_WHS,r.wh)),   /* v476 사장님 「발주시 창고 지정 명칭을 납품창고로 변경해 주세요」 — 화면 글자만(저장 칸 wh 그대로) */
           fd('vendor','구매거래처',sel(r.vs,r.vendor)),
           fd('io','내외자구분',sel(PUR_IOS,r.io)),
           fd('cur','통화',sel(curs,r.cur)),
