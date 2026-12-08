@@ -1,0 +1,262 @@
+// 생산입고 — 메인 메뉴 「생산입고」 = orderMst.aspx#vgProd (search.js 가 부른다)
+/* 12-08 [새 지시 생산입고] 사장님(그대로):
+     「벤더피아 메인 메뉴에 생산입고 메뉴를 만들어서 벤더피아 실페이지의 재고관리-입고관리-구매입고 의 자료가 월별-단품명별 중복없는 입고수량이 나타나게해줘
+       2026년 1월 부터 현재까지 월별로 단품명 중복없이 - 해당월병 누적 입고수량 구매사명을 확인하여 깃에배포된 영림원품목등록의 거래처별 단품명과 연결하여
+       연결되는것은 단품명 카드가 되고 아닌것은 일반텍스트가되게 해주세요.」
+   자료 = 벤더피아 구매입고 `/System/Stock/POWList.aspx` 조회(입고일 2026-01-01 ~ 오늘, 700줄씩 쪽 끝까지) — **읽기만**, 공용 줄 `VP_DATA.받기`.
+   묶음 = 입고월(입고일자 앞 7글자) + 단품명 → 한 줄: 그 달 입고수량 합 · 구매사명(여럿이면 「, 」).
+   연결 = 거래처별 단품명(창고 `발주역입력_업체별단품/{업체}`, 읽기만) — 구매사명 → 업체 문서:
+     구매사명 = 업체 문서 이름 그대로(조혼가구·아인가구·유한가구·럭스디자인) · 「본사-…」(본사-A공장-1 등) → 본사.
+     그 업체 문서의 단품명 목록에 이 단품명이 있으면 단품 단추(goods.js `VP단품단추`, 단품관리와 같은 것), 없으면 글자 그대로. */
+(() => {
+  if (window.__vp생산입고) return;
+  window.__vp생산입고 = true;
+  const 말 = (t) => window.VP말?.("생산입고:" + t);
+  const 주소 = "/System/Stock/POWList.aspx";
+  const 첫날 = "2026-01-01";
+  const 줄수 = "700";
+  const KEY = "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs", PROJ = "vivivic-4b7ef";
+  const 업체창고 = `https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents/artifacts/${PROJ}/public/data/발주역입력_업체별단품`;
+  const 머리 = ["입고월", "단품명", "입고수량", "구매사명"];
+  class 탈 extends Error {}
+  const 쉼 = (ms) => new Promise((풀) => setTimeout(풀, ms));
+  const 날짜글 = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+  const r = document.createElement("div");
+  r.id = "vp-root";
+  r.className = "vp-wide vp-촘촘쪽";
+  r.innerHTML = `
+    <div class="vp-search">
+      <a class="vp-home" href="/index.aspx">← 메인</a>
+      <h1>생산입고</h1>
+      <div class="vp-note">불러오는 중…</div>
+      <div class="vp-table"></div>
+    </div>`;
+  document.body.appendChild(r);
+  document.documentElement.classList.add("vp-clean");
+  const 알림 = r.querySelector(".vp-note"), 통 = r.querySelector(".vp-table");
+
+  /* ── 벤더피아 구매입고 받기 (하우저.js 와 같은 법) ── */
+  const 받기 = (url, opt) => (typeof VP_DATA !== "undefined" && VP_DATA.받기 ? VP_DATA.받기(url, opt, "사람") : fetch(url, opt));
+  const 칸글 = (c) => (c.textContent || "").replace(/\s+/g, " ").trim();
+  const 체크빼기 = (fd) => { for (const k of [...fd.keys()]) if (k.includes("chkItem")) fd.delete(k); return fd; };
+  async function 문서받기(opt) {
+    const res = await 받기(주소, { credentials: "include", cache: "no-store", ...opt });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const 글 = (await res.text()).replace(/<script\b[\s\S]*?<\/script>/gi, "");
+    const doc = new DOMParser().parseFromString(글, "text/html");
+    if (doc.querySelector("input[type=password]")) throw new 탈("벤더피아 로그인이 끊겼습니다. 벤더피아에 다시 로그인한 뒤 이 화면을 새로고침해 주세요.");
+    return doc;
+  }
+  const 칸 = (doc, id) => [...(doc.forms[0] || { elements: [] }).elements].find((e) => e.name && e.name.endsWith("$" + id));
+  /* 구매입고 목록(`#oGrid`) — 머리 = 제 칸에 th.igg_HeaderCaption 이 있는 줄 가운데 칸이 가장 많은 줄(바깥 틀 줄 아님), 몸 = 같은 칸 수.
+     숨은 칸(창고번호)도 읽는다 — 쪽 넘김에서 같은 줄을 두 번 세지 않게. */
+  function 목록읽기(doc) {
+    const g = doc.getElementById("oGrid");
+    if (!g) throw new 탈("구매입고 목록(#oGrid)을 찾지 못했습니다.");
+    const 전체 = [...g.querySelectorAll("tr")];
+    const 머리줄 = 전체.filter((tr) => !tr.querySelector("tr") && [...tr.cells].some((c) => c.matches("th.igg_HeaderCaption")))
+      .sort((a, z) => z.cells.length - a.cells.length)[0];
+    const 총 = Number(((doc.body.textContent || "").match(/총\s*([\d,]+)\s*건/) || [])[1]?.replace(/,/g, "") ?? NaN);
+    if (!머리줄) return { heads: [], rows: [], 총: 0, doc };
+    const n = 머리줄.cells.length;
+    const 몸 = 전체.filter((tr) => tr !== 머리줄 && tr.cells.length === n && !tr.querySelector("tr") && !tr.querySelector("th"));
+    return { heads: [...머리줄.cells].map(칸글), rows: 몸.map((tr) => [...tr.cells].map(칸글)), 총: Number.isNaN(총) ? 몸.length : 총, doc };
+  }
+  function 다음폼(doc, 쪽) {
+    const fd = 체크빼기(new FormData(doc.forms[0]));
+    const 링크 = [...doc.querySelectorAll('[id*="Pager1"] a')].find((a) => a.textContent.trim() === String(쪽));
+    const 이름 = 링크 && ((링크.getAttribute("href") || "").match(/doPostBack\('([^']+)'/) || [])[1];
+    fd.set("__EVENTARGUMENT", "");
+    if (이름) { fd.set("__EVENTTARGET", 이름); return fd; }
+    const 다음 = [...doc.querySelectorAll('[id*="Pager1"] input')].find((i) => /next/i.test(i.value || i.alt || i.name || ""));
+    if (!다음) return null;
+    fd.set("__EVENTTARGET", "");
+    fd.delete(다음.name);
+    if (다음.type === "image") { fd.append(다음.name + ".x", "5"); fd.append(다음.name + ".y", "5"); }
+    else fd.set(다음.name, 다음.value);
+    return fd;
+  }
+  async function 입고받기(알리기) {
+    const 처음 = await 문서받기({});
+    const fd = 체크빼기(new FormData(처음.forms[0]));
+    const 놓기 = (id, v) => { const e = 칸(처음, id); if (!e) throw new 탈("구매입고 조회 칸(" + id + ")을 찾지 못했습니다."); fd.set(e.name, v); };
+    놓기("dcStartDt", 첫날);
+    놓기("dcEndDt", 날짜글(new Date()));
+    놓기("ddlRowCnt", 줄수);
+    const 조회 = 처음.querySelector("#btnSearch");   // 그림 단추라 form.elements 에 없다
+    if (!조회 || !조회.name) throw new 탈("구매입고 조회 단추를 찾지 못했습니다.");
+    fd.append(조회.name + ".x", "5"); fd.append(조회.name + ".y", "5");
+    let 답 = 목록읽기(await 문서받기({ method: "POST", body: fd }));
+    const heads = 답.heads, rows = 답.rows.slice();
+    for (let 쪽 = 2; rows.length < 답.총 && 답.rows.length; 쪽++) {
+      알리기(rows.length, 답.총);
+      await 쉼(300);
+      const 다음 = 다음폼(답.doc, 쪽);
+      if (!다음) throw new 탈(쪽 + "쪽으로 넘어가는 단추를 찾지 못했습니다.");
+      답 = 목록읽기(await 문서받기({ method: "POST", body: 다음 }));
+      rows.push(...답.rows);
+    }
+    return { heads, rows, 총: 답.총 };
+  }
+
+  /* ── 거래처별 단품명 읽기 (MD팀.js 와 같은 길: 확장 다리 먼저 · 표 `vg.tok`) ── */
+  async function 밖에(url, 옵션) {
+    if (window.VP밖에) {
+      const 답 = await window.VP밖에(url, 옵션 || null);
+      if (답 && 답.다리) return 답;
+    }
+    const x = await fetch(url, Object.assign({ credentials: "omit" }, 옵션 || {}));
+    return { ok: x.ok, status: x.status, 글: await x.text() };
+  }
+  async function 표받기(새로) {
+    try {
+      const 둔것 = JSON.parse(localStorage.getItem("vg.tok") || "null");
+      if (!새로 && 둔것 && 둔것.until > Date.now() + 60000) return 둔것.tok;
+    } catch (e) {}
+    const 답 = await 밖에(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${KEY}`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ returnSecureToken: true }) });
+    if (!답.ok) throw new Error("표 " + 답.status);
+    const d = JSON.parse(답.글);
+    if (!d.idToken) throw new Error("표 없음");
+    try { localStorage.setItem("vg.tok", JSON.stringify({ tok: d.idToken, until: Date.now() + 3300000 })); } catch (e) {}
+    return d.idToken;
+  }
+  const 값 = (v) => (v ? String(v.stringValue ?? v.integerValue ?? v.doubleValue ?? "") : "");
+  async function 창고읽기(이름) {
+    let tok = await 표받기(false);
+    let 답 = await 밖에(업체창고 + "/" + encodeURIComponent(이름.replace(/\//g, "／")), { headers: { Authorization: "Bearer " + tok } });
+    if (답.status === 401) { tok = await 표받기(true); 답 = await 밖에(업체창고 + "/" + encodeURIComponent(이름.replace(/\//g, "／")), { headers: { Authorization: "Bearer " + tok } }); }
+    if (답.status === 404) return null;
+    if (!답.ok) throw new Error("창고 " + 이름 + " " + 답.status);
+    return JSON.parse(답.글).fields || {};
+  }
+  async function 업체단품받기() {
+    const 목록 = await 창고읽기("_업체목록");
+    const 업체들 = ((목록 && 목록.업체들 && 목록.업체들.arrayValue && 목록.업체들.arrayValue.values) || []).map(값).filter(Boolean);
+    const 표 = new Map();             // 업체 → Set(단품명)
+    for (const u of 업체들) {
+      const f = await 창고읽기(u);
+      const 칸들 = ((f && f.칸 && f.칸.arrayValue.values) || []).map(값);
+      const ni = 칸들.indexOf("단품명");
+      const 이름들 = new Set();
+      if (ni >= 0) for (const x of (f.줄 && f.줄.arrayValue.values) || []) {
+        const v = (x.mapValue && x.mapValue.fields && x.mapValue.fields.v && x.mapValue.fields.v.arrayValue.values) || [];
+        const 이름 = 값(v[ni]).trim();
+        if (이름) 이름들.add(이름);
+      }
+      표.set(u, 이름들);
+    }
+    return 표;
+  }
+  /* 구매사명 → 업체 문서: 이름 그대로, 아니면 「본사-…」 는 본사 */
+  const 업체고르기 = (표, 구매사) => {
+    const s = String(구매사 || "").trim();
+    if (표.has(s)) return s;
+    if (/^본사\s*-/.test(s) && 표.has("본사")) return "본사";
+    return "";
+  };
+
+  /* ── 표 ── */
+  const 단추칸 = [];
+  let 붙이는중 = false, 또 = false, 찾아봄 = false;
+  async function 단추붙이기() {
+    if (!window.VP단품단추) return;
+    if (붙이는중) { 또 = true; return; }
+    붙이는중 = true;
+    try {
+      let 끝 = performance.now() + 25;
+      for (const c of 단추칸) {
+        if (c.된 || !c.td.isConnected) continue;
+        const b = window.VP단품단추(c.이름, c.코드);
+        if (b) {
+          const 감 = document.createElement("div");
+          감.className = "vp-goods-list";
+          감.appendChild(b);
+          c.td.replaceChildren(감);
+          c.된 = true;
+        }
+        if (performance.now() > 끝) { await 쉼(0); 끝 = performance.now() + 25; }
+      }
+      if (!찾아봄 && window.VP단품찾기 && window.VP단품표끝 && window.VP단품표끝()) {
+        찾아봄 = true;
+        const 본 = new Set(), 목록 = [];
+        for (const c of 단추칸) {
+          const k = c.이름 + "\u0001" + c.코드;
+          if (!c.된 && !본.has(k)) { 본.add(k); 목록.push({ 이름: c.이름, 코드: c.코드 }); }
+        }
+        if (목록.length) window.VP단품찾기(목록).then(() => 단추붙이기()).catch(() => {});
+      }
+      말("단추 " + 단추칸.filter((c) => c.된).length + "/" + 단추칸.length);
+    } finally {
+      붙이는중 = false;
+      if (또) { 또 = false; 단추붙이기(); }
+    }
+  }
+  addEventListener("vp단품단추준비", () => 단추붙이기());
+
+  function 그리기(묶음들) {
+    const t = document.createElement("table");
+    t.className = "vp-촘촘";
+    const hr = t.createTHead().insertRow();
+    머리.forEach((이름, i) => {
+      const th = hr.appendChild(document.createElement("th"));
+      th.textContent = 이름;
+      if (!i) th.classList.add("vp-first");
+    });
+    const tb = t.createTBody();
+    for (const x of 묶음들) {
+      const tr = tb.insertRow();
+      const 글들 = [x.월, x.단품명, x.수량.toLocaleString(), [...x.구매사].join(", ")];
+      글들.forEach((글, i) => {
+        const td = tr.insertCell();
+        td.textContent = 글;
+        td.title = 글;
+        if (!i) td.className = "vp-first";
+        if (i === 1 && x.연결) { td.classList.add("vp-상품칸"); 단추칸.push({ td, 이름: x.단품명, 코드: x.코드 }); }
+      });
+    }
+    통.appendChild(t);
+    const 판 = window.VP표 && window.VP표.넓이틀(t, 머리, "vp열넓이:생산입고");
+    if (판) 판.맞춤(묶음들.map((x) => [x.월, x.단품명, x.수량.toLocaleString(), [...x.구매사].join(", ")]), (i) => (i === 1 ? { 끝: 280 } : {}));
+    단추붙이기();
+  }
+
+  (async () => {
+    const t0 = performance.now();
+    const 지남 = () => ((performance.now() - t0) / 1000).toFixed(1) + "초";
+    try {
+      const 업체표약속 = 업체단품받기().catch((e) => { 말("거래처별 단품명 못 읽음 " + (e && e.message ? e.message : e)); return new Map(); });
+      const 답 = await 입고받기((받은, 총) => { 알림.textContent = "받는 중… " + 받은.toLocaleString() + " / " + 총.toLocaleString() + "줄 · " + 지남(); });
+      const h = 답.heads, 자리 = (이름) => h.indexOf(이름);
+      const wi = 자리("창고번호"), di = 자리("입고일자"), ni = 자리("단품명"), ci = 자리("단품코드"), qi = 자리("입고수량"), si = 자리("구매사명");
+      if ([di, ni, qi, si].some((i) => i < 0)) throw new 탈("구매입고 목록에서 입고일자·단품명·입고수량·구매사명 칸을 찾지 못했습니다.");
+      const 업체표 = await 업체표약속;
+      const 본 = new Set(), 묶음 = new Map();
+      let 줄수합 = 0;
+      for (const x of 답.rows) {
+        if (wi >= 0 && x[wi]) { if (본.has(x[wi])) continue; 본.add(x[wi]); }
+        const 월 = String(x[di] || "").slice(0, 7), 단품명 = String(x[ni] || "").trim();
+        if (!월 || 월 < 첫날.slice(0, 7) || !단품명) continue;
+        줄수합++;
+        const k = 월 + "\u0001" + 단품명;
+        let g = 묶음.get(k);
+        if (!g) 묶음.set(k, g = { 월, 단품명, 코드: ci >= 0 ? x[ci] : "", 수량: 0, 구매사: new Set(), 연결: false });
+        g.수량 += Number(String(x[qi] || "0").replace(/,/g, "")) || 0;
+        const 구매사 = String(x[si] || "").trim();
+        if (구매사) g.구매사.add(구매사);
+        const u = 업체고르기(업체표, 구매사);
+        if (u && 업체표.get(u).has(단품명)) g.연결 = true;
+      }
+      const 묶음들 = [...묶음.values()].sort((a, z) => (a.월 === z.월 ? a.단품명.localeCompare(z.단품명, "ko", { numeric: true }) : a.월 < z.월 ? -1 : 1));
+      const 연결 = 묶음들.filter((x) => x.연결).length;
+      그리기(묶음들);
+      알림.textContent = 첫날 + " ~ " + 날짜글(new Date()) + " · " + 묶음들.length.toLocaleString() + "줄 · 조회 " + 지남();
+      말("입고" + 줄수합 + " 묶음" + 묶음들.length + " 연결" + 연결 + " " + 지남());
+      window.VP_생산입고셈 = () => ({ 입고: 줄수합, 줄: 묶음들.length, 연결, 단추: 단추칸.filter((c) => c.된).length });
+    } catch (e) {
+      알림.textContent = e instanceof 탈 ? e.message : "구매입고를 읽지 못했습니다. 벤더피아에 로그인되어 있는지 확인하고 새로고침해 주세요.";
+      말("탈 " + (e && e.message ? e.message : e));
+    }
+  })();
+})();
