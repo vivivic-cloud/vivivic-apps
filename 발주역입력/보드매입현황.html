@@ -2,6 +2,7 @@
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
      판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.76.1
+    v1.81.0(12-08): 분배 방(사장님 「명세서 외주납품처 선택에 본사 워크센터 등록된 창고도」) — 도착 외주가공처 목록에 본사 창고그룹 워크센터 창고.
     v1.80.0(12-08): 분배 방(사장님 「월별 상세 편집할때 선택목록이 월별 합계에 있는 목록만」) — 「N월 명세서」 품명 고르기 = 그 달 월별명세 표의 품목.
     v1.79.0(12-08): 분배 방(사장님 「현진산업도 엘데코처럼 하나로 통일」) — 「N월 명세서」에 거래처 박스와 같은 품명 고르기(동일품, 그 거래처 품목만) · 「N월 비교」 부가세 안 나누는 서류(현진)는 합계만 비교.
     v1.78.0(12-08): 분배 방(사장님 「두 화면의 명세를 같게 · 보드/엣지에도 확정」) — 「N월 명세서」 = 입력폼 거래처 박스와 같은 코드(영림원외주입력/거래명세서.js): 편집/패스·도착 외주가공처·확정.
@@ -334,7 +335,7 @@
                 s => 받음(s.docs.map(d => d.data()), ''), e => 받음(null, (e && (e.code || e.message)) || ''));
             /* v1.45.0 구매+가공품목 — 입력폼 완료 자재·공정·공정흐름도 실시간(읽기만). 못 읽으면 공개 사본 _자재·_공정·_공정흐름 */
             const 완받 = (k, 줄) => { (window.폼완료대기 = window.폼완료대기 || {})[k] = 줄; if (window.폼완료받음) window.폼완료받음(k, 줄); };
-            const 끔들 = [['자재','erp_materials'],['공정','erp_processes'],['흐름','erp_flows'],['구매단가','erp_purprices'],['품목','erp_items']].map(([k, c]) =>
+            const 끔들 = [['자재','erp_materials'],['공정','erp_processes'],['흐름','erp_flows'],['구매단가','erp_purprices'],['품목','erp_items'],['워크센터','erp_workcenters'],['창고','erp_warehouses']].map(([k, c]) =>
                 onSnapshot(collection(폼db, c), s => 완받(k, s.docs.map(d => d.data())), () => 완받(k, null)));
             window.폼막음 = undefined;   /* v1.71.0 등록 버튼 막음 권한(erp_staff/{uid}.regBlock) — 읽기 전엔 등록저장 잠금 */
             끔들.push(onSnapshot(doc(폼db, 'erp_staff', u.uid), d => 완받('권한', [d.exists() ? d.data() : {}]), () => 완받('권한', null)));
@@ -557,7 +558,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.80.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.81.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -2961,7 +2962,8 @@ function 완료갈음(){
 const 폼등록 = { 자재:null, 구매단가:null, 공정:null, 자재줄:null, 구매단가줄:null };
 const 현진 = '현진산업';
 window.폼완료받음 = (k, 줄) => {
-  if(k==='자재' || k==='품목' || k==='구매단가'){ try{ 명세다시(); }catch(e){} }
+  if(k==='자재' || k==='품목' || k==='구매단가' || k==='워크센터' || k==='창고'){ try{ 명세다시(); }catch(e){} }
+  if(k==='워크센터' || k==='창고') return;
   if(k==='품목'){ try{ 진아다시(); }catch(e){} return; }   /* v1.75.0 진아 단가표 완료 = 입력폼 품목 */
   if(k==='권한'){ window.폼막음 = 줄 ? !!(줄[0] || {}).regBlock : null; try{ 보냄칠(); }catch(e){} return; }   /* v1.71.0 */
   if(k==='자재' || k==='구매단가'){ const 지 = new Map(); for(const r of (줄 || [])){ if(r.status!=='완료' || r.ylwGone || !r.bd || r.bd.출처!=='보드/엣지 매입현황' || !트(r.code)) continue; const c = 트(r.code).toLowerCase() + (k==='구매단가' ? '\t' + 트(r.vendor) : ''); if(!지.has(c)) 지.set(c, new Set()); 지.get(c).add(트(r.bd.거래처) + '\t' + 트(r.bd.열쇠)); } 폼등록[k + '줄'] = 지; }   /* v1.55.0 · v1.56.0 번호 → 이 쪽(영림원보내기)에서 넘긴 줄 */
@@ -3709,7 +3711,8 @@ function 명세다시(){ 명세판들 = 명세판들.filter(p => p.el.isConnecte
 function 명세ctx(){
   const { doc, getDoc, setDoc } = window.fbRead, 길 = p => doc(window.db, ...p.split('/'));
   return { db:{ readDoc:p => getDoc(길(p)).then(d => d.exists() ? d.data() : null), pubMerge:(p, o) => setDoc(길(p), o, { merge:true }) },
-    app:window.fbStorage.st.app, 누가:() => window.폼누가 || '', 품목:명세품목, 거래처품목:명세거래처품목 };
+    app:window.fbStorage.st.app, 누가:() => window.폼누가 || '', 품목:명세품목, 거래처품목:명세거래처품목,
+    본사창고:() => 거래명세서.본사창고들((window.폼완료대기||{}).워크센터, (window.폼완료대기||{}).창고) };
 }
 
 function 그리기(){
@@ -3758,7 +3761,7 @@ function 그리기(){
   addEventListener('resize', 다시);
 })();
 </script>
-<script src="../영림원외주입력/거래명세서.js?v=534"></script>
+<script src="../영림원외주입력/거래명세서.js?v=535"></script>
 <script src="칸넓이.js?v=4"></script>   <!-- v1.56.1 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_보드매입현황_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#거래처 .chip', '#볼것 .chip', '[data-가탭]']);</script><script src="../shared/질문.js?v=6"></script><script>질문.스스로('발주역입력/보드매입현황','발주역입력 › 보드/엣지 매입현황');</script>   <!-- 질문(입력폼 v369, 11-28) -->
