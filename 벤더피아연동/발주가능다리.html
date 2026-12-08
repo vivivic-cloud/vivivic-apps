@@ -61,7 +61,7 @@ try{
   const later=()=>{clearTimeout(tm);tm=setTimeout(calc,300);};
   const watch=(u)=>{stop();Object.keys(D).forEach(k=>D[k]=null);let fail=false;
     Object.keys(D).forEach(k=>{uns.push(F.onSnapshot(F.collection(fs,k),s=>{D[k]=s.docs.map(d=>d.data());later();},
-      e=>{if(fail)return;fail=true;stop();show('입력폼 자료를 못 읽었습니다. ('+k+' · '+(e&&e.code||'')+')');}));});};
+      e=>{if(fail)return;fail=true;stop();F.getDoc(F.doc(fs,'erp_staff',u.uid)).then(d=>{const x=d.exists()?d.data():null;return !x?'입력폼 담당자 명단에 없음':(x.admin===true||x.ok===true)?'담당자 권한 있음':'입력폼 담당자 권한 없음';},()=>'담당자 명단 못 읽음').then(st=>show('입력폼 자료를 못 읽었습니다. ('+k+' · '+(e&&e.code||'')+' · '+st+')'));}));});};
   B.onAuthStateChanged(auth,async(u)=>{
     if(!u||u.isAnonymous||!(u.providerData||[]).some(p=>p.providerId==='google.com')){cur='';stop();show('로그인하면 발주가능 단추가 보입니다.');return;}
     if(cur===u.uid)return;cur=u.uid;
