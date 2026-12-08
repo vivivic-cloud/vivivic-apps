@@ -1,4 +1,4 @@
-/* 거래명세서.js v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -257,7 +257,7 @@
         줄.forEach((_, i) => {
           const tr = h('tr', {});
           if(i === 0) tr.append(h('td', { rowspan:n > 1 ? n : null }, 거), 칸(S, d, sv, c, -1, '날짜', undefined, 잠김, n), 칸(S, d, sv, c, -1, '번호', undefined, 잠김, n));
-          ['품목', '규격', '수량', '단가', '금액'].forEach(f => tr.append(칸(S, d, sv, c, i, f, undefined, 잠김, 1)));
+          ['품목', '규격', '수량', '단가', '금액'].forEach(f => { const td = 칸(S, d, sv, c, i, f, undefined, 잠김, 1); tr.append(f === '품목' ? 동일칸(S, td, c.값(i, '품목'), c.값(i, '규격')) : td); });
           if(i === 0){
             tr.append(칸(S, d, sv, c, -1, '공급가', c.공급가, 잠김, n), 칸(S, d, sv, c, -1, '세액', c.세액, 잠김, n), 칸(S, d, sv, c, -1, '합계', c.합계, 잠김, n), 가공칸(S, d, sv, c, 잠김, n));
             tr.append(h('td', { rowspan:n > 1 ? n : null }, h('button', { type:'button', class:'작', on:{ click:ev => { const b = ev.currentTarget; 실명세서(S.ctx, sv.사진 || sv.원본).then(ok => { b.style.background = ok ? '' : '#FFD9D6'; b.title = ok ? '' : '열지 못함(팝업 허용 확인)'; }); } } }, '실명세서')));
@@ -279,16 +279,90 @@
       const 다 = await S.ctx.db.readCol(자리);
       S.연결 = ((다.find(d => d.id === '_거래처') || {}).연결) || {};
       S.별칭 = ((다.find(d => d.id === '_별칭') || {}).별칭) || {};
+      S.동일 = ((다.find(d => d.id === '_동일품') || {}).줄) || {};
       S.문서 = 다.filter(d => /_2026-\d{2}$/.test(d.id));
       그림(S);
     }catch(e){ console.warn('거래명세서 읽기', e); S.el.replaceChildren(h('div', { class:'empty', style:'background:#FFD9D6', title:e && (e.code || e.message) || '' }, '—')); }
   }
+  /* ---- 동일품 (v506) — 명세서에 적힌 품명 ↔ 입력폼 등록완료 품목. 창고 발주역입력_명세서/_동일품 {줄:{열쇠:{거래처, 명세품명, 품번, 품명, 확인:{때,누가}|null}}}.
+     연결을 읽는 곳 = 동일품.찾기 하나(발주등록도 이것을 쓴다). 품목목록 = [{code,name,spec}] (아직 못 읽었으면 null). */
+  const 같은글 = t => 글(t).toLowerCase().replace(/\s+/g, '');
+  const 동일열쇠 = (거, 품명) => 정규(거) + '|' + 같은글(품명);
+  function 찾기(줄들, 거, 품명, 규격, 목록){
+    const a = 같은글(품명), 붙 = a + 같은글(규격);
+    const 그 = 목록.find(x => { const n = 같은글(x.name), sp = 같은글(x.spec); return n && (n === a || (sp && (n + '(' + sp + ')' === a || n + sp === 붙))); });
+    if(그) return { 상태:'등록', 품번:그.code, 품명:그.name };
+    const l = (줄들 || {})[동일열쇠(거, 품명)], x = l && 목록.find(v => v.code === l.품번);
+    if(!x) return { 상태:'없음', 품번:'', 품명:'' };
+    return { 상태:l.확인 ? '확인' : '미확인', 품번:x.code, 품명:x.name, 확인:l.확인 || null };
+  }
+  function 품고름(목록, 품번){
+    const sel = h('select', { class:'고름', 'aria-label':'품명' }, h('option', { value:'' }, ''), 목록.slice().sort((a, b) => 글(a.name).localeCompare(글(b.name), 'ko')).map(x => h('option', { value:x.code }, x.name)));
+    sel.value = 품번 || ''; return sel;
+  }
+  async function 동일저장(ctx, 줄들, 거, 품명, 바꿈, td, 다시){
+    const k = 동일열쇠(거, 품명), 새 = Object.assign({ 거래처:거, 명세품명:품명 }, 바꿈);
+    try{ await ctx.db.pubMerge(자리 + '/_동일품', { 줄:{ [k]:새 } }); 줄들[k] = Object.assign({}, 줄들[k], 새); 다시(); }
+    catch(e){ console.warn('동일품 저장', e); td.classList.add('못'); td.title = '저장 못 함 ' + (e && (e.code || e.message) || ''); }
+  }
+  /* 고름 + 「확인」 — 고르기만 하면 미확인 */
+  function 동일단추(ctx, 줄들, 거, 품명, r, 목록, td, 다시){
+    const sel = 품고름(목록, r.품번), b = h('button', { type:'button', class:'작', disabled:!sel.value }, '확인');
+    const 담 = 확 => { const x = 목록.find(v => v.code === sel.value); 동일저장(ctx, 줄들, 거, 품명, { 품번:x ? x.code : '', 품명:x ? x.name : '', 확인:확 && x ? { 때:때(), 누가:ctx.누가() } : null }, td, 다시); };
+    sel.addEventListener('change', () => 담(false)); b.addEventListener('click', () => 담(true));
+    return h('div', { class:'단추들' }, sel, b);
+  }
+  function 동일칸(S, td, 품명, 규격){
+    const 목록 = S.ctx.품목 && S.ctx.품목(); if(!목록 || !글(품명)) return td;
+    const r = 찾기(S.동일, S.v, 품명, 규격, 목록); if(r.상태 === '등록') return td;
+    let 속 = td.querySelector('.칸속'); if(!속){ 속 = h('div', { class:'칸속' }, h('span', {}, ...td.childNodes)); td.append(속); }
+    const 다시 = () => 그림(S);
+    if(r.상태 === '확인'){
+      속.append(h('button', { type:'button', class:'값', title:'동일품 확인 ' + [r.확인.누가, 글(r.확인.때).slice(0, 10)].filter(Boolean).join(' · '),
+        on:{ click:() => 동일저장(S.ctx, S.동일, S.v, 품명, { 확인:null }, td, 다시) } }, '= ' + r.품명));
+      return td;
+    }
+    td.classList.add(r.상태 === '없음' ? '빨' : '주');
+    td.title = [td.title, r.상태 === '없음' ? '등록 품목과 이름이 다름 · 동일품 연결 없음' : '동일품 미확인'].filter(Boolean).join(' · ');
+    속.append(동일단추(S.ctx, S.동일, S.v, 품명, r, 목록, td, 다시));
+    return td;
+  }
+  /* 「동일품」 메뉴 — 모든 거래처 연결 한 표 */
+  let 메뉴 = null;
+  function 메뉴그림(M){
+    if(!M.줄 || M.el.contains(document.activeElement)) return;
+    const 목록 = M.ctx.품목();
+    if(!목록){ M.el.replaceChildren(h('div', { class:'empty' }, '…')); return; }
+    const 다시 = () => { if(document.activeElement) document.activeElement.blur(); 메뉴그림(M); };
+    const 몸 = Object.values(M.줄).sort((a, b) => 글(a.거래처).localeCompare(글(b.거래처), 'ko') || 글(a.명세품명).localeCompare(글(b.명세품명), 'ko')).map(l => {
+      const x = 목록.find(v => v.code === l.품번), r = { 품번:x ? x.code : '' }, 명 = h('td', {}), 확 = h('td', {});
+      if(x && l.확인){
+        명.textContent = x.name;
+        확.append(h('button', { type:'button', class:'값', on:{ click:() => 동일저장(M.ctx, M.줄, l.거래처, l.명세품명, { 확인:null }, 확, 다시) } }, [l.확인.누가, 글(l.확인.때).slice(0, 10)].filter(Boolean).join(' · ')));
+      }else{
+        명.className = x ? '주' : '빨'; 명.title = x ? '미확인' : '연결 없음';
+        명.append(동일단추(M.ctx, M.줄, l.거래처, l.명세품명, r, 목록, 명, 다시));
+      }
+      return h('tr', {}, h('td', {}, l.거래처), h('td', {}, l.명세품명), 명, h('td', {}, r.품번), 확);
+    });
+    M.el.replaceChildren(몸.length ? h('div', { class:'tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['거래처', '품목(명세서)', '품명', '품번', '확인'].map(t => h('th', {}, t)))), h('tbody', {}, 몸))) : h('div', { class:'empty' }, '없습니다.'));
+  }
+  window.동일품 = {
+    찾기, 열쇠:동일열쇠,
+    판(ctx){
+      const M = 메뉴 = { ctx, 줄:null, el:h('div', { class:'stm' }, h('div', { class:'empty' }, '…')) };
+      ctx.db.readCol(자리).then(다 => { M.줄 = ((다.find(d => d.id === '_동일품') || {}).줄) || {}; 메뉴그림(M); },
+        e => { console.warn('동일품 읽기', e); M.el.replaceChildren(h('div', { class:'empty', style:'background:#FFD9D6', title:e && (e.code || e.message) || '' }, '—')); });
+      return M.el;
+    },
+    다시(){ if(메뉴 && 메뉴.el.isConnected) 메뉴그림(메뉴); }
+  };
   window.거래명세서 = {
     판(v, ctx){
       if(판들 && 판들.v === v && 판들.el.isConnected){   /* 폼이 다시 그림 — 같은 것(읽기 다시 안 함) */
         판들.ctx = ctx; const S = 판들; if(S.문서) requestAnimationFrame(() => { if(S.el.isConnected && !S.el.contains(document.activeElement)) 그림(S); }); return S.el;
       }
-      const S = 판들 = { v, ctx, el:h('div', { class:'stm' }, h('div', { class:'empty' }, '…')), 문서:null, 연결:{}, 별칭:{}, 월:판들 && 판들.v === v ? 판들.월 : '', 고치는:null };
+      const S = 판들 = { v, ctx, el:h('div', { class:'stm' }, h('div', { class:'empty' }, '…')), 문서:null, 연결:{}, 별칭:{}, 동일:{}, 월:판들 && 판들.v === v ? 판들.월 : '', 고치는:null };
       if(ctx.db && ctx.db.readCol) 읽기(S); else S.el.replaceChildren(h('div', { class:'empty' }, '…'));
       return S.el;
     }
