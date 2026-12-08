@@ -429,7 +429,7 @@
     const 목록 = S.ctx.품목 && S.ctx.품목(); if(!목록 || !글(품명)) return td;
     const r = 찾기(S.동일, S.v, 품명, 규격, 목록); if(r.상태 === '등록') return td;
     let 속 = td.querySelector('.칸속'); if(!속){ 속 = h('div', { class:'칸속' }, h('span', {}, ...td.childNodes)); td.append(속); }
-    const 다시 = () => 그림(S);
+    const 다시 = () => S.다시();
     if(r.상태 === '확인'){
       속.append(h('button', { type:'button', class:'값', title:'동일품 확인 ' + [r.확인.누가, 글(r.확인.때).slice(0, 10)].filter(Boolean).join(' · '),
         on:{ click:() => 동일저장(S.ctx, S.동일, S.v, 품명, { 확인:null }, td, 다시) } }, '= ' + r.품명));
@@ -474,7 +474,8 @@
   async function 상세판(id, ctx, 옵){
     const d0 = await ctx.db.readDoc(자리 + '/' + id); if(!d0 || !(d0.서류 || []).length) return null;
     const d = Object.assign({ id }, d0), el = h('div', { class:'stm 명세' });
-    const S = { ctx, el, 고치는:null, 별칭:((await ctx.db.readDoc(자리 + '/_별칭').catch(() => null)) || {}).별칭 || {}, 동일:{} };
+    const S = { ctx, el, v:글(d.폼거래처) || 글(옵 && 옵.거래처), 고치는:null, 별칭:((await ctx.db.readDoc(자리 + '/_별칭').catch(() => null)) || {}).별칭 || {},
+      동일:((await ctx.db.readDoc(자리 + '/_동일품').catch(() => null)) || {}).줄 || {} };   // 동일품 = 거래처 박스와 같은 저장
     await 가공받기(S);
     S.다시 = () => { const m = 월셈(S, d); 다시그림(S, () => 상세(S, m, 옵 && 옵.소계)); if(옵 && 옵.바뀜) 옵.바뀜(m); };
     S.다시();
