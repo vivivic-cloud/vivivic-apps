@@ -333,5 +333,17 @@ function 보누름(e){
         try{ 보링칠(); 기본꼭칠(); }catch(er){}
     }
 }
-window.보링검색 = { 열기, 연결칠, 목록읽기 };
+/* v11(12-09) 보링수량 칸 드롭 참고 — 사장님(기존 질문표 24, 그대로) 「보링파일 유사사이즈의 보링수량을 보여줘」 · 17 「파일의 가로 세로값과 두께를 매칭해서 선택하는 편이 사람으로서 편함」
+   후보 = 규격 ±2mm(돌려도) · 파일명 부속명 맞음(맞는정도>0) · 두께 같음, 또는 두께 2배(두 장 겹친 파일 = 보링 합계 ÷2) · old 폴더 뺀 목록 · 색인 boring_bpp_size 합계.
+   목록이 아직 안 왔으면 null 을 돌리고 받은 뒤 「보링참고읽음」 을 한 번 쏨(영림원품목등록 보링칠 이 다시 칠함). 쓰기 없음. */
+let 참고쏨 = false;
+function 참고(규, 부속, 두께){
+    if(!파일들 || !크기){ if(!참고쏨){ 참고쏨 = true; 목록읽기().then(() => { if(파일들) document.dispatchEvent(new Event('보링참고읽음')); else 참고쏨 = false; }); } return null; }
+    const 부 = String(부속 || '').trim().toLowerCase(), m = String(두께 || '').match(/\d+(?:\.\d+)?/), T = m ? +m[0] : 0, 목 = [];
+    for(const f of 파일들){ const k = 크기.get(f.열쇠); if(!k || k.수 == null || !비슷(규, k) || !맞는정도(f, 부)) continue;
+        let 수 = k.수, 둘 = false; if(T && k.T != null && Math.abs(k.T - T) > 0.5){ if(Math.abs(k.T - 2 * T) > 0.5) continue; 수 = k.수 / 2; 둘 = true; }
+        목.push({ 수, 둘, 길: f.길, W: k.W, H: k.H, T: k.T }); }
+    return 목;
+}
+window.보링검색 = { 열기, 연결칠, 목록읽기, 참고 };
 })();
