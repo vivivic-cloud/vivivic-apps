@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 질문표 — 분배 방(Claude) 질문 · 사장님 답을 한 표로.
      사장님 12-08: 「질문표를 깃에 배포된 페이지로 만들어줘, 내가 입력한 거 니가 작업시키게」 · 「기존 질문 시스템(shared/질문.js, erp_questions)은 일단 두고 가볍게 니 질문표만 있는 걸로」
-     올린다: v1.0.0
+     올린다: v1.1.0
+     v1.1.0(12-08): 사장님 「조혼품목등록의 특징을 정리해서 질문표 별도로 - 특성 메뉴에 작성해줘」 — 탭 「질문」·「특성」. 특성 = 번호·항목·내용·근거(질문번호) ·
+       창고 문서 따로 질문표/{표}_특성 · 같은 저장 방식(칸에서 나오면 저장 · 맨 아래 빈 줄 = 추가) · 상태·줄 색 없음. 주소 #특성 = 특성 탭. Chrome 손: window.특성표.추가/고침/목록.
      v1.0.0(12-08): 첫 판. 열 = 번호 · 질문 · 근거 · 추천 · 사장님 답 · 상태(대기/답함/작업중/끝남). 모든 칸 편집 · 칸에서 나오면 저장 · 맨 아래 빈 줄 = 질문 추가.
        창고 = artifacts/vivivic-4b7ef/public/data/질문표/조혼품목등록 { 목록:[{번호,질문,근거,추천,답,상태}] } (주소 ?표=이름 이면 그 문서).
        로그인 = 입력폼 로그인('erp-input') 공유 · 없으면 보기만(쓰기지킴 로그인필요). 사장님 답 칸에 글을 넣으면 대기 → 답함.
@@ -23,6 +25,11 @@ header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wra
 .logo b{font-size:15px;font-weight:800;letter-spacing:3.2px;color:var(--vg-ink);margin-right:4px}
 .badge{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--vg-ink);border:1px solid var(--vg-ink);border-radius:999px;padding:3px 9px}
 h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:var(--vg-ink);padding:12px 0 12px}
+.탭단추{display:flex;gap:6px;padding:0 0 8px}
+.chip{border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.45;padding:5px 12px;background:#fff;border:1px solid var(--vg-edge);color:var(--vg-body);cursor:pointer}
+.chip:hover{background:var(--vg-fill)}
+.chip.on{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}
+.표통[hidden]{display:none}
 .표통{flex:1 1 0;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--vg-bg)}
 .표통::-webkit-scrollbar{width:10px;height:10px}
 .표통::-webkit-scrollbar-track,.표통::-webkit-scrollbar-corner{background:var(--vg-fill)}
@@ -71,11 +78,16 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.0.0</div>
+  <div class="badge">v1.1.0</div>
 </header>
 <h1 id="제목">질문표</h1>
-<div class="표통"><table class="dpr-t" id="표">
+<div class="탭단추"><button class="chip on" data-탭="질문">질문</button><button class="chip" data-탭="특성">특성</button></div>
+<div class="표통" data-탭="질문"><table class="dpr-t">
 <thead><tr><th style="width:44px">번호</th><th style="width:300px">질문</th><th style="width:240px">근거</th><th style="width:200px">추천</th><th style="width:240px">사장님 답</th><th style="width:80px">상태</th></tr></thead>
+<tbody></tbody>
+</table></div>
+<div class="표통" data-탭="특성" hidden><table class="dpr-t">
+<thead><tr><th style="width:44px">번호</th><th style="width:160px">항목</th><th style="width:560px">내용</th><th style="width:110px">근거(질문번호)</th></tr></thead>
 <tbody></tbody>
 </table></div>
 </div>
@@ -83,98 +95,118 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
 <script>
 (function(){
   const 표이름 = (new URLSearchParams(location.search).get('표') || '조혼품목등록').replace(/\//g, '');
-  const 상태들 = ['대기', '답함', '작업중', '끝남'];
-  const 칸들 = ['질문', '근거', '추천', '답'];
   document.getElementById('제목').textContent = '질문표 · ' + 표이름;
   document.title = '질문표 · ' + 표이름 + ' — 발주역입력';
-  let 목록 = [], 받음 = false, 끄기 = null;
-  const 몸 = document.querySelector('#표 tbody');
-  const 참조 = () => fbRead.doc(db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '질문표', 표이름);
-  const 편집중 = () => { const a = document.activeElement; return a && 몸.contains(a); };
+  const 상태들 = ['대기', '답함', '작업중', '끝남'];
+  const 시작들 = [];
 
-  function 그림(강제){
-    if(편집중() || (!강제 && 몸.querySelector('td.저장중, td.저장못'))) return;   /* 치는 중·저장 중이면 뒤에 다시 */
-    const 씀 = !!window.폼로그인;
-    몸.innerHTML = '';
-    const 줄만들기 = (q, 새) => {
-      const tr = document.createElement('tr');
-      tr.className = 새 ? '새줄' : (q.상태 || '대기');
-      const 번 = document.createElement('td'); 번.className = 'num'; 번.textContent = 새 ? '' : q.번호; tr.appendChild(번);
-      for(const k of 칸들){
-        const td = document.createElement('td');
-        td.textContent = 새 ? '' : (q[k] || '');
-        td.contentEditable = 씀 ? 'true' : 'false';
-        td.dataset.칸 = k;
-        td.addEventListener('blur', () => 나옴(td, 새 ? null : q.번호, k));
-        tr.appendChild(td);
-      }
-      const 상 = document.createElement('td');
-      if(!새){
-        const s = document.createElement('select'); s.disabled = !씀;
-        상태들.forEach(v => { const o = document.createElement('option'); o.value = o.textContent = v; s.appendChild(o); });
-        s.value = q.상태 || '대기';
-        s.addEventListener('change', () => 고침(q.번호, { 상태: s.value }, 상));
-        상.appendChild(s);
-      }
-      tr.appendChild(상);
-      return tr;
-    };
-    목록.forEach(q => 몸.appendChild(줄만들기(q, false)));
-    if(씀) 몸.appendChild(줄만들기(null, true));
-  }
-  window.질문표그림 = () => { if(받음) 그림(); };
+  function 표달기(탭, 문서, 칸들, 상태칸){
+    const 통 = document.querySelector('.표통[data-탭="' + 탭 + '"]');
+    const 몸 = 통.querySelector('tbody');
+    let 목록 = [], 받음 = false, 끄기 = null;
+    const 참조 = () => fbRead.doc(db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '질문표', 문서);
+    const 편집중 = () => { const a = document.activeElement; return a && 몸.contains(a); };
+    const 빈줄 = () => { const o = {}; 칸들.forEach(k => o[k] = ''); return o; };
 
-  function 나옴(td, 번호, k){
-    const 값 = td.innerText.replace(/ /g, ' ').replace(/\n+$/, '');
-    if(번호 == null){   /* 맨 아래 새 줄 */
-      if(!값.trim()) { setTimeout(그림, 0); return; }
-      const 새 = { 질문:'', 근거:'', 추천:'', 답:'' }; 새[k] = 값;
-      추가(새, td); return;
+    function 그림(강제){
+      if(편집중() || (!강제 && 몸.querySelector('td.저장중, td.저장못'))) return;   /* 치는 중·저장 중이면 뒤에 다시 */
+      const 씀 = !!window.폼로그인;
+      몸.innerHTML = '';
+      const 줄만들기 = (q, 새) => {
+        const tr = document.createElement('tr');
+        tr.className = 새 ? '새줄' : (상태칸 ? (q.상태 || '대기') : '');
+        const 번 = document.createElement('td'); 번.className = 'num'; 번.textContent = 새 ? '' : q.번호; tr.appendChild(번);
+        for(const k of 칸들){
+          const td = document.createElement('td');
+          td.textContent = 새 ? '' : (q[k] || '');
+          td.contentEditable = 씀 ? 'true' : 'false';
+          td.dataset.칸 = k;
+          td.addEventListener('blur', () => 나옴(td, 새 ? null : q.번호, k));
+          tr.appendChild(td);
+        }
+        if(상태칸){
+          const 상 = document.createElement('td');
+          if(!새){
+            const s = document.createElement('select'); s.disabled = !씀;
+            상태들.forEach(v => { const o = document.createElement('option'); o.value = o.textContent = v; s.appendChild(o); });
+            s.value = q.상태 || '대기';
+            s.addEventListener('change', () => 고침(q.번호, { 상태: s.value }, 상));
+            상.appendChild(s);
+          }
+          tr.appendChild(상);
+        }
+        return tr;
+      };
+      목록.forEach(q => 몸.appendChild(줄만들기(q, false)));
+      if(씀) 몸.appendChild(줄만들기(null, true));
     }
-    const q = 목록.find(x => x.번호 === 번호); if(!q) return;
-    if((q[k] || '') === 값) { setTimeout(그림, 0); return; }
-    const 바 = { [k]: 값 };
-    if(k === '답' && 값.trim() && (q.상태 || '대기') === '대기') 바.상태 = '답함';
-    고침(번호, 바, td);
-  }
 
-  async function 씀(바꾸기, td){
-    if(td){ td.classList.remove('저장못'); td.classList.add('저장중'); }
-    try{
-      const s = await fbRead.getDoc(참조());   /* 저장 직전 새로 읽고 그 줄만 바꿈 */
-      const 지금 = (s.exists() && Array.isArray(s.data().목록)) ? s.data().목록.map(x => Object.assign({}, x)) : [];
-      const 결과 = 바꾸기(지금);
-      await fbRead.setDoc(참조(), { 목록: 지금, 고친때: new Date().toISOString() });
-      if(td) td.classList.remove('저장중');
-      그림();
-      return 결과;
-    }catch(e){
-      console.warn('질문표 저장 못 함', e);
-      if(td){ td.classList.remove('저장중'); td.classList.add('저장못'); td.title = String(e && (e.message || e.code) || e); }
-      throw e;
+    function 나옴(td, 번호, k){
+      const 값 = td.innerText.replace(/ /g, ' ').replace(/\n+$/, '');
+      if(번호 == null){   /* 맨 아래 새 줄 */
+        if(!값.trim()) { setTimeout(그림, 0); return; }
+        const 새 = 빈줄(); 새[k] = 값;
+        추가(새, td); return;
+      }
+      const q = 목록.find(x => x.번호 === 번호); if(!q) return;
+      if((q[k] || '') === 값) { setTimeout(그림, 0); return; }
+      const 바 = { [k]: 값 };
+      if(상태칸 && k === '답' && 값.trim() && (q.상태 || '대기') === '대기') 바.상태 = '답함';
+      고침(번호, 바, td);
     }
-  }
-  function 고침(번호, 바, td){
-    return 씀(지금 => { const q = 지금.find(x => x.번호 === 번호); if(!q) throw new Error('번호 ' + 번호 + ' 없음'); Object.assign(q, 바); return q; }, td);
-  }
-  function 추가(q, td){
-    return 씀(지금 => {
-      const 번호 = q.번호 || (지금.reduce((m, x) => Math.max(m, +x.번호 || 0), 0) + 1);
-      const 새 = { 번호, 질문:q.질문 || '', 근거:q.근거 || '', 추천:q.추천 || '', 답:q.답 || '', 상태:q.상태 || '대기' };
-      지금.push(새); 지금.sort((a, b) => a.번호 - b.번호); return 새;
-    }, td);
-  }
-  window.질문표 = { 추가, 고침, 목록: () => 목록.map(x => Object.assign({}, x)) };
 
-  window.질문표시작 = () => {
-    if(끄기) return;
-    끄기 = fbRead.onSnapshot(참조(), s => {
-      목록 = (s.exists() && Array.isArray(s.data().목록)) ? s.data().목록.slice().sort((a, b) => a.번호 - b.번호) : [];
-      받음 = true; 그림(true);
-    }, e => console.warn('질문표 읽기 못 함', e));
-  };
-  document.addEventListener('focusout', () => setTimeout(() => { if(받음 && !편집중()) 그림(); }, 50));
-  칸넓이.달기(document.querySelector('.표통'), { 열쇠:'질문표_칸넓이', 묶음: () => 표이름 });
+    async function 씀(바꾸기, td){
+      if(td){ td.classList.remove('저장못'); td.classList.add('저장중'); }
+      try{
+        const s = await fbRead.getDoc(참조());   /* 저장 직전 새로 읽고 그 줄만 바꿈 */
+        const 지금 = (s.exists() && Array.isArray(s.data().목록)) ? s.data().목록.map(x => Object.assign({}, x)) : [];
+        const 결과 = 바꾸기(지금);
+        await fbRead.setDoc(참조(), { 목록: 지금, 고친때: new Date().toISOString() });
+        if(td) td.classList.remove('저장중');
+        그림();
+        return 결과;
+      }catch(e){
+        console.warn('질문표 저장 못 함', e);
+        if(td){ td.classList.remove('저장중'); td.classList.add('저장못'); td.title = String(e && (e.message || e.code) || e); }
+        throw e;
+      }
+    }
+    function 고침(번호, 바, td){
+      return 씀(지금 => { const q = 지금.find(x => x.번호 === 번호); if(!q) throw new Error('번호 ' + 번호 + ' 없음'); Object.assign(q, 바); return q; }, td);
+    }
+    function 추가(q, td){
+      return 씀(지금 => {
+        const 번호 = q.번호 || (지금.reduce((m, x) => Math.max(m, +x.번호 || 0), 0) + 1);
+        const 새 = { 번호 }; 칸들.forEach(k => 새[k] = q[k] || '');
+        if(상태칸) 새.상태 = q.상태 || '대기';
+        지금.push(새); 지금.sort((a, b) => a.번호 - b.번호); return 새;
+      }, td);
+    }
+    시작들.push(() => {
+      if(끄기) return;
+      끄기 = fbRead.onSnapshot(참조(), s => {
+        목록 = (s.exists() && Array.isArray(s.data().목록)) ? s.data().목록.slice().sort((a, b) => a.번호 - b.번호) : [];
+        받음 = true; 그림(true);
+      }, e => console.warn('질문표 읽기 못 함', e));
+    });
+    document.addEventListener('focusout', () => setTimeout(() => { if(받음 && !편집중()) 그림(); }, 50));
+    칸넓이.달기(통, { 열쇠:'질문표_칸넓이', 묶음: () => 표이름 + '|' + 탭 });
+    return { 추가, 고침, 목록: () => 목록.map(x => Object.assign({}, x)), 그림: () => { if(받음) 그림(); } };
+  }
+
+  window.질문표 = 표달기('질문', 표이름, ['질문', '근거', '추천', '답'], true);
+  window.특성표 = 표달기('특성', 표이름 + '_특성', ['항목', '내용', '근거'], false);
+  window.질문표그림 = () => { 질문표.그림(); 특성표.그림(); };
+  window.질문표시작 = () => 시작들.forEach(f => f());
+
+  function 탭고름(t){
+    if(t !== '특성') t = '질문';
+    document.querySelectorAll('.탭단추 .chip').forEach(b => b.classList.toggle('on', b.dataset.탭 === t));
+    document.querySelectorAll('.표통[data-탭]').forEach(d => d.hidden = d.dataset.탭 !== t);
+    document.body.classList.toggle('탭특성', t === '특성');   /* 칸넓이.js 가 body class 바뀜을 보고 보이는 표 넓이를 다시 맞춤 */
+  }
+  document.querySelectorAll('.탭단추 .chip').forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', b.dataset.탭 === '특성' ? '#특성' : location.pathname + location.search); 탭고름(b.dataset.탭); }));
+  탭고름(decodeURIComponent(location.hash.slice(1)));
 })();
 </script>
 </body>
