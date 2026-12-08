@@ -115,9 +115,23 @@
                         </div>
                     </div>
                     <div id="details-container-view" class="flex flex-col gap-3 px-4 pb-3">
-                        <div id="details-view" class="flex flex-col gap-4">${발주상품고르기.부속묶음(basicHtml, '')}</div>
+                        <div id="details-view" class="flex flex-col gap-4">${바모양 ? 부속바글(a) : 발주상품고르기.부속묶음(basicHtml, '')}</div>
                     </div>
                 </div>`;
+        }
+        /* (영림원외주입력 v522) opt.바 = true(조립발주만 넘김) — 사장님 「조립제품 발주시 고른상품부속카드는 현재의 카드 모양이 아닌 기다란 바 모양으로 목록화 되게」
+             카드와 같은 정보(부속명 · 규격 · 원장 · 엣지필름 · 소요량)를 부속마다 한 줄 · 줄 사이 얇은 선 · 넘치면 이 목록 안에서만 가로 스크롤. 안 넘기면 카드 그대로 */
+        let 바모양 = false;
+        function 부속바글(a) {
+            const 칸 = (lab, l) => `<td style="padding:5px 8px"><span class="text-gray-400">${lab}</span>${l.map(o => ` <span class="text-[#787774] font-medium">${esc(o.이름 || o.코드)}${o.규격 ? ` · ${esc(o.규격)}` : ''}</span>`).join(' ·')}</td>`;
+            const 줄 = a.map(x => `<tr style="border-bottom:1px solid #f1f1ef">
+                <td style="padding:5px 8px" class="font-bold text-[#37352f]">${esc(x.부속명)}</td>
+                <td style="padding:5px 8px" class="font-medium text-[#787774]">${x.규격 ? esc(x.규격) : ''}</td>
+                ${칸('원장', x.원장 || [])}${칸('엣지필름', x.엣지필름 || [])}
+                <td style="padding:5px 8px;text-align:right;width:1%"><span class="inline-block px-1 rounded text-center font-black text-blue-600 bg-blue-50" style="min-width:2.5rem">${x.소요량 == null ? '&nbsp;' : esc(x.소요량)}</span></td></tr>`).join('');
+            return `<div class="space-y-2"><div class="text-[10px] font-bold text-[#787774] px-1 uppercase tracking-wider">기본 발주 부속</div>${a.length
+                ? `<div class="custom-scrollbar" style="overflow-x:auto;max-width:100%"><table class="text-[11px]" style="width:100%;border-collapse:collapse;white-space:nowrap"><tbody>${줄}</tbody></table></div>`
+                : '<div class="col-span-full py-4 text-center text-gray-400 italic text-[11px]">없음</div>'}</div>`;
         }
         /* 부품의 「부속만 발주」 단추 자리(showPartBtn) = 상품을 골랐다는 때, hidePartAll = 고른 것이 풀린 때 */
         const _showPartBtn = showPartBtn, _hidePartAll = hidePartAll;
@@ -222,7 +236,7 @@
         window.발주상품고르기보기 = {
             열기(data, supplier, opt) {
                 opt = opt || {};
-                원장 = data || []; 분류원장 = opt.분류원장 || null; 폼부속 = typeof opt.부속 === 'function' ? opt.부속 : null;
+                원장 = data || []; 분류원장 = opt.분류원장 || null; 폼부속 = typeof opt.부속 === 'function' ? opt.부속 : null; 바모양 = !!opt.바;
                 currentFullData = 원장;
                 고른발주처 = supplier || '조혼가구';
                 document.querySelectorAll('.method-chip').forEach(c => {
