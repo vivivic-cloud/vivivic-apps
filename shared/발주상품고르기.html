@@ -124,14 +124,18 @@
         let 바모양 = false;
         function 부속바글(a) {
             const 칸 = (lab, l) => `<td style="padding:5px 8px"><span class="text-gray-400">${lab}</span>${l.map(o => ` <span class="text-[#787774] font-medium">${esc(o.이름 || o.코드)}${o.규격 ? ` · ${esc(o.규격)}` : ''}</span>`).join(' ·')}</td>`;
-            const 줄 = a.map(x => `<tr style="border-bottom:1px solid #f1f1ef">
+            const 줄 = l => l.map(x => `<tr style="border-bottom:1px solid #f1f1ef">
                 <td style="padding:5px 8px" class="font-bold text-[#37352f]">${esc(x.부속명)}</td>
                 <td style="padding:5px 8px" class="font-medium text-[#787774]">${x.규격 ? esc(x.규격) : ''}</td>
                 ${칸('원장', x.원장 || [])}${칸('엣지필름', x.엣지필름 || [])}
                 <td style="padding:5px 8px;text-align:right;width:1%"><span class="inline-block px-1 rounded text-center font-black text-blue-600 bg-blue-50" style="min-width:2.5rem">${x.소요량 == null ? '&nbsp;' : esc(x.소요량)}</span></td></tr>`).join('');
-            return `<div class="space-y-2"><div class="text-[10px] font-bold text-[#787774] px-1 uppercase tracking-wider">기본 발주 부속</div>${a.length
-                ? `<div class="custom-scrollbar" style="overflow-x:auto;width:0;min-width:100%"><table class="text-[11px]" style="width:100%;border-collapse:collapse;white-space:nowrap"><tbody>${줄}</tbody></table></div>`
-                : '<div class="col-span-full py-4 text-center text-gray-400 italic text-[11px]">없음</div>'}</div>`;
+            /* (영림원외주입력 v527) 공통:true 부속 = 「공통부속」 칸 따로(일반 부속과 나눔) — 공통 안 넘기면 예전 그대로 */
+            const 표 = l => `<div class="custom-scrollbar" style="overflow-x:auto;width:0;min-width:100%"><table class="text-[11px]" style="width:100%;border-collapse:collapse;white-space:nowrap"><tbody>${줄(l)}</tbody></table></div>`;
+            const 머리 = t => `<div class="text-[10px] font-bold text-[#787774] px-1 uppercase tracking-wider">${t}</div>`;
+            const 일반 = a.filter(x => !x.공통), 공통 = a.filter(x => x.공통);
+            return `<div class="space-y-2">${머리('기본 발주 부속')}${일반.length
+                ? 표(일반)
+                : '<div class="col-span-full py-4 text-center text-gray-400 italic text-[11px]">없음</div>'}${공통.length ? 머리('공통부속') + 표(공통) : ''}</div>`;
         }
         /* 부품의 「부속만 발주」 단추 자리(showPartBtn) = 상품을 골랐다는 때, hidePartAll = 고른 것이 풀린 때 */
         const _showPartBtn = showPartBtn, _hidePartAll = hidePartAll;
