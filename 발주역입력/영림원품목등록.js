@@ -209,7 +209,7 @@ function 구매자재그리기(){
   const 속 = document.getElementById('속'), 넣 = () => { if(고른===구매자재) 속.replaceChildren(색상두께자재.달기({ db:window.db, fbRead:window.fbRead, 쓰임:색쓰는제품 })); };
   if(window.색상두께자재){ 넣(); return; }
   속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>';
-  const sc = document.createElement('script'); sc.src = '색상두께자재.js?v=5'; sc.onload = 넣;
+  const sc = document.createElement('script'); sc.src = '색상두께자재.js?v=6'; sc.onload = 넣;
   sc.onerror = () => { if(고른===구매자재) 속.innerHTML = '<div class="state"><div class="big">구매자재설정을 읽지 못했습니다</div></div>'; };
   document.head.appendChild(sc);
 }
@@ -690,9 +690,24 @@ const 색이름 = id => { const c = (색설정.목록 || []).find(x => x.id === 
 function 색부속(p){ const t = 공꼬리.get(p); if(!t) return ''; if(t.includes('속고')) return '속고'; if(t.includes('서랍재')) return '서랍재';
   if(t.includes('마이다') && !NC흐름(p)) return 'A';   /* v2.239.0 사장님 「마이다 라는 단어를 포함했을때」·「공정이 NC멤브레인일때 제외」 — 마이다S 등 포함 · 다른 이름(보호대 포함)은 그대로 똑같은 이름만 */
   return 색A.includes(t.trim().replace(/[RL\d]+$/, '')) ? 'A' : ''; }
+/* v2.241.0 사장님 「모든 서랍재 포함 자재는 1가지야 엣지필름도1가지고 속고도 1가지고 -이거는 제품색상과 상관없어 전제품이그래」·「이규칙을 품목등록업로드에 고정값으로 넣어 - 단 이를 변경하려고 하면 경고가 뜨게 해줘」
+   서랍재·속고(색부속) = 전 제품 고정값(색상·색상 유무 상관없음 · 값 = 공용 색상두께자재.고정 한 곳) — 서랍재 합판코드·필름코드 · 속고 합판코드
+   값 차례 = 손 값(기존 _입력 · 조혼 = 조혼생산제품정보) → 고정값 → (공통 묶음·동일속성) · 고치기 = 확인창(바꿈) · 고정값과 다른 손 값 = td.고정다름(까닭 마우스, 확인필요 셈 아님) */
+function 고정값(p, k){ if(k !== '합판코드' && k !== '필름코드') return null; const g = 색부속(p); if(g !== '서랍재' && g !== '속고') return null;
+  const 고 = (window.색상두께자재 || {}).고정; if(!고) return null; const c = 고[g === '속고' ? '2.7\t속고' : '12'] || {}, v = k === '합판코드' ? c.보드 : c.엣지;
+  return v ? { v, 근거:'전 제품 고정값 — ' + g + ' ' + k + ' ' + v } : null; }
+const 고정경고 = () => (window.색상두께자재 && 색상두께자재.고정경고) ? 색상두께자재.고정경고() : '서랍재·속고 자재는 전 제품 고정값입니다. 바꾸겠습니까?';
+const 고정손값 = (p, k) => 조혼칸(p, k) ? String(((조혼값.get(p) || {})[k]) ?? '').trim() : String(원값(p, k) ?? '').trim();
+function 고정칠(통 = 받은[품목시트]){   /* v2.241.0 */
+  if(!통 || !통.querySelector) return;
+  통.querySelectorAll('td[data-k="합판코드"],td[data-k="필름코드"]').forEach(td => { if(td.classList.contains('편집중')) return;
+    const p = td.parentNode.dataset.p, f = p ? 고정값(p, td.dataset.k) : null, 손 = f ? 고정손값(p, td.dataset.k) : '', 다름 = !!f && !!손 && 손 !== f.v;
+    td.classList.toggle('고정다름', 다름);
+    if(f){ if(!td.title || td.dataset.고정말 === td.title){ td.title = 다름 ? f.근거 + ' · 이 줄 손 값 ' + 손 : f.근거; td.dataset.고정말 = td.title; } }
+    else if(td.dataset.고정말 != null){ if(td.title === td.dataset.고정말) td.removeAttribute('title'); delete td.dataset.고정말; } }); }
 const 엣지없부속 = p => { const g = 색부속(p); return g === '속고' || g === '서랍재'; };
 function 색고름(p){ const 모 = 색모.get(p); if(!모 || !모.size) return ''; const 들 = [...new Set([...모].map(m => String(원값(m, '색상') || '').trim()))]; return 들.length === 1 ? 들[0] : ''; }
-function 색값(p, k){ if(!색칸.has(k) || !색설정.목록) return null; const g = 색부속(p); if(!g) return null; const id = 색고름(p); if(!id) return null; const 명 = 색이름(id); if(명 == null) return null;
+function 색값(p, k){ if(!색칸.has(k) || !색설정.목록) return null; const g = 색부속(p); if(!g || g === '서랍재' || g === '속고') return null;   /* v2.241.0 서랍재·속고 = 색상 상관없는 고정값(고정값) — 아래 속고·서랍재 갈래는 안 씀 */ const id = 색고름(p); if(!id) return null; const 명 = 색이름(id); if(명 == null) return null;
   const 칸 = (키, 종) => String((((색설정.값 || {})[키] || {})[종] || {}).코드 || '').trim(); let v = '', 출 = '';
   if(g === 'A'){ if(k === '보드두께') v = '18'; else if(k === '엣지두께') v = '1'; else if(k === '합판코드'){ v = 칸(id + '\t18', '보드'); 출 = '18 보드'; } else if(k === '필름코드'){ v = 칸(id + '\t18', '엣지'); 출 = '18 엣지'; } }
   else if(k === '합판코드'){ 출 = g === '속고' ? '2.7 속고 보드' : '12 보드'; v = 칸(g === '속고' ? id + '\t2.7\t속고' : id + '\t12', '보드'); }
@@ -1503,7 +1518,7 @@ function 엣지칠(통 = 받은[품목시트]){   /* v2.157.0 엣지 관련 칸 
   통.querySelectorAll(엣지관련칸.map(k => `td[data-k="${k}"][data-반="1"]`).join(',')).forEach(td => {
     if(td.classList.contains('편집중') || td.classList.contains('색자동')) return;   /* v2.218.0 색상 자동 칸 = 그대로 막음 */
     if(td.dataset.엣원 == null) td.dataset.엣원 = [...td.classList].filter(c => ['편','드롭칸','살구'].includes(c)).join(' ');
-    const pp = td.parentNode.dataset.p, 없부 = 엣지없부속(pp), 켬 = 조혼엣지칸(pp, td.dataset.k) || (!없부 && 엣지있음(pp)),   /* v2.234.0 조혼 엣지W·D = 늘 켬 */ 원 = td.dataset.엣원.split(' ').filter(Boolean), 막글 = 없부 ? '부속 「' + 공꼬리.get(pp) + '」 — 엣지 없음' : 엣지막글(true);   /* v2.218.0 속고·서랍재 = 늘 막음 */
+    const pp = td.parentNode.dataset.p, 없부 = 엣지없부속(pp) && !(td.dataset.k === '필름코드' && 고정값(pp, '필름코드')),   /* v2.241.0 서랍재 필름코드 = 고정값 칸(고치면 확인창) */ 켬 = 조혼엣지칸(pp, td.dataset.k) || (!없부 && 엣지있음(pp)),   /* v2.234.0 조혼 엣지W·D = 늘 켬 */ 원 = td.dataset.엣원.split(' ').filter(Boolean), 막글 = 없부 ? '부속 「' + 공꼬리.get(pp) + '」 — 엣지 없음' : 엣지막글(true);   /* v2.218.0 속고·서랍재 = 늘 막음 */
     원.forEach(c => td.classList.toggle(c, 켬)); td.classList.toggle('막음', !켬); td.classList.toggle('엣지막', !켬);
     if(켬){ if(td.dataset.엣막){ const 옛 = td.dataset.알림; delete td.dataset.엣막; delete td.dataset.알림; if(td.title===옛) { if(td.classList.contains('살구')) td.title = 살말; else td.removeAttribute('title'); } } }
     else { td.dataset.엣막 = '1'; td.dataset.알림 = td.title = 막글; }
@@ -1791,6 +1806,7 @@ const 값 = (p,k) => { if(색칸.has(k)){ const c = 색값(p, k); if(c) return c
   if(조혼엣지칸(p, k)) return String(조혼값.get(p)[k] ?? '');   /* v2.234.0 조혼 반제품 엣지W·D = 조혼생산제품정보 값(두 화면 같음) */
   const v = 조혼칸(p, k) ? '' : 원값(p,k); if(v !== '') return v;   /* v2.237.0 조혼칸 = 조혼생산제품정보 값(이 페이지 옛 손 값 안 봄) */
   { const j = 조혼값.get(p); if(j && j[k] != null && j[k] !== '') return String(j[k]); }   /* v2.159.0 조혼생산제품정보 메뉴 값(손 값 다음) */
+  { const f = 고정값(p, k); if(f) return f.v; }   /* v2.241.0 서랍재·속고 전 제품 고정값(손 값 다음) */
   if(!k.startsWith('투입수량@')){ const g = 공통번묶(p); if(g){ if(g.진아) for(const n of g.흡 || []){ const w = 원값(n, k); if(w !== '') return w; } const 들 = [...new Set(g.줄.map(q => 원값(q, k).trim() || (동일칸.has(k) ? ((동일값(q, k) || {}).v || '') : '')).filter(Boolean))]; if(들.length === 1) return 들[0]; if(들.length > 1) return ''; if(g.진아 && k === '공정흐름' && 공정목록.includes('NC멤브레인')) return 'NC멤브레인'; } }   /* v2.233.0 진아 단가표에 이은 부속 = NC멤브레인 부속만 · v2.115.0 공통 번호 = 묶인 줄 손 값이 하나일 때 */
   if(k.startsWith('투입수량@')) return 시트투입(p, k.slice(5));   /* v2.100.0 품목등록test서버용 투입수량 */
   if(!동일칸.has(k)) return v; if(k==='공정흐름' && 공꼬리.get(p)==='중측판'){ const a = 부속규칙(p, k); if(a) return a.v; }   /* v2.140.0 사장님 「중측판 조건에 맞으면 「재단-엣지-우라홈-보링」이라니까」 — 중측판 공정흐름 = 규칙이 동일속성보다 먼저(손 값은 그대로 먼저) */
@@ -2616,7 +2632,7 @@ function 공정칠(){
     td.classList.toggle('공자동', !!자);
     td.classList.toggle('목록밖', 밖); if(밖) td.title = '입력폼 공정흐름에 없음'; else if(자) td.title = 자.근거; else td.removeAttribute('title');
   });
-  엣지칠(); 필름칠(); 합판칠(); 보링칠(); 동일칠(); 투입칠(); 기본꼭칠();   /* v2.40.0 · v2.41.0 · v2.51.0 · v2.90.0 · v2.96.0 · v2.99.0 */
+  엣지칠(); 필름칠(); 합판칠(); 보링칠(); 동일칠(); 투입칠(); 기본꼭칠(); 고정칠();   /* v2.241.0 고정칠 · v2.40.0 · v2.41.0 · v2.51.0 · v2.90.0 · v2.96.0 · v2.99.0 */
   const 머 = 통.querySelector('th.단서:not(.소요):not(.두께):not(.엣지):not(.보링)');   /* v2.22.0 입력폼 공정흐름을 못 읽음 = 주황 머리 */
   if(머){ 머.classList.toggle('공정못', !!공정못); 머.title = 공정못 ? '입력폼 공정흐름을 읽지 못함 — ' + 공정못 : '영림원 칸 아님 — BOM 연동용 · 목록 = 입력폼 공정흐름 완료'; }
   BOM공정칠();
@@ -2897,7 +2913,10 @@ function 재단칠(){
 /* 저장 — 바뀐 칸만 merge */
 let 저장틀 = null;
 function 바꿈(목){
-  목 = 목.filter(x => !자리잠김왜(x.p, x.k) && !(/^(wc|wcr|wct|wctm|wcb)@/.test(String(x.k)) && 메뉴잠긴번('워크센터', x.p)));   /* v2.184.0 칸 잠금과 같은 판단 */   /* v2.167.0 입력폼 대기·진행중·완료 품번 = 안 씀 · v2.169.0 워크센터 칸 = 워크센터 메뉴 */ if(!목.length) return;
+  목 = 목.filter(x => !자리잠김왜(x.p, x.k) && !(/^(wc|wcr|wct|wctm|wcb)@/.test(String(x.k)) && 메뉴잠긴번('워크센터', x.p)));
+  { const 고 = 목.filter(x => { const f = 고정값(x.p, x.k), v = String(x.v ?? '').trim(); return f && v && v !== f.v && v !== 값(x.p, x.k); });   /* v2.241.0 서랍재·속고 고정값을 다른 값으로 = 확인창 · 아니오 = 안 씀 */
+    if(고.length && !confirm(고정경고())){ 목 = 목.filter(x => !고.includes(x)); setTimeout(() => { try{ 칸칠(); }catch(e){} }); } }
+  if(!목.length) return;   /* v2.184.0 칸 잠금과 같은 판단 */   /* v2.167.0 입력폼 대기·진행중·완료 품번 = 안 씀 · v2.169.0 워크센터 칸 = 워크센터 메뉴 */ if(!목.length) return;
   { const 조 = 목.filter(x => 조혼엣지칸(x.p, x.k)); if(조.length){ 목 = 목.filter(x => !조혼엣지칸(x.p, x.k));   /* v2.234.0 조혼 반제품 엣지W·D = 조혼생산제품정보에 저장 */
       const 맞 = 조.map(x => Object.assign({}, x, { v:String(x.v ?? '').trim() })).filter(x => !x.v || 엣지수.includes(x.v));
       if(맞.length < 조.length) 막음알림(null, '0 · 1 · 2 중에서 고르세요');
@@ -3343,7 +3362,7 @@ function 표만들기(칸, 줄, 이름){
     td.classList.remove('편', '살구', '드롭칸', '저장값'); td.classList.add('막음', '색자동'); td.dataset.알림 = td.title = c.근거; td.textContent = c.v; });
   if(품) 엣지칠(통);   /* v2.157.0 엣지 관련 칸 막음 = 그리자마자 */
   if(품) setTimeout(재단칠);   /* v2.9.0 */
-  if(품) setTimeout(() => { 필름칠(); 보링칠(); 동일칠(); 투입칠(); 기본꼭칠(); 흐름상태예약(); });   /* v2.41.0 · v2.90.0 · v2.96.0 · v2.99.0 */
+  if(품) setTimeout(() => { 필름칠(); 보링칠(); 동일칠(); 투입칠(); 기본꼭칠(); 고정칠(통); 흐름상태예약(); });   /* v2.41.0 · v2.90.0 · v2.96.0 · v2.99.0 */
   if(품) 편집달기(통);
   if(이름===BOM시트){
     const 몫 = k => 칸.indexOf(k), mi = 몫('모품목번호'), gi = 몫('공정'), i번 = 몫('하위품번');

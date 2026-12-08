@@ -1,4 +1,5 @@
 /* 발주역입력 / 색상 × 두께 자재 선택표 — 공용(색상두께자재.html 쪽 · 영림원품목등록 입력설정 「구매자재설정」 탭이 같이 씀).
+   v6 (12-08): 사장님 「모든 서랍재 포함 자재는 1가지야 엣지필름도1가지고 속고도 1가지고 -이거는 제품색상과 상관없어 전제품이그래」·「이규칙을 품목등록업로드에 고정값으로 넣어 - 단 이를 변경하려고 하면 경고가 뜨게 해줘」 — 고정(전 제품 · 색상 상관없음) = 12 보드 pb-12-oc-beoc · 12 엣지 tr_0.45*12_be · 2.7 속고 보드 md-2.7-ra-bec(영림원품목등록 서랍재·속고가 씀). 표 그 칸 = 저장 값이 없으면 고정값을 보임 · ▾·× 누름 = 같은 확인창(예 = 전처럼).
    v5 (12-02): 사장님 지시(분배 방 전달) — 색상 목록 = 저장되는 목록(창고 같은 문서 색상목록 [{id, 이름}] · 없으면 아래 기본 색상들, id = 이름) · 값 열쇠 = id(이름을 고쳐도 열쇠·고른 제품 그대로) · 색상 칸 누름 = 이름 고치기 · × = 지우기(그 색 값 모두 지움 · 쓰는 제품 수 물음) · 영림원품목등록 품목등록업로드 제품 「색상」 칸 「신규색상입력」 = 색더하기.
    v4 (12-02): 사장님 지시(분배 방 전달) — 색상 「발리오크」 더함(자재 칸 빈칸, 다른 색상 값 그대로).
    v3 (12-02): 사장님 지시(분배 방 전달) — 색상 「화이트블랙」·「블랙버치」 더함(두께별 자재 칸 빈칸, 다른 색상 값 그대로).
@@ -11,6 +12,9 @@
 if(window.색상두께자재) return;
 const 기본색상 = ['201','크림버치','내추럴오크','블랙','화이트블랙','블랙버치','발리오크'], 두께들 = ['28','18','15','12','2.7'];
 const 용도들 = { '2.7': ['속고','백판넬'] };   /* v2 — 이 두께는 용도마다 줄 */
+const 고정 = { '12':{ 보드:'pb-12-oc-beoc', 엣지:'tr_0.45*12_be' }, '2.7\t속고':{ 보드:'md-2.7-ra-bec' } };   /* v6 전 제품 고정값(서랍재 = 12 · 속고 = 2.7 속고) — 고치는 곳은 여기 하나 */
+const 고정경고 = () => '서랍재·속고 자재는 전 제품 고정값입니다(서랍재 합판 ' + 고정['12'].보드 + ' · 필름 ' + 고정['12'].엣지 + ' / 속고 합판 ' + 고정['2.7\t속고'].보드 + '). 바꾸겠습니까?';
+const 고정코드 = (키, 종) => (고정[키.split('\t').slice(1).join('\t')] || {})[종] || '';
 const 표자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_색상두께자재','선택표'];
 const V = 'https://www.gstatic.com/firebasejs/11.2.0/';
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -103,9 +107,10 @@ function 폼구독(){
 let 로그인 = undefined;
 
 function 칸글(키, 종){
-  const x = (값[키] || {})[종];
-  const 이름 = x ? `<span class="이름 저장" title="${글([x.코드, x.거래처].filter(Boolean).join(' · '))}">${글(x.이름 || x.코드)}</span><span class="cd">${글(x.코드)}</span>` : '';
-  return `<span class="선택">${이름}<button type="button" class="세모" data-k="${글(키)}" data-t="${종}">▾</button>${x ? `<button type="button" class="지움" data-k="${글(키)}" data-t="${종}" title="비우기">×</button>` : ''}</span>`;
+  const 고 = 고정코드(키, 종), 찾 = 고 ? ((종 === '보드' ? 보드목록 : 엣지목록) || []).find(m => m.code === 고) : null;   /* v6 고정 칸 = 저장 값이 없으면 고정값 */
+  const x = (값[키] || {})[종] || (고 ? { 코드:고, 이름:찾 ? 찾.name : '', 거래처:찾 ? 찾.처.join(', ') : '' } : null);
+  const 이름 = x ? `<span class="이름${(값[키] || {})[종] ? ' 저장' : ''}" title="${글([고 ? '전 제품 고정값 ' + 고 : '', x.코드, x.거래처].filter(Boolean).join(' · '))}">${글(x.이름 || x.코드)}</span><span class="cd">${글(x.코드)}</span>` : '';
+  return `<span class="선택">${이름}<button type="button" class="세모" data-k="${글(키)}" data-t="${종}"${고 ? ' data-고="1"' : ''}>▾</button>${(값[키] || {})[종] ? `<button type="button" class="지움" data-k="${글(키)}" data-t="${종}"${고 ? ' data-고="1"' : ''} title="비우기">×</button>` : ''}</span>`;
 }
 function 그리기(){
   if(후보 || !통) return;   /* 드롭이 열린 동안은 표를 안 갈아 끼움 — 닫을 때 */
@@ -172,10 +177,10 @@ function 저장(키, 종, v){
 function 고르기(m){ const { 키, 종 } = 지금; 저장(키, 종, { 코드:m.code, 이름:m.name, 거래처:m.처.join(', ') }); 닫기(); }
 document.addEventListener('click', e => {
   if(!통) return;
-  const s = e.target.closest('.색두 .세모'); if(s){ e.stopPropagation(); if(후보 && 지금 && 지금.단추 === s){ 닫기(); return; } 열기(s); return; }
+  const s = e.target.closest('.색두 .세모'); if(s){ e.stopPropagation(); if(후보 && 지금 && 지금.단추 === s){ 닫기(); return; } if(s.dataset.고 && !confirm(고정경고())) return; 열기(s); return; }   /* v6 고정 칸 = 확인창 */
   const 색x = e.target.closest('.색두 .색지움'); if(색x){ e.stopPropagation(); 색지우기(색x.dataset.c); return; }
   const 색n = e.target.closest('.색두 td.색이름'); if(색n){ 색이름고침(색n.dataset.c); return; }
-  const x = e.target.closest('.색두 .지움'); if(x){ if(confirm('비우겠습니까?')) 저장(x.dataset.k, x.dataset.t, null); return; }
+  const x = e.target.closest('.색두 .지움'); if(x){ if(x.dataset.고 && !confirm(고정경고())) return; if(confirm('비우겠습니까?')) 저장(x.dataset.k, x.dataset.t, null); return; }
   if(후보 && !e.target.closest('.색두드롭')) 닫기();
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && 후보) 닫기(); });
@@ -191,7 +196,7 @@ async function 색지우기(id){ const 목 = 색목 || 목록셈(null), c = 목.
   if(!confirm('색상 「' + c.이름 + '」 을(를) 지우겠습니까?\n두께별 자재 칸도 모두 지웁니다.' + (쓰 && 쓰.length ? '\n이 색상을 고른 제품 ' + 쓰.length + ': ' + 쓰.slice(0, 10).join(' · ') + (쓰.length > 10 ? ' …' : '') : ''))) return;
   try{ await 목록쓰기(쓸.db, 쓸.fbRead, 목.filter(x => x.id !== id), Object.keys(값).filter(k => k.split('\t')[0] === id)); 띠(''); }catch(e){ 띠('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')); } }
 window.색상두께자재 = {
-  기본색상, 목록셈, 색더하기,
+  기본색상, 목록셈, 색더하기, 고정, 고정경고,
   달기(o){
     if(통) return 통;
     쓸 = o; 통 = document.createElement('div'); 통.className = '표통 색두';
