@@ -542,7 +542,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v535</span>
+    <span class="ver">v536</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
@@ -4380,6 +4380,26 @@ function nwAssemble(name){
     pr.sort(function(a,c){return a[0]-c[0];});rows=pr.map(function(z){return z[1];});}
   return {id:'_'+name+'_영림원품목등록','보내기':{'판':b['판'],'고친때':b['고친때'],'줄':rows},'결과':res,'못넘김':skp,__nw:{where:where,main:NW_PATH+'/'+name}};
 }
+/* v536 사장님(12-09, 분배 방 전달) 「영림원품목등록쪽에서 등록저장 버튼을 누르기 전까지는 입력폼쪽에 안나타나도록 해주세요」 —
+   영림원품목등록 출처(bd.출처) 등록대기 문서를 입력폼에서 지우면(delMany · delBtn) 그 줄을 공개 보내기(NW_PATH/{이름}/제품/{조각})에서도 뺀다:
+   줄·차례에서 그 열쇠 줄(+ 결과·못넘김 칸) · 외주계약 = 지운 계약 문서의 거래처⇥제품번호 선 · 재공품(자재·분류·구매단가 문서, bd.거래처 영림원품목등록) = 그 열쇠 줄.
+   → 「입력폼 문서 없는 줄 = 넘길 줄」로 되살아나지 않음. 다음 영림원품목등록 「등록저장」(보내기다쓰기)이 다시 셈해 쓰면 그때 다시 넘길 줄. 완료 문서·다른 줄은 안 건드림. */
+var NW_OF={items:'품목',boms:'BOM',itemflows:'품목별공정흐름',itemmats:'소요자재',contracts:'외주계약',itemwcs:'워크센터',materials:'재공품',classes:'재공품',purprices:'재공품'};
+function nwDropRows(key,rows){
+  var name=NW_OF[key],M=(NW.main||[]).filter(function(d){return d.id===name;})[0];
+  if(!name||!db||!db.pubSet||!M||!M['보내기']||!M['보내기']['나눔'])return Promise.resolve(0);
+  var mine=(rows||[]).filter(function(r){var b=r&&r.bd;return b&&b['출처']==='영림원품목등록'&&(name!=='재공품'||b['거래처']===WIP_VN);});
+  if(!mine.length)return Promise.resolve(0);
+  var jobs=[],n=0,pth=function(d){return NW_PATH+'/'+name+'/제품/'+d.id;};
+  if(name==='외주계약'){var drop={};mine.forEach(function(r){var vn=ygT(r.bd['열쇠']);(r.rows||[]).forEach(function(x){var c=ygT(x&&x.pcode);if(c)drop[vn+'\t'+c]=1;});});
+    (NW.parts[name]||[]).forEach(function(d){var a=d['선']||[],k=a.filter(function(y){return !drop[ygT(y['열쇠'])+'\t'+ygT((y['줄']||{})['제품번호'])];});if(k.length===a.length)return;n+=a.length-k.length;jobs.push(db.pubSet(pth(d),[[['선'],k]]));});}
+  else{var ks={};mine.forEach(function(r){[].concat(r.bd['열쇠']==null?[]:r.bd['열쇠']).forEach(function(k){ks[String(k)]=1;});});
+    (NW.parts[name]||[]).forEach(function(d){var z=d['줄']||[],c=d['차례']||[],nz=[],nc=[],gone=[];
+      z.forEach(function(r,i){if(r&&ks[r['열쇠']])gone.push(r['열쇠']);else{nz.push(r);nc.push(c[i]);}});if(!gone.length)return;n+=gone.length;
+      var pairs=[[['줄'],nz],[['차례'],nc]];gone.forEach(function(k){if((d['결과']||{})[k]!==undefined)pairs.push([['결과',k],undefined]);if((d['못넘김']||{})[k]!==undefined)pairs.push([['못넘김',k],undefined]);});
+      jobs.push(db.pubSet(pth(d),pairs));});}
+  return Promise.all(jobs).then(function(){return n;},function(e){console.warn('보내기 줄 빼기 못 함 '+name,e);flash('지운 줄을 영림원품목등록 보내기에서 빼지 못했습니다 — 입력폼에 다시 넘길 줄로 보이면 분배 방에 알려 주세요. '+errText(e),true);return 0;});
+}
 function nwMerge(){if(!BD.base){return;}var ids={},add=[];NW_NAMES.forEach(function(n){var a=nwAssemble(n);if(a){ids[a.id]=1;add.push(a);}});BD.docs=BD.base.filter(function(d){return !ids[d.id];}).concat(add);}
 function nwPub(id,D,pairs){
   if(!D||!D.__nw)return db.pubSet(BD_PATH+'/'+id,pairs);
@@ -8212,6 +8232,7 @@ function delMany(s,rows,mode){
   Promise.all(rows.map(function(r){
     return db.collection('erp_'+s.key).doc(r.id).deleteIf(okF).then(function(x){if(x===true&&r.docs)Object.keys(r.docs).forEach(function(k){db.collection('erp_purcalcdocs').doc(r.id+'_'+k).delete().catch(function(e){console.warn('서류 삭제 실패',e);});});return x;}).catch(function(e){console.warn('삭제 실패',e);return null;});   /* v232 정산 서류도 */
   })).then(function(res){
+    nwDropRows(s.key,rows.filter(function(x,i){return res[i]===true;}));   /* v536 지운 영림원품목등록 줄 = 보내기에서도 뺌 */
     var done=res.filter(function(x){return x===true;}).length,kept=res.filter(function(x){return x===false;}).length,fail=res.filter(function(x){return x==null;}).length;
     picked[s.key]={};picked[s.key+'#gone']={};picked[s.key+'#done']={};
     if(data[s.key])data[s.key]=data[s.key].filter(function(r){return !rows.some(function(x,i){return x.id===r.id&&res[i]===true;});});
@@ -9060,7 +9081,7 @@ function delBtn(s,r){
   var armed=false,t;
   var b=h('button',{type:'button',class:'btn small',on:{click:function(){
     if(!armed){armed=true;b.textContent='정말 삭제';clearTimeout(t);t=setTimeout(function(){armed=false;b.textContent='삭제';},3000);return;}
-    db.collection('erp_'+s.key).doc(r.id).deleteIf(canDel).then(function(ok){if(!ok)flash('그 사이 진행중·완료로 바뀌어 남겼습니다.',true);},function(e){flash('삭제하지 못했습니다. '+errText(e),true);});   /* v103 지우기 직전 다시 읽음 */
+    db.collection('erp_'+s.key).doc(r.id).deleteIf(canDel).then(function(ok){if(!ok)flash('그 사이 진행중·완료로 바뀌어 남겼습니다.',true);else nwDropRows(s.key,[r]);},function(e){flash('삭제하지 못했습니다. '+errText(e),true);});   /* v103 지우기 직전 다시 읽음 */
   }}},'삭제');
   return b;
 }
