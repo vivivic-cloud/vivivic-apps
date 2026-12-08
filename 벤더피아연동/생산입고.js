@@ -29,14 +29,14 @@
     <div class="vp-search">
       <a class="vp-home" href="/index.aspx">← 메인</a>
       <h1>생산입고</h1>
-      <select class="vp-월고름"></select>
+      <div><select class="vp-월고름"></select> <select class="vp-월고름 vp-업체고름"><option value="">전체</option></select></div>
       <div class="vp-note">불러오는 중…</div>
       <div class="vp-table"></div>
     </div>`;
   /* 12-08 [새 지시 생산입고 월 거르기] 사장님(그대로) 「생산입고 월별로 필터링해서 볼 수 있어야 합니다.」 — 월 고르기(전체 · 2026-01 ~ 이번 달).
      ▾ = 고른 글 끝 바로 뒤(발주역입력 드롭끝.js 와 같은 꼴: 브라우저 ▾ 걷고 같은 그림을 --끝x 자리에) */
   const st = document.createElement("style");
-  st.textContent = `#vp-root select.vp-월고름 { display: block; width: max-content; min-width: 0; margin: 0 0 6px; padding: 2px 16px 2px 4px; height: 22px;
+  st.textContent = `#vp-root select.vp-월고름 { display: inline-block; width: max-content; min-width: 0; margin: 0 0 6px; padding: 2px 16px 2px 4px; height: 22px;
   font: 11px "Microsoft Sans Serif", 돋움, sans-serif; color: #000; background: #fff; border: 1px solid #c0c0c0; border-radius: 0; cursor: pointer;
   -webkit-appearance: none; appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23767672'/%3E%3C/svg%3E");
@@ -44,7 +44,7 @@
   (document.head || document.documentElement).appendChild(st);
   document.body.appendChild(r);
   document.documentElement.classList.add("vp-clean");
-  const 알림 = r.querySelector(".vp-note"), 통 = r.querySelector(".vp-table"), 월고름 = r.querySelector(".vp-월고름");
+  const 알림 = r.querySelector(".vp-note"), 통 = r.querySelector(".vp-table"), 월고름 = r.querySelector(".vp-월고름"), 업체고름 = r.querySelector(".vp-업체고름");
   {
     const 끝 = new Date(), 월들 = [];
     for (let d = new Date(Number(첫날.slice(0, 4)), Number(첫날.slice(5, 7)) - 1, 1); d <= 끝; d.setMonth(d.getMonth() + 1))
@@ -52,15 +52,16 @@
     월고름.innerHTML = '<option value="">전체</option>' + 월들.map((m) => `<option value="${m}">${m}</option>`).join("");
   }
   const 판재기 = document.createElement("canvas").getContext("2d");
-  function 세모자리() {                   // 글 끝 = 왼쪽 여백 + 고른 글 너비 + 3px
+  function 세모자리(월고름) {               // 글 끝 = 왼쪽 여백 + 고른 글 너비 + 3px
     const cs = getComputedStyle(월고름);
     판재기.font = cs.font || cs.fontSize + " " + cs.fontFamily;
     const 글 = (월고름.options[월고름.selectedIndex] || {}).text || "";
     월고름.style.setProperty("--끝x", Math.round((parseFloat(cs.paddingLeft) || 0) + 판재기.measureText(글).width + 3) + "px");
   }
   let 월거르기 = () => {};
-  월고름.addEventListener("change", () => { 세모자리(); 월거르기(); });
-  세모자리();
+  /* 12-08 [새 지시 생산입고 업체 거르기] 사장님(그대로) 「월별필터링 - 업체별단품명의 업체별필터링이 되게 해주세요」 — 업체별 단품명의 업체 목록(유한가구 = 진아산업으로 보임).
+     줄의 업체 = 그 줄 구매사명들이 이어지는 업체 문서(`업체고르기` — 이름 그대로 · 「본사-…」 → 본사). 월과 함께 걸린다. */
+  for (const 칸 of [월고름, 업체고름]) { 칸.addEventListener("change", () => { 세모자리(칸); 월거르기(); }); 세모자리(칸); }
 
   /* ── 벤더피아 구매입고 받기 (하우저.js 와 같은 법) ── */
   const 받기 = (url, opt) => (typeof VP_DATA !== "undefined" && VP_DATA.받기 ? VP_DATA.받기(url, opt, "사람") : fetch(url, opt));
@@ -235,6 +236,7 @@
     for (const x of 묶음들) {
       const tr = tb.insertRow();
       tr.dataset.월 = x.월;
+      tr.dataset.업체 = [...x.업체].join("\u0001");
       const 글들 = [x.월, x.단품명, x.수량.toLocaleString(), [...x.구매사].join(", ")];
       글들.forEach((글, i) => {
         const td = tr.insertCell();
@@ -270,22 +272,28 @@
         줄수합++;
         const k = 월 + "\u0001" + 단품명;
         let g = 묶음.get(k);
-        if (!g) 묶음.set(k, g = { 월, 단품명, 코드: ci >= 0 ? x[ci] : "", 수량: 0, 구매사: new Set(), 연결: false });
+        if (!g) 묶음.set(k, g = { 월, 단품명, 코드: ci >= 0 ? x[ci] : "", 수량: 0, 구매사: new Set(), 업체: new Set(), 연결: false });
         g.수량 += Number(String(x[qi] || "0").replace(/,/g, "")) || 0;
         const 구매사 = String(x[si] || "").trim();
         if (구매사) g.구매사.add(구매사);
         const u = 업체고르기(업체표, 구매사);
+        if (u) g.업체.add(u);
         if (u && 업체표.get(u).has(단품명)) g.연결 = true;
       }
       const 묶음들 = [...묶음.values()].sort((a, z) => (a.월 === z.월 ? a.단품명.localeCompare(z.단품명, "ko", { numeric: true }) : a.월 < z.월 ? -1 : 1));
       const 연결 = 묶음들.filter((x) => x.연결).length;
       그리기(묶음들);
       const 조회때 = 지남();
+      업체고름.insertAdjacentHTML("beforeend", [...업체표.keys()].map((u) => `<option value="${u}">${u.replace(/유한가구/g, "진아산업")}</option>`).join(""));
+      세모자리(업체고름);
       월거르기 = () => {
-        const m = 월고름.value;
+        const m = 월고름.value, u = 업체고름.value;
         let n = 0;
-        for (const tr of 통.querySelectorAll("tbody tr")) { const 보임 = !m || tr.dataset.월 === m; tr.hidden = !보임; if (보임) n++; }
-        알림.textContent = (m || 첫날 + " ~ " + 날짜글(new Date())) + " · " + n.toLocaleString() + "줄 · 조회 " + 조회때;
+        for (const tr of 통.querySelectorAll("tbody tr")) {
+          const 보임 = (!m || tr.dataset.월 === m) && (!u || tr.dataset.업체.split("\u0001").includes(u));
+          tr.hidden = !보임; if (보임) n++;
+        }
+        알림.textContent = [m || 첫날 + " ~ " + 날짜글(new Date()), u && u.replace(/유한가구/g, "진아산업"), n.toLocaleString() + "줄", "조회 " + 조회때].filter(Boolean).join(" · ");
       };
       월거르기();
       말("입고" + 줄수합 + " 묶음" + 묶음들.length + " 연결" + 연결 + " " + 지남());
