@@ -418,7 +418,9 @@
   }
   /* 고름 + 「확인」 — 고르기만 하면 미확인 */
   function 동일단추(ctx, 줄들, 거, 품명, r, 목록, td, 다시){
-    const sel = 품고름(목록, r.품번), b = h('button', { type:'button', class:'작', disabled:!sel.value }, '확인');
+    const 내 = ctx.거래처품목 && new Set(ctx.거래처품목(거));   // 고르는 목록 = 그 거래처 품목만(이미 고른 값은 남김). 맞춰 보기(찾기)는 전체 목록 그대로
+    const 고를 = 내 ? 목록.filter(x => 내.has(x.code) || x.code === r.품번) : 목록;
+    const sel = 품고름(고를, r.품번), b = h('button', { type:'button', class:'작', disabled:!sel.value }, '확인');
     const 담 = 확 => { const x = 목록.find(v => v.code === sel.value); 동일저장(ctx, 줄들, 거, 품명, { 품번:x ? x.code : '', 품명:x ? x.name : '', 확인:확 && x ? { 때:때(), 누가:ctx.누가() } : null }, td, 다시); };
     sel.addEventListener('change', () => 담(false)); b.addEventListener('click', () => 담(true));
     return h('div', { class:'단추들' }, sel, b);

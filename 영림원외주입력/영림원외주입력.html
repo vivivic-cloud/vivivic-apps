@@ -542,7 +542,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v530</span>
+    <span class="ver">v531</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
@@ -579,7 +579,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
   </div>
 </div>
 
-<script src="거래명세서.js?v=521"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
+<script src="거래명세서.js?v=531"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
 <script>
@@ -7305,7 +7305,7 @@ function renderStep(){
   if(!ME){erpWait();return;}
   if(!canMenu(menuOf(cur),'r')){renderNoPerm();return;}
   if(cur==='vappr'){renderVappr();return;}   /* v266 */
-  if(cur==='samei'){erpClear();staffDraw=null;mainEl.replaceChildren(h('section',{class:'card'},window.동일품.판({db:db,누가:pdmWho,품목:sameiItems})));return;}   /* v506 */
+  if(cur==='samei'){erpClear();staffDraw=null;mainEl.replaceChildren(h('section',{class:'card'},window.동일품.판({db:db,누가:pdmWho,품목:sameiItems,거래처품목:stmtItemCodes})));return;}   /* v506 */
   if(cur==='stocks'){renderStock();return;}   /* v102 */
   if(cur==='vpnames'){renderVpNames();return;}   /* v263 */
   if(cur==='bdreg'){renderBdReg();return;}   /* v281 구매자재 일괄등록 */
@@ -9263,9 +9263,11 @@ function vbKindNames(v){var k=v===PDM_HQ?'both':vbKind(v),a=!k?[]:VB_KB.filter(f
 var VB_STMT='거래명세서';
 /* v506 동일품 연결 대상 = 입력폼 등록완료 자재·품목 */
 function sameiItems(){if(!data.materials||!data.items)return null;var a=[],seen={};data.materials.concat(data.items).forEach(function(r){var c=String(r.code||'').trim();if(!c||seen[c]||r.status!=='완료'||ylwGone(r))return;seen[c]=1;a.push({code:c,name:String(r.name||''),spec:String(r.spec||'')});});return a;}
+/* v531 사장님 12-08 「현진 명세서 품목선택 목록에 나타나는 품목이 현진것만 나와야지」 — 그 거래처 품목 = 박스 「구매」 목록 + 「생산」 목록 */
+function stmtItemCodes(v){return vbPurList(v).concat(vbProdItems(v)).map(function(x){return x.code;});}
 function vbStmtPanel(v){if(!window.거래명세서)return null;var t=function(x){return String(x==null?'':x).trim();},ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);};
   var nm=function(out){var a=[];(data.vendors||[]).forEach(function(r){var n=t(r.name);if(!n||/^T/.test(n)||!ok(r)||(out&&(r.kinds||[]).indexOf('외주가공거래처')<0))return;if(a.indexOf(n)<0)a.push(n);});return a.sort(function(x,y){return x.localeCompare(y,'ko');});};
-  return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,품목:sameiItems,폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
+  return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,품목:sameiItems,거래처품목:stmtItemCodes,폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
 function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){var w=n===VB_PO?vbPoWaitN(v):n===VB_YW?vbYwN():0;return vbTile(n,{lab:false,go:function(){if(n==='생산')delete VB_PRC[v];go(n);},body:w?h('span',{class:'asmn2 vbwaitn'},String(w)):null});});}   /* v452 발주관리 겉 = 남은 건수 */
 function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:n===VB_PO?vbPoPanel:n===VB_YW?vbYwPanel:null;if(typeof f!=='function')return null;
   try{return f(v)||null;}catch(e){console.warn('거래처 박스 내용',v,e);return null;}}
