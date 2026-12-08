@@ -1,4 +1,4 @@
-/* 거래명세서.js v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -35,16 +35,16 @@
     '.stm table tbody tr td.주{background:#FFE9C7}.stm table tbody tr td.빨{background:#FFD9D6}' +
     '.stm table tbody tr td.못{box-shadow:inset 0 0 0 2px var(--red,#d33)}' +
     '.stm .머리{display:flex;gap:8px;align-items:center;margin:4px 0 6px;flex-wrap:wrap}.stm .머리 b{font-size:14px}' +
-    '.stm .칸속{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.stm td.n .칸속{align-items:flex-end}' +
-    '.stm .단추들{display:flex;gap:4px}' +
-    '.stm .작{height:28px;padding:0 11px;border:1px solid rgba(60,60,67,.18);border-radius:9px;background:#fff;color:#1d1d1f;font:inherit;font-size:12px;font-weight:600;cursor:pointer;line-height:1;white-space:nowrap}' +
+    '.stm.stm table th,.stm.stm table td{padding:3px 5px}.stm .칸속{display:flex;flex-direction:column;gap:2px;align-items:flex-start}.stm .가로{display:flex;gap:3px;align-items:center}.stm td.n .칸속{align-items:flex-end}' +
+    '.stm .단추들{display:flex;gap:2px;align-items:center}' +
+    '.stm .작{height:20px;min-height:0;padding:0 5px;border:1px solid rgba(60,60,67,.18);border-radius:5px;background:#fff;color:#1d1d1f;font:inherit;font-size:11px;font-weight:600;cursor:pointer;line-height:1;white-space:nowrap}' +
     '.stm .작.진{background:#1d1d1f;border-color:#1d1d1f;color:#fff}.stm .작:disabled{opacity:.35;cursor:default}' +
     '.stm .확{display:inline-block;padding:2px 9px;border-radius:9px;background:var(--green-bg,#e7f6e9);color:var(--green,#1a7f37);font-weight:800}' +
-    '.stm input.고침,.stm select.고름{height:28px;box-sizing:border-box;border:1px solid rgba(60,60,67,.3);border-radius:8px;padding:0 8px;font:inherit;font-size:12px;background-color:#fff;width:auto}' +
-    '.stm.stm select.고름[aria-label="품명"]{width:270px;flex:none}' +
-    '.stm input.고침{width:110px}.stm td.n input.고침{text-align:right}.stm input.고침.나쁨{border-color:var(--red,#d33)}' +
-    '.stm .조각{display:block;position:relative;overflow:hidden;border:1px solid rgba(60,60,67,.18);border-radius:6px;background:#fff;cursor:zoom-in;width:160px;height:44px;padding:0}' +
-    '.stm .조각 img{position:absolute;max-width:none}.stm .조각.통 img{position:static;display:block;width:100%;height:100%;object-fit:contain}.stm .조각.전{height:112px}' +
+    '.stm input.고침,.stm select.고름{height:20px;min-height:0;box-sizing:border-box;border:1px solid rgba(60,60,67,.3);border-radius:5px;padding:0 3px;font:inherit;font-size:11px;background-color:#fff;width:auto}' +
+    '.stm.stm select.고름[aria-label="품명"]{width:270px;flex:none}.stm.stm.명세 select.고름[aria-label="품명"]{width:150px}.stm.stm select.고름[aria-label="도착 외주가공처"]{width:96px}' +
+    '.stm input.고침{width:76px}.stm td.n input.고침{text-align:right}.stm input.고침.나쁨{border-color:var(--red,#d33)}' +
+    '.stm .조각{display:block;position:relative;overflow:hidden;border:1px solid rgba(60,60,67,.18);border-radius:4px;background:#fff;cursor:zoom-in;width:84px;height:22px;min-height:0;padding:0}' +
+    '.stm .조각 img{position:absolute;max-width:none}.stm .조각.통 img{position:static;display:block;width:100%;height:100%;object-fit:contain}.stm .조각.전{height:40px}' +
     '.stm button.값{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer}.stm button.값:hover{text-decoration:underline;text-underline-offset:3px}';
   document.head.appendChild(꼴);
 
@@ -147,7 +147,7 @@
     const img = h('img', { alt:'' }), box = h('button', { type:'button', class:'조각' + (e.사진 || !e.자리 ? ' 통' : '') + (!e.사진 && !e.자리 ? ' 전' : ''), 'aria-label':'스캔 크게', on:{ click:ev => { ev.stopPropagation(); 실명세서(S.ctx, e.사진 ? 사진들 : 길); } } }, img);
     if(!e.사진 && e.자리) img.addEventListener('load', () => {
       const [x, y, w, hh] = e.자리.map(Number), W = img.naturalWidth, H = img.naturalHeight; if(!(w > 0 && hh > 0 && W)) return;
-      const s = Math.min(240 / (w * W), 72 / (hh * H));
+      const s = Math.min(110 / (w * W), 30 / (hh * H));
       box.style.width = Math.round(w * W * s) + 'px'; box.style.height = Math.round(hh * H * s) + 'px';
       img.style.width = (W * s) + 'px'; img.style.left = (-x * W * s) + 'px'; img.style.top = (-y * H * s) + 'px';
     });
@@ -171,8 +171,9 @@
       h('option', { value:'' }, ''), S.ctx.가공처().map(n => h('option', { value:n, selected:n === 이름 }, n)));
     const 읽 = 글(가.읽음 ?? sv.가공처읽음), 사진 = (e && e.사진) || sv.가공처사진;
     const 크롭 = e ? 조각(S, sv, e) : 사진 ? 조각(S, sv, { 사진 }) : null;
-    td.append(h('div', { class:'칸속' }, 읽 && 읽 !== 이름 ? h('span', {}, 읽) : '', 크롭 || '', h('div', { class:'단추들' }, sel,
-      h('button', { type:'button', class:'작', on:{ click:() => { if(sel.value || e) 확정(sel.value); else sel.focus(); } } }, '패스'))));
+    td.append(h('div', { class:'가로' },
+      h('button', { type:'button', class:'작', on:{ click:() => { if(sel.value || e) 확정(sel.value); else sel.focus(); } } }, '패스'),
+      크롭 || '', sel, !크롭 && 읽 && 읽 !== 이름 ? h('span', {}, 읽) : ''));
     return td;
   }
   function 칸(S, d, sv, c, i, f, 보임, 잠김, rowspan){
@@ -205,9 +206,9 @@
       속.append(inp, 조각(S, sv, e) || '', h('div', { class:'단추들' }, h('button', { type:'button', class:'작 진', on:{ click:담기 } }, '저장'), h('button', { type:'button', class:'작', on:{ click:끝내기 } }, '취소')));
       requestAnimationFrame(() => requestAnimationFrame(() => { if(inp.isConnected && document.activeElement !== inp) inp.focus(); }));
     }else{
-      속.append(h('span', {}, 글자), 조각(S, sv, e) || '', h('div', { class:'단추들' },
+      속.append(h('div', { class:'가로' }, h('span', {}, 글자),
         h('button', { type:'button', class:'작', disabled:잠김, on:{ click:() => { S.고치는 = { id:d.id, 파일:sv.파일, k, 값:속값 == null ? '' : String(속값) }; 그림(S); } } }, '편집'),
-        h('button', { type:'button', class:'작', disabled:잠김, on:{ click:() => 결정(S, d, sv, k, { 방식:'패스' }, td) } }, '패스')));
+        h('button', { type:'button', class:'작', disabled:잠김, on:{ click:() => 결정(S, d, sv, k, { 방식:'패스' }, td) } }, '패스')), 조각(S, sv, e) || '');
     }
     td.append(속); return td;
   }
@@ -363,7 +364,7 @@
       if(판들 && 판들.v === v && 판들.el.isConnected){   /* 폼이 다시 그림 — 같은 것(읽기 다시 안 함) */
         판들.ctx = ctx; const S = 판들; if(S.문서) requestAnimationFrame(() => { if(S.el.isConnected && !S.el.contains(document.activeElement)) 그림(S); }); return S.el;
       }
-      const S = 판들 = { v, ctx, el:h('div', { class:'stm' }, h('div', { class:'empty' }, '…')), 문서:null, 연결:{}, 별칭:{}, 동일:{}, 월:판들 && 판들.v === v ? 판들.월 : '', 고치는:null };
+      const S = 판들 = { v, ctx, el:h('div', { class:'stm 명세' }, h('div', { class:'empty' }, '…')), 문서:null, 연결:{}, 별칭:{}, 동일:{}, 월:판들 && 판들.v === v ? 판들.월 : '', 고치는:null };
       if(ctx.db && ctx.db.readCol) 읽기(S); else S.el.replaceChildren(h('div', { class:'empty' }, '…'));
       return S.el;
     }
