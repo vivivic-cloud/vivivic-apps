@@ -540,7 +540,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v494</span>
+    <span class="ver">v495</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9929,10 +9929,23 @@ function vbRcvSave(G,side,vals,b,after){var d=G.d,who=G.who,now=new Date().toISO
   .then(function(ok){if(!ok){flash('다른 쪽에서 먼저 바꿨습니다.',true);}else{var ps=Object.assign({},d.poRecv||{});ps[who]=n;d.poRecv=ps;flash(n.st==='ok'?'납품완료대기':'납품수량확인중');if(n.st==='ok')vbRcvDlv(G,n);if(n.turn==='drv')vbRcvShipPut(G,n);Object.keys(VB_RCV_IN).forEach(function(x){if(x.indexOf(d.id+'|')===0)delete VB_RCV_IN[x];});}
     if(typeof pdmDraw==='function')pdmDraw();if(after)after();},function(e){flash('확인수량을 저장하지 못했습니다. '+errText(e),true);})
   .then(function(){b.disabled=false;});}
+/* v495 사장님 12-08 「이렇게 납품확정시 발주와 다른 수량 확정시 발주까지 수정 될 수 있도록 해주시고」 — 옛 v243·v250 길 그대로: 확정수량 ≠ 발주수량이면
+   ① erp_pomods/mod_<발주번호>_recv 대기(rows = 다른 품번만 curqty 발주 → qty 확정 · purId·purCol·ships[열쇠]·dlvId) → 입력 작업자가 영림원 발주수량부터 고침
+   ② 그 발주수정이 「완료」가 된 뒤에야 짝 구매납품 대기 vbrecv_<열쇠>(poqty = 고친 수량 · qty = 확정수량). 같으면 전처럼 ②만 곧바로. */
+function vbRcvModRows(G,R){var by={},od=[];G.rows.forEach(function(o,i){var c=purTrim(o.code);if(!by[c]){by[c]={cname:o.name,ccode:c,cspec:o.spec||'',unit:o.unit||'',curqty:0,qty:0};od.push(c);}by[c].curqty+=vbRcvN(o.qty)||0;by[c].qty+=vbRcvN((R.qty||[])[i])||0;});
+  return od.map(function(c){var x=by[c];x.curqty=vbRcvN(x.curqty);x.qty=vbRcvN(x.qty);return x.curqty===x.qty?null:x;}).filter(Boolean);}
+function vbRcvModId(G){return 'mod_'+purTrim(G.rows[0].no)+'_recv';}
 function vbRcvDlv(G,R){var t=purTrim,d=G.d;if(!db||!R||R.st!=='ok'||!R.dlv||!d||!d.id||!canCol('erp_purdelvs','w')||data.purdelvs==null)return;
-  if(VB_RCV_BUSY[R.dlv]||(data.purdelvs||[]).some(function(x){return x.id===R.dlv;}))return;VB_RCV_BUSY[R.dlv]=1;
+  if(VB_RCV_BUSY[R.dlv]||(data.purdelvs||[]).some(function(x){return x.id===R.dlv;}))return;
+  var mr=vbRcvModRows(G,R);
+  if(mr.length){if(data.pomods==null)return;var mid=vbRcvModId(G),m=(data.pomods||[]).filter(function(x){return x.id===mid;})[0];
+    if(!m){if(VB_RCV_BUSY[mid]||!canCol('erp_pomods','w'))return;VB_RCV_BUSY[mid]=1;
+      db.collection('erp_pomods').doc(mid).create({pono:t(G.rows[0].no),vendor:G.who,rows:mr,status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(BYKEY.pomods),basis:'',dlvId:R.dlv,purId:d.id,purCol:'erp_purchases',ships:[R.k]})
+        .catch(function(e){console.warn('발주수정 대기 못 만듦',mid,e);delete VB_RCV_BUSY[mid];});return;}
+    if(m.status!=='완료')return;}
+  VB_RCV_BUSY[R.dlv]=1;
   var src=(d.rows||[]).filter(function(r){return r&&t(r.vendor)===G.who;});
-  var rows=G.rows.map(function(o,i){return {cname:o.name,ccode:o.code,cspec:o.spec||'',unit:o.unit||'',poqty:vbRcvN(o.qty),qty:vbRcvN((R.qty||[])[i]),price:(src[i]||{}).price,wh:o.wh};});
+  var rows=G.rows.map(function(o,i){var q=vbRcvN((R.qty||[])[i]);return {cname:o.name,ccode:o.code,cspec:o.spec||'',unit:o.unit||'',poqty:mr.length?q:vbRcvN(o.qty),qty:q,price:(src[i]||{}).price,wh:o.wh};});
   db.collection('erp_purdelvs').doc(R.dlv).create({purId:d.id,purCol:'erp_purchases',pono:G.rows[0].no,vendor:G.who,dlvdate:pdmYmd(R.okAt||new Date().toISOString()),rows:rows,dlvno:'',status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(BYKEY.purdelvs),ship:R.k})
     .catch(function(e){console.warn('구매납품 대기 못 만듦',R.dlv,e);delete VB_RCV_BUSY[R.dlv];});}
 function vbRcvSync(){if(!db||!data.purchases)return;vbPoGroups(vbPoRows(PDM_HQ)).forEach(function(G){var R=vbRcvOf(G);if(R&&R.st==='ok')vbRcvDlv(G,R);if(R&&R.st==='check'&&R.turn==='drv')vbRcvShipPut(G,R);});}   /* v491 기사 recv 도 */
