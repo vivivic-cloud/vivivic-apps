@@ -65,9 +65,10 @@ try{
   B.onAuthStateChanged(auth,async(u)=>{
     if(!u||u.isAnonymous||!(u.providerData||[]).some(p=>p.providerId==='google.com')){cur='';stop();show('로그인하면 발주가능 단추가 보입니다.');return;}
     if(cur===u.uid)return;cur=u.uid;
-    const em=String(u.email||'').toLowerCase();let ok=false;
-    try{const d=await F.getDoc(F.doc(fs,'erp_gok',em));ok=!!(u.emailVerified&&d.exists()&&d.data().on===true);}catch(e){ok=false;}
-    if(!ok){cur='';show('승인되지 않은 계정입니다. ('+em+')');return;}
+    const em=String(u.email||'').toLowerCase();let ok=false,why='';
+    if(!u.emailVerified)why='이메일 확인 안 됨';
+    else try{const d=await F.getDoc(F.doc(fs,'erp_gok',em));ok=d.exists()&&d.data().on===true;if(!ok)why=d.exists()?'사용중지':'명단에 없음';}catch(e){why='명단 읽기 오류 '+(e&&e.code||'')+' '+String(e&&e.message||'').slice(0,80);}
+    if(!ok){cur='';show('승인되지 않은 계정입니다. ('+em+' · '+why+')');return;}
     go.hidden=true;watch(u);
   });
   go.addEventListener('click',async()=>{go.disabled=true;
