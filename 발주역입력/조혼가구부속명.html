@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 조혼가구부속명 — 드라이브 「하준이형」 엑셀(조혼가구 발주서 시트들) 목록. 사장님 11-24 「발주역입력 메뉴에 조혼가구부속명 메뉴를 만들고 폴더에 하준이형 파일을 목록으로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.22.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.23.0
+     v1.23.0(12-09): 사장님 「이자료(조혼가구 단가 파일 TalkFile_ㅇㅇ.xlsx) 조혼단가 메뉴로 만들어서 페이지 만들어줘 조혼가구부속명에 넣어줘」 — 메뉴 단추 끝 「조혼단가」 = 창고 _가공단가 줄(파일 Sheet3 사본, 가공단가 드롭과 같은 자료) 표 · 열 = 파일 머리 그대로(품목코드 · 품목명 · 규격구분 · 규격 · 출고단가 · 출고단가 VAT포함여부) · 보기만.
      v1.22.0(12-09): 사장님 「조혼가구 부속명 - 영립원등록완료건 모든 입력 비활성 회색스크린」 — 조혼생산제품정보 제품 줄·반제품 줄 = 그 품번(열쇠)의 입력폼 품목 「완료」(v1.14.0 칩과 같은 폼결과.결과('품목')) 면 그 줄 입력 전부 막음(글·드롭·체크·삭제·끌기·붙여넣기·Delete · 머리 줄 체크·동일속성·×·단품 추가) + 회색 · 까닭 = 마우스 · _보내기 = 그 줄 앞 값 그대로(공유 규칙·자동 값이 덮지 않음, 화면도 앞 값) · 완료 빠지면 바로 열림.
      v1.21.0(12-08): 사장님(질문표 17) 「자동값이 기본값이 되게 해줘. 내가 직접 입력한 값은 참고용이었어」 — 영림원품목등록 v2.244.0 자동 맞추기 값(_입력 '자동@칸@단품코드') = 파랑(저장값) 아님 · 회색 자동(공자동) · _보내기 자동@칸(손@·벌@ 아님) · 사람이 고치면 자동@ 지움.
      v1.20.1(12-08): 사장님 「「-_」 잘못된거임 수정해줘」 — 반제품 품명 = 단품명-색상_부속명 · 색상 = 영림원품목등록 그 제품 「색상」 칸(구매자재설정 색상 이름) · 색상 없음 = 「-_」 그대로 + 품명 칸 빨강(마우스 까닭) · 색상을 다 읽은 뒤에만 _보내기.
@@ -240,7 +241,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.22.0</div>
+  <div class="badge">v1.23.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html" class="on">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구부속명</h1>
@@ -286,7 +287,7 @@ window.목록읽기 = async function(){
     시트들 = (목.exists() && 목.data().시트들) || [];
     if(!시트들.length){ 목상태('창고에 조혼가구부속명이 없습니다'); return; }
     document.getElementById('목상태').style.display='none';
-    document.getElementById('고름').innerHTML = 시트들.map(u => `<button class="chip" data-u="${글(u)}">${글(u)}</button>`).join('') + `<button class="chip" data-u="${글(생산메뉴)}">${글(생산메뉴)}</button>`;   /* v1.4.0 */
+    document.getElementById('고름').innerHTML = 시트들.map(u => `<button class="chip" data-u="${글(u)}">${글(u)}</button>`).join('') + `<button class="chip" data-u="${글(생산메뉴)}">${글(생산메뉴)}</button>` + `<button class="chip" data-u="${글(단가메뉴)}">${글(단가메뉴)}</button>`;   /* v1.23.0 */   /* v1.4.0 */
     document.querySelectorAll('#고름 .chip').forEach(b => b.onclick = () => 시트고름(b.dataset.u));
     시트고름(시트들[0]);
     부통.시작(window.db, window.fbRead);
@@ -299,6 +300,7 @@ async function 시트고름(u){
   document.querySelectorAll('#고름 .chip').forEach(b => b.classList.toggle('on', b.dataset.u===u));
   const 속 = document.getElementById('속');
   if(u === 생산메뉴){ 생산시작(); 생산그리기(); return; }   /* v1.4.0 */
+  if(u === 단가메뉴){ 단가그리기(); return; }   /* v1.23.0 */
   if(!받은[u]){
     속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>';
     try{ const { doc, getDoc } = window.fbRead; const s = await getDoc(doc(window.db, ...창고자리, 문서이름(u))); 받은[u] = s.exists() ? s.data() : { 칸:[], 줄:[] }; }
@@ -340,6 +342,24 @@ function 단품칸찾기(d){
   칸.forEach((_, i) => { const n = (d.줄 || []).filter(r => 업단품.has(String(r.v[i] ?? '').trim())).length; if(n > 최수){ 최수 = n; 최 = i; } });
   return 최 < 0 ? [-1, -1] : [최, 최 + 1 < 칸.length ? 최 + 1 : -1];
 }
+/* v1.23.0 「조혼단가」 메뉴 — 창고 발주역입력_조혼생산제품정보/_가공단가 {줄:[{코드, 명, 규격구분, 규, 단, vat}], 출처} (드라이브 TalkFile_ㅇㅇ.xlsx Sheet3 사본) 보기만 · 열 = 파일 머리 그대로 */
+const 단가메뉴 = '조혼단가', 단가머리 = [['코드','품목코드'],['명','품목명'],['규격구분','규격구분'],['규','규격'],['단','출고단가'],['vat','출고단가 VAT포함여부']];
+let 단가줄 = null, 단가듣는중 = false;
+function 단가그리기(){
+  const 속 = document.getElementById('속'), 덧 = document.getElementById('덧');
+  if(!단가듣는중){ 단가듣는중 = true; const { doc, onSnapshot } = window.fbRead;
+    onSnapshot(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_조혼생산제품정보', '_가공단가'), d => { 단가줄 = (d.exists() && d.data().줄) || []; if(고른 === 단가메뉴) 단가그리기(); },
+      e => { 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; }); }
+  덧.hidden = true;
+  if(단가줄 === null){ 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; return; }
+  if(!단가줄.length){ 속.innerHTML = '<div class="state"><div class="big">줄 없음</div></div>'; return; }
+  const 수 = k => k === '단';
+  let h = '<table class="dpr-t"><thead><tr>' + 단가머리.map(([k, t], i) => `<th class="${i===0?'dpr-k':''}">${글(t)}</th>`).join('') + '</tr></thead><tbody>';
+  for(const r of 단가줄) h += '<tr>' + 단가머리.map(([k], i) => { const v = r[k] ?? '', n = 수(k) && v !== '' && !isNaN(+v);
+    return `<td class="${[i===0?'dpr-k':'', n?'num':''].join(' ').trim()}">${글(n ? (+v).toLocaleString('ko-KR') : v)}</td>`; }).join('') + '</tr>';
+  속.innerHTML = '<div class="표통">' + h + '</tbody></table></div>';
+}
+
 function 그리기(d){
   const 칸 = d.칸 || [], 줄 = d.줄 || [], 속 = document.getElementById('속'), 덧 = document.getElementById('덧');
   덧.hidden = !(d.발주날짜 || d.업체); 덧.textContent = [d.발주날짜 ? '발주날짜 ' + d.발주날짜 : '', d.업체 ? '업체 ' + d.업체 : ''].filter(Boolean).join(' · ');
