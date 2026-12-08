@@ -540,7 +540,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v498</span>
+    <span class="ver">v499</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9950,7 +9950,7 @@ function qrsClose(){if(QRS.stop){var f=QRS.stop;QRS.stop=null;f();}var b=qrsEl()
 function vbRcvOf(G){return vbPoK(G)?((G.d.poRecv||{})[G.who]||null):null;}
 function vbRcvDk(G){return G&&G.k==='prods'?'proddlvs':'purdelvs';}   /* v498 납품 문서 = 구매납품입력 · 외주납품입력 */
 function vbRcvDone(G){var R=vbRcvOf(G);return !!(R&&R.st==='ok'&&R.dlv&&(data[vbRcvDk(G)]||[]).some(function(d){return d.id===R.dlv&&d.status==='완료'&&!ylwGone(d);}));}
-function vbRcvIsRecv(G,v){return !!(v&&G&&G.d&&v!==G.who&&vbRecvRows(v).some(function(o){return o.d===G.d&&o.vendor===G.who;}));}
+function vbRcvIsRecv(G,v){return !!(v&&G&&G.d&&v!==G.who&&vbRecvRows(v).some(function(o){return o.d===G.d&&(o.vendor||o.wc)===G.who;}));}   /* v499 외주(본사 생산 발주) = wc */
 function vbRcvN(x){var n=Number(x);return isFinite(n)?Math.round(n*1e6)/1e6:NaN;}
 function vbRcvQ(n,u){return isFinite(n)?String(n)+(u?' '+u:''):'—';}
 var VB_RCV_IN={},VB_RCV_BUSY={};   /* 치던 확인수량(다시 그려도 남김) · 구매납품 대기 만드는 중 */
