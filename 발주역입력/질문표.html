@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 질문표 — 분배 방(Claude) 질문 · 사장님 답을 한 표로.
      사장님 12-08: 「질문표를 깃에 배포된 페이지로 만들어줘, 내가 입력한 거 니가 작업시키게」 · 「기존 질문 시스템(shared/질문.js, erp_questions)은 일단 두고 가볍게 니 질문표만 있는 걸로」
-     올린다: v1.3.0
+     올린다: v1.4.0
+     v1.4.0(12-09): 사장님 「기존 - 질문 표 좀 어떻게 해봐요 왜 이렇게 칸이 높게 되가지구」 — 줄 높이 = 한 줄 고정(긴 글은 칸 안에서 … 로 자름) · 마우스 = 전체 글(title) ·
+       칸을 눌러 고치는 동안(포커스)만 그 칸이 펼쳐짐 · 나가면 다시 한 줄. 표 = table-layout:fixed(넓이 = 머리 칸 넓이 합, 칸넓이.js 로 조절). 저장 방식 그대로.
      v1.3.0(12-08): 사장님 「이곳에도 칸마다 스프레드시트 링크 첨부할 수 있게」 · 「스프레드시트 링크도 질문표에 걸어」 — 질문·특성 탭(조혼·기존 모두) 끝에 「시트」 칸.
        값 = 링크 주소(여러 개면 줄마다 하나) · 평소 = 「시트」 링크(누르면 새 탭) · 칸을 두 번 누르면 주소 고치기 · 칸에서 나오면 저장(다른 칸과 같음).
      v1.2.0(12-08): 사장님 「질문표는 조혼과 섞이지 않게 따로 — 이 질문표 안에 「기존」 메뉴」 — 머리 아래 메뉴 「조혼」·「기존」(각각 질문·특성 탭).
@@ -41,7 +43,10 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:va
 .dpr-t{width:max-content;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;border-top:1px solid #C7C7C3;border-left:1px solid #C7C7C3}
 .dpr-t th,.dpr-t td{border-right:1px solid #D6D6D3;border-bottom:1px solid #D6D6D3}
 .dpr-t th{position:sticky;top:0;z-index:1;font-size:11.5px;font-weight:800;line-height:1.3;color:var(--vg-ink);text-align:center;vertical-align:middle;padding:4px 5px;background:var(--vg-fill);border-bottom:1px solid #C7C7C3;white-space:nowrap}
-.dpr-t td{font-size:12.5px;line-height:1.4;color:var(--vg-body);padding:3px 6px;vertical-align:top;background:var(--vg-bg);white-space:pre-wrap;overflow-wrap:anywhere}
+.dpr-t{table-layout:fixed}
+.표통[data-탭="질문"] .dpr-t{width:1174px}.표통[data-탭="특성"] .dpr-t{width:944px}   /* v1.4.0 머리 칸 넓이 합(칸넓이.js 가 고치면 그 값이 덮음) */
+.dpr-t td{font-size:12.5px;line-height:1.4;color:var(--vg-body);padding:3px 6px;vertical-align:top;background:var(--vg-bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpr-t td:focus{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}   /* v1.4.0 고치는 칸만 펼침 */
 .dpr-t td.num{text-align:right;white-space:nowrap}
 .dpr-t td[contenteditable="true"]{cursor:text}
 .dpr-t td[contenteditable="true"]:focus{outline:2px solid #1a73e8;outline-offset:-2px}
@@ -82,7 +87,7 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.3.0</div>
+  <div class="badge">v1.4.0</div>
 </header>
 <h1 id="제목">질문표</h1>
 <div class="탭단추" id="메뉴"><button class="chip" data-표="조혼품목등록">조혼</button><button class="chip" data-표="기존품목등록">기존</button></div>
@@ -140,6 +145,7 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
             tr.appendChild(td); continue;
           }
           td.textContent = 새 ? '' : (q[k] || '');
+          td.title = td.textContent;   /* v1.4.0 마우스 = 전체 글 */
           td.contentEditable = 씀 ? 'true' : 'false';
           tr.appendChild(td);
         }
