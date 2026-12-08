@@ -677,7 +677,7 @@ function 구가단가구독(){
 }
 let 조립단가 = new Map();
 /* v2.218.0 사장님 지시(분배 방 전달) — 품목등록업로드 제품 줄 「색상」(구매자재설정 색상 · 끝 「신규색상입력」) → 그 제품 부속(반제품) 줄 자동 값(손 값보다 먼저)
-   부속명(원래 품명 끝)이 색A 와 똑같으면(뒤 R·L·번호만 허용 — v2.226.0) = 보드두께 18 · 합판코드 「색상×18」 보드 · 엣지두께 1 · 필름코드 「색상×18」 엣지 / 속고 = 합판코드 「색상×2.7 속고」 보드 / 서랍재 = 합판코드 「색상×12」 보드
+   부속명에 「마이다」가 들었고 공정흐름이 NC멤브레인이 아니면(v2.239.0) 또는 부속명(원래 품명 끝)이 색A 와 똑같으면(뒤 R·L·번호만 허용 — v2.226.0) = 보드두께 18 · 합판코드 「색상×18」 보드 · 엣지두께 1 · 필름코드 「색상×18」 엣지 / 속고 = 합판코드 「색상×2.7 속고」 보드 / 서랍재 = 합판코드 「색상×12」 보드
    구매자재설정 칸이 비면 그 칸은 자동 없음(입력 그대로) · 속고·서랍재 = 엣지 칸 늘 막음(색상 상관없음) · 제품 색상 = _입력 값[제품]['색상'] = 색상 id(이름 고쳐도 그대로) · 영림원 등록 완료 제품(제품완료 — 입력폼 원본) = 못 고름 */
 let 색설정 = { 목록:null, 값:{} }, 색모 = new Map();
 const 색설정자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_색상두께자재','선택표'];
@@ -687,7 +687,9 @@ function 색설정구독(){ const { doc, onSnapshot } = window.fbRead;
 const 색칸 = new Set(['보드두께','엣지두께','합판코드','필름코드']);
 const 색A = ['상판','지판','측판','도어','고정선반','중측판','마이다','전도방지','전면쫄대','보호대'];   /* v2.226.0 사장님 목록 — 똑같은 이름만(뒤 R·L·번호는 같은 이름) */
 const 색이름 = id => { const c = (색설정.목록 || []).find(x => x.id === id); return c ? c.이름 : null; };
-function 색부속(p){ const t = 공꼬리.get(p); if(!t) return ''; if(t.includes('속고')) return '속고'; if(t.includes('서랍재')) return '서랍재'; return 색A.includes(t.trim().replace(/[RL\d]+$/, '')) ? 'A' : ''; }
+function 색부속(p){ const t = 공꼬리.get(p); if(!t) return ''; if(t.includes('속고')) return '속고'; if(t.includes('서랍재')) return '서랍재';
+  if(t.includes('마이다') && !NC흐름(p)) return 'A';   /* v2.239.0 사장님 「마이다 라는 단어를 포함했을때」·「공정이 NC멤브레인일때 제외」 — 마이다S 등 포함 · 다른 이름(보호대 포함)은 그대로 똑같은 이름만 */
+  return 색A.includes(t.trim().replace(/[RL\d]+$/, '')) ? 'A' : ''; }
 const 엣지없부속 = p => { const g = 색부속(p); return g === '속고' || g === '서랍재'; };
 function 색고름(p){ const 모 = 색모.get(p); if(!모 || !모.size) return ''; const 들 = [...new Set([...모].map(m => String(원값(m, '색상') || '').trim()))]; return 들.length === 1 ? 들[0] : ''; }
 function 색값(p, k){ if(!색칸.has(k) || !색설정.목록) return null; const g = 색부속(p); if(!g) return null; const id = 색고름(p); if(!id) return null; const 명 = 색이름(id); if(명 == null) return null;
