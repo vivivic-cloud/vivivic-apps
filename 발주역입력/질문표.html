@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 질문표 — 분배 방(Claude) 질문 · 사장님 답을 한 표로.
      사장님 12-08: 「질문표를 깃에 배포된 페이지로 만들어줘, 내가 입력한 거 니가 작업시키게」 · 「기존 질문 시스템(shared/질문.js, erp_questions)은 일단 두고 가볍게 니 질문표만 있는 걸로」
-     올린다: v1.4.0
+     올린다: v1.5.0
+     v1.5.0(12-09): 사장님 「아니 글이 잘리잖아」 · 「칸넓이 조절해도 모든글 열바뀜으로 보이게 하고 칸넓이 조정한거 새로고침해도 안바뀌게」 — v1.4.0 한 줄 고정·자르기 되돌림:
+       모든 칸 글 = 줄바꿈으로 전부(줄 높이 = 글 길이). 칸 넓이 = 칸넓이.js 로 조절 · 이 기기에 기억(새로고침 그대로) · 글 길이에 따라 열이 넓어지지 않음(fixed, 처음 넓이 = 머리 칸 넓이).
+       숨어 있던 탭(특성)으로 바꿀 때 그 표 넓이를 다시 잼(숨은 표를 0 으로 잰 칸이 24px 로 굳던 것).
      v1.4.0(12-09): 사장님 「기존 - 질문 표 좀 어떻게 해봐요 왜 이렇게 칸이 높게 되가지구」 — 줄 높이 = 한 줄 고정(긴 글은 칸 안에서 … 로 자름) · 마우스 = 전체 글(title) ·
        칸을 눌러 고치는 동안(포커스)만 그 칸이 펼쳐짐 · 나가면 다시 한 줄. 표 = table-layout:fixed(넓이 = 머리 칸 넓이 합, 칸넓이.js 로 조절). 저장 방식 그대로.
      v1.3.0(12-08): 사장님 「이곳에도 칸마다 스프레드시트 링크 첨부할 수 있게」 · 「스프레드시트 링크도 질문표에 걸어」 — 질문·특성 탭(조혼·기존 모두) 끝에 「시트」 칸.
@@ -44,9 +47,9 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:va
 .dpr-t th,.dpr-t td{border-right:1px solid #D6D6D3;border-bottom:1px solid #D6D6D3}
 .dpr-t th{position:sticky;top:0;z-index:1;font-size:11.5px;font-weight:800;line-height:1.3;color:var(--vg-ink);text-align:center;vertical-align:middle;padding:4px 5px;background:var(--vg-fill);border-bottom:1px solid #C7C7C3;white-space:nowrap}
 .dpr-t{table-layout:fixed}
-.표통[data-탭="질문"] .dpr-t{width:1174px}.표통[data-탭="특성"] .dpr-t{width:944px}   /* v1.4.0 머리 칸 넓이 합(칸넓이.js 가 고치면 그 값이 덮음) */
-.dpr-t td{font-size:12.5px;line-height:1.4;color:var(--vg-body);padding:3px 6px;vertical-align:top;background:var(--vg-bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dpr-t td:focus{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}   /* v1.4.0 고치는 칸만 펼침 */
+.표통[data-탭="질문"] .dpr-t{width:1174px}.표통[data-탭="특성"] .dpr-t{width:944px}   /* v1.4.0 머리 칸 넓이 합 = 처음 넓이(글 길이로 안 넓어짐) · 사장님이 칸넓이.js 로 고친 넓이가 이 값을 덮음 */
+.dpr-t td{font-size:12.5px;line-height:1.4;color:var(--vg-body);padding:3px 6px;vertical-align:top;background:var(--vg-bg);white-space:pre-wrap;overflow-wrap:anywhere}
+.dpr-t.칸고정>tbody>tr>td{text-overflow:clip}   /* v1.5.0 글 자르지 않음(칸넓이.js 칸고정의 … 끔) */
 .dpr-t td.num{text-align:right;white-space:nowrap}
 .dpr-t td[contenteditable="true"]{cursor:text}
 .dpr-t td[contenteditable="true"]:focus{outline:2px solid #1a73e8;outline-offset:-2px}
@@ -87,7 +90,7 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.4.0</div>
+  <div class="badge">v1.5.0</div>
 </header>
 <h1 id="제목">질문표</h1>
 <div class="탭단추" id="메뉴"><button class="chip" data-표="조혼품목등록">조혼</button><button class="chip" data-표="기존품목등록">기존</button></div>
@@ -145,7 +148,6 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
             tr.appendChild(td); continue;
           }
           td.textContent = 새 ? '' : (q[k] || '');
-          td.title = td.textContent;   /* v1.4.0 마우스 = 전체 글 */
           td.contentEditable = 씀 ? 'true' : 'false';
           tr.appendChild(td);
         }
@@ -230,6 +232,7 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
     if(t !== '특성') t = '질문';
     document.querySelectorAll('.탭단추 .chip[data-탭]').forEach(b => b.classList.toggle('on', b.dataset.탭 === t));
     document.querySelectorAll('.표통[data-탭]').forEach(d => d.hidden = d.dataset.탭 !== t);
+    document.querySelectorAll('.표통[data-탭]:not([hidden]) table.dpr-t').forEach(tb => delete tb.dataset.칸넓이);   /* v1.5.0 보이게 된 표 = 다시 잼 */
     document.body.classList.toggle('탭특성', t === '특성');   /* 칸넓이.js 가 body class 바뀜을 보고 보이는 표 넓이를 다시 맞춤 */
   }
   document.querySelectorAll('.탭단추 .chip[data-탭]').forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', b.dataset.탭 === '특성' ? '#특성' : location.pathname + location.search); 탭고름(b.dataset.탭); }));
