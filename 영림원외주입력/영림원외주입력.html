@@ -541,7 +541,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v503</span>
+    <span class="ver">v504</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9317,16 +9317,36 @@ function vbPoShipUrl(k){return new URL('기사공유.html#'+k,location.href).hre
 function vbPoShipGo(G,b){var t=purTrim,d=G.d,who=G.who,cur=vbPoShipOf(G);if(!db||!d.id||!who)return;b.disabled=true;
   var wh=uniq(G.rows.map(function(o){return o.wh;}).filter(Boolean)).join(' · '),no=uniq(G.rows.map(function(o){return o.no;}).filter(Boolean)).join(' · ');
   var ns=uniq(G.rows.map(function(o){return o.name;}).filter(Boolean)),nm=ns.length?ns[0]+(ns.length>1?' 외 '+(ns.length-1)+'건':''):'';
-  var mk=cur&&cur.k?Promise.resolve(cur.k):(function(){var k=pdmRid(),now=new Date().toISOString(),L=vbPoLate(G);
-    var items=G.rows.map(function(o){return {ccode:o.code,cname:o.name,cspec:o.spec,unit:o.unit,poqty:Number(o.qty||0)};});
-    return db.collection('erp_purship').doc(k).create({pono:no,vendor:who,wh:wh,items:items,at:now,by:pdmWho(),kind:'vb',src:vbPoCol(G)+'/'+d.id,due:t(G.rows[0].due),due0:L?L.due0:''})
-      .then(function(){var ps=Object.assign({},d.poShip||{});ps[who]={k:k,at:now,by:pdmWho()};return db.collection(vbPoCol(G)).doc(d.id).update({poShip:ps}).then(function(){d.poShip=ps;return k;});});})();
+  var mk=vbPoShipMk(G);
   mk.then(function(k){var u=vbPoShipUrl(k),z=function(n){return String(n).padStart(2,'0');},dd=new Date(),day=dd.getFullYear()+'-'+z(dd.getMonth()+1)+'-'+z(dd.getDate());
     var all=day+' '+wh+'\n제품 '+nm+'\n발주번호 '+no+'\n'+u;   /* v242 꼴 — 글+링크 한 덩어리 */
     if(typeof pdmDraw==='function')pdmDraw();
     if(navigator.share)return navigator.share({text:all}).then(function(){},function(){});
     return navigator.clipboard.writeText(all).then(function(){flash('기사 링크를 복사했습니다.');},function(){flash(u);});
   }).catch(function(e){console.warn(e);flash('기사 링크를 만들지 못했습니다. '+errText(e),true);}).then(function(){b.disabled=false;});}
+function vbPoShipMk(G){var t=purTrim,d=G.d,who=G.who,cur=vbPoShipOf(G);if(cur&&cur.k)return Promise.resolve(cur.k);   /* 발주 한 건 기사공유 문서(없으면 만듦) → 열쇠 */
+  var wh=uniq(G.rows.map(function(o){return o.wh;}).filter(Boolean)).join(' · '),no=uniq(G.rows.map(function(o){return o.no;}).filter(Boolean)).join(' · ');
+  var k=pdmRid(),now=new Date().toISOString(),L=vbPoLate(G);
+  var items=G.rows.map(function(o){return {ccode:o.code,cname:o.name,cspec:o.spec,unit:o.unit,poqty:Number(o.qty||0)};});
+  return db.collection('erp_purship').doc(k).create({pono:no,vendor:who,wh:wh,items:items,at:now,by:pdmWho(),kind:'vb',src:vbPoCol(G)+'/'+d.id,due:t(G.rows[0].due),due0:L?L.due0:''})
+    .then(function(){var ps=Object.assign({},d.poShip||{});ps[who]={k:k,at:now,by:pdmWho()};return db.collection(vbPoCol(G)).doc(d.id).update({poShip:ps}).then(function(){d.poShip=ps;return k;});});}
+/* v504 사장님 12-08 「여러건의 발주를 받은 생산처에서는 기사공유링크 생성된후에 납품처가 같다면 요청 납기일이 다르더라도 한번에 배송이 이뤄질 수 있습니다. 이때 납품할 발주를 여러개 선택하여 납품할 수 있는 링크와 큐알이 나타나야 합니다. 이 묶인 납품의 수량확인을 한번에 확인할 수 있는 기사공유링크를 만들 수 있게 해주세요」
+   묶음 = 발주마다 기사공유 문서(erp_purship/<열쇠>, 지금 그대로 · 없으면 만듦)는 그대로 두고, 그 열쇠들을 담은 묶음 문서 erp_purship/<묶음 열쇠> = {kind:'vb', bundle:[열쇠…], pono(· 이음), vendor, wh, items:[], at, by} 를 하나 더.
+   QR = 'VVSHIP:'+묶음 열쇠 하나 · 기사공유.html#묶음 열쇠 = 묶인 발주를 모두(발주마다 바코드) · 수량확인·기사 확인·생산처 확인·발주수정·구매납품 대기는 발주마다 지금 흐름 그대로(poRecv·recv·doneAt 모두 발주 열쇠에).
+   고르기 = 생산처(G.who = 보는 거래처) 발주관리 목록 「묶음 기사공유」 → 납품대기·납품준비 카드만 · 첫 카드를 고르면 같은 납품창고 카드만 남김(요청 납기일 달라도 됨) · 2건 이상이면 「기사공유」. 규칙 안 바꿈(열쇠 아는 사람만 한 장씩 get · 기사는 발주 문서 doneAt 한 칸). */
+var VB_BND={v:'',on:false,sel:[]};
+function vbBndOk(G,act){return !!act&&act===G.who&&vbPoK(G)&&G.st==='완료'&&/^납품(대기|준비)$/.test(vbPoStage(G));}
+function vbBndWh(G){return uniq(G.rows.map(function(o){return o.wh;}).filter(Boolean)).join(' · ');}
+function vbBndGo(Gs,b,done){var t=purTrim,who=Gs[0].who,wh=vbBndWh(Gs[0]);if(!db||Gs.length<2||!Gs.every(function(G){return G.who===who&&vbBndWh(G)===wh;}))return;b.disabled=true;
+  var ks=[],nos=[],ns=[];Gs.forEach(function(G){G.rows.forEach(function(o){if(o.no&&nos.indexOf(o.no)<0)nos.push(o.no);if(o.name&&ns.indexOf(o.name)<0)ns.push(o.name);});});
+  Gs.reduce(function(p,G){return p.then(function(){return vbPoShipMk(G).then(function(k){ks.push(k);});});},Promise.resolve())
+    .then(function(){var K=pdmRid();return db.collection('erp_purship').doc(K).create({kind:'vb',bundle:ks,pono:nos.join(' · '),vendor:who,wh:wh,items:[],at:new Date().toISOString(),by:pdmWho()}).then(function(){return K;});})
+    .then(function(K){var u=vbPoShipUrl(K),z=function(n){return String(n).padStart(2,'0');},dd=new Date(),day=dd.getFullYear()+'-'+z(dd.getMonth()+1)+'-'+z(dd.getDate());
+      var all=day+' '+wh+'\n제품 '+(ns.length?ns[0]+(ns.length>1?' 외 '+(ns.length-1)+'건':''):'')+'\n발주번호 '+nos.join(' · ')+'\n'+u;   /* v242 꼴 */
+      if(done)done();
+      if(navigator.share)return navigator.share({text:all}).then(function(){},function(){});
+      return navigator.clipboard.writeText(all).then(function(){flash('기사 링크를 복사했습니다.');},function(){flash(u);});})
+    .catch(function(e){console.warn(e);flash('기사 링크를 만들지 못했습니다. '+errText(e),true);}).then(function(){b.disabled=false;});}
 function vbPoShipBtn(G){var b=h('button',{type:'button',class:'btn small primary',disabled:!canCol('erp_purship','w')||!canCol(vbPoCol(G),'w')},'기사공유');
   b.addEventListener('click',function(e){e.stopPropagation();vbPoShipGo(G,b);});return b;}
 function vbPoChips(G){var c=function(s,tt){return h('span',{class:'chip '+s,title:tt||null},s);},st=G.st,sg=vbPoStage(G);
@@ -9365,8 +9385,14 @@ function vbPoView(v,rows,S,act){if(VB_PO_KEYS.some(function(k){return data[k]==n
   if(S.sel.v!==v)S.sel={v:v,key:''};var VB_PO_SEL=S.sel;
   var box=h('div',{class:'vbpobox'}),draw=function(){var G=gs.filter(function(x){return x.key===VB_PO_SEL.key;})[0];
     if(!G){VB_PO_SEL.key='';var nd=gs.filter(function(x){return vbPoStage(x)==='납품완료';}).length,vis=gs.filter(function(x){return S.done||vbPoStage(x)!=='납품완료';});   /* v471 완료 = 납품완료 */   /* v451 완료 = 「완료된발주보기」 누를 때만 */
-      box.replaceChildren(nd?h('div',{class:'vbpobar'},h('button',{type:'button',class:'btn small'+(S.done?' on':''),'aria-pressed':S.done?'true':'false',on:{click:function(){S.done=!S.done;draw();}}},'완료된발주보기',h('span',{class:'vbpon'},String(nd)))):'',
-        vis.length?h('div',{class:'vbpogrid'},vis.map(function(x){return vbPoCard(x,false,function(){VB_PO_SEL.key=x.key;draw();},act);})):h('div',{class:'empty'},'없음'));return;}
+      var bk=gs.filter(function(x){return vbBndOk(x,act);});if(VB_BND.v!==v+'|'+act)VB_BND={v:v+'|'+act,on:false,sel:[]};   /* v504 묶음 기사공유 */
+      var BS=VB_BND.on?VB_BND.sel.map(function(k){return bk.filter(function(x){return x.key===k;})[0];}).filter(Boolean):[];
+      if(VB_BND.on){var w0=BS.length?vbBndWh(BS[0]):'';vis=bk.filter(function(x){return !w0||vbBndWh(x)===w0;});}
+      var bb=null;if(VB_BND.on){bb=h('button',{type:'button',class:'btn small primary',disabled:BS.length<2||!canCol('erp_purship','w')},'기사공유',h('span',{class:'vbpon'},String(BS.length)));bb.addEventListener('click',function(){vbBndGo(BS,bb,function(){VB_BND.on=false;VB_BND.sel=[];if(typeof pdmDraw==='function')pdmDraw();else draw();});});}
+      box.replaceChildren(nd||bk.length>1?h('div',{class:'vbpobar'},nd&&!VB_BND.on?h('button',{type:'button',class:'btn small'+(S.done?' on':''),'aria-pressed':S.done?'true':'false',on:{click:function(){S.done=!S.done;draw();}}},'완료된발주보기',h('span',{class:'vbpon'},String(nd))):null,
+          bk.length>1?h('button',{type:'button',class:'btn small'+(VB_BND.on?' on':''),'aria-pressed':VB_BND.on?'true':'false',on:{click:function(){VB_BND.on=!VB_BND.on;VB_BND.sel=[];draw();}}},'묶음 기사공유'):null,bb):'',
+        vis.length?h('div',{class:'vbpogrid'},vis.map(function(x){if(VB_BND.on)return vbPoCard(x,VB_BND.sel.indexOf(x.key)>=0,function(){var i=VB_BND.sel.indexOf(x.key);if(i>=0)VB_BND.sel.splice(i,1);else VB_BND.sel.push(x.key);draw();},act);
+          return vbPoCard(x,false,function(){VB_PO_SEL.key=x.key;draw();},act);})):h('div',{class:'empty'},'없음'));return;}
     box.replaceChildren(vbPoSheet(G,function(){VB_PO_SEL.key='';draw();},act));};   /* v467 고른 카드 = 발주서 한 장 */
   draw();return box;}   /* v462 완료 0건이면 replaceChildren(null) 이 「null」 글자로 찍히던 것 → '' */
 /* v456 사장님 12-06 「진아산업의 경우 현재 발주된 제품을 받을 준비를 해야하는 상황이니 현재 발주관리에 있는 발주가 납품박스에 있어야 합니다」
@@ -9975,8 +10001,8 @@ var VB_RCV_SHIPBUSY={};
 function vbRcvShipPut(G,R){if(!db||!R||R.turn!=='drv'||!R.k||!canCol('erp_purship','w'))return;var sh=vbRcvShip(R.k);if(PDM_SHIPS==null||(sh&&sh.recv)||VB_RCV_SHIPBUSY[R.k])return;VB_RCV_SHIPBUSY[R.k]=1;
   var items=G.rows.map(function(o,i){return {ccode:o.code,cname:o.name,cspec:o.spec||'',unit:o.unit||'',poqty:vbRcvN(o.qty),qty:vbRcvN((R.rcv||[])[i])};});
   db.collection('erp_purship').doc(R.k).update({recv:{at:R.at||new Date().toISOString(),by:R.by||pdmWho(),items:items}}).catch(function(e){console.warn('기사공유 recv 못 적음',R.k,e);delete VB_RCV_SHIPBUSY[R.k];});}
-function vbRcvSave(G,side,vals,b,after){var d=G.d,who=G.who,now=new Date().toISOString(),n=null,k=(vbPoShipOf(G)||{}).k||'';if(!db||!d.id||!k)return;b.disabled=true;
-  db.collection(vbPoCol(G)).doc(d.id).updateIf(function(cur){var all=Object.assign({},cur.poRecv||{}),R=all[who]||null;
+function vbRcvSave(G,side,vals,b,after){var d=G.d,who=G.who,now=new Date().toISOString(),n=null,k=(vbPoShipOf(G)||{}).k||'';if(!db||!d.id||!k)return Promise.resolve();b.disabled=true;
+  return db.collection(vbPoCol(G)).doc(d.id).updateIf(function(cur){var all=Object.assign({},cur.poRecv||{}),R=all[who]||null;
     var tn=vbRcvTurn(R);if(side==='rcv'?!(!R||(R.st==='check'&&tn==='rcv')):!(R&&R.st==='check'&&tn==='sup'))return null;   /* 그 사이 차례가 바뀌었으면 안 씀 · v491 기사 확인 뒤 = 생산처 차례 */
     var base=G.rows.map(function(o){return vbRcvN(o.qty);}),ref=side==='rcv'?(R&&R.sup||base):R.rcv;
     var same=vals.length===ref.length&&vals.every(function(v,i){return v===vbRcvN(ref[i]);});
@@ -10011,10 +10037,10 @@ function vbRcvDlv(G,R){var t=purTrim,d=G.d,dk=vbRcvDk(G),P=G.k==='prods';if(!db|
   db.collection('erp_purdelvs').doc(R.dlv).create({purId:d.id,purCol:'erp_purchases',pono:G.rows[0].no,vendor:G.who,dlvdate:pdmYmd(R.okAt||new Date().toISOString()),rows:rows,dlvno:'',status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(BYKEY.purdelvs),ship:R.k})
     .catch(function(e){console.warn('구매납품 대기 못 만듦',R.dlv,e);delete VB_RCV_BUSY[R.dlv];});}
 function vbRcvSync(){if(!db||(!data.purchases&&!data.prods))return;vbPoGroups(vbPoRows(PDM_HQ)).forEach(function(G){var R=vbRcvOf(G);if(R&&R.st==='ok')vbRcvDlv(G,R);if(R&&R.st==='check'&&R.turn==='drv')vbRcvShipPut(G,R);});}   /* v491 기사 recv 도 */
-function vbRcvParts(G,act,big,after){var R=vbRcvOf(G),stg=vbPoStage(G),side=G.d&&G.d.id&&canCol(vbPoCol(G),'w')?(act===G.who?'sup':vbRcvIsRecv(G,act)?'rcv':''):'';   /* 줄마다 (발주수량) + 확인중이면 양쪽 수량 · 맞춘 뒤면 확인수량 · 내 차례면 확인수량 칸 + 「확인」 */
+function vbRcvParts(G,act,big,after,hook){var R=vbRcvOf(G),stg=vbPoStage(G),side=G.d&&G.d.id&&canCol(vbPoCol(G),'w')?(act===G.who?'sup':vbRcvIsRecv(G,act)?'rcv':''):'';   /* 줄마다 (발주수량) + 확인중이면 양쪽 수량 · 맞춘 뒤면 확인수량 · 내 차례면 확인수량 칸 + 「확인」 */
   var tn=vbRcvTurn(R),mine=side==='rcv'?(stg==='납품준비'||(R&&R.st==='check'&&tn==='rcv')):side==='sup'?!!(R&&R.st==='check'&&tn==='sup'):false;
   var ins=[],btn=h('button',{type:'button',class:'btn primary'+(big?'':' small'),disabled:true},'확인');
-  var sync=function(){var ok=ins.every(function(x){return x.value.trim()!==''&&isFinite(Number(x.value));});ins.forEach(function(x){x.classList.toggle('need',x.value.trim()===''||!isFinite(Number(x.value)));});btn.disabled=!ok;};
+  var sync=function(){var ok=ins.every(function(x){return x.value.trim()!==''&&isFinite(Number(x.value));});ins.forEach(function(x){x.classList.toggle('need',x.value.trim()===''||!isFinite(Number(x.value)));});btn.disabled=!ok;if(hook)hook();};
   var lines=G.rows.map(function(o,i){var po=vbRcvN(o.qty),u=o.unit,ln=big?[h('div',{class:'vbrcvq'},h('i',{},'발주수량'),h('b',{},vbRcvQ(po,u)))]:[];   /* 발주서는 오른쪽 파란 발주수량이 이미 있음 */
     if(R&&R.st==='check'){var sq=vbRcvN((R.sup||[])[i]),rq=vbRcvN((R.rcv||[])[i]);
       if(R.sup&&sq!==po)ln.push(h('div',{class:'vbrcvq'},h('i',{},'생산처 수량'),h('b',{class:sq!==rq?'dif':null},vbRcvQ(sq,u))));
@@ -10026,10 +10052,20 @@ function vbRcvParts(G,act,big,after){var R=vbRcvOf(G),stg=vbPoStage(G),side=G.d&
       ln.push(h('label',{class:'vbrcvq'},h('i',{},'확인수량'),inp,u?h('b',{},u):null));}
     return ln;});
   btn.addEventListener('click',function(e){e.stopPropagation();vbRcvSave(G,side,ins.map(function(x){return vbRcvN(x.value);}),btn,after);});sync();
-  return {lines:lines,mine:mine,btn:btn,stg:stg};}
+  return {lines:lines,mine:mine,btn:btn,stg:stg,ins:ins,side:side};}
 function vbRcvBody(G,act,big,after){var P=vbRcvParts(G,act,big,after);   /* 현장 팝업 = 품명 + 수량 줄 */
   return h('div',{},h('div',{class:'vbpsrows'},G.rows.map(function(o,i){return h('div',{class:'vbpsrow vbrcvrow'},h('div',{class:'vbpsnm'},h('b',{},o.name||'—')),P.lines[i]);})),
     h('div',{class:'vbpost'},P.mine?P.btn:null,h('button',{type:'button',class:'btn small vbpstb '+P.stg,disabled:true},P.stg)));}
+function vbRcvBodyMany(Gs,act,after){   /* v504 묶음 = 발주마다 품명·수량 줄(발주번호로 나눔) + 「확인」 하나(내 차례인 발주 모두 · 발주마다 vbRcvSave 차례로) */
+  var btn=h('button',{type:'button',class:'btn primary',disabled:true},'확인'),Ps=[];
+  var sync=function(){var my=Ps.filter(function(P){return P.mine;});btn.disabled=!my.length||!my.every(function(P){return P.ins.every(function(x){return x.value.trim()!==''&&isFinite(Number(x.value));});});};
+  Gs.forEach(function(G){Ps.push(vbRcvParts(G,act,true,null,sync));});sync();
+  btn.addEventListener('click',function(e){e.stopPropagation();btn.disabled=true;
+    Ps.reduce(function(p,P,i){return P.mine?p.then(function(){return vbRcvSave(Gs[i],P.side,P.ins.map(function(x){return vbRcvN(x.value);}),btn,null);}):p;},Promise.resolve()).then(function(){if(after)after();});});
+  var stg=uniq(Ps.map(function(P){return P.stg;}));
+  return h('div',{},Gs.map(function(G,gi){return h('div',{},h('div',{class:'sub'},uniq(G.rows.map(function(o){return o.no;}).filter(Boolean)).join(' · ')),
+      h('div',{class:'vbpsrows'},G.rows.map(function(o,i){return h('div',{class:'vbpsrow vbrcvrow'},h('div',{class:'vbpsnm'},h('b',{},o.name||'—')),Ps[gi].lines[i]);})));}),
+    h('div',{class:'vbpost'},Ps.some(function(P){return P.mine;})?btn:null,stg.map(function(x){return h('button',{type:'button',class:'btn small vbpstb '+x,disabled:true},x);})));}
 function vbRcvSheetParts(G,act){var R=vbRcvOf(G),side=act===G.who?'sup':vbRcvIsRecv(G,act)?'rcv':'';   /* v490 발주서 = 확인 줄을 따로 두지 않고 품목 줄 아래에 붙임(확인중·완료대기이거나 납품처 차례일 때만) */
   if(!vbPoK(G)||G.st!=='완료')return null;if(!R&&side!=='rcv')return null;if(!R&&vbPoStage(G)!=='납품준비')return null;
   return vbRcvParts(G,act,false,null);}
@@ -10043,13 +10079,13 @@ function qrsOpen(btn){qrsClose();var box=qrsEl();if(!box)return;
     var tmp=h('div',{id:'qrimg'+Math.random().toString(36).slice(2,8),hidden:true});document.body.append(tmp);
     var again=function(){tmp.remove();if(QRS.stop===stop||QRS.stop===null&&box.isConnected&&!box.hidden)qrsOpen(btn);};
     stop().then(function(){return pdmLib('scan');}).then(function(L){var r2=new L.Html5Qrcode(tmp.id,{formatsToSupport:[L.Html5QrcodeSupportedFormats.QR_CODE],verbose:false});return r2.scanFile(f,false).finally(function(){try{r2.clear();}catch(e){}});})
-      .then(function(tx){var k=qrsKey(tx);return k?qrsFind(k):null;}).then(function(G){if(G){tmp.remove();qrsShow(G);}else again();},function(e){console.warn('QR사진',e);again();});});
+      .then(function(tx){var k=qrsKey(tx);return k?qrsFindAny(k):null;}).then(function(G){if(G){tmp.remove();qrsShow(G);}else again();},function(e){console.warn('QR사진',e);again();});});
   box.replaceChildren(h('div',{class:'asmbar'},fb,fi),el);box.hidden=false;
   pdmLib('scan').then(function(L){if(stopped)return;var F=L.Html5QrcodeSupportedFormats;
     reader=new L.Html5Qrcode(el.id,{formatsToSupport:[F.QR_CODE],verbose:false});
     return reader.start({facingMode:'environment'},{fps:10,qrbox:function(a,b){var z=Math.floor(Math.min(a,b)*0.8);return {width:z,height:z};}},function(tx){
       var k=qrsKey(tx);if(busy||stopped||!k||QRS.bad[k])return;busy=true;
-      qrsFind(k).then(function(G){if(stopped)return;if(!G){QRS.bad[k]=1;busy=false;return;}qrsShow(G);},function(e){console.warn('QR스캔',e);QRS.bad[k]=1;busy=false;});
+      qrsFindAny(k).then(function(G){if(stopped)return;if(!G){QRS.bad[k]=1;busy=false;return;}qrsShow(G);},function(e){console.warn('QR스캔',e);QRS.bad[k]=1;busy=false;});
     },function(){}).then(function(){on=true;if(stopped)stop();});
   }).catch(function(e){console.warn('QR스캔',e);el.remove();if(btn)btn.title='카메라를 열지 못했습니다';});   /* v484 카메라 없어도 사진업로드는 남김 */
 }
@@ -10062,11 +10098,19 @@ function qrsFind(k){if(!db)return Promise.resolve(null);
       if(!G.rows.length)return null;}
     else{var sh=vbPoShipOf(G);if(!sh||sh.k!==k)return null;}
     return /^납품(대기|준비|수량확인중|완료대기)$/.test(vbPoStage(G))?G:null;});}
-function qrsShow(G){qrsClose();var act=PDM_ON,dlg=h('dialog',{class:'stepdlg qrsdlg','aria-label':'발주'}),key=(vbPoShipOf(G)||{}).k||'';   /* v486 팝업 · v487 사장님 12-07 「노안이 오신 분들이 확인 … 품목 수량 등이 크고 정확하게」 · 「납품처에서 실제수량 확인후 … 확인수량을 작성」 — 품명·수량 크게(qrsdlg) + 납품처면 확인수량 칸(vbRcvBody) · 저장 뒤 다시 읽어 그림 */
+function qrsFindAny(k){if(!db)return Promise.resolve(null);   /* v504 묶음 열쇠 = 묶인 발주 열쇠마다 qrsFind · 발주 한 건 = [G] */
+  return db.collection('erp_purship').doc(k).get().then(function(S){if(S&&S.kind==='vb'&&Array.isArray(S.bundle))return Promise.all(S.bundle.map(function(x){return /^[A-Za-z0-9]{32}$/.test(x)?qrsFind(x).catch(function(){return null;}):null;})).then(function(gs){gs=gs.filter(Boolean);return gs.length?{k:k,gs:gs}:null;});
+    return qrsFind(k).then(function(G){return G?{k:k,gs:[G]}:null;});});}
+function qrsShow(G){if(G&&G.gs)return qrsShowMany(G.gs,G.k);qrsClose();var act=PDM_ON,dlg=h('dialog',{class:'stepdlg qrsdlg','aria-label':'발주'}),key=(vbPoShipOf(G)||{}).k||'';   /* v486 팝업 · v487 사장님 12-07 「노안이 오신 분들이 확인 … 품목 수량 등이 크고 정확하게」 · 「납품처에서 실제수량 확인후 … 확인수량을 작성」 — 품명·수량 크게(qrsdlg) + 납품처면 확인수량 칸(vbRcvBody) · 저장 뒤 다시 읽어 그림 */
   var draw=function(G2){var wh=uniq(G2.rows.map(function(o){return o.wh;}).filter(Boolean)).join(' · ');
     dlg.replaceChildren(h('h3',{},(G2.who||'—')+(wh?' → '+wh:'')),vbRcvBody(G2,act,true,function(){if(!key)return;qrsFind(key).then(function(G3){if(G3&&dlg.isConnected)draw(G3);});}),
       h('div',{class:'actions'},h('button',{type:'button',class:'btn',on:{click:function(){dlg.close();}}},'닫기')));};
   draw(G);dlg.addEventListener('close',function(){dlg.remove();});document.body.append(dlg);dlg.showModal();}
+function qrsShowMany(Gs,key){if(Gs.length===1)return qrsShow(Gs[0]);qrsClose();var act=PDM_ON,dlg=h('dialog',{class:'stepdlg qrsdlg','aria-label':'발주'});   /* v504 묶음 팝업 */
+  var draw=function(L){var who=uniq(L.map(function(G){return G.who;})).join(' · '),wh=uniq([].concat.apply([],L.map(function(G){return G.rows.map(function(o){return o.wh;});})).filter(Boolean)).join(' · ');
+    dlg.replaceChildren(h('h3',{},(who||'—')+(wh?' → '+wh:'')),vbRcvBodyMany(L,act,function(){qrsFindAny(key).then(function(R){if(R&&dlg.isConnected)draw(R.gs);});}),
+      h('div',{class:'actions'},h('button',{type:'button',class:'btn',on:{click:function(){dlg.close();}}},'닫기')));};
+  draw(Gs);dlg.addEventListener('close',function(){dlg.remove();});document.body.append(dlg);dlg.showModal();}
 function pdmRecvRows(r,hl){   /* 입고확인 기록 — 발주수량·입고수량·차이 · v249 hl 'blink' = 고친 줄 입고수량·차이 붉게 깜박임 · 'red' = 붉게만 */
   return h('div',{class:'pdmrows'},(r.items||[]).map(function(x){var d=Math.round((Number(x.qty)-Number(x.poqty||0))*100)/100,rc=d&&hl?(hl==='blink'?' pdmred pdmblink':' pdmred'):'';
     return h('dl',{},h('dt',{},'품명'),h('dd',{},x.cname),h('dt',{},'품번'),h('dd',{},x.ccode),h('dt',{},'발주수량'),h('dd',{},pdmNum(x.poqty)),h('dt',{},'입고수량'),h('dd',{class:rc?rc.trim():null},pdmNum(x.qty)),
