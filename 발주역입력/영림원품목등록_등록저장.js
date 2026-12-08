@@ -39,6 +39,9 @@
     const 새 = { 상태:'끝남', 때:new Date().toISOString(), 만든:{}, 지난:{ 때:기록[흐].때, 완료:값.filter(v => v === '완료').length, 없음:값.filter(v => v === '없음').length } };
     await 기록쓰기(흐, 새); 기록[흐] = 새; 상태[흐] = {}; }
   const 상태예약 = () => { clearTimeout(상태틀); 상태틀 = setTimeout(상태갱신, 1000); };
+  /* v2.248.0 사장님 「기존 다시 등록저장 되게」 — 완료 기록인데 만든 문서를 다 읽었고 모두 완료·없음(입력폼에서 지워짐)이면 기록 문서가 「끝남」 으로 안 바뀌었어도(쓰기 못 함·아직 안 씀) 닫힌 것으로 봄 → 단추 「등록저장」 · 누르면 새로 저장(해제 아님) */
+  const 닫힌 = 흐 => { const 록 = 기록[흐], n = 상태[흐] || {}; if(!록 || 록.상태 !== '완료' || !만든수(흐) || Object.keys(n).length < 만든수(흐)) return false;
+    const 값 = Object.values(n).filter(v => v !== '조각'); return !!값.length && 값.every(v => v === '완료' || v === '없음'); };
   const 보내기못 = { 기존:'', 조혼:'' };   /* v2.199.0 등록저장 때 보내기 셈·쓰기 못 함 */
   window.등록저장칠 = function(){ const b = document.getElementById('등록저장'); if(!b) return; b.classList.remove('저장완료', '중단', '막힘');
     document.querySelectorAll('#흐름전환 .chip').forEach(x => { x.disabled = !!도는중; });
@@ -48,11 +51,11 @@
     const 흐 = 보(), 록 = 기록[흐];
     if(!로그인읽음 && 흐름들.some(h => 기록[h] && 기록[h].만든)) 상태예약();
     const n = 만든수(흐);
-    if(!록 || !n){ const 새 = window.등록새로막힘 ? 등록새로막힘() : '';   /* v2.199.0 계산 끝나기 전 = 막힘 · 등록중 쪽 입력폼 변동 = 빨강 */
+    if(!록 || !n || 닫힌(흐)){ const 새 = window.등록새로막힘 ? 등록새로막힘() : '';   /* v2.199.0 계산 끝나기 전 = 막힘 · 등록중 쪽 입력폼 변동 = 빨강 */
       if(!(window.등록계산끝 && 등록계산끝())){ b.disabled = true; b.textContent = '등록저장'; b.title = '계산 중'; return; }
       if(새){ b.disabled = true; b.textContent = '등록저장'; b.title = 새; b.classList.add('막힘'); return; }
       if(보내기못[흐]){ b.disabled = false; b.textContent = '등록저장'; b.title = '보내기 못 함 — ' + 보내기못[흐]; b.classList.add('중단'); return; }
-      b.disabled = false; b.textContent = '등록저장'; b.title = 록 && 록.까닭 ? 록.까닭 : ''; if(록 && 록.상태 === '중단' && 록.까닭) b.classList.add('중단'); return; }
+      b.disabled = false; b.textContent = '등록저장'; b.title = 닫힌(흐) ? '지난 등록저장 문서 입력폼에 대기 없음(완료·지워짐)' : (록 && 록.까닭 ? 록.까닭 : ''); if(록 && 록.상태 === '중단' && 록.까닭) b.classList.add('중단'); return; }
     const 값 = Object.values(상태[흐]), 시작 = 값.filter(v => ['진행중', '완료', '오류', '수정대기'].includes(v));
     b.textContent = 록.상태 === '완료' ? '입력폼저장완료' : '저장 중단'; b.classList.add(록.상태 === '완료' ? '저장완료' : '중단');
     if(시작.length){ b.disabled = true; b.title = '입력폼 입력 시작 — ' + [...new Set(시작)].map(t => t + ' ' + 시작.filter(x => x === t).length).join(' · '); return; }
@@ -122,6 +125,7 @@
     }catch(e){ console.warn('등록저장 해제', e); } finally{ 도는중 = ''; await 상태갱신(); 등록저장칠(); } }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#등록저장'); if(!b || b.disabled) return; e.stopPropagation();
     const 흐 = 보();
+    if(닫힌(흐)){ 저장(흐); return; }
     if(만든수(흐) && 기록[흐].상태 !== '완료'){ if(confirm('이어서 입력폼 등록대기로 저장하겠습니까?')) 저장(흐, true); else 해제(흐); return; }   /* v2.212.0 중단·저장중 기록 = 이어서(넘길 0 단계 건너뜀) 또는 해제 */
     if(만든수(흐)) 해제(흐); else 저장(흐); }, true);
   function 시작(){ if(!window.fbRead || !window.db){ setTimeout(시작, 500); return; } const { doc, onSnapshot } = window.fbRead;
