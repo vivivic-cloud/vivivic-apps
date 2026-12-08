@@ -541,7 +541,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v516</span>
+    <span class="ver">v517</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9682,7 +9682,7 @@ function vbUnitOf(code){var t=purTrim,c=t(code),u='';(data.materials||[]).concat
   if(!u)(STOCKS||[]).some(function(d){return (d&&d.basis==='실재고'?d.rows||[]:[]).some(function(r){if(t(r['품번'])===c&&t(r['단위'])){u=t(r['단위']);return true;}return false;});});return u;}
 function vbMatCells(r){var ms=vbMatsOf(r.code),ln=function(){return ms.map(function(){return h('div',{});});},a=ms.map(function(m){return h('div',{title:m.code},m.name);}),b=ln(),c=ln();
   r.calc=function(){var q=Number(r.qty),hq=String(r.qty==null?'':r.qty).trim()!==''&&isFinite(q);ms.forEach(function(m,j){var s=vbStkOf(m.code,r.vendor),nd=hq?Math.round(q*m.per*1e6)/1e6:null;
-    var u=vbUnitOf(m.code);b[j].textContent=s==null?'확인 안 됨':String(s)+(u?' '+u:'');c[j].textContent=nd==null?'':String(nd)+(u?' '+u:'');var low=s!=null&&nd!=null&&nd>s;b[j].style.color=low?'var(--red)':'';c[j].style.color=low?'var(--red)':'';});};
+    var u=vbUnitOf(m.code);b[j].textContent=s==null?'확인 안 됨':String(s)+(u?' '+u:'');c[j].textContent=nd==null?'':String(Math.ceil(Number((nd*10).toFixed(6)))/10)+(u?' '+u:'');   /* v517 사장님 「필요량은 소수점 1자로 올림으로 표기합니다」 — 화면만 소수 첫째 올림(toFixed(6)로 부동소수 오차 걷음 · 정수는 재고 칸처럼 .0 없이) · 빨강 판단은 계산값 그대로 */var low=s!=null&&nd!=null&&nd>s;b[j].style.color=low?'var(--red)':'';c[j].style.color=low?'var(--red)':'';});};
   r.calc();VB_MATR.push(r);return [h('td',{},a),h('td',{class:'n'},b),h('td',{class:'n'},c)];}
 var VB_MATR=[];function vbStkRedo(){VB_MATR=VB_MATR.filter(function(r){return r.calc&&r.el&&r.el.qty&&r.el.qty.isConnected;});VB_MATR.forEach(function(r){r.calc();});}
 var VB_FIT=null;function vbFitW(el){if(!el||!el.isConnected||el.type==='date')return;var cs=getComputedStyle(el),x=VB_FIT||(VB_FIT=document.createElement('canvas').getContext('2d'));x.font=cs.font;   /* v508 발주대기 목록 입력칸 넓이 = 든 글자(잘림 없음) */
