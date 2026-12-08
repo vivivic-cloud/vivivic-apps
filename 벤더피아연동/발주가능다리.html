@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- 벤더피아연동 생산입고 「발주가능」 다리 v1 (2026-12-08, 확장 화면글 0.35.43)
+     생산입고 화면(`생산입고.js`)이 이 쪽을 작은 틀(iframe)로 넣는다. 여기(github.io = 파이어베이스 허용 주소)서 구글 로그인 →
+     승인 명단 erp_gok/<이메일 소문자> 를 읽어 확인(읽기만 — 구글로그인.html 처럼 줄을 만들지 않는다) →
+     입력폼 erp_boms · erp_items · erp_materials 를 실시간 구독(onSnapshot, 읽기만) → 발주 부속이 모두 완료된 단품코드 목록만 벤더피아 창에 보낸다.
+     구글 토큰은 이 틀(github.io)에만 있고 벤더피아 쪽에는 안 간다.
+     완료 기준 = 입력폼 조립발주 부속(`영림원외주입력.html` hqParts)과 같은 자료:
+       BOM = erp_boms 모품목번호 pcode = 단품코드(오류·ylwGone 뺌), 하위 줄 rows.ccode 마다
+       ① erp_items 품번 같고 품목자산분류 「반제품」 · status 「완료」 · ylwGone 아님 → 발주 부속 완료
+       ② 그 품번이 erp_items 「반제품」(오류·ylwGone 아님)인데 완료가 아님 → 미완료
+       ③ 반제품이 아니고 erp_materials(자재, 오류·ylwGone 아님) 또는 erp_items 다른 분류에 있음 → 발주 부속 아님(따지지 않음)
+       ④ 어디에도 없음 → 미완료
+       발주가능 = 하위 줄 ≥1 · 완료 부속 ≥1 · 미완료 0. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>발주가능</title>
+<style>
+:root{--ink:#37352f}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;color:var(--ink);font-family:Inter,-apple-system,"Apple SD Gothic Neo",sans-serif}
+button{padding:6px 12px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+button[disabled]{opacity:.6;cursor:default}
+button svg{width:14px;height:14px;flex:none}
+button[hidden]{display:none}
+</style>
+</head>
+<body>
+<button id="go" type="button" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg><span>구글 계정으로 로그인</span></button>
+<script type="module">
+const FB_CONFIG={apiKey:"AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",authDomain:"vivivic-4b7ef.firebaseapp.com",projectId:"vivivic-4b7ef",storageBucket:"vivivic-4b7ef.firebasestorage.app",messagingSenderId:"830175660542",appId:"1:830175660542:web:9054030480c8280a"};
+const V='https://www.gstatic.com/firebasejs/11.2.0/';
+const go=document.getElementById('go');
+/* 결과는 벤더피아 두 주소로만 보낸다(틀을 넣은 창 = parent). */
+const tell=(o)=>{if(window.parent===window)return;['https://vendorpia.com','https://www.vendorpia.com'].forEach(t=>{try{window.parent.postMessage(Object.assign({__vg:'발주가능'},o),t);}catch(e){}});};
+const show=(why)=>{go.hidden=false;go.disabled=false;go.title=why||'';tell({상태:'밖'});};
+const t=(x)=>String(x==null?'':x).trim();
+const gone=(r)=>!!(r&&r.ylwGone&&r.status==='완료');
+try{
+  const [A,B,F]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]);
+  const app=A.initializeApp(FB_CONFIG,'vp-order-ready'),auth=B.getAuth(app),fs=F.getFirestore(app);
+  let uns=[],cur='';
+  const stop=()=>{uns.forEach(u=>{try{u();}catch(e){}});uns=[];};
+  const D={erp_boms:null,erp_items:null,erp_materials:null};
+  let tm=0;
+  const calc=()=>{
+    if(!D.erp_boms||!D.erp_items||!D.erp_materials)return;
+    const semi=new Map(),mat=new Set(),other=new Set();
+    D.erp_items.forEach(x=>{if(!x||x.status==='오류'||gone(x))return;const c=t(x.code);if(!c)return;
+      if(t(x.asset)==='반제품'){if(x.status==='완료'||!semi.has(c))semi.set(c,x.status==='완료');}else other.add(c);});
+    D.erp_materials.forEach(x=>{if(x&&x.status!=='오류'&&!gone(x)&&t(x.code))mat.add(t(x.code));});
+    const by=new Map();
+    D.erp_boms.forEach(d=>{if(!d||d.status==='오류'||gone(d))return;const p=t(d.pcode).toLowerCase();if(!p)return;
+      const g=by.get(p)||{n:0,ok:0,bad:0};by.set(p,g);
+      (d.rows||[]).forEach(r=>{const c=t(r&&r.ccode);if(!c)return;g.n++;
+        if(semi.has(c)){if(semi.get(c))g.ok++;else g.bad++;}
+        else if(!mat.has(c)&&!other.has(c))g.bad++;});});
+    const 코드=[];by.forEach((g,p)=>{if(g.n&&g.ok&&!g.bad)코드.push(p);});
+    tell({상태:'됨',코드});
+  };
+  const later=()=>{clearTimeout(tm);tm=setTimeout(calc,300);};
+  const watch=(u)=>{stop();Object.keys(D).forEach(k=>D[k]=null);let fail=false;
+    Object.keys(D).forEach(k=>{uns.push(F.onSnapshot(F.collection(fs,k),s=>{D[k]=s.docs.map(d=>d.data());later();},
+      e=>{if(fail)return;fail=true;stop();show(/permission/.test(e&&e.code||'')?'승인되지 않은 계정입니다. ('+u.email+')':'입력폼 자료를 못 읽었습니다. ('+(e&&e.code||'')+')');}));});};
+  B.onAuthStateChanged(auth,async(u)=>{
+    if(!u||u.isAnonymous||!(u.providerData||[]).some(p=>p.providerId==='google.com')){cur='';stop();show('로그인하면 발주가능 단추가 보입니다.');return;}
+    if(cur===u.uid)return;cur=u.uid;
+    const em=String(u.email||'').toLowerCase();let ok=false;
+    try{const d=await F.getDoc(F.doc(fs,'erp_gok',em));ok=!!(u.emailVerified&&d.exists()&&d.data().on===true);}catch(e){ok=false;}
+    if(!ok){cur='';show('승인되지 않은 계정입니다. ('+em+')');return;}
+    go.hidden=true;watch(u);
+  });
+  go.addEventListener('click',async()=>{go.disabled=true;
+    try{const p=new B.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await B.signInWithPopup(auth,p);}
+    catch(e){go.disabled=false;go.title='로그인하지 못했습니다. ('+(e&&e.code||'')+')';}});
+}catch(e){show('로그인 준비를 못 했습니다.');}
+</script>
+</body>
+</html>

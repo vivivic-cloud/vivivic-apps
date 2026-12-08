@@ -42,7 +42,8 @@
   font: 11px "Microsoft Sans Serif", 돋움, sans-serif; color: #000; background: #fff; border: 1px solid #c0c0c0; border-radius: 0; cursor: pointer;
   -webkit-appearance: none; appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23767672'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-size: 8px 5px; background-position: var(--끝x, calc(100% - 12px)) 50%; }`;
+  background-repeat: no-repeat; background-size: 8px 5px; background-position: var(--끝x, calc(100% - 12px)) 50%; }
+  #vp-root td.vp-상품칸 .vp-goods-list button.vp-발주가능, #vp-root td.vp-상품칸 .vp-goods-list button.vp-발주가능:hover { margin-left: 4px; background: var(--ink, #37352f); color: #fff; text-decoration: none; }`;
   (document.head || document.documentElement).appendChild(st);
   document.body.appendChild(r);
   document.documentElement.classList.add("vp-clean");
@@ -231,6 +232,7 @@
         if (목록.length) window.VP단품찾기(목록).then(() => 단추붙이기()).catch(() => {});
       }
       else if (!찾아봄 && 그림) setTimeout(단추붙이기, 2000);   // 단품 이름표가 아직이면 조금 뒤 다시
+      발주표시();
       말("단추 " + 단추칸.filter((c) => c.된).length + "/" + 단추칸.length);
     } finally {
       붙이는중 = false;
@@ -238,6 +240,42 @@
     }
   }
   addEventListener("vp단품단추준비", () => 단추붙이기());
+
+  /* 12-08 [새 지시 발주가능] 사장님(그대로) 「자 이곳에 입력폼 현재 상황과 연동하여 발주부속이 모두 등록 완료된 단푸명 칸에 발주가능 버튼을 만들어주세요」 · 「이 상황은 실시간 연결되어야 합니다」 · 길 「② 구글 로그인」
+     github.io 작은 틀 `발주가능다리.html` 이 구글 로그인(승인 명단 erp_gok)·입력폼 erp_boms/erp_items/erp_materials 실시간 구독(읽기만)을 하고 발주가능 단품코드(소문자)만 보낸다.
+     구글 토큰은 그 틀(github.io)에만 — 이 쪽에는 코드 목록만 온다. 로그인 전·미승인 = 틀 안 「구글 계정으로 로그인」 단추만(까닭은 그 단추 title), 발주가능 단추 없음.
+     단추 = 카드로 이어진 단품명 칸(단추칸)에만, 누름 동작 없음(지시 없음). */
+  const 발주가능 = new Set();
+  let 발주받음 = false;
+  function 발주표시() {
+    for (const c of 단추칸) {
+      if (!c.td.isConnected) continue;
+      const 있음 = 발주받음 && 발주가능.has(String(c.코드 || "").trim().toLowerCase());
+      let b = c.td.querySelector("button.vp-발주가능");
+      if (있음 && !b) {
+        b = document.createElement("button");
+        b.type = "button"; b.className = "vp-등록복사 vp-발주가능"; b.textContent = "발주가능";
+        (c.td.querySelector(".vp-goods-list") || c.td).appendChild(b);
+      } else if (!있음 && b) b.remove();
+    }
+  }
+  {
+    const 틀 = document.createElement("iframe");
+    틀.src = "https://vivivic-cloud.github.io/vivivic-apps/" + encodeURIComponent("벤더피아연동") + "/" + encodeURIComponent("발주가능다리.html");
+    틀.title = "구글 계정으로 로그인";
+    틀.style.cssText = "display:none;width:190px;height:30px;border:0;margin:0 0 0 6px;vertical-align:top;background:transparent";
+    업체고름.parentNode.appendChild(틀);
+    addEventListener("message", (e) => {
+      if (e.origin !== "https://vivivic-cloud.github.io" || e.source !== 틀.contentWindow || !e.data || e.data.__vg !== "발주가능") return;
+      발주가능.clear();
+      if (e.data.상태 === "됨") {
+        틀.style.display = "none";
+        (Array.isArray(e.data.코드) ? e.data.코드 : []).forEach((k) => 발주가능.add(String(k).trim().toLowerCase()));
+        발주받음 = true;
+      } else { 틀.style.display = "inline-block"; 발주받음 = false; }
+      발주표시();
+    });
+  }
 
   function 그리기(묶음들) {
     const t = document.createElement("table");
@@ -266,6 +304,7 @@
     그림 = true;
     const 판 = window.VP표 && window.VP표.넓이틀(t, 머리, "vp열넓이:생산입고");
     if (판) 판.맞춤(묶음들.map((x) => [x.월, x.단품명, x.수량.toLocaleString(), [...x.구매사].join(", ")]), (i) => (i === 1 ? { 끝: 280 } : {}));
+    발주표시();
     단추붙이기();
   }
 
@@ -324,7 +363,7 @@
       };
       월거르기();
       말("입고" + 줄수합 + " 묶음" + 묶음들.length + " 연결" + 연결 + " 받음" + 받은줄 + "(" + 시작 + "~) " + 지남());
-      window.VP_생산입고셈 = () => ({ 입고: 줄수합, 줄: 묶음들.length, 연결, 단추: 단추칸.filter((c) => c.된).length, 받음: 받은줄, 시작, 조회: 조회때, 저장본: !!저장본 });
+      window.VP_생산입고셈 = () => ({ 입고: 줄수합, 줄: 묶음들.length, 연결, 단추: 단추칸.filter((c) => c.된).length, 받음: 받은줄, 시작, 조회: 조회때, 저장본: !!저장본, 발주가능: 발주받음 ? 단추칸.filter((c) => c.td.querySelector("button.vp-발주가능")).length : null });
     } catch (e) {
       알림.textContent = e instanceof 탈 ? e.message : "구매입고를 읽지 못했습니다. 벤더피아에 로그인되어 있는지 확인하고 새로고침해 주세요.";
       말("탈 " + (e && e.message ? e.message : e));
