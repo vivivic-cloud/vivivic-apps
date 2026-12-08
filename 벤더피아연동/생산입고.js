@@ -36,7 +36,7 @@
   /* 12-08 [새 지시 생산입고 월 거르기] 사장님(그대로) 「생산입고 월별로 필터링해서 볼 수 있어야 합니다.」 — 월 고르기(전체 · 2026-01 ~ 이번 달).
      ▾ = 고른 글 끝 바로 뒤(발주역입력 드롭끝.js 와 같은 꼴: 브라우저 ▾ 걷고 같은 그림을 --끝x 자리에) */
   const st = document.createElement("style");
-  st.textContent = `#vp-root select.vp-월고름 { display: block; width: auto; min-width: 0; margin: 0 0 6px; padding: 2px 16px 2px 4px; height: 22px;
+  st.textContent = `#vp-root select.vp-월고름 { display: block; width: max-content; min-width: 0; margin: 0 0 6px; padding: 2px 16px 2px 4px; height: 22px;
   font: 11px "Microsoft Sans Serif", 돋움, sans-serif; color: #000; background: #fff; border: 1px solid #c0c0c0; border-radius: 0; cursor: pointer;
   -webkit-appearance: none; appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23767672'/%3E%3C/svg%3E");
