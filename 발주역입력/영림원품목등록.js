@@ -21,6 +21,7 @@ function 흐름전환(g){
   if(g === 보기흐름 || (window.등록저장도는 && 등록저장도는())) return;
   보기흐름 = 거름 = g;
   document.querySelectorAll('#흐름전환 .chip').forEach(b => b.classList.toggle('on', b.dataset.흐 === g));
+  { const a = document.getElementById('질문표링크'); if(a) a.href = g === '조혼' ? '질문표.html' : '기존질문표.html'; }   /* v2.245.0 기존 = 기존질문표 · 조혼 = 질문표(조혼) */
   다시셈(); }
 function 다시셈(){   /* 보는 줄이 바뀜(흐름 전환 · 완료 제품 빼기·넣기) → 화면 셈 처음부터 */
   캐시비움(); 계산자리 = ''; 품목열쇠 = ''; BOM거름 = ''; for(const k in 확인차례) delete 확인차례[k];
