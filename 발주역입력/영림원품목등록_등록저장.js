@@ -24,6 +24,11 @@
   async function 폼(){ if(fs) return; const V = 'https://www.gstatic.com/firebasejs/11.2.0/'; const [A, M] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-firestore.js')]);
     const app = A.getApps().find(a => a.name === 'erp-input'); if(!app) throw new Error('입력폼 로그인 없음'); 폼앱 = app; F = M; fs = M.getFirestore(app); }
   async function 내것(){ await 폼(); const o = {}; for(const c of 컬){ const q = await F.getDocs(F.query(F.collection(fs, 'erp_' + c), F.where('bd.출처', '==', '영림원품목등록'))); o[c] = new Set(q.docs.map(d => d.id)); } return o; }
+  /* v2.248.2 사장님 「기존 다시 등록저장」 뒤 — 12-09 01:43 품목 39 · 01:45 재공품 64 가 입력폼 대기로 생겼는데 기존 기록은 「저장중 · 만든 {}」(01:43:27 · 01:50:21 새로 씀)라
+     단추가 「등록저장」 으로 남고 잠금·해제·폼남은 이 그 문서를 모름. 새로 저장할 때 = 입력폼에 이미 있는 이 출처 대기 문서(다른 흐름 기록 것 빼고)를 만든에 넣고 시작 → 단추 「저장 중단」(이어서·해제) · 다시 넣지 않음(받기 상자 넘길 = 문서 없는 줄만) */
+  async function 남은대기(흐){ await 폼(); const 남 = (기록[다른(흐)] || {}).만든 || {}, o = {};
+    for(const c of 컬){ const q = await F.getDocs(F.query(F.collection(fs, 'erp_' + c), F.where('bd.출처', '==', '영림원품목등록'), F.where('status', '==', '대기')));
+      const ids = q.docs.map(d => d.id).filter(id => !(남[c] || []).includes(id)); if(ids.length) o[c] = ids; } return o; }
   const 만든수 = 흐 => 기록[흐] && 기록[흐].만든 ? Object.values(기록[흐].만든).reduce((a, x) => a + (x || []).length, 0) : 0;
   let 로그인읽음 = false;   /* v2.217.2 기록이 로그인보다 먼저 오면 상태를 안 읽던 것 — 로그인 뒤 한 번 읽음 */
   async function 상태갱신(){ if(!흐름들.some(h => 기록[h] && 기록[h].만든) || !window.폼로그인) return; 로그인읽음 = true; try{ await 폼();
@@ -99,7 +104,7 @@
       도는중 = '확인 중'; 등록저장칠();
       for(const [u, k] of 메뉴){ const i = 메뉴.findIndex(m => m[1] === k) + 1; 중계('확인 ' + i + '/' + 메뉴.length + ' ' + 짧[k], '못');
         const y = await 상자(k, 흐); if(y.못){ 중계(짧[k] + ' 못 넘길 ' + y.못, 'bad', 짧[k] + ' 못 넘길 ' + y.못); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; } }
-      const 록 = 기록[흐] = { 상태:'저장중', 때:new Date().toISOString(), 만든:이어 && 기록[흐] && 기록[흐].만든 ? 기록[흐].만든 : {} }; await 기록쓰기(흐, 록);
+      const 록 = 기록[흐] = { 상태:'저장중', 때:new Date().toISOString(), 만든:이어 && 기록[흐] && 기록[흐].만든 ? 기록[흐].만든 : await 남은대기(흐) }; await 기록쓰기(흐, 록);
       for(const [u, k] of 메뉴){ const i = 메뉴.findIndex(m => m[1] === k) + 1; 도는중 = '저장 중 ' + i + '/' + 메뉴.length; 등록저장칠(); 중계(i + '/' + 메뉴.length + ' ' + 짧[k], '주황');
         const y = await 상자(k, 흐); if(y.못){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = u + ' 못 넘길 ' + y.못; await 기록쓰기(흐, 기록[흐]); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' 못 넘길 ' + y.못, 'bad', 기록[흐].까닭); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; }
         if(!y.넘){ 중계줄.push(짧[k] + ' 넘김 0'); continue; }
