@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 질문표 — 분배 방(Claude) 질문 · 사장님 답을 한 표로.
      사장님 12-08: 「질문표를 깃에 배포된 페이지로 만들어줘, 내가 입력한 거 니가 작업시키게」 · 「기존 질문 시스템(shared/질문.js, erp_questions)은 일단 두고 가볍게 니 질문표만 있는 걸로」
-     올린다: v1.1.0
+     올린다: v1.2.0
+     v1.2.0(12-08): 사장님 「질문표는 조혼과 섞이지 않게 따로 — 이 질문표 안에 「기존」 메뉴」 — 머리 아래 메뉴 「조혼」·「기존」(각각 질문·특성 탭).
+       조혼 = 주소 그대로(창고 질문표/조혼품목등록 · _특성) · 기존 = ?표=기존품목등록(창고 질문표/기존품목등록 · _특성). 메뉴 단추 = 그 주소로 이동.
      v1.1.0(12-08): 사장님 「조혼품목등록의 특징을 정리해서 질문표 별도로 - 특성 메뉴에 작성해줘」 — 탭 「질문」·「특성」. 특성 = 번호·항목·내용·근거(질문번호) ·
        창고 문서 따로 질문표/{표}_특성 · 같은 저장 방식(칸에서 나오면 저장 · 맨 아래 빈 줄 = 추가) · 상태·줄 색 없음. 주소 #특성 = 특성 탭. Chrome 손: window.특성표.추가/고침/목록.
      v1.0.0(12-08): 첫 판. 열 = 번호 · 질문 · 근거 · 추천 · 사장님 답 · 상태(대기/답함/작업중/끝남). 모든 칸 편집 · 칸에서 나오면 저장 · 맨 아래 빈 줄 = 질문 추가.
@@ -78,9 +80,10 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.1.0</div>
+  <div class="badge">v1.2.0</div>
 </header>
 <h1 id="제목">질문표</h1>
+<div class="탭단추" id="메뉴"><button class="chip" data-표="조혼품목등록">조혼</button><button class="chip" data-표="기존품목등록">기존</button></div>
 <div class="탭단추"><button class="chip on" data-탭="질문">질문</button><button class="chip" data-탭="특성">특성</button></div>
 <div class="표통" data-탭="질문"><table class="dpr-t">
 <thead><tr><th style="width:44px">번호</th><th style="width:300px">질문</th><th style="width:240px">근거</th><th style="width:200px">추천</th><th style="width:240px">사장님 답</th><th style="width:80px">상태</th></tr></thead>
@@ -97,6 +100,10 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
   const 표이름 = (new URLSearchParams(location.search).get('표') || '조혼품목등록').replace(/\//g, '');
   document.getElementById('제목').textContent = '질문표 · ' + 표이름;
   document.title = '질문표 · ' + 표이름 + ' — 발주역입력';
+  document.querySelectorAll('#메뉴 .chip').forEach(b => {   /* v1.2.0 메뉴 조혼·기존 — 자료 따로(표이름 = 창고 문서) */
+    b.classList.toggle('on', b.dataset.표 === 표이름);
+    b.addEventListener('click', () => { if(b.dataset.표 !== 표이름) location.href = location.pathname + (b.dataset.표 === '조혼품목등록' ? '' : '?표=' + encodeURIComponent(b.dataset.표)) + location.hash; });
+  });
   const 상태들 = ['대기', '답함', '작업중', '끝남'];
   const 시작들 = [];
 
@@ -201,11 +208,11 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
 
   function 탭고름(t){
     if(t !== '특성') t = '질문';
-    document.querySelectorAll('.탭단추 .chip').forEach(b => b.classList.toggle('on', b.dataset.탭 === t));
+    document.querySelectorAll('.탭단추 .chip[data-탭]').forEach(b => b.classList.toggle('on', b.dataset.탭 === t));
     document.querySelectorAll('.표통[data-탭]').forEach(d => d.hidden = d.dataset.탭 !== t);
     document.body.classList.toggle('탭특성', t === '특성');   /* 칸넓이.js 가 body class 바뀜을 보고 보이는 표 넓이를 다시 맞춤 */
   }
-  document.querySelectorAll('.탭단추 .chip').forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', b.dataset.탭 === '특성' ? '#특성' : location.pathname + location.search); 탭고름(b.dataset.탭); }));
+  document.querySelectorAll('.탭단추 .chip[data-탭]').forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', b.dataset.탭 === '특성' ? '#특성' : location.pathname + location.search); 탭고름(b.dataset.탭); }));
   탭고름(decodeURIComponent(location.hash.slice(1)));
 })();
 </script>
