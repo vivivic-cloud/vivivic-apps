@@ -35,7 +35,7 @@
     '.stm.stm table.명세표 th{text-align:center;vertical-align:middle;font-weight:800;color:#1d1d1f;background:#F3F3F1;padding:4px 5px}' +
     '.stm.stm table.명세표 td.n{text-align:right;font-family:inherit}' +
     '.stm.stm table.명세표 tr.sub td{background:#F3F3F1;font-weight:700}.stm.stm table.명세표 tr.sub td.빨{background:#FFD9D6}' +
-    '.stm .작글{font-size:10px;line-height:1.2;font-weight:600}.stm .제목{font-size:12px;font-weight:700;white-space:nowrap}' +
+    '.stm .작글{font-size:10px;line-height:1.2;font-weight:600;white-space:normal;width:0;min-width:100%}.stm .제목{font-size:12px;font-weight:700;white-space:nowrap}' +
     '.stm tr.월 td{cursor:pointer}.stm tr.월:hover td:not(.주){background:var(--fill4)}.stm tr.월.on td{font-weight:900;box-shadow:inset 0 -2px 0 var(--ink)}' +
     '.stm tr.계 td{font-weight:900;border-top:2px solid var(--ink)}' +
     '.stm table tbody tr td.주{background:#FFE9C7}.stm table tbody tr td.빨{background:#FFD9D6}' +
@@ -198,7 +198,7 @@
     const 글자 = 오른 ? 수(속값) : 글(속값);
     const td = h('td', { class:오른 ? 'n' : null, rowspan:rowspan > 1 ? rowspan : null });
     if(!e){ td.textContent = 글자; return td; }
-    const 작 = e.까닭.filter(t => /^(인쇄 |계산 |줄 합 |공급가\+세액 )/.test(t)).join(' · ');
+    const 작 = e.까닭.filter(t => /^(인쇄 |계산 |줄 합 |공급가\+세액 )/.test(t)).join(' · ').replace(/\b\d{4}-(?=\d\d-\d\d)/g, '');
     const 덧 = () => { if(작) td.append(h('div', { class:'작글' }, 작)); };
     const k = e.k, 까닭 = e.까닭.join(' · '), 끝 = c.끝남(k);
     const 고 = S.고치는 && S.고치는.id === d.id && S.고치는.파일 === sv.파일 && S.고치는.k === k && !잠김;
