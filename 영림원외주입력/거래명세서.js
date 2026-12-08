@@ -41,6 +41,7 @@
     '.stm .작.진{background:#1d1d1f;border-color:#1d1d1f;color:#fff}.stm .작:disabled{opacity:.35;cursor:default}' +
     '.stm .확{display:inline-block;padding:2px 9px;border-radius:9px;background:var(--green-bg,#e7f6e9);color:var(--green,#1a7f37);font-weight:800}' +
     '.stm input.고침,.stm select.고름{height:28px;box-sizing:border-box;border:1px solid rgba(60,60,67,.3);border-radius:8px;padding:0 8px;font:inherit;font-size:12px;background-color:#fff;width:auto}' +
+    '.stm.stm select.고름[aria-label="품명"]{width:270px;flex:none}' +
     '.stm input.고침{width:110px}.stm td.n input.고침{text-align:right}.stm input.고침.나쁨{border-color:var(--red,#d33)}' +
     '.stm .조각{display:block;position:relative;overflow:hidden;border:1px solid rgba(60,60,67,.18);border-radius:6px;background:#fff;cursor:zoom-in;width:160px;height:44px;padding:0}' +
     '.stm .조각 img{position:absolute;max-width:none}.stm .조각.통 img{position:static;display:block;width:100%;height:100%;object-fit:contain}.stm .조각.전{height:112px}' +
