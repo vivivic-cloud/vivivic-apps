@@ -242,8 +242,9 @@
   addEventListener("vp단품단추준비", () => 단추붙이기());
 
   /* 12-08 [새 지시 발주가능] 사장님(그대로) 「자 이곳에 입력폼 현재 상황과 연동하여 발주부속이 모두 등록 완료된 단푸명 칸에 발주가능 버튼을 만들어주세요」 · 「이 상황은 실시간 연결되어야 합니다」 · 길 「② 구글 로그인」
-     github.io 작은 틀 `발주가능다리.html` 이 구글 로그인(승인 명단 erp_gok)·입력폼 erp_boms/erp_items/erp_materials 실시간 구독(읽기만)을 하고 발주가능 단품코드(소문자)만 보낸다.
-     구글 토큰은 그 틀(github.io)에만 — 이 쪽에는 코드 목록만 온다. 로그인 전·미승인 = 틀 안 「구글 계정으로 로그인」 단추만(까닭은 그 단추 title), 발주가능 단추 없음.
+     github.io 작은 틀 `발주가능다리.html` 이 입력폼과 같은 로그인(앱 `erp-input`, 벤더피아 아이디 계정 — 0.35.44, 사장님 「입력폼은 벤더피아 아이디로 로그인해야 정보가 보입니다」)으로
+     입력폼 erp_boms/erp_items/erp_materials 실시간 구독(읽기만)을 하고 발주가능 단품코드(소문자)만 보낸다. 로그인 기록은 그 틀(github.io)에만 — 이 쪽에는 코드 목록만 온다.
+     틀에 로그인이 없으면 틀 안 「입력폼 로그인 이어받기」 단추만(까닭은 그 단추 title), 발주가능 단추 없음.
      단추 = 카드로 이어진 단품명 칸(단추칸)에만, 누름 동작 없음(지시 없음). */
   const 발주가능 = new Set();
   let 발주받음 = false;
@@ -262,7 +263,7 @@
   {
     const 틀 = document.createElement("iframe");
     틀.src = "https://vivivic-cloud.github.io/vivivic-apps/" + encodeURIComponent("벤더피아연동") + "/" + encodeURIComponent("발주가능다리.html");
-    틀.title = "구글 계정으로 로그인";
+    틀.title = "입력폼 로그인 이어받기";
     틀.style.cssText = "display:none;width:190px;height:30px;border:0;margin:0 0 0 6px;vertical-align:top;background:transparent";
     업체고름.parentNode.appendChild(틀);
     addEventListener("message", (e) => {
