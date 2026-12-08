@@ -541,7 +541,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v519</span>
+    <span class="ver">v520</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9339,7 +9339,7 @@ function vbPoShipMk(G){var t=purTrim,d=G.d,who=G.who,cur=vbPoShipOf(G);if(cur&&c
     .then(function(){var ps=Object.assign({},d.poShip||{});ps[who]={k:k,at:now,by:pdmWho()};return db.collection(vbPoCol(G)).doc(d.id).update({poShip:ps}).then(function(){d.poShip=ps;return k;});});}
 /* v504 사장님 12-08 「여러건의 발주를 받은 생산처에서는 기사공유링크 생성된후에 납품처가 같다면 요청 납기일이 다르더라도 한번에 배송이 이뤄질 수 있습니다. 이때 납품할 발주를 여러개 선택하여 납품할 수 있는 링크와 큐알이 나타나야 합니다. 이 묶인 납품의 수량확인을 한번에 확인할 수 있는 기사공유링크를 만들 수 있게 해주세요」
    묶음 = 발주마다 기사공유 문서(erp_purship/<열쇠>, 지금 그대로 · 없으면 만듦)는 그대로 두고, 그 열쇠들을 담은 묶음 문서 erp_purship/<묶음 열쇠> = {kind:'vb', bundle:[열쇠…], pono(· 이음), vendor, wh, items:[], at, by} 를 하나 더.
-   QR = 'VVSHIP:'+묶음 열쇠 하나 · 기사공유.html#묶음 열쇠 = 묶인 발주를 모두(발주마다 바코드) · 수량확인·기사 확인·생산처 확인·발주수정·구매납품 대기는 발주마다 지금 흐름 그대로(poRecv·recv·doneAt 모두 발주 열쇠에).
+   QR = 'VVSHIP:'+묶음 열쇠 하나 · 기사공유.html#묶음 열쇠 = 묶인 발주를 모두(v520: 바코드도 하나 = 묶음 열쇠 32자 · QR스캔이 QR·바코드 둘 다 읽음) · 수량확인·기사 확인·생산처 확인·발주수정·구매납품 대기는 발주마다 지금 흐름 그대로(poRecv·recv·doneAt 모두 발주 열쇠에).
    고르기 = 생산처(G.who = 보는 거래처) 발주관리 목록 「묶음 기사공유」 → 납품대기·납품준비 카드만 · 첫 카드를 고르면 같은 납품창고 카드만 남김(요청 납기일 달라도 됨) · 2건 이상이면 「기사공유」. 규칙 안 바꿈(열쇠 아는 사람만 한 장씩 get · 기사는 발주 문서 doneAt 한 칸). */
 var VB_BND={v:'',on:false,sel:[]};
 function vbBndOk(G,act){return !!act&&act===G.who&&vbPoK(G)&&G.st==='완료'&&/^납품(대기|준비)$/.test(vbPoStage(G));}
@@ -10104,7 +10104,7 @@ function vbRcvBodyMany(Gs,act,after){   /* v504 묶음 = 발주마다 품명·�
 function vbRcvSheetParts(G,act){var R=vbRcvOf(G),side=act===G.who?'sup':vbRcvIsRecv(G,act)?'rcv':'';   /* v490 발주서 = 확인 줄을 따로 두지 않고 품목 줄 아래에 붙임(확인중·완료대기이거나 납품처 차례일 때만) */
   if(!vbPoK(G)||G.st!=='완료')return null;if(!R&&side!=='rcv')return null;if(!R&&vbPoStage(G)!=='납품준비')return null;
   return vbRcvParts(G,act,false,null);}
-function qrsKey(tx){tx=String(tx||'').trim();var m=/^VVSHIP:([A-Za-z0-9]{32})$/.exec(tx)||/기사공유\.html#([A-Za-z0-9]{32})$/.exec(tx);return m?m[1]:'';}
+function qrsKey(tx){tx=String(tx||'').trim();var m=/^VVSHIP:([A-Za-z0-9]{32})$/.exec(tx)||/기사공유\.html#([A-Za-z0-9]{32})$/.exec(tx)||/^([A-Za-z0-9]{32})$/.exec(tx);return m?m[1]:'';}   /* v520 묶음 기사공유 바코드(Code128) = 묶음 열쇠 32자 그대로 → 같은 qrsFindAny(묶인 발주 전체) · 발주 한 건 바코드(영림원 발주번호)는 그대로 안 잡음 */
 function qrsOpen(btn){qrsClose();var box=qrsEl();if(!box)return;
   var el=h('div',{class:'pdmscan',id:'qrcam'+Math.random().toString(36).slice(2,8)}),reader=null,on=false,stopped=false,busy=false;
   var stop=function(){stopped=true;var p=Promise.resolve();if(reader&&on){on=false;try{p=reader.stop().catch(function(){});}catch(e){}}return p;};QRS.stop=stop;
@@ -10113,11 +10113,11 @@ function qrsOpen(btn){qrsClose();var box=qrsEl();if(!box)return;
   fi.addEventListener('change',function(){var f=fi.files&&fi.files[0];if(!f)return;busy=true;fb.disabled=true;
     var tmp=h('div',{id:'qrimg'+Math.random().toString(36).slice(2,8),hidden:true});document.body.append(tmp);
     var again=function(){tmp.remove();if(QRS.stop===stop||QRS.stop===null&&box.isConnected&&!box.hidden)qrsOpen(btn);};
-    stop().then(function(){return pdmLib('scan');}).then(function(L){var r2=new L.Html5Qrcode(tmp.id,{formatsToSupport:[L.Html5QrcodeSupportedFormats.QR_CODE],verbose:false});return r2.scanFile(f,false).finally(function(){try{r2.clear();}catch(e){}});})
+    stop().then(function(){return pdmLib('scan');}).then(function(L){var r2=new L.Html5Qrcode(tmp.id,{formatsToSupport:[L.Html5QrcodeSupportedFormats.QR_CODE,L.Html5QrcodeSupportedFormats.CODE_128],verbose:false});return r2.scanFile(f,false).finally(function(){try{r2.clear();}catch(e){}});})
       .then(function(tx){var k=qrsKey(tx);return k?qrsFindAny(k):null;}).then(function(G){if(G){tmp.remove();qrsShow(G);}else again();},function(e){console.warn('QR사진',e);again();});});
   box.replaceChildren(h('div',{class:'asmbar'},fb,fi),el);box.hidden=false;
   pdmLib('scan').then(function(L){if(stopped)return;var F=L.Html5QrcodeSupportedFormats;
-    reader=new L.Html5Qrcode(el.id,{formatsToSupport:[F.QR_CODE],verbose:false});
+    reader=new L.Html5Qrcode(el.id,{formatsToSupport:[F.QR_CODE,F.CODE_128],verbose:false});
     return reader.start({facingMode:'environment'},{fps:10,qrbox:function(a,b){var z=Math.floor(Math.min(a,b)*0.8);return {width:z,height:z};}},function(tx){
       var k=qrsKey(tx);if(busy||stopped||!k||QRS.bad[k])return;busy=true;
       qrsFindAny(k).then(function(G){if(stopped)return;if(!G){QRS.bad[k]=1;busy=false;return;}qrsShow(G);},function(e){console.warn('QR스캔',e);QRS.bad[k]=1;busy=false;});
