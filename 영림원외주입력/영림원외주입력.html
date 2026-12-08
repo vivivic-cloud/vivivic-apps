@@ -542,7 +542,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v525</span>
+    <span class="ver">v526</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
@@ -9266,7 +9266,7 @@ function sameiItems(){if(!data.materials||!data.items)return null;var a=[],seen=
 function vbStmtPanel(v){if(!window.거래명세서)return null;var t=function(x){return String(x==null?'':x).trim();},ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);};
   var nm=function(out){var a=[];(data.vendors||[]).forEach(function(r){var n=t(r.name);if(!n||/^T/.test(n)||!ok(r)||(out&&(r.kinds||[]).indexOf('외주가공거래처')<0))return;if(a.indexOf(n)<0)a.push(n);});return a.sort(function(x,y){return x.localeCompare(y,'ko');});};
   return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,품목:sameiItems,폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
-function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){var w=n===VB_PO?vbPoWaitN(v):n===VB_YW?vbYwN():0;return vbTile(n,{lab:false,go:function(){go(n);},body:w?h('span',{class:'asmn2 vbwaitn'},String(w)):null});});}   /* v452 발주관리 겉 = 남은 건수 */
+function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){var w=n===VB_PO?vbPoWaitN(v):n===VB_YW?vbYwN():0;return vbTile(n,{lab:false,go:function(){if(n==='생산')delete VB_PRC[v];go(n);},body:w?h('span',{class:'asmn2 vbwaitn'},String(w)):null});});}   /* v452 발주관리 겉 = 남은 건수 */
 function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:n===VB_PO?vbPoPanel:n===VB_YW?vbYwPanel:null;if(typeof f!=='function')return null;
   try{return f(v)||null;}catch(e){console.warn('거래처 박스 내용',v,e);return null;}}
 /* v444 사장님 12-05 「모든 거래처 본사포함 박스에 발주관리 박스를 만들어 주세요. 이렇게 발주된 모든 거래를 관리하는 곳 입니다.」
@@ -9778,15 +9778,16 @@ window.vbPurPanel=vbPurPanel;   /* v421 묶음(IIFE) 밖·콘솔에서도 부름
      구매+가공품 = 구매+가공품목 줄(mixRowsOf — 가공 줄 구매거래처) 자재등록 자재번호의 5 자재등록 문서 완료.
    가공업체·조립가공업체(pdmKind proc·both) = 공정(pdmProcs 이름, T 뺌)마다 박스 + 구매+가공품이 있으면 「구매+가공품목」 박스 · 그 밖 = 박스 없이 검색칸 하나.
    검색칸 = 조립발주와 같은 공용 shared/발주상품고르기 iframe(상품검색 · 제품목록 · 대중소분류검색, 처음 ing, 처음 0줄) · 목록 상태 칩(hqvSt) · 부속카드 = hqParts(입력폼 BOM). */
-function vbProdItems(v){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);},out=[],at={};
+function vbProdItems(v){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);},out=[],at={},sq={},hq=v===PDM_HQ,me=function(n){n=t(n);return hq?!!n&&!/^T/.test(n):n===v;};   /* v526 본사 = 모든 외주 거래처(T 시험 거래처 뺌) · sq = 공정 순서(pdmProcs 와 같은 seq·pseq) */
   var nm=function(p){p=t(p);return p.length>1&&p.charAt(0)==='T'?p.slice(1):p;};
   var add=function(c,p,src){c=t(c);if(!c)return;var d=hqvDoc(c).filter(ok)[0];if(!d)return;
-    var x=at[c]||(at[c]={code:c,name:t(d.name)||c,spec:t(d.spec),procs:[],srcs:[]});if(out.indexOf(x)<0)out.push(x);if(p&&x.procs.indexOf(p)<0)x.procs.push(p);if(x.srcs.indexOf(src)<0)x.srcs.push(src);};
+    var x=at[c]||(at[c]={code:c,name:t(d.name)||c,spec:t(d.spec),procs:[],srcs:[]});if(out.indexOf(x)<0)out.push(x);if(p&&x.procs.indexOf(p)<0)x.procs.push(p);if(x.srcs.indexOf(src)<0)x.srcs.push(src);
+    var q=parseFloat(arguments[3]);if(p){if(!(p in sq))sq[p]=isNaN(q)?Infinity:q;else if(!isNaN(q)&&q<sq[p])sq[p]=q;}};
   var wcV={};(data.workcenters||[]).filter(hqvOk).forEach(function(w){if(t(w.name))wcV[t(w.name)]=t(w.vendor)||t(w.name);});
-  (data.itemwcs||[]).filter(ok).forEach(function(d){var w=t(d.wc);if(w&&(wcV[w]||w)===v)add(d.code,nm(d.proc),'제품별공정별워크센터');});
-  (data.contracts||[]).filter(ok).forEach(function(d){if(t(d.vendor)===v)(d.rows||[]).forEach(function(r){if(r)add(r.pcode,nm(r.proc),'외주계약등록');});});
-  mixRowsOf(v).forEach(function(x){add(((x.r||{})['자재등록']||{})['자재번호'],'',MIX_SRC);});
-  return out.sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.code.localeCompare(b.code);});}
+  (data.itemwcs||[]).filter(ok).forEach(function(d){var w=t(d.wc);if(w&&me(wcV[w]||w))add(d.code,nm(d.proc),'제품별공정별워크센터',d.seq);});
+  (data.contracts||[]).filter(ok).forEach(function(d){if(me(d.vendor))(d.rows||[]).forEach(function(r){if(r)add(r.pcode,nm(r.proc),'외주계약등록',r.pseq);});});
+  if(!hq)mixRowsOf(v).forEach(function(x){add(((x.r||{})['자재등록']||{})['자재번호'],'',MIX_SRC);});   /* 본사 구매+가공품 = 구매 박스(v496) */
+  out.seq=sq;return out.sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.code.localeCompare(b.code);});}
 /* v426 사장님 12-03 「현재 검색되는 가공 목록의 최종 조립업체를 체크하여 해당 재공품 목록이 필터링되어 나타나면 됩니다」
    공정 박스 검색칸 위 = 그 박스 재공품들의 최종 조립업체 체크 칸 · 체크한 조립업체의 재공품만 제품목록(ing목록) 드롭에 남김 · 하나도 체크 안 함 = 전부.
    최종 조립업체 = 입력폼 완료 자료만(status 완료 · ylwGone 아님): 재공품 품번에서 9 BOM(erp_boms 하위 rows.ccode → 모품목 pcode)을 위로 올라가며
@@ -9807,7 +9808,8 @@ function vbAsmOf(ix,code){var out=[],seen={},q=[purTrim(code)];
     if(ix.asm[c]){ix.asm[c].forEach(function(vn){if(out.indexOf(vn)<0)out.push(vn);});continue;}
     (ix.up[c]||[]).forEach(function(p){q.push(p);});}
   return out.length?out.sort(function(a,b){return a.localeCompare(b,'ko');}):[VB_NOASM];}
-function vbProdSearch(v,list,ix){   /* 검색칸 하나(이 목록만) — 상태는 이 칸 안에만 · v426 ix 있으면(공정 박스) 최종 조립업체 체크 칸 */
+function vbProdSearch(v,list,ix,onPick){   /* v526 onPick(품번) 있으면 고른 것 = 발주대기 목록으로(본사) */
+   /* 검색칸 하나(이 목록만) — 상태는 이 칸 안에만 · v426 ix 있으면(공정 박스) 최종 조립업체 체크 칸 */
   var S={ready:false,fw:null},pk=h('div',{class:'hqvpick'}),rows=hqvData(v,list),cnt={};list.forEach(function(x){cnt[x.name]=(cnt[x.name]||0)+1;});
   if(ix)list.forEach(function(x){x.asm=vbAsmOf(ix,x.code);});   /* v426 최종 조립업체 · v428 체크 줄 = 공용 검색칸 제품목록 드롭 맨 위(줄마다 업 = 조립업체) */
   var ing=function(){return list.map(function(x){var c=hqvSt(x.code),o={v:'',t:cnt[x.name]>1?x.name+' '+x.code:x.name,code:x.code,st:c?c[0]:'',tip:c?c[1]:''};if(ix)o.업=x.asm;return o;});};
@@ -9816,18 +9818,29 @@ function vbProdSearch(v,list,ix){   /* 검색칸 하나(이 목록만) — 상�
       h('tbody',{},h('tr',{},h('td',{},x.code),h('td',{title:hqvSt(x.code)?null:'입력폼 품목 없음'},x.name,hqvChip(x.code)),h('td',{},x.spec),h('td',{},x.srcs.join(' · '))))));};
   var fr=h('iframe',{class:'psframe',title:v+' 생산 품목 검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=524'});
   var push=function(){var w=fr.contentWindow;if(!S.ready||!w||!w.발주상품고르기보기||S.fw===w)return;S.fw=w;
-    w.발주상품고르기보기.고르면(function(k){pk.replaceChildren(row(k)||'');});
+    w.발주상품고르기보기.고르면(function(k){if(onPick){var c0=purTrim(k&&k.ingCode);if(c0)onPick(c0);return;}pk.replaceChildren(row(k)||'');});
     w.발주상품고르기보기.열기(rows,v,Object.assign(hqOpt(false,null),{ing목록:ing(),부속:hqParts,바:true}));};   /* v524 거래처 생산 박스도 부속 바 목록 */
   fr.addEventListener('load',function(){S.ready=true;S.fw=null;push();});   /* 옮겨져 다시 읽혀도 다시 넘김 */
   return h('div',{class:'vbpsrch'},pk,fr);}
-function vbProdPanel(v){v=purTrim(v);
-  if(v===PDM_HQ){HQ_FR=null;HQ_FW=null;HQ_PICK=null;HQ_ORD=vbPurOrder('prod');   /* 조립발주 박스 안 그대로 · v498 고른 품목 = 발주 목록(구매와 같음) */
-    return h('div',{class:'vbprod'},pdmLinkBar(PDM_HQ),h('h3',{class:'asmsub'},'단품',h('span',{},HQ_ITEMS==null?'':HQ_ITEMS.length+'건')),hqItemTable(),HQ_ORD.box,h('h3',{class:'asmsub'},PDM_ASM_STG),h('div',{class:'hqpolist'},pdmPoList(PDM_HQ)));}
-  var L=vbProdItems(v),k=pdmKind(v);
-  if(k!=='proc'&&k!=='both')return h('div',{class:'vbprod'},L.length?vbProdSearch(v,L):pdmTodoNone());
-  var g={},ord=pdmProcs(v),ix=vbAsmIx();   /* v426 */L.forEach(function(x){(x.procs.length?x.procs:[MIX_SRC]).forEach(function(p){(g[p]||(g[p]=[])).push(x);if(ord.indexOf(p)<0)ord.push(p);});});
-  return h('div',{class:'vbprod vbprocs'},ord.map(function(p){var a=g[p]||[];
-    return h('div',{class:'asmtile open'},h('div',{class:'asmface'},h('b',{class:'asmtt'},p),h('span',{class:'asmn2'},String(a.length))),a.length?h('div',{class:'asmin'},vbProdSearch(v,a,ix)):null);}));}
+/* v526 사장님 12-08 「생산- 가공별 박스를 따로 보여주고 - 해당박스클릭시 해당 품목선택만 할 수 있어야 합니다.」
+   생산 박스 안 = 가공(공정)별 정사각 박스(vbTile · 겉 = 품목 수, 종류 박스 v425 꼴) · 누르면 그 박스만 펼침(vbOpen, 머리 누르면 박스 목록으로) = 그 공정 품목만 검색(vbProdSearch).
+   공정 = v423 그대로(완료 제품별공정별워크센터·외주계약 공정, 이름 = pdmProcs 규칙 맨 앞 T 만 뺌 · 구매+가공품 = 「구매+가공품목」) · 순서 = 조립 먼저, 나머지 공정순서.
+   본사 = 「조립」 박스 = 예전 본사 생산 그대로(조립발주 단품·공통부속·발주대기·들어온 발주) + 모든 외주 거래처의 다른 공정 박스 — 고르면 같은 발주대기 목록(HQ_ORD, vbProdOrdItem 그대로).
+   거래처 = 공정 박스마다 v426 조립업체 체크 그대로(가공업체·조립가공업체만) · 발주 단추 없음(예전 그대로). 고른 박스 = VB_PRC[거래처](종류 박스 「생산」을 누르면 비움). */
+var VB_PRC={};
+function vbProdPanel(v){v=purTrim(v);var hq=v===PDM_HQ,k=hq?'both':pdmKind(v),L=vbProdItems(v),g={},ord=hq?['조립']:(k==='proc'||k==='both'?pdmProcs(v):[]),ix=hq||k==='proc'||k==='both'?vbAsmIx():null,wrap=h('div',{class:'vbprod'});
+  if(hq){HQ_FW=null;HQ_PICK=null;HQ_ORD=vbPurOrder('prod');}   /* v498 고른 품목 = 발주 목록(구매와 같음) — 박스를 바꿔도 같은 목록 */
+  L.forEach(function(x){(x.procs.length?x.procs:[MIX_SRC]).forEach(function(p){if(hq&&p==='조립')return;(g[p]||(g[p]=[])).push(x);if(ord.indexOf(p)<0)ord.push(p);});});
+  if(hq){var sq=L.seq||{},o0=ord.slice(1);ord=['조립'].concat(o0.sort(function(a,b){return ((sq[a]==null?Infinity:sq[a])-(sq[b]==null?Infinity:sq[b]))||o0.indexOf(a)-o0.indexOf(b);}));}
+  var n=function(p){return hq&&p==='조립'?(HQ_ITEMS==null?'…':String(HQ_ITEMS.length)):String((g[p]||[]).length);};
+  var inner=function(p){if(hq&&p==='조립'){HQ_FR=null;HQ_FW=null;   /* 조립발주 박스 안 그대로 */
+      return [pdmLinkBar(PDM_HQ),h('h3',{class:'asmsub'},'단품',h('span',{},HQ_ITEMS==null?'':HQ_ITEMS.length+'건')),hqItemTable(),HQ_ORD.box,h('h3',{class:'asmsub'},PDM_ASM_STG),h('div',{class:'hqpolist'},pdmPoList(PDM_HQ))];}
+    var a=g[p]||[];if(!a.length)return pdmTodoNone();
+    return hq?[vbProdSearch(v,a,ix,function(c){if(HQ_ORD)HQ_ORD.add(vbProdOrdItem(c));}),HQ_ORD.box]:vbProdSearch(v,a,ix);};
+  var show=function(){var p=VB_PRC[v];if(p&&ord.indexOf(p)<0)p=VB_PRC[v]=null;
+    if(!p){wrap.replaceChildren(ord.length?h('div',{class:'asmgrid asmvg'},ord.map(function(q){return vbTile(q,{lab:false,go:function(){VB_PRC[v]=q;show();},body:h('span',{class:'asmn2'},n(q))});})):pdmTodoNone());return;}
+    wrap.replaceChildren(vbOpen(p,{lab:false,body:h('span',{class:'asmn2'},n(p)),go:function(){VB_PRC[v]=null;show();}},inner(p)));};
+  show();return wrap;}
 window.vbProdPanel=vbProdPanel;   /* 뼈대(다른 화면 코드)에서도 부를 수 있게 */
 /* v236 조립처 발주링크(11-15) — 사장님 「조립업체링크로 들어온 발주가 입력폼 모든 발주의 시작 입니다.」
    조립업체(pdmKind asm·both, 등록 자료가 바뀌면 저절로 따라감)마다 링크 하나 = 조립처발주.html#<열쇠 32자>.
