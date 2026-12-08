@@ -541,7 +541,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v518</span>
+    <span class="ver">v519</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -574,7 +574,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
   </div>
 </div>
 
-<script src="거래명세서.js?v=514"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
+<script src="거래명세서.js?v=519"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
 <script>
@@ -761,6 +761,7 @@ function connectDb(){
       countEq:function(name,field,v){return F.getCountFromServer(F.query(F.collection(fs,name),F.where(field,'==',v))).then(function(sn){return sn.data().count;});},
       readCol:function(path){return F.getDocs(F.collection(fs,path)).then(function(sn){return sn.docs.map(function(d){return Object.assign({id:d.id},d.data());});});},
       pubSet:function(path,pairs){var a=[];pairs.forEach(function(x){a.push(new (Function.prototype.bind.apply(F.FieldPath,[null].concat(x[0])))(),x[1]===undefined?F.deleteField():x[1]);});   /* v304 값 undefined = 그 칸 지움 */return F.updateDoc.apply(null,[F.doc(fs,path)].concat(a));},   /* v287 공개 창고(artifacts) 문서 — 칸 경로([칸,…])마다 값, 바뀐 칸만 · 문서 없으면 실패 */   /* v235 벤더피아 자료 읽기만(세트구성품등록) */
+      readDoc:function(path){return F.getDoc(F.doc(fs,path)).then(function(d){return d.exists()?d.data():null;});},
       pubMerge:function(path,o){return F.setDoc(F.doc(fs,path),o,{merge:true});},   /* v434 거래명세서 결정·확정(바뀐 칸만) */
       pubPut:function(path,o){return F.setDoc(F.doc(fs,path),o);},   /* v313 공개 창고 문서 통째 씀(없으면 만듦) — 공정흐름 사본 */
       pubTx:function(path,make){var ref=F.doc(fs,path);return F.runTransaction(fs,function(t){return t.get(ref).then(function(d){var o=d.exists()?make(d.data()):null;if(!o)return false;t.update(ref,o);return true;});});},   /* v311 공개 창고 문서 한 장 읽고 고쳐 씀(보내기 줄 원본 맞춤) */

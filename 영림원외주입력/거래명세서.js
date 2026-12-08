@@ -1,4 +1,4 @@
-/* 거래명세서.js v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v7 (v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -25,11 +25,17 @@
   }
   const 꼴 = document.createElement('style');
   꼴.textContent =
-    '.stm{min-width:0}.stm .tw{max-height:70vh;margin:0 0 12px}' +
+    '.stm{min-width:0;max-width:100%}.stm .tw{overflow:auto;max-height:70vh;margin:0 0 12px}' +
     '.stm table{min-width:0;width:max-content}' +
     '.stm.stm table th,.stm.stm table td{text-align:left;white-space:nowrap;word-break:keep-all;vertical-align:middle}' +
     '.stm.stm table td.n,.stm.stm table th.n{text-align:right}.stm table td.n{font-variant-numeric:tabular-nums}' +
     '.stm table tbody tr:hover td{background:transparent}' +
+    '.stm.stm table.명세표{width:max-content;min-width:0;border-collapse:separate;border-spacing:0;font-size:11.5px;font-variant-numeric:tabular-nums;border-top:1px solid #D6D6D3;border-left:1px solid #D6D6D3}' +
+    '.stm.stm table.명세표 th,.stm.stm table.명세표 td{border:0;border-right:1px solid #D6D6D3;border-bottom:1px solid #D6D6D3;padding:2px 5px;font-size:11.5px;line-height:1.3;vertical-align:top}' +
+    '.stm.stm table.명세표 th{text-align:center;vertical-align:middle;font-weight:800;color:#1d1d1f;background:#F3F3F1;padding:4px 5px}' +
+    '.stm.stm table.명세표 td.n{text-align:right;font-family:inherit}' +
+    '.stm.stm table.명세표 tr.sub td{background:#F3F3F1;font-weight:700}.stm.stm table.명세표 tr.sub td.빨{background:#FFD9D6}' +
+    '.stm .작글{font-size:10px;line-height:1.2;font-weight:600}.stm .제목{font-size:12px;font-weight:700;white-space:nowrap}' +
     '.stm tr.월 td{cursor:pointer}.stm tr.월:hover td:not(.주){background:var(--fill4)}.stm tr.월.on td{font-weight:900;box-shadow:inset 0 -2px 0 var(--ink)}' +
     '.stm tr.계 td{font-weight:900;border-top:2px solid var(--ink)}' +
     '.stm table tbody tr td.주{background:#FFE9C7}.stm table tbody tr td.빨{background:#FFD9D6}' +
@@ -38,13 +44,13 @@
     '.stm.stm table th,.stm.stm table td{padding:3px 5px}.stm .칸속{display:flex;flex-direction:column;gap:2px;align-items:flex-start}.stm .가로{display:flex;gap:3px;align-items:center}.stm td.n .칸속{align-items:flex-end}' +
     '.stm .단추들{display:flex;gap:2px;align-items:center}' +
     '.stm .작{height:20px;min-height:0;padding:0 5px;border:1px solid rgba(60,60,67,.18);border-radius:5px;background:#fff;color:#1d1d1f;font:inherit;font-size:11px;font-weight:600;cursor:pointer;line-height:1;white-space:nowrap}' +
-    '.stm .작.진{background:#1d1d1f;border-color:#1d1d1f;color:#fff}.stm .작:disabled{opacity:.35;cursor:default}' +
+    '.stm .작.월.확{background:var(--green-bg,#e7f6e9);color:var(--green,#1a7f37)}.stm .작.진{background:#1d1d1f;border-color:#1d1d1f;color:#fff}.stm .작:disabled{opacity:.35;cursor:default}' +
     '.stm .확{display:inline-block;padding:2px 9px;border-radius:9px;background:var(--green-bg,#e7f6e9);color:var(--green,#1a7f37);font-weight:800}' +
     '.stm input.고침,.stm select.고름{height:20px;min-height:0;box-sizing:border-box;border:1px solid rgba(60,60,67,.3);border-radius:5px;padding:0 3px;font:inherit;font-size:11px;background-color:#fff;width:auto}' +
     '.stm.stm select.고름[aria-label="품명"]{width:270px;flex:none}.stm.stm.명세 select.고름[aria-label="품명"]{width:150px}.stm.stm select.고름[aria-label="도착 외주가공처"]{width:90px}' +
     '.stm.stm.명세 table td.품{white-space:normal;min-width:110px;max-width:170px}' +
     '.stm.stm table th.r1,.stm.stm table td.r1,.stm.stm table th.r2,.stm.stm table td.r2{position:sticky;z-index:1;right:0}.stm.stm table th.r2,.stm.stm table td.r2{right:var(--r1,60px);border-left:1px solid var(--line)}' +
-    '.stm.stm table th.r1,.stm.stm table th.r2{z-index:3}.stm table td.r1,.stm table td.r2,.stm table tbody tr:hover td.r1,.stm table tbody tr:hover td.r2{background:#fff}' +
+    '.stm.stm table th.r1,.stm.stm table th.r2{z-index:3}.stm table td.r1,.stm table td.r2,.stm table tbody tr:hover td.r1,.stm table tbody tr:hover td.r2{background:#fff}.stm.stm table.명세표 th.r1,.stm.stm table.명세표 th.r2{background:#F3F3F1}.stm.stm table.명세표 tr.sub td.r1,.stm.stm table.명세표 tr.sub td.r2{background:#F3F3F1}' +
     '.stm input.고침{width:76px}.stm td.n input.고침{text-align:right}.stm input.고침.나쁨{border-color:var(--red,#d33)}' +
     '.stm .조각{display:block;position:relative;overflow:hidden;border:1px solid rgba(60,60,67,.18);border-radius:4px;background:#fff;cursor:zoom-in;width:64px;height:22px;min-height:0;padding:0}' +
     '.stm .조각 img{position:absolute;max-width:none}.stm .조각.통 img{position:static;display:block;width:100%;height:100%;object-fit:contain}.stm .조각.전{height:40px}' +
@@ -83,11 +89,19 @@
   const 내문서 = S => S.문서.filter(d => 임자(d, S.연결, S.ctx.폼거래처().concat(S.v)) === S.v).sort((a, b) => a.id.localeCompare(b.id));
 
   /* ---- 셈 ---- */
+  const 가공목록 = S => S.가공 && S.가공.length ? S.가공 : (S.ctx.가공처 ? S.ctx.가공처() : []);
+  const 폼길 = 'artifacts/vivivic-4b7ef/public/data/발주역입력_영림원폼';
+  async function 가공받기(S){
+    const d = await S.ctx.db.readDoc(폼길 + '/_영림원거래처').catch(() => null), 상호 = {};
+    S.가공 = ((d && d.줄) || []).filter(z => [].concat(z.거래처종류 || []).includes('외주가공거래처') && !/^T/.test(글(z.거래처)) && z.거래처상태 !== '사용중지')
+      .map(z => { 상호[글(z.거래처)] = 글(z.상호); return 글(z.거래처); }).sort((a, b) => a.localeCompare(b, 'ko'));
+    S.상호 = 상호;
+  }
   function 가공맞춤(S, 읽음){
-    const r = 정규(읽음), 목록 = S.ctx.가공처(); if(!r) return '';
+    const r = 정규(읽음), 목록 = 가공목록(S); if(!r) return '';
     for(const k of Object.keys(S.별칭)) if(정규(k) === r){ const n = 글(S.별칭[k]); return 목록.includes(n) ? n : null; }
     const 같 = 목록.filter(n => 정규(n) === r); if(같.length === 1) return 같[0];
-    const 포 = 목록.filter(n => 정규(n).includes(r) || (정규(n).length >= 2 && r.includes(정규(n))));
+    const 포 = 목록.filter(n => 정규(n).includes(r) || 정규((S.상호 || {})[n]).includes(r) || (정규(n).length >= 2 && r.includes(정규(n))));
     return 포.length === 1 ? 포[0] : null;
   }
   function 서류셈(S, d, sv){
@@ -138,7 +152,7 @@
     try{
       await S.ctx.db.pubMerge(자리 + '/' + d.id, 바꿈);
       const 섞 = (a, b) => { for(const k in b){ if(b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') 섞(a[k], b[k]); else a[k] = b[k]; } };
-      섞(d, 바꿈); 그림(S); return true;
+      섞(d, 바꿈); S.다시(); return true;
     }catch(e){ console.warn('거래명세서 저장', e); if(td){ td.classList.add('못'); td.title = '저장 못 함 ' + (e && (e.code || e.message) || ''); } return false; }
   }
   const 때 = () => new Date().toISOString();
@@ -171,7 +185,7 @@
     if(e && !c.끝남(k)) td.classList.add(e.빨 ? '빨' : '주');
     const 확정 = n => 저장(S, d, Object.assign({ 결정:{ [sv.파일]:{ [k]:{ 방식:n ? '편집' : '패스', 값:n || null, 때:때(), 누가:S.ctx.누가() } } } }, n ? { 가공처결정:{ [sv.파일]:{ 고름:n, 패스:true } } } : {}), td);
     const sel = h('select', { class:'고름', 'aria-label':'도착 외주가공처', on:{ change:ev => 저장(S, d, { 가공처결정:{ [sv.파일]:{ 고름:ev.target.value, 패스:false } }, 결정:{ [sv.파일]:{ [k]:null } } }, td) } },
-      h('option', { value:'' }, ''), S.ctx.가공처().map(n => h('option', { value:n, selected:n === 이름 }, n)));
+      h('option', { value:'' }, ''), 가공목록(S).map(n => h('option', { value:n, selected:n === 이름 }, n)));
     const 읽 = 글(가.읽음 ?? sv.가공처읽음), 사진 = (e && e.사진) || sv.가공처사진;
     const 크롭 = e ? 조각(S, sv, e) : 사진 ? 조각(S, sv, { 사진 }) : null;
     td.append(h('div', { class:'가로' },
@@ -184,20 +198,22 @@
     const 글자 = 오른 ? 수(속값) : 글(속값);
     const td = h('td', { class:오른 ? 'n' : null, rowspan:rowspan > 1 ? rowspan : null });
     if(!e){ td.textContent = 글자; return td; }
+    const 작 = e.까닭.filter(t => /^(인쇄 |계산 |줄 합 |공급가\+세액 )/.test(t)).join(' · ');
+    const 덧 = () => { if(작) td.append(h('div', { class:'작글' }, 작)); };
     const k = e.k, 까닭 = e.까닭.join(' · '), 끝 = c.끝남(k);
     const 고 = S.고치는 && S.고치는.id === d.id && S.고치는.파일 === sv.파일 && S.고치는.k === k && !잠김;
     td.title = 까닭;
     if(끝 && !고){
-      if(잠김){ td.textContent = 글자; return td; }
+      if(잠김){ td.textContent = 글자; 덧(); return td; }
       td.append(h('button', { type:'button', class:'값', on:{ click:() => {
         결정(S, d, sv, k, null, td); } } }, 글자 || '—'));
-      return td;
+      덧(); return td;
     }
     td.classList.add(e.빨 ? '빨' : '주');
     const 속 = h('div', { class:'칸속' });
     if(고){
       const inp = h('input', { class:'고침', type:'text', inputmode:오른 ? 'decimal' : null, value:S.고치는.값 });
-      const 끝내기 = () => { S.고치는 = null; 그림(S); };
+      const 끝내기 = () => { S.고치는 = null; S.다시(); };
       const 담기 = () => {
         let v = inp.value.trim();
         if(오른){ const t = v.replace(/,/g, ''); if(t !== '' && isNaN(Number(t))){ inp.classList.add('나쁨'); return; } v = t === '' ? null : Number(t); }
@@ -210,10 +226,10 @@
       requestAnimationFrame(() => requestAnimationFrame(() => { if(inp.isConnected && document.activeElement !== inp) inp.focus(); }));
     }else{
       속.append(h('span', {}, 글자), h('div', { class:'단추들' },
-        h('button', { type:'button', class:'작', disabled:잠김, on:{ click:() => { S.고치는 = { id:d.id, 파일:sv.파일, k, 값:속값 == null ? '' : String(속값) }; 그림(S); } } }, '편집'),
+        h('button', { type:'button', class:'작', disabled:잠김, on:{ click:() => { S.고치는 = { id:d.id, 파일:sv.파일, k, 값:속값 == null ? '' : String(속값) }; S.다시(); } } }, '편집'),
         h('button', { type:'button', class:'작', disabled:잠김, on:{ click:() => 결정(S, d, sv, k, { 방식:'패스' }, td) } }, '패스')), 조각(S, sv, e) || '');
     }
-    td.append(속); return td;
+    td.append(속); 덧(); return td;
   }
 
   /* ---- 화면 ---- */
@@ -234,52 +250,139 @@
       h('option', { value:'' }, '나스 폴더'), [...남].sort((a, b) => a[1].localeCompare(b[1], 'ko')).map(([k, n]) => h('option', { value:k }, n)));
     return h('div', { class:'머리' }, sel);
   }
-  function 그림(S){
-    const 옛 = [...S.el.querySelectorAll('.tw')].map(t => [t.scrollLeft, t.scrollTop]), 쪽y = window.scrollY;
-    const 월들 = 내문서(S).map(d => 월셈(S, d));
-    if(!월들.length){ S.el.replaceChildren(폴더잇기(S) || h('div', { class:'empty' }, '없습니다.')); return; }
-    const 합 = f => 월들.reduce((n, m) => n + m[f], 0);
-    const 누름 = m => () => { S.월 = S.월 === m.월 ? '' : m.월; S.고치는 = null; 그림(S); };
-    const 위 = h('div', { class:'tw' }, h('table', {},
-      h('thead', {}, h('tr', {}, h('th', {}, '월'), ['건수', '공급가', '세액', '합계'].map(t => h('th', { class:'n' }, t)), h('th', {}, '확정'))),
-      h('tbody', {}, 월들.map(m => h('tr', { class:'월' + (S.월 === m.월 ? ' on' : ''), tabindex:'0', on:{ click:누름(m), keydown:e => { if(e.key === 'Enter'){ 누름(m)(); } } } },
-          h('td', {}, Number(m.월.slice(5)) + '월'), h('td', { class:'n' }, 수(m.건)), h('td', { class:'n' }, 수(m.공급가)), h('td', { class:'n' }, 수(m.세액)), h('td', { class:'n' }, 수(m.합계)),
-          m.d.확정 ? h('td', {}, h('span', { class:'확' }, '확정')) : h('td', { class:m.남음 ? '주' : null, title:m.남음 ? '확인할 칸 ' + m.남음 : null }, m.남음 ? String(m.남음) : ''))),
-        h('tr', { class:'계' }, h('td', {}, '합계'), ['건', '공급가', '세액', '합계'].map(f => h('td', { class:'n' }, 수(합(f)))), h('td', {})))));
-    const out = [위];
-    const m = 월들.find(x => x.월 === S.월);
-    if(m){
-      const d = m.d, 잠김 = !!d.확정;
-      const 확정단추 = 잠김
-        ? [h('span', { class:'확', title:[d.확정.누가, 글(d.확정.때).slice(0, 10)].filter(Boolean).join(' · ') }, '확정'),
-           h('button', { type:'button', class:'작', on:{ click:() => { if(confirm('확정을 취소할까요?')) 저장(S, d, { 확정:null }); } } }, '확정 취소')]
-        : h('button', { type:'button', class:'작 진', disabled:m.남음 > 0, title:m.남음 ? '확인할 칸 ' + m.남음 : null, on:{ click:ev => 저장(S, d, { 확정:{ 때:때(), 누가:S.ctx.누가() } }, ev.target) } }, '확정');
-      out.push(h('div', { class:'머리' }, h('b', {}, Number(m.월.slice(5)) + '월'), 확정단추));
-      const 거 = 글(d.NAS폴더) || 글(d.거래처) || 키(d);
-      const 몸 = [];
-      m.서류.forEach(({ sv, c }) => {
-        const 줄 = (sv.줄 || []).length ? sv.줄 : [{}], n = 줄.length;
-        줄.forEach((_, i) => {
-          const tr = h('tr', {});
-          if(i === 0) tr.append(h('td', { rowspan:n > 1 ? n : null }, 거), 칸(S, d, sv, c, -1, '날짜', undefined, 잠김, n), 칸(S, d, sv, c, -1, '번호', undefined, 잠김, n));
-          ['품목', '규격', '수량', '단가', '금액'].forEach(f => { const td = 칸(S, d, sv, c, i, f, undefined, 잠김, 1); if(f === '품목') td.classList.add('품'); tr.append(f === '품목' ? 동일칸(S, td, c.값(i, '품목'), c.값(i, '규격')) : td); });
-          if(i === 0){
-            tr.append(칸(S, d, sv, c, -1, '공급가', c.공급가, 잠김, n), 칸(S, d, sv, c, -1, '세액', c.세액, 잠김, n), 칸(S, d, sv, c, -1, '합계', c.합계, 잠김, n), 가공칸(S, d, sv, c, 잠김, n));
-            tr.append(h('td', { class:'r1', rowspan:n > 1 ? n : null }, h('button', { type:'button', class:'작', on:{ click:ev => { const b = ev.currentTarget; 실명세서(S.ctx, sv.사진 || sv.원본).then(ok => { b.style.background = ok ? '' : '#FFD9D6'; b.title = ok ? '' : '열지 못함(팝업 허용 확인)'; }); } } }, '실명세서')));
-          }
-          몸.push(tr);
-        });
+  /* ---- 「N월 명세서」 상세 — 입력폼 거래처 박스와 보드/엣지 매입현황이 같이 씀 ---- */
+  function 상세(S, m, 소계){
+    const d = m.d, 잠김 = !!d.확정, 달 = Number(m.월.slice(5)) + '월';
+    const 확정단추 = 잠김
+      ? [h('span', { class:'확', title:[d.확정.누가, 글(d.확정.때).slice(0, 10)].filter(Boolean).join(' · ') }, '확정'),
+         h('button', { type:'button', class:'작', on:{ click:() => { if(confirm('확정을 취소할까요?')) 저장(S, d, { 확정:null }); } } }, '확정 취소')]
+      : [h('button', { type:'button', class:'작 진', disabled:m.남음 > 0, title:m.남음 ? '확인할 칸 ' + m.남음 : null, on:{ click:ev => 저장(S, d, { 확정:{ 때:때(), 누가:S.ctx.누가() } }, ev.target) } }, '확정')];
+    const 몸 = [];
+    let 수합 = 0, 금합 = 0;
+    m.서류.forEach(({ sv, c }) => {
+      const 줄 = (sv.줄 || []).length ? sv.줄 : [{}], n = 줄.length;
+      const 돈문제 = [...c.표.values()].some(e => e.빨);
+      const 차들 = [];
+      if(돈문제) (sv.정정 || []).forEach(x => {
+        if(x.칸 === '날짜') 차들.push('날짜 ' + 부호(Math.round((Date.parse(x.정정) - Date.parse(x.인쇄)) / 86400000)) + '일');
+        if(x.칸 === '수량') 차들.push((n > 1 ? (Number(x.줄) + 1) + '번줄 ' : '') + '수량 ' + 부호(Number(x.정정) - Number(x.인쇄)));
       });
-      몸.push(h('tr', { class:'계' }, h('td', { colspan:'8' }, Number(m.월.slice(5)) + '월 합계 ' + m.건 + '건'), h('td', { class:'n' }, 수(m.공급가)), h('td', { class:'n' }, 수(m.세액)), h('td', { class:'n' }, 수(m.합계)), h('td', { class:'r2' }), h('td', { class:'r1' })));
-      out.push(h('div', { class:'tw' }, h('table', {},
-        h('thead', {}, h('tr', {}, ['거래처', '날짜', '번호', '품목', '규격', '수량', '단가', '금액', '공급가', '세액', '합계', '도착 외주가공처', '실명세서'].map(t => h('th', { class:숫칸[t] ? 'n' : t === '도착 외주가공처' ? 'r2' : t === '실명세서' ? 'r1' : null }, t)))),
-        h('tbody', {}, 몸))));
-    }
-    S.el.replaceChildren(...out);
-    const 끝머리 = S.el.querySelector('th.r1');   /* 오른쪽 틀고정 두 칸 — 실명세서 칸 폭을 따라감 */
-    if(끝머리 && window.ResizeObserver) new ResizeObserver(() => 끝머리.closest('table').style.setProperty('--r1', 끝머리.offsetWidth + 'px')).observe(끝머리);
+      c.표.forEach(e => { if(!e.빨) return; const t = e.까닭.map(x => (x.match(/ · 차 (.+)$/) || [])[1]).filter(Boolean).pop();
+        if(t) 차들.push((e.줄 >= 0 && n > 1 ? (e.줄 + 1) + '번줄 ' : '') + e.칸 + ' ' + t); });
+      줄.forEach((_, i) => {
+        const tr = h('tr', {});
+        수합 += Number(c.값(i, '수량')) || 0; 금합 += Number(c.값(i, '금액')) || 0;
+        if(i === 0) tr.append(칸(S, d, sv, c, -1, '날짜', undefined, 잠김, n), 칸(S, d, sv, c, -1, '번호', undefined, 잠김, n));
+        const 품 = 칸(S, d, sv, c, i, '품목', undefined, 잠김, 1); 품.classList.add('품');
+        const 붙 = (td, 더) => { if(더.className.includes('주') || 더.className.includes('빨') || 더.querySelector('button')){
+          td.append(h('div', { class:'작글' }, 더.dataset.칸, ' '), ...더.childNodes); ['주', '빨'].forEach(x => { if(더.classList.contains(x)) td.classList.add(x); }); if(더.title) td.title = [td.title, 더.title].filter(Boolean).join(' · '); } };
+        /* 매입현황 열에 없는 칸(규격·공급가·세액)은 확인할 것이 있을 때만 품목·합계 칸에 붙임 */
+        const 있 = (j, f) => c.표.has(j + '.' + f);
+        const 얹 = (td, j, f, 보임) => { if(있(j, f)){ const x = 칸(S, d, sv, c, j, f, 보임, 잠김, 1); x.dataset.칸 = f; 붙(td, x); } };
+        얹(품, i, '규격');
+        tr.append(S.ctx.품목 ? 동일칸(S, 품, c.값(i, '품목'), c.값(i, '규격')) : 품);
+        ['수량', '단가', '금액'].forEach(f => tr.append(칸(S, d, sv, c, i, f, undefined, 잠김, 1)));
+        if(i === 0){
+          const 합 = 칸(S, d, sv, c, -1, '합계', c.합계, 잠김, n); 얹(합, -1, '공급가', c.공급가); 얹(합, -1, '세액', c.세액);
+          const 차 = h('td', { class:'n' + (차들.length ? (돈문제 && !잠김 && c.남음 ? ' 빨' : '') : ''), rowspan:n > 1 ? n : null }, 차들.map(t => h('div', {}, t)));
+          tr.append(합, 차, 가공칸(S, d, sv, c, 잠김, n),
+            h('td', { class:'r1', rowspan:n > 1 ? n : null }, h('button', { type:'button', class:'작', on:{ click:ev => { const b = ev.currentTarget; 실명세서(S.ctx, sv.사진 || sv.원본).then(ok => { b.style.background = ok ? '' : '#FFD9D6'; b.title = ok ? '' : '열지 못함(팝업 허용 확인)'; }); } } }, '실명세서')));
+        }
+        몸.push(tr);
+      });
+    });
+    const 차 = 소계 == null || isNaN(소계) ? 0 : m.합계 - 소계;
+    몸.push(h('tr', { class:'sub' }, h('td', { colspan:'3' }, '[' + 달 + ' 합계] ' + m.건 + '장'), h('td', { class:'n' }, 수(수합)), h('td', {}), h('td', { class:'n' }, 수(금합)),
+      h('td', { class:'n' + (차 ? ' 빨' : ''), title:차 ? '월별명세 소계 ' + 수(소계) + ' · 차 ' + 부호(차) : null }, 수(m.합계), 차 ? h('div', { class:'작글' }, '소계 ' + 수(소계) + ' · 차 ' + 부호(차)) : ''),
+      h('td', { class:'n' }, 차 ? '합계 ' + 부호(차) : ''), h('td', { class:'r2' }), h('td', { class:'r1' })));
+    const 숫 = { 수량:1, 단가:1, 금액:1, 합계:1, 차이:1 };
+    return [h('div', { class:'머리' }, h('span', { class:'제목' }, 달 + ' 명세서'), 확정단추),
+      h('div', { class:'tw' }, h('table', { class:'dpr-t 명세표' },
+        h('thead', {}, h('tr', {}, ['날짜', '번호', '품목', '수량', '단가', '금액', '합계', '차이', '도착 외주가공처', '실명세서'].map(t => h('th', { class:t === '도착 외주가공처' ? 'r2' : t === '실명세서' ? 'r1' : null }, t)))),
+        h('tbody', {}, 몸)))];
+  }
+  function 틀고정(el){   /* 오른쪽 두 칸 — 실명세서 칸 폭을 따라감 */
+    el.querySelectorAll('th.r1').forEach(t => { if(window.ResizeObserver) new ResizeObserver(() => t.closest('table').style.setProperty('--r1', t.offsetWidth + 'px')).observe(t); });
+  }
+  function 다시그림(S, 그리){
+    const 옛 = [...S.el.querySelectorAll('.tw')].map(t => [t.scrollLeft, t.scrollTop]), 쪽y = window.scrollY;
+    S.el.replaceChildren(...그리());
+    틀고정(S.el);
     S.el.querySelectorAll('.tw').forEach((t, i) => { if(옛[i]){ t.scrollLeft = 옛[i][0]; t.scrollTop = 옛[i][1]; } });
     if(window.scrollY !== 쪽y) window.scrollTo(window.scrollX, 쪽y);
+  }
+
+  /* ---- 월별명세 (거래처 박스) — 매입현황 원자료(발주역입력_보드매입/{시트})와 같은 표. 원자료에 그 달이 없으면 명세서 서류로 같은 모양 ---- */
+  const 표기열쇠 = (품목, 규격) => [품목, 규격].map(t => String(t ?? '').normalize('NFKC').replace(/\s+/g, '').toLowerCase()).join('|');
+  const 월칸 = ['월', '납품제품명(품목)', '자재명', '자재번호', '수량', '규격', '공급가액(원)', '부가세(원)', '합계금액(원)', '품목별 구매비율(%)', '단가(원)'];
+  function 등록자재(S){
+    const 표 = new Map(), f = S.폼 || {}, 목록 = (S.ctx.품목 && S.ctx.품목()) || [];
+    (Array.isArray(f.연결) ? f.연결 : []).forEach(x => {
+      if(표.has(x.열쇠)) return;
+      const 자 = (((f.결과 || {})[x.줄품목 + '\t' + x.줄규격]) || {}).자재;
+      if(자 && 자.상태 === '완료'){ 표.set(x.열쇠, [x.자재명, 자.자재번호 || x.자재번호]); return; }
+      if(x.자재번호 && 목록.some(v => v.code === x.자재번호)) 표.set(x.열쇠, [x.자재명, x.자재번호]);
+    });
+    return 표;
+  }
+  function 서류월표(S, m){
+    const 모 = new Map(), 합 = { 수:0, 공:0, 세:0, 합:0 }, 달 = Number(m.월.slice(5)) + '월';
+    m.서류.forEach(({ sv, c }) => {
+      const 별도 = sv.금액방식 === '별도', 단포 = sv.금액방식 === '단가포함';
+      (sv.줄 || []).forEach((_, i) => {
+        const 품 = 글(c.값(i, '품목')), 규 = 글(c.값(i, '규격')), q = Number(c.값(i, '수량')) || 0, 단 = c.값(i, '단가'), 금 = Number(c.값(i, '금액')) || 0;
+        const k = [품, 규, 단].join('\t'), z = 모.get(k) || { 품, 규, 단, 수:0, 공:별도 || !단포 ? 0 : null, 세:별도 || 단포 ? null : 0, 합:별도 ? null : 0 };
+        z.수 += q;
+        if(별도) z.공 += 금;
+        else if(단포) z.합 += 금;
+        else { const g = 단 != null ? Math.round(q * 단) : Math.round(금 / 1.1); z.공 += g; z.세 += 금 - g; z.합 += 금; }
+        모.set(k, z); 합.수 += q;
+      });
+      합.공 += Number(c.공급가) || 0; 합.세 += Number(c.세액) || 0; 합.합 += Number(c.합계) || 0;
+    });
+    const 율 = v => v == null || !합.합 ? '' : (v / 합.합 * 100).toFixed(1) + '%';
+    const 줄 = [...모.values()].map((z, i) => ({ v:[i ? '' : 달, z.품, '', '', 수(z.수), z.규, 수(z.공), 수(z.세), 수(z.합), 율(z.합), 수(z.단)] }));
+    줄.push({ 소:true, v:['', '[' + 달 + ' 소계]', '', '', 수(합.수), '', 수(합.공), 수(합.세), 수(합.합), '100.0%', ''] });
+    return { 제목:'', 칸:월칸, 줄 };
+  }
+  function 월명세(S, m){
+    const 달 = Number(m.월.slice(5)) + '월', t = ((S.원 && S.원.표) || []).find(x => x.이름 === '월별');
+    let 칸들, 줄, 제목, 수칸 = [], 원 = false;
+    const 있 = t && (t.줄 || []).filter(z => z.월 === 달);
+    if(있 && 있.length){
+      원 = true; 제목 = 글(S.원.제목); 수칸 = t.수 || [];
+      const 품 = (t.칸 || []).findIndex(k => k === '납품제품명(품목)' || k === '제품명'), 규 = (t.칸 || []).findIndex(k => k === '규격' || k === '옵션');
+      칸들 = t.칸.slice(); 칸들.splice(품 + 1, 0, '자재명', '자재번호');
+      줄 = 있.map(z => { const v = (z.v || []).slice(), 이름 = 글(v[품]), x = !z.소 && 이름 && 등록자재(S).get(표기열쇠(이름, 규 >= 0 ? 글(v[규]) : '')) || ['', ''];
+        v.splice(품 + 1, 0, x[0], x[1]); return { 소:z.소, v }; });
+      수칸 = 수칸.slice(); 수칸.splice(품 + 1, 0, 0, 0);
+    }else{ const x = 서류월표(S, m); 칸들 = x.칸; 줄 = x.줄; 제목 = x.제목; 수칸 = x.칸.map(k => /수량|\(원\)|%/.test(k)); }
+    const i합 = 칸들.findIndex(k => /합계금액/.test(k));
+    const 소줄 = 줄.find(z => z.소 && z.v.some(v => 글(v) === '[' + 달 + ' 소계]'));
+    const 소계 = 원 && 소줄 && i합 >= 0 ? Number(String(소줄.v[i합]).replace(/[^0-9.-]/g, '')) : null;
+    return { 소계, el:[제목 ? h('div', { class:'머리' }, h('span', { class:'제목' }, 제목)) : '',
+      h('div', { class:'tw' }, h('table', { class:'dpr-t 명세표' }, h('thead', {}, h('tr', {}, 칸들.map(k => h('th', {}, k)))),
+        h('tbody', {}, 줄.map(z => h('tr', { class:z.소 ? 'sub' : null }, 칸들.map((_, i) => h('td', { class:수칸[i] ? 'n' : null }, 글(z.v[i]))))))))] };
+  }
+  function 그림(S){
+    const 월들 = 내문서(S).map(d => 월셈(S, d));
+    if(!월들.length){ S.el.replaceChildren(폴더잇기(S) || h('div', { class:'empty' }, '없습니다.')); return; }
+    const m = 월들.find(x => x.월 === S.월) || 월들[0]; S.월 = m.월;
+    다시그림(S, () => {
+      const 고름 = h('div', { class:'머리' }, 월들.map(x => h('button', { type:'button', class:'작 월' + (x === m ? ' 진' : x.d.확정 ? ' 확' : ''),
+        title:x.d.확정 ? '확정' : x.남음 ? '확인할 칸 ' + x.남음 : null, on:{ click:() => { S.월 = x.월; S.고치는 = null; 그림(S); } } }, Number(x.월.slice(5)) + '월')));
+      const w = 월명세(S, m);
+      return [고름, ...w.el.filter(Boolean), ...상세(S, m, w.소계)];
+    });
+  }
+  const 시트키 = t => 정규(글(t).replace(/\([^)]*\)/g, ''));
+  async function 원읽기(S){
+    const 길 = 'artifacts/vivivic-4b7ef/public/data/발주역입력_보드매입';
+    const 다 = await S.ctx.db.readCol(길).catch(() => []);
+    const 이름 = new Set([시트키(S.v)].concat(내문서(S).map(d => 시트키(키(d)))));
+    const x = 다.find(d => 이름.has(시트키(d.id)) && (d.표 || []).some(t => t.이름 === '월별'));
+    S.원 = x || null;
+    S.폼 = x ? await S.ctx.db.readDoc(폼길 + '/' + x.id).catch(() => null) : null;
   }
   async function 읽기(S){
     try{
@@ -288,6 +391,7 @@
       S.별칭 = ((다.find(d => d.id === '_별칭') || {}).별칭) || {};
       S.동일 = ((다.find(d => d.id === '_동일품') || {}).줄) || {};
       S.문서 = 다.filter(d => /_2026-\d{2}$/.test(d.id));
+      await Promise.all([가공받기(S), 원읽기(S)]);
       그림(S);
     }catch(e){ console.warn('거래명세서 읽기', e); S.el.replaceChildren(h('div', { class:'empty', style:'background:#FFD9D6', title:e && (e.code || e.message) || '' }, '—')); }
   }
@@ -364,12 +468,23 @@
     },
     다시(){ if(메뉴 && 메뉴.el.isConnected) 메뉴그림(메뉴); }
   };
+  /* 보드/엣지 매입현황의 「N월 명세서」 — ctx {db:{readDoc, pubMerge}, app, 누가()}. 옵 {소계, 바뀜(서류별 가공처)} */
+  async function 상세판(id, ctx, 옵){
+    const d0 = await ctx.db.readDoc(자리 + '/' + id); if(!d0 || !(d0.서류 || []).length) return null;
+    const d = Object.assign({ id }, d0), el = h('div', { class:'stm 명세' });
+    const S = { ctx, el, 고치는:null, 별칭:((await ctx.db.readDoc(자리 + '/_별칭').catch(() => null)) || {}).별칭 || {}, 동일:{} };
+    await 가공받기(S);
+    S.다시 = () => { const m = 월셈(S, d); 다시그림(S, () => 상세(S, m, 옵 && 옵.소계)); if(옵 && 옵.바뀜) 옵.바뀜(m); };
+    S.다시();
+    return { el, d, 다시:S.다시 };
+  }
   window.거래명세서 = {
+    상세판,
     판(v, ctx){
       if(판들 && 판들.v === v && 판들.el.isConnected){   /* 폼이 다시 그림 — 같은 것(읽기 다시 안 함) */
         판들.ctx = ctx; const S = 판들; if(S.문서) requestAnimationFrame(() => { if(S.el.isConnected && !S.el.contains(document.activeElement)) 그림(S); }); return S.el;
       }
-      const S = 판들 = { v, ctx, el:h('div', { class:'stm 명세' }, h('div', { class:'empty' }, '…')), 문서:null, 연결:{}, 별칭:{}, 동일:{}, 월:판들 && 판들.v === v ? 판들.월 : '', 고치는:null };
+      const S = 판들 = { v, ctx, 다시:() => 그림(S), el:h('div', { class:'stm 명세' }, h('div', { class:'empty' }, '…')), 문서:null, 연결:{}, 별칭:{}, 동일:{}, 월:판들 && 판들.v === v ? 판들.월 : '', 고치는:null };
       if(ctx.db && ctx.db.readCol) 읽기(S); else S.el.replaceChildren(h('div', { class:'empty' }, '…'));
       return S.el;
     }

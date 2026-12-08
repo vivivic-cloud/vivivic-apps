@@ -2,6 +2,7 @@
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
      판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.76.1
+    v1.78.0(12-08): 분배 방(사장님 「두 화면의 명세를 같게 · 보드/엣지에도 확정」) — 「N월 명세서」 = 입력폼 거래처 박스와 같은 코드(영림원외주입력/거래명세서.js): 편집/패스·도착 외주가공처·확정.
     v1.77.0(12-08): 분배 방(사장님 「그 품목을 영림원보내기에 넣어줘」) — 영림원보내기에 월별명세에 없는 품목(창고 더한줄)도 줄로 보임.
     v1.76.1(12-03): 단가표가 창고 변경을 바로 받음(영림원품목등록에서 넣은 중·소분류) · 저장은 바뀐 칸만(옛 줄 전체로 덮지 않음).
     v1.76.0(12-03): 분배 방(사장님 「진아산업 단가표의 대중소 분류 영림원품목등로에서 변경되면 동시 변경되게 연결해줘」) — 진아 단가표 대·중·소 = 영림원품목등록 공통반자재 탭 진아 공통부속 분류와 한 자리(창고 _진아거래명세.묶음[대표].중·소 · 어느 쪽에서 고쳐도 같음) · 대분류 = 「공통부속」 고정(보기만) · 옛 원자재 분류(md…) = 묶음[대표].옛분류 로 옮겨 남김.
@@ -321,6 +322,7 @@
         window.폼확인 = () => { if (!폼auth.currentUser) location.reload(); };   /* v1.53.0 입력폼 탭에서 로그인하고 돌아오면 다시 읽음 */
         let 끄기 = null;
         onAuthStateChanged(폼auth, (u) => {
+            window.폼누가 = u ? ((u.providerData||[]).some(x => x.providerId==='google.com') ? String(u.email||'').toLowerCase() : String(u.email||'').split('@')[0] || u.uid) : '';
             window.폼로그인 = !!(u && !u.isAnonymous);   /* v1.59.50 로그인 여부(쓰기지킴 로그인필요) */
             document.documentElement.classList.toggle('폼잠금', !u);   /* v1.53.0 입력폼 로그인 없으면 가림 */
             if (끄기) { 끄기(); 끄기 = null; }
@@ -553,7 +555,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.77.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.78.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -3628,64 +3630,11 @@ async function 명세서붙이기(s, 달들){
     const x = 명세서문서[id];
     if(!x || !(x.서류||[]).length) continue;
     if(고른 !== s || !document.body.contains(칸)) return;
-    const 가공 = await 가공처목록받기(), 결정 = x.가공처결정 || (x.가공처결정 = {});
-    const 가공수 = { 일치:0, 후보:0, 미등록:0, 없음:0 };
-    const 수 = n => Number(n||0).toLocaleString('ko-KR');
-    const 부호 = n => (n>0?'+':n<0?'−':'') + 수(Math.abs(n));
-    const 작 = t => `<div style="font-size:10px;line-height:1.2;font-weight:600">${t}</div>`;
-    const 빨 = 'background:#FFD9D6', 초 = '', 주 = 'background:#FFE9C7';
-    let h = `<div class="표" data-명세서="${글(id)}"><div class="표제목">${글(달)} 명세서</div><table class="dpr-t"><thead><tr><th>날짜</th><th>번호</th><th>품목</th><th>수량</th><th>단가</th><th>금액</th><th>합계</th><th>차이</th><th style="min-width:300px">도착 외주가공처</th><th>실명세서</th></tr></thead><tbody>`;
-    for(const sv of x.서류){
-      const 줄 = sv.줄||[];
-      const 계산 = l => Math.round((l.수량||0)*(l.단가||0)*1.1);
-      const 줄계 = 줄.reduce((a,l)=>a+계산(l),0), 합차 = Number(sv.합계) - 줄계;
-      const 정 = (합차 || 줄.some(l => Number(l.금액)!==계산(l))) ? (sv.정정||[]) : [];   /* 합계상 문제 없으면 정정 보고 없음 */
-      const 날정 = 정.find(c => c.칸==='날짜');
-      const 날차 = 날정 ? Math.round((Date.parse(날정.정정) - Date.parse(날정.인쇄)) / 86400000) : 0;
-      const 차들 = [];
-      if(날정) 차들.push('날짜 ' + 부호(날차) + '일');
-      줄.forEach((l,i) => {
-        const 수정 = 정.find(c => c.칸==='수량' && c.줄===i);
-        if(수정) 차들.push((줄.length>1?(i+1)+'번줄 ':'') + '수량 ' + 부호(Number(수정.정정)-Number(수정.인쇄)));
-        const 금차 = Number(l.금액) - 계산(l);
-        if(금차) 차들.push((줄.length>1?(i+1)+'번줄 ':'') + '금액 ' + 부호(금차));
-      });
-      if(합차) 차들.push('합계 ' + 부호(합차));
-      줄.forEach((l,i) => {
-        const 수정 = 정.find(c => c.칸==='수량' && c.줄===i);
-        const 금차 = Number(l.금액) - 계산(l);
-        const 수칸 = 수정 ? `<td class="num" style="${주}" title="인쇄 ${수(수정.인쇄)} → 정정 ${수(수정.정정)} · 차 ${부호(Number(수정.정정)-Number(수정.인쇄))}">${수(l.수량)}${작('인쇄 '+수(수정.인쇄)+' → 정정 '+수(수정.정정)+' · 차 '+부호(Number(수정.정정)-Number(수정.인쇄)))}</td>` : `<td class="num">${수(l.수량)}</td>`;
-        const 금칸 = 금차 ? `<td class="num" style="${빨}" title="명세 ${수(l.금액)} / 계산 ${수(계산(l))} · 차 ${부호(금차)}">${수(l.금액)}${작('명세 '+수(l.금액)+' / 계산 '+수(계산(l))+' · 차 '+부호(금차))}</td>` : `<td class="num" style="${초}" title="계산 ${수(계산(l))}">${수(l.금액)}</td>`;
-        h += '<tr>' + (i===0 ? (날정 ? `<td rowspan="${줄.length}" style="${주}" title="인쇄 ${글(날정.인쇄)} → 정정 ${글(날정.정정)}">${글(sv.날짜)}${작('인쇄 '+글(날정.인쇄.slice(5))+' → 정정 '+글(날정.정정.slice(5))+' · 차 '+부호(날차)+'일')}</td>` : `<td rowspan="${줄.length}">${글(sv.날짜)}</td>`) + `<td rowspan="${줄.length}">${글(sv.번호)}</td>` : '') +
-          `<td>${글(l.품목)}</td>${수칸}<td class="num">${수(l.단가)}</td>${금칸}` +
-          (i===0 ? `<td class="num" rowspan="${줄.length}" style="${합차?빨:초}" title="명세 ${수(sv.합계)} / 계산 ${수(줄계)}${합차?' · 차 '+부호(합차):''}">${수(sv.합계)}${합차?작('명세 '+수(sv.합계)+' / 계산 '+수(줄계)+' · 차 '+부호(합차)):''}</td>` +
-             `<td rowspan="${줄.length}" class="num" style="${차들.length?(합차||줄.some(l=>Number(l.금액)!==계산(l))?빨:주):''}">${차들.map(글).join('<br>')}</td>` +
-             (() => {
-               const 결 = 결정[sv.파일] || {}, 읽 = 결.읽음 ?? sv.가공처읽음 ?? '', 맞 = 가공맞춤(읽, 가공), 고 = 결.고름 ?? 맞.고름, 패 = !!결.패스;
-               const 상 = 고 ? '일치' : 맞.상태; 가공수[상]++;
-               const 색 = 상==='일치' ? '' : 상==='후보' ? '#FFE9C7' : 상==='미등록' ? '#FFD9D6' : '';
-               const 후보먼저 = [...맞.후보.filter(n => 가공.some(v => v.이름===n)), ...가공.map(v => v.이름).filter(n => !맞.후보.includes(n))];
-               const 옵 = '<option value=""></option>' + 후보먼저.map(n => `<option value="${글(n)}"${n===고?' selected':''}>${글(n)}${맞.후보.includes(n)&&맞.후보.length>1?' ·후보':''}</option>`).join('');
-               return `<td rowspan="${줄.length}" class="가공처칸${패?' 확정':''}" data-f="${글(sv.파일)}" style="background:${색}"><button class="가공처이름" title="${글(고)}">${글(고)}</button><div class="가공처줄"><img class="가공처사진" data-p="${글(sv.가공처사진||'')}" alt=""><input class="가공처읽음" value="${글(읽)}"><select class="가공처고름">${옵}</select><button class="chip 가공처패스${패?' on':''}">패스</button></div></td>`;
-             })() +
-             `<td rowspan="${줄.length}"><button class="chip 사진단추" data-p="${글(sv.사진||'')}">실명세서</button></td>` : '') + '</tr>';
-      });
-    }
     let 비교H = '';
-    { /* 맨 끝 합계 줄 — 서류 장수 · 수량 합 · 금액 합 · 합계 합 + 월별명세 [N월 소계] 합계금액과 차이 */
-      const 쪽수 = n => Number(n||0).toLocaleString('ko-KR'), 쪽부호 = n => (n>0?'+':n<0?'−':'') + 쪽수(Math.abs(n));
-      const 월표 = ((받은[s]||{}).표||[]).find(t => t.이름==='월별'), 칸이름 = (월표&&월표.칸)||[];
-      const 합칸 = 칸이름.findIndex(k => /합계금액/.test(String(k)));
+    let 소계 = NaN;
+    { const 월표 = ((받은[s]||{}).표||[]).find(t => t.이름==='월별'), 합칸 = ((월표&&월표.칸)||[]).findIndex(k => /합계금액/.test(String(k)));
       const 소줄 = 월표 && (월표.줄||[]).find(z => z.소 && (z.v||[]).some(c => String(c).trim()===`[${달} 소계]`));
-      const 소값 = (소줄 && 합칸>=0) ? Number(String((소줄.v||[])[합칸]).replace(/[^0-9.-]/g,'')) : NaN;
-      let 장 = x.서류.length, 수합 = 0, 금합 = 0, 합합 = 0;
-      x.서류.forEach(sv => { 합합 += Number(sv.합계)||0; (sv.줄||[]).forEach(l => { 수합 += Number(l.수량)||0; 금합 += Number(l.금액)||0; }); });
-      const 차 = isNaN(소값) ? null : 합합 - 소값;
-      const 합색 = 차===null ? '' : (차===0 ? '' : 'background:#FFD9D6');
-      h += `<tr class="sub" style="font-weight:800;border-top:2px solid #444"><td colspan="3" style="border-top:2px solid #444">[${글(달)} 합계] ${장}장</td><td class="num" style="border-top:2px solid #444">${쪽수(수합)}</td><td style="border-top:2px solid #444"></td><td class="num" style="border-top:2px solid #444">${쪽수(금합)}</td>` +
-        `<td class="num" style="border-top:2px solid #444;${합색}" title="${차===null?'':'월별명세 소계 '+쪽수(소값)+' · 차 '+쪽부호(차)}">${쪽수(합합)}${차 ? `<div style="font-size:10px;line-height:1.2;font-weight:600">소계 ${쪽수(소값)} · 차 ${쪽부호(차)}</div>` : ''}</td>` +
-        `<td class="num" style="border-top:2px solid #444;${차 ? '' : ''}">${차 ? '합계 '+쪽부호(차) : ''}</td><td style="border-top:2px solid #444"></td><td style="border-top:2px solid #444"></td></tr>`;
-    }
+      if(소줄 && 합칸>=0) 소계 = Number(String((소줄.v||[])[합칸]).replace(/[^0-9.-]/g,'')); }
     { /* 월 합계 · 월별명세 비교 표 — 칸별 숫자 + 차이 난 서류 */
       const 쪽 = n => Number(n||0).toLocaleString('ko-KR'), 부 = n => (n>0?'+':n<0?'−':'') + 쪽(Math.abs(n));
       const 월표2 = ((받은[s]||{}).표||[]).find(t => t.이름==='월별'), 이름들 = (월표2&&월표2.칸)||[];
@@ -3719,20 +3668,21 @@ async function 명세서붙이기(s, 달들){
         `<tr><td>도착 외주가공처</td><td colspan="5" class="가공수줄"></td></tr>` +
         `</tbody></table></div>`;
     }
-    h += '</tbody></table>' + 비교H + '<div style="height:56px"></div></div>';
-    칸.insertAdjacentHTML('beforeend', h);
-    { const 줄수 = 칸.querySelector(`[data-명세서="${id}"] .가공수줄`) || [...칸.querySelectorAll('.가공수줄')].pop();
-      if(줄수) 줄수.textContent = `일치 ${가공수.일치} · 후보 ${가공수.후보} · 미등록 ${가공수.미등록} · 글자 없음 ${가공수.없음}`; }
-    가공처달기(칸, id, x, 가공);
+    /* v1.78.0 「N월 명세서」 = 입력폼 거래처 박스와 같은 코드(../영림원외주입력/거래명세서.js) — 편집/패스·도착 외주가공처·확정(창고 결정·확정·가공처결정) */
+    const 자리표 = document.createElement('div'); 자리표.className = '표'; 자리표.dataset.명세서 = id; 칸.appendChild(자리표);
+    자리표.insertAdjacentHTML('beforeend', 비교H + '<div style="height:56px"></div>');
+    const 가공수줄 = 자리표.querySelector('.가공수줄');
+    const 판 = await 거래명세서.상세판(id, 명세ctx(), { 소계, 바뀜:m => {
+      const 수 = { 일치:0, 후보:0, 미등록:0, 없음:0 };
+      m.서류.forEach(({ c }) => { const 고 = String(c.가.고름||'').trim() || c.맞; 수[고 ? '일치' : c.맞===null ? '미등록' : '없음']++; });
+      if(가공수줄) 가공수줄.textContent = `일치 ${수.일치} · 후보 ${수.후보} · 미등록 ${수.미등록} · 글자 없음 ${수.없음}`; } }).catch(e => { console.warn('명세서', e); return null; });
+    if(판) 자리표.prepend(판.el); else 자리표.remove();
   }
-  칸.querySelectorAll('.사진단추').forEach(b => b.onclick = async () => {
-    const w = window.open('', '실명세서', 'popup=yes,width=1000,height=760');   /* 클릭 안에서 먼저 열어야 팝업이 막히지 않음 */
-    if(!w){ 큰알림('팝업이 막혔습니다 — 브라우저 주소창 옆 팝업 허용 후 다시 눌러 주십시오.'); return; }
-    try{
-      const { st, ref, getDownloadURL } = window.fbStorage;
-      w.location.href = await getDownloadURL(ref(st, b.dataset.p));
-    }catch(e){ w.close(); 큰알림('실명세서를 열지 못했습니다 — ' + ((e&&(e.code||e.message))||'')); }
-  });
+}
+function 명세ctx(){
+  const { doc, getDoc, setDoc } = window.fbRead, 길 = p => doc(window.db, ...p.split('/'));
+  return { db:{ readDoc:p => getDoc(길(p)).then(d => d.exists() ? d.data() : null), pubMerge:(p, o) => setDoc(길(p), o, { merge:true }) },
+    app:window.fbStorage.st.app, 누가:() => window.폼누가 || '' };
 }
 
 function 그리기(){
@@ -3781,6 +3731,7 @@ function 그리기(){
   addEventListener('resize', 다시);
 })();
 </script>
+<script src="../영림원외주입력/거래명세서.js?v=519"></script>
 <script src="칸넓이.js?v=4"></script>   <!-- v1.56.1 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_보드매입현황_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#거래처 .chip', '#볼것 .chip', '[data-가탭]']);</script><script src="../shared/질문.js?v=6"></script><script>질문.스스로('발주역입력/보드매입현황','발주역입력 › 보드/엣지 매입현황');</script>   <!-- 질문(입력폼 v369, 11-28) -->
