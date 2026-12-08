@@ -159,7 +159,7 @@
 
   /* ── 표 ── */
   const 단추칸 = [];
-  let 붙이는중 = false, 또 = false, 찾아봄 = false;
+  let 붙이는중 = false, 또 = false, 찾아봄 = false, 그림 = false;
   async function 단추붙이기() {
     if (!window.VP단품단추) return;
     if (붙이는중) { 또 = true; return; }
@@ -178,7 +178,7 @@
         }
         if (performance.now() > 끝) { await 쉼(0); 끝 = performance.now() + 25; }
       }
-      if (!찾아봄 && window.VP단품찾기 && window.VP단품표끝 && window.VP단품표끝()) {
+      if (!찾아봄 && 그림 && window.VP단품찾기 && window.VP단품표끝 && window.VP단품표끝()) {
         찾아봄 = true;
         const 본 = new Set(), 목록 = [];
         for (const c of 단추칸) {
@@ -187,6 +187,7 @@
         }
         if (목록.length) window.VP단품찾기(목록).then(() => 단추붙이기()).catch(() => {});
       }
+      else if (!찾아봄 && 그림) setTimeout(단추붙이기, 2000);   // 단품 이름표가 아직이면 조금 뒤 다시
       말("단추 " + 단추칸.filter((c) => c.된).length + "/" + 단추칸.length);
     } finally {
       붙이는중 = false;
@@ -217,6 +218,7 @@
       });
     }
     통.appendChild(t);
+    그림 = true;
     const 판 = window.VP표 && window.VP표.넓이틀(t, 머리, "vp열넓이:생산입고");
     if (판) 판.맞춤(묶음들.map((x) => [x.월, x.단품명, x.수량.toLocaleString(), [...x.구매사].join(", ")]), (i) => (i === 1 ? { 끝: 280 } : {}));
     단추붙이기();
