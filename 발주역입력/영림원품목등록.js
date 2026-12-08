@@ -713,7 +713,7 @@ function 고정칠(통 = 받은[품목시트]){   /* v2.241.0 */
   통.querySelectorAll([...색칸].map(k => `td[data-k="${k}"]`).join(',')).forEach(td => { const p = td.parentNode.dataset.p, k = td.dataset.k; if(!p || td.classList.contains('편집중')) return;   /* v2.243.0 백판넬 · v2.244.0 색상 자동 칸 모두 = 제품 색상이 있는데 구매자재설정 그 칸 빈칸 → 빈칸 + 빨강(확인필요) */
     const b = td.classList.contains('엣지막') || (k === '필름코드' && !엣지있음(p)) ? null : 색빈(p, k);
     if(b){ td.classList.add('꼭'); td.textContent = ''; td.title = td.dataset.알림 = b.왜; td.dataset.백빔 = '1'; }
-    else if(td.dataset.백빔){ delete td.dataset.백빔; if(td.textContent.trim()) td.classList.remove('꼭'); } });
+    else if(td.dataset.백빔){ delete td.dataset.백빔; const c = 색값(p, k); if(c){ td.textContent = c.v; td.title = td.dataset.알림 = c.근거; } if(td.textContent.trim()) td.classList.remove('꼭'); } });   /* v2.244.2 색상표가 다시 채워지면 = 값 다시 보임 · 빨강 풀림 */
   통.querySelectorAll('td[data-k="합판코드"],td[data-k="필름코드"]').forEach(td => { if(td.classList.contains('편집중')) return;
     const p = td.parentNode.dataset.p, f = p ? 고정값(p, td.dataset.k) : null, 손 = f ? 고정손값(p, td.dataset.k) : '', 바 = !!f && 고정바꿈(p, td.dataset.k), 다름 = !!f && !!손 && 손 !== f.v && 바;   /* v2.244.0 주황 = 확인창으로 바꾼 값만 · 옛 손 값 = 참고용(규칙값 보임) */
     td.classList.toggle('고정다름', 다름);
