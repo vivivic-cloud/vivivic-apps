@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<!-- 발주역입력 / 질문표 — 분배 방(Claude) 질문 · 사장님 답을 한 표로.
+     사장님 12-08: 「질문표를 깃에 배포된 페이지로 만들어줘, 내가 입력한 거 니가 작업시키게」 · 「기존 질문 시스템(shared/질문.js, erp_questions)은 일단 두고 가볍게 니 질문표만 있는 걸로」
+     올린다: v1.0.0
+     v1.0.0(12-08): 첫 판. 열 = 번호 · 질문 · 근거 · 추천 · 사장님 답 · 상태(대기/답함/작업중/끝남). 모든 칸 편집 · 칸에서 나오면 저장 · 맨 아래 빈 줄 = 질문 추가.
+       창고 = artifacts/vivivic-4b7ef/public/data/질문표/조혼품목등록 { 목록:[{번호,질문,근거,추천,답,상태}] } (주소 ?표=이름 이면 그 문서).
+       로그인 = 입력폼 로그인('erp-input') 공유 · 없으면 보기만(쓰기지킴 로그인필요). 사장님 답 칸에 글을 넣으면 대기 → 답함.
+       Chrome 손: window.질문표.추가({질문,근거,추천}) · window.질문표.고침(번호, {칸:값}). -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>질문표 — 발주역입력</title>
+<style>
+:root{--vg-bg:#fff;--vg-ink:#111110;--vg-body:#1A1A19;--vg-muted:#9C9C98;--vg-edge:#E2E2DF;--vg-fill:#F4F4F2;--vg-red:#FF3B30}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--vg-bg);color:var(--vg-body);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{height:100%;display:flex;flex-direction:column;max-width:1400px;margin:0 auto;padding:0 16px 16px}
+.wrap>*{flex-shrink:0}
+header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:13px;color:var(--vg-muted)}
+.logo b{font-size:15px;font-weight:800;letter-spacing:3.2px;color:var(--vg-ink);margin-right:4px}
+.badge{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--vg-ink);border:1px solid var(--vg-ink);border-radius:999px;padding:3px 9px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:var(--vg-ink);padding:12px 0 12px}
+.표통{flex:1 1 0;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--vg-bg)}
+.표통::-webkit-scrollbar{width:10px;height:10px}
+.표통::-webkit-scrollbar-track,.표통::-webkit-scrollbar-corner{background:var(--vg-fill)}
+.표통::-webkit-scrollbar-thumb{background:#C7C7C3;border-radius:10px}
+.dpr-t{width:max-content;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;border-top:1px solid #C7C7C3;border-left:1px solid #C7C7C3}
+.dpr-t th,.dpr-t td{border-right:1px solid #D6D6D3;border-bottom:1px solid #D6D6D3}
+.dpr-t th{position:sticky;top:0;z-index:1;font-size:11.5px;font-weight:800;line-height:1.3;color:var(--vg-ink);text-align:center;vertical-align:middle;padding:4px 5px;background:var(--vg-fill);border-bottom:1px solid #C7C7C3;white-space:nowrap}
+.dpr-t td{font-size:12.5px;line-height:1.4;color:var(--vg-body);padding:3px 6px;vertical-align:top;background:var(--vg-bg);white-space:pre-wrap;overflow-wrap:anywhere}
+.dpr-t td.num{text-align:right;white-space:nowrap}
+.dpr-t td[contenteditable="true"]{cursor:text}
+.dpr-t td[contenteditable="true"]:focus{outline:2px solid #1a73e8;outline-offset:-2px}
+.dpr-t td select{font:inherit;font-size:12px;border:0;background:transparent;color:inherit;width:100%}
+.dpr-t tr.대기>td{background:#FFF7C2}
+.dpr-t tr.답함>td{background:#E8F1FB}
+.dpr-t tr.작업중>td{background:#EDE7F6}
+.dpr-t tr.끝남>td{background:#EFEFEC;color:#8a8a86}
+.dpr-t tr.새줄>td{background:var(--vg-bg)}
+.dpr-t td.저장중{box-shadow:inset 0 0 0 2px #E5B800}
+.dpr-t td.저장못{box-shadow:inset 0 0 0 2px var(--vg-red)}
+</style>
+<script src="../shared/쓰기지킴.js?v=11-28"></script><script>쓰기지킴.상태.로그인필요 = true;</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+const 설정 = {
+  apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
+  authDomain: "vivivic-4b7ef.firebaseapp.com",
+  projectId: "vivivic-4b7ef",
+  storageBucket: "vivivic-4b7ef.firebasestorage.app",
+  messagingSenderId: "830175660542",
+  appId: "1:830175660542:web:9054030480c8280af8d8af"
+};
+const app = initializeApp(설정), auth = getAuth(app);
+/* 입력폼(영림원외주입력, 앱 이름 'erp-input') 로그인을 같이 씀 — 로그인·로그아웃 안 함, 있는지만 봄 */
+try{
+  const 폼앱 = initializeApp(설정, 'erp-input');
+  onAuthStateChanged(getAuth(폼앱), u => { window.폼로그인 = !!(u && !u.isAnonymous); if(window.질문표그림) window.질문표그림(); });
+}catch(e){ window.폼로그인 = false; }
+window.db = getFirestore(app);
+window.fbRead = { doc, getDoc, setDoc, onSnapshot };
+onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => console.warn(e)); return; } if(window.질문표시작) window.질문표시작(); });
+</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
+  <div class="badge">v1.0.0</div>
+</header>
+<h1 id="제목">질문표</h1>
+<div class="표통"><table class="dpr-t" id="표">
+<thead><tr><th style="width:44px">번호</th><th style="width:300px">질문</th><th style="width:240px">근거</th><th style="width:200px">추천</th><th style="width:240px">사장님 답</th><th style="width:80px">상태</th></tr></thead>
+<tbody></tbody>
+</table></div>
+</div>
+<script src="칸넓이.js?v=4"></script>
+<script>
+(function(){
+  const 표이름 = (new URLSearchParams(location.search).get('표') || '조혼품목등록').replace(/\//g, '');
+  const 상태들 = ['대기', '답함', '작업중', '끝남'];
+  const 칸들 = ['질문', '근거', '추천', '답'];
+  document.getElementById('제목').textContent = '질문표 · ' + 표이름;
+  document.title = '질문표 · ' + 표이름 + ' — 발주역입력';
+  let 목록 = [], 받음 = false, 끄기 = null;
+  const 몸 = document.querySelector('#표 tbody');
+  const 참조 = () => fbRead.doc(db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '질문표', 표이름);
+  const 편집중 = () => { const a = document.activeElement; return a && 몸.contains(a); };
+
+  function 그림(강제){
+    if(편집중() || (!강제 && 몸.querySelector('td.저장중, td.저장못'))) return;   /* 치는 중·저장 중이면 뒤에 다시 */
+    const 씀 = !!window.폼로그인;
+    몸.innerHTML = '';
+    const 줄만들기 = (q, 새) => {
+      const tr = document.createElement('tr');
+      tr.className = 새 ? '새줄' : (q.상태 || '대기');
+      const 번 = document.createElement('td'); 번.className = 'num'; 번.textContent = 새 ? '' : q.번호; tr.appendChild(번);
+      for(const k of 칸들){
+        const td = document.createElement('td');
+        td.textContent = 새 ? '' : (q[k] || '');
+        td.contentEditable = 씀 ? 'true' : 'false';
+        td.dataset.칸 = k;
+        td.addEventListener('blur', () => 나옴(td, 새 ? null : q.번호, k));
+        tr.appendChild(td);
+      }
+      const 상 = document.createElement('td');
+      if(!새){
+        const s = document.createElement('select'); s.disabled = !씀;
+        상태들.forEach(v => { const o = document.createElement('option'); o.value = o.textContent = v; s.appendChild(o); });
+        s.value = q.상태 || '대기';
+        s.addEventListener('change', () => 고침(q.번호, { 상태: s.value }, 상));
+        상.appendChild(s);
+      }
+      tr.appendChild(상);
+      return tr;
+    };
+    목록.forEach(q => 몸.appendChild(줄만들기(q, false)));
+    if(씀) 몸.appendChild(줄만들기(null, true));
+  }
+  window.질문표그림 = () => { if(받음) 그림(); };
+
+  function 나옴(td, 번호, k){
+    const 값 = td.innerText.replace(/ /g, ' ').replace(/\n+$/, '');
+    if(번호 == null){   /* 맨 아래 새 줄 */
+      if(!값.trim()) { setTimeout(그림, 0); return; }
+      const 새 = { 질문:'', 근거:'', 추천:'', 답:'' }; 새[k] = 값;
+      추가(새, td); return;
+    }
+    const q = 목록.find(x => x.번호 === 번호); if(!q) return;
+    if((q[k] || '') === 값) { setTimeout(그림, 0); return; }
+    const 바 = { [k]: 값 };
+    if(k === '답' && 값.trim() && (q.상태 || '대기') === '대기') 바.상태 = '답함';
+    고침(번호, 바, td);
+  }
+
+  async function 씀(바꾸기, td){
+    if(td){ td.classList.remove('저장못'); td.classList.add('저장중'); }
+    try{
+      const s = await fbRead.getDoc(참조());   /* 저장 직전 새로 읽고 그 줄만 바꿈 */
+      const 지금 = (s.exists() && Array.isArray(s.data().목록)) ? s.data().목록.map(x => Object.assign({}, x)) : [];
+      const 결과 = 바꾸기(지금);
+      await fbRead.setDoc(참조(), { 목록: 지금, 고친때: new Date().toISOString() });
+      if(td) td.classList.remove('저장중');
+      그림();
+      return 결과;
+    }catch(e){
+      console.warn('질문표 저장 못 함', e);
+      if(td){ td.classList.remove('저장중'); td.classList.add('저장못'); td.title = String(e && (e.message || e.code) || e); }
+      throw e;
+    }
+  }
+  function 고침(번호, 바, td){
+    return 씀(지금 => { const q = 지금.find(x => x.번호 === 번호); if(!q) throw new Error('번호 ' + 번호 + ' 없음'); Object.assign(q, 바); return q; }, td);
+  }
+  function 추가(q, td){
+    return 씀(지금 => {
+      const 번호 = q.번호 || (지금.reduce((m, x) => Math.max(m, +x.번호 || 0), 0) + 1);
+      const 새 = { 번호, 질문:q.질문 || '', 근거:q.근거 || '', 추천:q.추천 || '', 답:q.답 || '', 상태:q.상태 || '대기' };
+      지금.push(새); 지금.sort((a, b) => a.번호 - b.번호); return 새;
+    }, td);
+  }
+  window.질문표 = { 추가, 고침, 목록: () => 목록.map(x => Object.assign({}, x)) };
+
+  window.질문표시작 = () => {
+    if(끄기) return;
+    끄기 = fbRead.onSnapshot(참조(), s => {
+      목록 = (s.exists() && Array.isArray(s.data().목록)) ? s.data().목록.slice().sort((a, b) => a.번호 - b.번호) : [];
+      받음 = true; 그림(true);
+    }, e => console.warn('질문표 읽기 못 함', e));
+  };
+  document.addEventListener('focusout', () => setTimeout(() => { if(받음 && !편집중()) 그림(); }, 50));
+  칸넓이.달기(document.querySelector('.표통'), { 열쇠:'질문표_칸넓이', 묶음: () => 표이름 });
+})();
+</script>
+</body>
+</html>
