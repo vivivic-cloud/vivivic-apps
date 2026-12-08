@@ -1405,7 +1405,7 @@ function 조혼맞춤(){
       옛.push([p, k]); if(!본.has(p + '\t' + k)){ 본.add(p + '\t' + k); if(!(색칸.has(k) && 색값(p, k))) 목.push({ p, k, v:String(o).trim() }); } }
     for(const k of 조혼벌칸){ if(본.has(p + '\t#' + k)) continue; if((k === '엣지두께' || k === '필름코드') && (r.값 || {}).조혼엣지 !== '있음') continue;
       const 색 = 색값(p, k), 벌 = (손[키] || {})[k + '@' + c], 자 = String((손[키] || {})['자동@' + k + '@' + c] ?? '') === '1';
-      if(색 && (String(벌 ?? (r.값 || {})[k] ?? '') !== 색.v || !자)){ 본.add(p + '\t#' + k); 목.push({ p, k, v:색.v, 벌:true, 자동:true }); } } }   /* 지금 보이는 값과 다를 때 · v2.244.0 자동@ 표시 없을 때(같은 값 + 표시만) */
+      if(색 && (String(벌 ?? (r.값 || {})[k] ?? '') !== 색.v || (벌 != null && !자))){ 본.add(p + '\t#' + k); 목.push({ p, k, v:색.v, 벌:true, 자동:true }); } } }   /* 지금 보이는 값과 다를 때 · v2.244.0 벌 값이 있는데 자동@ 표시 없을 때(같은 값 + 표시만 · 벌 값 없는 칸은 안 씀) */
   if(목.length) 조혼쓰기(목);
   if(옛.length){ for(const [p, k] of 옛) 더럽.set(열쇠(p, k), ''); 캐시비움(); clearTimeout(저장틀); 저장틀 = setTimeout(저장, 300); }
 }
