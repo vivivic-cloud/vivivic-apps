@@ -540,7 +540,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v493</span>
+    <span class="ver">v494</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -2528,7 +2528,7 @@ var WIN={imporders:1,imppays:1,impinvs:1,impbls:1,impins:1,purreqs:1,purapprs:1,
 var PER_MENU={classes:function(){return navBoxOf(cur)==='base';},stocks:function(){return cur==='stocks';}};
 ['imporders','imppays','impinvs','impbls','impins'].forEach(function(k){PER_MENU[k]=function(){return (BYKEY[cur]||{}).page==='수입';};});
 ['purreqs','purapprs','purcalcs'].forEach(function(k){PER_MENU[k]=function(){return (BYKEY[cur]||{}).page==='구매'||(k!=='purcalcs'&&(cur==='pdm'||cur==='vappr'));};});   /* v255 구매발주요청 상태(구매요청·품의)를 구매발주납품 관리에서도 봄 */
-PER_MENU.prodmoves=function(){return (BYKEY[cur]||{}).page==='생산';};
+PER_MENU.prodmoves=function(){return (BYKEY[cur]||{}).page==='생산'||cur==='pdm';};   /* v494 본사 영림원등록대기 */
 PER_MENU.setitems=function(){return cur==='setitems';};   /* v235 */
 Object.keys(PER_MENU).forEach(function(k){if(k==='stocks')return;var f=PER_MENU[k];PER_MENU[k]=function(){return f()||cur==='vappr';};});   /* v272 구매/발주 품의 「영림원 입력대기」 = 모든 메뉴 입력대기 → 이 메뉴에선 메뉴별 단계도 읽음(진행 중 + 최근만, 떠나면 끊음) */
 Object.keys(PER_MENU).forEach(function(k){var f=PER_MENU[k];PER_MENU[k]=function(){return f()||(cur==='bdreg'&&MAT_REFS.some(function(x){return x.key===k;}));};});   /* v310 구매자재 일괄등록 줄 수정 — 자재번호를 고치면 번호를 쓰는 문서(MAT_REFS)가 다 읽혀야 저장됨(matPlan) */
@@ -9286,7 +9286,7 @@ function vbPoCard(G,on,go,act){var t=purTrim,r0=G.rows[0],n=G.rows.length,qx=Num
   var ln=function(lab,val){return h('span',{class:'vbpoln'},lab?h('i',{},lab):null,val);};
   return h('div',{class:'vbpocard'+(on?' on':''),role:'button',tabindex:'0','aria-expanded':on?'true':'false',on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}}}},
     h('div',{class:'vbpotop'},h('b',{},(who||'—')+(wh?' → '+wh:''))),
-    ln('',r0.name+(n>1?' 외 '+(n-1)+'줄':'')),ln(G.k==='purdelvs'?'납품수량':'발주수량',h('b',{class:'vbpoqn'},qs?qs+(r0.unit?' '+r0.unit:''):'—')),dl?ln(dl[0],dl[1]):null,vbPoLate(G)?ln('납기요청일',vbPoDueEl(G)):null,
+    ln('',r0.name+(n>1?' 외 '+(n-1)+'줄':'')),ln(VB_YW_QL[G.k]||'발주수량',h('b',{class:'vbpoqn'},qs?qs+(r0.unit?' '+r0.unit:''):'—')),dl?ln(dl[0],dl[1]):null,vbPoLate(G)?ln('납기요청일',vbPoDueEl(G)):null,
     h('div',{class:'vbpost'},vbPoChips(G)));}   /* v464 납품가능일 = 받은 업체가 발주확인 때 달력에서 고른 날 · 상세 화면에서만 달력+발주확인 */   /* v463 사장님 「발주카드 터치후 상세내용 확인후 발주확인 버튼」 — 단추는 카드 목록엔 없고 카드를 눌러 상세 표가 나온 화면(on)에만 · 받는 업체 모두 같은 길 */
 /* v460 사장님 12-06 「발주를 받은 발주업체 발주관리에는 발주확인 납품확인 두가지 박스 … 발주확인 버튼 … 본사에 시작된 발주관리의 카드상태는 … 확인 이전까지는 발주대기 … 확인시 발주확정 … 발주확정시 납품을 받을 업체의 납품관리에 이 발주카드가 나타나는 것으로」
    본사 구매 발주(vbPurOrder) 문서 = poWait:true · status 발주대기(입력 작업자는 대기만 집음 → 영림원 입력 안 됨). 받은 업체(구매거래처)가 「발주확인」 = poOk[업체] = {at,by}.
@@ -9299,7 +9299,7 @@ function vbRowPend(o){return o.k==='purchases'&&!!o.d.poWait&&!((o.d.poOk||{})[o
 var VB_STG=['발주대기','발주확정대기','납품대기','납품준비','납품수량확인중','납품완료대기','납품완료'];   /* v487 납품수량확인중·납품완료대기(poRecv) */   /* v479 납품준비 = 받은 업체가 납품대기 발주서에서 「기사공유」를 누른 뒤(poShip[업체]) */
 function vbPoDelivered(G){var t=purTrim,dq={};(data.purdelvs||[]).forEach(function(r){if(!r||r.status!=='완료'||ylwGone(r))return;var pn=t(r.pono);(r.rows||[]).forEach(function(x){var kk=pn+'|'+t(x&&x.ccode);dq[kk]=(dq[kk]||0)+(Number(x&&x.qty)||0);});});
   return G.k==='purchases'&&G.rows.every(function(o){var q=Number(o.qty);return o.no&&o.po&&isFinite(q)&&(dq[o.no+'|'+o.code]||0)>=q;});}
-function vbPoStage(G){if(G.k==='purdelvs')return '납품완료대기';   /* v492 영림원등록대기의 구매납품입력 카드 */
+function vbPoStage(G){if(VB_YW_STG[G.k])return VB_YW_STG[G.k];   /* v492 영림원등록대기의 구매납품입력 카드 · v494 발주수정·외주납품·자재출고 */
   if(vbPoPend(G))return '발주대기';if(G.st!=='완료')return '발주확정대기';if(vbPoDelivered(G)||vbRcvDone(G))return '납품완료';var R=vbRcvOf(G);if(R&&R.st==='ok')return '납품완료대기';if(R&&R.st==='check')return '납품수량확인중';return vbPoShipOf(G)?'납품준비':'납품대기';}
 /* v479 사장님 12-07 「생산처의 납품대기 상태의 발주서에는 기사공유 버튼이 나타나 해당발주의 납품준비가 시작됩니다. 기사공유 페이지는 해당 발주내용과 이가 포함된 고유 큐알과 바코드가 나타나야 합니다. 해당 페이지는 해당 발주건에 한해 제한적으로 사용되는것입니다」
    v239 배송기사 링크 방식 그대로: erp_purship/<열쇠 32자>(pdmRid) = {pono, vendor, wh, items:[{ccode,cname,cspec,unit,poqty}], at, by, kind:'vb', src, due, due0} — 그 발주 한 건 사본.
@@ -9347,7 +9347,7 @@ function vbPoSheet(G,back,act){var t=purTrim,r0=G.rows[0],uq=function(a){return 
   var kv=function(k,v,c){return v?h('div',{class:'vbpskv'},h('i',{},k),h('b',{class:c||null},v)):null;},RP=vbRcvSheetParts(G,act);
   return h('div',{class:'vbpsheet'},
     h('div',{class:'vbpshd',role:'button',tabindex:'0','aria-expanded':'true',on:{click:back,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();back();}}}},h('b',{},(G.who||'—')+(wh?' → '+wh:''))),
-    h('div',{class:'vbpsgrid'},kv(G.k==='prods'?'외주거래처':'구매거래처',G.who),kv('납품창고',wh),kv('요청일',r0.req),kv('납기요청일',vbPoDueEl(G)),kv('발주일',r0.po),kv('납품일',r0.dd),kv('영림원 번호',no,'mono')),   /* v483 사장님 「요청일보다 납기일이 늦어질때만 비교」 — 발주서·카드의 납품가능일 칸 뺌(발주확인 뒤 납기요청일이 곧 납품가능일, 늦어질 때만 vbPoDueEl 비교) */   /* v469 사장님 「메뉴 … 이 정보가 발주카드에 따라다닐 필요 없습니다」 — 메뉴 줄·마우스 올림 글자 뺌 */
+    h('div',{class:'vbpsgrid'},kv(G.k==='prods'||G.k==='proddlvs'||G.k==='prodmoves'?'외주거래처':'구매거래처',G.who),kv('납품창고',wh),kv('요청일',r0.req),kv('납기요청일',vbPoDueEl(G)),kv('발주일',r0.po),kv('납품일',r0.dd),kv('영림원 번호',no,'mono')),   /* v483 사장님 「요청일보다 납기일이 늦어질때만 비교」 — 발주서·카드의 납품가능일 칸 뺌(발주확인 뒤 납기요청일이 곧 납품가능일, 늦어질 때만 vbPoDueEl 비교) */   /* v469 사장님 「메뉴 … 이 정보가 발주카드에 따라다닐 필요 없습니다」 — 메뉴 줄·마우스 올림 글자 뺌 */
     h('div',{class:'vbpsrows'},G.rows.map(function(o,i){var ln=RP?RP.lines[i]:[];return h('div',{class:'vbpsrow'+(ln.length?' vbrcvrow':'')},h('div',{class:'vbpsnm'},h('b',{},o.name||'—'),h('span',{class:'mono'},[o.code,o.spec].filter(Boolean).join(' · '))),h('b',{class:'vbpsq'},qOf(o)),ln);})),
     RP&&RP.mine?h('div',{class:'vbpost'},RP.btn):null,   /* v487 납품수량 확인 · v490 품목 줄 안으로 */
     act===G.who&&vbPoPend(G)?vbPoOkRow(G):h('div',{class:'vbpost'},vbPoChips(G).slice(1),act===G.who&&G.k==='purchases'&&G.st==='완료'&&/^납품(대기|준비|수량확인중)$/.test(vbPoStage(G))?vbPoShipBtn(G):null,h('button',{type:'button',class:'btn small vbpstb '+vbPoStage(G),disabled:true},vbPoStage(G))));}   /* v471 act = 지금 보는 거래처 · 발주확인은 받은 업체(G.who) 화면에서만 · 나머지 단계 = 누를 수 없는 상태 단추 */
@@ -9378,11 +9378,21 @@ var VB_WAIT_C=null;
    상태 = VB_YW_ST(대기·수정대기·진행중·오류): 입력 작업자 AGENTS 2절 대기 → 진행중(처리 시작) → 완료/오류(오류 = 고쳐 다시 대기), 수정대기 = 완료 건을 고쳐 다시 등록 기다림 — 넷 다 영림원 등록이 끝나지 않은 것(품의 「영림원 입력대기」 ylwAllWait 와 같은 범위). 발주대기(받은 업체 확인 전)·완료 뺌. 진행중·오류는 카드에 그 칩. 겉 N = 카드 수 · 0 이면 칩 없음. */
 var VB_YW='영림원등록대기',VB_YW_ST=['대기','수정대기','진행중','오류'],VB_YW_S={sel:{v:'',key:''},done:false};
 /* v492 사장님 「근데 본사족에 영림원등록대기에 아무것도 안나타납니다」 — 구매납품입력(erp_purdelvs, 납품수량 확인 일치로 생긴 vbrecv_ 대기 등)의 VB_YW_ST 문서도 같은 카드로. 카드 하나 = 문서 하나(k purdelvs · who = 구매거래처) · 줄 = rows(품명·품번·규격·납품수량·단위·창고) · 번호 = 발주번호 · 날짜 = 납품일 · 단계 칩 = 납품완료대기. */
-function vbYwDlvRows(){var t=purTrim,out=[];(data.purdelvs||[]).forEach(function(d){if(!d||ylwGone(d)||VB_YW_ST.indexOf(d.status)<0)return;
-  (d.rows||[]).forEach(function(r,ri){if(!r)return;out.push({k:'purdelvs',d:d,rk:'purdelvs|'+(d.id||'')+'|'+ri,code:t(r.ccode),name:t(r.cname),qty:r.qty,wh:t(r.wh),st:d.status||'',unit:t(r.unit),spec:t(r.cspec),vendor:t(d.vendor),wc:'',req:'',po:'',dd:t(d.dlvdate),no:t(d.pono)});});});
+/* v494 사장님 「영림원등록 대기 관련 모든 상황이 나타나야 합니다」·「단 품목,자재등 기본등록은 제외 입니다. 발주부터 납품완료 상황 까지 관련만 입니다.」
+   넣는 것 = 발주~납품완료 흐름의 입력 작업자 대기 문서: VB_PO_KEYS(구매요청 purreqs·품의 purapprs·구매발주 purords·구매 purchases·생산/외주발주 prods) + 발주수정 pomods + 구매납품입력 purdelvs + 외주납품입력 proddlvs + 자재출고입력 prodmoves(외주납품에 딸린 출고).
+   뺀 것 = 기본등록(품목·자재·분류·BOM·공정·흐름·워크센터·외주계약·창고·거래처·단가 등) · 수입(imporders~impins, 발주관리 카드 흐름 밖) · 구매입고정산(purcalcs, 납품완료 뒤 정산·세금계산서). prodmoves 는 PER_MENU 라 pdm 에서도 읽게 함.
+   카드 = 문서(+거래처) 하나 · 단계 칩 VB_YW_STG · 수량 이름 VB_YW_QL. */
+var VB_YW_MORE=['pomods','purdelvs','proddlvs','prodmoves'],VB_YW_STG={pomods:'발주수정',purdelvs:'납품완료대기',proddlvs:'납품완료대기',prodmoves:'자재출고'},VB_YW_QL={purdelvs:'납품수량',proddlvs:'납품수량',prodmoves:'출고수량'};
+function vbYwDlvRows(){var t=purTrim,out=[],nm=null,nameOf=function(c){if(!nm){nm={};(data.materials||[]).concat(data.items||[]).forEach(function(x){var cc=t(x&&x.code);if(cc&&!nm[cc]&&x.status!=='오류'&&!ylwGone(x))nm[cc]=t(x.name||x.cname||x.itemName);});}return nm[c]||'';};
+  var add=function(k,d,ri,o){out.push(Object.assign({k:k,d:d,rk:k+'|'+(d.id||'')+'|'+ri,st:d.status||'',vendor:'',wc:'',wh:'',unit:'',spec:'',req:'',po:'',dd:'',no:''},o));};
+  VB_YW_MORE.forEach(function(k){(data[k]||[]).forEach(function(d){if(!d||ylwGone(d)||VB_YW_ST.indexOf(d.status)<0)return;
+    if(k==='prodmoves'){var c=t(d.wipNo);add(k,d,0,{code:c,name:nameOf(c)||t(d.kind)||c,qty:d.qty,wc:t(d.fromWc),wh:t(d.toWc)});return;}
+    (d.rows||[]).forEach(function(r,ri){if(!r)return;
+      if(k==='proddlvs')add(k,d,ri,{code:t(r.itemNo),name:t(r.itemName)||t(d.itemName),qty:r.dlvQty,wc:t(r.wc)||t(d.wc),spec:t(r.proc),dd:t(d.dlvDate),no:t(r.orderNo)||t(d.planNo)});
+      else add(k,d,ri,{code:t(r.ccode),name:t(r.cname),qty:r.qty,unit:t(r.unit),spec:t(r.cspec),wh:t(r.wh),vendor:t(d.vendor),dd:k==='purdelvs'?t(d.dlvdate):'',no:t(d.pono)});});});});
   return out;}
 function vbYwRows(){return vbPoRows(PDM_HQ).filter(function(o){return VB_YW_ST.indexOf(o.st)>=0&&!vbRowPend(o);}).concat(vbYwDlvRows()).sort(function(a,b){return String(b.d.createdAt||'').localeCompare(String(a.d.createdAt||''));});}
-function vbYwN(){if(VB_PO_KEYS.concat(['purdelvs']).some(function(k){return data[k]==null;}))return 0;return vbPoGroups(vbYwRows()).length;}
+function vbYwN(){if(VB_PO_KEYS.concat(VB_YW_MORE).some(function(k){return data[k]==null;}))return 0;return vbPoGroups(vbYwRows()).length;}
 function vbYwPanel(v){return vbPoView(VB_YW,vbYwRows(),VB_YW_S,PDM_HQ);}
 function vbPoWaitN(v){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return 0;
   var sig=VB_PO_KEYS.map(function(k){return data[k];}).concat([data.workcenters,data.warehouses,data.purdelvs]);
