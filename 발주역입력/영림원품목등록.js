@@ -1399,11 +1399,11 @@ function 합판칠(){   /* v2.51.0 공정흐름에 「재단」·「재공품재
   const 통 = 받은[품목시트]; if(!통 || !통.querySelector) return;
   통.querySelectorAll('td.편[data-k="합판코드"]').forEach(td => {
     if(td.classList.contains('편집중')) return;
-    const p = td.parentNode.dataset.p, f = BOM흐름(p), 공들 = 흐름공정(f.v).공들, 공 = 공들.find(x => x==='재단' || x==='재공품재단');
+    const p = td.parentNode.dataset.p, f = BOM흐름(p), 공들 = 흐름공정(f.v).공들, 공 = 공들.find(x => x==='재단' || x==='재공품재단') || (String(f.v || '').trim() === '조혼가공통합' ? '조혼가공통합' : undefined);   /* v2.240.0 사장님 「빈칸 합판코드 빨강안든거 도 시켜」 — 가공만들기 원장 줄 조건과 같게: 조혼가공통합 흐름도 원장(합판코드) 꼭 */
     const 빈 = !!공 && !값(p,'합판코드').trim();
     const 코 = 값(p,'합판코드').trim(), 두 = 값(p,'보드두께').trim(), m = 코 && 두 ? 자재목록.합판.find(x => x.code===코) : null, 안맞 = !!m && !두께맞음(m, 두, '합판');   /* v2.144.0 들어 있는 합판코드가 보드두께와 안 맞음 = 빨강(값은 그대로) */
     td.classList.toggle('꼭', 빈 || 안맞);
-    if(빈) td.title = `공정흐름 「${f.v}」 의 「${공}」 에 들어갈 ${공==='재단' ? '원장 합판' : '구매+가공 원장(원자재)'} — 드롭에서 고르면 BOM 줄이 생김`;
+    if(빈) td.title = `공정흐름 「${f.v}」 의 「${공}」 에 들어갈 ${공==='재단' || 공==='조혼가공통합' ? '원장 합판' : '구매+가공 원장(원자재)'} — 드롭에서 고르면 BOM 줄이 생김`;
     else if(안맞) td.title = `합판코드 두께 다름 — ${코}(소분류 ${m.sm || '빈칸'})는 보드두께 ${두} 와 안 맞음`;
     else if(td.title.startsWith('공정흐름 「') || td.title.startsWith('합판코드 두께 다름')) td.removeAttribute('title');
   });
