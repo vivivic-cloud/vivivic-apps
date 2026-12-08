@@ -97,10 +97,9 @@
       .map(z => { 상호[글(z.거래처)] = 글(z.상호); return 글(z.거래처); }).sort((a, b) => a.localeCompare(b, 'ko'));
     S.상호 = 상호;
   }
-  /* 본사 워크센터의 창고 = 워크센터등록 현장창고(빈칸이면 워크센터 이름) 중 창고등록 창고그룹이 「본사」인 것(v427 과 같은 근거 · 입력폼 완료만 · T 시험 이름 뺌) */
-  function 본사창고들(워크센터, 창고){
-    const 살 = r => r && r.status === '완료' && !r.ylwGone, 본 = new Set((창고 || []).filter(w => 살(w) && 글(w.group) === '본사').map(w => 글(w.name)));
-    return [...new Set((워크센터 || []).filter(살).map(w => 글(w.whSite) || 글(w.name)))].filter(n => n && !/^T/.test(n) && 본.has(n)).sort((a, b) => a.localeCompare(b, 'ko'));
+  /* v537 워크센터등록(입력폼 완료) 전부의 창고 = 현장창고(빈칸이면 워크센터 이름). 사외외주·본사 안 가림, T 시험 이름만 뺌 — 새 등록은 저절로 나옴 */
+  function 워크센터창고들(워크센터){
+    return [...new Set((워크센터 || []).filter(r => r && r.status === '완료' && !r.ylwGone).map(w => 글(w.whSite) || 글(w.name)))].filter(n => n && !/^T/.test(n)).sort((a, b) => a.localeCompare(b, 'ko'));
   }
   function 가공맞춤(S, 읽음){
     const r = 정규(읽음), 목록 = 가공목록(S); if(!r) return '';
@@ -190,7 +189,7 @@
     if(e && !c.끝남(k)) td.classList.add(e.빨 ? '빨' : '주');
     const 확정 = n => 저장(S, d, Object.assign({ 결정:{ [sv.파일]:{ [k]:{ 방식:n ? '편집' : '패스', 값:n || null, 때:때(), 누가:S.ctx.누가() } } } }, n ? { 가공처결정:{ [sv.파일]:{ 고름:n, 패스:true } } } : {}), td);
     const sel = h('select', { class:'고름', 'aria-label':'도착 외주가공처', on:{ change:ev => 저장(S, d, { 가공처결정:{ [sv.파일]:{ 고름:ev.target.value, 패스:false } }, 결정:{ [sv.파일]:{ [k]:null } } }, td) } },
-      h('option', { value:'' }, ''), [...new Set(가공목록(S).concat((S.ctx.본사창고 && S.ctx.본사창고()) || []))].map(n => h('option', { value:n, selected:n === 이름 }, n)));   // 고르는 목록에만 본사 창고를 더함(글자 자동 맞춤은 외주 업체만)
+      h('option', { value:'' }, ''), [...new Set(가공목록(S).concat((S.ctx.센터창고 && S.ctx.센터창고()) || []))].map(n => h('option', { value:n, selected:n === 이름 }, n)));   // 고르는 목록에만 워크센터 창고를 더함(글자 자동 맞춤은 외주 업체만)
     const 읽 = 글(가.읽음 ?? sv.가공처읽음), 사진 = (e && e.사진) || sv.가공처사진;
     const 크롭 = e ? 조각(S, sv, e) : 사진 ? 조각(S, sv, { 사진 }) : null;
     td.append(h('div', { class:'가로' },
@@ -505,7 +504,7 @@
     return { el, d, 다시:S.다시 };
   }
   window.거래명세서 = {
-    상세판, 본사창고들,
+    상세판, 워크센터창고들,
     판(v, ctx){
       if(판들 && 판들.v === v && 판들.el.isConnected){   /* 폼이 다시 그림 — 같은 것(읽기 다시 안 함) */
         판들.ctx = ctx; const S = 판들; if(S.문서) requestAnimationFrame(() => { if(S.el.isConnected && !S.el.contains(document.activeElement)) 그림(S); }); return S.el;

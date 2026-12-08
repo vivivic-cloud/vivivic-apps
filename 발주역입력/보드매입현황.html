@@ -558,7 +558,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.81.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.82.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -3712,7 +3712,7 @@ function 명세ctx(){
   const { doc, getDoc, setDoc } = window.fbRead, 길 = p => doc(window.db, ...p.split('/'));
   return { db:{ readDoc:p => getDoc(길(p)).then(d => d.exists() ? d.data() : null), pubMerge:(p, o) => setDoc(길(p), o, { merge:true }) },
     app:window.fbStorage.st.app, 누가:() => window.폼누가 || '', 품목:명세품목, 거래처품목:명세거래처품목,
-    본사창고:() => 거래명세서.본사창고들((window.폼완료대기||{}).워크센터, (window.폼완료대기||{}).창고) };
+    센터창고:() => 거래명세서.워크센터창고들((window.폼완료대기||{}).워크센터) };
 }
 
 function 그리기(){
@@ -3761,7 +3761,7 @@ function 그리기(){
   addEventListener('resize', 다시);
 })();
 </script>
-<script src="../영림원외주입력/거래명세서.js?v=535"></script>
+<script src="../영림원외주입력/거래명세서.js?v=537"></script>
 <script src="칸넓이.js?v=4"></script>   <!-- v1.56.1 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_보드매입현황_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#거래처 .chip', '#볼것 .chip', '[data-가탭]']);</script><script src="../shared/질문.js?v=6"></script><script>질문.스스로('발주역입력/보드매입현황','발주역입력 › 보드/엣지 매입현황');</script>   <!-- 질문(입력폼 v369, 11-28) -->
