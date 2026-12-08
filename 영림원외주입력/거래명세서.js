@@ -1,4 +1,4 @@
-/* 거래명세서.js v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -126,7 +126,7 @@
     if(표.has('-1.가공처') && sv.가공처사진 && !표.get('-1.가공처').사진) 표.get('-1.가공처').사진 = sv.가공처사진;
     const 끝남 = k => !!결[k] || (k === '-1.가공처' && !!글(가.고름));
     const 남음 = [...표.keys()].filter(k => !끝남(k)).length;
-    return { 값, 결, 표, 끝남, 남음, 공급가, 세액, 합계, 가공처 };
+    return { 값, 결, 표, 끝남, 남음, 공급가, 세액, 합계, 가공처, 가, 맞 };
   }
 
   /* ---- 저장 ---- */
@@ -153,6 +153,27 @@
     주소(S.ctx, 길).then(u => { img.src = u; }, () => { box.title = '스캔 없음'; box.style.background = '#FFD9D6'; });
     return box;
   }
+  /* 도착 외주가공처 — 모든 서류에서 고름(예전 보드매입현황과 같은 가공처결정). 확인 칸(c.표)이 아닌 서류는 흰 바탕이고 월 「확정」 잠금에 안 셈 */
+  function 가공칸(S, d, sv, c, 잠김, rowspan){
+    const k = '-1.가공처', e = c.표.get(k), 가 = c.가, td = h('td', { rowspan:rowspan > 1 ? rowspan : null });
+    const 이름 = 글(가.고름) || c.맞 || '';
+    const 끝 = !!c.결[k] || (!!글(가.고름) && 가.패스 !== false);
+    if(e) td.title = e.까닭.join(' · ');
+    if(잠김){ td.textContent = c.가공처; if(e && !c.끝남(k)) td.classList.add('주'); return td; }
+    if(끝){
+      td.append(h('button', { type:'button', class:'값', on:{ click:() => 저장(S, d, { 결정:{ [sv.파일]:{ [k]:null } }, 가공처결정:{ [sv.파일]:{ 패스:false } } }, td) } }, c.가공처 || '—'));
+      return td;
+    }
+    if(e && !c.끝남(k)) td.classList.add(e.빨 ? '빨' : '주');
+    const 확정 = n => 저장(S, d, Object.assign({ 결정:{ [sv.파일]:{ [k]:{ 방식:n ? '편집' : '패스', 값:n || null, 때:때(), 누가:S.ctx.누가() } } } }, n ? { 가공처결정:{ [sv.파일]:{ 고름:n, 패스:true } } } : {}), td);
+    const sel = h('select', { class:'고름', 'aria-label':'도착 외주가공처', on:{ change:ev => 저장(S, d, { 가공처결정:{ [sv.파일]:{ 고름:ev.target.value, 패스:false } }, 결정:{ [sv.파일]:{ [k]:null } } }, td) } },
+      h('option', { value:'' }, ''), S.ctx.가공처().map(n => h('option', { value:n, selected:n === 이름 }, n)));
+    const 읽 = 글(가.읽음 ?? sv.가공처읽음), 사진 = (e && e.사진) || sv.가공처사진;
+    const 크롭 = e ? 조각(S, sv, e) : 사진 ? 조각(S, sv, { 사진 }) : null;
+    td.append(h('div', { class:'칸속' }, 읽 && 읽 !== 이름 ? h('span', {}, 읽) : '', 크롭 || '', h('div', { class:'단추들' }, sel,
+      h('button', { type:'button', class:'작', on:{ click:() => { if(sel.value || e) 확정(sel.value); else sel.focus(); } } }, '패스'))));
+    return td;
+  }
   function 칸(S, d, sv, c, i, f, 보임, 잠김, rowspan){
     const e = c.표.get(i + '.' + f), 오른 = !!숫칸[f], 속값 = 보임 !== undefined ? 보임 : c.값(i, f);
     const 글자 = 오른 ? 수(속값) : 글(속값);
@@ -164,19 +185,12 @@
     if(끝 && !고){
       if(잠김){ td.textContent = 글자; return td; }
       td.append(h('button', { type:'button', class:'값', on:{ click:() => {
-        if(f === '가공처') 저장(S, d, Object.assign({ 결정:{ [sv.파일]:{ [k]:null } } }, { 가공처결정:{ [sv.파일]:{ 패스:false, 고름:'' } } }), td);
-        else 결정(S, d, sv, k, null, td); } } }, 글자 || '—'));
+        결정(S, d, sv, k, null, td); } } }, 글자 || '—'));
       return td;
     }
     td.classList.add(e.빨 ? '빨' : '주');
     const 속 = h('div', { class:'칸속' });
-    if(f === '가공처'){
-      const 목록 = S.ctx.가공처();
-      const sel = h('select', { class:'고름', disabled:잠김, on:{ change:ev => { const n = ev.target.value; if(n) 저장(S, d, { 가공처결정:{ [sv.파일]:{ 고름:n, 패스:true } }, 결정:{ [sv.파일]:{ [k]:{ 방식:'편집', 값:n, 때:때(), 누가:S.ctx.누가() } } } }, td); } } },
-        h('option', { value:'' }, ''), 목록.map(n => h('option', { value:n, selected:n === c.가공처 }, n)));
-      속.append(h('span', {}, 글자), 조각(S, sv, e) || '', h('div', { class:'단추들' }, sel,
-        h('button', { type:'button', class:'작', disabled:잠김, on:{ click:() => 결정(S, d, sv, k, { 방식:'패스' }, td) } }, '패스')));
-    }else if(고){
+    if(고){
       const inp = h('input', { class:'고침', type:'text', inputmode:오른 ? 'decimal' : null, value:S.고치는.값 });
       const 끝내기 = () => { S.고치는 = null; 그림(S); };
       const 담기 = () => {
@@ -245,7 +259,7 @@
           if(i === 0) tr.append(h('td', { rowspan:n > 1 ? n : null }, 거), 칸(S, d, sv, c, -1, '날짜', undefined, 잠김, n), 칸(S, d, sv, c, -1, '번호', undefined, 잠김, n));
           ['품목', '규격', '수량', '단가', '금액'].forEach(f => tr.append(칸(S, d, sv, c, i, f, undefined, 잠김, 1)));
           if(i === 0){
-            tr.append(칸(S, d, sv, c, -1, '공급가', c.공급가, 잠김, n), 칸(S, d, sv, c, -1, '세액', c.세액, 잠김, n), 칸(S, d, sv, c, -1, '합계', c.합계, 잠김, n), 칸(S, d, sv, c, -1, '가공처', c.가공처, 잠김, n));
+            tr.append(칸(S, d, sv, c, -1, '공급가', c.공급가, 잠김, n), 칸(S, d, sv, c, -1, '세액', c.세액, 잠김, n), 칸(S, d, sv, c, -1, '합계', c.합계, 잠김, n), 가공칸(S, d, sv, c, 잠김, n));
             tr.append(h('td', { rowspan:n > 1 ? n : null }, h('button', { type:'button', class:'작', on:{ click:ev => { const b = ev.currentTarget; 실명세서(S.ctx, sv.사진 || sv.원본).then(ok => { b.style.background = ok ? '' : '#FFD9D6'; b.title = ok ? '' : '열지 못함(팝업 허용 확인)'; }); } } }, '실명세서')));
           }
           몸.push(tr);
