@@ -33,7 +33,7 @@ const V='https://www.gstatic.com/firebasejs/11.2.0/';
 const go=document.getElementById('go');
 /* 결과는 벤더피아 두 주소로만 보낸다(틀을 넣은 창 = parent). */
 const tell=(o)=>{if(window.parent===window)return;['https://vendorpia.com','https://www.vendorpia.com'].forEach(t=>{try{window.parent.postMessage(Object.assign({__vg:'발주가능'},o),t);}catch(e){}});};
-const show=(why)=>{go.hidden=false;go.disabled=false;go.title=why||'';tell({상태:'밖'});};
+const show=(why)=>{go.hidden=false;go.disabled=false;go.title=why||'';tell({상태:'밖',까닭:why||''});};
 const t=(x)=>String(x==null?'':x).trim();
 const gone=(r)=>!!(r&&r.ylwGone&&r.status==='완료');
 try{
@@ -72,7 +72,7 @@ try{
   });
   go.addEventListener('click',async()=>{go.disabled=true;
     try{const p=new B.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await B.signInWithPopup(auth,p);}
-    catch(e){go.disabled=false;go.title='로그인하지 못했습니다. ('+(e&&e.code||'')+')';}});
+    catch(e){go.disabled=false;go.title='로그인하지 못했습니다. ('+(e&&e.code||'')+')';tell({상태:'밖',까닭:go.title});}});
 }catch(e){show('로그인 준비를 못 했습니다.');}
 </script>
 </body>
