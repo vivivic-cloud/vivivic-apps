@@ -4,6 +4,8 @@
        2026년 1월 부터 현재까지 월별로 단품명 중복없이 - 해당월병 누적 입고수량 구매사명을 확인하여 깃에배포된 영림원품목등록의 거래처별 단품명과 연결하여
        연결되는것은 단품명 카드가 되고 아닌것은 일반텍스트가되게 해주세요.」
    자료 = 벤더피아 구매입고 `/System/Stock/POWList.aspx` 조회(입고일 2026-01-01 ~ 오늘, 700줄씩 쪽 끝까지) — **읽기만**, 공용 줄 `VP_DATA.받기`.
+   12-08 [새 지시 생산입고 저장] 받은 줄은 이 브라우저 localStorage `vp생산입고` 에 저장 → 다음엔 저장본 + 최근 7일(오늘 포함, 오늘-6 ~ 오늘)만 새로 받아
+   그 기간(과 같은 창고번호) 줄을 바꿔 끼움. 마지막으로 받은 날 다음날이 오늘-6 보다 이르면 거기부터(빈 날 없게). 저장본 없으면 전체.
    묶음 = 입고월(입고일자 앞 7글자) + 단품명 → 한 줄: 그 달 입고수량 합 · 구매사명(여럿이면 「, 」).
    연결 = 거래처별 단품명(창고 `발주역입력_업체별단품/{업체}`, 읽기만) — 구매사명 → 업체 문서:
      구매사명 = 업체 문서 이름 그대로(조혼가구·아인가구·유한가구·럭스디자인) · 「본사-…」(본사-A공장-1 등) → 본사.
@@ -104,11 +106,11 @@
     else fd.set(다음.name, 다음.value);
     return fd;
   }
-  async function 입고받기(알리기) {
+  async function 입고받기(알리기, 시작) {
     const 처음 = await 문서받기({});
     const fd = 체크빼기(new FormData(처음.forms[0]));
     const 놓기 = (id, v) => { const e = 칸(처음, id); if (!e) throw new 탈("구매입고 조회 칸(" + id + ")을 찾지 못했습니다."); fd.set(e.name, v); };
-    놓기("dcStartDt", 첫날);
+    놓기("dcStartDt", 시작);
     놓기("dcEndDt", 날짜글(new Date()));
     놓기("ddlRowCnt", 줄수);
     const 조회 = 처음.querySelector("#btnSearch");   // 그림 단추라 form.elements 에 없다
@@ -184,6 +186,20 @@
     return "";
   };
 
+  /* ── 저장본 (12-08 [새 지시 생산입고 저장]) — 이 브라우저 localStorage `vp생산입고` 만. 줄 = [창고번호, 입고일자, 단품명, 단품코드, 입고수량, 구매사명], 끝 = 마지막으로 받은 날 ── */
+  const 저장열쇠 = "vp생산입고";
+  function 저장읽기() {
+    try {
+      const d = JSON.parse(localStorage.getItem(저장열쇠) || "null");
+      if (d && d.v === 1 && d.첫날 === 첫날 && Array.isArray(d.줄) && /^\d{4}-\d{2}-\d{2}$/.test(d.끝 || "")) return d;
+    } catch (e) {}
+    return null;
+  }
+  function 저장쓰기(줄, 끝) {
+    try { localStorage.setItem(저장열쇠, JSON.stringify({ v: 1, 첫날, 끝, at: Date.now(), 줄 })); }
+    catch (e) { 말("저장 못 함 " + (e && e.message ? e.message : e)); try { localStorage.removeItem(저장열쇠); } catch (e2) {} }
+  }
+
   /* ── 표 ── */
   const 단추칸 = [];
   let 붙이는중 = false, 또 = false, 찾아봄 = false, 그림 = false;
@@ -258,23 +274,34 @@
     const 지남 = () => ((performance.now() - t0) / 1000).toFixed(1) + "초";
     try {
       const 업체표약속 = 업체단품받기().catch((e) => { 말("거래처별 단품명 못 읽음 " + (e && e.message ? e.message : e)); return new Map(); });
-      const 답 = await 입고받기((받은, 총) => { 알림.textContent = "받는 중… " + 받은.toLocaleString() + " / " + 총.toLocaleString() + "줄 · " + 지남(); });
+      /* 12-08 [새 지시 생산입고 저장] 저장본(이 브라우저 localStorage 만) + 최근 7일만 새로 받아 그 기간을 바꿔 끼움 */
+      const 저장본 = 저장읽기();
+      const 오늘 = 날짜글(new Date()), 이레전 = 날짜글(new Date(Date.now() - 6 * 86400000));
+      let 시작 = 첫날;
+      if (저장본) { 시작 = 이레전; const 다음날 = 날짜글(new Date(new Date(저장본.끝 + "T00:00:00").getTime() + 86400000)); if (다음날 < 시작) 시작 = 다음날; if (시작 < 첫날) 시작 = 첫날; }
+      const 답 = await 입고받기((받은, 총) => { 알림.textContent = "받는 중… " + 받은.toLocaleString() + " / " + 총.toLocaleString() + "줄 · " + 지남(); }, 시작);
       const h = 답.heads, 자리 = (이름) => h.indexOf(이름);
       const wi = 자리("창고번호"), di = 자리("입고일자"), ni = 자리("단품명"), ci = 자리("단품코드"), qi = 자리("입고수량"), si = 자리("구매사명");
-      if ([di, ni, qi, si].some((i) => i < 0)) throw new 탈("구매입고 목록에서 입고일자·단품명·입고수량·구매사명 칸을 찾지 못했습니다.");
+      const 빈답 = 저장본 && !답.rows.length;   // 7일 안 입고 0건이면 머리 칸이 없을 수 있다
+      if (!빈답 && [di, ni, qi, si].some((i) => i < 0)) throw new 탈("구매입고 목록에서 입고일자·단품명·입고수량·구매사명 칸을 찾지 못했습니다.");
+      const 새줄 = 답.rows.map((x) => [wi >= 0 ? x[wi] : "", x[di] || "", x[ni] || "", ci >= 0 ? x[ci] : "", x[qi] || "", x[si] || ""]);
+      const 새번호 = new Set(새줄.map((x) => x[0]).filter(Boolean));
+      const 모든줄 = (저장본 ? 저장본.줄.filter((x) => String(x[1]).slice(0, 10) < 시작 && !(x[0] && 새번호.has(x[0]))) : []).concat(새줄);
+      저장쓰기(모든줄, 오늘);
+      const 받은줄 = 새줄.length;
       const 업체표 = await 업체표약속;
       const 본 = new Set(), 묶음 = new Map();
       let 줄수합 = 0;
-      for (const x of 답.rows) {
-        if (wi >= 0 && x[wi]) { if (본.has(x[wi])) continue; 본.add(x[wi]); }
-        const 월 = String(x[di] || "").slice(0, 7), 단품명 = String(x[ni] || "").trim();
+      for (const x of 모든줄) {
+        if (x[0]) { if (본.has(x[0])) continue; 본.add(x[0]); }
+        const 월 = String(x[1] || "").slice(0, 7), 단품명 = String(x[2] || "").trim();
         if (!월 || 월 < 첫날.slice(0, 7) || !단품명) continue;
         줄수합++;
         const k = 월 + "\u0001" + 단품명;
         let g = 묶음.get(k);
-        if (!g) 묶음.set(k, g = { 월, 단품명, 코드: ci >= 0 ? x[ci] : "", 수량: 0, 구매사: new Set(), 업체: new Set(), 연결: false });
-        g.수량 += Number(String(x[qi] || "0").replace(/,/g, "")) || 0;
-        const 구매사 = String(x[si] || "").trim();
+        if (!g) 묶음.set(k, g = { 월, 단품명, 코드: x[3] || "", 수량: 0, 구매사: new Set(), 업체: new Set(), 연결: false });
+        g.수량 += Number(String(x[4] || "0").replace(/,/g, "")) || 0;
+        const 구매사 = String(x[5] || "").trim();
         if (구매사) g.구매사.add(구매사);
         const u = 업체고르기(업체표, 구매사);
         if (u) g.업체.add(u);
@@ -296,8 +323,8 @@
         알림.textContent = [m || 첫날 + " ~ " + 날짜글(new Date()), u && u.replace(/유한가구/g, "진아산업"), n.toLocaleString() + "줄", "조회 " + 조회때].filter(Boolean).join(" · ");
       };
       월거르기();
-      말("입고" + 줄수합 + " 묶음" + 묶음들.length + " 연결" + 연결 + " " + 지남());
-      window.VP_생산입고셈 = () => ({ 입고: 줄수합, 줄: 묶음들.length, 연결, 단추: 단추칸.filter((c) => c.된).length });
+      말("입고" + 줄수합 + " 묶음" + 묶음들.length + " 연결" + 연결 + " 받음" + 받은줄 + "(" + 시작 + "~) " + 지남());
+      window.VP_생산입고셈 = () => ({ 입고: 줄수합, 줄: 묶음들.length, 연결, 단추: 단추칸.filter((c) => c.된).length, 받음: 받은줄, 시작, 조회: 조회때, 저장본: !!저장본 });
     } catch (e) {
       알림.textContent = e instanceof 탈 ? e.message : "구매입고를 읽지 못했습니다. 벤더피아에 로그인되어 있는지 확인하고 새로고침해 주세요.";
       말("탈 " + (e && e.message ? e.message : e));
