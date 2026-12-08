@@ -540,7 +540,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v496</span>
+    <span class="ver">v497</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9437,11 +9437,13 @@ function hqSt(code){var ds=(data.items||[]).filter(function(d){return d&&String(
   return [st,'입력폼 품목 '+st+(d.status==='오류'&&d.agentNote?' — '+String(d.agentNote).slice(0,300):'')];}
 function hqPickRow(){var k=HQ_PICK;if(!k)return null;var c0=String(k.ingCode||'').trim(),x=(HQ_ITEMS||[]).filter(function(y){return y.code===c0;})[0];
   var tb=function(tr){return h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},['단품코드','단품명','매입처','분류명'].map(function(t){return h('th',{},t);}))),h('tbody',{},tr)));};
+  var cx=x?null:hqCommon().filter(function(y){return y.code===c0;})[0];   /* v497 공통부속 고름 = 단품코드·품명·분류명 */
+  if(cx){var cc=hqSt(cx.code);return tb(h('tr',{},h('td',{},cx.code),h('td',{},cx.name,cc?h('span',{class:'등칩','data-등상':cc[0],title:cc[1]},cc[0]):null),h('td',{}),h('td',{},cx.cls)));}
   if(!x)return tb(h('tr',{},h('td',{},c0||'—'),h('td',{},String(k.code||''),h('span',{class:'pdmpend bad',title:'업체별 단품명 본사에 없는 단품코드'},'없음')),h('td',{}),h('td',{})));
   var c=hqSt(x.code);return tb(h('tr',{},h('td',{},x.code),h('td',{title:c?null:'입력폼 품목 없음'},x.name,c?h('span',{class:'등칩','data-등상':c[0],title:c[1]},c[0]):null),h('td',{},x.wc),h('td',{},x.cls)));}
 function hqFrame(){   /* 공용 검색칸 iframe — 한 번 만들어 다시 그려도 그대로(옮기면 다시 읽힘) */
   if(HQ_FR)return HQ_FR;HQ_FREADY=false;
-  var fr=h('iframe',{class:'psframe',title:'조립발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=474'});   /* v420 부속카드 규격 자리 고정 */   /* v411 옛 공용 html 캐시 때문에 v409 칩 목록이 안 뜸 → 주소에 판 번호 */
+  var fr=h('iframe',{class:'psframe',title:'조립발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=497'});   /* v420 부속카드 규격 자리 고정 */   /* v411 옛 공용 html 캐시 때문에 v409 칩 목록이 안 뜸 → 주소에 판 번호 */
   fr.addEventListener('load',function(){HQ_FREADY=true;hqPush();});HQ_FR=fr;psLoad().then(hqPush);return fr;}
 function hqPush(){var w=HQ_FR&&HQ_FR.contentWindow;if(!HQ_FREADY||!PS.data||!w||!w.발주상품고르기보기||HQ_FW===w)return;HQ_FW=w;
   w.발주상품고르기보기.고르면(function(k){HQ_PICK=k||null;var r=document.querySelector('.hqpick');if(r)r.replaceChildren(hqPickRow()||'');});
@@ -9487,7 +9489,17 @@ function hqParts(k){var c=String((k&&k.ingCode)||'').trim(),t=function(x){return
    공용 iframe 에는 열기 opt.ing목록 으로만 넘김(안 넘기는 조혼가구·거래처 박스·발주 상품검색은 그대로). 상태가 바뀌면 hqItemTable 다시 그릴 때 목록만 새로 씀. */
 function hqIngList(){var d=PS.data||[],hd=d[0]||[],iS=hd.indexOf('ing발주처'),iC=hd.indexOf('ing단품코드'),nv=function(x){return String(x==null?'':x).trim();},m={};
   if(iS>=0&&iC>=0)for(var j=1;j<d.length;j++){var r=d[j];if(r&&nv(r[iS])===PS_HQ_SUP&&nv(r[iC])&&!m[nv(r[iC])]&&nv(r[0]))m[nv(r[iC])]=nv(r[0]);}
-  return (HQ_ITEMS||[]).map(function(x){var c=hqSt(x.code);return {v:m[x.code]||'',t:x.name,code:x.code,st:c?c[0]:'',tip:c?c[1]:''};});}
+  var cm=hqCommon(),cf=cm.length?{업:[]}:{};   /* v497 공통부속이 있으면 단품 줄 업:[] (공통부속 체크 때 숨김) */
+  return (HQ_ITEMS||[]).map(function(x){var c=hqSt(x.code);return Object.assign({v:m[x.code]||'',t:x.name,code:x.code,st:c?c[0]:'',tip:c?c[1]:''},cf);})
+    .concat(cm.map(function(x){var c=hqSt(x.code);return {v:'',t:x.name,code:x.code,st:c?c[0]:'',tip:c?c[1]:'',업:[HQ_COMMON],업만:true};}));}
+/* v497 사장님 12-08 「본사 생산 제품검색에 공통자재로 된 부속들을 따로 필터링 하여 해당 부속만 나타나게 해주세요.」
+   본사 생산 제품검색(조립발주 공용 검색칸) 제품목록 드롭 맨 위 = 「공통부속」 체크(v428 업줄 꼴 그대로) — 켜면 공통부속만 · 끄면 예전 단품 목록 그대로(공통부속 줄 안 보임 = 업만).
+   공통부속 = 4 품목등록(erp_items) status 완료 · ylwGone 아님 · 품목소분류(small) 「대 > 중 > 소」 대분류 = 「공통부속」(영림원 502365 제상품 분류 이름 그대로 — 11-29 공통부속_알렉스 · 12-03 공통부속_킨포/비스켓, 입력작업자/작업일지). 품번마다 하나 · 품명순. */
+var HQ_COMMON='공통부속';
+function hqCommon(){var t=purTrim,seen={},out=[];
+  (data.items||[]).forEach(function(d){if(!d||d.status!=='완료'||ylwGone(d))return;var c=t(d.code);if(!c||seen[c])return;if(t(String(d.small||'').split(CLS_SEP)[0])!==HQ_COMMON)return;
+    seen[c]=1;out.push({code:c,name:t(d.name)||c,spec:t(d.spec),cls:t(d.small)});});
+  return out.sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.code.localeCompare(b.code);});}
 var PS_HQ_SUP='본사';
 /* v408 사장님 12-03 「본사 발주검색시 ing단품명 버튼의 이름은 조립발주 검색에만 그렇게 표기하고 나머지 박스에서는 제품목록 이라는 이름으로 표기되게 해주세요.
    카테고리검색의 명칭은 대중소분류검색으로변경하고 해당 업체 품목의 대중소분류가 나타나게 해주세요. 그리고 현재의 ing단품명 검색 방식이 기본세팅 검색방식으로 보이게 해주세요」

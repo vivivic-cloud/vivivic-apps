@@ -145,7 +145,8 @@
              체크한 업체 줄만 남김 · 하나도 체크 안 함 = 전부(v426 동작 그대로) · 업 없는 목록은 예전 그대로. ing전체 = 넘겨받은 목록 · ing목록 = 보이는 줄(순번 기준) */
         let ing전체 = null, ing켬 = new Set();
         const ing업있 = () => !!ing전체 && ing전체.some(x => Array.isArray(x.업));
-        const ing보임 = x => !ing켬.size || !Array.isArray(x.업) || x.업.some(n => ing켬.has(n));
+        /* (영림원외주입력 v497) x.업만 = 그 업 체크를 켰을 때만 보이는 줄(본사 생산 「공통부속」) — 안 넘기면 예전 그대로 */
+        const ing보임 = x => x.업만 ? (Array.isArray(x.업) && x.업.some(n => ing켬.has(n))) : (!ing켬.size || !Array.isArray(x.업) || x.업.some(n => ing켬.has(n)));
         const ing판 = () => document.getElementById('ing-목록');
         function ing닫기() { const p = ing판(); if (p) p.classList.add('hidden'); 쓰임숨김(); }
         /* (v431) 쓰임 칸 — 마우스 올린 줄 오른쪽 옆(자리 없으면 목록 오른쪽 안쪽), iframe 화면 안에 맞춤 */
