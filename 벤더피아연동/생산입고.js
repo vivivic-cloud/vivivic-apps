@@ -19,7 +19,7 @@
   const 줄수 = "700";
   const KEY = "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs", PROJ = "vivivic-4b7ef";
   const 업체창고 = `https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents/artifacts/${PROJ}/public/data/발주역입력_업체별단품`;
-  const 머리 = ["입고월", "단품명", "입고수량", "구매사명"];
+  const 머리 = ["입고월", "단품명", "입고수량", "구매사명", "발주가능"];   // 「발주가능」 = 0.35.45 [새 지시 발주가능열] 늘 있는 열(값은 단추만)
   class 탈 extends Error {}
   const 쉼 = (ms) => new Promise((풀) => setTimeout(풀, ms));
   const 날짜글 = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -42,8 +42,7 @@
   font: 11px "Microsoft Sans Serif", 돋움, sans-serif; color: #000; background: #fff; border: 1px solid #c0c0c0; border-radius: 0; cursor: pointer;
   -webkit-appearance: none; appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23767672'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-size: 8px 5px; background-position: var(--끝x, calc(100% - 12px)) 50%; }
-  #vp-root td.vp-상품칸 .vp-goods-list button.vp-발주가능, #vp-root td.vp-상품칸 .vp-goods-list button.vp-발주가능:hover { margin-left: 4px; background: var(--ink, #37352f); color: #fff; text-decoration: none; }`;
+  background-repeat: no-repeat; background-size: 8px 5px; background-position: var(--끝x, calc(100% - 12px)) 50%; }`;
   (document.head || document.documentElement).appendChild(st);
   document.body.appendChild(r);
   document.documentElement.classList.add("vp-clean");
@@ -248,15 +247,17 @@
      단추 = 카드로 이어진 단품명 칸(단추칸)에만, 누름 동작 없음(지시 없음). */
   const 발주가능 = new Set();
   let 발주받음 = false;
+  /* 0.35.45 [새 지시 발주가능열] 사장님(그대로) 「발주가능버튼 구매사명 옆에 새로운 열로 만들어줘」 — 단추 자리 = 단품명 칸 → 구매사명 오른쪽 「발주가능」 열(늘 있음).
+     줄마다 그 줄 단품코드가 발주가능이면 그 칸에 단추(카드 연결 여부와 상관없이 단품코드로). */
+  const 발주칸 = [];
   function 발주표시() {
-    for (const c of 단추칸) {
-      if (!c.td.isConnected) continue;
+    for (const c of 발주칸) {
       const 있음 = 발주받음 && 발주가능.has(String(c.코드 || "").trim().toLowerCase());
-      let b = c.td.querySelector("button.vp-발주가능");
+      let b = c.td.firstElementChild;
       if (있음 && !b) {
         b = document.createElement("button");
         b.type = "button"; b.className = "vp-등록복사 vp-발주가능"; b.textContent = "발주가능";
-        (c.td.querySelector(".vp-goods-list") || c.td).appendChild(b);
+        c.td.appendChild(b);
       } else if (!있음 && b) b.remove();
     }
   }
@@ -292,19 +293,20 @@
       const tr = tb.insertRow();
       tr.dataset.월 = x.월;
       tr.dataset.업체 = [...x.업체].join("\u0001");
-      const 글들 = [x.월, x.단품명, x.수량.toLocaleString(), [...x.구매사].join(", ")];
+      const 글들 = [x.월, x.단품명, x.수량.toLocaleString(), [...x.구매사].join(", "), ""];
       글들.forEach((글, i) => {
         const td = tr.insertCell();
         td.textContent = 글;
         td.title = 글;
         if (!i) td.className = "vp-first";
         if (i === 1 && x.연결) { td.classList.add("vp-상품칸"); 단추칸.push({ td, 이름: x.단품명, 코드: x.코드 }); }
+        if (i === 4) { td.removeAttribute("title"); 발주칸.push({ td, 코드: x.코드 }); }
       });
     }
     통.appendChild(t);
     그림 = true;
     const 판 = window.VP표 && window.VP표.넓이틀(t, 머리, "vp열넓이:생산입고");
-    if (판) 판.맞춤(묶음들.map((x) => [x.월, x.단품명, x.수량.toLocaleString(), [...x.구매사].join(", ")]), (i) => (i === 1 ? { 끝: 280 } : {}));
+    if (판) 판.맞춤(묶음들.map((x) => [x.월, x.단품명, x.수량.toLocaleString(), [...x.구매사].join(", "), "발주가능"]), (i) => (i === 1 ? { 끝: 280 } : {}));
     발주표시();
     단추붙이기();
   }
@@ -364,7 +366,7 @@
       };
       월거르기();
       말("입고" + 줄수합 + " 묶음" + 묶음들.length + " 연결" + 연결 + " 받음" + 받은줄 + "(" + 시작 + "~) " + 지남());
-      window.VP_생산입고셈 = () => ({ 입고: 줄수합, 줄: 묶음들.length, 연결, 단추: 단추칸.filter((c) => c.된).length, 받음: 받은줄, 시작, 조회: 조회때, 저장본: !!저장본, 발주가능: 발주받음 ? 단추칸.filter((c) => c.td.querySelector("button.vp-발주가능")).length : null });
+      window.VP_생산입고셈 = () => ({ 입고: 줄수합, 줄: 묶음들.length, 연결, 단추: 단추칸.filter((c) => c.된).length, 받음: 받은줄, 시작, 조회: 조회때, 저장본: !!저장본, 발주가능: 발주받음 ? 발주칸.filter((c) => c.td.firstElementChild).length : null });
     } catch (e) {
       알림.textContent = e instanceof 탈 ? e.message : "구매입고를 읽지 못했습니다. 벤더피아에 로그인되어 있는지 확인하고 새로고침해 주세요.";
       말("탈 " + (e && e.message ? e.message : e));
