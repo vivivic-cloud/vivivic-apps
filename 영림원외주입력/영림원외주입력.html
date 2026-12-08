@@ -386,7 +386,7 @@ table.sheet td.empty0{padding:14px;color:var(--muted)}
 .psbar select{width:auto;flex:none}
 .psbar .msg{align-self:center}
 .vbcards{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}.vbcard{border:1px solid var(--line2);border-radius:10px;padding:8px 10px;background:var(--bg,#fff)}.vbinfo{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:flex-start;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed var(--line2)}.vbinfo .vbcode{flex:0 1 auto;max-width:100%}.vbinfo .vbname{flex:1 1 200px}.vbinfo .vbdel{margin-left:auto}.vbv{font-size:13px;font-weight:700;white-space:normal;overflow-wrap:anywhere}.vbins{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 10px}.vbf{display:flex;flex-direction:column;gap:2px;min-width:0}.vbfl{font-size:11px;color:var(--muted)}.vbins .vbf input,.vbins .vbf select{width:100%;min-width:0;box-sizing:border-box}.vbins .vbf.bad input,.vbins .vbf.bad select{border-color:var(--red);box-shadow:0 0 0 1px var(--red);background:var(--red-bg)}   /* v440 본사 구매 발주 카드 */
-.vbord .tw td,.vbord .tw th{white-space:nowrap}.vbord .tw td select{min-width:110px}.vbord .tw td input[type=date]{min-width:140px}   /* v503 발주대기 목록 표 — 품번·품명 한 줄(잘림·접힘 없음) · 가로는 .tw 안에서 밂 */
+.vbord .tw td,.vbord .tw th{white-space:nowrap}.vbord .tw th,.vbord .tw td{padding:3px 4px;font-size:12px}.vbord .tw th{font-size:11px}.vbord .tw td.vbnm{white-space:normal;min-width:7em}.vbord .tw td input,.vbord .tw td select{min-height:0;height:26px;padding:2px 5px;font-size:12px;min-width:0;width:100%;box-sizing:border-box}.vbord .tw td input[type=number]{min-width:48px}.vbord .tw td input[type=date]{width:104px;padding:2px 3px}.vbord .tw td .btn.small{padding:2px 6px;min-height:0;height:24px}   /* v503 발주대기 목록 표 — 품번·품명 한 줄(잘림·접힘 없음) · 가로는 .tw 안에서 밂 */   /* v508 사장님 12-08 「발주대기 입력줄 여백좀 줄이고 입력칸 사이즈좀 줄여서 목록안에서 한눈에 보이게 좀해줘」 — 칸 여백·글자·입력칸 높이 줄임 · 드롭·숫자 칸 넓이 = 든 글자(vbFitW) · 품명만 줄바꿈(잘림 없음) · 1280 PC 가로 밀기 없음 · 폰 = .tw 안에서만 */
 @media (max-width:820px){body:has(.vbkp) .topbar,body:has(.vbkp) .pagehead,body:has(.vbkp) #nav{display:none}}   /* v457 사장님 12-06 「모바일 생산 구매 납품관리 박스진입시 해당 관련박스외에 입력폼 메뉴들이 상단에 유지될필요가 없다」 — 폰 폭에서 종류 박스(.vbkp) 안에선 상단바·제목·메뉴 숨김 · 나오면 다시 보임 · PC 그대로 */
 @media (max-width:640px){.vbcard{min-width:0;max-width:100%}.vbins{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:6px}.vbins .vbf{flex:0 0 140px}.vbins::-webkit-scrollbar{height:10px}.vbins::-webkit-scrollbar-track{background:var(--fill4)}.vbins::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:10px}}@supports not selector(::-webkit-scrollbar){.vbins{scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}}   /* v442 사장님 「모바일환경 구매 입력부 가로 열로 스크롤 배치해주길바래」 — 폰 폭 = 입력칸 가로 한 줄 · 그 안에서만 좌우 밀기(막대 보임) · PC 그대로 */
 .podbox .vbpo th,.podbox .vbpo td{white-space:nowrap;word-break:normal}   /* v446 .podbox td(normal·break-all)보다 세게 · v445 사장님 「발주관리 내역이 모바일 에서 열바뀜이 심해 시안성이 좋지 않습니다」 — 폰 폭 발주관리 표 칸 한 줄(줄바꿈 없음) · 가로는 .tw 안에서 밂 */
@@ -541,7 +541,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v507</span>
+    <span class="ver">v508</span>
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
@@ -9662,6 +9662,8 @@ function vbProdPrice(wc,code,proc,date){var t=purTrim,b=null;wc=t(wc);code=t(cod
   (data.contracts||[]).forEach(function(d){if(!d||d.status!=='완료'||ylwGone(d)||t(d.vendor)!==wc)return;(d.rows||[]).forEach(function(r){if(!r||t(r.pcode)!==code||(proc&&t(r.proc)!==proc)||isEmpty(r.price)||(date&&String(r.from||'')>date))return;if(!b||String(r.from||'')>String(b.from||''))b=r;});});
   return b;}
 function vbWcV(){var t=purTrim,m={};(data.workcenters||[]).forEach(function(w){if(w&&w.status!=='오류'&&t(w.name))m[t(w.name)]=t(w.vendor)||t(w.name);});return m;}
+var VB_FIT=null;function vbFitW(el){if(!el||!el.isConnected||el.type==='date')return;var cs=getComputedStyle(el),x=VB_FIT||(VB_FIT=document.createElement('canvas').getContext('2d'));x.font=cs.font;   /* v508 발주대기 목록 입력칸 넓이 = 든 글자(잘림 없음) */
+  var sl=el.tagName==='SELECT',tx=sl?((el.options[el.selectedIndex]||{}).text||''):String(el.value||'');el.style.minWidth=Math.ceil(Math.max(x.measureText(tx).width+(sl?26:24),sl?40:48))+'px';}
 function vbPurOrder(mode){var t=purTrim,P=mode==='prod',s=P?BYKEY.prods:BYKEY.purchases,O={rows:[],busy:false},box=h('div',{class:'vbord yg'});
   var dateI=h('input',{type:'date',value:conToday()}),btn=h('button',{type:'button',class:'btn primary'},'발주하기');   /* v443 사장님 「구매 입력. 발주하기 버튼 만들어 주세요」 — 옛 「발주」는 필수 칸이 다 찰 때까지 회색(disabled)이라 못 누르는 단추로 보임 → 늘 누름 · 빈 칸이면 저장 않고 그 칸 빨강 + 첫 칸으로 */
   var curs=uniq(PUR_CURS.concat(IMP_CURS)),sel=function(opts,v){var e=h('select',{},h('option',{value:''},''),opts.map(function(o){return h('option',{value:o},o);}));if(v&&opts.indexOf(v)<0)e.append(h('option',{value:v},v));e.value=v||'';return e;};
@@ -9699,8 +9701,8 @@ function vbPurOrder(mode){var t=purTrim,P=mode==='prod',s=P?BYKEY.prods:BYKEY.pu
       h('tbody',{},O.rows.map(function(r,i){var m=purPlate(r.code)||{unit:r.unit};r.td={};r.el={};
       var fd=function(k,el,typing){r.el[k]=el;el.addEventListener(typing?'input':'change',function(){r[k]=el.value;
           if(k==='vendor'){fill(r);['io','cur','price'].forEach(function(j){if(r.el[j])r.el[j].value=r[j];});}mark();});
-        var c=h('td',{},el);r.td[k]=c;return c;};
-      return h('tr',{},h('td',{class:'mono'},r.code),h('td',{},r.name,hqvChip(r.code)),h('td',{},r.spec),h('td',{},t(m.unit)),
+        el.addEventListener(typing?'input':'change',function(){Object.keys(r.el).forEach(function(j){vbFitW(r.el[j]);});});var c=h('td',{},el);r.td[k]=c;return c;};
+      return h('tr',{},h('td',{class:'mono'},r.code),h('td',{class:'vbnm'},r.name,hqvChip(r.code)),h('td',{},r.spec),h('td',{},t(m.unit)),
           fd('qty',h('input',{type:'number',step:'any',min:'0',value:r.qty}),1),
           fd('duedate',h('input',{type:'date',value:r.duedate})),
           fd('wh',sel(PUR_WHS,r.wh)),   /* v476 납품창고(저장 칸 wh) */
@@ -9710,7 +9712,7 @@ function vbPurOrder(mode){var t=purTrim,P=mode==='prod',s=P?BYKEY.prods:BYKEY.pu
           fd('price',h('input',{type:'number',step:'any',min:'0',value:r.price}),1),
           h('td',{},h('button',{type:'button',class:'btn small',title:'줄 삭제',disabled:O.busy,on:{click:function(){O.rows.splice(i,1);draw();}}},'×')));}))));
     box.replaceChildren(O.rows.length?h('div',{class:'yghead'},h('label',{},'요청일',dateI),h('div',{style:'align-self:flex-end'},btn)):'',O.rows.length?list:'');
-    mark();};
+    box.querySelectorAll('.tw td input,.tw td select').forEach(vbFitW);mark();};
   dateI.addEventListener('change',function(){O.rows.forEach(fill);draw();});
   btn.addEventListener('click',function(){if(O.busy||btn.disabled)return;mark();if(O.bad){var f=box.querySelector('td.bad input,td.bad select')||(dateI.classList.contains('bad')?dateI:null);if(f){f.scrollIntoView({block:'center'});f.focus();}return;}if(!db){flash('저장소에 연결되지 않아 저장할 수 없습니다.',true);return;}
     var ds=docs(),stop=function(m){var e=new Error(m);e.vb=1;throw e;};O.busy=true;draw();
