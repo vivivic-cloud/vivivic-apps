@@ -1954,7 +1954,7 @@ function 단추잠김(td){   /* v2.168.0 공통 「공통」(풀기)·「묶기�
    품목등록업로드 = 반제품 완료 줄 접힘 · 제품 줄은 그 제품과 반제품 줄 모두 완료일 때만. 보이기만(보내기·잠금·확인필요 셈 그대로). 기본 접힘 · 이 기기 기억 */
 let 완료접힘 = !작업쪽;   /* v2.225.0 열 때는 늘 숨김(기기 기억 없앰) */
 function 완료접칠(줄들, 칩메){
-  const 완 = tr => tr.dataset.등상 === '완료', 표 = (tr, v) => { tr.classList.toggle('완료접', v); tr.hidden = 완료접힘 && v; };
+  const 완 = tr => (tr.dataset.등원 || tr.dataset.등상) === '완료', 표 = (tr, v) => { tr.classList.toggle('완료접', v); tr.hidden = 완료접힘 && v; };
   if(!칩메){ 줄들.forEach(tr => { if(tr.classList.contains('완료접')) 표(tr, false); }); return; }
   if(칩메 === '품목'){ let 머 = null, 무 = []; const 끝 = () => { if(머) 표(머, 완(머) && 무.every(완) && 제품완료(머.dataset.p)); };   /* v2.187.1 제품 줄 = 그 제품 보내기 조각 모든 줄 폼결과 완료 */
     줄들.forEach(tr => { if(tr.classList.contains('출처줄')) return; if(tr.classList.contains('제품줄')){ 끝(); 머 = tr; 무 = []; } else { 무.push(tr); 표(tr, 완(tr)); } }); 끝(); }
@@ -2020,13 +2020,19 @@ function 잠김칠(표){
       if(!왜 && ki >= 0 && tr.cells[ki]) 왜 = 메뉴잠긴번(메2, tr.cells[ki].textContent.trim());
       tr.classList.toggle('등록줄', !!왜); });
     const 칩메 = 칩탭[표.dataset.탭 || ''] || (!메 && 메2 === 'BOM' ? 'BOM' : (받은[품목시트] && 받은[품목시트].contains && 받은[품목시트].contains(표) ? '품목' : ''));   /* v2.179.0 줄 상태 칩 */
+    let 품제 = '';
     줄들.forEach(tr => { if(tr.classList.contains('출처줄')) return;
       let p = tr.dataset.p || ''; if(!p) for(const td of tr.cells){ const q = td.dataset.p || ''; if(q && !q.startsWith('#')){ p = q; break; } }
       if(!p && ki >= 0 && tr.cells[ki]) p = tr.cells[ki].textContent.trim();
       const 칩 = 칩메 && p ? 줄칩(칩메, p, !!tr.querySelector('td.꼭, td.목록밖')) : null;
+      if(칩메 === '품목' && tr.classList.contains('제품줄')) 품제 = tr.dataset.p || '';
+      const 원칩 = 칩 ? 칩[0] : '';   /* v2.253.0 완료 접기 = 품목 메뉴 상태 그대로 */
+      if(칩 && 칩메 === '품목' && 품제 && 등록막힘.has(칩[0]) && window.폼결과 && 폼결과.다()){   /* v2.253.0 사장님 「등록중 제품이 완료로 표기 … 입력폼 상황에 맞게 등록상태를 표기」 — 품목등록업로드 줄 = 그 제품 전체(품목·재공품·BOM·공정흐름·소요자재·워크센터·외주계약) 입력폼 상태: 모두 완료 = 완료 · 아니면 등록중 · 메뉴별 = 마우스 */
+        const 내 = 완료판정메뉴.map(m => { const mm = 메뉴칩[m], c = mm && (mm.get(품제) || mm.get(바꾼원(품제))); const t = c ? ['진행중', '대기', '완료', '오류'].filter(x => c[x]).map(x => x + ' ' + c[x]).join(' · ') : ''; return t ? m + ' ' + t : ''; }).filter(Boolean).join('\n');
+        칩[0] = 작업완료(품제) ? '완료' : '등록중'; 칩[1] = '입력폼 ' + 품제 + ' — ' + 칩[0] + (내 ? '\n' + 내 : ''); }
       const 첫 = tr.cells[0];   /* v2.180.1 ::before 의 attr() = 그 td 속성 → 첫 칸에도 글 */
-      if(칩){ tr.dataset.등상 = 칩[0]; tr.title = 칩[1]; tr.dataset.등상말 = '1'; if(첫) 첫.dataset.등상 = 칩[0]; }
-      else if(tr.dataset.등상말){ delete tr.dataset.등상; delete tr.dataset.등상말; tr.removeAttribute('title'); if(첫) delete 첫.dataset.등상; } });
+      if(칩){ tr.dataset.등상 = 칩[0]; tr.dataset.등원 = 원칩; tr.title = 칩[1]; tr.dataset.등상말 = '1'; if(첫) 첫.dataset.등상 = 칩[0]; }
+      else if(tr.dataset.등상말){ delete tr.dataset.등상; delete tr.dataset.등원; delete tr.dataset.등상말; tr.removeAttribute('title'); if(첫) delete 첫.dataset.등상; } });
     완료접칠(줄들, 칩메); if(작업쪽) 작업거름(줄들, 칩메, ki); }   /* v2.165.0 폐기 품번 칸은 열을 회색으로 안 만듦 */
   줄들.forEach(tr => tr.classList.contains('출처줄') || [...tr.cells].forEach((td, i) => {   /* v2.161.0 출처 머리 줄 뺌 */
     const 계 = td.dataset.k==='재단률' || td.dataset.k==='필름소요';
@@ -2411,7 +2417,12 @@ function 자리잠김왜(p, k, 메){ p = String(p ?? ''); k = String(k ?? '');
   return ''; }
 function 후보잠김왜(id){ const c = 후보들().get(id);   /* v2.199.0 한 차례 한 번 셈(묶기 칸마다 공통후보를 새로 셈하던 것) */ if(!c) return ''; for(const q of c.줄 || []){ const w = 등록잠긴번(q); if(w) return w; } return c.기존 ? 묶음잠김왜(c.기존) : ''; }
 let 등록잠금틀 = 0;
-function 등록잠금갱신(){ if(등록잠금틀) return; 등록잠금틀 = setTimeout(() => { 등록잠금틀 = 0; try{ 완료풀림확인(); }catch(e){ console.warn('완료풀림', e); } if(!등록잠금셈()) return; new Set([...document.querySelectorAll('#속 table'), ...Object.values(받은).map(x => x && x.querySelector && x.querySelector('table')).filter(Boolean)]).forEach(t => { try{ 잠김칠(t); }catch(e){} });   /* v2.176.0 안 보이는 탭 표도 */ 흐름상태예약(); }, 200); }
+let 잠긴차례글 = '';   /* v2.253.0 품목등록업로드를 그린 때의 잠긴 제품 — 바뀌면 다시 그림(잠긴 제품 아래로) */
+const 잠긴차례 = 번들 => JSON.stringify(번들.filter(p => p && 등록잠긴번(p)));
+function 잠긴차례확인(){ const t = 받은[품목시트] && 받은[품목시트].querySelector && 받은[품목시트].querySelector('table'); if(!t) return;
+  if(t.querySelector('td.편집중, td[contenteditable="true"]')) return;
+  const 번 = [...t.querySelectorAll('tbody > tr.제품줄')].map(tr => tr.dataset.p || ''); if(잠긴차례(번) !== 잠긴차례글) try{ 품목표다시(); }catch(e){ console.warn('잠긴차례', e); } }
+function 등록잠금갱신(){ if(등록잠금틀) return; 등록잠금틀 = setTimeout(() => { 등록잠금틀 = 0; try{ 완료풀림확인(); }catch(e){ console.warn('완료풀림', e); } if(!등록잠금셈()) return; new Set([...document.querySelectorAll('#속 table'), ...Object.values(받은).map(x => x && x.querySelector && x.querySelector('table')).filter(Boolean)]).forEach(t => { try{ 잠김칠(t); }catch(e){} });   /* v2.176.0 안 보이는 탭 표도 */ 잠긴차례확인(); 흐름상태예약(); }, 200); }
 /* v2.172.0 분배 방 「입력폼 소요자재 대기 28건이 이 원장들을 「조달구분 제작」으로 적고 있음 — 원자재면 「구매」여야 함」(구매+가공품 = 원장 v2.171) —
    잠긴(대기·진행중·완료) 소요자재 줄은 옛 값 그대로지만, 그 안 소요자재 줄 「조달구분」 만: 옛 값 제작 · 지금 셈 구매(손 값 없음 = 자재 자산분류 따라) · 입력폼 자재 자산분류 원자재 → 구매로 고쳐 보냄(지문 다시) — 입력폼 대기 문서는 받기 상자 「넘길」(고쳐 다시 대기)로 반영. */
 function BOM풀린품번(){   /* v2.173.0 BOM 보내기 줄 중 입력폼 결과 없는(풀린) 줄의 반제품 품번(모품목 = 품번 또는 품번_재공품 꼬리) */
@@ -3390,7 +3401,11 @@ function 표만들기(칸, 줄, 이름){
       const t = [영?(품?'영림원 품목등록업로드(500259) 열':'영림원 BOM등록업로드(500302) 열'):'', 필?'영림원 필수':''].filter(Boolean).join(' · ');
       return `<th class="${(i===0?'dpr-k':'') + (필?' 필수':'') + (영?' 영열':'')}"${t?` title="${t}"`:''}>${글(k)}</th>`; }).join('') + '</tr></thead><tbody>'];
   if(품) h[0] = h[0].replace('<thead><tr>', `<thead><tr><th class="단서 두께" title="영림원 칸 아님 — 합판코드 드롭 차례">보드두께</th><th class="단서 두께" title="영림원 칸 아님 — 필름코드 드롭 차례">엣지두께</th><th class="단서 보링" title="영림원 칸 아님 — 로앤 출고내역 보링규격">보링수량</th><th class="단서${공정못?' 공정못':''}" title="${글(공정못 ? '입력폼 공정흐름을 읽지 못함 — ' + 공정못 : '영림원 칸 아님 — BOM 연동용 · 목록 = 입력폼 공정흐름 완료')}">공정흐름</th><th class="단서 소요" title="영림원 칸 아님 — BOM 연동용">소요량</th>` + 엣지칸.map(e => `<th class="단서 엣지" title="영림원 칸 아님 — 공정흐름에 엣지가 있는 반제품만 · 0 · 1 · 2">${e}</th>`).join('') + '<th class="단서 결보호" title="영림원 칸 아님 — 재단률 셈(에이엠티 재단편집 기본규칙) · O · X">결보호</th><th class="단서" title="공통반자재 — 여러 제품에 같은 반제품(입력설정 공통반자재)">공통</th><th class="단서" title="영림원 칸 아님 — 구매자재설정 색상">색상</th>');   /* v2.110.0 품명 바로 앞 */   /* v2.40.1 엣지W·D = 품명 왼쪽(영림원 45열 한 덩어리) */   /* v2.19.0 소요량 덧칸 */   /* v2.6.0 품명 앞 덧칸 */
-  if(품) 줄 = 줄.filter(r => !r.조혼).concat(줄.filter(r => r.조혼));   /* v2.161.0 출처 구역 — 화면 차례만(자료·셈 그대로) */
+  if(품) 줄 = 줄.filter(r => !r.조혼).concat(줄.filter(r => r.조혼));
+  if(품 && pi>=0 && ai>=0){   /* v2.253.0 사장님 「비활성품목이 있는 상태에서 새로운 입력준비를 할때 해당 목록들은 등록중 또는 완료 목록의 하단에」 — 구역마다 잠긴(입력폼 품목 대기·진행중·완료) 제품 + 그 반제품 = 아래(화면 차례만) */
+    const 제키 = r => String(r.v[String(r.v[ai]??'').trim()==='반제품' ? mi0 : pi] ?? '').trim(), 잠 = r => !!등록잠긴번(제키(r));
+    줄 = [false, true].flatMap(z => [false, true].flatMap(l => 줄.filter(r => !!r.조혼 === z && 잠(r) === l)));
+    잠긴차례글 = 잠긴차례(줄.filter(r => String(r.v[ai]??'').trim()==='제품').map(r => String(r.v[pi]??'').trim())); }   /* v2.161.0 출처 구역 — 화면 차례만(자료·셈 그대로) */
   const 열수 = (h[0].match(/<th[ >]/g) || []).length; let 구역 = null;
   for(const r of 줄){
     if(품 && 구역 !== !!r.조혼){ 구역 = !!r.조혼; h.push(`<tr class="출처줄${구역 ? ' 조혼구역' : ''}"><td colspan="${열수}"><span>${구역 ? '조혼생산제품정보' : '품목등록test서버용'}</span></td></tr>`);}
