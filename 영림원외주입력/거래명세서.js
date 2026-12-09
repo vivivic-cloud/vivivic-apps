@@ -108,9 +108,31 @@
     const 포 = 목록.filter(n => 정규(n).includes(r) || 정규((S.상호 || {})[n]).includes(r) || (정규(n).length >= 2 && r.includes(정규(n))));
     return 포.length === 1 ? 포[0] : null;
   }
+  /* v544 확정 전 줄 삭제 · 수량 고치기 — 결정[파일]["줄.삭제"] = {방식:'삭제'} · ["줄.수량"] = {방식:'편집', 값}. 서류 원본(sv.줄)은 그대로 */
+  const 삭제됨 = (결, i) => { const x = 결[i + '.삭제']; return !!x && x.방식 === '삭제'; };
+  const 수량고침 = (결, i) => { const x = 결[i + '.수량']; return !!x && x.방식 === '편집'; };
+  const 금액배 = sv => (sv.금액방식 === '별도' || sv.금액방식 === '단가포함') ? 1 : 1.1;
+  const 파생합 = (sv, 줄합) => {   /* 줄이 바뀐 서류의 합계 — 별도: 공급가=줄 합 · 세액=10% · 단가포함: 합계=줄 합 · 공급가=합÷1.1 · 포함: 줄 합 */
+    if(sv.금액방식 === '별도'){ const 세 = Math.round(줄합 * 0.1); return { 공급가:줄합, 세액:세, 합계:줄합 + 세 }; }
+    if(sv.금액방식 === '단가포함'){ const 공 = Math.round(줄합 / 1.1); return { 공급가:공, 세액:줄합 - 공, 합계:줄합 }; }
+    return { 합계:줄합 }; };
+  /* 서류 하나에 삭제·수량 결정을 입힌 사본(매입현황 옛 비교 표 등 읽기 전용 쪽이 씀) — 바뀐 게 없으면 그대로 돌려줌 */
+  function 적용(d, sv){
+    const 결 = ((d.결정 || {})[sv.파일]) || {}, 줄들 = sv.줄 || [];
+    if(!줄들.some((_, i) => 삭제됨(결, i) || 수량고침(결, i))) return sv;
+    const 줄 = []; 줄들.forEach((l, i) => { if(삭제됨(결, i)) return; const o = Object.assign({}, l);
+      if(수량고침(결, i)){ o.수량 = 결[i + '.수량'].값; if(o.수량 != null && o.단가 != null) o.금액 = Math.round(o.수량 * o.단가 * 금액배(sv)); } 줄.push(o); });
+    const 합 = 줄.reduce((n, l) => n + (Number(l.금액) || 0), 0);
+    return Object.assign({}, sv, { 줄, 정정:(sv.정정 || []).filter(x => !삭제됨(결, Number(x.줄))) }, 파생합(sv, 합));
+  }
   function 서류셈(S, d, sv){
     const 결 = ((d.결정 || {})[sv.파일]) || {}, 별도 = sv.금액방식 === '별도', 단포 = sv.금액방식 === '단가포함';
-    const 값 = (i, f) => { const x = 결[i + '.' + f]; if(x && x.방식 === '편집') return x.값; const o = i < 0 ? sv : (sv.줄 || [])[i] || {}; return o[f]; };
+    const 원값 = (i, f) => (i < 0 ? sv : (sv.줄 || [])[i] || {})[f];
+    const 편 = (i, f) => { const x = 결[i + '.' + f]; return x && x.방식 === '편집' ? x : null; };
+    const 삭 = i => 삭제됨(결, i), 변경 = (sv.줄 || []).some((_, i) => 삭(i) || 수량고침(결, i));
+    const 값 = (i, f) => { const x = 편(i, f); if(x) return x.값;
+      if(i >= 0 && f === '금액' && 수량고침(결, i)){ const q = 편(i, '수량').값, p = 값(i, '단가'); if(q != null && p != null) return Math.round(q * p * 금액배(sv)); }   // 수량을 고치면 금액 = 단가×수량
+      return 원값(i, f); };
     const 표 = new Map();   /* "줄.칸" → {줄, 칸, 까닭:[], 빨, 자리, 쪽, 사진} */
     const 넣 = (i, f, 까닭, 빨, 더) => { const k = i + '.' + f, e = 표.get(k) || { k, 줄:i, 칸:f, 까닭:[], 빨:false }; if(까닭) e.까닭.push(까닭); if(빨) e.빨 = true;
       if(더) ['자리', '쪽', '사진'].forEach(n => { if(더[n] != null && 더[n] !== '') e[n] = 더[n]; }); 표.set(k, e); };
@@ -119,6 +141,7 @@
     (sv.정정 || []).forEach(c => 넣(줄번(c.줄), c.칸, '인쇄 ' + c.인쇄 + ' → 정정 ' + c.정정, false, c));
     let 줄합 = 0, 공 = 0, 세 = 0, 금다 = true;
     (sv.줄 || []).forEach((_, i) => {
+      if(삭(i)) return;   // 삭제한 줄은 합계·검산에서 뺌
       const q = 값(i, '수량'), p = 값(i, '단가'), m = 값(i, '금액'), 셈됨 = q != null && p != null;
       if(m == null) 금다 = false;
       줄합 += Number(m) || 0;
@@ -126,19 +149,20 @@
       if(!별도 && !단포){ const s = 셈됨 ? Math.round(q * p) : Math.round((Number(m) || 0) / 1.1); 공 += s; 세 += (Number(m) || 0) - s; }
     });
     const 고 = f => { const x = 결['-1.' + f]; return x && x.방식 === '편집' ? x.값 : undefined; };
+    const 파 = 변경 ? 파생합(sv, 줄합) : {}, 총 = f => 고(f) ?? (변경 && 파[f] != null ? 파[f] : 원값(-1, f));   // 줄이 바뀌면 합계 칸은 줄 합에서 다시 셈(사람이 고친 칸은 그대로)
     let 공급가, 세액, 합계;
     if(별도){
-      공급가 = 값(-1, '공급가') ?? 줄합; 세액 = 값(-1, '세액') ?? 0; 합계 = 값(-1, '합계') ?? (Number(공급가) + Number(세액));
+      공급가 = 총('공급가') ?? 줄합; 세액 = 총('세액') ?? 0; 합계 = 총('합계') ?? (Number(공급가) + Number(세액));
       if(금다 && (sv.줄 || []).length && Number(공급가) !== 줄합) 넣(-1, '공급가', '줄 합 ' + 수(줄합) + ' · 차 ' + 부호(공급가 - 줄합), true);
       const t = Number(공급가) + Number(세액); if(Number(합계) !== t) 넣(-1, '합계', '공급가+세액 ' + 수(t) + ' · 차 ' + 부호(합계 - t), true);
     }else if(단포){
-      공급가 = 값(-1, '공급가'); 세액 = 값(-1, '세액'); 합계 = 값(-1, '합계') ?? 줄합;
+      공급가 = 총('공급가'); 세액 = 총('세액'); 합계 = 총('합계') ?? 줄합;
       if(공급가 == null) 넣(-1, '공급가', '서류 값 없음', false);
       if(세액 == null) 넣(-1, '세액', '서류 값 없음', false);
       if(금다 && Number(합계) !== 줄합) 넣(-1, '합계', '줄 합 ' + 수(줄합) + ' · 차 ' + 부호(합계 - 줄합), true);
       else if(공급가 != null && 세액 != null){ const t = Number(공급가) + Number(세액); if(Number(합계) !== t) 넣(-1, '합계', '공급가+세액 ' + 수(t) + ' · 차 ' + 부호(합계 - t), true); }
     }else{
-      공급가 = 고('공급가') ?? 공; 세액 = 고('세액') ?? 세; 합계 = 값(-1, '합계') ?? 줄합;
+      공급가 = 고('공급가') ?? 공; 세액 = 고('세액') ?? 세; 합계 = 총('합계') ?? 줄합;
       if(금다 && Number(합계) !== 줄합) 넣(-1, '합계', '줄 합 ' + 수(줄합) + ' · 차 ' + 부호(합계 - 줄합), true);
     }
     /* 도착 외주가공처 — 결정은 보드/엣지 매입현황과 같은 가공처결정 */
@@ -146,9 +170,10 @@
     const 가공처 = 글(가.고름) || 맞 || 읽;
     if(읽 && 맞 === null) 넣(-1, '가공처', '읽은 글자 「' + 읽 + '」 — 등록 외주가공처와 안 맞음', false);
     if(표.has('-1.가공처') && sv.가공처사진 && !표.get('-1.가공처').사진) 표.get('-1.가공처').사진 = sv.가공처사진;
+    [...표.keys()].forEach(k => { const j = 표.get(k).줄; if(j >= 0 && 삭(j)) 표.delete(k); });   // 삭제한 줄의 확인 칸은 확정 조건에서 뺌
     const 끝남 = k => !!결[k] || (k === '-1.가공처' && !!글(가.고름));
     const 남음 = [...표.keys()].filter(k => !끝남(k)).length;
-    return { 값, 결, 표, 끝남, 남음, 공급가, 세액, 합계, 가공처, 가, 맞 };
+    return { 값, 결, 표, 끝남, 남음, 공급가, 세액, 합계, 가공처, 가, 맞, 삭, 수고침:i => 수량고침(결, i), 읽은:원값 };
   }
 
   /* ---- 저장 ---- */
@@ -198,35 +223,46 @@
     return td;
   }
   function 칸(S, d, sv, c, i, f, 보임, 잠김, rowspan){
-    const e = c.표.get(i + '.' + f), 오른 = !!숫칸[f], 속값 = 보임 !== undefined ? 보임 : c.값(i, f);
+    let e = c.표.get(i + '.' + f), 임시 = false;
+    const 오른 = !!숫칸[f], 속값 = 보임 !== undefined ? 보임 : c.값(i, f);
     const 글자 = 오른 ? 수(속값) : 글(속값);
     const td = h('td', { class:오른 ? 'n' : null, rowspan:rowspan > 1 ? rowspan : null });
-    if(!e){ td.textContent = 글자; return td; }
+    const 읽 = i >= 0 ? (sv.줄 || [])[i] : null;   // v544 고친 수량·그에 따라 다시 셈한 금액은 마우스 올릴 때 읽은 값을 보여 줌
+    const 원제 = !읽 ? '' : f === '수량' && c.수고침(i) ? '읽은 수량 ' + 수(읽.수량) : f === '금액' && c.수고침(i) && !c.결[i + '.금액'] ? '읽은 금액 ' + 수(읽.금액) : '';
+    if(!e){
+      if(f !== '수량' || i < 0 || !(sv.줄 || []).length){ td.textContent = 글자; if(원제) td.title = 원제; return td; }
+      e = { k:i + '.' + f, 줄:i, 칸:f, 까닭:[], 빨:false }; 임시 = true;   // 확인할 일 없는 수량도 확정 전엔 고칠 수 있음(색·확정 조건엔 안 셈)
+    }
     const 작 = e.까닭.filter(t => /^(인쇄 |계산 |줄 합 |공급가\+세액 )/.test(t)).join(' · ').replace(/\b\d{4}-(?=\d\d-\d\d)/g, '');
     const 덧 = () => { if(작) td.append(h('div', { class:'작글' }, 작)); };
     const k = e.k, 까닭 = e.까닭.join(' · '), 끝 = c.끝남(k);
     const 고 = S.고치는 && S.고치는.id === d.id && S.고치는.파일 === sv.파일 && S.고치는.k === k && !잠김;
-    td.title = 까닭;
+    td.title = [까닭, 원제].filter(Boolean).join(' · ');
+    const 고치기 = () => { S.고치는 = { id:d.id, 파일:sv.파일, k, 값:속값 == null ? '' : String(속값) }; S.다시(); };
+    if(임시 && 잠김){ td.textContent = 글자; return td; }
     if(끝 && !고){
       if(잠김){ td.textContent = 글자; 덧(); return td; }
+      if(임시){ td.append(h('div', { class:'칸속' }, h('button', { type:'button', class:'값', on:{ click:고치기 } }, 글자 || '—'), h('button', { type:'button', class:'작', on:{ click:() => 결정(S, d, sv, k, null, td) } }, '원래대로'))); return td; }
       td.append(h('button', { type:'button', class:'값', on:{ click:() => {
         결정(S, d, sv, k, null, td); } } }, 글자 || '—'));
       덧(); return td;
     }
-    td.classList.add(e.빨 ? '빨' : '주');
+    if(!임시) td.classList.add(e.빨 ? '빨' : '주');
     const 속 = h('div', { class:'칸속' });
+    if(임시 && !고){ td.append(h('button', { type:'button', class:'값', title:[원제, '눌러 수량 고치기'].filter(Boolean).join(' · '), on:{ click:고치기 } }, 글자 || '—')); return td; }
     if(고){
       const inp = h('input', { class:'고침', type:'text', inputmode:오른 ? 'decimal' : null, value:S.고치는.값 });
       const 끝내기 = () => { S.고치는 = null; S.다시(); };
       const 담기 = () => {
         let v = inp.value.trim();
-        if(오른){ const t = v.replace(/,/g, ''); if(t !== '' && isNaN(Number(t))){ inp.classList.add('나쁨'); return; } v = t === '' ? null : Number(t); }
+        if(오른){ const t = v.replace(/,/g, ''); if((t === '' && 임시) || (t !== '' && isNaN(Number(t)))){ inp.classList.add('나쁨'); return; } v = t === '' ? null : Number(t); }
         else if(f === '날짜' && !/^\d{4}-\d{2}-\d{2}$/.test(v)){ inp.classList.add('나쁨'); inp.title = 'YYYY-MM-DD'; return; }
         S.고치는 = null; 결정(S, d, sv, k, { 방식:'편집', 값:v }, td);
       };
       inp.addEventListener('input', () => { if(S.고치는) S.고치는.값 = inp.value; inp.classList.remove('나쁨'); });
       inp.addEventListener('keydown', ev => { if(ev.key === 'Enter' && !ev.isComposing){ ev.preventDefault(); 담기(); } else if(ev.key === 'Escape') 끝내기(); });
-      속.append(inp, 조각(S, sv, e) || '', h('div', { class:'단추들' }, h('button', { type:'button', class:'작 진', on:{ click:담기 } }, '저장'), h('button', { type:'button', class:'작', on:{ click:끝내기 } }, '취소')));
+      속.append(inp, 임시 ? '' : 조각(S, sv, e) || '', h('div', { class:'단추들' }, h('button', { type:'button', class:'작 진', on:{ click:담기 } }, '저장'), h('button', { type:'button', class:'작', on:{ click:끝내기 } }, '취소'),
+        임시 && 끝 ? h('button', { type:'button', class:'작', on:{ click:() => { S.고치는 = null; 결정(S, d, sv, k, null, td); } } }, '원래대로') : ''));
       requestAnimationFrame(() => requestAnimationFrame(() => { if(inp.isConnected && document.activeElement !== inp) inp.focus(); }));
     }else{
       속.append(h('span', {}, 글자), h('div', { class:'단추들' },
@@ -270,6 +306,7 @@
     let 문서들 = S.문서 ? 내문서(S) : [];
     if(!S.문서 && S.접두) 문서들 = (await Promise.all(Array.from({ length:12 }, (_, i) => { const id = S.접두 + '_2026-' + String(i + 1).padStart(2, '0'); return S.ctx.db.readDoc(자리 + '/' + id).then(x => x && (x.서류 || []).length ? Object.assign({ id }, x) : null, () => null); }))).filter(Boolean);   // 매입현황 = 문서 목록이 없어 1~12월을 이름으로 읽음
     문서들.forEach(d => 월셈(S, d).서류.forEach(({ sv, c }) => (sv.줄 || []).forEach((_, i) => {
+      if(c.삭(i)) return;
       const 이름 = 글(c.값(i, '품목')), own = ((d.줄동일 || {})[sv.파일] || {})[i], l = own && 같은글(own.명세품명) === 같은글(이름) ? own : (S.동일 || {})[동일열쇠(S.v, 이름)];
       if(l && !l.품번 && l.월품 && l.품명) 고름.add(l.품명); })));
     const 있 = new Set(줄들.map(r => r.가공)), 가공 = new Set(((S.폼 && S.폼.줄) || []).filter(z => z.값 && z.값.x_kind === '가공').map(z => 글(z.품목) + '\t' + 글(z.규격)));
@@ -307,15 +344,23 @@
       const 돈문제 = [...c.표.values()].some(e => e.빨);
       const 차들 = [];
       if(돈문제) (sv.정정 || []).forEach(x => {
+        if(c.삭(Number(x.줄))) return;
         if(x.칸 === '날짜') 차들.push('날짜 ' + 부호(Math.round((Date.parse(x.정정) - Date.parse(x.인쇄)) / 86400000)) + '일');
         if(x.칸 === '수량') 차들.push((n > 1 ? (Number(x.줄) + 1) + '번줄 ' : '') + '수량 ' + 부호(Number(x.정정) - Number(x.인쇄)));
       });
       c.표.forEach(e => { if(!e.빨) return; const t = e.까닭.map(x => (x.match(/ · 차 (.+)$/) || [])[1]).filter(Boolean).pop();
         if(t) 차들.push((e.줄 >= 0 && n > 1 ? (e.줄 + 1) + '번줄 ' : '') + e.칸 + ' ' + t); });
       줄.forEach((_, i) => {
-        const tr = h('tr', {});
-        수합 += Number(c.값(i, '수량')) || 0; 금합 += Number(c.값(i, '금액')) || 0;
+        const tr = h('tr', {}), 삭 = c.삭(i);
+        if(!삭){ 수합 += Number(c.값(i, '수량')) || 0; 금합 += Number(c.값(i, '금액')) || 0; }
         if(i === 0) tr.append(칸(S, d, sv, c, -1, '날짜', undefined, 잠김, n), 칸(S, d, sv, c, -1, '번호', undefined, 잠김, n));
+        if(삭){   // v544 삭제한 줄 — 합계·검산·확정 조건에서 빠짐. 확정 전엔 「되돌리기」
+          const 품 = h('td', { class:'품', title:'삭제됨' }, h('div', { class:'칸속' }, h('span', {}, 글(c.값(i, '품목'))), h('div', { class:'작글' }, '삭제됨'),
+            잠김 ? '' : h('button', { type:'button', class:'작', on:{ click:() => 결정(S, d, sv, i + '.삭제', null, 품) } }, '되돌리기')));
+          tr.append(품, ...['수량', '단가', '금액'].map(f => h('td', { class:'n' }, 수(c.값(i, f)))));
+          if(i === 0){ const 합 = 칸(S, d, sv, c, -1, '합계', c.합계, 잠김, n); tr.append(합, h('td', { class:'n', rowspan:n > 1 ? n : null }), 가공칸(S, d, sv, c, 잠김, n), h('td', { class:'r1', rowspan:n > 1 ? n : null }, h('button', { type:'button', class:'작', on:{ click:() => 실명세서(S.ctx, sv.사진 || sv.원본) } }, '실명세서'))); }
+          몸.push(tr); return;
+        }
         const 품 = 칸(S, d, sv, c, i, '품목', undefined, 잠김, 1); 품.classList.add('품');
         const 붙 = (td, 더) => { if(더.className.includes('주') || 더.className.includes('빨') || 더.querySelector('button')){
           td.append(h('div', { class:'작글' }, 더.dataset.칸, ' '), ...더.childNodes); ['주', '빨'].forEach(x => { if(더.classList.contains(x)) td.classList.add(x); }); if(더.title) td.title = [td.title, 더.title].filter(Boolean).join(' · '); } };
@@ -323,7 +368,9 @@
         const 있 = (j, f) => c.표.has(j + '.' + f);
         const 얹 = (td, j, f, 보임) => { if(있(j, f)){ const x = 칸(S, d, sv, c, j, f, 보임, 잠김, 1); x.dataset.칸 = f; 붙(td, x); } };
         얹(품, i, '규격');
-        tr.append(S.ctx.품목 ? 동일칸(S, 품, c.값(i, '품목'), c.값(i, '규격'), m, d, sv, i) : 품);
+        const 품칸 = S.ctx.품목 ? 동일칸(S, 품, c.값(i, '품목'), c.값(i, '규격'), m, d, sv, i) : 품;
+        if(!잠김 && (sv.줄 || []).length) 품칸.append(h('div', { class:'단추들' }, h('button', { type:'button', class:'작', title:'이 줄을 명세서에서 뺌 · 확정 전엔 되돌릴 수 있음', on:{ click:() => 결정(S, d, sv, i + '.삭제', { 방식:'삭제' }, 품칸) } }, '삭제')));
+        tr.append(품칸);
         ['수량', '단가', '금액'].forEach(f => tr.append(칸(S, d, sv, c, i, f, undefined, 잠김, 1)));
         if(i === 0){
           const 합 = 칸(S, d, sv, c, -1, '합계', c.합계, 잠김, n); 얹(합, -1, '공급가', c.공급가); 얹(합, -1, '세액', c.세액);
@@ -380,6 +427,7 @@
     m.서류.forEach(({ sv, c }) => {
       const 별도 = sv.금액방식 === '별도', 단포 = sv.금액방식 === '단가포함';
       (sv.줄 || []).forEach((_, i) => {
+        if(c.삭(i)) return;
         const 품 = 글(c.값(i, '품목')), 규 = 글(c.값(i, '규격')), q = Number(c.값(i, '수량')) || 0, 단 = c.값(i, '단가'), 금 = Number(c.값(i, '금액')) || 0;
         const k = [품, 규, 단].join('\t'), z = 모.get(k) || { 품, 규, 단, 수:0, 공:별도 || !단포 ? 0 : null, 세:별도 || 단포 ? null : 0, 합:별도 ? null : 0 };
         z.수 += q;
@@ -475,7 +523,7 @@
     if(있 && 있.length){
       const 품 = (t.칸 || []).findIndex(k => k === '납품제품명(품목)' || k === '제품명'), 규 = (t.칸 || []).findIndex(k => k === '규격' || k === '옵션'), 등 = 등록자재(S);
       있.forEach(z => { const 이름 = 글((z.v || [])[품]), g = 규 >= 0 ? 글(z.v[규]) : ''; 담(이름, g, 글((등.get(표기열쇠(이름, g)) || [])[1])); });
-    }else m.서류.forEach(({ sv, c }) => (sv.줄 || []).forEach((_, i) => 담(글(c.값(i, '품목')), 글(c.값(i, '규격')), '')));
+    }else m.서류.forEach(({ sv, c }) => (sv.줄 || []).forEach((_, i) => { if(!c.삭(i)) 담(글(c.값(i, '품목')), 글(c.값(i, '규격')), ''); }));
     return [...모.values()];
   }
   /* 고름 + 「확인」 — 고르기만 하면 미확인. 월 = 「N월 명세서」의 월목록(없으면 「동일품」 메뉴 = 그 거래처 품목) */
@@ -552,7 +600,7 @@
     return { el, d, 다시:S.다시 };
   }
   window.거래명세서 = {
-    상세판, 워크센터창고들, 자리지킴,
+    상세판, 워크센터창고들, 자리지킴, 적용,
     판(v, ctx){
       if(판들 && 판들.v === v && 판들.el.isConnected){   /* 폼이 다시 그림 — 같은 것(읽기 다시 안 함) */
         판들.ctx = ctx; const S = 판들; if(S.문서) requestAnimationFrame(() => { if(S.el.isConnected && !S.el.contains(document.activeElement)) 그림(S); }); return S.el;
