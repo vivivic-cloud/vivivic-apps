@@ -1,4 +1,5 @@
-/* v2.259.0 사장님(분배 방 전달) 「등록저장을 누르면 입력폼까지 가는 데 너무 오래 걸린다」 — 숨은 창을 메뉴마다 열어 받기 상자 단추를 누르던 것(창 18번 · 0.5초 들여다보기 · 2초마다 컬렉션 11개 조회)을 버리고
+/* v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없앰: 입력폼 코드 한 벌 ../영림원외주입력/입력폼.js 를 이 쪽에 머리없이(window.입력폼머리없음) 불러 받기 상자 자료만 읽고 셈 → writeBatch · 끝나면 등록대기셈.끝() = 지켜보기 끔.
+   v2.259.0 사장님(분배 방 전달) 「등록저장을 누르면 입력폼까지 가는 데 너무 오래 걸린다」 — 숨은 창을 메뉴마다 열어 받기 상자 단추를 누르던 것(창 18번 · 0.5초 들여다보기 · 2초마다 컬렉션 11개 조회)을 버리고
    숨은 창 한 번(#items) → 입력폼 window.등록대기셈(받기 상자 「등록대기」 와 같은 셈·문서) 으로 메뉴 차례대로 셈 · writeBatch 묶음(500 나눔)으로 바로 씀 · 묶음마다 새 문서 id 를 바로 기록.만든 에 씀 · 상태 = documentId in 묶어 읽기. 단추 표시·해제·기록 꼴 그대로.
    숨은 창이 한 번 남은 까닭 = 받기 상자 규칙(yinPlan·mixPlan·iwInPlan·bdDocs)이 입력폼 1만 줄 코드·자료에 엮여 있어 따로 떼면 두 벌이 됨 — 입력폼 코드를 그대로 불러 씀.
    영림원품목등록 등록저장 — v2.224.0 분배 방(사장님 「등록저장 버튼또한 별개로 작동」 · 「입력폼으로 자료가 가는 상황은 절대로 분리」): 화면 「기존 / 조혼」마다 따로 —
@@ -70,13 +71,12 @@
     if(시작.length){ b.disabled = true; b.title = '입력폼 입력 시작 — ' + [...new Set(시작)].map(t => t + ' ' + 시작.filter(x => x === t).length).join(' · '); return; }
     b.disabled = false; b.title = '입력폼 대기 ' + 값.filter(v => v === '대기').length + '건 — ' + (록.상태 === '완료' ? '누르면 해제' : '누르면 이어서 저장 또는 해제') + (록.까닭 ? ' · ' + 록.까닭 : ''); };
   function 기록쓰기(흐, o){ const { doc, setDoc } = window.fbRead; return setDoc(doc(window.db, ...기록자리(흐)), o); }
-  async function 엔진(){ const t0 = Date.now(), f = await 창('items'), w = f.contentWindow;   /* v2.259.0 숨은 창 한 번 → 입력폼 등록대기셈 · v2.259.1 기다리는 까닭 = 중계·단추 마우스글 */
-    const 알림 = (y, ms) => { const 글 = '입력폼 여는 중 ' + Math.round(ms / 1000) + '초 — ' + y; 중계(글, '못'); const b = document.getElementById('등록저장'); if(b) b.title = 글; };
-    for(let i = 0; i < 300 && !(w.등록대기셈); i++){ await 잠(100); if(i % 10 === 9) 알림('입력폼 판 읽는 중', Date.now() - t0); }
-    if(!w.등록대기셈 || !w.등록대기셈.왜) throw new Error('입력폼 새 판(v551) 아님 — 입력폼 판 ' + ((w.document.querySelector('.ver') || {}).textContent || '?'));
-    await w.등록대기셈.준비(60000, (y, ms) => { if(ms > 2000) 알림(y, ms); }); return w.등록대기셈; }
-  function 창(k){ return new Promise((ok, no) => { let f = document.getElementById('등록저장창'); if(!f){ f = document.createElement('iframe'); f.id = '등록저장창'; f.style.cssText = 'position:fixed;left:-9999px;top:0;width:1200px;height:800px;visibility:hidden'; document.body.appendChild(f); }
-    f.onload = () => { try{ if(window.__등록저장시험) f.contentWindow.쓰기지킴.상태.멈춤 = '시험'; }catch(e){} ok(f); }; f.onerror = no; f.src = '../영림원외주입력/영림원외주입력.html?v=551&등록저장=' + Date.now() + '#' + k; }); }
+  async function 엔진(){ const t0 = Date.now();   /* v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없음 · 입력폼 코드 한 벌(../영림원외주입력/입력폼.js)을 이 쪽에 머리없이 불러 입력폼 로그인('erp-input')으로 받기 상자 자료만 읽고 셈 → writeBatch */
+    const 알림 = (y, ms) => { const 글 = '입력폼 자료 읽는 중 ' + Math.round(ms / 1000) + '초 — ' + y; 중계(글, '못'); const b = document.getElementById('등록저장'); if(b) b.title = 글; };
+    if(!window.등록대기셈){ window.입력폼머리없음 = true;
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=552'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
+    if(!window.등록대기셈 || !window.등록대기셈.끝) throw new Error('입력폼.js 판 다름 — 새로고침');
+    await window.등록대기셈.준비(60000, (y, ms) => { if(ms > 2000) 알림(y, ms); }); return window.등록대기셈; }
   function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); }catch(e){} }
   /* v2.212.0 분배 방(사장님 「입력폼에 전송되는 상황을 중계하면서 오류가 없는지 등록저장 버튼 쪽에서 확인되어야 할 것 같은데. 화면은 새로고침한 적 없고 버튼은 저장중이라고 떠」)
      까닭(12-01 11:01Z): 품목 57·분류 2 는 저장됐으나 저장 뒤 받기 상자가 다시 셈해 넘길 0 → 「등록대기」 단추가 막힌 채라 「메시지 바뀜 + 단추 켜짐」 끝 판정이 5분 내내 안 맞음 → 중단(입력폼 저장 대답 없음).
@@ -101,7 +101,7 @@
     중계줄 = []; 도는중 = '보내기 셈'; 등록저장칠(); 보내기못[흐] = ''; 중계('보내기', '못');
     try{
       { const 못 = await 보내기다쓰기(흐); if(못.length){ 보내기못[흐] = 못.join(' · '); 중계('보내기 못 함', 'bad', 보내기못[흐]); return; } }   /* v2.199.0 보내기 = 이때 셈해 씀(입력마다 안 씀) — 입력폼 받기 상자는 이것을 읽음 */
-      도는중 = '확인 중'; 등록저장칠(); 중계('입력폼 여는 중', '못');
+      도는중 = '확인 중'; 등록저장칠(); 중계('입력폼 자료 읽는 중', '못');
       const E = await 엔진(), 셈 = k => { const y = E.셈(k, 흐); if(!y || !y.셈) throw new Error('입력폼 ' + k + ' 받기 상자 못 읽음'); return y; };
       for(const [u, k] of 메뉴){ const i = 메뉴.findIndex(m => m[1] === k) + 1; 중계('확인 ' + i + '/' + 메뉴.length + ' ' + 짧[k], '못');
         const y = 셈(k); if(!y.못 && y.넘 && y.막) throw new Error(짧[k] + ' — ' + y.막); if(y.못){ 중계(짧[k] + ' 못 넘길 ' + y.못, 'bad', 짧[k] + ' 못 넘길 ' + y.못); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; } }
@@ -116,7 +116,7 @@
         중계줄.push(짧[k] + ' 넘김 ' + y.넘 + ' · 생김 ' + 생김 + ' · ' + r.n + '건 등록대기'); await 기록쓰기(흐, 기록[흐]); }
       기록[흐].상태 = '완료'; delete 기록[흐].까닭; await 기록쓰기(흐, 기록[흐]); 중계(메뉴.length + '/' + 메뉴.length + ' 완료', 'ok');
     }catch(e){ console.warn('등록저장', e); 중계('중단', 'bad', String(e.message || e).slice(0, 200)); if(기록[흐]){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = String(e.message || e).slice(0, 200); try{ await 기록쓰기(흐, 기록[흐]); }catch(x){} } }
-    finally{ 도는중 = ''; const f = document.getElementById('등록저장창'); if(f) f.remove(); await 상태갱신(); 등록저장칠(); } }
+    finally{ 도는중 = ''; try{ if(window.등록대기셈 && window.등록대기셈.끝) window.등록대기셈.끝(); }catch(e){} await 상태갱신(); 등록저장칠(); } }
   async function 해제(흐){ if(!confirm('입력폼 등록대기 ' + 만든수(흐) + '건을 지우겠습니까?')) return; 도는중 = '해제 중'; 도는흐 = 흐; 등록저장칠(); window.등록중계 = null;
     try{ await 폼(); await 상태갱신(); if(Object.values(상태[흐]).some(v => ['진행중', '완료', '오류', '수정대기'].includes(v))) return;
       const 남산 = 만든수(다른(흐)) > 0;   /* v2.224.0 다른 흐름 기록이 살아 있으면 두 흐름이 같이 쓰는 문서는 남김 */
