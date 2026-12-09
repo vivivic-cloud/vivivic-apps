@@ -116,4 +116,32 @@ window.__bulk1 = async (code) => { const t0 = Date.now(); const v = (await ylw.i
   await ylw.imp.patch('erp_itemmats', v.id, { status: '완료', agentNote: '525162 일괄등록(' + said + ') → 500299 에서 다른 칸만 고침(워크센터·시간단위·표준 작업시간·투입공정 · 특이사항 「반제품 투입」 지움) → 다시 열어 모든 칸 대조 맞음 · 공정차수 ' + v.rev + ' (11-28, 사장님 「이렇게 입력하게 바꾸고」)' });
   const x = (await ylw.imp.list('erp_itemmats')).find(y => y.id === v.id); if (x.status !== '완료') throw new Error(code + ' 동기화 ' + x.status); return code + ' ' + Math.round((Date.now() - t0) / 1000) + '초'; };
 window.__runB = (list) => { window.__g = { 끝: false, 결과: [] }; (async () => { for (const c of list) { __g.cur = c; try { __g.결과.push(await __bulk1(c)); } catch (e) { __g.오류 = S(e.message || e); break; } } __g.끝 = true; })(); return '시작 ' + list.length; };
+// ★ 12-09 2공정(재단-엣지, 재공품 줄 있는) 부속: 525162 일괄등록이 공정 표만 만들고 소요자재는 0줄 → __runB2.
+//   525162 일괄등록 → 500299 공정 다른 칸(워크센터·분 1·공정품) 고쳐 저장 → 소요자재 문서 줄 붙여넣기 → 저장 → 다시 열어 대조 → 폼 완료(건당 약 50초).
+//   영림원 공정 표 줄 순서 = 엣지(2)·재단(1) → 대조는 공정번호로 맞춘 문서(__vs)로.
+window.__vs = (v) => { const r = ylw.rows(W().getElementById('SS1')); const o = r.map(x => v.procs.find(p => +p.seq === +x.ProcNo)); return o.every(Boolean) && o.length === v.procs.length ? { ...v, procs: o } : v; };
+window.__bulk2 = async (code) => { const t0 = Date.now();
+  const v = (await ylw.imp.list('erp_itemmats')).find(x => x.code === code); if (!v || !(v.status === '대기' || v.status === '진행중')) throw new Error(code + ' 대기 아님 ' + (v && v.status));
+  if (v.status === '대기') await ylw.imp.patch('erp_itemmats', v.id, { status: '진행중' });
+  const said = await __reg(code); await ylw.im.open(code, 0); await ylw.sleep(1500);
+  const d = W(), s1 = d.getElementById('SS1'), s2 = d.getElementById('SS2');
+  if (d.getElementById('txtItemNo_txt').value !== code) throw new Error(code + ' 머리 다름');
+  if (ylw.rows(s1).length !== v.procs.length) throw new Error(code + ' 공정 줄 수 ' + ylw.rows(s1).length + '/' + v.procs.length);
+  const pr = p => ylw.rows(s1).find(x => +x.ProcNo === +p.seq) || {};
+  for (const p of v.procs) { const r = pr(p); const i = +r.IDX_NO - 1; const row = () => pr(p);
+    if (!r.IDX_NO || S(r.ProcName) !== S(p.proc) || +r.ToProcNo !== +p.next) throw new Error(code + ' 공정 ' + p.seq + ' 다름 ' + r.ProcName);
+    if (S(r.WorkCenterName) !== S(p.wc)) { await ylw.paste(s1, i, 'WorkCenterName', [S(p.wc)], 3000); for (let k = 0; k < 60 && S(row().WorkCenterName) !== S(p.wc); k++) await ylw.sleep(500); }
+    const c = row(); if (S(c.TimeUnitName) !== '분' || +c.WorkHour !== 1) await ylw.paste(s1, i, 'TimeUnitName', ['분', '1'], 2000);
+    if (S(p.pcode) && S(row().AssyItemNo) !== S(p.pcode)) { await ylw.paste(s1, i, 'AssyItemNo', [S(p.pcode)], 3000); for (let k = 0; k < 60 && S(row().AssyItemNo) !== S(p.pcode); k++) await ylw.sleep(500); } }
+  const bp = __onlyAsset(ylw.im.check2(__vs(v), 'procs')); if (bp.length) throw new Error(code + ' 공정 고친 뒤 대조: ' + bp.join(' · '));
+  if (ylw.rows(s1).some(r => r.WorkingTag)) { await __save('SS1'); for (let i = 0; i < 60 && ylw.rows(s1).some(r => r.WorkingTag); i++) await ylw.sleep(500); }
+  if (ylw.rows(s1).some(r => r.WorkingTag)) throw new Error(code + ' 공정 저장 안 됨');
+  if (ylw.rows(s2).length) throw new Error(code + ' 소요자재 ' + ylw.rows(s2).length + '줄 생김 — 확인 필요');
+  await ylw.im.open(code, 0); await ylw.sleep(1500); await __fillMats(v); await ylw.sleep(1000); const bm = __onlyAsset(ylw.im.check2(__vs(v))); if (bm.length) throw new Error(code + ' 소요자재 저장 전 대조: ' + bm.join(' · '));
+  await __save('SS2'); const s2b = W().getElementById('SS2'); for (let i = 0; i < 60 && ylw.rows(s2b).some(r => r.WorkingTag); i++) await ylw.sleep(500);
+  if (ylw.rows(s2b).some(r => r.WorkingTag)) throw new Error(code + ' 소요자재 저장 안 됨');
+  await ylw.im.open(code, v.mats.length); const b2 = __onlyAsset(ylw.im.check2(__vs(v))); if (b2.length) throw new Error(code + ' 저장 뒤 대조: ' + b2.join(' · '));
+  await ylw.imp.patch('erp_itemmats', v.id, { status: '완료', agentNote: '525162 일괄등록(' + said + ', 2공정은 공정만 생김) → 500299 공정 다른 칸 고쳐 저장 → 소요자재 ' + v.mats.length + '줄 붙여넣기 저장 → 다시 열어 모든 칸 대조 맞음 · 공정차수 ' + v.rev + ' (12-09)' });
+  const x = (await ylw.imp.list('erp_itemmats')).find(y => y.id === v.id); if (x.status !== '완료') throw new Error(code + ' 동기화 ' + x.status); return code + ' ' + Math.round((Date.now() - t0) / 1000) + '초'; };
+window.__runB2 = (list) => { window.__g2 = { 끝: false, 결과: [] }; (async () => { for (const c of list) { __g2.cur = c; try { __g2.결과.push(await __bulk2(c)); } catch (e) { __g2.오류 = S(e.message || e); break; } } __g2.끝 = true; })(); return '시작 ' + list.length; };
 '도우미 준비됨';
