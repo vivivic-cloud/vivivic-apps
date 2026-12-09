@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.89.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.89.2
+    v1.89.2(12-09): 분배 방(사장님 정정) — 구매+가공품목 「고치기」·「지우기」 단추 없앰(지우기 코드·사본 저장도 걷음) · 등록 완료(저장 값 기준 자재·구매단가 완료) 줄 = 잠금(보기만) · 미완료·오류 줄 = 단추 없이 항상 입력칸(저장 단추만 · 저장 안 된 신규 줄만 취소) · 자리지킴 그대로.
     v1.89.1(12-09): 분배 방(사장님 「오류건만 표시되고 고칠 곳이 없다」) — 오류 줄은 고치기 단추 없이 바로 입력칸(자재번호·자재명·규격·분류·원장 드롭 · 새 줄과 같은 코드) · 저장 → 창고 줄 → 「등록저장」으로 다시 보냄 · 자리지킴 그대로. 구매단가·가공단가는 명세·영림원보내기 줄 값이라 이 줄에서 못 고침.
     v1.89.0(12-09): 분배 방(사장님 「구매+가공 입력폼 등록실패 건들 등록수정 할 수 있게 현진 구매+가공품에 오류로 위치 시켜 줘야지」) — 구매+가공품목 표: 창고 줄(자재번호 있음)인데 입력폼 문서 없고 자재·구매단가 완료도 아닌 줄 = 「오류」(빨강 글 · 마우스 = 안 끝난 단계)로 올림(전엔 안 보였음) · 폼 문서 오류 줄도 같이 · 위 「오류건 N」 · 고치기 때 자재번호·자재명·규격·분류까지 열림(저장 → 등록저장으로 다시 보냄) · 완료 줄·지우기·보내기 그대로.
     v1.88.0(12-09): 분배 방(사장님 「…일단 현진영림원보내기에 등록된 일반가공 완료로 표기해줘」 · 구매+가공품 = 현진 가공비만) — v1.87.0~2 걷음(영림원보내기 가공 줄 = 구매+가공 등록완료면 등록완료, v1.48.0 셈 그대로) · 그 줄 자재번호 칸 = 그 가공품 자재번호 표기(화면만).
@@ -567,7 +568,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.89.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.89.2</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -3213,7 +3214,7 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
   /* v1.86.1 「만들기」로 생긴 줄(창고 줄은 있고 가공 자재번호 없음) = 고치기 없이 바로 칸 열림 · 자재명 기본값 = 그 가공 납품제품명(명세에서 고른 품명 그대로 — 안 고치면 저장도 그 이름). 저장하면(자재번호 생김) 기존 줄처럼 고치기 방식 */
   모든.forEach(m => { if(m.조합키) return; const id = 아이디(m), 저 = 가공품목[s].get(줄키(m)); if(!저 || 트((저.값 || {}).m_code) || 가공고친.has(id)) return;
     const 값 = { ...(저.값 || {}) }; if(!('m_name' in 값)) 값.m_name = 라벨(m);   /* 납품제품명 / 규격 전체(명세에서 고른 품명 그대로 — 「/ 양」 포함) */ 가공초안.set(id, { 원장:저.원장 || '', 값, 처음:JSON.stringify(값) }); 가공고친.add(id); });
-  const 완 = m => { const 모 = 가공단계셈(s, m, 구매들); return (모.자재 || {}).상태==='완료' && (모.구매단가 || {}).상태==='완료'; };   /* 완료 = 입력폼 자재 · 현진 구매단가 둘 다 완료 */
+  const 완 = m => { const 끔 = 가공초안끔; 가공초안끔 = true; try{ const 모 = 가공단계셈(s, m, 구매들); return (모.자재 || {}).상태==='완료' && (모.구매단가 || {}).상태==='완료'; } finally{ 가공초안끔 = 끔; } };   /* v1.89.2 완료 = 저장된 값 기준(입력 중인 값으로 잠기지 않음) */   /* 완료 = 입력폼 자재 · 현진 구매단가 둘 다 완료 */
   /* v1.59.41 사장님 「완료된 거만 보이게 하고, 입력폼에 대기 중이면 대기 표시를 하던가 … 입력폼대로만 보여 주면 되는데」 — 줄 = 입력폼 자재 문서가 있는 줄(그 번호 문서 · 영림원에 없음 표시 문서 뺌) · 상태 = 입력폼 문서 글 그대로(자재 → 자재가 완료면 이 거래처 구매단가) · 입력폼에 없는 줄 = 안 보임(보내기엔 그대로 — 입력폼 받기에서 봄) */
   const 폼처 = 트((연결된(s) || {}).거래처) || s, 폼순 = { 완료:0, 진행중:1, 수정대기:2, 대기:3, 오류:4 };
   const 폼문서 = (k, 번, 처) => (((window.폼완료대기 || {})[k]) || []).filter(d => !(d.ylwGone && d.status === '완료') && 트(d.code).toLowerCase() === 트(번).toLowerCase() && (!처 || 트(d.vendor) === 처)).sort((a, b) => (폼순[a.status] ?? 5) - (폼순[b.status] ?? 5));
@@ -3223,11 +3224,14 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
   const 합 = s === 현진 ? 보냄합(s) : null, 보낼 = m => !!(합 && 합.바뀐.has(줄키(m)));   /* v1.71.0 아직 안 보낸(바뀐) 줄 = 보임 + 주황 */
   /* v1.89.0 사장님 「구매+가공 입력폼 등록실패 건들 등록수정 할 수 있게 현진 구매+가공품에 오류로 위치 시켜 줘야지」 — 창고에 있는 줄인데 입력폼 문서가 없고(안 들어감·막힘·임시) 자재·구매단가 완료도 아님 = 「오류」 줄로 올림(빨강 글 · 마우스 = 안 끝난 단계) · 위 오류건 수 · 고치기 때 자재번호·자재명·규격·분류까지 열림 · 완료 줄·입력폼 문서 있는 줄은 그대로 */
   const 오류줄 = m => { const 저 = 가공품목[s].get(줄키(m)); if(!저 || !트((저.값 || {}).m_code)) return false; return !(폼상태(m) || 보낼(m) || 완(m)); };   /* 창고에 저장된(자재번호 있는) 줄만 */
-  모든.forEach(m => { const id = 아이디(m); if(가공고친.has(id) || !오류줄(m)) return; const 저 = 가공품목[s].get(줄키(m));   /* v1.89.1 오류 줄 = 고치기 없이 바로 입력(새 줄과 같은 방식 · 저장 = 창고 줄 → 등록저장으로 다시 보냄) */
-    가공초안.set(id, { 원장:저.원장 || '', 값:{ ...(저.값 || {}) }, 처음:JSON.stringify(저.값 || {}) }); 가공고친.add(id); 가공오류열림.add(id); });
   const 오류까닭 = m => { const 모 = 가공단계셈(s, m, 구매들), w = 가공쓰는단계.filter(k => (모[k] || {}).상태 !== '완료').map(k => 가공단계이름[k]); return 'ㆍ' + (w.length ? w.join(' · ') + ' 등록 안 됨' : '등록 안 됨'); };
   const 폼오류 = m => { const f = 폼상태(m); return !!f && f.글 === '오류'; };
   const 보일 = 모든.filter(m => 가공고친.has(아이디(m)) || 폼상태(m) || 보낼(m) || 오류줄(m)), 오류수 = 보일.filter(m => 오류줄(m) || 폼오류(m)).length;   /* v1.59.38 사장님 「화면에 안 보이는 게 입력폼에 있는 게 말이 되냐?」 — 보내기(입력폼으로 넘어가는) 줄 전부 + 고치는·신규 줄 · 완료 아닌 줄 = 색(tr.미완)·까닭 마우스 */
+  /* v1.89.2 사장님 「등록 완료 줄은 입력 못 하게 잠금 · 미완료·오류 줄은 단추 없이 항상 바로 입력」 — 완료(분류·자재·구매단가 저장 기준) = 잠금(보기만 · 고치기·지우기 없음 · 열린 초안도 버림) · 그 밖 보이는 줄 = 저장된 줄이면 바로 입력칸(초안 자동) */
+  보일.forEach(m => { const id = 아이디(m);
+    if(완(m)){ 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); return; }
+    if(가공고친.has(id)) return; const 저 = 가공품목[s].get(줄키(m)); if(!저) return;
+    가공초안.set(id, { 원장:저.원장 || '', 값:{ ...(저.값 || {}) }, 처음:JSON.stringify(저.값 || {}) }); 가공고친.add(id); });
   const 열 = l => ` data-열="${글('가공새_' + l)}"`;
   /* v1.59.34 사장님 「이게 품목명이 아니잖아. 구매+가공 품목명이 나와야 된다고」 — 맨 앞(붙박이) = 구매+가공 자재명 · 자재번호 · 그 뒤 가공(납품제품명) · 원장 */
   const 칸들 = [ {k:'m_name', l:'자재명'}, {k:'m_code', l:'자재번호'}, {k:'m_spec', l:'규격'}, {k:'m_big', l:'대분류', 분:0}, {k:'m_mid', l:'중분류', 분:1}, {k:'m_small', l:'소분류', 분:2},
@@ -3239,7 +3243,7 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
   const 겹침 = (m, 번) => { const v = 트(번).toLowerCase(); if(!v) return false; if(기존자재(v)) return true; return 모든.some(x => x !== m && 트(가공값(s, x, 구매들).자.자재번호).toLowerCase() === v); };   /* 신규 줄만 셈 — 이미 있는 자재번호·다른 줄 번호 = 겹침 */
   보일.forEach(m => {
     const id = 아이디(m), 고침 = 가공고친.has(id), 초 = 가공초안.get(id), 처음 = 초 ? JSON.parse(초.처음) : null, 값 = 가공값(s, m, 구매들), 새줄 = 고침 && (!가공품목[s].has(줄키(m)) || !트((처음 || {}).m_code));   /* v1.85.2 명세에서 「구매+가공품목 만들기」로 생긴 줄(창고 줄은 있고 가공 자재번호는 아직 없음)도 새 줄처럼 칸 입력 */
-    const 오 = 오류줄(m) || 폼오류(m) || 가공오류열림.has(id);   /* v1.89.0 오류 줄 = 새 줄처럼 자재번호·자재명·규격·분류 고침(겹침·임칸 막음은 새 줄만) */
+    const 오 = 고침;   /* v1.89.0 오류 줄 = 새 줄처럼 자재번호·자재명·규격·분류 고침(겹침·임칸 막음은 새 줄만) */
     const 열린 = k => 고침 && (k==='o_code' || ((새줄 || 오) && (k==='m_code' || k==='m_name' || k==='m_spec' || (!m.조합키 && /^m_(big|mid|small)$/.test(k)))));
     let 막 = false;
     h += `<tr data-key="${글(줄키(m))}">`;
@@ -3259,7 +3263,7 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
       return `<td class="입${묶} ${색}${바}"${제 ? ` title="${글(제)}"` : ''}><input data-가="${f.k}" value="${글(v)}" autocomplete="off"></td>`;
     }).join('');
     const 폼 = 폼상태(m) || (오류줄(m) ? { 글:'오류', 제:오류까닭(m) } : { 글:'', 제:'' }), 상 = 폼.글;   /* v1.59.41 입력폼 문서 글 그대로 */
-    h += `<td class="등록 묶${보낼(m) ? ' 보낼칸' : ''}">${고침 ? `<button type="button" class="chip on" data-가저장="${글(id)}"${막 ? ' disabled' : ''}>저장</button> <button type="button" class="chip" data-가취소="${글(id)}">취소</button>` : `${상 ? `<span class="폼상태글${상==='오류' ? ' 오류글' : ''}"${폼.제 ? ` title="${글(폼.제)}"` : ''}>${글(상)}</span> ` : ''}<button type="button" class="chip" data-가풀="${글(id)}">고치기</button> <button type="button" class="chip" data-가지움="${글(id)}">지우기</button>`}</td></tr>`;
+    h += `<td class="등록 묶${보낼(m) ? ' 보낼칸' : ''}">${고침 ? `<button type="button" class="chip on" data-가저장="${글(id)}"${막 ? ' disabled' : ''}>저장</button>${가공품목[s].has(줄키(m)) ? '' : ` <button type="button" class="chip" data-가취소="${글(id)}">취소</button>`}` : (상 ? `<span class="폼상태글${상==='오류' ? ' 오류글' : ''}"${폼.제 ? ` title="${글(폼.제)}"` : ''}>${글(상)}</span>` : '')}</td></tr>`;
   });
   h += '</tbody></table>';
   const 신규 = `<select class="chip" data-가신규><option value="">신규등록</option>${가공후보.map(m => `<option value="${글(줄키(m))}">${글(라벨(m))}</option>`).join('')}</select>`;
@@ -3270,19 +3274,10 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
     if(!가공품목[s].has(원키) && !가공초안.has(s + '\n' + 원키)){ 가공초안.set(s + '\n' + 원키, { 원장:'', 값:{}, 처음:'{}' }); 가공고친.add(s + '\n' + 원키); }
     else { const 키 = 조합키머리 + Date.now().toString(36), 값 = { 조합원:원키 }; 가공초안.set(s + '\n' + 키, { 원장:'', 값, 처음:JSON.stringify(값) }); 가공고친.add(s + '\n' + 키); }
     가공품목그리기(); };
-  속.querySelectorAll('[data-가풀]').forEach(b => b.onclick = () => { const id = b.dataset.가풀, 키 = id.slice(s.length + 1), 저 = 가공품목[s].get(키) || { 원장:'', 값:{} };
-    가공초안.set(id, { 원장:저.원장 || '', 값:{ ...저.값 }, 처음:JSON.stringify(저.값) }); 가공고친.add(id); 가공품목그리기(); });
   속.querySelectorAll('[data-가저장]').forEach(b => b.onclick = () => { const id = b.dataset.가저장, 키 = id.slice(s.length + 1), 초 = 가공초안.get(id); if(!초) return;
     if(!가공품목[s].has(키)) 가공방금.add(id);
     가공품목[s].set(키, { 원장:초.원장, 값:{ ...초.값 } }); 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목저장(s); 가공품목그리기(); });
   속.querySelectorAll('[data-가취소]').forEach(b => b.onclick = () => { const id = b.dataset.가취소; 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목그리기(); });
-  속.querySelectorAll('[data-가지움]').forEach(b => b.onclick = async () => { const id = b.dataset.가지움, 키 = id.slice(s.length + 1); if(!가공품목[s].has(키) || !confirm('삭제하겠습니까?')) return;   /* v1.59.38 줄 지우기 = 창고 줄·보내기에서 뺌(입력폼 받기에서도 빠짐) · 사본 = 같은 문서 지운.{열쇠} · 영림원 안 건드림 */
-    const 사본 = { 때:new Date().toISOString(), 줄:JSON.parse(JSON.stringify(가공품목[s].get(키))), 보내기줄:(((가공품목보내기[s] || {}).줄) || []).find(z => z.열쇠 === 키) || null };
-    가공품목[s].delete(키); 가공방금.delete(id); 가공품목저장(s);
-    if(누름만(s) && 사본.보내기줄){ const 옛 = 가공품목보내기[s], 보 = { 판:(옛.판 || 0) + 1, 고친때:사본.때, 줄:옛.줄.filter(z => z.열쇠 !== 키) }; 가공품목보내기[s] = 보;   /* v1.71.0 지우기는 전처럼 보내기에서도 뺌 */
-      try{ const { doc, setDoc } = window.fbRead; await setDoc(doc(window.db, ...폼자리, 가공품목문서(s)), { 보내기:보 }, { mergeFields:['보내기'] }); }catch(e){ 큰알림('지운 줄을 보내기에서 빼지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); } }
-    가공품목그리기();
-    try{ const { doc, setDoc } = window.fbRead; await setDoc(doc(window.db, ...폼자리, 가공품목문서(s)), { 지운:{ [키]:사본 } }, { merge:true }); }catch(e){ 큰알림('지운 줄 사본을 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); } });
   const 표 = 속.querySelector('.가공표');
   표.querySelectorAll('input[data-가]').forEach(el => {
     el.onchange = () => { const tr = el.closest('tr'), m = 보일.find(x => 줄키(x) === tr.dataset.key), id = m && 아이디(m), 초 = id && 가공초안.get(id); if(!초) return;
