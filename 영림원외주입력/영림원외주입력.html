@@ -1,5 +1,6 @@
 <!doctype html>
 <!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v399 -->
+<!-- v551(12-09): 사장님 「계속 입력폼 여는중이야」 — 등록대기셈 기다림 = 받기 상자에 쓰는 자료(창고~외주계약·공정·흐름·구매단가)만 봄(전: STEPS 전부 — 구매·생산 문서까지 기다림) · 왜() = 기다리는 까닭 · 준비(ms,tick) 60초 넘으면 까닭 글로 멈춤. -->
 <!-- v550(12-09): 사장님(분배 방 전달) 「등록저장을 누르면 입력폼까지 가는 데 너무 오래 걸린다」 — 받기 상자 「등록대기」 셈을 yinGo·iwGo·wipGo 로 떼고 window.등록대기셈(준비·셈·쓰기·문서) + db.batchPut(writeBatch 500 나눔). 받기 상자 단추·화면 그대로. -->
 <!-- v549(12-09): 사장님 「그럼 대조해서 맞춰놔」 — 구매자재 일괄등록 완료 묶음에 bd 없는 완료 구매단가(구매거래처 = 그 거래처, 손으로 넣은 것) 도 넣음(현진 8건 빠져 있었음). 보기만 · 저장값 그대로. -->
 <!-- v548(12-09): 분배 방 「34건이 다 보이는지」 — 34건(분류 9·자재 2696~2708·구매단가 12)은 구매+가공품목이 아니라 현진 영림원보내기(출처 보드/엣지 매입현황) 문서라 v547 두 표에 안 잡힘 · v349 에서 완료 묶음을 빼 이 메뉴에서 안 보였음 → 구매자재 일괄등록 상태 표에 「완료 N」 묶음 다시(처음 접힘 · 보기만). -->
@@ -546,7 +547,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v550</span>
+    <span class="ver">v551</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
@@ -5619,13 +5620,15 @@ function rcvWrite(key,fl,cb){
     }).then(function(){refreshAll();Y.after();return {n:items.length};});
   });
 }
-function rcvReady(){
-  if(!db||!ME||!BD.docs||NW.main==null)return false;
-  if(NW_NAMES.some(function(n){return NW.parts[n]==null;}))return false;
-  return STEPS.every(function(s){return (PER_MENU[s.key]&&!PER_MENU[s.key]())||data[s.key]!=null;});
+function rcvWhy(){   /* v551 기다리는 까닭(빈 글 = 다 읽음) */
+  if(!db)return '입력폼 로그인·연결 기다림';if(!ME)return '내 권한 읽는 중';if(BD.err)return BD.err;if(!BD.docs)return '보내기 자료 읽는 중';if(NW.main==null)return '영림원품목등록 보내기 읽는 중';
+  var n=NW_NAMES.filter(function(n){return NW.parts[n]==null;});if(n.length)return '보내기 조각 읽는 중: '+n.join('·');
+  var k=['vendors','warehouses','workcenters','classes','depts','items','materials','boms','itemflows','itemmats','itemwcs','contracts','processes','flows','purprices'].filter(function(k){return data[k]==null;});
+  return k.length?'입력폼 자료 읽는 중: '+k.map(function(x){return (BYKEY[x]||{}).title||x;}).join('·'):'';
 }
 window.등록대기셈={
-  준비:function(ms){var t0=Date.now();return new Promise(function(ok,no){(function w(){if(rcvReady())return ok(true);if(Date.now()-t0>(ms||90000))return no(new Error('입력폼 자료 못 읽음'));setTimeout(w,200);})();});},
+  왜:rcvWhy,
+  준비:function(ms,tick){var t0=Date.now();return new Promise(function(ok,no){(function w(){var y=rcvWhy();if(!y)return ok(true);if(tick)try{tick(y,Date.now()-t0);}catch(e){}if(Date.now()-t0>(ms||60000))return no(new Error('입력폼 여는 중 멈춤 — '+y));setTimeout(w,200);})();});},
   셈:function(key,fl){var Y=rcvGo(key,fl);return Y?{넘:Y.넘,못:Y.못,막:Y.막||'',셈:key!=='materials'||Y.셈}:null;},
   쓰기:rcvWrite,
   문서:function(key,fl){var Y=rcvGo(key,fl);if(!Y)return null;Y.pre();var B=bdDocs(Y.V,Y.G);return B.items.map(function(it,i){return {k:it.k,id:it.id,nw:it.nw,doc:B.docs[i]};});}};   /* 문서 = 쓰지 않고 셈만(비교 확인용) */

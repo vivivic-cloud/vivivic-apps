@@ -70,11 +70,13 @@
     if(시작.length){ b.disabled = true; b.title = '입력폼 입력 시작 — ' + [...new Set(시작)].map(t => t + ' ' + 시작.filter(x => x === t).length).join(' · '); return; }
     b.disabled = false; b.title = '입력폼 대기 ' + 값.filter(v => v === '대기').length + '건 — ' + (록.상태 === '완료' ? '누르면 해제' : '누르면 이어서 저장 또는 해제') + (록.까닭 ? ' · ' + 록.까닭 : ''); };
   function 기록쓰기(흐, o){ const { doc, setDoc } = window.fbRead; return setDoc(doc(window.db, ...기록자리(흐)), o); }
-  async function 엔진(){ const f = await 창('items'), w = f.contentWindow;   /* v2.259.0 숨은 창 한 번 → 입력폼 등록대기셈 */
-    for(let i = 0; i < 300 && !(w.등록대기셈); i++) await 잠(100); if(!w.등록대기셈) throw new Error('입력폼 등록대기셈 없음 — 입력폼 새 판(v550) 필요');
-    await w.등록대기셈.준비(); return w.등록대기셈; }
+  async function 엔진(){ const t0 = Date.now(), f = await 창('items'), w = f.contentWindow;   /* v2.259.0 숨은 창 한 번 → 입력폼 등록대기셈 · v2.259.1 기다리는 까닭 = 중계·단추 마우스글 */
+    const 알림 = (y, ms) => { const 글 = '입력폼 여는 중 ' + Math.round(ms / 1000) + '초 — ' + y; 중계(글, '못'); const b = document.getElementById('등록저장'); if(b) b.title = 글; };
+    for(let i = 0; i < 300 && !(w.등록대기셈); i++){ await 잠(100); if(i % 10 === 9) 알림('입력폼 판 읽는 중', Date.now() - t0); }
+    if(!w.등록대기셈 || !w.등록대기셈.왜) throw new Error('입력폼 새 판(v551) 아님 — 입력폼 판 ' + ((w.document.querySelector('.ver') || {}).textContent || '?'));
+    await w.등록대기셈.준비(60000, (y, ms) => { if(ms > 2000) 알림(y, ms); }); return w.등록대기셈; }
   function 창(k){ return new Promise((ok, no) => { let f = document.getElementById('등록저장창'); if(!f){ f = document.createElement('iframe'); f.id = '등록저장창'; f.style.cssText = 'position:fixed;left:-9999px;top:0;width:1200px;height:800px;visibility:hidden'; document.body.appendChild(f); }
-    f.onload = () => { try{ if(window.__등록저장시험) f.contentWindow.쓰기지킴.상태.멈춤 = '시험'; }catch(e){} ok(f); }; f.onerror = no; f.src = '../영림원외주입력/영림원외주입력.html?등록저장=' + Date.now() + '#' + k; }); }
+    f.onload = () => { try{ if(window.__등록저장시험) f.contentWindow.쓰기지킴.상태.멈춤 = '시험'; }catch(e){} ok(f); }; f.onerror = no; f.src = '../영림원외주입력/영림원외주입력.html?v=551&등록저장=' + Date.now() + '#' + k; }); }
   function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); }catch(e){} }
   /* v2.212.0 분배 방(사장님 「입력폼에 전송되는 상황을 중계하면서 오류가 없는지 등록저장 버튼 쪽에서 확인되어야 할 것 같은데. 화면은 새로고침한 적 없고 버튼은 저장중이라고 떠」)
      까닭(12-01 11:01Z): 품목 57·분류 2 는 저장됐으나 저장 뒤 받기 상자가 다시 셈해 넘길 0 → 「등록대기」 단추가 막힌 채라 「메시지 바뀜 + 단추 켜짐」 끝 판정이 5분 내내 안 맞음 → 중단(입력폼 저장 대답 없음).
