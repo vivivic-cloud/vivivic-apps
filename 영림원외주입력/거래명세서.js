@@ -264,7 +264,9 @@
     const 칸 = t.칸 || [], 품 = 칸.findIndex(k => k === '납품제품명(품목)' || k === '제품명'), 규 = 칸.findIndex(k => k === '규격' || k === '옵션'), 라벨 = new Map();
     (t.줄 || []).forEach(z => { if(z.소) return; const a = 글((z.v || [])[품]), b = 규 >= 0 ? 글(z.v[규]) : ''; if(a) 라벨.set(a + (b ? ' / ' + b : ''), a + '\t' + b); });
     const 고름 = new Set();
-    내문서(S).forEach(d => 월셈(S, d).서류.forEach(({ sv, c }) => (sv.줄 || []).forEach((_, i) => {
+    let 문서들 = S.문서 ? 내문서(S) : [];
+    if(!S.문서 && S.접두) 문서들 = (await Promise.all(Array.from({ length:12 }, (_, i) => { const id = S.접두 + '_2026-' + String(i + 1).padStart(2, '0'); return S.ctx.db.readDoc(자리 + '/' + id).then(x => x && (x.서류 || []).length ? Object.assign({ id }, x) : null, () => null); }))).filter(Boolean);   // 매입현황 = 문서 목록이 없어 1~12월을 이름으로 읽음
+    문서들.forEach(d => 월셈(S, d).서류.forEach(({ sv, c }) => (sv.줄 || []).forEach((_, i) => {
       const 이름 = 글(c.값(i, '품목')), own = ((d.줄동일 || {})[sv.파일] || {})[i], l = own && 같은글(own.명세품명) === 같은글(이름) ? own : (S.동일 || {})[동일열쇠(S.v, 이름)];
       if(l && !l.품번 && l.월품 && l.품명) 고름.add(l.품명); })));
     const 있 = new Set(줄들.map(r => r.가공)), 가공 = new Set(((S.폼 && S.폼.줄) || []).filter(z => z.값 && z.값.x_kind === '가공').map(z => 글(z.품목) + '\t' + 글(z.규격)));
@@ -533,7 +535,7 @@
     const d = Object.assign({ id }, d0), el = h('div', { class:'stm 명세' });
     const S = { ctx, el, v:글(d.폼거래처) || 글(옵 && 옵.거래처), 고치는:null, 별칭:((await ctx.db.readDoc(자리 + '/_별칭').catch(() => null)) || {}).별칭 || {},
       동일:((await ctx.db.readDoc(자리 + '/_동일품').catch(() => null)) || {}).줄 || {} };   // 동일품 = 거래처 박스와 같은 저장
-    S.원 = (옵 && 옵.원) || null;
+    S.접두 = id.replace(/_2026-\d\d$/, ''); S.원 = (옵 && 옵.원) || null;
     S.폼 = S.원 ? await ctx.db.readDoc(폼길 + '/' + 옵.시트).catch(() => null) : null;
     await 가공받기(S);
     S.다시 = () => { const m = 월셈(S, d); 다시그림(S, () => 상세(S, m, 옵 && 옵.소계)); if(옵 && 옵.바뀜) 옵.바뀜(m); };
