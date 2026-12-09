@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.87.4
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.88.0
+    v1.88.0(12-09): 분배 방(사장님 「…일단 현진영림원보내기에 등록된 일반가공 완료로 표기해줘」 · 구매+가공품 = 현진 가공비만) — v1.87.0~2 걷음(영림원보내기 가공 줄 = 구매+가공 등록완료면 등록완료, v1.48.0 셈 그대로) · 그 줄 자재번호 칸 = 그 가공품 자재번호 표기(화면만).
     v1.87.4(12-09): 명세서 줄 바꿈 뒤 합계 다시 셈 — 서류에 없던 세액·공급가는 없는 채로(거래명세서.js v546, 폼 v546).
     v1.87.3(12-09): 「N월 명세서」 확정 전 줄 삭제(되돌리기)·수량 고치기 — 거래명세서.js v545(폼 v545). 이 쪽 옛 비교 표도 삭제·고친 수량을 반영(거래명세서.적용).
     v1.87.2(12-09): 그 거름을 `줄결과` 한 곳으로 — 칸 잠금(결과칠 단계)·명세 등록자재표도 같이.
@@ -563,7 +564,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.87.4</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.88.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -678,8 +679,9 @@ function 표글(t, 줄, 제목){
    자재명(그 줄 값) · 자재번호(결과 자재번호 우선). 아니면 빈칸 = 아직 등록 안 됨. 보여 주기만(명세서·창고 안 바꿈). */
 function 등록자재표(s){
   const 표 = new Map(); if(!폼값[s]) return 표;
+  const 결 = ((창고본[s] || {}).결과) || {};
   for(const x of 연결모으기(s)){
-    const 키 = x.줄품목 + '\t' + x.줄규격, 자 = (줄결과(s, 키) || {}).자재;   /* v1.87.1 */
+    const 키 = x.줄품목 + '\t' + x.줄규격, 자 = (결[키] || {}).자재;
     if(표.has(x.열쇠)) continue;
     if(자 && 자.상태==='완료'){ 표.set(x.열쇠, [x.자재명, 자.자재번호 || x.자재번호]); continue; }
     let r = null; try{ r = 등록상태(s, 키); }catch(e){}   /* v1.53.1 영림원보내기 「등록완료」 와 같은 셈(입력폼 완료 · 완료보관 · 구매+가공) */
@@ -1429,33 +1431,16 @@ function 현진폼완료(s, 키){   /* v1.46.0 구매 줄 — 자재번호 입�
   const 월표 = ((받은[s] || {}).표 || []).find(t => t.이름==='월별'); if(!월표) return null;
   if(현진줄판 !== 월표){ 현진줄판 = 월표; 현진줄맵 = new Map(품목모으기(월표).줄.map(m => [줄키(m), m])); }
   const m = 현진줄맵.get(키); if(!m) return null;
-  if(가공키(s, 키) && 일반가공(s, 키) !== true) return null;   /* v1.87.0 구매+가공 등록완료 가공 줄 = 일반 가공품(아래 구매 줄 셈 — 이 줄 자재번호·구매단가) · 그 밖 가공 줄 = 자기 등록 없음 (v1.47.1~v1.48.0 「구매+가공 완료 = 이 줄 완료」 걷음) */
+  if(가공키(s, 키)){   /* v1.47.1 가공 줄 = 구매+가공 줄 등록완료(가공완료품 자재 입력폼 완료 · 또는 가공품목 결과 자재 완료) */
+    if(!가공품목[s]){ if(!가공받는중[s]){ 가공받는중[s] = true; 가공품목받기(s).then(() => { if(볼것==='폼' && 고른===s) 결과칠(s); try{ 명세칠(s); }catch(e){} }, () => {}); }   /* v1.53.1 월별 명세도 */ return null; }
+    가공초안끔 = true; let c, 다; try{ const 구매들 = [...현진줄맵.values()].filter(x => !가공줄(s, x) && !뺀줄(s, x)); c = 트(가공값(s, m, 구매들).자.자재번호);
+    const 단 = 가공단계셈(s, m, 구매들); 다 = 가공다완(단); } finally{ 가공초안끔 = false; }   /* v1.59.10 초안 안 셈 */   /* v1.52.0 */
+    return 다 ? { 상태:'완료', 오:[], 고침:false, 자재번호:c, 폼:true } : null; }   /* v1.48.0 단계 여섯 모두 입력폼 완료일 때만 */
   if(!폼등록.구매단가) return null;
   const 칸 = k => 트(칸값(폼칸.find(f => f.k===k), m, s)), c = 칸('m_code').toLowerCase(), v = 칸('p_vendor');
   const 자 = 자기완료(s, 키, c, v);   /* v1.56.0 자기 품목 등록만 */
   if(자 && 자.오) return { 상태:'오류', 오:[{ k:'자재', 이유:자.오, 때:'' }], 고침:false, 자재번호:칸('m_code') };
   return 자 && 자.됨 ? { 상태:'완료', 오:[], 고침:false, 자재번호:칸('m_code'), 폼:true } : null;
-}
-/* v1.87.0 사장님 「그럼 이거 일반가공으로 입력할 수 있게 해줘 분류량 품명은 내가정해야 하니까 영림원보내기에 있는 해당 가공들을 해제하고 내가 알아볼 수 있게 목록 맨위로 올려줄 수 있겠니?」
-   일반가공(s, 키) = 영림원보내기 「가공」 줄인데 그 구매+가공 줄(원 줄)이 등록완료(가공쓰는단계 모두 입력폼 완료 — 예전 v1.48.0 셈 그대로) → true · 아님 false · 자료 아직 = null.
-   true 줄 = 일반 가공품: 보내기 상태 「보냄」(입력폼 구매자재 일괄등록이 분류·자재·구매단가로 받음 — 칸 값은 사장님이 정함, 짓지 않음) · 칸 잠금 풂 · 기본 목록 맨 위 · 이 줄 자재·구매단가 입력폼 완료 = 등록완료.
-   x_kind 는 「가공」 그대로(구매+가공품목의 가공 줄 — 조합·완료보관·원장 짝 안 바뀜). 등록완료 보관(완료보관)은 가공 줄에 안 씀·안 읽음(옛 보관 = 구매+가공 자재번호). */
-const 일반가공잰 = new Map(), 가공조합번호 = new Map(); let 일반가공잰예약 = false;   /* v1.87.1 가공조합번호 = 그 가공 줄의 구매+가공 자재번호(소문자) */
-function 일반가공(s, 키){
-  if(!가공키(s, 키)) return false;
-  const 열 = s + '\n' + 키; if(일반가공잰.has(열)) return 일반가공잰.get(열);
-  if(!가공품목[s]){ if(!가공받는중[s]){ 가공받는중[s] = true; 가공품목받기(s).then(() => { 일반가공잰.clear(); if(볼것==='폼' && 고른===s) 결과칠(s); try{ 명세칠(s); }catch(e){} }, () => {}); }   /* v1.53.1 월별 명세도 */ return null; }
-  if(!폼등록.자재 || !폼등록.구매단가 || !폼분류완료) return null;
-  const 월표 = ((받은[s] || {}).표 || []).find(t => t.이름==='월별'); if(!월표) return null;
-  const 모든 = 품목모으기(월표).줄, m = 모든.find(x => 줄키(x)===키); if(!m) return false;
-  일반가공잰.set(열, null);   /* 셈 도중 다시 부르면 null */
-  let 다 = false; 가공초안끔 = true;
-  try{ const 구매들 = 모든.filter(x => !가공줄(s, x) && !뺀줄(s, x)); 다 = 가공다완(가공단계셈(s, m, 구매들)); 가공조합번호.set(열, 트(가공값(s, m, 구매들).자.자재번호).toLowerCase()); }   /* v1.59.10 초안 안 셈 */
-  catch(e){ 일반가공잰.delete(열); return null; }
-  finally{ 가공초안끔 = false; }
-  일반가공잰.set(열, 다);
-  if(!일반가공잰예약){ 일반가공잰예약 = true; setTimeout(() => { 일반가공잰.clear(); 일반가공잰예약 = false; }, 0); }
-  return 다;
 }
 /* v1.52.0 영림원보내기 줄 등록완료 보관 — {거래처}.완료보관.{열쇠} = {때, 자재번호} · 한 번 완료면 값이 바뀌어도 완료(대기·진행중·오류로 다시 넘긴 줄은 그 상태) */
 const 구매보관대기 = {}, 구매보관예약 = {};
@@ -1472,7 +1457,7 @@ function 구매보관(s, 키, 번호){
 function 겹줄(s, 키, c){
   if(!c || !현진줄맵) return '';
   { const 나 = 현진줄맵.get(키); if(나 && 뺀줄(s, 나)) return ''; }   /* 납품제품명연결(삭제) 줄 = 일부러 같은 자재 — 겹침 아님 */
-  const 다른 = [...현진줄맵.values()].filter(x => 줄키(x)!==키 && !뺀줄(s, x) && !(가공키(s, 줄키(x)) && 일반가공(s, 줄키(x)) !== true) && 트(칸값(폼칸.find(f => f.k==='m_code'), x, s)).toLowerCase()===c);
+  const 다른 = [...현진줄맵.values()].filter(x => 줄키(x)!==키 && !뺀줄(s, x) && !가공키(s, 줄키(x)) && 트(칸값(폼칸.find(f => f.k==='m_code'), x, s)).toLowerCase()===c);
   if(!다른.length) return '';
   return 다른.map(x => s + '|' + x.이름 + (x.규격 ? ' ' + x.규격 : '')).join(' / ');
 }
@@ -1489,24 +1474,16 @@ function 자기완료(s, 키, c, v){
 }
 function 등록상태(s, 키){
   if(뺀키(s, 키)) return null;   /* v1.56.0 납품제품명연결(삭제) 줄 = 자기 등록 없음 */
-  const 가 = 가공키(s, 키), r = 등록상태원(s, 키), 보 = 가 ? null : (((창고본[s] || {}).완료보관) || {})[키];   /* v1.87.0 가공 줄 옛 보관 = 구매+가공 자재번호 — 안 읽음·안 씀 */
-  if(r && r.상태==='완료'){ if(!보 && !가) 구매보관(s, 키, r.자재번호); return r; }
+  const r = 등록상태원(s, 키), 보 = (((창고본[s] || {}).완료보관) || {})[키];
+  if(r && r.상태==='완료'){ if(!보) 구매보관(s, 키, r.자재번호); return r; }
   if(r && r.상태==='오류') return r;   /* v1.55.0 오류(겹침 등)가 보관보다 먼저 */
   if(보 && !(r && ['대기','진행중'].includes(r.상태))){   /* v1.55.0 보관 = 입력폼에 그 자재번호가 지금도 완료일 때만 */
     const m = 현진줄맵 && 현진줄맵.get(키), v = m ? 트(칸값(폼칸.find(f => f.k==='p_vendor'), m, s)) : '', 자 = 자기완료(s, 키, 트(보.자재번호).toLowerCase(), v);   /* v1.56.0 */
     if(자 && 자.됨) return { 상태:'완료', 오:[], 고침:false, 자재번호:보.자재번호 || '', 폼:true, 보관:true }; }
   return r;
 }
-/* v1.87.1 영림원보내기 줄 결과(창고 {거래처}.결과.{열쇠}) — 일반 가공품 줄인데 자재 결과 자재번호 = 그 줄의 구매+가공 자재번호 = 옛 입력폼(v543 이하)이 같은 열쇠의 구매+가공 문서로 적은 것 → 없음 */
-function 줄결과(s, 키){
-  const r = ((창고본[s] || {}).결과 || {})[키];
-  if(r && typeof r==='object' && 가공키(s, 키) && 일반가공(s, 키) === true){
-    const 번 = 트((r.자재 || {}).자재번호).toLowerCase(), 조 = 가공조합번호.get(s + '\n' + 키);
-    if(번 && 조 && 번 === 조) return undefined; }
-  return r;
-}
 function 등록상태원(s, 키){
-  const r = 줄결과(s, 키);
+  const r = ((창고본[s] || {}).결과 || {})[키];
   if(!(r && typeof r==='object' && ['자재','구매단가'].every(k => (r[k] || {}).상태==='완료'))){ const 폼 = 현진폼완료(s, 키); if(폼) return 폼; }   /* v1.46.0 */
   if(!r || typeof r!=='object') return null;
   const 단 = Object.keys(단계이름).map(k => ({ k, ...(r[k] || {}) })).filter(x => x.상태);
@@ -1542,10 +1519,10 @@ function 결과칠(s){
   if(표) 표.querySelectorAll('tbody tr').forEach(tr => {
     const 키 = tr.dataset.key, r = 등록상태(s, 키), td = tr.querySelector('td.등록');
     const 뺌 = 뺀키(s, 키), 오 = !!r && r.상태==='오류' && !뺌, 풀 = 풀린.has(s + '\n' + 키);
-    const 단계 = k => (((줄결과(s, 키) || {})[k]) || {}).상태;   /* v1.87.1 */
+    const 단계 = k => ((((창고본[s] || {}).결과 || {})[키] || {})[k] || {}).상태;
     const 대기잠 = 대기줄(r);   /* v1.37.0 입력폼에 등록대기로 넘어간 줄(대기·진행중) = 잠금, 풀기 없음 */
-    const 가 = 가공키(s, 키) && 일반가공(s, 키) !== true, 구 = tr.querySelector('td.구분');   /* v1.38.0 가공 줄 = 자재등록·구매단가 칸 잠금(값 그대로) · v1.87.0 일반 가공품 줄은 풂 */
-    if(구){ const 가표 = 가공키(s, 키); 구.classList.toggle('가공', 가표); if(가표) 구.title = 가공말; else 구.removeAttribute('title'); }
+    const 가 = 가공키(s, 키), 구 = tr.querySelector('td.구분');   /* v1.38.0 가공 줄 = 자재등록·구매단가 칸 잠금(값 그대로) */
+    if(구){ 구.classList.toggle('가공', 가); if(가) 구.title = 가공말; else 구.removeAttribute('title'); }
     tr.classList.toggle('오류', 오); tr.classList.toggle('완료', false);
     tr.hidden = 삭제보기 ? !뺌 : 완료보기 ? !완료줄(s, 키) : (완료줄(s, 키) || 뺌 || (오류만 && !오));   /* v1.18.5 기본 보기·오류건에서 삭제 줄 뺌 */   /* v1.18.2 같은 표에서 줄만 거름 — 등록완료 보기 = 완료 줄만 · 영림원보내기 = 완료 줄 뺌 */
     const 고칠 = new Set(오 && !r.고침 ? r.오.flatMap(고칠칸) : []);
@@ -1554,6 +1531,9 @@ function 결과칠(s){
       if(el.disabled !== 잠) el.disabled = 잠;
       const c = el.closest('td'); if(c && k!=='x_del' && k!=='x_kind') c.classList.toggle('고칠칸', 고칠.has(k) && !f분류(k));   /* v1.29.0 분류 칸 = 지금 값 분석(분류틀그리기)이 색을 정함 */
     });
+    { const 번칸 = tr.querySelector('input[data-k="m_code"]');   /* v1.88.0 가공 줄 등록완료(구매+가공 가공품 자재) = 자재번호 칸에 그 번호 표기(화면만 · 줄 값·보내기 안 바뀜) */
+      if(번칸){ const 표 = 가 && !!r && r.상태==='완료' && r.자재번호 ? r.자재번호 : '';
+        if(표 && !번칸.value){ 번칸.value = 표; 번칸.dataset.표기 = '1'; } else if(!표 && 번칸.dataset.표기){ 번칸.value = ''; delete 번칸.dataset.표기; } } }
     if(!td) return;
     if(뺌){ const h = 같은자재칸(s, 키, 모든줄); if(td.dataset.h !== h){ td.innerHTML = h; td.dataset.h = h; } td.removeAttribute('title'); const 고 = td.querySelector('select.같은자재'); if(고) 고.disabled = 대기잠; return; }   /* v1.34.0 삭제 줄 = 같은 자재 고름 */
     delete td.dataset.h;
@@ -1564,12 +1544,6 @@ function 결과칠(s){
     else if(오){ td.innerHTML = 점(r.고침 ? '#ef8f00' : 'var(--vg-red)'); td.title = (r.고침 ? '고침(다시 넘길 수 있음) · ' : '') + 오류글(r); }
     else { td.innerHTML = 점('#B5B5B0'); td.title = r.상태==='진행중' ? '등록 진행중' : '등록 대기'; }
   });
-  if(표 && 모든줄.length){   /* v1.87.0 일반 가공품 줄(구매+가공 등록완료 가공 · 아직 일반 등록완료 아님) = 목록 맨 위, 나머지 = 명세 차례 */
-    const 몸 = 표.tBodies[0], 차 = new Map(모든줄.map((m, i) => [줄키(m), i])), 줄들 = [...몸.rows];
-    const 위 = tr => (일반가공(s, tr.dataset.key) === true && !완료줄(s, tr.dataset.key)) ? 0 : 1;
-    const 새 = 줄들.slice().sort((a, b) => 위(a) - 위(b) || (차.get(a.dataset.key) ?? 1e9) - (차.get(b.dataset.key) ?? 1e9));
-    if(새.some((tr, i) => tr !== 줄들[i])) 새.forEach(tr => 몸.appendChild(tr));
-  }
   const a = document.getElementById('오류수'), b = document.getElementById('전체오류수'), c = document.getElementById('완료수');
   if(a) a.textContent = 오류줄들(고른).length;
   if(b) b.textContent = 거래처시트들().reduce((n, v) => n + 오류줄들(v).length, 0);
@@ -2247,7 +2221,7 @@ function 보낼줄들(s){
   const 기 = new Map(기준모으기(s).map(x => [x.품목 + '\t' + x.규격, x])), 이 = 연결된(s);
   const 칸모 = (fs, m) => Object.fromEntries(fs.map(f => [f.l, 칸값(f, m, s)]));
   return 품목모으기(월표).줄.map(m => {
-    const 값 = { 열쇠:줄키(m), 상태:뺀줄(s, m) ? '등록안함' : (가공줄(s, m) && 일반가공(s, 줄키(m)) !== true) ? '가공' : '보냄',   /* v1.87.0 일반 가공품 = 보냄 */   /* v1.38.0 가공 = 입력폼이 안 넘김(「보냄」 줄만 읽음) */ 거래처:{ 영림원거래처명:이 ? 이.거래처 : '' },
+    const 값 = { 열쇠:줄키(m), 상태:뺀줄(s, m) ? '등록안함' : 가공줄(s, m) ? '가공' : '보냄',   /* v1.38.0 가공 = 입력폼이 안 넘김(「보냄」 줄만 읽음) */ 거래처:{ 영림원거래처명:이 ? 이.거래처 : '' },
       분류:(([a, b, c]) => ({ 대분류:a, 중분류:b, 소분류:c }))(보낼분류(m, s)),   /* v1.31.0 화면 이름 그대로 */
       자재등록:{ ...칸모(자재칸, m), 자재소분류:보낼분류(m, s)[2] }, 구매단가등록:칸모(구매칸, m),
       /* v1.12.0 「마지막 단가로 통일」 — 단가이력은 한 줄만: 구매단가등록 단가·적용시작일(고친 값 우선) + 마지막 묶음의 첫달·끝달. 꼴 그대로 */
@@ -2260,7 +2234,6 @@ function 보낼줄들(s){
 }
 /* 창고 보내기와 견줘 바뀌었으면 새 보내기(판 +1), 같으면 null */
 function 보내기셈(s){
-  { const 월 = ((받은[s]||{}).표||[]).find(t => t.이름==='월별'); if(월 && 폼값[s] && 품목모으기(월).줄.some(m => !뺀줄(s, m) && 가공줄(s, m) && 일반가공(s, 줄키(m)) === null)) return null; }   /* v1.87.0 가공 줄 셈 자료(입력폼·구매+가공) 아직 = 보내기 안 바꿈(상태가 오락가락 안 하게) */
   const 옛 = 폼보내기[s] || { 판:0, 줄:[] }, 새 = 보낼줄들(s);
   if(!새.length && !(옛.줄||[]).length) return null;
   const 옛줄 = new Map((옛.줄||[]).map(z => [z.열쇠, z]));
