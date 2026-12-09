@@ -1,5 +1,6 @@
 <!doctype html>
 <!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v399 -->
+<!-- v549(12-09): 사장님 「그럼 대조해서 맞춰놔」 — 구매자재 일괄등록 완료 묶음에 bd 없는 완료 구매단가(구매거래처 = 그 거래처, 손으로 넣은 것) 도 넣음(현진 8건 빠져 있었음). 보기만 · 저장값 그대로. -->
 <!-- v548(12-09): 분배 방 「34건이 다 보이는지」 — 34건(분류 9·자재 2696~2708·구매단가 12)은 구매+가공품목이 아니라 현진 영림원보내기(출처 보드/엣지 매입현황) 문서라 v547 두 표에 안 잡힘 · v349 에서 완료 묶음을 빼 이 메뉴에서 안 보였음 → 구매자재 일괄등록 상태 표에 「완료 N」 묶음 다시(처음 접힘 · 보기만). -->
 <!-- v547(12-09): 사장님 「34건뿐만 아니라 관련 기등록 자재들도 보여야지」 — 구매자재 일괄등록 거래처 화면 아래 「구매+가공품목」 조합 표(단계별 상태, 완료 포함) + 「관련 자재」 표(원장·가공품·일반가공, 입력폼 자재 문서 상태). 보기만(bdMixView). -->
 <!-- v399(12-03): 진아산업 단가표 = 구매품 등록 화면 아님(발주역입력 보드매입현황 v1.75.0) — 「구매+가공품목」 받기·결과·묶음 발주에서 진아산업 옛 보내기 줄 뺌. -->
@@ -544,7 +545,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v548</span>
+    <span class="ver">v549</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="qnabtn" hidden>답 없는 질문</button><button type="button" class="btn small" id="qnatree" hidden>질문 트리</button>   <!-- v369 사장님 11-28 「4 페이지를 만들자」 — 모든 대기 질문 모음 -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
@@ -4785,7 +4786,7 @@ function renderBdReg(){
     var STC={classes:['big','mid','name'],materials:['code','name','spec','unit','small'],purprices:['code','name','price','from']},sr=[],seen={};
     P.forEach(function(g){var ds=[];
       g.rows.forEach(function(x){var dd=x.st.doc;if(dd&&dd.id&&!seen[g.key+dd.id]){seen[g.key+dd.id]=1;ds.push(dd);}});
-      (data[g.key]||[]).forEach(function(dd){if(dd.id&&dd.bd&&dd.bd['거래처']===d.id&&!seen[g.key+dd.id]){seen[g.key+dd.id]=1;ds.push(dd);}});
+      (data[g.key]||[]).forEach(function(dd){if(dd.id&&((dd.bd&&dd.bd['거래처']===d.id)||(!dd.bd&&g.key==='purprices'&&dd.status==='완료'&&bdTr(dd.vendor)===d.id))&&!seen[g.key+dd.id]){seen[g.key+dd.id]=1;ds.push(dd);}});   /* v549 손으로 넣은 완료 구매단가(bd 없음 · 구매거래처 = 이 거래처)도 완료 묶음에 */
       ds.sort(function(x,y){return String(x.createdAt||'')<String(y.createdAt||'')?-1:1;});
       ds.forEach(function(dd){sr.push({k:g.key,d:dd,st:dd.status||'대기'});});});
     /* v286 사장님 「입력폼 구매자재 일괄등록에서 업체별로 입력완료된 건은 완료 목록으로, 오류 건은 오류로, 대기 건은 대기로 따로 관리되게 해줘」
