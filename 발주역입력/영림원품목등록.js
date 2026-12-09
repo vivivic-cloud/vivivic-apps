@@ -2997,6 +2997,12 @@ function 재단칠(){
 }
 
 /* 저장 — 바뀐 칸만 merge */
+/* v2.255.0 사장님 「대중소 분류 입력시 소분류 하나만 입력하더라도 영림원양식에 맞게 대_중_입력소분류 로 표기해줘야지」 — 끝말만 넣으면 저장 때 앞 분류 + 「_」 붙임
+   (이미 「앞_」 로 시작 · 앞 빈칸 · 입력폼 완료 분류에 그 이름 그대로 있음 = 그대로) */
+const 꼴붙임 = (앞, v, 완, j) => { v = String(v ?? '').trim(); 앞 = String(앞 ?? '').trim(); if(!v || !앞 || v.startsWith(앞 + '_')) return v; if(완 && 완.some(y => y[j] === v)) return v; return 앞 + '_' + v; };
+function 품분류앞(p, j, 목){ const k = 품분류칸[j - 1], x = 목.find(y => y.p === p && y.k === k); if(x) return String(x.v ?? '').trim();
+  const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll(`td[data-k="${k}"]`)].find(t => t.parentNode.dataset.p === p) : null;
+  return td ? td.textContent.trim() : String(값(p, k) ?? '').trim(); }
 let 저장틀 = null;
 function 바꿈(목){
   목 = 목.filter(x => !자리잠김왜(x.p, x.k) && !(/^(wc|wcr|wct|wctm|wcb)@/.test(String(x.k)) && 메뉴잠긴번('워크센터', x.p)));
@@ -3016,6 +3022,8 @@ function 바꿈(목){
   if(목.some(x => 품분류칸.includes(x.k) && String(x.v ?? '').trim() === 분류신규)){   /* v2.221.0 사장님 「대·중·소분류 드롭 맨 끝에 「신규입력」 … 목록에 없는 분류를 새로 입력」 — 이름 물음 → 손 값(꼴은 품목분류칠: 대_중_소 아니면 빨강 · 맞으면 신규 노랑) */
     목 = 목.flatMap(x => { if(!(품분류칸.includes(x.k) && String(x.v ?? '').trim() === 분류신규)) return [x]; const 명 = String(prompt(x.k) || '').trim(); return 명 ? [Object.assign({}, x, { v:명, 신규분류:true })] : []; });
     if(!목.length) return; }
+  목.filter(x => 품분류칸.indexOf(x.k) > 0 && String(x.v ?? '').trim() !== 분류신규).sort((a, b) => 품분류칸.indexOf(a.k) - 품분류칸.indexOf(b.k))   /* v2.255.0 중 먼저(소 = 새 중 뒤에) */
+    .forEach(x => { const j = 품분류칸.indexOf(x.k); x.v = 꼴붙임(품분류앞(x.p, j, 목), x.v, 폼품목분류, j); });
   if(목.some(x => x.k === '색상' && x.v === '신규색상입력')){   /* v2.218.0 「신규색상입력」 = 이름 묻고 구매자재설정 색상목록에 더한 뒤 그 색상 */
     const x = 목.find(y => y.k === '색상' && y.v === '신규색상입력'), 명 = String(prompt('색상 이름') || '').trim(); 목 = 목.filter(y => !(y.k === '색상' && y.v === '신규색상입력'));
     if(명 && !제품완료(x.p) && window.색상두께자재) 색상두께자재.색더하기(window.db, window.fbRead, 명).then(id => { const 넣 = n => { if(!id) return; if((색설정.목록 || []).some(o => o.id === id)) 바꿈([{ p:x.p, k:'색상', v:id }]); else if(n < 50) setTimeout(() => 넣(n + 1), 200); }; 넣(0); }, e => 폼상태('색상 저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')));
@@ -3029,7 +3037,9 @@ function 바꿈(목){
     if(앞줄.length) 목 = 앞줄.concat(목); }
   목 = 목.flatMap(x => { if(x.p===가공단가 && String(x.k).startsWith('#새두께@')){ const v = String(x.v ?? '').trim(), 공 = String(x.k).slice(5); return v ? [{ p:가공단가, k:'두께@' + 공 + '@' + v, v }] : []; }   /* v2.106.0 */
     if(x.p!==가공단가 || x.k!=='#새공정') return [x]; const v = String(x.v ?? '').trim(); return v ? [{ p:가공단가, k:'공정@' + v, v }] : []; });   /* v2.101.0 가공단가관리 공정 추가 */
-  목 = 목.flatMap(x => { if(x.p!==공통자리) return [x]; const k = String(x.k); if(자리잠김왜(x.p, k)) return [];   /* v2.133.0 공통반자재 탭 더하기·빼기 · v2.168.0 잠긴 묶음 = 묻기 전에 거절 */
+  목 = 목.flatMap(x => { if(x.p!==공통자리) return [x]; const k = String(x.k); if(자리잠김왜(x.p, k)) return [];
+    { const m = /^(중|소)@(.+)$/.exec(k); if(m && String(x.v ?? '').trim() !== 분류신규){ const g = 공통묶음들().find(o => o.id === m[2]);   /* v2.255.0 공통반자재 중·소 끝말 = 앞 분류 붙임 */
+        if(g){ const 중새 = 목.find(y => y.p === 공통자리 && y.k === '중@' + m[2]), 앞 = m[1] === '중' ? g.대 : (중새 ? 꼴붙임(g.대, 중새.v, 폼품목분류, 1) : g.중); x = Object.assign({}, x, { v:꼴붙임(앞, x.v, 폼품목분류, m[1] === '중' ? 1 : 2) }); } } }   /* v2.133.0 공통반자재 탭 더하기·빼기 · v2.168.0 잠긴 묶음 = 묻기 전에 거절 */
     { const m = /^(중|소)@(진아@.+)$/.exec(k); if(m){ const g = 공통묶음들().find(o => o.id === m[2]); if(g && g.진아 && String(x.v ?? '').trim() !== String(g[m[1]] ?? '').trim()) 진아분류쓰기(g, m[1], x.v); return []; } }   /* v2.236.0 진아 공통부속 중·소 = 단가표 묶음에 씀(_입력 아님) */
     if(k.startsWith('#더@')){ const id = k.slice(3), q = String(x.v ?? '').trim(), g = 공통묶음들().find(o => o.id===id); if(!q || !g) return [];
       const c = 공통더후보(id).find(o => o.v===q); if(!c){ 막음알림(null, '이 묶음에 더할 후보 아님'); return []; }
