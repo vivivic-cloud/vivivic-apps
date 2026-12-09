@@ -2029,7 +2029,8 @@ function 잠김칠(표){
       const 원칩 = 칩 ? 칩[0] : '';   /* v2.253.0 완료 접기 = 품목 메뉴 상태 그대로 */
       if(칩 && 칩메 === '품목' && 품제 && 등록막힘.has(칩[0]) && window.폼결과 && 폼결과.다()){   /* v2.253.0 사장님 「등록중 제품이 완료로 표기 … 입력폼 상황에 맞게 등록상태를 표기」 — 품목등록업로드 줄 = 그 제품 전체(품목·재공품·BOM·공정흐름·소요자재·워크센터·외주계약) 입력폼 상태: 모두 완료 = 완료 · 아니면 등록중 · 메뉴별 = 마우스 */
         const 내 = 완료판정메뉴.map(m => { const mm = 메뉴칩[m], c = mm && (mm.get(품제) || mm.get(바꾼원(품제))); const t = c ? ['진행중', '대기', '완료', '오류'].filter(x => c[x]).map(x => x + ' ' + c[x]).join(' · ') : ''; return t ? m + ' ' + t : ''; }).filter(Boolean).join('\n');
-        칩[0] = 작업완료(품제) ? '완료' : '등록중'; 칩[1] = '입력폼 ' + 품제 + ' — ' + 칩[0] + (내 ? '\n' + 내 : ''); }
+        const 남 = 완료판정메뉴.some(m => { const mm = 메뉴칩[m], c = mm && (mm.get(품제) || mm.get(바꾼원(품제))); return !!c && ['진행중', '대기', '오류'].some(x => c[x]); });   /* 외주계약 = 이 제품 계약 줄(거래처 문서 전체 아님) */
+        칩[0] = !남 && 제품완료(품제) ? '완료' : '등록중'; 칩[1] = '입력폼 ' + 품제 + ' — ' + 칩[0] + (내 ? '\n' + 내 : ''); }
       const 첫 = tr.cells[0];   /* v2.180.1 ::before 의 attr() = 그 td 속성 → 첫 칸에도 글 */
       if(칩){ tr.dataset.등상 = 칩[0]; tr.dataset.등원 = 원칩; tr.title = 칩[1]; tr.dataset.등상말 = '1'; if(첫) 첫.dataset.등상 = 칩[0]; }
       else if(tr.dataset.등상말){ delete tr.dataset.등상; delete tr.dataset.등원; delete tr.dataset.등상말; tr.removeAttribute('title'); if(첫) delete 첫.dataset.등상; } });
