@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.8.13
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.9.0
+     v1.9.0(12-09): 사장님 「로앤출고내역 제품명선택 목록에 조립처별 필터링 체크 할 수 있게 해주세요」 — 단품 추가 목록 위 조립처(업체별 단품명 매입처 칸 그대로) 체크 · 체크한 조립처 단품만 보임 · 이 기기 기억(localStorage 로앤_조립처끔) · 기본 모두 체크 · 보기만(저장·같은 제품명 논리 그대로). 달 표·누계 같은 목록.
      v1.8.13(11-28): 질문.js v6 받기(사장님 「질문 트리에 해당 영역에 대한 지시 요청을 제가 적을 수 있게 해 주세요」 — 페이지 위 「지시」 칸 · 머리 「· 지시 N」).
      v1.8.12(11-28): 칸넓이.js v4 받기(사장님 「모바일에서는 셀 넓이 조절이 안 되네요?」 → 「고치세요」 — 손가락 넓이 조절).
      v1.8.11(11-28): 사장님 「질문 트리는 새 페이지로 열리게 하고, 실제로 트리 구조가 보여야지」 — 머리 「질문 트리」 = 새 탭 질문트리.html(질문.js v5) · 탭 단추 기억(자리주소.js v2).
@@ -59,7 +60,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>로앤 출고내역 — 발주역입력</title>
-<script src="업체단품목록.js?v=11-21"></script>
+<script src="업체단품목록.js?v=12-09"></script>
 <script src="공유.js?v=1"></script>   <!-- v1.7.4 공유용 주소 ?공유=에이엠티 -->
 <script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치(옛 판·잦은 쓰기 멈춤) — 모듈보다 먼저 -->
 <script type="module">
@@ -167,6 +168,7 @@ html,body{height:100%;overflow:hidden}
   box-shadow:0 4px 14px rgba(0,0,0,.12);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .vpd div{padding:4px 8px;font-size:11.5px;line-height:1.3;border-bottom:1px solid #EDEDEA;cursor:pointer;white-space:nowrap}
 .vpd div:hover,.vpd div.on{background:var(--vg-fill)}
+.vpd div.조립처{white-space:normal;cursor:default}.vpd div.조립처:hover{background:none}.vpd .조립처 label{display:inline-block;margin-right:8px;cursor:pointer;white-space:nowrap}.vpd .조립처 input{margin:0 3px 0 0;vertical-align:-2px;pointer-events:none}   /* v1.9.0 */
 .vpd div.msg{color:var(--vg-muted);cursor:default}
 .vpd div.msg.bad{color:var(--vg-red)}
 .vpd div.act{font-weight:700;color:var(--vg-ink);background:var(--vg-fill)}
@@ -194,7 +196,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.8.13</div>
+  <div class="badge">v1.9.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -452,6 +454,9 @@ function 단품줄(p){
 function 단품칸(p, 업들){ return `<div class="vk" data-p="${글(p)}" data-u="${글((업들||[]).join('|'))}"><div class="dl">${단품줄(p)}</div><div class="더">${추가단추}</div></div>`; }
 
 let 후보 = null, 후보칸 = null, 후보들 = [];
+/* v1.9.0 조립처 체크 상태 = 이 기기 기억(끈 이름만 저장 · 기본 모두 체크) */
+const 조립처끔 = new Set((() => { try{ return JSON.parse(localStorage.getItem('로앤_조립처끔') || '[]'); }catch(e){ return []; } })());
+function 조립처기억(){ try{ localStorage.setItem('로앤_조립처끔', JSON.stringify([...조립처끔])); }catch(e){} }
 function 후보닫기(){
   if(후보){ 후보.remove(); 후보=null; }
   const 더 = 후보칸 && 후보칸.closest('.더'); 후보칸 = null;
@@ -474,15 +479,21 @@ function 후보그리기(input){
   const vk = input.closest('.vk'), p = vk.dataset.p, 업들 = (vk.dataset.u||'').split('|').filter(Boolean);
   if(!후보){ 후보 = document.createElement('div'); 후보.className='vpd'; document.body.appendChild(후보);
     후보.addEventListener('pointerdown', e => e.preventDefault());
-    후보.addEventListener('click', e => { const d = e.target.closest('div[data-i]'); if(d && 후보칸) 고르기(후보칸, d.dataset.i); }); }
+    후보.addEventListener('click', e => { const j = e.target.closest('label[data-j]');
+      if(j){ e.preventDefault(); const n = j.dataset.j; if(조립처끔.has(n)) 조립처끔.delete(n); else 조립처끔.add(n); 조립처기억(); if(후보칸) 후보그리기(후보칸); return; }   /* v1.9.0 */
+      const d = e.target.closest('div[data-i]'); if(d && 후보칸) 고르기(후보칸, d.dataset.i); }); }
   const 새로 = 후보칸 !== input; 후보칸 = input; 후보자리(input, 새로);
   후보들 = [];
   if(!업들.length){ 후보.innerHTML = '<div class="msg bad">업체별 단품명 거래처 없음</div>'; return; }
-  const 목 = 업체단품.목록(업들);
+  let 목 = 업체단품.목록(업들);
   if(!목){ 후보.innerHTML = '<div class="msg">업체별 단품명을 읽는 중…</div>'; return; }
+  /* v1.9.0 조립처 체크 — 끈 조립처 단품은 목록에서 뺌(보기만) */
+  const 조들 = [...new Set(목.map(d => d.조립처 || ''))].sort((a, b) => a.localeCompare(b, 'ko'));
+  const 조체크 = 조들.length ? '<div class="조립처">' + 조들.map(j => `<label data-j="${글(j)}"><input type="checkbox"${조립처끔.has(j) ? '' : ' checked'} tabindex="-1">${글(j || '(빈칸)')}</label>`).join('') + '</div>' : '';
+  const 목0 = 목; 목 = 목0.filter(d => !조립처끔.has(d.조립처 || ''));
   const 찾글 = d => (d.이름+' '+d.코드).toLowerCase().replace(/\s+/g,'');
   const 낱 = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-  let t = '', 비슷 = false;
+  let t = 조체크, 비슷 = false;
   if(!낱.length) 후보들 = 목.slice();
   else 후보들 = 목.filter(d => 낱.every(w => 찾글(d).includes(w)));
   if(낱.length && !후보들.length){   /* 다 맞는 것 없음 — 비슷한 순(전과 같은 셈) */
