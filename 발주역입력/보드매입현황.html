@@ -558,7 +558,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.85.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.85.2</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -3217,7 +3217,7 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
     칸들.map((f, i) => `<th class="${[i===0 ? 'dpr-k' : '', 묶자리(i) ? '묶' : ''].filter(Boolean).join(' ')}"${열((f.원 ? '원장 ' : f.가 ? '가공 ' : '') + f.l)}>${글(f.l)}</th>`).join('') + '</tr></thead><tbody>';
   const 겹침 = (m, 번) => { const v = 트(번).toLowerCase(); if(!v) return false; if(기존자재(v)) return true; return 모든.some(x => x !== m && 트(가공값(s, x, 구매들).자.자재번호).toLowerCase() === v); };   /* 신규 줄만 셈 — 이미 있는 자재번호·다른 줄 번호 = 겹침 */
   보일.forEach(m => {
-    const id = 아이디(m), 고침 = 가공고친.has(id), 초 = 가공초안.get(id), 처음 = 초 ? JSON.parse(초.처음) : null, 값 = 가공값(s, m, 구매들), 새줄 = 고침 && !가공품목[s].has(줄키(m));
+    const id = 아이디(m), 고침 = 가공고친.has(id), 초 = 가공초안.get(id), 처음 = 초 ? JSON.parse(초.처음) : null, 값 = 가공값(s, m, 구매들), 새줄 = 고침 && (!가공품목[s].has(줄키(m)) || !트((처음 || {}).m_code));   /* v1.85.2 명세에서 「구매+가공품목 만들기」로 생긴 줄(창고 줄은 있고 가공 자재번호는 아직 없음)도 새 줄처럼 칸 입력 */
     const 열린 = k => 고침 && (k==='o_code' || (새줄 && (k==='m_code' || k==='m_name' || k==='m_spec' || (!m.조합키 && /^m_(big|mid|small)$/.test(k)))));
     let 막 = false;
     h += `<tr data-key="${글(줄키(m))}">`;
