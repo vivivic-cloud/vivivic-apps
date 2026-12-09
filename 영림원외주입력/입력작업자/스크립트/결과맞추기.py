@@ -97,15 +97,20 @@ def old_key(r):   # bdOld — 오류 아닌 것 먼저, 그다음 만든 때 늦
 def first(rows): return sorted(rows, key=old_key)[0] if rows else None
 
 
+def own(r, vn):   # 폼 v544 bdOwn — 같은 거래처 + 출처 「보드/엣지 매입현황」 또는 출처 없음(구매+가공품목 문서는 빼냄)
+    b = r.get('bd')
+    return isinstance(b, dict) and b.get('거래처') == vn and (not b.get('출처') or b.get('출처') == '보드/엣지 매입현황')
+
+
 def doc_of(key, vn, e, data):
     a = data[key]
-    mine = lambda r: isinstance(r.get('bd'), dict) and r['bd'].get('거래처') == vn and r['bd'].get('열쇠') == e.get('key')
+    mine = lambda r: own(r, vn) and r['bd'].get('열쇠') == e.get('key')   # 폼 v544 bdOwn — 출처 「보드/엣지 매입현황」(없음 포함)만
     if key == 'classes':
         p = SEP.join([e['vals']['big'], e['vals']['mid'], e['vals']['name']])
         m = first([r for r in a if r.get('kind') == '자재' and cls_path(r) == p])
         if m: return m
         return first([r for r in a if r.get('kind') == '자재' and r.get('status') == '오류' and isinstance(r.get('bd'), dict)
-                      and r['bd'].get('거래처') == vn and any(k in e['keys'] for k in (r['bd'].get('열쇠') or []))])
+                      and own(r, vn) and any(k in e['keys'] for k in (r['bd'].get('열쇠') if isinstance(r['bd'].get('열쇠'), list) else [r['bd'].get('열쇠')]))])
     if key == 'materials':
         cd, nm = tr(e['vals']['code']), tr(e['vals']['name'])
         m = first([r for r in a if mine(r)])
@@ -133,7 +138,7 @@ def sent_keys(vn, data):   # 폼 bdSentKeys(v307) — 등록대기로 넘긴 줄
     for k in ('classes', 'materials', 'purprices'):
         for r in data[k]:
             b = r.get('bd')
-            if not isinstance(b, dict) or b.get('거래처') != vn: continue
+            if not own(r, vn): continue   # 폼 v544
             x = b.get('열쇠')
             for y in (x if isinstance(x, list) else [x]):
                 if y is not None: o.add(y)
