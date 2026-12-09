@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.87.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.87.1
+    v1.87.1(12-09): 일반 가공품 줄 결과 중 자재번호가 그 줄의 구매+가공 자재번호인 것 = 안 셈(옛 입력폼 v543 탭이 구매+가공 문서로 적은 결과).
     v1.87.0(12-09): 분배 방(사장님 「그럼 이거 일반가공으로 입력할 수 있게 해줘 …영림원보내기에 있는 해당 가공들을 해제하고 내가 알아볼 수 있게 목록 맨위로…」) — 구매+가공 등록완료 가공 줄 = 일반 가공품(보냄·칸 풂·맨 위 · `일반가공`) · 입력폼 v544 bdOwn(출처) 와 같이.
     v1.81.0(12-08): 분배 방(사장님 「명세서 외주납품처 선택에 본사 워크센터 등록된 창고도」) — 도착 외주가공처 목록에 본사 창고그룹 워크센터 창고.
     v1.80.0(12-08): 분배 방(사장님 「월별 상세 편집할때 선택목록이 월별 합계에 있는 목록만」) — 「N월 명세서」 품명 고르기 = 그 달 월별명세 표의 품목.
@@ -559,7 +560,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.87.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.87.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -1437,7 +1438,7 @@ function 현진폼완료(s, 키){   /* v1.46.0 구매 줄 — 자재번호 입�
    일반가공(s, 키) = 영림원보내기 「가공」 줄인데 그 구매+가공 줄(원 줄)이 등록완료(가공쓰는단계 모두 입력폼 완료 — 예전 v1.48.0 셈 그대로) → true · 아님 false · 자료 아직 = null.
    true 줄 = 일반 가공품: 보내기 상태 「보냄」(입력폼 구매자재 일괄등록이 분류·자재·구매단가로 받음 — 칸 값은 사장님이 정함, 짓지 않음) · 칸 잠금 풂 · 기본 목록 맨 위 · 이 줄 자재·구매단가 입력폼 완료 = 등록완료.
    x_kind 는 「가공」 그대로(구매+가공품목의 가공 줄 — 조합·완료보관·원장 짝 안 바뀜). 등록완료 보관(완료보관)은 가공 줄에 안 씀·안 읽음(옛 보관 = 구매+가공 자재번호). */
-const 일반가공잰 = new Map(); let 일반가공잰예약 = false;
+const 일반가공잰 = new Map(), 가공조합번호 = new Map(); let 일반가공잰예약 = false;   /* v1.87.1 가공조합번호 = 그 가공 줄의 구매+가공 자재번호(소문자) */
 function 일반가공(s, 키){
   if(!가공키(s, 키)) return false;
   const 열 = s + '\n' + 키; if(일반가공잰.has(열)) return 일반가공잰.get(열);
@@ -1447,7 +1448,7 @@ function 일반가공(s, 키){
   const 모든 = 품목모으기(월표).줄, m = 모든.find(x => 줄키(x)===키); if(!m) return false;
   일반가공잰.set(열, null);   /* 셈 도중 다시 부르면 null */
   let 다 = false; 가공초안끔 = true;
-  try{ const 구매들 = 모든.filter(x => !가공줄(s, x) && !뺀줄(s, x)); 다 = 가공다완(가공단계셈(s, m, 구매들)); }   /* v1.59.10 초안 안 셈 */
+  try{ const 구매들 = 모든.filter(x => !가공줄(s, x) && !뺀줄(s, x)); 다 = 가공다완(가공단계셈(s, m, 구매들)); 가공조합번호.set(열, 트(가공값(s, m, 구매들).자.자재번호).toLowerCase()); }   /* v1.59.10 초안 안 셈 */
   catch(e){ 일반가공잰.delete(열); return null; }
   finally{ 가공초안끔 = false; }
   일반가공잰.set(열, 다);
@@ -1495,7 +1496,10 @@ function 등록상태(s, 키){
   return r;
 }
 function 등록상태원(s, 키){
-  const r = ((창고본[s] || {}).결과 || {})[키];
+  let r = ((창고본[s] || {}).결과 || {})[키];
+  if(r && typeof r==='object' && 가공키(s, 키) && 일반가공(s, 키) === true){   /* v1.87.1 옛 입력폼(v543 이하)이 같은 열쇠의 구매+가공 문서를 이 줄 결과로 적은 것 = 이 줄 결과 아님 */
+    const 번 = 트((r.자재 || {}).자재번호).toLowerCase(), 조 = 가공조합번호.get(s + '\n' + 키);
+    if(번 && 조 && 번 === 조) r = null; }
   if(!(r && typeof r==='object' && ['자재','구매단가'].every(k => (r[k] || {}).상태==='완료'))){ const 폼 = 현진폼완료(s, 키); if(폼) return 폼; }   /* v1.46.0 */
   if(!r || typeof r!=='object') return null;
   const 단 = Object.keys(단계이름).map(k => ({ k, ...(r[k] || {}) })).filter(x => x.상태);
