@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.88.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.89.0
+    v1.89.0(12-09): 분배 방(사장님 「구매+가공 입력폼 등록실패 건들 등록수정 할 수 있게 현진 구매+가공품에 오류로 위치 시켜 줘야지」) — 구매+가공품목 표: 창고 줄(자재번호 있음)인데 입력폼 문서 없고 자재·구매단가 완료도 아닌 줄 = 「오류」(빨강 글 · 마우스 = 안 끝난 단계)로 올림(전엔 안 보였음) · 폼 문서 오류 줄도 같이 · 위 「오류건 N」 · 고치기 때 자재번호·자재명·규격·분류까지 열림(저장 → 등록저장으로 다시 보냄) · 완료 줄·지우기·보내기 그대로.
     v1.88.0(12-09): 분배 방(사장님 「…일단 현진영림원보내기에 등록된 일반가공 완료로 표기해줘」 · 구매+가공품 = 현진 가공비만) — v1.87.0~2 걷음(영림원보내기 가공 줄 = 구매+가공 등록완료면 등록완료, v1.48.0 셈 그대로) · 그 줄 자재번호 칸 = 그 가공품 자재번호 표기(화면만).
     v1.87.4(12-09): 명세서 줄 바꿈 뒤 합계 다시 셈 — 서류에 없던 세액·공급가는 없는 채로(거래명세서.js v546, 폼 v546).
     v1.87.3(12-09): 「N월 명세서」 확정 전 줄 삭제(되돌리기)·수량 고치기 — 거래명세서.js v545(폼 v545). 이 쪽 옛 비교 표도 삭제·고친 수량을 반영(거래명세서.적용).
@@ -435,6 +436,7 @@ html,body{height:100%;overflow:hidden}
 .폼줄{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 0 8px;flex-shrink:0}
 .폼상태{font-size:11.5px;color:var(--vg-muted)}
 .폼상태.bad{color:var(--vg-red)}
+.폼상태글.오류글{color:var(--vg-red)}
 .폼표 th.묶,.폼표 td.묶{border-left:1px solid #9C9C98}
 .폼표 th .별,.글 .별{color:var(--vg-red);font-weight:800}
 .폼표 th .임{margin-left:3px;font-size:9.5px;font-weight:700;color:var(--vg-red);border:1px solid var(--vg-red);border-radius:3px;padding:0 2px}
@@ -564,7 +566,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.88.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.89.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -3218,7 +3220,11 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
     if(자.status !== '완료') return { 글:자.status || '대기', 제:자.status === '오류' ? 트(자.agentNote) : '' };
     const 구 = 폼문서('구매단가', 번, 폼처)[0]; return 구 && 구.status !== '완료' ? { 글:구.status || '대기', 제:구.status === '오류' ? 트(구.agentNote) : '' } : { 글:'', 제:'' }; };
   const 합 = s === 현진 ? 보냄합(s) : null, 보낼 = m => !!(합 && 합.바뀐.has(줄키(m)));   /* v1.71.0 아직 안 보낸(바뀐) 줄 = 보임 + 주황 */
-  const 보일 = 모든.filter(m => 가공고친.has(아이디(m)) || 폼상태(m) || 보낼(m));   /* v1.59.38 사장님 「화면에 안 보이는 게 입력폼에 있는 게 말이 되냐?」 — 보내기(입력폼으로 넘어가는) 줄 전부 + 고치는·신규 줄 · 완료 아닌 줄 = 색(tr.미완)·까닭 마우스 */
+  /* v1.89.0 사장님 「구매+가공 입력폼 등록실패 건들 등록수정 할 수 있게 현진 구매+가공품에 오류로 위치 시켜 줘야지」 — 창고에 있는 줄인데 입력폼 문서가 없고(안 들어감·막힘·임시) 자재·구매단가 완료도 아님 = 「오류」 줄로 올림(빨강 글 · 마우스 = 안 끝난 단계) · 위 오류건 수 · 고치기 때 자재번호·자재명·규격·분류까지 열림 · 완료 줄·입력폼 문서 있는 줄은 그대로 */
+  const 오류줄 = m => { const 저 = 가공품목[s].get(줄키(m)); if(!저 || !트((저.값 || {}).m_code)) return false; return !(폼상태(m) || 보낼(m) || 완(m)); };   /* 창고에 저장된(자재번호 있는) 줄만 */
+  const 오류까닭 = m => { const 모 = 가공단계셈(s, m, 구매들), w = 가공쓰는단계.filter(k => (모[k] || {}).상태 !== '완료').map(k => 가공단계이름[k]); return 'ㆍ' + (w.length ? w.join(' · ') + ' 등록 안 됨' : '등록 안 됨'); };
+  const 폼오류 = m => { const f = 폼상태(m); return !!f && f.글 === '오류'; };
+  const 보일 = 모든.filter(m => 가공고친.has(아이디(m)) || 폼상태(m) || 보낼(m) || 오류줄(m)), 오류수 = 보일.filter(m => 오류줄(m) || 폼오류(m)).length;   /* v1.59.38 사장님 「화면에 안 보이는 게 입력폼에 있는 게 말이 되냐?」 — 보내기(입력폼으로 넘어가는) 줄 전부 + 고치는·신규 줄 · 완료 아닌 줄 = 색(tr.미완)·까닭 마우스 */
   const 열 = l => ` data-열="${글('가공새_' + l)}"`;
   /* v1.59.34 사장님 「이게 품목명이 아니잖아. 구매+가공 품목명이 나와야 된다고」 — 맨 앞(붙박이) = 구매+가공 자재명 · 자재번호 · 그 뒤 가공(납품제품명) · 원장 */
   const 칸들 = [ {k:'m_name', l:'자재명'}, {k:'m_code', l:'자재번호'}, {k:'m_spec', l:'규격'}, {k:'m_big', l:'대분류', 분:0}, {k:'m_mid', l:'중분류', 분:1}, {k:'m_small', l:'소분류', 분:2},
@@ -3230,7 +3236,8 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
   const 겹침 = (m, 번) => { const v = 트(번).toLowerCase(); if(!v) return false; if(기존자재(v)) return true; return 모든.some(x => x !== m && 트(가공값(s, x, 구매들).자.자재번호).toLowerCase() === v); };   /* 신규 줄만 셈 — 이미 있는 자재번호·다른 줄 번호 = 겹침 */
   보일.forEach(m => {
     const id = 아이디(m), 고침 = 가공고친.has(id), 초 = 가공초안.get(id), 처음 = 초 ? JSON.parse(초.처음) : null, 값 = 가공값(s, m, 구매들), 새줄 = 고침 && (!가공품목[s].has(줄키(m)) || !트((처음 || {}).m_code));   /* v1.85.2 명세에서 「구매+가공품목 만들기」로 생긴 줄(창고 줄은 있고 가공 자재번호는 아직 없음)도 새 줄처럼 칸 입력 */
-    const 열린 = k => 고침 && (k==='o_code' || (새줄 && (k==='m_code' || k==='m_name' || k==='m_spec' || (!m.조합키 && /^m_(big|mid|small)$/.test(k)))));
+    const 오 = 오류줄(m) || 폼오류(m);   /* v1.89.0 오류 줄 = 새 줄처럼 자재번호·자재명·규격·분류 고침(겹침·임칸 막음은 새 줄만) */
+    const 열린 = k => 고침 && (k==='o_code' || ((새줄 || 오) && (k==='m_code' || k==='m_name' || k==='m_spec' || (!m.조합키 && /^m_(big|mid|small)$/.test(k)))));
     let 막 = false;
     h += `<tr data-key="${글(줄키(m))}">`;
     h += 칸들.map((f, i) => {
@@ -3248,12 +3255,12 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
       if(!열린(f.k)) return `<td class="따${묶} ${색}${바}"${제 ? ` title="${글(제)}"` : ''}>${글(v)}</td>`;
       return `<td class="입${묶} ${색}${바}"${제 ? ` title="${글(제)}"` : ''}><input data-가="${f.k}" value="${글(v)}" autocomplete="off"></td>`;
     }).join('');
-    const 폼 = 폼상태(m) || { 글:'', 제:'' }, 상 = 폼.글;   /* v1.59.41 입력폼 문서 글 그대로 */
-    h += `<td class="등록 묶${보낼(m) ? ' 보낼칸' : ''}">${고침 ? `<button type="button" class="chip on" data-가저장="${글(id)}"${막 ? ' disabled' : ''}>저장</button> <button type="button" class="chip" data-가취소="${글(id)}">취소</button>` : `${상 ? `<span class="폼상태글"${폼.제 ? ` title="${글(폼.제)}"` : ''}>${글(상)}</span> ` : ''}<button type="button" class="chip" data-가풀="${글(id)}">고치기</button> <button type="button" class="chip" data-가지움="${글(id)}">지우기</button>`}</td></tr>`;
+    const 폼 = 폼상태(m) || (오류줄(m) ? { 글:'오류', 제:오류까닭(m) } : { 글:'', 제:'' }), 상 = 폼.글;   /* v1.59.41 입력폼 문서 글 그대로 */
+    h += `<td class="등록 묶${보낼(m) ? ' 보낼칸' : ''}">${고침 ? `<button type="button" class="chip on" data-가저장="${글(id)}"${막 ? ' disabled' : ''}>저장</button> <button type="button" class="chip" data-가취소="${글(id)}">취소</button>` : `${상 ? `<span class="폼상태글${상==='오류' ? ' 오류글' : ''}"${폼.제 ? ` title="${글(폼.제)}"` : ''}>${글(상)}</span> ` : ''}<button type="button" class="chip" data-가풀="${글(id)}">고치기</button> <button type="button" class="chip" data-가지움="${글(id)}">지우기</button>`}</td></tr>`;
   });
   h += '</tbody></table>';
   const 신규 = `<select class="chip" data-가신규><option value="">신규등록</option>${가공후보.map(m => `<option value="${글(줄키(m))}">${글(라벨(m))}</option>`).join('')}</select>`;
-  속.innerHTML = `<div class="폼줄">${신규}${s === 현진 ? 보냄단추(s) : ''}<span id="가공상태" class="폼상태"></span></div><div class="표통">${h}<div class="글">${보일.length}줄</div></div>`;
+  속.innerHTML = `<div class="폼줄">${신규}${s === 현진 ? 보냄단추(s) : ''}${오류수 ? `<span class="폼상태 bad" id="가공오류수">오류건 <b>${오류수}</b></span> ` : ''}<span id="가공상태" class="폼상태"></span></div><div class="표통">${h}<div class="글">${보일.length}줄</div></div>`;
   if(s === 현진){ 속.querySelector('#가공보냄').onclick = () => 보냄누름(s); 보냄칠(); }
   const 찾m = id => 보일.find(m => 아이디(m) === id);
   속.querySelector('[data-가신규]').onchange = e => { const 원키 = e.target.value; if(!원키) return;   /* 신규 = 그 가공 줄이 비었으면 그 줄 · 이미 있으면 조합 줄(원 줄 분류·구매단가) */
