@@ -260,7 +260,7 @@
   const 소재표 = t => (글(t).match(/\(([A-Za-z]+\d+(?:\.\d+)?)\(E0\)/) || [])[1] || '';
   async function 가공후보(S){
     const 길 = 폼길 + '/_가공품목_' + S.v, 문서 = (await S.ctx.db.readDoc(길).catch(() => null)) || {}, 줄들 = Array.isArray(문서.줄) ? 문서.줄 : [];
-    const t = ((S.원 && S.원.표) || []).find(x => x.이름 === '월별'); if(!t) return { 줄들, 새:[], 길 };
+    const t = ((S.원 && S.원.표) || []).find(x => x.이름 === '월별'); if(!t) return { 줄들, 새:[], 길, 까닭:'월별 원자료 없음' };
     const 칸 = t.칸 || [], 품 = 칸.findIndex(k => k === '납품제품명(품목)' || k === '제품명'), 규 = 칸.findIndex(k => k === '규격' || k === '옵션'), 라벨 = new Map();
     (t.줄 || []).forEach(z => { if(z.소) return; const a = 글((z.v || [])[품]), b = 규 >= 0 ? 글(z.v[규]) : ''; if(a) 라벨.set(a + (b ? ' / ' + b : ''), a + '\t' + b); });
     const 고름 = new Set();
@@ -269,20 +269,22 @@
       if(l && !l.품번 && l.월품 && l.품명) 고름.add(l.품명); })));
     const 있 = new Set(줄들.map(r => r.가공)), 가공 = new Set(((S.폼 && S.폼.줄) || []).filter(z => z.값 && z.값.x_kind === '가공').map(z => 글(z.품목) + '\t' + 글(z.규격)));
     const 원장 = {}; 줄들.forEach(r => { const k = 소재표(글(r.가공).split('\t')[0]), o = 글(r.값 && r.값.o_code); if(k && o) (원장[k] = 원장[k] || new Set()).add(o); });
-    const 새 = [];
-    [...고름].forEach(라 => { const k = 라벨.get(라); if(!k || 있.has(k) || !가공.has(k)) return; const 이름 = k.split('\t')[0], 소 = 소재표(이름);
-      if(!소 || /^(가공민판|민판)/.test(이름) || /\(시트\)|^엣지|\(엣지\)/.test(이름)) return;
+    const 새 = [], 못 = {}, 셈 = n => { 못[n] = (못[n] || 0) + 1; };
+    [...고름].forEach(라 => { const k = 라벨.get(라); if(!k){ 셈('월별 품목 아님'); return; } if(있.has(k)){ 셈('이미 줄 있음'); return; } if(!가공.has(k)){ 셈('가공 표시 없음'); return; } const 이름 = k.split('\t')[0], 소 = 소재표(이름);
+      if(!소 || /^(가공민판|민판)/.test(이름) || /\(시트\)|^엣지|\(엣지\)/.test(이름)){ 셈('원장·시트·엣지·소재표기 없음'); return; }
       새.push({ 가공:k, 원장:'', 값:(원장[소] && 원장[소].size === 1) ? { o_code:[...원장[소]][0] } : {} }); });
-    return { 줄들, 새, 길 };
+    return { 줄들, 새, 길, 까닭:'고른 월별 품목 ' + 고름.size + ' · ' + (Object.entries(못).map(([n, c]) => n + ' ' + c).join(' · ') || '없음') };
   }
-  function 가공단추(S, 알림){
+  function 가공단추(S){
     const b = h('button', { type:'button', class:'작' }, '구매+가공품목 만들기');
     b.addEventListener('click', async () => { b.disabled = true;
-      try{ const x = await 가공후보(S);   // 누를 때 창고를 다시 읽어 더함(기존 줄은 그대로)
-        if(x.새.length) await S.ctx.db.pubMerge(x.길, { 거래처:S.v, 줄:x.줄들.concat(x.새), 고친때:때() });
-        알림.textContent = '새로 ' + x.새.length + '줄'; }
-      catch(e){ console.warn('구매+가공품목 만들기', e); b.classList.add('못'); b.title = '저장 못 함 ' + (e && (e.code || e.message) || ''); }
-      b.disabled = false; });
+      try{ const x = await 가공후보(S);   // 누를 때 창고를 다시 읽음(기존 줄은 그대로)
+        if(!x.새.length) S.가공알림 = { 글:'새 줄 0', 까닭:x.까닭 };
+        else if(confirm('새 ' + x.새.length + '줄을 현진산업 › 구매+가공품목에 추가할까요?')){
+          await S.ctx.db.pubMerge(x.길, { 거래처:S.v, 줄:x.줄들.concat(x.새), 고친때:때() });
+          S.가공알림 = { 글:x.새.length + '줄 추가 · 현진산업 › 구매+가공품목' }; } }
+      catch(e){ console.warn('구매+가공품목 만들기', e); S.가공알림 = { 글:'저장 못 함', 까닭:(e && (e.code || e.message) || '') }; }
+      b.disabled = false; S.다시(); });   // 화면이 다시 그려져도 알림은 S 에서 다시 그림
     return b;
   }
   /* ---- 「N월 명세서」 상세 — 입력폼 거래처 박스와 보드/엣지 매입현황이 같이 씀 ---- */
@@ -331,8 +333,8 @@
       h('td', { class:'n' + (차 ? ' 빨' : ''), title:차 ? '월별명세 소계 ' + 수(소계) + ' · 차 ' + 부호(차) : null }, 수(m.합계), 차 ? h('div', { class:'작글' }, '소계 ' + 수(소계) + ' · 차 ' + 부호(차)) : ''),
       h('td', { class:'n' }, 차 ? '합계 ' + 부호(차) : ''), h('td', { class:'r2' }), h('td', { class:'r1' })));
     const 숫 = { 수량:1, 단가:1, 금액:1, 합계:1, 차이:1 };
-    const 알림 = h('span', { class:'작글' });
-    return [h('div', { class:'머리' }, h('span', { class:'제목' }, 달 + ' 명세서'), 확정단추, /현진/.test(S.v) && S.원 ? [가공단추(S, 알림), 알림] : null),
+    const 알 = S.가공알림, 알림 = 알 ? h('span', { class:'작글', title:알.까닭 || null }, 알.글) : null;
+    return [h('div', { class:'머리' }, h('span', { class:'제목' }, 달 + ' 명세서'), 확정단추, /현진/.test(S.v) && S.원 ? [가공단추(S), 알림] : null),
       h('div', { class:'tw' }, h('table', { class:'dpr-t 명세표' },
         h('thead', {}, h('tr', {}, ['날짜', '번호', '품목', '수량', '단가', '금액', '합계', '차이', '도착 외주가공처', '실명세서'].map(t => h('th', { class:t === '도착 외주가공처' ? 'r2' : t === '실명세서' ? 'r1' : null }, t)))),
         h('tbody', {}, 몸)))];
