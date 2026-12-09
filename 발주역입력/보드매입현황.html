@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.87.3
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.87.4
+    v1.87.4(12-09): 명세서 줄 바꿈 뒤 합계 다시 셈 — 서류에 없던 세액·공급가는 없는 채로(거래명세서.js v546, 폼 v546).
     v1.87.3(12-09): 「N월 명세서」 확정 전 줄 삭제(되돌리기)·수량 고치기 — 거래명세서.js v545(폼 v545). 이 쪽 옛 비교 표도 삭제·고친 수량을 반영(거래명세서.적용).
     v1.87.2(12-09): 그 거름을 `줄결과` 한 곳으로 — 칸 잠금(결과칠 단계)·명세 등록자재표도 같이.
     v1.87.1(12-09): 일반 가공품 줄 결과 중 자재번호가 그 줄의 구매+가공 자재번호인 것 = 안 셈(옛 입력폼 v543 탭이 구매+가공 문서로 적은 결과).
@@ -562,7 +563,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.87.3</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.87.4</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -3800,7 +3801,7 @@ function 그리기(){
   addEventListener('resize', 다시);
 })();
 </script>
-<script src="../영림원외주입력/거래명세서.js?v=545"></script>
+<script src="../영림원외주입력/거래명세서.js?v=546"></script>
 <script src="칸넓이.js?v=5"></script>   <!-- v1.56.1 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_보드매입현황_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#거래처 .chip', '#볼것 .chip', '[data-가탭]']);</script><script src="../shared/질문.js?v=6"></script><script>질문.스스로('발주역입력/보드매입현황','발주역입력 › 보드/엣지 매입현황');</script>   <!-- 질문(입력폼 v369, 11-28) -->
