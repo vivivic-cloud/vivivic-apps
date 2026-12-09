@@ -549,9 +549,10 @@
   }
   /* 고름 + 「확인」 — 고르기만 하면 미확인. 월 = 「N월 명세서」의 월목록(없으면 「동일품」 메뉴 = 그 거래처 품목) */
   function 동일단추(ctx, 줄들, 거, 품명, r, 목록, td, 다시, 월, 담길){   /* 담길 = 명세 줄 하나에 저장(없으면 「동일품」 메뉴의 품명 연결) */
+    const 연 = ctx.연결목록 && ctx.연결목록(거);   // 진아산업 = 품목등록업로드 공정흐름 NC멤브레인 품목만(월별명세 목록 대신). 이미 고른 값은 남김
     const 내 = ctx.거래처품목 && new Set(ctx.거래처품목(거));   // 고르는 목록 = 그 거래처 품목만(이미 고른 값은 남김). 맞춰 보기(찾기)는 전체 목록 그대로
     const 값 = r.품번 || (r.품명 ? '~' + r.품명 : '');
-    const 고를 = (월 || (내 ? 목록.filter(x => 내.has(x.code)) : 목록)).slice();
+    const 고를 = (연 ? 목록.filter(x => 연.some(y => y.code === x.code)) : 월 || (내 ? 목록.filter(x => 내.has(x.code)) : 목록)).slice();
     if(값 && !고를.some(x => x.code === 값)) 고를.push(목록.find(x => x.code === 값) || { code:값, name:r.품명 });   // 이미 고른 값은 남김
     const sel = 품고름(고를, 값), b = h('button', { type:'button', class:'작', disabled:!sel.value }, '확인');
     const 담 = 확 => { const o = 고를.find(v => v.code === sel.value), 월품 = !!o && o.code.startsWith('~'), x = o && !월품 ? 목록.find(v => v.code === o.code) : null;
@@ -562,7 +563,8 @@
   }
   /* v538 「N월 명세서」에서 고름·확인·풀기 = 그 줄만: 그 달 문서 줄동일.{파일}.{줄}. 줄 값이 없으면 앞서 저장한 품명 연결(_동일품, 읽기만)을 보여 줌 */
   function 동일칸(S, td, 품명, 규격, m, d, sv, i){
-    const 목록 = S.ctx.품목 && S.ctx.품목(); if(!목록 || !글(품명)) return td;
+    let 목록 = S.ctx.품목 && S.ctx.품목(); if(!목록 || !글(품명)) return td;
+    const 연 = S.ctx.연결목록 && S.ctx.연결목록(S.v); if(연) 목록 = 목록.concat(연.filter(y => !목록.some(x => x.code === y.code)));   // 연결목록 품목은 입력폼 완료 목록에 없어도 고르고 알아봄
     const 내줄 = ((d.줄동일 || {})[sv.파일] || {})[i];
     const r = 찾기(내줄 && 같은글(내줄.명세품명) === 같은글(품명) ? { [동일열쇠(S.v, 품명)]:내줄 } : S.동일, S.v, 품명, 규격, 목록); if(r.상태 === '등록') return td;
     const 담길 = 바꿈 => 저장(S, d, { 줄동일:{ [sv.파일]:{ [i]:Object.assign({ 거래처:S.v, 명세품명:글(품명) }, 바꿈) } } }, td);
