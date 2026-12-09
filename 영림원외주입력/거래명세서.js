@@ -254,6 +254,37 @@
       h('option', { value:'' }, '나스 폴더'), [...남].sort((a, b) => a[1].localeCompare(b[1], 'ko')).map(([k, n]) => h('option', { value:k }, n)));
     return h('div', { class:'머리' }, sel);
   }
+  /* ---- v539 현진산업 「구매+가공품목 만들기」 — 1~12월 명세에서 고른(동일품) 월별 품목 중 가공 줄을 구매+가공품목(_가공품목_현진산업.줄)에 줄로 더함. 영림원 등록·보내기는 안 건드림.
+     후보 = 고른 품목이 월별명세 품목(자재번호 없는 「월품」)이고 ① 영림원보내기에서 「가공」 표시 ② 소재 표기 「(M2.7(E0)…」 있음 ③ 시트·엣지·원장(가공민판·민판) 아님 ④ 기존 구매+가공품목 줄에 없음.
+     원장 = 기존 줄 중 같은 소재 표기(M2.7·P15…)의 원장 자재번호(하나로 같을 때만 — 아니면 빈칸=임시). 가공 자재번호·이름·분류는 지어 넣지 않음(빈칸=임시). 달이 달라도 같은 품목은 한 줄 ---- */
+  const 소재표 = t => (글(t).match(/\(([A-Za-z]+\d+(?:\.\d+)?)\(E0\)/) || [])[1] || '';
+  async function 가공후보(S){
+    const 길 = 폼길 + '/_가공품목_' + S.v, 문서 = (await S.ctx.db.readDoc(길).catch(() => null)) || {}, 줄들 = Array.isArray(문서.줄) ? 문서.줄 : [];
+    const t = ((S.원 && S.원.표) || []).find(x => x.이름 === '월별'); if(!t) return { 줄들, 새:[], 길 };
+    const 칸 = t.칸 || [], 품 = 칸.findIndex(k => k === '납품제품명(품목)' || k === '제품명'), 규 = 칸.findIndex(k => k === '규격' || k === '옵션'), 라벨 = new Map();
+    (t.줄 || []).forEach(z => { if(z.소) return; const a = 글((z.v || [])[품]), b = 규 >= 0 ? 글(z.v[규]) : ''; if(a) 라벨.set(a + (b ? ' / ' + b : ''), a + '\t' + b); });
+    const 고름 = new Set();
+    내문서(S).forEach(d => 월셈(S, d).서류.forEach(({ sv, c }) => (sv.줄 || []).forEach((_, i) => {
+      const 이름 = 글(c.값(i, '품목')), own = ((d.줄동일 || {})[sv.파일] || {})[i], l = own && 같은글(own.명세품명) === 같은글(이름) ? own : (S.동일 || {})[동일열쇠(S.v, 이름)];
+      if(l && !l.품번 && l.월품 && l.품명) 고름.add(l.품명); })));
+    const 있 = new Set(줄들.map(r => r.가공)), 가공 = new Set(((S.폼 && S.폼.줄) || []).filter(z => z.값 && z.값.x_kind === '가공').map(z => 글(z.품목) + '\t' + 글(z.규격)));
+    const 원장 = {}; 줄들.forEach(r => { const k = 소재표(글(r.가공).split('\t')[0]), o = 글(r.값 && r.값.o_code); if(k && o) (원장[k] = 원장[k] || new Set()).add(o); });
+    const 새 = [];
+    [...고름].forEach(라 => { const k = 라벨.get(라); if(!k || 있.has(k) || !가공.has(k)) return; const 이름 = k.split('\t')[0], 소 = 소재표(이름);
+      if(!소 || /^(가공민판|민판)/.test(이름) || /\(시트\)|^엣지|\(엣지\)/.test(이름)) return;
+      새.push({ 가공:k, 원장:'', 값:(원장[소] && 원장[소].size === 1) ? { o_code:[...원장[소]][0] } : {} }); });
+    return { 줄들, 새, 길 };
+  }
+  function 가공단추(S, 알림){
+    const b = h('button', { type:'button', class:'작' }, '구매+가공품목 만들기');
+    b.addEventListener('click', async () => { b.disabled = true;
+      try{ const x = await 가공후보(S);   // 누를 때 창고를 다시 읽어 더함(기존 줄은 그대로)
+        if(x.새.length) await S.ctx.db.pubMerge(x.길, { 거래처:S.v, 줄:x.줄들.concat(x.새), 고친때:때() });
+        알림.textContent = '새로 ' + x.새.length + '줄'; }
+      catch(e){ console.warn('구매+가공품목 만들기', e); b.classList.add('못'); b.title = '저장 못 함 ' + (e && (e.code || e.message) || ''); }
+      b.disabled = false; });
+    return b;
+  }
   /* ---- 「N월 명세서」 상세 — 입력폼 거래처 박스와 보드/엣지 매입현황이 같이 씀 ---- */
   function 상세(S, m, 소계){
     const d = m.d, 잠김 = !!d.확정, 달 = Number(m.월.slice(5)) + '월';
@@ -300,7 +331,8 @@
       h('td', { class:'n' + (차 ? ' 빨' : ''), title:차 ? '월별명세 소계 ' + 수(소계) + ' · 차 ' + 부호(차) : null }, 수(m.합계), 차 ? h('div', { class:'작글' }, '소계 ' + 수(소계) + ' · 차 ' + 부호(차)) : ''),
       h('td', { class:'n' }, 차 ? '합계 ' + 부호(차) : ''), h('td', { class:'r2' }), h('td', { class:'r1' })));
     const 숫 = { 수량:1, 단가:1, 금액:1, 합계:1, 차이:1 };
-    return [h('div', { class:'머리' }, h('span', { class:'제목' }, 달 + ' 명세서'), 확정단추),
+    const 알림 = h('span', { class:'작글' });
+    return [h('div', { class:'머리' }, h('span', { class:'제목' }, 달 + ' 명세서'), 확정단추, /현진/.test(S.v) && S.원 ? [가공단추(S, 알림), 알림] : null),
       h('div', { class:'tw' }, h('table', { class:'dpr-t 명세표' },
         h('thead', {}, h('tr', {}, ['날짜', '번호', '품목', '수량', '단가', '금액', '합계', '차이', '도착 외주가공처', '실명세서'].map(t => h('th', { class:t === '도착 외주가공처' ? 'r2' : t === '실명세서' ? 'r1' : null }, t)))),
         h('tbody', {}, 몸)))];
