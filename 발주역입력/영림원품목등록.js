@@ -3071,7 +3071,7 @@ function 바꿈(목){
     if(엣지관련칸.includes(x.k) && (엣지없부속(x.p) || !엣지있음(x.p))){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll(`td[data-k="${x.k}"]`)].find(t => t.parentNode.dataset.p===x.p) : null; if(td && td.dataset.반==='1'){ 막음알림(td, 엣지막글(true)); return false; } }   /* v2.157.0 엣지 관련 칸 한 규칙 */   /* v2.155.0 */
     if(x.k==='결보호' && NC흐름(x.p)){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll('td[data-k="결보호"]')].find(t => t.parentNode.dataset.p===x.p) : null; if(td && td.dataset.반==='1'){ 막음알림(td, NC막글); return false; } }   /* v2.156.0 */
     if(x.k==='결보호'){ x.v = String(x.v ?? '').trim().toUpperCase(); return !x.v || 결보호값.includes(x.v); }
-    if(품분류칸.includes(x.k)){ x.v = String(x.v ?? '').trim(); const j = 품분류칸.indexOf(x.k); if(x.v && !x.신규분류 && 폼품목분류 && !폼품목분류.some(y => y[j] === x.v)){ 막음알림(null, '입력폼 등록 완료 분류에 없음 — 드롭에서 고르세요'); return false; } return true; }   /* v2.220.0 */   /* v2.110.0 O · X(또는 빈칸)만 */
+    if(품분류칸.includes(x.k)){ x.v = String(x.v ?? '').trim(); const j = 품분류칸.indexOf(x.k); return true; }   /* v2.256.0 사장님 「드롭에서 고르라는 논리도 빼라」 — 완료 분류에 없어도 받음(꼴 = 위 꼴붙임 · 없으면 품목분류칠 노랑 신규) · v2.220.0 거절 걷음 */   /* v2.110.0 O · X(또는 빈칸)만 */
     if(엣지칸.includes(x.k)){ x.v = String(x.v ?? '').trim();   /* v2.40.0 엣지W·D = 켜진 줄 · 0·1·2(또는 빈칸)만 */
       const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll(`td[data-k="${x.k}"]`)].find(t => t.parentNode.dataset.p===x.p) : null;
       if(!td || td.dataset.반!=='1'){ if(td) 막음알림(td); return false; }   /* 제품 줄 · 엣지 없음은 위 한 규칙 */
@@ -3185,7 +3185,7 @@ function 편집달기(통){
       업of: (td, v) => { const t = 고를칸[td.dataset.k]; return t==='합판' || t==='필름' ? 완료업체(v) : null; },   /* v2.196.0 기억 줄 = 같은 업체 판단(표입력.js v12) */
       목록머리: td => { if(td.dataset.k !== '보링수량' || !td.classList.contains('드롭칸')) return ''; const p = td.parentNode.dataset.p, 두 = 값(p,'보드두께');   /* v2.254.0 사장님 「보링 제품선택시 해당 보링수량 입력중인 품목의 사이즈가 나와서 비교」 */
         return '본 품목 · ' + (공꼬리.get(p) || '') + ' · ' + String(td.dataset.규 || '').replace(/\s+/g, '') + (두 ? '*' + 두 : ''); },
-      목록만: td => td.dataset.k === '색상' || 품분류칸.includes(td.dataset.k) || td.dataset.k === '공정흐름' || 엣지칸.includes(td.dataset.k) || td.dataset.k === '결보호',
+      목록만: td => td.dataset.k === '색상' || td.dataset.k === '공정흐름' || 엣지칸.includes(td.dataset.k) || td.dataset.k === '결보호',
       기억안씀: td => td.dataset.k === '보링수량' && td.classList.contains('드롭칸')   /* v2.247.0 보링 드롭 = 로앤·파일 값만 */
     });
     return;
