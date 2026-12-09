@@ -1,6 +1,7 @@
 /* 발주역입력 표 입력 — 모든 입력 표가 같게 움직이는 공통 파일(11-21 — 보드매입현황 v1.41.0 · 영림원품목등록 v2.35.0 부터)
    사장님(그대로): 「그냥 입력값 플러스 버튼으로 드레그 하면 복사되게 하고 방향키로 이동시 즉시 입력가능 상황 만들어 주세요.
                   그리고 한번 입련된건 기억해서 드롭다운 목록에 나타나게 해주세요」
+   v15(12-09): 쪽 옵션 목록머리(td) → 글 — 표 드롭 맨 위 고정 머리 줄(고를 수 없음) · 머리 있으면 목록 비어도 드롭 열림(영림원품목등록 조혼 외주단가 = 본 품목 부속명·사이즈).
    v13.1(12-02): 목록 줄 x.다름 → 주황 왼쪽 줄(쓰는 쪽만 — 없으면 전과 같음).
    v14(12-03): 쪽 옵션 셋(안 주면 전과 같음 — 보드매입현황 진아 단가표) — 놔둠:'선택자' = 칸 안의 그 입력 상자 누름은 이 파일이 안 잡음(원래 상자 그대로) ·
      대신(td) = 고치기·드롭을 쪽이 맡는 칸이면 열고 true(글 치기·F2·두 번 누름·Alt+↓·폰 다시 누름) · 합친줄:true = 여러 줄 붙여넣기에서 위 rowspan 칸에 덮인 줄은 건너뜀(묶음 한 개 = 붙이는 한 줄).
@@ -56,6 +57,7 @@
     '.표입력목록 div .덧{color:#2e5a1e;font-weight:600;margin-left:8px}' +
     '.표입력목록 div.업줄{display:flex;flex-wrap:wrap;gap:3px 10px;padding:4px 10px 5px;white-space:normal;cursor:default;border-bottom:1px solid #E4E4E0;position:sticky;top:-3px;background:#fff;z-index:1}' +
     '.표입력목록 div.업줄:hover{background:#fff}' +
+    '.표입력목록 div.목머리{padding:4px 10px;cursor:default;border-bottom:1px solid #E4E4E0;position:sticky;top:-3px;background:#fff;z-index:1;font-weight:600}.표입력목록 div.목머리:hover{background:#fff}' +   /* v15 */
     '.표입력목록 .업줄 label{display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap}' +
     '.표입력목록 .업줄 input{margin:0}' +   /* v10 등록완료 업체 체크 */
     '.표입력창>.창머리{position:sticky;top:-3px;z-index:2;background:#fff;padding:0;cursor:default;border-left:0;white-space:normal}.표입력창>.창머리:hover{background:#fff}' +
@@ -221,7 +223,7 @@
   function 세모그리기(){   /* 고른 칸 하나(또는 고치는 중) + 그 칸에 목록이 있을 때만 · 끌기 중엔 숨김 */
     const td = 지금 && 머칸(), 하나 = 지금 && 지금.r0 === 지금.r1 && 지금.c0 === 지금.c1;
     if(세모칸 && 세모칸 !== td){ 세모칸.classList.remove('표입력세모칸'); 세모칸 = null; }
-    if(!td || (!하나 && !편집) || 끌기 || 채우기 || !지금.어.칸(td) || !목록들(td).length){ 세모.style.display = 'none'; if(세모칸){ 세모칸.classList.remove('표입력세모칸'); 세모칸 = null; } return; }
+    if(!td || (!하나 && !편집) || 끌기 || 채우기 || !지금.어.칸(td) || !목록들(td).length && !(지금.어.목록머리 && 지금.어.목록머리(td))){ 세모.style.display = 'none'; if(세모칸){ 세모칸.classList.remove('표입력세모칸'); 세모칸 = null; } return; }
     if(!td.classList.contains('세모자리')) td.classList.add('세모자리');   /* v9.3 쪽이 class 를 다시 쓴 칸 */
     const q = td.getBoundingClientRect(), 보 = 보이는틀(q.left, q.top, q.right, q.bottom), 거 = matchMedia('(pointer:coarse)').matches;
     if(편집){ const pr = 거 ? '36px' : '28px'; if(칸.style.paddingRight !== pr) 칸.style.paddingRight = pr; }   /* v9 고치는 글도 ▾ 자리 앞까지(겹친 입력 칸 = 표 모양 안 바뀜) */
@@ -290,11 +292,11 @@
     const 다 = 업있 ? 다0.filter(보임) : 다0;
     목록줄 = 편집.처음글 ? 다 : 다.filter(x => !g || (String(x.v) + ' ' + (x.글 || '')).toLowerCase().includes(g));
     편집.다보임 = 편집.처음글; 편집.처음글 = false;
-    if(!목록줄.length && !업있){ 목록.style.display = 'none'; 목록고름 = -1; return; }
+    if(!목록줄.length && !업있 && !편집.머리){ 목록.style.display = 'none'; 목록고름 = -1; return; }
     목록고름 = Math.min(목록고름, 목록줄.length - 1);
     const 업들 = [...업수].sort((a, b) => (a[0] === 업없음) - (b[0] === 업없음) || b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
     const 업줄 = 업있 ? `<div class="업줄">${업들.map(([n, c]) => `<label data-업="${글(n)}" title="${글(n === 업없음 ? '입력폼 등록완료 업체 없음' : '입력폼 등록완료 업체')} · ${c}"><input type="checkbox"${끔.has(n) ? '' : ' checked'}>${글(n)}</label>`).join('')}</div>` : '';
-    목록.innerHTML = 업줄 + 목록줄.map((x, i) => `<div data-i="${i}" class="${[x.맞음 ? '맞음' : '', x.기억 ? '기억' : '', i === 목록고름 ? '지금' : ''].join(' ')}"${x.title ? ` title="${String(x.title).replace(/"/g, '&quot;')}"` : ''}>${글(x.표 != null ? x.표 : x.v)}${x.글 && x.글 !== x.v ? `<span class="곁">${글(x.글)}</span>` : ''}${x.덧 ? `<span class="덧">${글(x.덧)}</span>` : ''}</div>`).join('');
+    목록.innerHTML = (편집.머리 ? `<div class="목머리">${글(편집.머리)}</div>` : '') + 업줄 + 목록줄.map((x, i) => `<div data-i="${i}" class="${[x.맞음 ? '맞음' : '', x.기억 ? '기억' : '', i === 목록고름 ? '지금' : ''].join(' ')}"${x.title ? ` title="${String(x.title).replace(/"/g, '&quot;')}"` : ''}>${글(x.표 != null ? x.표 : x.v)}${x.글 && x.글 !== x.v ? `<span class="곁">${글(x.글)}</span>` : ''}${x.덧 ? `<span class="덧">${글(x.덧)}</span>` : ''}</div>`).join('');
     목록.style.display = 'block'; 목록자리();
   }
   const 글 = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -314,7 +316,7 @@
     if(!td) return false;
     if(!어.칸(td)){ if(어.막음 && 어.막음(td) && 어.알림) 어.알림(td); return false; }
     if(어.대신 && 어.대신(td)){ const v = 칸.value; 칸.value = ''; if(v && 창상){ 창상.찾.value = v; 창그림(); } return 방식 === '친'; }   /* v14 쪽이 맡는 칸 — 친 글자는 쪽이 연 찾기 칸으로(글쇠 = 그대로 · 겹친 칸에 이미 들어온 글 = 옮김) */
-    편집 = { td, 방식, 원:어.읽기(td), 목록:목록들(td), 처음글:!!열기 };
+    편집 = { td, 방식, 원:어.읽기(td), 목록:목록들(td), 머리:(어.목록머리 && 어.목록머리(td)) || '', 처음글:!!열기 };
     칸.classList.remove('숨음'); 칸.readOnly = !!(어.목록만 && 어.목록만(td) && matchMedia('(pointer:coarse)').matches);
     if(방식 === 'F2'){ 칸.value = 편집.원; } else if(첫글 != null){ 칸.value = 첫글; }
     목록고름 = -1; 칸위치(); 그리기(); 칸.focus({ preventScroll:true });

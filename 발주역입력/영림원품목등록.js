@@ -1356,6 +1356,7 @@ function 계산그리기속(u){
         if(분류키.includes(k)){ const 완 = 분류완료(), 대 = 분류값(p,'분류대').trim(), 중 = 분류표기([대, 분류값(p,'분류중'), ''])[1], 유 = a => [...new Set(a.filter(Boolean))].map(v => ({ v }));   /* v2.54.0 */
           return k==='분류대' ? 유(완.map(x => x[0])) : k==='분류중' ? 유(완.filter(x => x[0]===대).map(x => x[1])) : 유(완.filter(x => x[0]===대 && x[1]===중).map(x => x[2])); }
         return []; },
+      목록머리: td => { if(td.dataset.k !== '단가@조혼가공통합') return ''; const r = 조혼원.find(x => x.열쇠 === td.dataset.p); if(!r || !String((r.v || [])[45] ?? '').trim()) return ''; const 명 = String(r.v[0] ?? ''); return '본 품목 · ' + 명.slice(명.lastIndexOf('_') + 1).trim() + ' · ' + String(r.v[2] ?? '').trim(); },   /* v2.250.0 사장님 「외주단가 선택시 본 품목의 사이즈가 나타나서 선택목록과 비교」 */
       기억안씀: td => (td.dataset.p === 공통자리 && /^(명|번)@/.test(String(td.dataset.k || ''))) || (td.dataset.k === '단가@조혼가공통합' && !!조혼단가목록(td.dataset.p)),   /* v2.249.0 조혼단가 드롭 = 파일 후보만 */   /* v2.198.1 공통 품목명·품번 드롭 = 묶인 줄 + 같은 규칙 완료 공통만(표입력.js v13) */
       목록만: td => { const k = String(td.dataset.k||''); return k.startsWith('#더@') || k.startsWith('wc@') || k.startsWith('wcb@') || (td.dataset.p===자재기본 && k.startsWith('자재@')) || (td.dataset.p===제품기본 && k.startsWith('제품@')) || (td.dataset.p===품목고른 && k.startsWith('품목@')) || k.startsWith('창외주@') || k.startsWith('외주처@') || k.startsWith('창그룹@') || (!!목록고름(k) && !k.startsWith('정산@')); } }); }
   속.querySelectorAll('.months .chip').forEach(b => b.onclick = () => { 계산탭[u] = b.dataset.t; 계산그리기(u); });
