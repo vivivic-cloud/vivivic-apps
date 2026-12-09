@@ -558,7 +558,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.85.2</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.86.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황</h1>
@@ -3132,7 +3132,7 @@ function 가공단계(s, r, 단){
   const x = ((가공품목결과[s] || {})[r.열쇠] || {})[단];
   return x && x.상태 ? x : { 상태:'' };
 }
-function 가공품목그리기(){ 가공품목그리기원(); }
+function 가공품목그리기(){ const 뿌리 = document.getElementById('속'); if(window.거래명세서 && 거래명세서.자리지킴 && 뿌리) 거래명세서.자리지킴(뿌리, 가공품목그리기원); else 가공품목그리기원(); }   /* v1.86.0 다시 그려도 쪽·표 스크롤 자리 그대로 */
 /* ==== v1.71.0 「등록저장」 (12-03) — 분배 방(사장님 「현진산업과 이곳에 해당 목록을 넘기는 영림원품목등록의 등록저장과 같은 기능의 버튼을 만들어 이것을 누르면 넘어가게 하자」)
    현진산업 구매+가공품목 · 진아산업 단가표 = 누를 때만 _가공품목_{거래처}.보내기(입력폼 「구매+가공품목」 받기)를 씀 · 입력은 줄 값만 저장.
    이미 보낸 줄: 빼지 않음 · 입력폼 대기·진행중·완료(결과 · 완료보관 · 자재+구매단가 문서)인 줄은 옛 그대로. 진아의 옛 부속 줄(단가표 표시 없음 · 입력폼에 안 들어간 것)만 누를 때 보내기에서 지운.{열쇠} 로 옮김. */
@@ -3761,7 +3761,7 @@ function 그리기(){
   addEventListener('resize', 다시);
 })();
 </script>
-<script src="../영림원외주입력/거래명세서.js?v=541"></script>
+<script src="../영림원외주입력/거래명세서.js?v=542"></script>
 <script src="칸넓이.js?v=5"></script>   <!-- v1.56.1 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_보드매입현황_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#거래처 .chip', '#볼것 .chip', '[data-가탭]']);</script><script src="../shared/질문.js?v=6"></script><script>질문.스스로('발주역입력/보드매입현황','발주역입력 › 보드/엣지 매입현황');</script>   <!-- 질문(입력폼 v369, 11-28) -->

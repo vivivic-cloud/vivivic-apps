@@ -344,12 +344,17 @@
   function 틀고정(el){   /* 오른쪽 두 칸 — 실명세서 칸 폭을 따라감 */
     el.querySelectorAll('th.r1').forEach(t => { if(window.ResizeObserver) new ResizeObserver(() => t.closest('table').style.setProperty('--r1', t.offsetWidth + 'px')).observe(t); });
   }
+  /* v542 공용 「자리지킴」(뿌리, 다시 그리는 함수) — 다시 그리기 앞뒤로 쪽 스크롤 · 표 안 가로·세로 스크롤을 재어 두었다 되돌림(바로 + 다음 화면 한 번 더: 칸넓이가 입혀져 폭이 바뀐 뒤).
+     입력폼·매입현황의 명세서·구매+가공품목이 같이 씀. 열린 상태·고르던 줄은 각 화면 상태(S·가공고친)에 있어 그대로. */
+  const 자리칸 = '.tw, .표통, .표통>.표';
+  function 자리지킴(뿌리, 그림){
+    const 옛 = [...뿌리.querySelectorAll(자리칸)].map(t => [t.scrollLeft, t.scrollTop]), x = window.scrollX, y = window.scrollY;
+    const 복 = () => { [...뿌리.querySelectorAll(자리칸)].forEach((t, i) => { if(옛[i] && (t.scrollLeft !== 옛[i][0] || t.scrollTop !== 옛[i][1])){ t.scrollLeft = 옛[i][0]; t.scrollTop = 옛[i][1]; } });
+      if(window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y); };
+    const 값 = 그림(); 복(); requestAnimationFrame(복); return 값;
+  }
   function 다시그림(S, 그리){
-    const 옛 = [...S.el.querySelectorAll('.tw')].map(t => [t.scrollLeft, t.scrollTop]), 쪽y = window.scrollY;
-    S.el.replaceChildren(...그리());
-    틀고정(S.el);
-    S.el.querySelectorAll('.tw').forEach((t, i) => { if(옛[i]){ t.scrollLeft = 옛[i][0]; t.scrollTop = 옛[i][1]; } });
-    if(window.scrollY !== 쪽y) window.scrollTo(window.scrollX, 쪽y);
+    자리지킴(S.el, () => { S.el.replaceChildren(...그리()); 틀고정(S.el); });
   }
 
   /* ---- 월별명세 (거래처 박스) — 매입현황 원자료(발주역입력_보드매입/{시트})와 같은 표. 원자료에 그 달이 없으면 명세서 서류로 같은 모양 ---- */
@@ -543,7 +548,7 @@
     return { el, d, 다시:S.다시 };
   }
   window.거래명세서 = {
-    상세판, 워크센터창고들,
+    상세판, 워크센터창고들, 자리지킴,
     판(v, ctx){
       if(판들 && 판들.v === v && 판들.el.isConnected){   /* 폼이 다시 그림 — 같은 것(읽기 다시 안 함) */
         판들.ctx = ctx; const S = 판들; if(S.문서) requestAnimationFrame(() => { if(S.el.isConnected && !S.el.contains(document.activeElement)) 그림(S); }); return S.el;
