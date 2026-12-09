@@ -1,4 +1,5 @@
-/* 발주역입력 칸 넓이 조정(11-21, 영림원품목등록 v2.33.0 부터) — 재단.html v1.4.0 칸 너비 조절과 같은 꼴.
+/* v5(12-09): 사장님 「월별상세명세 칸 넓이 늘이고 줄이는 방식을 엑셀처럼. 작동이 이상해」 — 넓이 = 끌기 시작 넓이 + 끈 거리(그 칸만 · 오른쪽 붙박이 칸 폭주 없음) · 표를 다시 그리면 같은 틱에 넓이 입힘.
+   발주역입력 칸 넓이 조정(11-21, 영림원품목등록 v2.33.0 부터) — 재단.html v1.4.0 칸 너비 조절과 같은 꼴.
    표 머리 칸 오른쪽 끝(.칸끈 — PC 8px · 터치 16px)을 끌면 그 칸 넓이가 바뀐다(마우스·손가락 모두, pointer 이벤트).
    3px 넘게 끌어야 시작 · 가장 좁게 24px · 손잡이를 두 번 누르면(더블클릭·두 번 톡) 그 칸만 원래대로.
    한 칸이라도 고친 표 = <colgroup> + table-layout:fixed(.칸고정, 넘치는 글은 칸 안에서 …). 안 고친 칸은 처음 잰 넓이(올림).
@@ -82,7 +83,7 @@
       });
     }
     let 예약 = 0;
-    const 다시 = () => { if(!예약) 예약 = requestAnimationFrame(살피기); };
+    const 다시 = () => { if(!예약){ 예약 = 1; queueMicrotask(살피기); } };   /* v5 표를 다시 그리면 같은 틱에 넓이를 입힘(한 화면 깜박이며 튀던 것) */
     new MutationObserver(다시).observe(뿌리, { childList:true, subtree:true, attributes:true, attributeFilter:['class'] });
     new MutationObserver(다시).observe(document.body, { attributes:true, attributeFilter:['class'] });   /* 열 접기·펼쳐보기(영림원품목등록 v2.32.0)도 다시 맞춤 */
     다시();
@@ -107,7 +108,7 @@
       }
       e.preventDefault();
       const cg = 끌기.t.querySelector(':scope>colgroup.칸넓이'), c = cg.children[끌기.i];
-      const v = Math.max(최소, Math.round(e.clientX + 끌기.어긋 - 끌기.th.getBoundingClientRect().left));   /* v3 경계선 = 마우스 자리 */
+      const v = Math.max(최소, Math.round(끌기.처음 + dx));   /* v5 끈 거리만큼 그 칸만(열 왼쪽 끝을 다시 재지 않음 — 오른쪽 붙박이(sticky) 칸은 넓히면 왼쪽 끝이 움직여 끌수록 더 커지던 것) */
       c.style.width = v + 'px';
       끌기.t.style.width = [...cg.children].reduce((s, x) => s + parseFloat(x.style.width), 0) + 'px';
       끌기.v = v; 선보임(끌기.th.getBoundingClientRect().right, 끌기.t.closest('.표통') || 끌기.t);
