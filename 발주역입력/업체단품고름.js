@@ -4,6 +4,7 @@
    v2(12-10): 사장님 「부속명선택시 이 목록에서도 같이 변경되게 … 선택목록에 신규등록을 선택하면 새로운 부속명을 입력 … 다음 선택목록에 나타나게」 · 「부속명 선택시 다른 동일한 부속명도 함께 변경」
       고른 부속명 = 품명 마지막 _ 뒤도 바뀜(원래 품명 = 원[행].명 — 처음 바뀔 때 한 번 남김) · 원래 부속명이 같은 다른 제품 새 줄도 함께(한 제품 안에 같은 원래 이름이 둘 이상이면 누른 줄만, 다른 제품에서도 그런 제품은 뺌) · 신규 {부속명:{약}} = 목록에 남음
       저장 = runTransaction 한 번(읽기 → 셈 → 모든 문서 같이 쓰기 — 일부만 바뀐 채 안 남음)
+   v3(12-10): 사장님 「합판이 없어도 신규 입력이 적용되게 해줘」 — 덜번(r) = 사람이 부속명을 고른(신규등록 포함) 줄이 합판코드만 없을 때 보여 줄 `제품품번_제품색-약`. 화면에만 — 창고 품번은 합판코드를 고를 때까지 빈칸(덜 된 품번이 BOM·보내기로 안 넘어감)
    자료: 발주역입력_영림원품목등록 / 품목등록업로드_n 줄 v[품번] · v[합판코드](품번 만들기용 코드 — 영림원 자재 코드 아님) · _업체별단품고름 { 원:{행:{…, 명(원래 품명)}}, 신규:{부속명:{약, 때}}, 고름:{행:{부, 합, 번(빈칸이 되기 전 품번), 손(그때 손 값)}} }
    쓰는 법: const 고 = 업체단품고름.만들기({ 칸:()=>칸, 조각:()=>창고 줄 그대로의 조각들, 잠김:제품=>까닭, 앞:async()=>{}, 바뀜:()=>{}, 알림:글=>{}, 새번:제품=>바뀐 제품 품번 }); 고.구독(); */
 (function(){
@@ -41,9 +42,11 @@
       const 수 = {}; x.forEach(y => { if(y.부) 수[y.부] = (수[y.부] || 0) + 1; });
       const 명 = 제 ? 트(제, '품명').replace(/\([^)]*\)/g, '') : ''; let pc = ([['내추럴오크','no'],['발리오크','bo'],['화이트','wt']].find(([w]) => 명.includes(w)) || [])[1] || '';
       if(!pc){ const t = new Map(); let 합수 = 0; x.forEach(y => { if(y.합){ 합수++; const c = 끝색(y.합); t.set(c, (t.get(c) || 0) + 1); } }); if(합수 && 합수 * 2 >= x.length){ let 큰 = 0; for(const [c, n] of t) if(n > 큰){ 큰 = n; pc = c; } } }
-      const o = {}; x.forEach(y => { const 꼬 = 끝색(y.합); o[y.r.행] = { 번:pc && y.부 && y.약 && 꼬 && 수[y.부] === 1 ? `${m}_${pc}-${y.약}_${꼬}` : '', 합:y.합, 부:y.부 }; });
+      const o = {}; x.forEach(y => { const 꼬 = 끝색(y.합); o[y.r.행] = { 번:pc && y.부 && y.약 && 꼬 && 수[y.부] === 1 ? `${m}_${pc}-${y.약}_${꼬}` : '', 덜:pc && y.부 && y.약 && !꼬 && 수[y.부] === 1 ? `${m}_${pc}-${y.약}` : '', 합:y.합, 부:y.부 }; });
       const 번수 = {}; Object.values(o).forEach(y => { if(y.번) 번수[y.번] = (번수[y.번] || 0) + 1; }); Object.values(o).forEach(y => { if(번수[y.번] > 1) y.번 = ''; });   /* 다른 부속명이 같은 약이면 같은 품번 — 한 줄이 사라지지 않게 둘 다 빈칸 */
       return o; }
+    function 덜번(r, 것 = 지금것()){ if(!상.원[r.행] || !(상.고름[r.행] || {}).부 || 트(r, '품번') || 트(r, '합판코드')) return '';
+      const o = 고름셈(모(r), 상.고름, null, 것), 덜 = (o[r.행] || {}).덜 || ''; return 덜 && Object.values(o).filter(y => y.덜 === 덜).length === 1 ? 덜 : ''; }
     const 드롭 = (r, k, 원 = 상.원) => { const o = 원[r.행]; return !!o && !쪽.잠김(모(r)) && (k === '부' ? !o.부 || !!o.겹 : !!o.합없음); };
     const 지금 = (행, k) => (상.고름[행] || {})[k] || '', 원명 = 행 => (상.원[행] || {}).명 || '';
     function 목록(행, k){ if(k === '부') return [[신규글, '신규등록'], ...[...등약().keys()].sort((a, c) => a.localeCompare(c, 'ko')).map(v => [v, v])];
@@ -105,7 +108,7 @@
       d.addEventListener('keydown', e => { e.stopPropagation(); if(e.isComposing) return; if(e.key === 'Escape') 닫기(); else if(e.key === 'Enter'){ e.preventDefault(); if(e.target === 명) 약.focus(); else 저장(); } });
       document.addEventListener('pointerdown', 밖, true); addEventListener('scroll', 놓기, true); addEventListener('resize', 놓기); if(볼){ 볼.addEventListener('resize', 놓기); 볼.addEventListener('scroll', 놓기); }
       놓기(); 명.focus({ preventScroll:true }); return d; }
-    return { 상, 구독, 등약, 고름셈, 드롭, 지금, 원명, 목록, 함께, 신규막음, 고르기, 쓰기 };
+    return { 상, 구독, 등약, 고름셈, 덜번, 드롭, 지금, 원명, 목록, 함께, 신규막음, 고르기, 쓰기 };
   }
   window.업체단품고름 = { 만들기 };
 })();
