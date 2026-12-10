@@ -1,4 +1,4 @@
-/* 거래명세서.js v7 (v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v7 (v551: 확인사항 명세번호 → 열린 건의 명세 줄 주황 칠 · v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -354,11 +354,14 @@
       inp.addEventListener('change', () => { const v = 한줄로(inp.value); if(v && v !== x.글) 담(id, { 글:v }); else if(!v) inp.value = x.글 || ''; });
       const 체크 = h('input', { type:'checkbox', 'aria-label':'처리' });
       체크.addEventListener('change', () => 담(id, 체크.checked ? { 완료:true, 끝낸때:때(), 완료누가:S.ctx.누가() } : { 완료:false, 끝낸때:null, 완료누가:null }));
-      return h('div', { class:'가로 확인줄' }, 체크, inp, h('button', { type:'button', class:'작', on:{ click:() => { if(confirm('이 확인사항을 지울까요?')) 담(id, null); } } }, '삭제'));
+      const 번 = h('input', { class:'고침', type:'text', value:(Array.isArray(x.명세) ? x.명세 : []).join(' '), 'aria-label':'명세번호', title:'명세번호', style:'width:90px;flex:none' });
+      번.addEventListener('change', () => 담(id, { 명세:번.value.split(/[,\s]+/).filter(Boolean) }));
+      return h('div', { class:'가로 확인줄' }, 체크, inp, 번, h('button', { type:'button', class:'작', on:{ click:() => { if(confirm('이 확인사항을 지울까요?')) 담(id, null); } } }, '삭제'));
     });
     const 새 = 확인칸('', '확인사항 추가', () => 더함());
-    const 더함 = () => { const v = 한줄로(새.value); if(!v) return; 담('t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { 글:v, 완료:false, 때:때(), 누가:S.ctx.누가() }); };
-    return h('div', { class:'칸속', style:'margin:0 0 6px;max-width:100%' }, 머리, 칸줄, h('div', { class:'가로 확인줄' }, 새, h('button', { type:'button', class:'작', on:{ click:더함 } }, '추가')));
+    const 새번 = h('input', { class:'고침', type:'text', 'aria-label':'명세번호', title:'명세번호', style:'width:90px;flex:none' });
+    const 더함 = () => { const v = 한줄로(새.value); if(!v) return; 담('t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { 글:v, 명세:새번.value.split(/[,\s]+/).filter(Boolean), 완료:false, 때:때(), 누가:S.ctx.누가() }); };
+    return h('div', { class:'칸속', style:'margin:0 0 6px;max-width:100%' }, 머리, 칸줄, h('div', { class:'가로 확인줄' }, 새, 새번, h('button', { type:'button', class:'작', on:{ click:더함 } }, '추가')));
   }
   /* ---- 「N월 명세서」 상세 — 입력폼 거래처 박스와 보드/엣지 매입현황이 같이 씀 ---- */
   function 상세(S, m, 소계){
@@ -369,7 +372,9 @@
       : [h('button', { type:'button', class:'작 진', disabled:m.남음 > 0, title:m.남음 ? '확인할 칸 ' + m.남음 : null, on:{ click:ev => 저장(S, d, { 확정:{ 때:때(), 누가:S.ctx.누가() } }, ev.target) } }, '확정')];
     const 몸 = [];
     let 수합 = 0, 금합 = 0;
+    const 열린 = Object.values(d.확인사항 || {}).filter(x => x && typeof x === 'object' && !x.완료 && Array.isArray(x.명세) && x.명세.length);   // v551 열린 확인사항이 가리키는 명세 = 주황 칠, 마우스 올리면 내용
     m.서류.forEach(({ sv, c }) => {
+      const 시작 = 몸.length, 글들 = 열린.filter(x => x.명세.some(n => 글(n) === 글(sv.파일))).map(x => 글(x.글));
       const 줄 = (sv.줄 || []).length ? sv.줄 : [{}], n = 줄.length;
       const 돈문제 = [...c.표.values()].some(e => e.빨);
       const 차들 = [];
@@ -410,6 +415,7 @@
         }
         몸.push(tr);
       });
+      if(글들.length) 몸.slice(시작).forEach(tr => [...tr.children].forEach(td => { td.classList.add('주'); td.title = [td.title, ...글들].filter(Boolean).join(' · '); }));
     });
     const 차 = 소계 == null || isNaN(소계) ? 0 : m.합계 - 소계;
     몸.push(h('tr', { class:'sub' }, h('td', { colspan:'3' }, '[' + 달 + ' 합계] ' + m.건 + '장'), h('td', { class:'n' }, 수(수합)), h('td', {}), h('td', { class:'n' }, 수(금합)),
