@@ -1,5 +1,6 @@
 <!-- ==========================================
      보링변환.html
+     버전: v1.22.2 (2026-12-10) — 「이렇게 읽었습니다」 제목·글 없앰(보링변환 · 보링파일 도면 두 화면). 도면·판 크기·보링 수량 표·읽은 것·안 읽은 자리·못 읽은 것·셈 그대로. 사장님 「이프로그램에서 이렇게 읽었습니다 필요없어」
      버전: v1.22.1 (2026-12-01) — 파일 찾기 old 빼기 = 폴더 이름에 낱말 old 가 들어간 것 모두(kinfolk(old)·old (front 50)·OLD(80mm) 등 · 대소문자 무관). golden·New folder 처럼 낱말 안 old 는 그대로. 사장님 「모든 old 다 안나타나게 해줘」
      버전: v1.22.0 (2026-12-01) — 파일 찾기 결과에서 경로 중 폴더 이름이 정확히 old(대소문자 무관)인 파일 뺌(그 아래 하위 폴더까지). 「kinfolk(old)」 등 이름에 old 가 섞인 폴더는 그대로. 사장님 「검색파일중 폴더명 old에 들어있는 파일은 검색에 안나타나게 해줘 , 각 폴더별 old 폴더 모두」
      버전: v1.21.1 (2026-12-01) — 한글 입력이 자음·모음으로 쪼개지던 것: 보링작업지시서 단품명·부속명 드롭 찾기 칸 · 보링파일 단품명 드롭 찾기 칸을 칠 때마다 다시 만들던 것 → 칸은 그대로 두고 목록만 바꿈. 사장님 「보링작업지시서-- 한글입력 자음모음 분리되고 있다」
@@ -149,15 +150,6 @@ body{
 .bread.bwrap-td td:last-child{white-space:normal; word-break:break-word; min-width:190px;}
 .bread.bwrap-td th:last-child{text-align:left;}
 .bread.bwrap-td td:last-child{text-align:left;}
-
-/* 이렇게 읽었습니다 — 한 줄에 하나. 글자뿐이라 새 카드 모양이 아니다 */
-.bhow{margin:10px 0 0;}
-.bhow p{
-  margin:0 0 7px; padding:0 0 0 13px; position:relative;
-  font-size:13px; line-height:1.5; color:var(--vg-body); overflow-wrap:anywhere;
-}
-.bhow p::before{content:'·'; position:absolute; left:2px; color:var(--vg-muted);}
-.bhow p.bhow-no{color:var(--vg-soft);}
 
 /* 단추 — 44px */
 .bbtn{
@@ -568,7 +560,7 @@ html:not([data-borhome="1"])[data-borscreen="wo"] #bor-app{ display:none; }
 
     <div class="borh-tiles" id="borh-mine"></div>
 
-    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.22.1</b></p>
+    <p class="borh-foot">박스를 누르면 그 화면이 그대로 나옵니다.<br><b id="borh-ver">v1.22.2</b></p>
   </div>
 </div>
 
@@ -652,8 +644,7 @@ html:not([data-borhome="1"])[data-borscreen="wo"] #bor-app{ display:none; }
       <div class="bsec"><b>읽은 것</b><span id="bpb-n"></span></div>
       <div class="bread bpb-t" id="bpb-read"></div>
       <div class="bnote bhide" id="bpb-drop"></div>
-      <div class="bsec"><b>이렇게 읽었습니다</b></div>
-      <div class="bhow" id="bpb-how"></div>
+      <div class="bnote bhide" id="bpb-say"></div>   <!-- 파일 읽는 중 · 못 읽음 까닭 자리(도면이 나오면 숨음) -->
       <div class="bsec bhide" id="bpb-skip-head"><b>안 읽은 자리</b></div>
       <div class="bread bwrap-td bpb-t bhide" id="bpb-skip"></div>
       <div class="bsec bhide" id="bpb-unk-head"><b>못 읽은 것</b></div>
@@ -689,7 +680,7 @@ html:not([data-borhome="1"])[data-borscreen="wo"] #bor-app{ display:none; }
   <div class="bhead">
     <span class="bday">보링변환</span>
     <span class="brole">CIX → BPP</span>
-    <span class="bsub" id="b-ver">v1.22.1</span>
+    <span class="bsub" id="b-ver">v1.22.2</span>
   </div>
 
   <button class="btile" id="b-pick" type="button">
@@ -716,10 +707,6 @@ html:not([data-borhome="1"])[data-borscreen="wo"] #bor-app{ display:none; }
   <!-- 읽은 것 — 파일에 적힌 글자 그대로 보인다. 옮기지도 셈하지도 않는다. -->
   <div class="bread bhide" id="b-read"></div>
   <div class="bnote bhide" id="b-drop"></div>
-
-  <!-- 내가 이렇게 읽었다 — 사장님이 틀린 데를 짚으실 수 있게 짐작을 글로 드러낸다 -->
-  <div class="bsec bhide" id="b-how-head"><b>이렇게 읽었습니다</b></div>
-  <div class="bhow bhide" id="b-how"></div>
 
   <!-- 안 읽은 자리 — 「그게 중요한 값이다」 하실 수 있다. 숨기지 않는다 -->
   <div class="bsec bhide" id="b-skip-head"><b>안 읽은 자리</b></div>
@@ -1008,43 +995,6 @@ const 읽은표 = 구멍들 => {
     '</tbody></table>';
 };
 
-/* 「내가 이렇게 읽었다」 — 사장님이 틀린 데를 짚으실 수 있게 우리 짐작을 글로 드러낸다.
-   사장님: 「파일을 일단 니가 어떻게 해석하고 있는지를 보여줘야 내가 틀린점을 이야기하며
-   프로그램을 만들어 갈거 아니야」(10-02).
-   ⚠ 지어내지 마라. **코드가 실제로 하고 있는 그대로** 적는다. 안 쓰는 값은
-   「읽었지만 도면에 아직 안 씁니다」 라고 그대로 적는다 — 쓰는 척하지 않는다. */
-function 읽은법(못그린수, 꼴){
-  const 쓴다 = 글 => ({ 글: 글, 씀: true });
-  const 안쓴다 = 글 => ({ 글: 글, 씀: false });
-  const 것들 = [];
-  // 어느 자리에서 읽었는지 — 사장님이 파일과 맞춰 보실 수 있게
-  if (꼴 === 'bpp') {
-    것들.push(쓴다('@ BG 줄의 「:」 뒤 1~7째 자리를 차례로 SIDE·CRN·X·Y·Z·DP·DIA 로 읽었습니다'));
-    것들.push(쓴다('33째 자리를 ID 로 읽었습니다'));
-    것들.push(안쓴다('Z 는 읽었지만 표에도 도면에도 아직 안 씁니다'));
-    것들.push(쓴다('PAN=LPX|…| · PAN=LPY|…| · PAN=LPZ|…| 에서 판 크기를 읽었습니다'));
-  } else {
-    것들.push(쓴다('BEGIN MACRO 의 NAME=BG 만 구멍으로 읽었습니다'));
-    것들.push(안쓴다('NAME=GEOTEXT 와 BEGIN VB 는 버렸습니다'));
-    것들.push(쓴다('BEGIN MAINDATA 의 LPX · LPY · LPZ 에서 판 크기를 읽었습니다'));
-  }
-  것들.push(
-    쓴다('LPX 는 판 가로로 읽어 테두리를 그렸습니다'),
-    쓴다('LPY 는 판 세로로 읽어 테두리를 그렸습니다'),
-    안쓴다('LPZ 는 읽었지만 도면에 아직 안 씁니다'),
-    쓴다('X 는 왼쪽 끝에서 잰 것으로 읽었습니다'),
-    쓴다('Y 는 위에서 아래로 자라는 것으로 읽었습니다 — Y 0 이 판 위쪽입니다'),
-    쓴다('지름은 동그라미 크기로 썼습니다 — 너무 작으면 보이게 키웁니다'),
-    안쓴다('깊이는 읽었지만 도면에 아직 안 씁니다'),
-    안쓴다('SIDE 는 읽었지만 도면에 아직 안 씁니다'),
-    안쓴다('CRN 은 읽었지만 도면에 아직 안 씁니다'),
-    안쓴다('ID 는 읽었지만 도면에 아직 안 씁니다'),
-    쓴다('374-32 같은 식은 더하기·빼기만 재서 자리를 잡습니다 — 파일에 적힌 글자는 그대로 둡니다'),
-  );
-  if (못그린수) 것들.push(안쓴다(`재지 못하는 꼴이 ${못그린수}개 있어 그 구멍은 안 그렸습니다`));
-  return 것들;
-}
-
 /* 안 읽은 자리 — @ BG 줄·BEGIN MACRO 에서 우리가 안 쓰는 칸을 드러낸다.
    사장님이 「그게 중요한 값이다」 하실 수 있다. 숨기지 않는다. */
 function 안읽은자리(것){
@@ -1095,12 +1045,6 @@ function 다시그리기(){
 
   /* 못 읽은 것 — 꾸짖는 글을 적을 자리가 아니라, 그 속에 무엇이 적혀 있는지 보여 드릴
      자리다. 사장님이 보시고 읽는 법을 알려 주신다. 이름도 값도 파일 글자 그대로다. */
-  // 「이렇게 읽었습니다」
-  const 읽은법들 = 읽은법(못그린수, 읽은것.꼴);
-  $('b-how').innerHTML = 읽은법들
-    .map(x => '<p' + (x.씀 ? '' : ' class="bhow-no"') + '>' + 막기(x.글) + '</p>').join('');
-  보임($('b-how'), true); 보임($('b-how-head'), true);
-
   // 「안 읽은 자리」
   const 안읽음 = 안읽은자리(읽은것);
   if (안읽음.length) {
@@ -2065,7 +2009,7 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
 
 
 
-    /* ── 읽은 것 표 · 이렇게 읽었습니다 · 안 읽은 자리 · 못 읽은 것 ── */
+    /* ── 읽은 것 표 · 안 읽은 자리 · 못 읽은 것 ── */
     function 표그리기(것, 그림){
         const 구멍줄 = (것.가공 || []).filter(g => g.읽음 && 구멍이름[g.이름]);
         const 칸 = ['번호', '줄', 'SIDE', 'CRN', 'X', 'Y', 'Z', '깊이', '지름', 'RTY', 'DX', 'DY', 'NRP', 'ID'];
@@ -2090,38 +2034,6 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
             : '<table><tbody><tr><td>판 크기를 못 세어 구멍 자리를 못 폈습니다</td></tr></tbody></table>';
         $('bpb-qty-n').textContent = 수 ? '총 ' + 수.합계 + '개' : '';
         $('bpb-drop').classList.toggle('bhide', !곁.length);
-
-        /* 이렇게 읽었습니다 — ⚠ 지어내지 마라. 위 펴기()·도면쪽() 이 **실제로 하는 그대로**다.
-           안 쓰는 값은 「읽었지만 도면에 아직 안 씁니다」 로 적는다. */
-        const 것들 = [
-            [1, '[PROGRAM] 칸의 줄을 다 읽었습니다. 맨 앞이 @ 인 줄만 그렸고, \' 로 시작하는 줄은 표에만 적었습니다'],
-            [1, '@ BG · @ BH · @ BV 줄을 구멍으로 그렸습니다. 그 밖의 줄은 「못 읽은 것」 에 그대로 적었습니다'],
-            [1, '「:」 뒤 1~7째 자리를 차례로 SIDE·CRN·X·Y·Z·깊이(DP)·지름(DIA) 으로 읽었습니다'],
-            [1, '9·10·11·15째 자리를 RTY·DX·DY·NRP 로 읽었습니다 — 파일에 「\\BG … RTY=rpY DX=0 DY=288 R=0 DA=0 NRP=2」 로 적힌 줄이 있어 그 차례에 맞췄습니다'],
-            [1, 'RTY 가 0 이나 1 이면 첫 구멍에서 DX·DY 만큼씩 옮겨 가며 NRP 개를 그렸습니다'],
-            [1, 'PAN=LPX · LPY · LPZ 에서 판 크기를 읽었습니다'],
-            [1, 'lpy/2 · 33+7.5+1 같은 식은 PAN= 값을 넣어 셈해서 그렸습니다 — 표에는 파일 글자 그대로 둡니다'],
-            [1, 'CRN 1 은 왼쪽 위, 2 는 왼쪽 아래, 3 은 오른쪽 아래, 4 는 오른쪽 위 꼭짓점에서 잰 것으로 읽었습니다 — Y 0 이 판 위쪽입니다'],
-            [1, 'CRN 에 "1,4" 처럼 둘 이상 있으면 그 꼭짓점마다 다 그렸습니다'],
-            [1, 'SIDE 0 은 윗면으로 읽어 까만 동그라미로 그렸습니다'],
-            [1, 'SIDE 5 는 아랫면으로 읽어 점선 동그라미로, 위에서 본 자리 그대로 그렸습니다 — 뒤집어 재는지는 모릅니다'],
-            [1, 'SIDE 1 은 왼쪽, 3 은 오른쪽, 2 는 아래쪽, 4 는 위쪽 옆면으로 짐작해 판 둘레에 두께만큼 펼쳐 그렸습니다'],
-            [1, '옆면 구멍의 X 는 그 옆면을 따라 잰 자리, Y 는 윗면에서 두께 쪽으로 잰 자리로 읽었습니다'],
-            [1, '옆면 구멍의 Y 가 0 이면 두께 가운데로 그렸습니다 — 짐작입니다'],
-            [1, '옆면 구멍의 깊이는 판 위에 점선 네모로 그렸습니다'],
-            [1, '지름은 동그라미 크기로 썼습니다 — 너무 작으면 보이게 키웁니다'],
-            [0, '윗면·아랫면 구멍의 깊이는 그림에 안 씁니다 — 관통인지 가를 때만 씁니다'],
-            [0, 'Z 는 읽었지만 도면에 아직 안 씁니다'],
-            [0, 'ID 는 읽었지만 도면에 아직 안 씁니다'],
-        ];
-        if (수) 것들.push(
-            [1, '보링 수량은 줄 수가 아니라 펼친 자리로 셌습니다 — CRN 꼭짓점마다, RTY 되풀이는 NRP 개마다 하나씩 (펼친 자리 ' + 수.펼친 + '개)'],
-            [1, '같은 면 · 같은 자리 · 같은 지름이 겹친 것 ' + 수.겹침 + '개를 1개로 합쳤습니다'],
-            [1, 'SIDE 0 과 SIDE 5 가 같은 자리 · 같은 지름이고 두 깊이를 더해 LPZ 이상인 것 ' + 수.관통 + '쌍을 만나 뚫리는 1개로 합쳤습니다 — 지름이 다르면 합치지 않았습니다'],
-            [1, '수직 = SIDE 0 · 5, 수평 = SIDE 1~4 로 갈랐습니다 — BG · BH 이름이 아니라 SIDE 로 갈랐습니다'],
-            [1, '\' 로 시작하는 줄은 세지 않았습니다' + (수.못센 ? ' · 자리를 못 편 줄 ' + 수.못센 + '개도 세지 않았습니다' : '')],
-            [1, '옆면 구멍의 Y 가 0 이면 두께 가운데 자리로 보고 셌습니다']);
-        $('bpb-how').innerHTML = 것들.map(([씀, 글]) => '<p' + (씀 ? '' : ' class="bhow-no"') + '>' + _e(글) + '</p>').join('');
 
         // 안 읽은 자리 — 구멍 줄에서 우리가 안 쓰는 자리를 값과 함께 다 드러낸다
         const 모음 = new Map();
@@ -2255,18 +2167,20 @@ window.보링 = { cix읽기, bpp읽기, bpp짓기, 되짚기, 변수틀읽기, �
         $('bpb-page').innerHTML = '';
         ['bpb-read','bpb-skip','bpb-unk','bpb-skip-head','bpb-unk-head','bpb-drop'].forEach(id => $(id).classList.add('bhide'));
         $('bpb-qty').innerHTML = ''; $('bpb-qty-n').textContent = '';
-        $('bpb-how').innerHTML = '<p>파일을 읽는 중입니다</p>';
+        const 말 = t => { $('bpb-say').textContent = t; $('bpb-say').classList.toggle('bhide', !t); };
+        말('파일을 읽는 중입니다');
         그리기(); window.scrollTo(0, 0);
         let d;
         try { d = await 한번읽기(속칸, 열쇠); }
-        catch (e) { if (이번 === 차례) $('bpb-how').innerHTML = '<p>파일을 읽지 못했습니다 — ' + _e((e && e.code) || (e && e.message) || '') + '</p>'; return; }
+        catch (e) { if (이번 === 차례) 말('파일을 읽지 못했습니다 — ' + ((e && e.code) || (e && e.message) || '')); return; }
         if (이번 !== 차례) return;                       // 그새 다른 파일을 누르셨다
-        if (!d || typeof d.글 !== 'string') { $('bpb-how').innerHTML = '<p>이 파일의 속이 아직 안 올라왔습니다</p>'; return; }
+        if (!d || typeof d.글 !== 'string') { 말('이 파일의 속이 아직 안 올라왔습니다'); return; }
         // ★ 여기서 그때 읽고 셈해서 그린다 — 담아 둔 그림은 없다
         const 것 = window.보링.bpp읽기(d.글);
         const 그림 = 도면쪽(것, 파일이름(f.길), 폴더길(f.길).join(' › '));
         $('bpb-page').innerHTML = 그림.svg;
         표그리기(것, 그림);
+        말('');
     }
 
     /* ══ 단품명 · 부속 고르기 (v1.15.0 · 12-01) ══════════════════════════════

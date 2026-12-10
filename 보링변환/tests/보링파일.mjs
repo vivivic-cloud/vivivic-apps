@@ -119,8 +119,8 @@ const 잰 = await p.evaluate(() => ({
 const 수량 = await p.evaluate(() => [...document.querySelectorAll('#bpb-qty tbody tr')].map(r => [...r.children].map(c => c.textContent).join('/')));
 // 수평: SIDE1 Ø8 ×2(DX 되풀이) + SIDE3 Ø8 ×2(DY 되풀이) = 4 · 수직: 윗면 Ø15 꼭짓점 둘 × 2 = 4 + 아랫면 Ø3.1 1(겹친 줄 1개로) + 아랫면 Ø15 는 윗면과 관통이라 0 = 5
 재기('보링 수량 — Ø3.1 수직1 · Ø8 수평4 · Ø15 수직4 · 합계 5/4/9', 수량.join(' ') === '3.1/1/0/1 8/0/4/4 15/4/0/4 합계/5/4/9', 수량.join(' '));
-const 합친말 = await p.$eval('#bpb-how', e => e.textContent);
-재기('「이렇게 읽었습니다」 에 겹침 1개 · 관통 1쌍', 합친말.includes('겹친 것 1개를') && 합친말.includes('것 1쌍을'), '');
+const 말 = await p.evaluate(() => ({ 글: document.body.innerText, 자리: document.getElementById('bpb-say').classList.contains('bhide') }));
+재기('「이렇게 읽었습니다」 제목·글이 화면에 없나 · 「읽는 중」 도 숨었나', !/이렇게 읽었습니다|으로 읽었습니다|아직 안 씁니다|읽는 중/.test(말.글) && 말.자리, '');
 const 식판 = await p.evaluate(() => { const 것 = window.보링.bpp읽기('[VARIABLES]\nPAN=LPX|1201+0.3||4|\nPAN=LPY|lpx/2-0.15||4|\nPAN=LPZ|18+0.5||4|\n[PROGRAM]\n');
   const g = window.보링파일.도면쪽(것, 'x'.repeat(90) + '.bpp', '아주 긴 폴더 › '.repeat(12)); const d = document.createElement('div'); d.innerHTML = g.svg;
   return { 큰: [...d.querySelectorAll('text.tb, text.tz')].map(t => t.textContent).join(' | '), 잘림: /…/.test(g.svg) }; });
