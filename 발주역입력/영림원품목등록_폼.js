@@ -1,7 +1,7 @@
 /* 영림원품목등록 — 창고·입력폼 로그인(모듈) · 영림원품목등록.html · 영림원품목등록_등록중.html 같이 씀(v2.199.0). */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, getDocs, setDoc, collection, onSnapshot, query, where, deleteField } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, getDocs, setDoc, collection, onSnapshot, query, where, deleteField, runTransaction } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -98,7 +98,7 @@
         });
     }catch(e){ window.폼자재대기 = [null, String(e && e.message || e)]; window.폼거래처대기 = [null, String(e && e.message || e)]; window.폼공정대기 = [null, String(e && e.message || e)]; }
     window.db = getFirestore(app);
-    window.fbRead = { doc, getDoc, setDoc, collection, onSnapshot, deleteField };   /* v2.234.0 deleteField — 조혼 엣지W·D 지우기 */
+    window.fbRead = { doc, getDoc, setDoc, collection, onSnapshot, deleteField, runTransaction };   /* v2.267.0 runTransaction — 업체단품고름.js 한 번에 쓰기 */   /* v2.234.0 deleteField — 조혼 엣지W·D 지우기 */
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.14.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.15.0
+     v1.15.0(12-10): 사장님 「부속명선택시 이 목록에서도 같이 변경되게 해주세요. 선택목록에 신규등록 … 다음 선택목록에 나타나게」 · 「부속명 선택시 다른 동일한 부속명도 함께 변경」 — 부속명 ▾ 고르면 품명 끝도 바뀜(원래 품명 = 마우스) · 같은 원래 부속명 함께 · 신규등록(업체단품고름.js v2, 영림원품목등록과 같이)
      v1.14.0(12-10): 사장님 「그냥 여기서 만들게 해주면 안되나?」 — 새 줄 부속명·합판코드 고름의 셈·목록·저장 = 공용 업체단품고름.js(영림원품목등록 품목등록업로드와 같이 씀 · 화면 그대로)
      v1.13.1(12-10): 사장님 「왜 이부분은 다른완료건처럼 완료문구가 없는지도 확인해주고」 — 완료 제품(제품완료)은 체크가 꺼져 있어도 「완료」 칩(토리 7제품) · 완료 아닌 체크 꺼진 제품 = 전처럼 칩 없음.
     v1.13.0(12-10): 사장님 「품목등록테스트서버용 입력완료된건은 표에서 펼쳐야 보이게 해줘」 — 완료 제품(v1.8.0 제품완료 그대로) = 표 맨 위 「▸ 입력완료 N」 줄에 접힘(누르면 펼침·접힘) · 화면만, 자료·체크·묶음 그대로.
@@ -42,7 +43,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, getDocs, collection, setDoc, onSnapshot, deleteField, deleteDoc, updateDoc, arrayRemove } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, getDocs, collection, setDoc, onSnapshot, deleteField, deleteDoc, updateDoc, arrayRemove, runTransaction } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const app = initializeApp({
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -53,7 +54,7 @@
     });
     const auth = getAuth(app);
     window.db = getFirestore(app);
-    window.fbRead = { doc, getDoc, getDocs, collection, setDoc, onSnapshot, deleteField, deleteDoc, updateDoc, arrayRemove };
+    window.fbRead = { doc, getDoc, getDocs, collection, setDoc, onSnapshot, deleteField, deleteDoc, updateDoc, arrayRemove, runTransaction };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -152,7 +153,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.14.0</div>
+  <div class="badge">v1.15.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -161,13 +162,14 @@ html,body{height:100%;overflow:hidden}
 </div>
 
 <script src="../shared/viggle.js"></script>
-<script src="업체단품고름.js?v=1"></script>   <!-- v1.14.0 새 줄 부속명·합판코드 고름 → 품번(영림원품목등록과 같이 씀) -->
+<script src="업체단품고름.js?v=2"></script>   <!-- v1.14.0 새 줄 부속명·합판코드 고름 → 품번(영림원품목등록과 같이 씀) -->
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록'];
 const 품목시트 = '품목등록업로드';
 const 기본제품명 = '(KRW) 알렉스 1200 높은 수납장 올화이트';   /* 영림원품목등록 v2.16.0 한제품명 — _고른제품 문서가 없을 때 처음 값 */
 let 고메 = {}, 고름 = {};   /* v1.12.0 */
-const 고 = 업체단품고름.만들기({ 칸:() => 칸 || [], 조각:() => 조각, 잠김:m => 제품잠김(m), 새번:m => 보번(m), 바뀜:() => { 고메 = 고.상.원; 고름 = 고.상.고름; 그리기(); }, 알림:t => 띠(t) });   /* v1.14.0 */
+const 고 = 업체단품고름.만들기({ 칸:() => 칸 || [], 조각:() => 조각, 잠김:m => 제품잠김(m), 새번:m => 보번(m), 앞:async () => { if(window.폼로그인 && (잠김이름.some(n => !잠조[n]) || (window.폼결과 && !폼결과.다()))) throw new Error('입력폼 상태 읽는 중'); },   /* v1.15.0 함께 바뀌는 제품의 잠김을 다 읽은 뒤에만 */
+  바뀜:() => { 고메 = 고.상.원; 고름 = 고.상.고름; 그리기(); }, 알림:t => 띠(t) });   /* v1.14.0 */
 let 완펼 = false;   /* v1.13.0 입력완료 줄 펼침 */
 let 칸 = null, 조각 = [], 끊기 = [], 고른 = null, 열림 = new Set(), 답했나 = false, 동일 = {}, 동일창 = null;
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -245,7 +247,7 @@ function 그리기(누름){
     const 조 = [...new Set((번짝 || []).concat(명짝 || []).map(x => 별명(x.업체)))], 조말 = 조.length ? '업체별 단품명 — ' + [번짝 ? '단품코드 ' + p : '', 명짝 ? '단품명 ' + b.트(r, b.ni) : ''].filter(Boolean).join(' · ') : '업체별 단품명에 이 제품 없음';   /* v1.5.0 조립업체 */
     const 칩 = 제품칩(p, 체);   /* v1.7.0 */
     h += `<tr class="제품${체?' 켬':''}" data-p="${글(p)}"><td title="${글(조말)}">${칩 ? `<span class="등칩" data-등상="${글(칩[0])}" title="${글(칩[1])}">${글(칩[0])}</span>` : ''}${글(조.join(' · '))}</td>` + 칸들(r, `<td class="dpr-k 고름칸${명짝?' 맞음':''}"${명짝 ? ` title="${글('업체별 단품명 단품명 — ' + 짝글(명짝))}"` : ''}><button type="button" class="동일${동일[p]?' on':''}" data-p="${글(p)}"${동일잠김(p) || 제품완료(p) ? ' disabled' : ''} title="${글(제품완료(p) ? '입력폼 완료' : 동일잠김(p) || (동일[p] ? '동일속성 ' + 동일[p] : '동일속성'))}">${동일[p] ? 글(동일[p]) : '▾'}</button><input type="checkbox" data-p="${글(p)}"${체?' checked':''}${제품완료(p) ? ' disabled title="입력폼 완료"' : ''}>${하.length ? `<button type="button" class="토글" data-p="${글(p)}" title="반제품 ${하.length}">${열?'▾':'▸'}</button>` : ''}${글(r.v[0])}</td>`, 번칸) + '</tr>';
-    for(const x of 하) h += `<tr class="하위" data-m="${글(p)}"${열?'':' hidden'}><td></td>` + 칸들(x, `<td class="dpr-k"${고름[x.행] && 고름[x.행].부 ? ` title="${글(고름[x.행].부)}"` : ''}>${글(x.v[0])}${드(x, '부')}</td>`) + '</tr>';
+    for(const x of 하) h += `<tr class="하위" data-m="${글(p)}"${열?'':' hidden'}><td></td>` + 칸들(x, `<td class="dpr-k"${고.원명(x.행) ? ` title="${글('원래 「' + 고.원명(x.행) + '」')}"` : ''}>${글(x.v[0])}${드(x, '부')}</td>`) + '</tr>';
   }
   for(const x of b.남) h += '<tr class="하위"><td></td>' + 칸들(x, `<td class="dpr-k">${글(x.v[0])}</td>`) + '</tr>';
   h += '</tbody></table>';
@@ -351,7 +353,7 @@ function 동일열기(b){
 /* v1.12.0 분배 방(사장님 「기존 영림원 부속명 선택목록 만들어서 확정」 「해」) — 업체별단품 44제품 새 줄(_업체별단품고름.원 = 행마다 올릴 때 셈: 부·약·겹·판(재질_두께)·합없음) 중
    부속명이 기존 규칙에 없는 줄(부 빈칸·같은 제품 안 겹침) = 품명 끝 ▾ → 기존 품목등록업로드 줄(이 새 줄 밖, 품번 있는 반제품)의 부속명(품명 마지막 _ 뒤) · 부속약(품번 -약_색) 목록
    합판코드 못 정한 줄 = 합판코드 끝 ▾ → 원부자재 pb_·md_ 코드(같은 재질_두께 먼저 · 없으면 전부)
-   고르면 _업체별단품고름.고름[행] 저장 + 그 제품 새 줄 품번·합판코드를 올릴 때 규칙으로 다시 셈해 품목등록업로드 조각에 씀(품명 = 원래 글자 그대로)
+   고르면 _업체별단품고름.고름[행] 저장 + 그 제품 새 줄 품번·합판코드를 올릴 때 규칙으로 다시 셈해 품목등록업로드 조각에 씀(v1.15.0 품명 마지막 _ 뒤 = 고른 부속명 · 원래 품명 = 원[행].명)
    품번 = 제품품번_제품색-부속약_합판색(끝 wta = wt) · 제품색 = 제품 품명(괄호 뺌) 내추럴오크 no·발리오크 bo·화이트 wt, 없으면 그 제품 새 줄 합판색 중 가장 많은 것(합판 있는 줄이 반 이상일 때) · 같은 제품 안 같은 부속명 둘 = 둘 다 빈칸 */
 function 고열기(bt){
   동일닫기(); const 행 = bt.dataset.행, k = bt.dataset.k, 지금 = 고.지금(행, k), 들 = 고.목록(행, k);
@@ -361,7 +363,7 @@ function 고열기(bt){
   const q = bt.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
   let x = q.right + 10; if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
   d.style.left = x + 'px'; d.style.top = Math.max(4, Math.min(q.top, 끝 - h - 4)) + 'px'; d.style.maxHeight = Math.max(120, Math.min(360, 끝 - 8)) + 'px';
-  d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 동일닫기(); 고.쓰기([{ 행, k, v:it.dataset.v }]); });
+  d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 동일닫기(); 고.고르기(bt, 행, k, it.dataset.v); });
 }
 document.addEventListener('click', e => {
   const 고 = e.target.closest('#속 .고드롭');
