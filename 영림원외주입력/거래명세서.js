@@ -1,4 +1,4 @@
-/* 거래명세서.js v7 (v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v7 (v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -51,6 +51,7 @@
     '.stm.stm.명세 table td.품{white-space:normal;min-width:110px;max-width:170px}' +
     '.stm.stm table th.r1,.stm.stm table td.r1,.stm.stm table th.r2,.stm.stm table td.r2{position:sticky;z-index:1;right:0}.stm.stm table th.r2,.stm.stm table td.r2{right:var(--r1,60px);border-left:1px solid var(--line)}' +
     '.stm.stm table th.r1,.stm.stm table th.r2{z-index:3}.stm table td.r1,.stm table td.r2,.stm table tbody tr:hover td.r1,.stm table tbody tr:hover td.r2{background:#fff}.stm.stm table.명세표 th.r1,.stm.stm table.명세표 th.r2{background:#F3F3F1}.stm.stm table.명세표 tr.sub td.r1,.stm.stm table.명세표 tr.sub td.r2{background:#F3F3F1}' +
+    '.stm .확인줄{width:100%;align-items:flex-start}.stm .확인줄>input{flex:none;margin:3px 0 0}.stm .확인줄>button{flex:none}.stm textarea.확인글{flex:1 1 0;width:0;min-width:0;max-width:none;min-height:0;box-sizing:border-box;margin:0;border:1px solid rgba(60,60,67,.3);border-radius:5px;padding:1px 3px;font:inherit;font-size:11px;line-height:16px;background-color:#fff;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}' +
     '.stm input.고침{width:76px}.stm td.n input.고침{text-align:right}.stm input.고침.나쁨{border-color:var(--red,#d33)}' +
     '.stm .조각{display:block;position:relative;overflow:hidden;border:1px solid rgba(60,60,67,.18);border-radius:4px;background:#fff;cursor:zoom-in;width:64px;height:22px;min-height:0;padding:0}' +
     '.stm .조각 img{position:absolute;max-width:none}.stm .조각.통 img{position:static;display:block;width:100%;height:100%;object-fit:contain}.stm .조각.전{height:40px}' +
@@ -331,6 +332,16 @@
     return b;
   }
   /* ---- v547 「확인사항」 — 월 상세명세서 바로 위. 창고 발주역입력_명세서/{키}_2026-MM 의 새 칸 확인사항:{항목id:{글,완료,때,누가,끝낸때}} (지운 항목 = null). 확정과 무관하게 적을 수 있음 · v549 완료 항목은 창고에 남기고 화면(목록·건수)에서 감춤 ---- */
+  /* v550 사장님 12-10 「이 칸에 가려져 읽기가 매우 불편합니다」 — 폭은 화면 따라, 높이는 글 길이만큼(칸 안 스크롤 없음). Enter = 끝냄 */
+  function 확인칸(값, 이름, 엔터){
+    const t = h('textarea', { class:'확인글', rows:'1', 'aria-label':이름 }); t.value = 값;
+    let 폭 = -1; const 맞춤 = () => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + 'px'; };
+    t.addEventListener('input', 맞춤);
+    t.addEventListener('keydown', ev => { if(ev.key === 'Enter' && !ev.isComposing){ ev.preventDefault(); 엔터(); } });
+    if(window.ResizeObserver) new ResizeObserver(() => { if(t.offsetWidth && t.offsetWidth !== 폭){ 폭 = t.offsetWidth; 맞춤(); } }).observe(t);   // 화면에 붙을 때·폭이 바뀔 때
+    return t;
+  }
+  const 한줄로 = t => t.replace(/\s*\n\s*/g, ' ').trim();
   function 확인사항(S, d){
     const 목록 = Object.entries(d.확인사항 || {}).filter(([, x]) => x && typeof x === 'object' && !x.완료).sort((a, b) => 글(a[1].때).localeCompare(글(b[1].때)));
     const 열 = !!(S.확인열림 && S.확인열림[d.id]);
@@ -339,16 +350,15 @@
     if(!열) return h('div', { class:'머리' }, 머리);
     const 담 = (id, 바꿈) => 저장(S, d, { 확인사항:{ [id]:바꿈 } });
     const 칸줄 = 목록.map(([id, x]) => {
-      const inp = h('input', { class:'고침', type:'text', value:x.글 || '', 'aria-label':'확인사항', style:'width:420px' });
-      inp.addEventListener('change', () => { const v = inp.value.trim(); if(v && v !== x.글) 담(id, { 글:v }); else if(!v) inp.value = x.글 || ''; });
+      const inp = 확인칸(x.글 || '', '확인사항', () => inp.blur());
+      inp.addEventListener('change', () => { const v = 한줄로(inp.value); if(v && v !== x.글) 담(id, { 글:v }); else if(!v) inp.value = x.글 || ''; });
       const 체크 = h('input', { type:'checkbox', 'aria-label':'처리' });
       체크.addEventListener('change', () => 담(id, 체크.checked ? { 완료:true, 끝낸때:때(), 완료누가:S.ctx.누가() } : { 완료:false, 끝낸때:null, 완료누가:null }));
-      return h('div', { class:'가로' }, 체크, inp, h('button', { type:'button', class:'작', on:{ click:() => { if(confirm('이 확인사항을 지울까요?')) 담(id, null); } } }, '삭제'));
+      return h('div', { class:'가로 확인줄' }, 체크, inp, h('button', { type:'button', class:'작', on:{ click:() => { if(confirm('이 확인사항을 지울까요?')) 담(id, null); } } }, '삭제'));
     });
-    const 새 = h('input', { class:'고침', type:'text', 'aria-label':'확인사항 추가', style:'width:420px' });
-    const 더함 = () => { const v = 새.value.trim(); if(!v) return; 담('t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { 글:v, 완료:false, 때:때(), 누가:S.ctx.누가() }); };
-    새.addEventListener('keydown', ev => { if(ev.key === 'Enter' && !ev.isComposing){ ev.preventDefault(); 더함(); } });
-    return h('div', { class:'칸속', style:'margin:0 0 6px' }, 머리, 칸줄, h('div', { class:'가로' }, 새, h('button', { type:'button', class:'작', on:{ click:더함 } }, '추가')));
+    const 새 = 확인칸('', '확인사항 추가', () => 더함());
+    const 더함 = () => { const v = 한줄로(새.value); if(!v) return; 담('t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { 글:v, 완료:false, 때:때(), 누가:S.ctx.누가() }); };
+    return h('div', { class:'칸속', style:'margin:0 0 6px;max-width:100%' }, 머리, 칸줄, h('div', { class:'가로 확인줄' }, 새, h('button', { type:'button', class:'작', on:{ click:더함 } }, '추가')));
   }
   /* ---- 「N월 명세서」 상세 — 입력폼 거래처 박스와 보드/엣지 매입현황이 같이 씀 ---- */
   function 상세(S, m, 소계){
