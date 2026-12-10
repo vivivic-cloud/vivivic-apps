@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.13.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.14.0
+     v1.14.0(12-10): 사장님 「그냥 여기서 만들게 해주면 안되나?」 — 새 줄 부속명·합판코드 고름의 셈·목록·저장 = 공용 업체단품고름.js(영림원품목등록 품목등록업로드와 같이 씀 · 화면 그대로)
      v1.13.1(12-10): 사장님 「왜 이부분은 다른완료건처럼 완료문구가 없는지도 확인해주고」 — 완료 제품(제품완료)은 체크가 꺼져 있어도 「완료」 칩(토리 7제품) · 완료 아닌 체크 꺼진 제품 = 전처럼 칩 없음.
     v1.13.0(12-10): 사장님 「품목등록테스트서버용 입력완료된건은 표에서 펼쳐야 보이게 해줘」 — 완료 제품(v1.8.0 제품완료 그대로) = 표 맨 위 「▸ 입력완료 N」 줄에 접힘(누르면 펼침·접힘) · 화면만, 자료·체크·묶음 그대로.
     v1.12.0(12-10): 분배 방(사장님 「기존 영림원 부속명 선택목록 만들어서 확정」) — 업체별단품 새 줄 부속명(품명 끝 ▾ = 기존 부속명)·합판코드(끝 ▾ = 원부자재) 드롭 → 품번·합판코드 규칙대로 다시 셈해 씀.
@@ -151,7 +152,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.13.1</div>
+  <div class="badge">v1.14.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -160,11 +161,13 @@ html,body{height:100%;overflow:hidden}
 </div>
 
 <script src="../shared/viggle.js"></script>
+<script src="업체단품고름.js?v=1"></script>   <!-- v1.14.0 새 줄 부속명·합판코드 고름 → 품번(영림원품목등록과 같이 씀) -->
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록'];
 const 품목시트 = '품목등록업로드';
 const 기본제품명 = '(KRW) 알렉스 1200 높은 수납장 올화이트';   /* 영림원품목등록 v2.16.0 한제품명 — _고른제품 문서가 없을 때 처음 값 */
-let 고메 = {}, 고름 = {}, 원부 = [];   /* v1.12.0 */
+let 고메 = {}, 고름 = {};   /* v1.12.0 */
+const 고 = 업체단품고름.만들기({ 칸:() => 칸 || [], 조각:() => 조각, 잠김:m => 제품잠김(m), 새번:m => 보번(m), 바뀜:() => { 고메 = 고.상.원; 고름 = 고.상.고름; 그리기(); }, 알림:t => 띠(t) });   /* v1.14.0 */
 let 완펼 = false;   /* v1.13.0 입력완료 줄 펼침 */
 let 칸 = null, 조각 = [], 끊기 = [], 고른 = null, 열림 = new Set(), 답했나 = false, 동일 = {}, 동일창 = null;
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -181,14 +184,12 @@ window.목록읽기 = function(){
     const s = ((m.exists() && m.data().시트들) || []).find(x => x.이름 === 품목시트);
     if(!s){ 목상태('창고에 품목등록업로드가 없습니다'); return; }
     칸 = s.칸 || []; 끊기.forEach(f => f()); 끊기 = []; 조각 = new Array(s.조각 || 1).fill(null);
-    const 원s = ((m.exists() && m.data().시트들) || []).find(x => x.이름 === '원부자재'), 원조 = new Array((원s && 원s.조각) || 0).fill(null);   /* v1.12.0 합판코드 드롭 = 원부자재 */
-    for(let k = 0; k < 원조.length; k++) 끊기.push(onSnapshot(doc(window.db, ...창고자리, `원부자재_${k+1}`), d => { 원조[k] = (d.exists() && d.data().줄) || []; if(원조.every(Boolean)) 원부 = [].concat(...원조).map(r => ({ 번:String(r.v[1] ?? '').trim(), 명:String(r.v[0] ?? '').trim() })).filter(x => /^(pb|md)_/.test(x.번)); }, () => {}));
     for(let k = 0; k < 조각.length; k++) 끊기.push(onSnapshot(doc(window.db, ...창고자리, `${문서이름(품목시트)}_${k+1}`), d => { 조각[k] = (d.exists() && d.data().줄) || []; 그리기(); }, e => 목록못읽음('창고를 읽지 못했습니다', e && (e.code || e.message))));
   }, e => 목록못읽음('창고를 읽지 못했습니다', e && (e.code || e.message)));
   업단품구독();   /* v1.1.0 */
   잠김구독();   /* v1.6.2 */
   바꿈구독();   /* v1.10.0 */
-  onSnapshot(doc(window.db, ...창고자리, '_업체별단품고름'), d => { const x = d.exists() ? d.data() : {}; 고메 = x.원 || {}; 고름 = x.고름 || {}; 그리기(); }, () => {});   /* v1.12.0 */
+  고.구독();   /* v1.14.0 _업체별단품고름 · 원부자재 */
   onSnapshot(doc(window.db, ...창고자리, '_동일속성'), d => { 동일 = (d.exists() && d.data().묶음) || {}; 그리기(); }, () => {});   /* v1.2.0 */
   onSnapshot(doc(window.db, ...창고자리, '_고른제품'), d => { 고른 = d.exists() && Array.isArray(d.data().제품) ? new Set(d.data().제품.map(String)) : null; 그리기(); }, () => {});
 };
@@ -231,7 +232,7 @@ function 그리기(누름){
   const b = 묶음(), 켠 = 고른 || 처음고른(b);
   let h = '<table class="dpr-t"><thead><tr><th>조립업체</th>' + 칸.map((k, i) => `<th class="${i===0?'dpr-k':''}">${글(k)}</th>`).join('') + '</tr></thead><tbody>';
   const 확인칸 = { [칸.indexOf('품번')]:() => true, [칸.indexOf('기본구매처')]:r => b.트(r, 칸.indexOf('품목자산분류')) === '제품', [칸.indexOf('합판코드')]:r => b.트(r, 칸.indexOf('품목자산분류')) === '반제품' };   /* v1.11.0 빈칸 = 빨강(꼭) — 품번 · 제품 기본구매처 · 반제품 합판코드 */
-  const hi = 칸.indexOf('합판코드'), 드 = (r, k) => { const o = 고메[r.행]; return o && !제품잠김(b.트(r, 칸.indexOf('모품목(상위 품번)'))) && (k === '부' ? !o.부 || o.겹 : o.합없음) ? `<button type="button" class="고드롭" data-행="${r.행}" data-k="${k}">▾</button>` : ''; };   /* v1.12.0 */
+  const hi = 칸.indexOf('합판코드'), 드 = (r, k) => 고.드롭(r, k) ? `<button type="button" class="고드롭" data-행="${r.행}" data-k="${k}">▾</button>` : '';   /* v1.12.0 */
   const 칸들 = (r, 첫, 번칸) => 칸.map((k, i) => i === 0 ? 첫 : i === b.pi && 번칸 ? 번칸 : (() => { const c = [typeof r.v[i]==='number'?'num':'', 확인칸[i] && 확인칸[i](r) && !b.트(r, i) ? '꼭' : ''].filter(Boolean).join(' '); return `<td${c ? ` class="${c}"` : ''}>${글(r.v[i])}${i === hi ? 드(r, '합') : ''}</td>`; })()).join('');
   const 차례 = [], 본묶 = new Set();   /* v1.3.0 묶음 = 첫 제품 자리에 모음(화면만) */
   for(const r of b.제){ const g = 동일[b.트(r, b.pi)]; if(!g){ 차례.push(r); continue; } if(본묶.has(g)) continue; 본묶.add(g); for(const x of b.제) if(동일[b.트(x, b.pi)] === g) 차례.push(x); }
@@ -352,39 +353,15 @@ function 동일열기(b){
    합판코드 못 정한 줄 = 합판코드 끝 ▾ → 원부자재 pb_·md_ 코드(같은 재질_두께 먼저 · 없으면 전부)
    고르면 _업체별단품고름.고름[행] 저장 + 그 제품 새 줄 품번·합판코드를 올릴 때 규칙으로 다시 셈해 품목등록업로드 조각에 씀(품명 = 원래 글자 그대로)
    품번 = 제품품번_제품색-부속약_합판색(끝 wta = wt) · 제품색 = 제품 품명(괄호 뺌) 내추럴오크 no·발리오크 bo·화이트 wt, 없으면 그 제품 새 줄 합판색 중 가장 많은 것(합판 있는 줄이 반 이상일 때) · 같은 제품 안 같은 부속명 둘 = 둘 다 빈칸 */
-function 등약(){ const 셈 = new Map(), pi = 칸.indexOf('품번'), ai = 칸.indexOf('품목자산분류');
-  for(const r of [].concat(...조각)){ if(고메[r.행] || String(r.v[ai] ?? '').trim() !== '반제품') continue; const 번 = String(r.v[pi] ?? '').trim(), n = String(r.v[0] ?? '').trim(), g = 번.match(/-([A-Za-z0-9]+)_[A-Za-z0-9]+$/), j = n.lastIndexOf('_'); if(!g || j < 0) continue;
-    const 명 = n.slice(j + 1), m = 셈.get(명) || 셈.set(명, new Map()).get(명); m.set(g[1], (m.get(g[1]) || 0) + 1); }
-  const o = new Map(); for(const [명, m] of 셈) o.set(명, [...m].sort((a, c) => c[1] - a[1])[0][0]); return o; }
-const 끝색 = c => { const t = String(c || '').split('_').pop(); return c ? (t === 'wta' ? 'wt' : t) : ''; };
-function 고름셈(m, 고새){ const b = 묶음(), 제 = b.제.find(r => b.트(r, b.pi) === m), 줄 = (b.아래.get(m) || []).filter(r => 고메[r.행]), hi = 칸.indexOf('합판코드'), 약표 = 등약();
-  const x = 줄.map(r => { const o = 고메[r.행], g = 고새[r.행] || {}; return { r, 합:g.합 || b.트(r, hi), 부:g.부 || o.부, 약:g.부 ? (약표.get(g.부) || '') : o.약 }; });
-  const 수 = {}; x.forEach(y => { if(y.부) 수[y.부] = (수[y.부] || 0) + 1; });
-  const 명 = 제 ? b.트(제, b.ni).replace(/\([^)]*\)/g, '') : ''; let pc = ([['내추럴오크','no'],['발리오크','bo'],['화이트','wt']].find(([w]) => 명.includes(w)) || [])[1] || '';
-  if(!pc){ const t = new Map(); let 합수 = 0; x.forEach(y => { if(y.합){ 합수++; const c = 끝색(y.합); t.set(c, (t.get(c) || 0) + 1); } }); if(합수 && 합수 * 2 >= x.length){ let 큰 = 0; for(const [c, n] of t) if(n > 큰){ 큰 = n; pc = c; } } }
-  const o = {}; x.forEach(y => { const 꼬 = 끝색(y.합); o[y.r.행] = { 번:pc && y.부 && y.약 && 꼬 && 수[y.부] === 1 ? `${m}_${pc}-${y.약}_${꼬}` : '', 합:y.합 }; }); return o; }
-async function 고름쓰기(행, k, v){
-  const { doc, getDoc, setDoc } = window.fbRead, b = 묶음(), 줄 = [].concat(...조각).find(r => r.행 === +행); if(!줄) return;
-  const m = b.트(줄, 칸.indexOf('모품목(상위 품번)')); if(제품잠김(m)) return;
-  const 고새 = Object.assign({}, 고름, { [행]: Object.assign({}, 고름[행], { [k]: v }) }), 결 = 고름셈(m, 고새), pi = 칸.indexOf('품번'), hi = 칸.indexOf('합판코드');
-  try{
-    for(let i = 0; i < 조각.length; i++){ const 자리 = doc(window.db, ...창고자리, `${문서이름(품목시트)}_${i+1}`), d = await getDoc(자리), 들 = (d.exists() && d.data().줄) || []; let 바 = false;
-      for(const r of 들){ const o = 결[r.행]; if(!o) continue; const 번 = o.번 || null, 합 = o.합 || null; if((r.v[pi] ?? null) !== 번 || (r.v[hi] ?? null) !== 합){ r.v[pi] = 번; r.v[hi] = 합; 바 = true; } }
-      if(바) await setDoc(자리, { 줄:들 }, { merge:true }); }
-    await setDoc(doc(window.db, ...창고자리, '_업체별단품고름'), { 고름:{ [행]: 고새[행] }, 고친때:new Date().toISOString() }, { merge:true }); 띠('');
-  }catch(er){ 띠('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((er&&(er.code||er.message))||'')); } }
 function 고열기(bt){
-  동일닫기(); const 행 = bt.dataset.행, k = bt.dataset.k, o = 고메[행] || {}, 지금 = (고름[행] || {})[k] || '';
-  let 들;
-  if(k === '부') 들 = [...등약().keys()].sort((a, c) => a.localeCompare(c, 'ko')).map(v => [v, v]);
-  else { const 같 = o.판 ? 원부.filter(x => x.번.startsWith(o.판 + '_')) : []; 들 = (같.length ? 같 : 원부).map(x => [x.번, x.명 + ' · ' + x.번]); }
+  동일닫기(); const 행 = bt.dataset.행, k = bt.dataset.k, 지금 = 고.지금(행, k), 들 = 고.목록(행, k);
   const d = document.createElement('div'); d.className = 'vpd'; d.dataset.p = 'g' + 행 + k;
   d.innerHTML = 들.map(([v, t]) => `<div data-v="${글(v)}"${v===지금?' class="on"':''}>${글(t)}</div>`).join('');
   document.body.appendChild(d); 동일창 = d;
   const q = bt.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
   let x = q.right + 10; if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
   d.style.left = x + 'px'; d.style.top = Math.max(4, Math.min(q.top, 끝 - h - 4)) + 'px'; d.style.maxHeight = Math.max(120, Math.min(360, 끝 - 8)) + 'px';
-  d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 동일닫기(); 고름쓰기(행, k, it.dataset.v); });
+  d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 동일닫기(); 고.쓰기([{ 행, k, v:it.dataset.v }]); });
 }
 document.addEventListener('click', e => {
   const 고 = e.target.closest('#속 .고드롭');
