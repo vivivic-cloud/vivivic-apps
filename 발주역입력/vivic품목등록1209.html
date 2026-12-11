@@ -1,12 +1,17 @@
 <!DOCTYPE html>
-<!-- vivic 품목등록1209 — 드라이브 「업체별단품」 엑셀(시트 12개)에서 뽑은 근거 자료. 보기 전용.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
+<!-- vivic 품목등록1209 — 드라이브 「업체별단품」 엑셀(시트 12개)에서 뽑은 근거 자료. 쓰는 것은 「적용」 요청 기록뿐.
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.0
+     v1.2.0(12-11): 사장님 「적용시 중복되거나 부딛치는곳까지 모두 제대로 확인해」 — 「쓸 곳」 표에 「부딪힘」 칸(마우스 = 자세히)
+       사장님 「그리고 영림원에 등록된 자재하고 이곳의 자재하고 매칭되는것 자료 따로 정리해주고」 — 둘째 탭 「자재 매칭」(창고 _자재매칭 · 엑셀 자재 ↔ 입력폼 완료 자재)
+       사장님 「그리고 아이디어마다 내가 적용 누르면 차후 작업자가 알아보고 적용할 수 있도록 버튼 만들어 주고」 — 줄 맨 오른쪽 「적용」
+         = 창고 발주역입력_품목등록1209_적용/{줄 열쇠} 에 요청만 적음(자료 안 바꿈) · 다시 누름 = 취소 · 값이 여럿이면 먼저 고름 · 지금 값이 달라지면 「값 바뀜」 · 작업자가 넣으면 「적용됨」.
+         처리하는 법 = CLAUDE.md 「적용 요청 처리하는 법」.
      v1.1.0(12-11): 사장님 「vivic 품목등록에 단서모두 확인해서 어떻게 쓸 수 있는지 페이지 만들어서 보고해 복잡하게 서술하지말고 간단하게 품번 넣지말고 제품명-부속명 이렇게 해서 인간이 직관적으로 알아볼 수 있게」
        — 맨 앞 단추 「쓸 곳」(처음 열림). 자료 = 창고 _쓸곳 {칸, 묶음:[{이름, 줄:[{v:[칸 차례], 자:원본 시트·셀}]}]} — 아래 단추 = 묶음(줄 수) · 줄 마우스 = 원본 자리. 보기 전용.
      v1.0.0(12-11): 사장님 「이 파일에 다른 시트들과 다른 내용을 살펴보고 근거가 될만한 자료들을 정리해 놓으세요 - 정리한 자료는 동일파일명으로 발주역입력 헤더에 메뉴로 남겨 주세요」
        — 위 단추 = 주제(창고 _목록.주제 차례), 아래 단추 = 시트, 검색 = 그 주제 표에서 낱말이 모두 든 줄. 줄마다 원본 시트·셀 자리.
 
-     ⚠ 값은 창고(artifacts/vivivic-4b7ef/public/data/발주역입력_품목등록1209)에서 **읽기만** 한다.
+     ⚠ 자료 값은 창고(artifacts/vivivic-4b7ef/public/data/발주역입력_품목등록1209)에서 **읽기만** 한다.
         창고에 넣는 것은 tools/품목등록1209읽기.py(엑셀 → 창고). 공개 저장소라 업무 값은 이 파일에 없다.
      겉꼴은 로앤.html(셀 모양 표 · 단추 · 화면 높이 표 상자) · 업체별단품.html(찾줄)과 같다. -->
 <html lang="ko">
@@ -14,21 +19,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>vivic 품목등록1209 — 발주역입력</title>
+<script src="../shared/쓰기지킴.js?v=11-28"></script><script>쓰기지킴.상태.로그인필요 = true;</script>
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
-    const app = initializeApp({
+    import { getFirestore, doc, getDoc, collection, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
         projectId: "vivivic-4b7ef",
         storageBucket: "vivivic-4b7ef.firebasestorage.app",
         messagingSenderId: "830175660542",
         appId: "1:830175660542:web:9054030480c8280af8d8af"
-    });
+    };
+    const app = initializeApp(설정);
     const auth = getAuth(app);
     window.db = getFirestore(app);
-    window.fbRead = { doc, getDoc };
+    window.fbRead = { doc, getDoc, collection, onSnapshot, runTransaction };
+    /* 입력폼(앱 이름 'erp-input') 로그인을 같이 씀 — 있는지만 봄. 없으면 「적용」 안 눌림 */
+    try{ onAuthStateChanged(getAuth(initializeApp(설정, 'erp-input')), u => { window.폼로그인 = !!(u && !u.isAnonymous); window.적용칠(); }); }catch(e){ window.폼로그인 = false; }
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -104,10 +113,27 @@ html,body{height:100%;overflow:hidden}
 @media (max-width:600px){.찾줄 input{font-size:16px;height:32px}}
 .dpr-t td.긴{white-space:normal;min-width:220px;max-width:420px}
 /* v1.1.0 「쓸 곳」 — 글자 칸은 줄바꿈 */
-.dpr-t.쓸 th,.dpr-t.쓸 td{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;width:200px;min-width:110px}
-.dpr-t.쓸 th:nth-child(1),.dpr-t.쓸 td:nth-child(1){width:360px;min-width:140px}
-.dpr-t.쓸 th:nth-child(2),.dpr-t.쓸 td:nth-child(2){width:300px;min-width:140px}
-@media (max-width:600px){.dpr-t.쓸{width:560px}.dpr-t.쓸 th:nth-child(n),.dpr-t.쓸 td:nth-child(n){width:auto}}
+.dpr-t.쓸 th,.dpr-t.쓸 td{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;width:165px;min-width:60px}
+.dpr-t.쓸 th:nth-child(1),.dpr-t.쓸 td:nth-child(1){width:285px;min-width:140px}
+.dpr-t.쓸 th:nth-child(2),.dpr-t.쓸 td:nth-child(2){width:225px;min-width:110px}
+/* v1.2.0 자재 매칭 · 적용 */
+.dpr-t.쓸 th:nth-child(5),.dpr-t.쓸 td:nth-child(5){width:120px}
+.dpr-t.매 td{white-space:pre-line}
+.dpr-t.매 th:nth-child(1),.dpr-t.매 td:nth-child(1){width:150px}
+.dpr-t.매 th:nth-child(2),.dpr-t.매 td:nth-child(2){width:72px}
+.dpr-t.매 th:nth-child(3),.dpr-t.매 td:nth-child(3){width:165px}
+.dpr-t.매 th:nth-child(4),.dpr-t.매 td:nth-child(4){width:130px}
+.dpr-t.매 th:nth-child(5),.dpr-t.매 td:nth-child(5){width:74px}
+.dpr-t.매 th:nth-child(6),.dpr-t.매 td:nth-child(6){width:225px}
+.dpr-t.매 th:nth-child(7),.dpr-t.매 td:nth-child(7){width:106px}
+.dpr-t.쓸 th.적,.dpr-t.쓸 td.적{width:96px;min-width:96px;text-align:center}
+.적 .chip{padding:1px 10px;font-size:11.5px}
+.적 .chip::after{inset:-4px -3px}
+.적 .chip:disabled{opacity:.4;cursor:default}
+.적 .chip.바뀜{border-color:var(--vg-red);color:var(--vg-red)}
+.적 select{display:block;width:100%;margin:0 0 3px;font:inherit;font-size:11.5px;color:var(--vg-ink);border:1px solid var(--vg-edge);border-radius:4px;background-color:#fff;padding:1px 3px}
+@media (max-width:600px){.dpr-t.쓸{width:720px}.dpr-t.쓸.매{width:900px}.dpr-t.쓸 th:nth-child(n),.dpr-t.쓸 td:nth-child(n){width:auto}.dpr-t.쓸 th:nth-child(1),.dpr-t.쓸 td:nth-child(1){width:130px;min-width:0}.dpr-t.쓸 th.적,.dpr-t.쓸 td.적{width:100px}}
+@media (pointer:coarse){.적 .chip{padding:5px 12px}.적 select{font-size:16px}}
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
 .state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
 .state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
@@ -118,7 +144,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.1.0</div>
+  <div class="badge">v1.2.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html" class="on">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>vivic 품목등록1209</h1>
@@ -132,7 +158,8 @@ html,body{height:100%;overflow:hidden}
 <script src="../shared/viggle.js"></script>
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_품목등록1209'];
-const 쓸곳 = '쓸 곳';
+const 쓸곳 = '쓸 곳', 매칭 = '자재 매칭', 견줌탭 = t => t===쓸곳 || t===매칭;
+const 뿌리 = 창고자리.slice(0,4), 적용자리 = '발주역입력_품목등록1209_적용';
 let 주제들 = [], 받은 = {}, 고른 = '', 고른시트 = '', 답했나 = false;
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 function 목상태(큰,까닭){
@@ -146,9 +173,10 @@ let 읽음 = false;
 window.목록읽기 = async function(){
   if(읽음) return; 읽음 = true;
   try{
-    const { doc, getDoc } = window.fbRead, [목, 쓸] = await Promise.all(['_목록','_쓸곳'].map(id => getDoc(doc(window.db, ...창고자리, id))));
+    const { doc, getDoc } = window.fbRead, [목, 쓸, 매] = await Promise.all(['_목록','_쓸곳','_자재매칭'].map(id => getDoc(doc(window.db, ...창고자리, id))));
     답했나 = true; 주제들 = (목.exists() && 목.data().주제) || [];
-    if(쓸.exists()){ 받은[쓸곳] = 쓸.data().묶음; 주제들.unshift({ 이름:쓸곳, 칸:쓸.data().칸 }); }
+    for(const [이, s] of [[매칭, 매], [쓸곳, 쓸]]) if(s.exists()){ 받은[이] = s.data().묶음; 주제들.unshift({ 이름:이, 칸:s.data().칸 }); }
+    요청듣기();
     if(!주제들.length){ 목상태('창고에 자료가 없습니다'); return; }
     document.getElementById('목상태').style.display='none';
     document.getElementById('고름').innerHTML = 주제들.map(t => `<button class="chip" data-t="${글(t.이름)}">${글(t.이름)}</button>`).join('');
@@ -173,7 +201,7 @@ async function 주제고름(이름){
     }catch(e){ if(고른===이름) 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; return; }
   }
   if(고른 !== 이름) return;
-  if(이름===쓸곳){ 단추들(받은[이름].map(m => [m.이름, m.이름+' '+m.줄.length])); return; }
+  if(견줌탭(이름)){ 단추들([...받은[이름].map(m => [m.이름, m.이름+' '+m.줄.length]), [요청묶, 요청글()]]); return; }
   const 시칸 = 시트칸(주), 시트 = [...new Set(받은[이름].flatMap(r => 시칸.flatMap(i => String(r[i]).split(' · '))).filter(Boolean))];
   단추들(시트.length < 2 ? [] : [['', '전체'], ...시트.map(s => [s, s])]);
 }
@@ -190,11 +218,12 @@ function 그리기(){
   const 주 = 주제들.find(t => t.이름===고른), 줄 = 받은[고른]; if(!줄) return;
   const 속 = document.getElementById('속'), 시칸 = 시트칸(주);
   const 낱 = document.getElementById('찾칸').value.toLowerCase().split(/\s+/).filter(Boolean);
-  if(고른===쓸곳){
-    const 보 = 줄.find(m => m.이름===고른시트).줄.filter(r => (g => 낱.every(w => g.includes(w)))(r.v.join(' ').toLowerCase()));
+  if(견줌탭(고른)){
+    const 찾음 = r => (g => 낱.every(w => g.includes(w)))(r.v.join(' ').toLowerCase()), 요 = 고른시트===요청묶;
+    const 보 = (요 ? 요청줄들() : 줄.find(m => m.이름===고른시트).줄).filter(찾음), 칸수 = 보.reduce((n,r) => Math.max(n, r.v.length), 0);
     속.innerHTML = !보.length ? '<div class="state"><div class="big">줄 없음</div></div>'
-      : '<div class="표통"><table class="dpr-t 쓸"><thead><tr>' + 주.칸.map((k,i) => `<th class="${i?'':'dpr-k'}">${글(k)}</th>`).join('') + '</tr></thead><tbody>'
-        + 보.map(r => `<tr title="${글(r.자)}">` + r.v.map((v,i) => `<td${i?'':' class="dpr-k"'}>${글(v)}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+      : `<div class="표통"><table class="dpr-t 쓸${고른===매칭?' 매':''}"><thead><tr>` + 주.칸.slice(0,칸수).map((k,i) => `<th class="${i?'':'dpr-k'}">${글(k)}</th>`).join('') + '<th class="적">적용</th></tr></thead><tbody>'
+        + 보.map(r => `<tr title="${글(r.자)}" data-k="${글(r.키)}">` + Array.from({length:칸수}, (_,i) => `<td${i?'':' class="dpr-k"'}${r.말&&r.말[i]?` title="${글(r.말[i])}"`:''}>${글(r.v[i])}</td>`).join('') + `<td class="적">${적용칸(r)}</td></tr>`).join('') + '</tbody></table></div>';
     return; }
   const 보 = 줄.filter(r => (!고른시트 || 시칸.some(i => String(r[i]).split(' · ').includes(고른시트)))
     && (!낱.length || (g => 낱.every(w => g.includes(w)))(r.map(v => typeof v==='number' ? v+' '+숫자글(v) : v).join(' ').toLowerCase())));
@@ -207,7 +236,69 @@ function 그리기(){
     + '</tbody></table></div>';
 }
 document.getElementById('찾칸').addEventListener('input', 그리기);
+
+/* ── v1.2.0 「적용」 — 요청만 적는다(자료는 안 바꿈). 문서 하나 = 줄 하나(열쇠 = 자료를 다시 올려도 같음) ── */
+const 요청묶 = '#적용', 요청 = new Map(), 바뀐 = new Set(), 중 = new Set(), 고른값 = new Map();
+const 모든줄 = t => (받은[t] || []).flatMap(m => m.줄.map(r => ({ ...r, 묶:m.이름 }))), 줄찾기 = k => [쓸곳, 매칭].flatMap(t => 모든줄(t).map(r => ({ ...r, 탭:t }))).find(r => r.키===k);
+const 요청있 = k => (q => q && q.상태==='요청')(요청.get(k));
+const 요청줄들 = () => [...요청.values()].filter(q => q.탭===고른 && q.상태==='요청').sort((a,b) => String(a.누른때).localeCompare(String(b.누른때))).map(q => 줄찾기(q.키) || { 키:q.키, v:q.v, 자:q.자, 말:q.말 });
+const 요청글 = () => '적용 요청 ' + [...요청.values()].filter(q => q.탭===고른 && q.상태==='요청').length;
+function 적용칸(r){
+  const q = 요청.get(r.키), 값 = r.값들 || [], 막 = window.폼로그인 ? '' : ' disabled title="입력폼 로그인 필요"';
+  if(q && q.상태==='적용됨') return `<button class="chip" disabled title="${글([q.고른, q.적용한때, q.커밋].filter(Boolean).join(' · '))}">적용됨</button>`;
+  if(q && q.상태==='요청'){ const 바 = 바뀐.has(r.키); return (q.여럿 ? `<div>${글(q.고른)}</div>` : '') + `<button class="chip ${바?'바뀜':'on'}"${막 || ` title="${글(q.고른)}"`}>${바?'값 바뀜':'적용 요청'}</button>`; }
+  if(!값.length) return '';
+  const 고 = 고른값.get(r.키) || '';
+  return (값.length > 1 ? `<select${막}><option value=""></option>${값.map(z => `<option${z.글===고?' selected':''}>${글(z.글)}</option>`).join('')}</select>` : '') + `<button class="chip"${막 || (값.length > 1 && !고 ? ' disabled' : '')}>적용</button>`;
+}
+window.적용칠 = function(){   /* 누른 줄 칸과 묶음 줄 수만 다시 그림 — 표 자리 그대로 */
+  if(!견줌탭(고른) || !받은[고른]) return;
+  const 묶 = document.querySelector('#시트들 .chip[data-s="'+요청묶+'"]'); if(묶) 묶.textContent = 요청글();
+  if(고른시트===요청묶){ const 통 = document.querySelector('#속 .표통'), y = 통 ? 통.scrollTop : 0, x = 통 ? 통.scrollLeft : 0; 그리기(); const 새 = document.querySelector('#속 .표통'); if(새){ 새.scrollTop = y; 새.scrollLeft = x; } return; }
+  document.querySelectorAll('#속 tr[data-k]').forEach(tr => { const r = 줄찾기(tr.dataset.k), td = tr.querySelector('td.적'); if(r && td && !td.contains(document.activeElement && document.activeElement.tagName==='SELECT' ? document.activeElement : null)){ const h = 적용칸(r); if(td.dataset.h!==h){ td.innerHTML = h; td.dataset.h = h; } } });
+};
+/* 넣을 자리의 지금 값 — 손 값(입력 문서) · 진아 단가표 부속. 글자로 견준다 */
+async function 지금값들(넣, 진){
+  const { doc, getDoc } = window.fbRead, 조각 = [...new Set(넣.map(z => z.조))];
+  const 문 = new Map(await Promise.all(조각.map(async j => { const s = await getDoc(doc(window.db, ...뿌리, '발주역입력_영림원품목등록_입력', j)); return [j, (s.exists() && s.data().값) || {}]; })));
+  const 명 = 진.length ? await getDoc(doc(window.db, ...뿌리, '발주역입력_영림원폼', '_진아거래명세')) : null, 묶 = (명 && 명.exists() && 명.data().묶음) || {};
+  return { 넣:넣.map(z => ({ ...z, 지:String(((문.get(z.조)[z.p] || {})[z.k]) ?? '') })), 진:진.map(z => ({ ...z, 지:(((묶[z.키] || {}).부속) || []).join(' ') })) };
+}
+const 자리글 = z => JSON.stringify([z.넣.map(x => x.지), z.진.map(x => x.지)]), 줄글 = r => JSON.stringify([r.v[1], r.v[2], r.v[3]]);
+async function 바뀜재기(){
+  for(const q of 요청.values()){ if(q.상태!=='요청'){ 바뀐.delete(q.키); continue; }
+    const r = 줄찾기(q.키); let 다 = !!q.다름 || !r || 줄글(r)!==줄글(q);
+    if(!다) try{ 다 = 자리글(await 지금값들(q.넣, q.진))!==자리글(q); }catch(e){ console.warn(e); continue; }
+    다 ? 바뀐.add(q.키) : 바뀐.delete(q.키); }
+  적용칠();
+}
+function 요청듣기(){
+  const { collection, onSnapshot } = window.fbRead;
+  onSnapshot(collection(window.db, ...뿌리, 적용자리), s => { 요청.clear(); s.docs.forEach(d => 요청.set(d.id, d.data())); 적용칠(); 바뀜재기(); }, e => console.warn('적용 요청을 못 읽음', e));
+}
+async function 적용누름(k){
+  if(!window.폼로그인 || 중.has(k)) return; const q0 = 요청.get(k), 원 = q0 && q0.상태==='요청' ? '취소' : '요청'; if(q0 && q0.상태==='적용됨') return;
+  const r = 줄찾기(k); let 새 = null; 중.add(k);
+  try{
+    if(원==='요청'){
+      const 값 = r && (r.값들 || []), z = 값 && (값.length > 1 ? 값.find(x => x.글===고른값.get(k)) : 값[0]); if(!z) return;
+      const 지 = await 지금값들(z.넣, z.진);
+      새 = { 키:k, 탭:r.탭, 묶:r.묶, v:r.v, 말:r.말 || {}, 자:r.자, 화면:r.화 || '', 고른:z.글, 여럿:값.length > 1, 넣:지.넣, 진:지.진, 다름:자리글(지)!==자리글(z), 적용한때:'', 커밋:'' };
+    }
+    const { doc, runTransaction } = window.fbRead, 문 = doc(window.db, ...뿌리, 적용자리, k), 때 = new Date().toISOString();
+    await runTransaction(window.db, async 한 => {   /* 다른 창이 먼저 눌렀으면 그 상태를 따름 */
+      const s = await 한.get(문), 옛 = s.exists() ? s.data() : null;
+      if(옛 ? 옛.상태==='적용됨' || 옛.상태===원 : 원==='취소') return;
+      한.set(문, { ...(새 || 옛), 상태:원, 누른때:원==='요청' ? 때 : 옛.누른때, 이력:[...((옛 && 옛.이력) || []), { 때, 상태:원, 고른:(새 || 옛).고른 }] });
+    });
+  }catch(e){ console.warn(e); 알림((e && e.message) || '저장하지 못했습니다'); }
+  finally{ 중.delete(k); }
+}
+function 알림(t){ const el = document.getElementById('목상태'); el.style.display = 'block'; el.innerHTML = `<div class="why">${글(t)}</div>`; setTimeout(() => { el.style.display = 'none'; }, 5000); }
+document.getElementById('속').addEventListener('click', e => { const b = e.target.closest('td.적 button'); if(b && !b.disabled) 적용누름(b.closest('tr').dataset.k); });
+document.getElementById('속').addEventListener('change', e => { const s = e.target.closest('td.적 select'); if(!s) return; const k = s.closest('tr').dataset.k; 고른값.set(k, s.value); s.parentNode.querySelector('button').disabled = !s.value; });
 </script>
+<script src="드롭끝.js?v=3"></script>
 <script src="칸넓이.js?v=4"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_품목등록1209_칸넓이', 묶음: () => 고른 });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#고름 .chip', '#시트들 .chip']);</script><script src="../shared/질문.js?v=6"></script><script>질문.스스로('발주역입력/vivic품목등록1209','발주역입력 › vivic 품목등록1209');</script>
