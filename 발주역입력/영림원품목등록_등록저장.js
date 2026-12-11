@@ -62,7 +62,7 @@
     if(!로그인읽음 && 흐름들.some(h => 기록[h] && 기록[h].만든)) 상태예약();
     const n = 만든수(흐);
     if(!록 || !n || 닫힌(흐)){ const 새 = window.등록새로막힘 ? 등록새로막힘() : '';   /* v2.199.0 계산 끝나기 전 = 막힘 · 등록중 쪽 입력폼 변동 = 빨강 */
-      if(!(window.등록계산끝 && 등록계산끝())){ b.disabled = true; b.textContent = '등록저장'; b.title = '계산 중'; return; }
+      if(!(window.등록계산끝 && 등록계산끝())){ b.disabled = true; b.textContent = '등록저장'; b.title = (window.등록못읽음 && 등록못읽음()) || '계산 중'; return; }
       if(새){ b.disabled = true; b.textContent = '등록저장'; b.title = 새; b.classList.add('막힘'); return; }
       if(보내기못[흐]){ b.disabled = false; b.textContent = '등록저장'; b.title = '보내기 못 함 — ' + 보내기못[흐]; b.classList.add('중단'); return; }
       b.disabled = false; b.textContent = '등록저장'; b.title = 닫힌(흐) ? '지난 등록저장 문서 입력폼에 대기 없음(완료·지워짐)' : (록 && 록.까닭 ? 록.까닭 : ''); if(록 && 록.상태 === '중단' && 록.까닭) b.classList.add('중단'); return; }

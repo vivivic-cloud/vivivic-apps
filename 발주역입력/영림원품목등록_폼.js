@@ -16,10 +16,11 @@
     const 고정 = !!window.작업쪽, 원천 = [];
     const 고른글 = v => v && typeof v === 'object' ? (Array.isArray(v) ? '[' + v.map(고른글).join(',') + ']' : '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + 고른글(v[k])).join(',') + '}') : JSON.stringify(v);
     const 스글 = s => s.docs.map(d => d.id + '\u0001' + 고른글(d.data())).sort().join('\n');
-    function 폼듣(q, ok, bad){
+    function 폼듣(q, 받, bad, 빈무시){   /* v2.276.0 빈무시 = 서버 답 전(저장본) 빈 목록은 안 넣음 — 공정흐름만 */
+        const 빈 = s => 빈무시 && !s.docs.length && s.metadata && s.metadata.fromCache, ok = s => { if (!빈(s)) 받(s); };
         if (!고정) return onSnapshot(q, ok, bad);
         const z = { q, ok, bad, 넣은글:null, 최신:null, 최신글:null }; 원천.push(z);
-        const 끄 = onSnapshot(q, s => { const 글 = 스글(s); z.최신 = s; z.최신글 = 글;
+        const 끄 = onSnapshot(q, s => { if (빈(s)) return; const 글 = 스글(s); z.최신 = s; z.최신글 = 글;
             if (z.넣은글 === null) { z.넣은글 = 글; ok(s); } else if (글 !== z.넣은글 && window.폼변동알림) window.폼변동알림(); },
             e => { if (z.넣은글 === null) { z.넣은글 = '#오류'; bad(e); } });
         return () => { 끄(); const i = 원천.indexOf(z); if (i >= 0) 원천.splice(i, 1); };
@@ -33,7 +34,7 @@
        로그인·로그아웃·쓰기 안 함 · 로그인이 없거나 못 읽으면 공개 사본(발주역입력_영림원폼 결과 자재 완료). */
     try{
         const 폼앱 = initializeApp(설정, 'erp-input'), 폼auth = getAuth(폼앱), 폼db = getFirestore(폼앱);
-        let 끄기 = null, 끄기2 = null, 끄기3 = null, 끄기4 = null;
+        let 끄기 = null, 끄기2 = null, 끄기3 = null, 끄기4 = null, 흐름다시 = null;
         onAuthStateChanged(폼auth, (u) => {
             window.폼로그인 = !!(u && !u.isAnonymous);   /* v2.186.0 로그인 여부(쓰기지킴 로그인필요) */
             if (window.__끄기10) { window.__끄기10(); window.__끄기10 = null; }
@@ -41,7 +42,7 @@
               if (!u || u.isAnonymous) 받음10(null); else window.__끄기10 = 폼듣(query(collection(폼db, 'erp_processes'), where('status', '==', '완료')), s => 받음10(s.docs.map(d => d.data())), () => 받음10(null)); }
             if (끄기) { 끄기(); 끄기 = null; }
             if (끄기2) { 끄기2(); 끄기2 = null; }
-            if (끄기3) { 끄기3(); 끄기3 = null; }
+            if (끄기3) { 끄기3(); 끄기3 = null; } clearTimeout(흐름다시);
             const 받음 = (줄, 왜) => { window.폼자재대기 = [줄, 왜]; if (window.폼자재받음) window.폼자재받음(줄, 왜); };
             /* v2.5.0 입력폼 거래처등록(erp_vendors) status 완료 — 기본구매처(업체 이름 맞춤 · 반제품 외주가공 드롭) */
             const 받음2 = (줄, 왜) => { window.폼거래처대기 = [줄, 왜]; if (window.폼거래처받음) window.폼거래처받음(줄, 왜); };
@@ -93,8 +94,12 @@
                     e => { window.폼열린 = null; window.폼열린못 = String((e && (e.code || e.message)) || '못 읽음'); 알림(); }));
                 window.__끄기11 = () => 끄.forEach(f => f()); }
             else if (window.폼열린받음) window.폼열린받음();
-            끄기3 = 폼듣(query(collection(폼db, 'erp_flows'), where('status', '==', '완료')),
-                s => 받음3(s.docs.map(d => d.data()), ''), e => 받음3(null, (e && (e.code || e.message)) || ''));
+            /* v2.276.0 공정흐름 = 읽기 오류면 지켜보기가 끊긴 채 남던 것 → 3초부터 늘려(최대 1분) 다시 이음 */
+            const 흐름구독 = 쉼 => { 끄기3 = 폼듣(query(collection(폼db, 'erp_flows'), where('status', '==', '완료')),
+                s => { 쉼 = 3000; 받음3(s.docs.map(d => d.data()), ''); },
+                e => { 받음3(null, (e && (e.code || e.message)) || ''); if (u.isAnonymous) return;
+                    clearTimeout(흐름다시); 흐름다시 = setTimeout(() => { if (끄기3) 끄기3(); 흐름구독(Math.min(쉼 * 2, 60000)); }, 쉼); }, true); };
+            흐름구독(3000);
         });
     }catch(e){ window.폼자재대기 = [null, String(e && e.message || e)]; window.폼거래처대기 = [null, String(e && e.message || e)]; window.폼공정대기 = [null, String(e && e.message || e)]; }
     window.db = getFirestore(app);

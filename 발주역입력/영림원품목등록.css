@@ -191,7 +191,7 @@ body:not(.펼침) .dpr-t .접힘{display:none}   /* v2.32.0 빈 열 접힘 — �
 .state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
 #속>.폐기상세{order:-1;flex:0 0 auto;margin:0 0 8px;max-width:100%;overflow-x:auto}.폐기표 td{white-space:nowrap}.폐기표 td.글빨{color:#C62828}   /* v2.164.0 폐기 상세 = 표(표통 바깥, 위) · v2.125.0 */
-body.받는중 #속 .표통,body.받는중 #고름 .흐름표{visibility:hidden}body.받는중 #속{position:relative}body.받는중 #속::before{content:'읽는 중입니다…';position:absolute;left:0;top:0;color:var(--vg-muted,#6B6B67)}   /* v2.145.0 자료 다 받기 전 = 표·확인필요 안 보임 */
+body.받는중 #속 .표통,body.받는중 #고름 .흐름표{visibility:hidden}body.받는중 #속{position:relative}body.받는중 #속::before{content:'읽는 중입니다…';position:absolute;left:0;top:0;color:var(--vg-muted,#6B6B67)}body.받는중 #속[data-못]::before{content:attr(data-못)}   /* v2.145.0 자료 다 받기 전 = 표·확인필요 안 보임 */
 #새로고침.변동{background:#F57C00;border-color:#E65100;color:#fff}#새로고침.막힘,#등록저장.막힘{background:#E53935;border-color:#B71C1C;color:#fff}#등록저장.막힘:disabled{opacity:1}   /* v2.199.0 등록중 쪽 */
 .dpr-t td.공해제{background:#E0F2F1;color:#00695C;font-weight:700;cursor:pointer;text-align:center}.dpr-t td.공해제.공해제막{background:#EFEFEC;color:var(--vg-muted,#8a8a85);cursor:not-allowed}   /* v2.201.0 묶음 해제 */
 
