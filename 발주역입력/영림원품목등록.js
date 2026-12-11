@@ -1931,7 +1931,7 @@ function 멤브(p){ if(!공정목록.includes('NC멤브레인') || !품목칸 ||
   if(!멤브셈 || 멤브판.length !== 품목조각.length || 멤브판.some((x, i) => x !== 품목조각[i])){ 멤브셈 = new Map(); 멤브판 = 품목조각.slice();
     const pi = 품목칸.indexOf('품번'), ai = 품목칸.indexOf('품목자산분류'), hi = 품목칸.indexOf('합판코드'), 트 = (r, i) => i < 0 ? '' : String(r.v[i] ?? '').trim();
     for(const r of [].concat(...품목조각)){ const q = 트(r, pi), c = 트(r, hi); if(!q || r.조혼 || 트(r, ai) !== '반제품') continue;
-      const 왜 = 멤브코.has(c) ? '시트 합판코드 ' + c : 멤브행.has(Number(r.행)) && c === 'md_15_rs_wt' ? '원본 자재 멤브레인 · ' + c : '';
+      const 왜 = 멤브코.has(c) ? '시트 합판코드 ' + c : 멤브행.has(Number(r.뿌리 || r.행)) && c === 'md_15_rs_wt' ? '원본 자재 멤브레인 · ' + c : '';
       멤브셈.set(q, 멤브셈.has(q) && !(멤브셈.get(q) && 왜) ? '' : 왜); } }
   return (!조혼값.has(p) && !등록잠긴번(p) && 멤브셈.get(String(p))) || ''; }
 function 부속규칙앞(p, k){ if(k === '공정흐름'){ const 왜 = 멤브(p); if(왜) return { v:'NC멤브레인', 근거:'자동 — 멤브레인 자재(' + 왜 + ') 공정흐름 NC멤브레인' }; }   /* v2.268.0 */
@@ -2018,9 +2018,10 @@ function 엣면구독(){ window.fbRead.onSnapshot(window.fbRead.doc(window.db, '
 function 원엣면(p){   /* 품번 → 원본 엣지면 숫자(공통 묶음 여러 줄이 다르면 '?') */
   const 원 = 단품고 ? 단품고.상.원 : 엣면원; if(!원 || !품목칸 || !품목조각.length || 품목조각.some(x => !x)) return '';
   if(!엣면셈 || 엣면판원 !== 원 || 엣면판.length !== 품목조각.length || 엣면판.some((x, i) => x !== 품목조각[i])){ 엣면셈 = new Map(); 엣새번 = new Set(); 본사번 = new Set(); 엣면판 = 품목조각.slice(); 엣면판원 = 원; const pi = 품목칸.indexOf('품번');
-    for(const r of [].concat(...품목조각)){ const v = r.조혼 ? '' : String((원[r.행] || {}).엣 ?? ''), q = String(r.v[pi] ?? '').trim(); if(q && !r.조혼 && 원[r.행]){ 엣새번.add(q); if(본사행(+r.행)) 본사번.add(q); } if(v && q) 엣면셈.set(q, 엣면셈.has(q) && 엣면셈.get(q) !== v ? '?' : v); } }
+    for(const r of [].concat(...품목조각)){ const v = r.조혼 ? '' : String((원[r.행] || {}).엣 ?? ''), q = String(r.v[pi] ?? '').trim(); if(q && !r.조혼 && 원[r.행]){ 엣새번.add(q); if(본사행(+(r.뿌리 || r.행))) 본사번.add(q); } if(v && q) 엣면셈.set(q, 엣면셈.has(q) && 엣면셈.get(q) !== v ? '?' : v); } }
   return 엣면셈.get(String(p)) || ''; }
 /* v2.271.0 사장님 「이동선반 18줄의 엣지를 원본대로 W1·D0 으로 바꾸면 되겠습니까? — 추천대로」 — 본사1208 첫째·둘째 시트에서 올린 행(12-09)의 이동선반 = 원본 엣지면이 이동선반 규칙(1·1)보다 먼저. 유한·럭스(10224~10467)·조혼(10701~)은 1·1 그대로 */
+/* v2.274.0 r.뿌리 = 분할로 생긴 줄의 원본 줄 행(업체단품고름.js v6) */
 const 본사행 = h => (h >= 10002 && h <= 10096) || (h >= 10469 && h <= 10640);
 function 본사이선(p){ const n = 조혼값.has(p) ? '' : 원엣면(p); return !!엣면표[n] && 본사번.has(String(p)); }
 function 서랍새(p){ if(색부속(p) !== '서랍재' || 조혼값.has(p)) return false; 원엣면(p); return 엣새번.has(String(p)); }   /* v2.269.0 업체별 단품에서 올린 새 줄(원본 엣지면을 아는 줄)의 서랍재 */
