@@ -36,7 +36,10 @@
     if (!after || after.IsReg !== '1') throw new Error(code + ' 일괄등록 뒤 등록여부 꺼짐');
     return '일괄등록 됨';
   };
-  const open = async (code, want) => {
+  // 500299 열기 = 늘 「소요자재전체보기」를 켜고, 줄 수가 더 안 바뀔 때까지 기다린다(12-11).
+  //   ⚠ 제품을 열면 전체보기는 꺼진 채이고 소요자재 표는 0줄로 보인다 — 꺼진 화면의 0줄은 「없음」이 아니다(12-09~10 에 그 0줄을 믿고 또 붙여 73건이 겹쳤음).
+  const allOn = () => !!Y.win('500299').document.getElementById('chkIsMatAll_input').checked;
+  const open = async (code) => {
     const w = Y.win('500299'), d = w.document;
     w.confirm = () => false;
     tool('500299', '신규'); await Y.sleep(1500);
@@ -45,9 +48,15 @@
     ['keydown', 'keypress', 'keyup'].forEach((t) => el.dispatchEvent(new KeyboardEvent(t, ko)));
     let t = 0; while (!(d.getElementById('txtItemName_txt').value && Y.rows(d.getElementById('SS1')).length) && t < 40) { await Y.sleep(250); t++; }
     await Y.sleep(1200);
-    // 소요자재전체보기: 조회 뒤에는 켜져 있어도 고른 공정 것만 보인다. 칸 click() 은 자료를 안 불러온다 — 라벨(chkIsMatAll_lbl)을 마우스로 눌러 자재 수가 폼과 같아질 때까지(11-04)
+    // 칸 click() 은 자료를 안 불러온다 — 라벨(chkIsMatAll_lbl)을 마우스로 누른다
     const lab = d.getElementById('chkIsMatAll_lbl'), s2 = d.getElementById('SS2');
-    for (let i = 0; i < 4 && Y.rows(s2).length !== want; i++) { mouse(w, lab); await Y.sleep(1500); }
+    for (let k = 0; k < 2 && !(allOn() && Y.rows(s2).length); k++) {
+      if (allOn()) { mouse(w, lab); await Y.sleep(800); }
+      if (!allOn()) mouse(w, lab);
+      for (let j = 0; j < 20 && !Y.rows(s2).length; j++) await Y.sleep(300);
+    }
+    for (let same = 0, last = -1, j = 0; same < 3 && j < 30; j++) { const n = Y.rows(s2).length; same = n === last ? same + 1 : 0; last = n; await Y.sleep(400); }
+    if (!allOn()) throw new Error(code + ' 소요자재전체보기가 안 켜짐');
   };
   // 폼 문서 ↔ 화면. proc = 투입공정까지 볼지
   const cmp = (v, withProc) => {
@@ -109,32 +118,65 @@
     if (bad.length) { c.모두맞음 = false; c.틀린칸.push('소요자재 표 ' + bad.join('·') + '행 투입공정 코드(ProcSeq) 0 — 코드도움이 안 잡힘'); }
     return c;
   };
-  // 화면 두 표의 보이는 칸 전부 ↔ 문서. 숫자는 수로(빈칸 = 0), 체크는 1/0. 보기만 칸(단위·품목자산분류·제조방법등록여부)도 문서 값과 맞춤(영림원이 채운 값).
-  const check2 = (v, only) => {
-    const d = Y.win('500299').document, bad = [];
-    const one = (sh, want, name) => {
-      const rows = Y.rows(sh);
-      if (rows.length !== want.length) bad.push(name + ' 줄 수 문서 ' + want.length + ' / 화면 ' + rows.length);
-      want.forEach((f, i) => { const r = rows.find((x) => +x.IDX_NO === i + 1) || {}; for (const k of Object.keys(f)) {
-        const a = S(r[k]).trim(), b = f[k];
-        const ok = CHK.includes(k) ? (yes(a) ? '1' : '0') === b : NUM.includes(k) ? n0(a) === n0(b) : a === b;
-        if (!ok) bad.push(name + ' ' + (i + 1) + '행 ' + k + ': 문서 ' + (b || '(빈칸)') + ' / 화면 ' + (a || '(빈칸)'));
-      } });
-    };
-    one(d.getElementById('SS1'), (v.procs || []).map(P1), '공정 표');
-    if (only !== 'procs') one(d.getElementById('SS2'), (v.mats || []).map(P2), '소요자재 표');
-    const unit = d.querySelector('select[id*=BizUnit],select[id*=Unit]');
-    if (v.unit && unit && unit.selectedIndex >= 0 && unit.options[unit.selectedIndex].text !== v.unit) bad.push('사업단위 문서 ' + v.unit + ' / 화면 ' + unit.options[unit.selectedIndex].text);
+  // ★ 공통 대조(12-11) — 소요자재는 어느 길로 넣었든 이것 하나로만 본다. 화면 두 표 ↔ 폼 문서: 줄 수 · 모든 줄 · 모든 칸.
+  //   줄 차례는 안 보고 한 줄씩 짝지어 뺀다 → 모자란 줄도, 더 있는 줄도, 겹친 줄도 틀림. 전체보기가 꺼져 있으면 틀림. 건너뛰는 길은 없다.
+  //   숫자는 수로(빈칸 = 0), 체크는 1/0. 품목자산분류는 보기 칸이라 문서가 빈칸이면 안 본다.
+  const diffs = (f, r) => Object.keys(f).filter((k) => {
+    const a = S(r[k]).trim(), b = S(f[k]).trim();
+    if (k === 'AssetName' && !b) return false;
+    return CHK.includes(k) ? (yes(a) ? '1' : '0') !== b : NUM.includes(k) ? n0(a) !== n0(b) : a !== b;
+  });
+  const pair = (want, rows, name, key, bad) => {
+    if (rows.length !== want.length) bad.push(name + ' 줄 수 문서 ' + want.length + ' / 화면 ' + rows.length);
+    const left = rows.slice(), miss = [];
+    want.forEach((f) => { const i = left.findIndex((r) => !diffs(f, r).length); if (i < 0) miss.push(f); else left.splice(i, 1); });
+    miss.forEach((f) => {
+      const i = left.findIndex((r) => S(r[key]).trim() === f[key]);
+      if (i < 0) { bad.push(name + ' ' + f[key] + ' 줄 없음'); return; }
+      diffs(f, left[i]).forEach((k) => bad.push(name + ' ' + f[key] + ' ' + k + ': 문서 ' + (f[k] || '(빈칸)') + ' / 화면 ' + (S(left[i][k]) || '(빈칸)')));
+      left.splice(i, 1);
+    });
+    left.forEach((r) => bad.push(name + ' ' + S(r[key]) + ' 줄이 문서보다 더 있음(겹침)'));
+  };
+  // 화면 = { code, rev, unit, all(전체보기), procs(SS1 줄), mats(SS2 줄) }
+  const same = (v, x, only) => {
+    const bad = [];
+    if (x.code !== v.code) bad.push('다른 품목 ' + x.code);
+    if (S(x.rev) !== S(v.rev)) bad.push('공정차수 문서 ' + v.rev + ' / 화면 ' + x.rev);
+    if (v.unit && x.unit && x.unit !== v.unit) bad.push('사업단위 문서 ' + v.unit + ' / 화면 ' + x.unit);
+    pair((v.procs || []).map(P1), x.procs, '공정 표', 'ProcNo', bad);
+    if (only !== 'procs') {
+      if (!x.all) bad.push('소요자재전체보기 꺼짐 — 줄을 다 못 봄');
+      pair((v.mats || []).map(P2), x.mats, '소요자재 표', 'MatItemNo', bad);
+    }
     return { 모두맞음: !bad.length, 틀린칸: bad };
   };
+  const screen = () => {
+    const d = Y.win('500299').document, text = (e) => (e && e.selectedIndex >= 0 ? e.options[e.selectedIndex].text : '');
+    return { code: d.getElementById('txtItemNo_txt').value, rev: text(d.getElementById('cmbProcRev_ul')), unit: text(d.querySelector('select[id*=BizUnit],select[id*=Unit]')), all: allOn(), procs: Y.rows(d.getElementById('SS1')), mats: Y.rows(d.getElementById('SS2')) };
+  };
+  const check2 = (v, only) => same(v, screen(), only);
+  // ★ 소요자재 「완료」는 여기서만 적는다(12-11). 폼 문서를 새로 읽고 → 500299 를 다시 열고 → 공통 대조 → 같을 때만 완료.
+  //   손으로 넣었을 때도 이것을 부른다: await ylw.im.finish('품번', '어떻게 넣었는지')
+  const finish = async (code, note) => {
+    const v = (await Y.imp.list('erp_itemmats')).find((x) => x.code === code);
+    if (!v) throw new Error(code + ' 폼 문서 없음');
+    await open(code);
+    const c = check2(v);
+    if (!c.모두맞음) throw new Error(code + ' 완료 안 적음 — 영림원과 폼이 다름: ' + c.틀린칸.join(' · '));
+    await Y.imp.patch('erp_itemmats', v.id, { status: '완료', agentNote: note + ' · 전체보기 켜고 다시 열어 공정 ' + v.procs.length + '줄·소요자재 ' + v.mats.length + '줄 모두 폼과 같음 · 공정차수 ' + v.rev });
+    const z = (await Y.imp.list('erp_itemmats')).find((y) => y.id === v.id);
+    if (z.status !== '완료') throw new Error(code + ' 폼 동기화: 상태 ' + z.status);
+    return code;
+  };
   Y.im = {
-    cmp, open, fillProcs, fillMats, check2,
+    cmp, open, fillProcs, fillMats, same, check2, finish,
     async go(code, again) {   // again = 진행중으로 멈춘 건 이어서(일괄등록이 이미 됐으면 건너뜀)
       const l = await Y.imp.list('erp_itemmats'), v = l.find((x) => x.code === code);
       if (!v || !(v.status === '대기' || (again && v.status === '진행중'))) throw new Error(code + ' 대기 아님: ' + (v && v.status));
       if (v.status === '대기') await Y.imp.patch('erp_itemmats', v.id, { status: '진행중' });
       const said = await reg(code);
-      await open(code, v.mats.length);
+      await open(code);
       const a = cmp(v, false);
       if (a.bad.length) throw new Error(code + ' 일괄등록 뒤 대조 틀림: ' + a.bad.join(' · '));
       const d = Y.win('500299').document, sh = d.getElementById('SS2'), wrong = [];
@@ -148,11 +190,10 @@
         tool('500299', '저장'); await Y.sleep(2500);
         if (Y.rows(sh).some((r) => r.WorkingTag)) throw new Error(code + ' 저장 안 됨');
         tool('500299', '조회'); await Y.sleep(2500);
-        await open(code, v.mats.length);
+        await open(code);
       }
+      await finish(code, '일괄등록(525162)' + (wrong.length ? ' 뒤 500299 투입공정 ' + wrong.length + '줄 고침' : ''));
       const c = cmp(v, true);
-      if (c.bad.length) throw new Error(code + ' 저장 뒤 대조 틀림: ' + c.bad.join(' · '));
-      await Y.imp.patch('erp_itemmats', v.id, { status: '완료', agentNote: '일괄등록(525162)' + (wrong.length ? ' 뒤 500299 투입공정 ' + wrong.length + '줄 고침' : '') + ' · 공정·소요자재·공정차수 ' + v.rev + ' 대조 맞음(11-04) · 워크센터 빈칸(10단계)' });
       return { code, said, 고침: wrong.length, 일괄등록뒤: before, 대조뒤: c.자재, 공정: c.공정 };
     },
     bg(list, again) {

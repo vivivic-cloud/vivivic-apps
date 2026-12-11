@@ -71,8 +71,9 @@
     verify(list) {
       const rows = Y.rows(Y.win('500260').SS1), bad = [], seq = {};
       for (const v of list) {
-        const r = rows.find((x) => String(x.ItemNo) === v.code), f = formCols(v);
+        const hit = rows.filter((x) => String(x.ItemNo) === v.code), r = hit[0], f = formCols(v);
         if (!r) { bad.push(v.code + ' 없음'); continue; }
+        if (hit.length > 1) bad.push(v.code + ' 같은 품번 줄 ' + hit.length);   // 한 번만(AGENTS 0절 3번, 12-11)
         seq[v.code] = r.ItemSeq;
         for (const k of ['ItemName', 'Spec', 'AssetName', 'UnitName', 'ItemClassLName', 'ItemClassMName', 'ItemClassSName', 'SMStatusName', 'SMInOutKindName', 'SMABCName'])
           if (String(r[k] == null ? '' : r[k]) !== String(f[k])) bad.push(v.code + ' ' + k + ': 폼 ' + f[k] + ' / 영림원 ' + r[k]);
