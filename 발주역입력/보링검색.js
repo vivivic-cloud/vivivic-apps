@@ -210,6 +210,11 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if(메뉴) �
 
 /* ── 창 ── */
 let 창 = null, 상 = null;
+/* v13(12-11) 폰·태블릿 — 창 = 보이는 화면(자판 위)만큼 */
+function 창맞춤(){ const v = window.visualViewport; if(!창 || !v || !matchMedia('(pointer:coarse)').matches) return;
+    Object.assign(창.style, { top:v.offsetTop + 'px', bottom:'auto', height:v.height + 'px', boxSizing:'border-box' });
+    창.querySelector('.bs-창').style.maxHeight = '100%'; }
+if(window.visualViewport) for(const ev of ['resize', 'scroll']) visualViewport.addEventListener(ev, 창맞춤);
 function 닫기(){ if(창){ 창.remove(); 창 = null; 상 = null; } }
 function 열기(td, 처음){
     닫기();
@@ -230,7 +235,7 @@ function 열기(td, 처음){
     창 = document.createElement('div'); 창.className = 'bs-막';
     창.innerHTML = `<div class="bs-창" role="dialog" aria-label="보링파일 검색"><div class="bs-머"><b>보링파일</b><span class="bs-줄">${상.부속보임 ? '<span class="bs-부">' + _e(상.부속보임) + '</span> ' : ''}${_e([품명, p, 규 && ('규격 ' + 규)].filter(Boolean).join(' · '))}</span><button class="bs-닫" title="닫기">×</button></div>
       <div class="bs-몸"><div class="bs-목"></div><div class="bs-보 bs-빔"></div></div></div>`;
-    document.body.appendChild(창);
+    document.body.appendChild(창); 창맞춤();
     창.querySelector('.bs-닫').onclick = 닫기;
     창.addEventListener('mousedown', e => { if(e.target === 창) 닫기(); });
     창.querySelector('.bs-목').addEventListener('click', 목누름);

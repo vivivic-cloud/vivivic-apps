@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 조혼가구부속명 — 드라이브 「하준이형」 엑셀(조혼가구 발주서 시트들) 목록. 사장님 11-24 「발주역입력 메뉴에 조혼가구부속명 메뉴를 만들고 폴더에 하준이형 파일을 목록으로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.27.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.27.3
+     v1.27.3(12-11): 사장님 「모바일에서 보링수량 선택할때 아이폰 자체 타자입력이 떠서 목록이 가려지고 타자를 내리면 목록이 닫혀」 — 폰·태블릿 목록 칸 = 자판 없이 목록만, 그 칸을 한 번 더 누르면 자판(표입력.js v16) · 동일속성 목록 = 자판 위.
      v1.27.2(12-11): 쪽길에 「vivic 품목등록1209」 탭 하나만 더함.
      v1.27.1(12-09): 사장님 「이 자료가 온 조혼가구 부속명에 이 마이다 부분이 비활성되어있어 원인을 찾아야 할듯」 — v1.22.0 완료잠금이 옛 _보내기 줄 열쇠가 완료여도 잠갔는데, 카비 3단 와이드 크림버치(hkav_3c) 마이다L·S 옛 열쇠 = 남의 품번 gro_5w1h_mcL·mcS(완료) → 잠김·옛 줄 그대로 보내 품목등록업로드에 hkav_3c 마이다 없음. 고침 = 옛 열쇠는 이 벌 단품코드(같음 또는 「단품코드_」 로 시작)일 때만 잠금 근거.
      v1.27.0(12-09): 사장님 「네 부속명이 다르면 빈칸으로 해주세요」 — 가공단가 자동 = 부속명(단가부속명 대응) + 규격 같을 때만 · 부속명 다르면 빈칸(화면 · _보내기) · 같은 부속명·규격에 단가 여럿 = 빈칸(드롭) · 드롭 후보는 그대로.
@@ -247,7 +248,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.27.2</div>
+  <div class="badge">v1.27.3</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html" class="on">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구부속명</h1>
@@ -265,7 +266,7 @@ html,body{height:100%;overflow:hidden}
 <script src="터치범위.js?v=2"></script>   <!-- v1.6.0 조혼생산제품정보 표 = 영림원품목등록과 같은 입력(폰 범위) -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v1.9.8 재단률 = 영림원품목등록·에이엠티 재단편집과 같은 셈 -->
 <script src="../shared/구매처.js?v=1"></script>   <!-- v1.15.0 합판·필름 드롭 거래처 -->
-<script src="표입력.js?v=15"></script>   <!-- v1.6.0 공용 표 입력 -->
+<script src="표입력.js?v=16"></script>   <!-- v1.6.0 공용 표 입력 -->
 <script>표입력.쪽('조혼가구부속명');</script>   <!-- v1.1.0 품목명 분할·부속명 드롭 공용(이룸산업과 같은 코드) -->
 
 <script>
@@ -700,6 +701,9 @@ function 생산그리기(){
 }
 let 동일창 = null;   /* v1.7.0 동일속성 드롭 — 품목등록test서버용 v1.2.0 그대로(칸 옆 10px · 있는 묶음 · 새 묶음 이름 Enter · × 풀기) */
 function 동일닫기(){ if(동일창){ 동일창.remove(); 동일창 = null; } }
+if(window.visualViewport) for(const ev of ['resize', 'scroll']) visualViewport.addEventListener(ev, () => {   /* 폰 = 새 묶음 칸에 자판이 떠도 목록이 자판 위 */
+  if(!동일창 || !동일창.단추 || !matchMedia('(pointer:coarse)').matches) return; const d = 동일창, 위 = visualViewport.offsetTop, 높 = visualViewport.height;
+  d.style.maxHeight = Math.max(120, Math.min(360, 높 - 8)) + 'px'; d.style.top = Math.max(위 + 4, Math.min(d.단추.getBoundingClientRect().top, 위 + 높 - d.offsetHeight - 4)) + 'px'; });
 function 동일쓰기(p, 이름){
   const { doc, setDoc, deleteField } = window.fbRead; 이름 = String(이름 || '').trim();
   생산.동일 = Object.assign({}, 생산.동일); if(이름) 생산.동일[p] = 이름; else delete 생산.동일[p]; 생산그리기();
@@ -711,7 +715,7 @@ function 동일열기(b){
   const 들 = [...new Set(Object.values(생산.동일 || {}))].sort((a, c) => a.localeCompare(c, 'ko'));
   const d = document.createElement('div'); d.className = 'vpd 동일창'; d.dataset.p = p;
   d.innerHTML = '<input type="text" placeholder="새 묶음" autocomplete="off">' + (지금 ? '<div class="act" data-v="" title="풀기">×</div>' : '') + 들.map(v => `<div data-v="${글(v)}"${v===지금?' class="on"':''}>${글(v)}</div>`).join('');
-  document.body.appendChild(d); 동일창 = d;
+  document.body.appendChild(d); 동일창 = d; d.단추 = b;
   const q = b.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
   let x = q.right + 10; if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
   d.style.left = x + 'px'; d.style.top = Math.max(4, Math.min(q.top, 끝 - h - 4)) + 'px'; d.style.maxHeight = Math.max(120, Math.min(360, 끝 - 8)) + 'px';

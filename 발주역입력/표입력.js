@@ -1,6 +1,10 @@
 /* 발주역입력 표 입력 — 모든 입력 표가 같게 움직이는 공통 파일(11-21 — 보드매입현황 v1.41.0 · 영림원품목등록 v2.35.0 부터)
    사장님(그대로): 「그냥 입력값 플러스 버튼으로 드레그 하면 복사되게 하고 방향키로 이동시 즉시 입력가능 상황 만들어 주세요.
                   그리고 한번 입련된건 기억해서 드롭다운 목록에 나타나게 해주세요」
+   v16(12-11): 사장님 「모바일에서 보링수량 선택할때 아이폰 자체 타자입력이 떠서 목록이 가려지고 타자를 내리면 목록이 닫혀」 — 폰·태블릿(pointer coarse)만, PC 그대로:
+     쪽 목록이 있는 칸을 다시 누름·▾ = 초점 없이 목록만(편집은 열림) · 뜬 칸을 한 번 더 누름 = 그 입력 칸에 저절로 초점 = 자판(목록 값이 모두 숫자면 숫자 자판, 목록만 칸 = 자판 없음) ·
+     목록이 떠 있으면 초점을 잃어도 안 끝냄 → 고름 · 바깥 누름(밀기 아님)에서 끝 · 목록 자리 = visualViewport 안(자판 위) · 기억 줄만 있는 칸 = 전처럼 바로 자판.
+     ⚠ 목록 칸 누름은 touchend 를 막는다 — 안 막으면 뒤따르는 흉내 click 이 방금 뜬 입력 칸을 눌러 자판이 바로 뜬다.
    v15(12-09): 쪽 옵션 목록머리(td) → 글 — 표 드롭 맨 위 고정 머리 줄(고를 수 없음) · 머리 있으면 목록 비어도 드롭 열림(영림원품목등록 조혼 외주단가 = 본 품목 부속명·사이즈).
    v13.1(12-02): 목록 줄 x.다름 → 주황 왼쪽 줄(쓰는 쪽만 — 없으면 전과 같음).
    v14(12-03): 쪽 옵션 셋(안 주면 전과 같음 — 보드매입현황 진아 단가표) — 놔둠:'선택자' = 칸 안의 그 입력 상자 누름은 이 파일이 안 잡음(원래 상자 그대로) ·
@@ -42,7 +46,7 @@
     '.표입력손{position:fixed;z-index:33;width:11px;height:11px;margin:-6px 0 0 -6px;display:none;align-items:center;justify-content:center;background:#1565c0;color:#fff;border:1px solid #fff;border-radius:3px;font:700 10px/1 -apple-system,sans-serif;cursor:crosshair;user-select:none;-webkit-user-select:none}' +
     '.표입력칸{position:fixed;z-index:34;box-sizing:border-box;margin:0;border:2px solid #1565c0;border-radius:0;outline:none;background:#fff;color:#1A1A19;font:11.5px/1.3 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;padding:1px 4px}' +
     '.표입력칸.숨음{opacity:0;caret-color:transparent;pointer-events:none}' +
-    '@media (pointer:coarse){.표입력칸{font-size:16px}}' +
+    '@media (pointer:coarse){.표입력칸{font-size:16px}.표입력목록{overscroll-behavior:contain}}' +
     '.표입력세모{position:fixed;z-index:35;width:15px;height:12px;display:none;align-items:center;justify-content:center;background:#fff;color:#1565c0;border:1px solid #1565c0;border-radius:3px;font:700 9px/1 -apple-system,sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}' +
     '@media (pointer:coarse){.표입력세모{width:22px;height:18px;font-size:12px}}' +
     'table td.드롭칸,table td.세모자리{padding-right:28px}@media (pointer:coarse){table td.드롭칸,table td.세모자리{padding-right:36px}}' +
@@ -153,6 +157,11 @@
   function 풀기(){ if(편집) 끝내기(true); 지금 = null; 줄표시(null); [틀, 채틀, 손, 세모, 목록].forEach(e => e.style.display = 'none'); 칸.classList.add('숨음'); if(document.activeElement === 칸) 칸.blur(); }
   function 초점(){ if(!지금) return; 칸위치(); if(document.activeElement !== 칸) 칸.focus({ preventScroll:true }); }
   const 머칸 = () => 칸at(지금.r0, 지금.c0);
+  /* v16 폰·태블릿 */
+  const 거친 = () => matchMedia('(pointer:coarse)').matches;
+  const 목록뜸 = () => 목록.style.display === 'block';
+  const 보틀 = () => { const v = window.visualViewport; return v ? { t:v.offsetTop, b:v.offsetTop + v.height } : { t:0, b:innerHeight }; };
+  const 쪽목록 = (어, td) => !!(어.목록머리 && 어.목록머리(td)) || (어.목록 ? 어.목록(td) || [] : []).some(x => { const v = typeof x === 'string' ? x : x && x.v; return v !== '' && v != null; });
 
   function 보이는틀(L, T, R, B){   /* 표 상자·머리·붙박이 열에 가려지는 곳을 깎음 */
     const 통 = 지금.표.closest('.표통') || 지금.표.parentNode, s = 통.getBoundingClientRect();
@@ -242,8 +251,10 @@
     Object.assign(세모.style, { display:'flex', left:x + 'px', top:y + 'px' });
   }
   const 다시 = () => { if(지금 && !그림틀) 그림틀 = requestAnimationFrame(그리기); };
-  addEventListener('scroll', 다시, true); addEventListener('resize', 다시);
-  if(window.visualViewport){ visualViewport.addEventListener('resize', 다시); visualViewport.addEventListener('scroll', 다시); }
+  addEventListener('scroll', e => { if(e.target !== 목록) 다시(); }, true); addEventListener('resize', 다시);   /* v16 목록 안 밀기 = 자리 다시 안 셈 */
+  if(window.visualViewport){ visualViewport.addEventListener('resize', 다시); visualViewport.addEventListener('scroll', 다시);
+    visualViewport.addEventListener('resize', () => { if(!편집 || document.activeElement !== 칸 || !거친()) return;   /* v16 자판이 칸을 덮으면 표 상자를 밈 */
+      const td = 머칸(), 통 = td && td.closest('.표통'), 넘 = td ? td.getBoundingClientRect().bottom - 보틀().b + 12 : 0; if(통 && 넘 > 0) 통.scrollTop += 넘; }); }
 
   /* 고른 칸이 보이게 표 상자를 민다(머리·붙박이 열 고려) */
   function 보이게(td){
@@ -291,6 +302,7 @@
     const 보임 = x => !Array.isArray(x.업) || (x.업.length ? x.업 : [업없음]).some(n => !끔.has(n));
     const 다 = 업있 ? 다0.filter(보임) : 다0;
     목록줄 = 편집.처음글 ? 다 : 다.filter(x => !g || (String(x.v) + ' ' + (x.글 || '')).toLowerCase().includes(g));
+    if(!목록줄.length && 편집.손목) 목록줄 = 다;   /* v16 폰 목록 칸 = 목록에 없는 값을 쳐도 목록은 남음 */
     편집.다보임 = 편집.처음글; 편집.처음글 = false;
     if(!목록줄.length && !업있 && !편집.머리){ 목록.style.display = 'none'; 목록고름 = -1; return; }
     목록고름 = Math.min(목록고름, 목록줄.length - 1);
@@ -300,7 +312,17 @@
     목록.style.display = 'block'; 목록자리();
   }
   const 글 = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
-  function 목록자리(){   /* 다른 드롭과 같게: 칸 옆 10px(오른쪽, 자리 없으면 왼쪽, 그것도 없으면 아래·위 10px) */
+  function 손목록자리(){   /* v16 폰·태블릿 — 보이는 화면(자판 위) 안 · 칸을 안 덮게 아래·위 중 넓은 쪽 */
+    const { t, b } = 보틀(), 밀 = 목록.scrollTop; 목록.style.maxHeight = Math.max(80, Math.min(420, b - t - 16)) + "px";
+    const q = 칸.getBoundingClientRect(), w = 목록.offsetWidth; let h = 목록.offsetHeight, x, y = Math.max(t + 4, Math.min(q.top, b - h - 4));
+    if(q.right + 10 + w <= innerWidth) x = q.right + 10;
+    else if(q.left - 10 - w >= 0) x = q.left - 10 - w;
+    else { const 아래 = b - 4 - q.bottom - 10, 위 = q.top - 10 - t - 4, 밑 = h <= 아래 || 아래 >= 위;
+      const 높 = Math.max(100, 밑 ? 아래 : 위); if(h > 높){ 목록.style.maxHeight = 높 + 'px'; h = 목록.offsetHeight; }
+      x = Math.max(4, Math.min(q.left, innerWidth - w - 4)); y = Math.max(t + 4, Math.min(밑 ? q.bottom + 10 : q.top - 10 - h, b - h - 4)); }
+    목록.style.left = x + 'px'; 목록.style.top = y + 'px'; if(목록.scrollTop !== 밀) 목록.scrollTop = 밀;
+  }
+  function 목록자리(){ if(거친()){ 손목록자리(); return; }   /* 다른 드롭과 같게: 칸 옆 10px(오른쪽, 자리 없으면 왼쪽, 그것도 없으면 아래·위 10px) */
     const 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
     목록.style.maxHeight = Math.max(80, Math.min(420, 끝 - 8)) + 'px';   /* 11-23 화면보다 길면 잘렸음 — 보이는 높이 안으로(자리 있으면 420px 까지 = 워크센터 10곳이 한눈에) */
     const q = 칸.getBoundingClientRect(), w = 목록.offsetWidth, h = 목록.offsetHeight;
@@ -317,18 +339,21 @@
     if(!어.칸(td)){ if(어.막음 && 어.막음(td) && 어.알림) 어.알림(td); return false; }
     if(어.대신 && 어.대신(td)){ const v = 칸.value; 칸.value = ''; if(v && 창상){ 창상.찾.value = v; 창그림(); } return 방식 === '친'; }   /* v14 쪽이 맡는 칸 — 친 글자는 쪽이 연 찾기 칸으로(글쇠 = 그대로 · 겹친 칸에 이미 들어온 글 = 옮김) */
     편집 = { td, 방식, 원:어.읽기(td), 목록:목록들(td), 머리:(어.목록머리 && 어.목록머리(td)) || '', 처음글:!!열기 };
-    칸.classList.remove('숨음'); 칸.readOnly = !!(어.목록만 && 어.목록만(td) && matchMedia('(pointer:coarse)').matches);
+    편집.손목 = !!열기 && 거친();   /* v16 폰 = 목록만(초점 없음 → 자판 없음) · 뜬 칸을 누르면 초점 */
+    칸.classList.remove('숨음'); 칸.readOnly = !!(어.목록만 && 어.목록만(td) && 거친());
+    { const 쪽 = 편집.목록.filter(x => !x.기억); 칸.inputMode = 거친() && 쪽.length && 쪽.every(x => /^\d[\d,]*(\.\d+)?$/.test(String(x.v).trim())) ? 'decimal' : ''; }
     if(방식 === 'F2'){ 칸.value = 편집.원; } else if(첫글 != null){ 칸.value = 첫글; }
-    목록고름 = -1; 칸위치(); 그리기(); 칸.focus({ preventScroll:true });
+    목록고름 = -1; 칸위치(); 그리기(); if(편집.손목) 칸.blur(); else 칸.focus({ preventScroll:true });
     if(방식 === 'F2') 칸.setSelectionRange(칸.value.length, 칸.value.length);
-    if(방식 === '친' || 열기) 목록그리기(); else 목록.style.display = 'none';   /* F2·두 번 누름 = 고치기만, 목록은 ▾·Alt+↓·글 치기 */
+    if(방식 === '친' || 열기){ 목록그리기(); if(편집.손목) 목록.scrollTop = 0; } else 목록.style.display = 'none';   /* F2·두 번 누름 = 고치기만, 목록은 ▾·Alt+↓·글 치기 */
     return true;
   }
   function 끝내기(넣기, 값){
     if(!편집) return;
-    const { td } = 편집, 어 = 지금 && 지금.어; 편집 = null; 칸.style.paddingRight = '';
+    let { td } = 편집; const 어 = 지금 && 지금.어; 편집 = null;
+    if(!td.isConnected && 지금 && 거친()){ const 새 = 지금.표.isConnected && 머칸(), 줄 = x => x.parentNode && (x.parentNode.dataset.p || x.parentNode.dataset.key); if(새 && 줄(td) && 줄(td) === 줄(새) && 새.dataset.k === td.dataset.k && 어.칸(새)) td = 새; }   /* v16 그 사이 표를 다시 그렸어도 친 값을 같은 칸에 */ 칸.style.paddingRight = '';
     const v = 값 != null ? 값 : 칸.value;
-    칸.value = ''; 칸.classList.add('숨음'); 칸.readOnly = false; 목록.style.display = 'none';
+    칸.value = ''; 칸.classList.add('숨음'); 칸.readOnly = false; 칸.inputMode = ''; 목록.style.display = 'none';
     if(넣기 && 어 && td.isConnected && v !== 어.읽기(td)){
       if(어.목록만 && 어.목록만(td) && v.trim() && !목록들(td).some(x => String(x.v) === v.trim())){ if(어.알림) 어.알림(td, '목록에 없음 — 드롭에서 고르세요'); }
       else 어.쓰기([[td, v]]);
@@ -338,15 +363,18 @@
   function 목록닫기(){ 목록.style.display = 'none'; 목록고름 = -1; }
   function 목록열닫(){   /* ▾ · Alt+↓ */
     if(!지금) return;
+    if(편집 && 거친()){   /* v16 떠 있으면 ▾ = 칸 누름과 같음(자판 켬 · 켜져 있으면 내림 — 짧은 글 칸은 ▾ 가 칸 가운데라 닫으면 안 됨) · 안 떠 있음 = 자판 내리고 목록만 */
+      if(목록뜸()){ if(document.activeElement === 칸) 칸.blur(); else if(!칸.readOnly) 칸.focus({ preventScroll:true }); return; }
+      편집.처음글 = 편집.손목 = true; 목록그리기(); if(목록뜸()) 칸.blur(); return; }
     if(편집){ if(목록.style.display !== 'none') 목록닫기(); else { 편집.처음글 = true; 목록그리기(); } 칸.focus({ preventScroll:true }); return; }
     고치기('F2', null, true);
   }
   let 누르는중 = false;   /* 목록·▾ 를 누르는 동안 입력 칸이 초점을 잃어도 고치기를 끝내지 않음(폰) */
-  [목록, 세모].forEach(el => { el.addEventListener('pointerdown', e => { 누르는중 = true; if(el === 세모) e.preventDefault(); }); el.addEventListener('mousedown', e => e.preventDefault()); });
+  [목록, 세모].forEach(el => { el.addEventListener('pointerdown', e => { 누르는중 = true; if(el === 세모) e.preventDefault(); }); el.addEventListener('pointercancel', () => { 누르는중 = false; }); el.addEventListener('mousedown', e => e.preventDefault()); });
   세모.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); 누르는중 = false; if(Date.now() - 세모난때 < 400 && 톡뒤()) return; 목록열닫(); });
   목록.addEventListener('click', e => { 누르는중 = false;
-    { const u = e.target.closest('[data-업]'); if(u){ e.preventDefault(); if(!편집) return; const 끔 = 업끔읽기(), n = u.dataset.업; if(끔.has(n)) 끔.delete(n); else 끔.add(n); 업끔쓰기(끔); 편집.처음글 = !!편집.다보임; 목록그리기(); 칸.focus({ preventScroll:true }); return; } }   /* v10 업체 체크 */
-    const d = e.target.closest('[data-i]'); if(!d || !편집) return; 끝내기(true, String(목록줄[+d.dataset.i].v)); 초점(); });
+    { const u = e.target.closest('[data-업]'); if(u){ e.preventDefault(); if(!편집) return; const 끔 = 업끔읽기(), n = u.dataset.업; if(끔.has(n)) 끔.delete(n); else 끔.add(n); 업끔쓰기(끔); 편집.처음글 = !!편집.다보임; 목록그리기(); if(!거친()) 칸.focus({ preventScroll:true }); return; } }   /* v10 업체 체크 */
+    const d = e.target.closest('[data-i]'); if(!d || !편집) return; 끝내기(true, String(목록줄[+d.dataset.i].v)); if(거친()) 칸.blur(); else 초점(); });
 
   /* ── 글쇠 ── */
   칸.addEventListener('keydown', e => {
@@ -380,7 +408,9 @@
   });
   칸.addEventListener('compositionstart', () => { if(지금 && !편집) 고치기('친'); });
   칸.addEventListener('input', () => { if(편집){ 목록그리기(); 세모그리기(); } else if(지금 && 칸.value){ const v = 칸.value; if(!고치기('친', v)) 칸.value = ''; else 세모그리기(); } });   /* v8 ▾ 가 치는 글 끝을 따라감 */
-  칸.addEventListener('blur', () => { setTimeout(() => { if(누르는중){ 누르는중 = false; return; } if(편집 && document.activeElement !== 칸) 끝내기(true); }, 0); });
+  칸.addEventListener('blur', () => { setTimeout(() => { if(누르는중){ 누르는중 = false; return; } if(편집 && document.activeElement !== 칸 && !(목록뜸() && 거친())) 끝내기(true); }, 0); });   /* v16 폰 = 자판을 내려도 목록·친 값 그대로 */
+  const 떠남 = () => { if(편집 && 거친() && 칸.value !== 편집.원) 끝내기(true); };   /* v16 친 값을 둔 채 화면을 떠나면 넣음 */
+  addEventListener('pagehide', 떠남); document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') 떠남(); });
 
   /* ── 복사·붙여넣기·지우기 ── */
   const 칸값 = td => String(지금.어.칸(td) ? 지금.어.읽기(td) : td.textContent.trim()).replace(/[\t\r\n]+/g, ' ');
@@ -492,16 +522,22 @@
   손.addEventListener('pointerup', 채움끝(true)); 손.addEventListener('pointercancel', 채움끝(false));
 
   /* ── 폰: 터치범위가 고른 칸을 한 번 더 누르면 고치기 ── */
-  let 앞톡 = null;
+  let 앞톡 = null, 톡자리 = null, 톡막음 = false;
+  document.addEventListener('pointerdown', e => { if(e.pointerType === 'touch'){ 톡자리 = [e.clientX, e.clientY]; 톡막음 = false; } }, true);
+  document.addEventListener('touchend', e => { if(톡막음){ 톡막음 = false; if(e.cancelable) e.preventDefault(); } }, { capture:true, passive:false });   /* v16 */
   document.addEventListener('pointerup', e => {
     if(e.pointerType !== 'touch') return;
+    const 톡 = !!톡자리 && Math.hypot(e.clientX - 톡자리[0], e.clientY - 톡자리[1]) <= 10;
+    if(편집 && 톡 && 거친() && (편집.손목 || 목록뜸()) && e.target !== 칸 && !목록.contains(e.target) && !세모.contains(e.target)){ 끝내기(true); 칸.blur(); }   /* v16 바깥 누름 = 닫음 */
     const td = 내표칸(e.target); if(!td || 놔둠(e.target)){ 앞톡 = null; return; }
+    const 목 = 거친() && !e.target.closest('select,button,a,label,input[type=checkbox]') && 쓸칸(td) && 어들.get(td.closest('table')).칸(td) && 쪽목록(어들.get(td.closest('table')), td);   /* v16 쪽 목록이 있는 칸 */
+    if(목 && 톡) 톡막음 = true;
     const 터 = window.터치범위 && 터치범위.지금();
     const 같음 = 앞톡 === td && 터 && 터.표 === td.closest('table') && 터.범위[0] === 터.범위[2] && 터.범위[1] === 터.범위[3];
     앞톡 = td;
     if(같음 && 쓸칸(td)){ 앞톡 = null; 지금 = { 표:td.closest('table'), 어:어들.get(td.closest('table')), r0:0, c0:0, r1:0, c1:0 };
       const r = 줄들(지금.표).indexOf(td.parentNode); 지금.r0 = 지금.r1 = r; 지금.c0 = 지금.c1 = 열of(td);
-      if(window.터치범위) 터치범위.끝(); 그리기(); 고치기('F2'); }   /* 목록은 ▾·글 치기로 */
+      if(window.터치범위) 터치범위.끝(); 그리기(); 고치기('F2', null, 목); }   /* 쪽 목록이 없는 칸 = 바로 자판 · 목록은 ▾·글 치기로 */
   }, true);
   document.addEventListener('click', e => { if(e.pointerType === 'touch' && 내표칸(e.target) && 쓸칸(내표칸(e.target)) && !놔둠(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);   /* 쪽 옛 폰 누름 동작 대신 */
 
@@ -509,11 +545,11 @@
   const 창 = 만들('div', '표입력목록 표입력창'); let 창상 = null;
   창.addEventListener('mousedown', e => { if(e.target.tagName !== 'INPUT') e.preventDefault(); });
   function 창닫기(){ 창.style.display = 'none'; 창상 = null; }
-  function 창자리(){ if(!창상) return; const 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
-    창.style.maxHeight = Math.max(120, Math.min(420, 끝 - 8)) + 'px';
-    const q = 창상.앵커.getBoundingClientRect(), w = 창.offsetWidth, h = 창.offsetHeight; let x, y = Math.max(4, Math.min(q.top, 끝 - h - 4));
+  function 창자리(){ if(!창상) return; const { t:위끝, b:끝 } = 거친() ? 보틀() : { t:0, b:보틀().b };   /* v16 */
+    창.style.maxHeight = Math.max(120, Math.min(420, 끝 - 위끝 - 8)) + 'px';
+    const q = 창상.앵커.getBoundingClientRect(), w = 창.offsetWidth, h = 창.offsetHeight; let x, y = Math.max(위끝 + 4, Math.min(q.top, 끝 - h - 4));
     if(q.right + 10 + w <= innerWidth) x = q.right + 10; else if(q.left - 10 - w >= 0) x = q.left - 10 - w;
-    else { x = Math.max(4, Math.min(q.left, innerWidth - w - 4)); y = q.bottom + 10 + h <= 끝 ? q.bottom + 10 : q.top - 10 - h >= 4 ? q.top - 10 - h : Math.max(4, 끝 - h - 4); }
+    else { x = Math.max(4, Math.min(q.left, innerWidth - w - 4)); y = q.bottom + 10 + h <= 끝 ? q.bottom + 10 : q.top - 10 - h >= 위끝 + 4 ? q.top - 10 - h : Math.max(위끝 + 4, 끝 - h - 4); }
     창.style.left = x + 'px'; 창.style.top = y + 'px'; }
   const 창끔 = () => { try{ return new Set(JSON.parse(localStorage.getItem('표입력_업체끔:' + 창상.열쇠) || '[]')); }catch(e){ return new Set(); } };
   function 창그림(){
@@ -540,11 +576,12 @@
       if(e.key === 'Enter'){ e.preventDefault(); const x = 창상.보[창상.고 >= 0 ? 창상.고 : 0]; if(x) 창고름(x); } });
     창그림(); 창.scrollTop = 0;
     if(!matchMedia('(pointer:coarse)').matches) 창상.찾.focus({ preventScroll:true }); }
-  function 창고름(x){ const f = 창상.고름, a = 창상.앵커; 창닫기(); try{ a.focus({ preventScroll:true }); }catch(_){} if(f) f(String(x.v), x); }
+  function 창고름(x){ const f = 창상.고름, a = 창상.앵커; 창닫기(); if(!거친()) try{ a.focus({ preventScroll:true }); }catch(_){} if(f) f(String(x.v), x); }
   창.addEventListener('click', e => { if(!창상) return;
     const u = e.target.closest('[data-업]'); if(u){ e.preventDefault(); const 끔 = 창끔(), n = u.dataset.업; if(끔.has(n)) 끔.delete(n); else 끔.add(n); try{ localStorage.setItem('표입력_업체끔:' + 창상.열쇠, JSON.stringify([...끔])); }catch(_){} 창그림(); return; }
     const d = e.target.closest('[data-i]'); if(d) 창고름(창상.보[+d.dataset.i]); });
   document.addEventListener('pointerdown', e => { if(창상 && !창.contains(e.target) && e.target !== 창상.앵커) 창닫기(); }, true);
   addEventListener('resize', () => 창자리()); addEventListener('scroll', e => { if(창상 && !창.contains(e.target)) 창자리(); }, true);
+  if(window.visualViewport) for(const ev of ['resize', 'scroll']) visualViewport.addEventListener(ev, () => { if(거친()) 창자리(); });   /* v16 자판 위 */
   window.표입력 = { 창:창열기, 창닫기, 쪽(이름){ 쪽이름 = 이름; 기억구독(); }, 표:등록, 풀기, 지금:() => 지금 && { 범위:범위(), 표:지금.표, 편집:!!편집 }, 기억:() => 기억 };
 })();

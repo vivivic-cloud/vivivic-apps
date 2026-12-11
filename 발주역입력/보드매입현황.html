@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.92.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.92.1
+     v1.92.1(12-11): 사장님 「모바일에서 보링수량 선택할때 아이폰 자체 타자입력이 떠서 목록이 가려지고 타자를 내리면 목록이 닫혀」 — 폰·태블릿 목록 칸 = 자판 없이 목록만, 그 칸을 한 번 더 누르면 자판(표입력.js v16).
      v1.92.0(12-11): 진아산업 단가표 — 명세 없는 줄(더한줄)의 단가 칸만 직접 넣고 고침(창고 더한줄.단가 · 일자 빈칸 · 완료 줄 막음). 같은 열쇠 명세가 들어오면 명세 단가가 이기고 전처럼 보기만.
      v1.91.0(12-11): 사장님 「진아산업 - 단가표 기능 유지하면서 페이지좀 깔끔하게 정리좀 해줘」 — 단가표 화면만: 줄 낮춤 · 칸 글 윗자리 맞춤 · 부속·일자 한 줄에 둘씩 · 입력칸 = 글 길이 · 표만 화면 폭 · 상태 머리글·오른쪽 붙박이 · 같은 크기 두 표기는 한 번만(마우스 = 둘 다). 값·저장·기능 그대로.
      v1.90.1(12-11): 쪽길에 「vivic 품목등록1209」 탭 하나만 더함.
@@ -591,7 +592,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.92.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.92.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -606,7 +607,7 @@ html,body{height:100%;overflow:hidden}
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
 <script src="터치범위.js?v=2"></script>   <!-- v1.40.0 폰 범위·복사·붙여넣기·채우기·지우기 -->
-<script src="표입력.js?v=15"></script><script src="드롭끝.js?v=3"></script>   <!-- v1.41.0 모든 입력 표 공통 -->
+<script src="표입력.js?v=16"></script><script src="드롭끝.js?v=3"></script>   <!-- v1.41.0 모든 입력 표 공통 -->
 <script>표입력.쪽('보드매입현황');</script>
 <script src="../shared/자재매입순위.js"></script>   <!-- v1.39.0 자재 매입 순위 자료실 갱신 -->
 
