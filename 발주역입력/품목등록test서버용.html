@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.17.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.18.0
+     v1.18.0(12-11): 사장님 「제품줄에 표시해줘 뭔말인지 모르겠어」(마틴 1200·600 부속표 두 벌 — 높이 564 · 349) — 창고 _부속표두벌 에 있는 제품 = 제품명 뒤 높이 칩(지금 올라간 측판 규격과 같은 벌 = 켜짐) · 누르면 그 벌의 부속명·재단 사이즈·자재(보기만).
      v1.17.0(12-10): 사장님 「합판이 없어도 신규 입력이 적용되게 해줘」 — 부속명을 고르거나 신규등록한 줄 = 합판코드가 없어도 품번 칸에 약자까지(제품품번_제품색-약자) 나타남(업체단품고름.js v3 덜번 · 화면만 · 합판코드를 고르면 온전한 품번으로 저장).
      v1.16.0(12-10): 사장님 「수정해야 하는 부속이 있는 제품줄에 하일라이트 표기해줘」 — 새로 올린 제품 중 반제품 줄에 빨강 칸이 남은 제품 줄 = 옅은 빨강 바탕(빨강이 다 없어지면 꺼짐 · 잠긴·완료·옛 제품은 안 함).
      v1.15.0(12-10): 사장님 「부속명선택시 이 목록에서도 같이 변경되게 해주세요. 선택목록에 신규등록 … 다음 선택목록에 나타나게」 · 「부속명 선택시 다른 동일한 부속명도 함께 변경」 — 부속명 ▾ 고르면 품명 끝도 바뀜(원래 품명 = 마우스) · 같은 원래 부속명 함께 · 신규등록(업체단품고름.js v2, 영림원품목등록과 같이)
@@ -142,6 +143,9 @@ html,body{height:100%;overflow:hidden}
 .dpr-t tr.제품.고칠 td:not(.꼭){background:#FFE1E4}   /* v1.16.0 고칠 부속 남은 제품 */
 .등칩{display:inline-block;margin:0 5px 0 0;padding:0 5px;border-radius:8px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;border:1px solid transparent;cursor:default}   /* v1.7.0 상태 칩(영림원품목등록과 같은 색) */
 .등칩[data-등상="대기"]{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.등칩[data-등상="진행중"]{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.등칩[data-등상="완료"]{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}.등칩[data-등상="오류"]{background:#FDE2E1;color:#b91c1c;border-color:#b91c1c}.등칩[data-등상="넘길"]{background:#fff;color:#6b6b68;border-color:#C9C9C5}.등칩[data-등상="못 넘김"]{background:#fff;color:#b91c1c;border-color:#b91c1c}
+.벌칩{margin:0 0 0 5px;line-height:13px;font-family:inherit;background:#fff;border-color:var(--vg-edge);color:var(--vg-body);cursor:pointer}.벌칩.on{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}
+.vpd.벌{display:grid;grid-template-columns:repeat(3,auto)}.vpd.벌 div{cursor:default}.vpd.벌 div:not(.act):hover{background:none}   /* v1.18.0 부속표 두 벌 */
+@media (max-width:600px){.벌칩{line-height:20px;padding:0 8px}}
 .dpr-t tr.하위 td.dpr-k{padding-left:46px;font-weight:500}
 .dpr-t tr.하위[hidden]{display:none}
 .띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
@@ -156,7 +160,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.17.0</div>
+  <div class="badge">v1.18.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -174,7 +178,7 @@ let 고메 = {}, 고름 = {};   /* v1.12.0 */
 const 고 = 업체단품고름.만들기({ 칸:() => 칸 || [], 조각:() => 조각, 잠김:m => 제품잠김(m), 새번:m => 보번(m), 앞:async () => { if(window.폼로그인 && (잠김이름.some(n => !잠조[n]) || (window.폼결과 && !폼결과.다()))) throw new Error('입력폼 상태 읽는 중'); },   /* v1.15.0 함께 바뀌는 제품의 잠김을 다 읽은 뒤에만 */
   바뀜:() => { 고메 = 고.상.원; 고름 = 고.상.고름; 그리기(); }, 알림:t => 띠(t) });   /* v1.14.0 */
 let 완펼 = false;   /* v1.13.0 입력완료 줄 펼침 */
-let 칸 = null, 조각 = [], 끊기 = [], 고른 = null, 열림 = new Set(), 답했나 = false, 동일 = {}, 동일창 = null;
+let 칸 = null, 조각 = [], 끊기 = [], 고른 = null, 열림 = new Set(), 답했나 = false, 동일 = {}, 동일창 = null, 두벌 = {};
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const 문서이름 = s => String(s).replace(/\//g, '／');
 function 목상태(큰, 까닭){ const el = document.getElementById('목상태'); el.style.display = 'block'; el.innerHTML = `<div class="big">${큰}</div>` + (까닭 ? `<div class="why">${글(까닭)}</div>` : ''); }
@@ -196,6 +200,7 @@ window.목록읽기 = function(){
   바꿈구독();   /* v1.10.0 */
   고.구독();   /* v1.14.0 _업체별단품고름 · 원부자재 */
   onSnapshot(doc(window.db, ...창고자리, '_동일속성'), d => { 동일 = (d.exists() && d.data().묶음) || {}; 그리기(); }, () => {});   /* v1.2.0 */
+  onSnapshot(doc(window.db, ...창고자리, '_부속표두벌'), d => { 두벌 = (d.exists() && d.data().제품) || {}; 그리기(); }, () => {});   /* v1.18.0 */
   onSnapshot(doc(window.db, ...창고자리, '_고른제품'), d => { 고른 = d.exists() && Array.isArray(d.data().제품) ? new Set(d.data().제품.map(String)) : null; 그리기(); }, () => {});
 };
 
@@ -250,7 +255,7 @@ function 그리기(누름){
     const 번칸 = `<td${번짝 ? ` class="맞음" title="${글('업체별 단품명 단품코드 — ' + 짝글(번짝.map(x => ({ 업체:x.업체, 이름:x.이름 }))))}"` : ''}>${글(r.v[b.pi])}</td>`;
     const 조 = [...new Set((번짝 || []).concat(명짝 || []).map(x => 별명(x.업체)))], 조말 = 조.length ? '업체별 단품명 — ' + [번짝 ? '단품코드 ' + p : '', 명짝 ? '단품명 ' + b.트(r, b.ni) : ''].filter(Boolean).join(' · ') : '업체별 단품명에 이 제품 없음';   /* v1.5.0 조립업체 */
     const 칩 = 제품칩(p, 체);   /* v1.7.0 */
-    h += `<tr class="제품${체?' 켬':''}${고칠(p, 하)?' 고칠':''}" data-p="${글(p)}"><td title="${글(조말)}">${칩 ? `<span class="등칩" data-등상="${글(칩[0])}" title="${글(칩[1])}">${글(칩[0])}</span>` : ''}${글(조.join(' · '))}</td>` + 칸들(r, `<td class="dpr-k 고름칸${명짝?' 맞음':''}"${명짝 ? ` title="${글('업체별 단품명 단품명 — ' + 짝글(명짝))}"` : ''}><button type="button" class="동일${동일[p]?' on':''}" data-p="${글(p)}"${동일잠김(p) || 제품완료(p) ? ' disabled' : ''} title="${글(제품완료(p) ? '입력폼 완료' : 동일잠김(p) || (동일[p] ? '동일속성 ' + 동일[p] : '동일속성'))}">${동일[p] ? 글(동일[p]) : '▾'}</button><input type="checkbox" data-p="${글(p)}"${체?' checked':''}${제품완료(p) ? ' disabled title="입력폼 완료"' : ''}>${하.length ? `<button type="button" class="토글" data-p="${글(p)}" title="반제품 ${하.length}">${열?'▾':'▸'}</button>` : ''}${글(r.v[0])}</td>`, 번칸) + '</tr>';
+    h += `<tr class="제품${체?' 켬':''}${고칠(p, 하)?' 고칠':''}" data-p="${글(p)}"><td title="${글(조말)}">${칩 ? `<span class="등칩" data-등상="${글(칩[0])}" title="${글(칩[1])}">${글(칩[0])}</span>` : ''}${글(조.join(' · '))}</td>` + 칸들(r, `<td class="dpr-k 고름칸${명짝?' 맞음':''}"${명짝 ? ` title="${글('업체별 단품명 단품명 — ' + 짝글(명짝))}"` : ''}><button type="button" class="동일${동일[p]?' on':''}" data-p="${글(p)}"${동일잠김(p) || 제품완료(p) ? ' disabled' : ''} title="${글(제품완료(p) ? '입력폼 완료' : 동일잠김(p) || (동일[p] ? '동일속성 ' + 동일[p] : '동일속성'))}">${동일[p] ? 글(동일[p]) : '▾'}</button><input type="checkbox" data-p="${글(p)}"${체?' checked':''}${제품완료(p) ? ' disabled title="입력폼 완료"' : ''}>${하.length ? `<button type="button" class="토글" data-p="${글(p)}" title="반제품 ${하.length}">${열?'▾':'▸'}</button>` : ''}${글(r.v[0])}${벌칩(p, 하, b)}</td>`, 번칸) + '</tr>';
     for(const x of 하) h += `<tr class="하위" data-m="${글(p)}"${열?'':' hidden'}><td></td>` + 칸들(x, `<td class="dpr-k"${고.원명(x.행) ? ` title="${글('원래 「' + 고.원명(x.행) + '」')}"` : ''}>${글(x.v[0])}${드(x, '부')}</td>`) + '</tr>';
   }
   for(const x of b.남) h += '<tr class="하위"><td></td>' + 칸들(x, `<td class="dpr-k">${글(x.v[0])}</td>`) + '</tr>';
@@ -359,6 +364,16 @@ function 동일열기(b){
    합판코드 못 정한 줄 = 합판코드 끝 ▾ → 원부자재 pb_·md_ 코드(같은 재질_두께 먼저 · 없으면 전부)
    고르면 _업체별단품고름.고름[행] 저장 + 그 제품 새 줄 품번·합판코드를 올릴 때 규칙으로 다시 셈해 품목등록업로드 조각에 씀(v1.15.0 품명 마지막 _ 뒤 = 고른 부속명 · 원래 품명 = 원[행].명)
    품번 = 제품품번_제품색-부속약_합판색(끝 wta = wt) · 제품색 = 제품 품명(괄호 뺌) 내추럴오크 no·발리오크 bo·화이트 wt, 없으면 그 제품 새 줄 합판색 중 가장 많은 것(합판 있는 줄이 반 이상일 때) · 같은 제품 안 같은 부속명 둘 = 둘 다 빈칸 */
+/* v1.18.0 원본 시트에 부속표가 두 벌인 제품 — 보기만(줄·품번 안 바꿈). 자료 = 창고 _부속표두벌 {제품:{품번:[{이름, 줄:[{부, 규, 재}]}]}} · 켜짐 = 지금 줄에 그 벌의 측판 규격이 있음 */
+function 벌칩(p, 하, b){ const gi = 칸.indexOf('규격'); return (두벌[p] || []).map((z, i) => { const 측 = (z.줄.find(x => x.부.startsWith('측판')) || {}).규, 켬 = !!측 && 하.some(x => /_측판[LR]?$/.test(b.트(x, b.ni)) && b.트(x, gi) === 측); return `<button type="button" class="등칩 벌칩${켬 ? ' on' : ''}" data-p="${글(p)}" data-벌="${i}">${글(z.이름)}</button>`; }).join(''); }
+function 벌열기(bt){
+  동일닫기(); const z = 두벌[bt.dataset.p][bt.dataset.벌], d = document.createElement('div'); d.className = 'vpd 벌'; d.dataset.p = '벌' + bt.dataset.p + bt.dataset.벌;
+  d.innerHTML = ['부속명','재단 사이즈','자재'].map(t => `<div class="act">${t}</div>`).join('') + z.줄.map(x => `<div>${글(x.부)}</div><div>${글(x.규)}</div><div>${글(x.재)}</div>`).join('');
+  document.body.appendChild(d); 동일창 = d; 창놓기(d, bt);
+}
+function 창놓기(d, bt){ const q = bt.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
+  let x = q.right + 10; if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
+  d.style.left = x + 'px'; d.style.top = Math.max(4, Math.min(q.top, 끝 - h - 4)) + 'px'; d.style.maxHeight = Math.max(120, Math.min(360, 끝 - 8)) + 'px'; }
 function 고열기(bt){
   동일닫기(); const 행 = bt.dataset.행, k = bt.dataset.k, 지금 = 고.지금(행, k), 들 = 고.목록(행, k);
   const d = document.createElement('div'); d.className = 'vpd'; d.dataset.p = 'g' + 행 + k;
@@ -372,6 +387,8 @@ function 고열기(bt){
 document.addEventListener('click', e => {
   const 고 = e.target.closest('#속 .고드롭');
   if(고){ if(동일창 && 동일창.dataset.p === 'g' + 고.dataset.행 + 고.dataset.k) 동일닫기(); else 고열기(고); return; }
+  const 벌 = e.target.closest('#속 .벌칩');
+  if(벌){ if(동일창 && 동일창.dataset.p === '벌' + 벌.dataset.p + 벌.dataset.벌) 동일닫기(); else 벌열기(벌); return; }   /* v1.18.0 */
   const 동 = e.target.closest('#속 .동일');
   if(동){ if(동일창 && 동일창.dataset.p === 동.dataset.p) 동일닫기(); else 동일열기(동); return; }
   if(동일창 && !e.target.closest('.vpd')) 동일닫기();
