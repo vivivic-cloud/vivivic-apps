@@ -6,12 +6,14 @@
       저장 = runTransaction 한 번(읽기 → 셈 → 모든 문서 같이 쓰기 — 일부만 바뀐 채 안 남음)
    v3(12-10): 사장님 「합판이 없어도 신규 입력이 적용되게 해줘」 — 덜번(r) = 사람이 부속명을 고른(신규등록 포함) 줄이 합판코드만 없을 때 보여 줄 `제품품번_제품색-약`. 화면에만 — 창고 품번은 합판코드를 고를 때까지 빈칸(덜 된 품번이 BOM·보내기로 안 넘어감)
    v4(12-11): 사장님 「품번은 함부로 건드리면 안된다」 — 고른 줄(함께 바뀌는 줄 포함) 말고 다른 줄의 품번·합판코드는 안 바뀜. 품번이 하나라도 있는 제품 = 그 품번들의 제품색 약자(다르면 많은 쪽)를 그대로 씀 · 하나도 없는 제품만 전처럼 품명·합판색으로 셈. 같은 부속명·같은 품번 겹침 = 새로 고른 쪽만 빈칸
-   자료: 발주역입력_영림원품목등록 / 품목등록업로드_n 줄 v[품번] · v[합판코드](품번 만들기용 코드 — 영림원 자재 코드 아님) · _업체별단품고름 { 원:{행:{…, 명(원래 품명)}}, 신규:{부속명:{약, 때}}, 고름:{행:{부, 합, 번(빈칸이 되기 전 품번), 손(그때 손 값)}} }
+   v5(12-11): 사장님 「합판코드를 왜 자꾸 채우려고 하죠?」 「품목등록업로드에서 채우면 되잖아요」 · 「야 품번에 색정보 넣지마 … 품번은 함부로 건드리면 안된다」 — 품번 빈칸 줄 = 부속명·약자만 있으면 `제품품번-약자`(합판코드·제품색 안 봄). 있는 품번 = 부속명을 다시 고른 줄(함께 바뀌는 줄 포함)만 약자 자리만 바뀜. 합판코드 고름 = 그 칸만(품번 안 바뀜)
+      빈칸으로 두는 때 = 부속명·약자 없음 · 같은 제품에 같은 부속명 둘 · 만들 품번이 다른 줄(제품 포함)·입력폼 품목 품번과 같음(대소문자 안 가림). 덜번(v3)은 없앰. 쓰기 k '번' = 빈칸 품번만 셈해 채움(화면 단추 없음)
+   자료: 발주역입력_영림원품목등록 / 품목등록업로드_n 줄 v[품번] · v[합판코드](시트 코드 — 영림원 자재 코드 아님) · _업체별단품고름 { 원:{행:{…, 명(원래 품명)}}, 신규:{부속명:{약, 때}}, 고름:{행:{부, 합, 번(빈칸이 되기 전 품번), 손(그때 손 값)}} }
    쓰는 법: const 고 = 업체단품고름.만들기({ 칸:()=>칸, 조각:()=>창고 줄 그대로의 조각들, 잠김:제품=>까닭, 앞:async()=>{}, 바뀜:()=>{}, 알림:글=>{}, 새번:제품=>바뀐 제품 품번 }); 고.구독(); */
 (function(){
   const 자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록'], 손자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록_입력'];
+  const 파 = 'https://www.gstatic.com/firebasejs/11.2.0/';
   const 시트 = '품목등록업로드', 이름꼴 = s => String(s).replace(/\//g, '／'), 글 = v => String(v ?? '').trim();
-  const 끝색 = c => { const t = String(c || '').split('_').pop(); return c ? (t === 'wta' ? 'wt' : t) : ''; };
   const 꼬리 = n => { const t = 글(n), j = t.lastIndexOf('_'); return j < 0 ? '' : t.slice(j + 1).trim(); }, 붙임 = s => String(s ?? '').replace(/\s+/g, ''), 신규글 = '\u0001신규등록';
   function 만들기(쪽){
     const 상 = { 원:{}, 고름:{}, 신규:{}, 원부:[] }; let 줄서기 = Promise.resolve();
@@ -38,18 +40,19 @@
       const t = 글(명), y = 글(약);
       return { 명:!t ? '빈칸' : t.includes('_') ? '_ 는 품명 나눔 글자' : /[\u0000-\u001f]/.test(t) ? '못 쓰는 글자' : 이름.has(붙임(t)) ? '이미 있는 부속명' : '',
         약:!y ? '빈칸' : !/^[A-Za-z0-9]+$/.test(y) ? '영문·숫자만' : 약들.has(y.toLowerCase()) ? '이미 있는 약자 — ' + 약들.get(y.toLowerCase()) : '' }; }
-    function 고름셈(m, 고새, 합들, 것 = 지금것(), 약표 = 등약(것), 바뀐 = new Set()){ const 모든 = 것.줄, 제 = 모든.find(r => 트(r, '품목자산분류') === '제품' && 트(r, '품번') === m), 줄 = 모든.filter(r => 것.원[r.행] && 트(r, '품목자산분류') !== '제품' && 모(r) === m);
-      const x = 줄.map(r => { const o = 것.원[r.행], g = 고새[r.행] || {}; return { r, 합:g.합 || (합들 && 합들.has(r.행) ? 합들.get(r.행) : 트(r, '합판코드')), 부:g.부 || o.부, 약:g.부 ? (약표.get(g.부) || '') : o.약 }; });
-      const 수 = {}; x.forEach(y => { if(y.부) 수[y.부] = (수[y.부] || 0) + 1; });
-      const 색수 = new Map(), 있는 = x.some(y => 트(y.r, '품번')); x.forEach(y => { const 번 = 트(y.r, '품번'), g = 번.startsWith(m + '_') && 번.slice(m.length + 1).match(/^([A-Za-z0-9]+)-/); if(g) 색수.set(g[1], (색수.get(g[1]) || 0) + 1); });   /* v4 있는 품번의 제품색 */
-      const 명 = 제 ? 트(제, '품명').replace(/\([^)]*\)/g, '') : ''; let pc = [...색수].sort((a, c) => c[1] - a[1]).map(a => a[0])[0] || ([['내추럴오크','no'],['발리오크','bo'],['화이트','wt']].find(([w]) => 명.includes(w)) || [])[1] || '';
-      if(!pc){ const t = new Map(); let 합수 = 0; x.forEach(y => { if(y.합){ 합수++; const c = 끝색(y.합); t.set(c, (t.get(c) || 0) + 1); } }); if(합수 && 합수 * 2 >= x.length){ let 큰 = 0; for(const [c, n] of t) if(n > 큰){ 큰 = n; pc = c; } } }
-      const o = {}; x.forEach(y => { const 꼬 = 끝색(y.합); o[y.r.행] = { 번:pc && y.부 && y.약 && 꼬 && 수[y.부] === 1 ? `${m}_${pc}-${y.약}_${꼬}` : '', 덜:pc && y.부 && y.약 && !꼬 && 수[y.부] === 1 ? `${m}_${pc}-${y.약}` : '', 합:y.합, 부:y.부 };
-        if(있는 && !바뀐.has(String(y.r.행))) Object.assign(o[y.r.행], { 번:트(y.r, '품번'), 둠:true }); });   /* v4 안 고른 줄 = 있는 그대로 */
-      const 번수 = {}; Object.values(o).forEach(y => { if(y.번) 번수[y.번] = (번수[y.번] || 0) + 1; }); Object.values(o).forEach(y => { if(번수[y.번] > 1 && !y.둠) y.번 = ''; });   /* 다른 부속명이 같은 약이면 같은 품번 — 한 줄이 사라지지 않게 빈칸(v4 있던 줄은 그대로 · 새로 고른 쪽만) */
-      return o; }
-    function 덜번(r, 것 = 지금것()){ if(!상.원[r.행] || !(상.고름[r.행] || {}).부 || 트(r, '품번') || 트(r, '합판코드')) return '';
-      const o = 고름셈(모(r), 상.고름, null, 것), 덜 = (o[r.행] || {}).덜 || ''; return 덜 && Object.values(o).filter(y => y.덜 === 덜).length === 1 ? 덜 : ''; }
+    const 약바꿈 = (번, m, 약) => { const g = 번.startsWith(m) && 번.slice(m.length).match(/^(_[A-Za-z0-9]+)?-[A-Za-z0-9]+(_[A-Za-z0-9]+)?$/); return g ? `${m}${g[1] || ''}-${약}${g[2] || ''}` : 번; };   /* 있는 품번 = 약자 자리만 */
+    /* 입력폼 품목(erp_items) 모든 품번 — 로그인 기기만 · 쪽마다 한 번 읽음(그 뒤 새로 보낸 것 = 폼결과) · 못 읽으면 저장 안 함 */
+    let 등록 = null; const 등록번들 = () => !window.폼로그인 ? Promise.resolve([]) : (등록 = 등록 || Promise.all([import(파 + 'firebase-app.js'), import(파 + 'firebase-firestore.js')]).then(([a, f]) => f.getDocs(f.collection(f.getFirestore(a.getApp('erp-input')), 'erp_items'))).then(s => s.docs.map(d => 글(d.data().code)).filter(Boolean)).catch(e => { 등록 = null; throw e; }));
+    /* 고른 줄(셀 = 행 글자 Set)만 새 품번 — Map 행 → 품번('' = 빈칸). 안 고른 줄은 안 셈 */
+    function 고름셈(셀, 고새, 것 = 지금것(), 약표 = 등약(것), 등록목 = []){ const 낮 = s => s.toLowerCase(), 부of = r => (고새[r.행] || {}).부 || (것.원[r.행] || {}).부 || '', 약of = r => (고새[r.행] || {}).부 ? (약표.get(고새[r.행].부) || '') : (것.원[r.행] || {}).약 || '';
+      const 수 = new Map(), 쓴 = new Set(), 결 = new Map(), 폼 = (window.폼결과 && 폼결과.결과 && 폼결과.결과('품목')) || {}; for(const k of Object.keys(폼).concat(등록목)) 쓴.add(낮(k.trim()));
+      for(const r of 것.줄){ const 번 = 트(r, '품번'); if(번 && !셀.has(String(r.행))) 쓴.add(낮(번));
+        if(것.원[r.행] && 트(r, '품목자산분류') !== '제품' && 부of(r)){ const k = 모(r) + '\t' + 부of(r); 수.set(k, (수.get(k) || 0) + 1); } }
+      const 들 = 것.줄.filter(r => 셀.has(String(r.행)) && 것.원[r.행]).map(r => { const m = 모(r), 옛 = 트(r, '품번'), 부 = 부of(r), 약 = 약of(r), 새 = !m || !부 || !약 ? '' : 옛 ? 약바꿈(옛, m, 약) : `${m}-${약}`;
+        return { r, 옛, 새:새 === 옛 || 수.get(m + '\t' + 부) === 1 ? 새 : '' }; });
+      const 번수 = {}; for(const y of 들) if(y.새) 번수[낮(y.새)] = (번수[낮(y.새)] || 0) + 1;
+      for(const y of 들) 결.set(y.r.행, y.새 && y.새 !== y.옛 && (번수[낮(y.새)] > 1 || 쓴.has(낮(y.새))) ? '' : y.새);
+      return 결; }
     const 드롭 = (r, k, 원 = 상.원) => { const o = 원[r.행]; return !!o && !쪽.잠김(모(r)) && (k === '부' ? !o.부 || !!o.겹 : !!o.합없음); };
     const 지금 = (행, k) => (상.고름[행] || {})[k] || '', 원명 = 행 => (상.원[행] || {}).명 || '';
     function 목록(행, k){ if(k === '부') return [[신규글, '신규등록'], ...[...등약().keys()].sort((a, c) => a.localeCompare(c, 'ko')).map(v => [v, v])];
@@ -71,24 +74,25 @@
         for(const [k, v] of Object.entries(공['#고정바꿈'] || {})) if(v && k.endsWith('@' + 전)) (새공['#고정바꿈'] ||= {})[k.slice(0, -전.length) + 후] = v; }
       for(const [k, v] of Object.entries(공['#공통'] || {})){ if(!k.startsWith('줄@')) continue; const 새 = String(v || '').split('|').map(q => 짝.get(q.trim()) || q).join('|'); if(새 !== String(v || '')) (새공['#공통'] ||= {})[k] = 새; }
       return { 새제들, 새공 }; }
-    async function 쓴다(목, 신규){ const { doc, runTransaction } = window.fbRead; if(쪽.앞) await 쪽.앞();
+    async function 쓴다(목, 신규){ const { doc, runTransaction } = window.fbRead; if(쪽.앞) await 쪽.앞(); const 등록목 = 목.some(x => x.k !== '합') ? await 등록번들() : [];
       const n = 쪽.조각().length, 곳들 = Array.from({ length:n }, (_, i) => doc(window.db, ...자리, `${시트}_${i+1}`)), 고곳 = doc(window.db, ...자리, '_업체별단품고름'), 공곳 = doc(window.db, ...손자리, '_공통');
       await runTransaction(window.db, async 한 => {   /* 읽기 모두 먼저 → 쓰기 모두 한 번에 · 그사이 누가 바꾸면 저절로 다시 */
         const 문 = (await Promise.all(곳들.map(c => 한.get(c)))).map((d, i) => ({ 곳:곳들[i], 들:(d.exists() && d.data().줄) || [], 바:false })), gd = await 한.get(고곳), g = gd.exists() ? gd.data() : {}, 고옛 = g.고름 || {};
         const 것 = { 줄:[].concat(...문.map(z => z.들)), 원:g.원 || {}, 신규:Object.assign({}, g.신규) }, 때 = new Date().toISOString();
         if(신규){ const 막 = 신규막음(신규.명, 신규.약, 것); if(막.명 || 막.약) throw new Error(막.명 || 막.약); 것.신규[신규.명] = { 약:신규.약, 때 }; }
-        const 할 = new Set(), 고새 = Object.assign({}, 고옛), 바뀐 = new Set();
-        for(const { 행, k, v } of 목){ const r = 것.줄.find(x => x.행 === +행); if(!r || !v || !드롭(r, k, 것.원)) continue;
-          for(const x of k === '부' ? 함께(r, 것) : [r]){ 할.add(모(x)); 고새[x.행] = Object.assign({}, 고새[x.행], { [k]:v }); 바뀐.add(String(x.행)); } }
+        const 할 = new Set(), 셀 = new Set(), 합고 = new Map(), 고새 = Object.assign({}, 고옛), 바뀐 = new Set();
+        for(const { 행, k, v } of 목){ const r = 것.줄.find(x => x.행 === +행); if(!r || !v) continue;
+          if(k === '번'){ if(것.원[r.행] && 트(r, '품목자산분류') === '반제품' && !트(r, '품번') && !쪽.잠김(모(r))){ 할.add(모(r)); 셀.add(String(r.행)); } continue; }
+          if(!드롭(r, k, 것.원)) continue;
+          for(const x of k === '부' ? 함께(r, 것) : [r]){ 할.add(모(x)); 고새[x.행] = Object.assign({}, 고새[x.행], { [k]:v }); 바뀐.add(String(x.행)); if(k === '부') 셀.add(String(x.행)); else 합고.set(x.행, v); } }
         if(!할.size){ if(신규) throw new Error('이 줄은 지금 고를 수 없음'); return; }
-        const ni = I('품명'), pi = I('품번'), hi = I('합판코드'), 합들 = new Map(것.줄.map(r => [r.행, 글(r.v[hi])])), 약표 = 등약(것), 쓸고 = {}, 쓸원 = {}, 옮 = new Map(); 바뀐.forEach(h => { 쓸고[h] = 고새[h]; });
-        const 결들 = Object.assign({}, ...[...할].map(m => 고름셈(m, 고새, 합들, 것, 약표, 바뀐)));
+        const ni = I('품명'), pi = I('품번'), hi = I('합판코드'), 쓸고 = {}, 쓸원 = {}, 옮 = new Map(); 바뀐.forEach(h => { 쓸고[h] = 고새[h]; });
+        const 결들 = 고름셈(셀, 고새, 것, 등약(것), 등록목);
         for(const z of 문) for(const r of z.들){ const 부 = (고새[r.행] || {}).부, 품 = 글(r.v[ni]), j = 품.lastIndexOf('_');
           if(부 && 것.원[r.행] && j >= 0 && 꼬리(품) !== 부 && 드롭(r, '부', 것.원)){ if(!것.원[r.행].명) 쓸원[r.행] = { 명:품 }; r.v[ni] = 품.slice(0, j + 1) + 부; z.바 = true; }   /* 품명 = 고른 부속명 · 전에 고른 줄도 맞춤 */
-          const o = 결들[r.행]; if(!o || o.둠) continue; const 번 = o.번 || null, 합 = o.합 || null, 옛 = 글(r.v[pi]), 기억 = (고옛[r.행] || {}).번 || '';
-          if((r.v[pi] ?? null) === 번 && (r.v[hi] ?? null) === 합) continue;
-          if(옛 !== o.번){ const m = 모(r); 옮.set(m, (옮.get(m) || []).concat({ 행:r.행, 전:옛 || 기억, 후:o.번, 빔:!옛 })); }
-          r.v[pi] = 번; r.v[hi] = 합; z.바 = true; }
+          if(합고.has(r.행) && 글(r.v[hi]) !== 합고.get(r.행)){ r.v[hi] = 합고.get(r.행); z.바 = true; }   /* 합판코드 = 그 칸만 */
+          const 번 = 결들.get(r.행), 옛 = 글(r.v[pi]); if(번 === undefined || 번 === 옛) continue;
+          const m = 모(r); 옮.set(m, (옮.get(m) || []).concat({ 행:r.행, 전:옛 || (고옛[r.행] || {}).번 || '', 후:번, 빔:!옛 })); r.v[pi] = 번 || null; z.바 = true; }
         const 제들 = [...옮.keys()], 제곳 = new Map(제들.map(m => [m, doc(window.db, ...손자리, 이름꼴((쪽.새번 && 쪽.새번(m)) || m))])), 제값 = new Map(); let 공 = {};
         if(제들.length){ const [a, ...b] = await Promise.all([한.get(공곳), ...제들.map(m => 한.get(제곳.get(m)))]); 공 = (a.exists() && a.data().값) || {}; b.forEach((d, i) => 제값.set(제들[i], (d.exists() && d.data().값) || {})); }
         const { 새제들, 새공 } = 손값셈(옮, 공, 제값, 고옛, 쓸고);
@@ -111,7 +115,7 @@
       d.addEventListener('keydown', e => { e.stopPropagation(); if(e.isComposing) return; if(e.key === 'Escape') 닫기(); else if(e.key === 'Enter'){ e.preventDefault(); if(e.target === 명) 약.focus(); else 저장(); } });
       document.addEventListener('pointerdown', 밖, true); addEventListener('scroll', 놓기, true); addEventListener('resize', 놓기); if(볼){ 볼.addEventListener('resize', 놓기); 볼.addEventListener('scroll', 놓기); }
       놓기(); 명.focus({ preventScroll:true }); return d; }
-    return { 상, 구독, 등약, 고름셈, 덜번, 드롭, 지금, 원명, 목록, 함께, 신규막음, 고르기, 쓰기 };
+    return { 상, 구독, 등약, 고름셈, 드롭, 지금, 원명, 목록, 함께, 신규막음, 고르기, 쓰기 };
   }
   window.업체단품고름 = { 만들기 };
 })();

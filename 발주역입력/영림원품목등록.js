@@ -1777,7 +1777,7 @@ const 동기말 = x => '입력폼 품목등록 완료 — 영림원과 동기화
    「도어가 L·R 로 나뉘어 있지 않고 그냥 도어로 돼 있는 것도, 공통부속으로 묶인 L·R 쪽에 묶여야 되는 상황도 있다」) — 도어L(품번 doL · 품명 끝 「도어L」) 과 도어R(doR · 「도어R」) 은 한 묶음에 섞지 않음 ·
    구분 없는 도어(-do_ · 「도어」)·도어 아닌 것은 어느 쪽과도 묶임(지금 규칙 그대로) · 이미 섞인 묶음은 공통반자재 탭 빨강 표시만 */
 function 도어쪽(q, 명){ q = String(q ?? ''); const 꼬 = String(명 ?? '').split('_').pop().trim(); if(/doL/.test(q) || 꼬 === '도어L') return 'L'; if(/doR/.test(q) || 꼬 === '도어R') return 'R'; return ''; }
-const 도어무 = (q, 명) => !도어쪽(q, 명) && (/-do_/.test(String(q ?? '')) || String(명 ?? '').split('_').pop().trim() === '도어');   /* 구분 없는 도어 = 어느 쪽에 넣을지 사람이 고름(저절로 안 정함) */
+const 도어무 = (q, 명) => !도어쪽(q, 명) && (/-do(?:_|$)/.test(String(q ?? '')) || String(명 ?? '').split('_').pop().trim() === '도어');   /* 구분 없는 도어 = 어느 쪽에 넣을지 사람이 고름(저절로 안 정함) */
 function 원명of(q){ if(!품목칸) return ''; const pi = 품목칸.indexOf('품번'), ni = 품목칸.indexOf('품명'); for(const z of 품목원) for(const r of (z || [])) if(String(r.v[pi] ?? '').trim() === q) return String(r.v[ni] ?? '').trim(); return ''; }
 function 줄쪽들(줄){ return new Set((줄 || []).map(q => 도어쪽(q, 원명of(q))).filter(Boolean)); }
 function 공통후보(){   /* 같은 동일속성 묶음 · 다른 제품 · 합판코드 같음 · 규격 ±2mm — 아직 안 묶인 반제품 */
@@ -3598,8 +3598,8 @@ function 표만들기(칸, 줄, 이름){
         if(k==='투입수량') k = '투입수량@' + String(r.v[mi0]??'').trim();
         tr += `<td class="편${k.startsWith('투입수량')?' num':''}${고를칸[k]?' 드롭칸':' 살구'}${파랑(p,k)?' 저장값':''}" data-k="${글(k)}"${반 && (엣지관련칸.includes(k) || k==='합판코드')?' data-반="1"':''}${고를칸[k]?'':` title="${살말}"`}>${글(값(p,k))}</td>`; continue; }   /* v2.64.0 목록 없는 칸 = 살구 */
       const v = r.v[i];
-      if(빈번 && i===pi){ const o = 단품고.상, g = o.고름[r.행] || {}, 원 = o.원[r.행] || {}, 남 = [!(g.부 || 원.부) && '부속명', !(g.합 || String(r.v[칸.indexOf('합판코드')] ?? '').trim()) && '합판코드'].filter(Boolean);
-        tr += `<td class="꼭" title="${글('품번 없음 — ' + (남.length ? 남.join(' · ') + ' 고르기' : '같은 제품에 같은 부속명 · 품번 규칙에 없는 부속명 · 제품 색 모름'))}">${글(단품고.덜번(r))}</td>`; continue; }
+      if(빈번 && i===pi){ const o = 단품고.상, 부 = (o.고름[r.행] || {}).부 || (o.원[r.행] || {}).부;
+        tr += `<td class="꼭" title="${글('품번 없음 — ' + (부 ? '같은 제품에 같은 부속명 · 이미 있는 품번' : '부속명 고르기'))}"></td>`; continue; }
       if(품 && 품분류칸.includes(칸[i]) && !r.공묶 && String(r.v[pi] ?? '').trim()){ tr += `<td class="편 드롭칸${파랑(p, 칸[i]) ? ' 저장값' : ''}" data-k="${칸[i]}">${글(v)}</td>`; continue; }   /* v2.220.0 품목 분류 = 입력폼 완료 분류 드롭 · 손 값 먼저 */
       if(품 && 칸[i]==='필름 소요량(M)'){ tr += `<td class="num" data-k="필름소요" data-반="${반?1:0}" data-규="${글(String(r.v[칸.indexOf('규격')]??''))}"></td>`; continue; }   /* v2.41.0 필름칠 이 채움 */
       if(반 && 칸[i]==='재단률'){   /* v2.9.0 에이엠티 재단 편집 기본규칙 — 재단칠 이 채움 */
