@@ -12,6 +12,9 @@
    v6(12-11): 사장님 「테스트서버용 - 붉은색 제품들 부속을 좌우로 나누기 위함 입니다.분할 할 수 있게 해주세요 분할시 다른 속성은 모두 동일합니다」 — 부속명 ▾ 목록에 「분할」(쪽.분할 = 품목등록test서버용만) · 분할로 생긴 줄만 「분할 취소」
       새 줄 = 원래 줄 바로 아래 · 모든 칸·원·고름 같음 · 품번만 빈칸 · 투입수량 짝수 = 반씩(그 밖 = 두 줄 같은 값) · 행 = 90001 부터(엑셀 행 번호와 안 겹침) · 원[새행].나눔 = {행:나눈 줄, 반, 손반} · 새 줄에 뿌리 = 원본에서 온 줄 행(행 번호로 정한 규칙이 봄)
       손 값 = 고름[새행].손 에 맡겨 두고 품번이 생길 때 그 품번으로(고름[새행].본 = 원래 줄 품번 — 품목별 기본값·고정값 바꿈도 따라감 · 공통 묶음 자리는 원래 줄 그대로). 나뉜 두 줄은 부속명을 다시 고를 수 있음 · 누른 줄만 바뀜
+   v7(12-11): 사장님 「테스트서버용 분할 한 품목 되돌리기 만들어줘」 — 「분할 취소」 → 「되돌리기」(나눈 두 줄 어느 쪽 ▾ 에서도). 분할 직전 값 = 원[새행].나눔.전 {칸(품명·품번·투입수량·합판코드), 명, 고(고름), 번들, 제·공(그 품번 손 값)} → 되돌리면 그대로
+      윗줄에서 누름 = 그 줄에서 나뉜 것 중 가장 나중 분할부터 하나씩 · 아래 줄에서 누름 = 그 줄의 분할(그 줄을 또 나눴으면 그것부터) · 나중에 나뉜 형제가 남아 있으면 윗줄 이름·품번은 그대로 두고 직전 값을 그 형제에게 넘김
+      v6 때 나뉜 줄(전 없음) = 옛전 — 남은 기록으로 셈, 확실하지 않으면 안 되돌림. 되돌릴 품번을 다른 줄이 쓰면 저장 안 함
    자료: 발주역입력_영림원품목등록 / 품목등록업로드_n 줄 v[품번] · v[합판코드](시트 코드 — 영림원 자재 코드 아님) · _업체별단품고름 { 원:{행:{…, 명(원래 품명)}}, 신규:{부속명:{약, 때}}, 고름:{행:{부, 합, 번(빈칸이 되기 전 품번), 손(그때 손 값)}} }
    쓰는 법: const 고 = 업체단품고름.만들기({ 칸:()=>칸, 조각:()=>창고 줄 그대로의 조각들, 잠김:제품=>까닭, 분할:true(▾ 에 분할), 앞:async()=>{}, 바뀜:()=>{}, 알림:글=>{}, 새번:제품=>바뀐 제품 품번 }); 고.구독(); */
 (function(){
@@ -63,7 +66,7 @@
     const 드롭 = (r, k) => 고를수(r, k) || (k === '부' && !!쪽.분할 && 나눌수(r));   /* ▾ 있는 줄 */
     const 지금 = (행, k) => (상.고름[행] || {})[k] || '', 원명 = 행 => (상.원[행] || {}).명 || '';
     function 목록(행, k){ if(k === '부'){ const r = 줄들().find(x => x.행 === +행), 고 = !!r && 고를수(r, '부'), 나 = !!r && !!쪽.분할 && 나눌수(r);
-        return [...(고 ? [[신규글, '신규등록']] : []), ...(나 ? [[분할글, '분할']] : []), ...(나 && (상.원[행] || {}).나눔 ? [[취소글, '분할 취소']] : []), ...(고 ? [...등약().keys()].sort((a, c) => a.localeCompare(c, 'ko')).map(v => [v, v]) : [])]; }
+        return [...(고 ? [[신규글, '신규등록']] : []), ...(나 ? [[분할글, '분할']] : []), ...(나 && 나뉨(행, 상.원) ? [[취소글, '되돌리기']] : []), ...(고 ? [...등약().keys()].sort((a, c) => a.localeCompare(c, 'ko')).map(v => [v, v]) : [])]; }
       const o = 상.원[행] || {}, 같 = o.판 ? 상.원부.filter(x => x.번.startsWith(o.판 + '_')) : []; return (같.length ? 같 : 상.원부).map(x => [x.번, x.명 + ' · ' + x.번]); }
     /* 부속명을 고른 줄 → 함께 바뀌는 줄들(원래 부속명이 같은 다른 제품 새 줄). 누른 제품에 같은 원래 이름이 둘 이상 = 누른 줄만 */
     function 함께(r, 것 = 지금것()){ const n = 원래(r, 것.원); if(!n) return [r]; const 제별 = new Map();
@@ -108,7 +111,19 @@
         if(Object.keys(새공).length) 한.set(공곳, { 값:새공, 고친때:때 }, { merge:true });
         for(const z of 문) if(z.바) 한.set(z.곳, { 줄:z.들 }, { merge:true });
         한.set(고곳, Object.assign({ 고친때:때 }, Object.keys(쓸고).length ? { 고름:쓸고 } : {}, Object.keys(쓸원).length ? { 원:쓸원 } : {}, 신규 ? { 신규:{ [신규.명]:것.신규[신규.명] } } : {}), { merge:true }); }); }
-    /* 한 줄 → 두 줄(취소 = 분할로 생긴 줄을 없애고 투입수량을 나눈 줄에 되돌림) — runTransaction 한 번 */
+    /* v7 되돌릴 분할 = 그 줄 아래로 나뉜 것 중 가장 나중 것(행 번호 = 나눈 차례) · 없으면 그 줄을 만든 분할 */
+    function 되돌줄(행, 원){ const 아래 = h => Object.keys(원).filter(k => +k > h && 원[k] && 원[k].나눔 && +원[k].나눔.행 === h).map(Number), 볼 = [+행]; let 끝 = 0;
+      while(볼.length) for(const k of 아래(볼.pop())){ 끝 = Math.max(끝, k); 볼.push(k); }
+      return 끝 || ((원[행] || {}).나눔 ? +행 : 0); }
+    /* v6 때 나뉜 줄 x(윗줄 s)의 직전 값 — 본 = 윗줄의 직전 품번. 손 값은 그 품번 자리에 그대로 남아 있음(품번이 바뀌어도 옛 자리는 안 지움) */
+    const 전꼴 = 전 => Object.assign({ 명:'', 고:{}, 번들:[], 제:{}, 공:{} }, JSON.parse(JSON.stringify(전)));
+    function 옛전(x, s, 원, 고옛){ const 모름 = () => { throw new Error('분할 전 값을 모름 — 행 ' + s.행); }, 나 = 원[x.행].나눔, 고x = 고옛[x.행] || {}, 고s = 고옛[s.행] || {}, 원s = 원[s.행] || {}, 본 = 고x.본 || '', 투 = x.v[I('투입수량')] ?? null; let 품명;
+      if(나.손반) 모름();
+      if(!고s.부 && !원s.명){ if(트(s, '품번') !== 본) 모름(); 품명 = s.v[I('품명')]; }
+      else { const 약 = (본.match(/-([A-Za-z0-9]+)(?:_[A-Za-z0-9]+)?$/) || [])[1]; if(!원s.명 || (본 ? 약 !== 원s.약 : 고x.부 && x.행 > 90010)) 모름(); 품명 = 원s.명; }   /* 90001~90010 = 이 판 전에 나뉜 줄 — 나눌 때 이름을 안 바꾼 줄임을 백업으로 봄 */
+      const 고 = Object.assign({}, 고s); delete 고.부; if(고.번){ delete 고.번; delete 고.손; }
+      return { 칸:{ 품명, 품번:본 || null, 투입수량:나.반 ? 꼴로(Number(투) * 2, 투) : 투 }, 명:'', 고, 번들:[], 제:{}, 공:{} }; }
+    /* 한 줄 → 두 줄(취소 = 되돌리기 — 분할로 생긴 줄을 없애고 윗줄을 분할 직전 값으로) — runTransaction 한 번 */
     const 크기 = r => new TextEncoder().encode(JSON.stringify(r)).length, 반셈 = x => { const n = Number(x); return 글(x) !== '' && Number.isInteger(n) && n > 0 && n % 2 === 0 ? n / 2 : 0; }, 꼴로 = (n, 본보기) => typeof 본보기 === 'number' ? n : String(n);
     async function 나눈다(행, 취소){ const { doc, runTransaction, deleteField } = window.fbRead; if(쪽.앞) await 쪽.앞();
       const n = 쪽.조각().length, 조곳 = i => doc(window.db, ...자리, `${시트}_${i+1}`), 고곳 = doc(window.db, ...자리, '_업체별단품고름'), 목곳 = doc(window.db, ...자리, '_시트목록'), 공곳 = doc(window.db, ...손자리, '_공통');
@@ -121,15 +136,33 @@
         const 손of = x => { const p = 번들(x); return p.length ? Object.assign({}, ...p.map(q => 공[q]), ...p.map(q => 제[q])) : Object.assign({}, (고옛[x.행] || {}).손); };
         const 쓸고 = {}, 쓸원 = {}, 쓸공 = {}, 쓸제 = {};
         const 손투 = (x, v) => { const p = 번들(x); if(!p.length){ 쓸고[x.행] = { 손:{ [투키]:v } }; return; } for(const q of p){ if((제[q] || {})[투키] != null) 쓸제[q] = { [투키]:v }; if((공[q] || {})[투키] != null) 쓸공[q] = { [투키]:v }; } };
-        if(취소){ const 나 = (원[r.행] || {}).나눔; if(!나) throw new Error('분할로 생긴 줄이 아님'); const s = 줄.find(x => x.행 === +나.행); if(!s) throw new Error('나눈 줄이 없음');
-          if(나.반 && qi >= 0){ const a = Number(s.v[qi]), b = Number(r.v[qi]); if(글(s.v[qi]) !== '' && isFinite(a + b)){ s.v[qi] = 꼴로(a + b, s.v[qi]); 문.find(z => z.들.includes(s)).바 = true; } }
-          if(나.손반){ const a = 글(손of(s)[투키]), b = 글(손of(r)[투키]); if(a && b && isFinite(+a + +b)) 손투(s, String(+a + +b)); }
-          있.들.splice(있.들.indexOf(r), 1); 있.바 = true; for(const [h, o] of Object.entries(원)) if(o && o.나눔 && +o.나눔.행 === r.행) 쓸원[h] = { 나눔:{ 행:s.행 } };   /* 이 줄을 또 나눈 줄 = 위 줄에서 나뉜 것으로 */
-          쓸원[r.행] = deleteField(); if(고옛[r.행]) 쓸고[r.행] = deleteField(); }
-        else { const 새행 = Math.max(90000, ...줄.map(x => Number(x.행) || 0), ...Object.keys(원).map(Number).filter(isFinite), ...Object.keys(고옛).map(Number).filter(isFinite)) + 1, 새 = Object.assign({}, r, { 행:새행, 뿌리:r.뿌리 || r.행, v:[...r.v] }), o = 원[r.행], 기 = 고옛[r.행] || {}, 손 = 손of(r), 반 = qi >= 0 ? 반셈(r.v[qi]) : 0, 손반 = 반셈(손[투키]);
+        const 맵 = x => !!x && typeof x === 'object' && !Array.isArray(x), 맞춤 = (지, 전) => {   /* merge 로 지금 → 전 이 되게 할 값(같으면 undefined · 전에 없던 칸 = 지움 · 빈 {} 는 안 씀) */
+          if(전 === undefined || (맵(전) && !Object.keys(전).length)) return 지 === undefined ? undefined : deleteField();
+          if(!맵(지) || !맵(전)) return JSON.stringify(지) === JSON.stringify(전) ? undefined : 전;
+          const o = {}; for(const k of new Set([...Object.keys(지), ...Object.keys(전)])){ const y = 맞춤(지[k], 전[k]); if(y !== undefined) o[k] = y; } return Object.keys(o).length ? o : undefined; };
+        if(취소){ const x = 줄.find(y => y.행 === 되돌줄(r.행, 원)), 나 = x && 원[x.행].나눔, s = 나 && 줄.find(y => y.행 === +나.행); if(!s || !나눌수(s, 원)) throw new Error('나눈 줄이 없음');
+          const 전 = 전꼴(나.전 || 옛전(x, s, 원, 고옛)), 옛번 = 트(s, '품번'), 없앨 = new Set([트(x, '품번')]), 형제 = Object.keys(원).map(Number).filter(h => h > x.행 && 원[h] && 원[h].나눔 && +원[h].나눔.행 === s.행).sort((a, b) => a - b); let 새번 = 옛번;
+          if(형제.length){   /* 나중 분할이 남음 = 윗줄은 투입수량만 · 직전 값은 바로 다음 분할이 이어받음 */
+            const 더 = (a, b) => 글(a) !== '' && 글(b) !== '' && isFinite(+a + +b) ? 꼴로(+a + +b, a) : a, 몫 = x.v[qi], 손몫 = 손of(x)[투키];
+            if(나.반 && qi >= 0) s.v[qi] = 더(s.v[qi], 몫); if(나.손반) 손투(s, 더(손of(s)[투키], 손몫));
+            형제.forEach((h, i) => { const 옛 = 원[h].나눔; let 새 = 전; if(i){ if(!옛.전) return; 새 = 전꼴(옛.전); if(나.반) 새.칸.투입수량 = 더(새.칸.투입수량, 몫);
+                if(나.손반) for(const o of [새.고.손, ...Object.values(새.제), ...Object.values(새.공)]) if(o && o[투키] != null) o[투키] = 더(o[투키], 손몫); }
+              const y = 맞춤(옛.전, 새); if(y !== undefined) 쓸원[h] = { 나눔:{ 전:y } }; }); }
+          else { 새번 = 글(전.칸.품번); if(새번 && 새번 !== 옛번 && 줄.some(y => y !== s && y !== x && 번들(y).some(q => q.toLowerCase() === 새번.toLowerCase()))) throw new Error('되돌릴 품번을 다른 줄이 씀 — ' + 새번);
+            for(const [k, v] of Object.entries(전.칸)) if(I(k) >= 0) s.v[I(k)] = v;
+            const 명 = 맞춤((원[s.행] || {}).명, 전.명 || undefined); if(명 !== undefined) 쓸원[s.행] = { 명 };
+            const 고 = 맞춤(고옛[s.행], 전.고); if(고 !== undefined) 쓸고[s.행] = 고;
+            for(const q of 전.번들){ const a = 맞춤(제[q], 전.제[q]), b = 맞춤(공[q], 전.공[q]); if(a !== undefined) 쓸제[q] = a; if(b !== undefined) 쓸공[q] = b; } }
+          없앨.delete(''); if(옛번 && !새번) 없앨.add(옛번);   /* 공통반자재 묶음 = 윗줄 자리는 되돌린 품번으로 · 없어진 품번은 뺌 */
+          for(const [k, v] of Object.entries(공['#공통'] || {})){ if(!k.startsWith('줄@') || !글(v)) continue; const 들 = String(v).split('|').map(글); if(!들.some(q => 없앨.has(q) || (새번 !== 옛번 && q === 옛번))) continue;
+            (쓸공['#공통'] ||= {})[k] = [...new Set(들.filter(q => !없앨.has(q)).map(q => q === 옛번 ? 새번 : q))].join('|'); }
+          for(const y of [x, s]) 문.find(z => z.들.includes(y)).바 = true; const z = 문.find(z => z.들.includes(x)); z.들.splice(z.들.indexOf(x), 1);
+          쓸원[x.행] = deleteField(); if(고옛[x.행]) 쓸고[x.행] = deleteField(); }
+        else { const 새행 = Math.max(90000, ...줄.map(x => Number(x.행) || 0), ...Object.keys(원).map(Number).filter(isFinite), ...Object.keys(고옛).map(Number).filter(isFinite)) + 1, 새 = Object.assign({}, r, { 행:새행, 뿌리:r.뿌리 || r.행, v:[...r.v] }), o = 원[r.행], 기 = 고옛[r.행] || {}, 손 = 손of(r), 반 = qi >= 0 ? 반셈(r.v[qi]) : 0, 손반 = 반셈(손[투키]), 번목 = 번들(r), 담 = o => Object.fromEntries(번목.filter(q => o[q]).map(q => [q, o[q]])),
+            전 = JSON.parse(JSON.stringify({ 칸:Object.fromEntries(['품명', '품번', '투입수량', '합판코드'].filter(k => I(k) >= 0).map(k => [k, r.v[I(k)] ?? null])), 명:(o || {}).명 || '', 고:기, 번들:번목, 제:담(제), 공:담(공) }));   /* v7 분할 직전 값 */
           새.v[pi] = null; if(반) r.v[qi] = 새.v[qi] = 꼴로(반, r.v[qi]);
           if(손반){ 손[투키] = String(손반); 손투(r, String(손반)); }
-          쓸원[새행] = Object.assign({}, o, { 나눔:{ 행:r.행, 반:!!반, 손반:!!손반 } });
+          쓸원[새행] = Object.assign({}, o, { 나눔:{ 행:r.행, 반:!!반, 손반:!!손반, 전 } });
           const 새고 = Object.assign({}, 기), 본 = 트(r, '품번') || 기.번 || 기.본 || ''; delete 새고.번; delete 새고.손; if(본) 새고.본 = 본; if(Object.keys(손).length) 새고.손 = 손; if(Object.keys(새고).length) 쓸고[새행] = 새고;
           있.들.splice(있.들.indexOf(r) + 1, 0, 새); 있.바 = true; }
         for(let i = 0; i < 문.length; i++){ const z = 문[i]; let 합 = z.바 ? z.들.reduce((t, x) => t + 크기(x), 0) : 0; while(합 > 조각한도 && z.들.length > 1){ const x = z.들.pop(); 합 -= 크기(x); if(!문[i+1]) 문.push({ 곳:조곳(i + 1), 들:[], 바:true }); 문[i+1].들.unshift(x); 문[i+1].바 = true; } }   /* 조각이 넘치면 끝 줄부터 다음 조각 앞으로 */
