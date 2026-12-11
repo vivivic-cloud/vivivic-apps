@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.91.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.92.0
+     v1.92.0(12-11): 진아산업 단가표 — 명세 없는 줄(더한줄)의 단가 칸만 직접 넣고 고침(창고 더한줄.단가 · 일자 빈칸 · 완료 줄 막음). 같은 열쇠 명세가 들어오면 명세 단가가 이기고 전처럼 보기만.
      v1.91.0(12-11): 사장님 「진아산업 - 단가표 기능 유지하면서 페이지좀 깔끔하게 정리좀 해줘」 — 단가표 화면만: 줄 낮춤 · 칸 글 윗자리 맞춤 · 부속·일자 한 줄에 둘씩 · 입력칸 = 글 길이 · 표만 화면 폭 · 상태 머리글·오른쪽 붙박이 · 같은 크기 두 표기는 한 번만(마우스 = 둘 다). 값·저장·기능 그대로.
      v1.90.1(12-11): 쪽길에 「vivic 품목등록1209」 탭 하나만 더함.
     v1.90.0(12-11): 사장님 「아가 없다고 한 손잡이 이자료에서 작성할 수 있지 않을까요?」 · 「실제 명세서에 가격이 맞는 가격 입니다」 — 진아 단가표에 아직 명세 없는 줄(창고 _진아거래명세.더한줄)도 보임 · 단가 빈칸 = 빨강 · 같은 품목+사이즈 명세가 들어오면 그 명세 줄이 됨 · 거래명세 화면은 그대로.
@@ -565,7 +566,7 @@ html,body{height:100%;overflow:hidden}
 @media (pointer:coarse){#속 .진아단가표 td:not(.입){padding-top:5px;padding-bottom:5px}#속 .진아단가표 td.입 input[data-k],#속 .진아단가표 td.입 input[data-진묶]{padding-top:5px;padding-bottom:5px}}
 #속 .진아단가표 .진품{display:flex;align-items:center}#속 .진아단가표 .진품 input.진골{flex:0 0 auto;width:auto;margin:0 2px 0 6px;padding:0}#속 .진아단가표 .진품 input[data-k]{flex:1;min-width:0}   /* v1.70.0 */
 #속 button.chip:disabled{opacity:.4;cursor:default}
-#속 .진아단가표 td.세모자리 input.진량{padding-right:2px!important}#속 .진아단가표 td.진거절{box-shadow:inset 0 0 0 2px var(--vg-red);background:#FFE9E7}   /* v1.69.0 소요량 상자 = 전 모양 · 못 넣은 칸 = 빨강 */
+#속 .진아단가표 td.세모자리 input.진량{padding-right:2px!important}#속 .진아단가표 td.세모자리 input.num{padding-right:5px!important}#속 .진아단가표 td.진거절{box-shadow:inset 0 0 0 2px var(--vg-red);background:#FFE9E7}   /* v1.69.0 소요량 상자 = 전 모양 · 못 넣은 칸 = 빨강 */
 .진아단가표 td.분류새,#속 .진아단가표 td.분류새{background:#FFF7C2;box-shadow:inset 0 0 0 2px #E5B800}   /* v1.71.0 */
 #속 .진아단가표 td.보낼칸,#속 .가공표 td.보낼칸{box-shadow:inset 4px 0 0 #F57C00}
 #속 #가공보냄.보낼{background:#F57C00;border-color:#E65100;color:#fff}#속 #가공보냄.저장완료{background:#C8E6C9;border-color:#66BB6A;color:#000}#속 #가공보냄.저장완료:disabled{opacity:1}
@@ -590,7 +591,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.91.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.92.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -3435,7 +3436,7 @@ function 진아단가묶음(){   /* 단가표 = 품목+사이즈 원 묶음 → 
   const 묶 = new Map();
   for(const r of 진아명세){ const 키 = 진아묶키(r); if(!묶.has(키)) 묶.set(키, { 키, 품목:r.품목, 사이즈:new Set(), 단:new Map() });   /* v1.66.0 묶음 = 원열쇠 그대로(고쳐도 그 줄들 이어짐) */
     const g = 묶.get(키); g.사이즈.add(r.사이즈); const d = String(r.단가 ?? ''); if(!g.단.has(d)) g.단.set(d, []); g.단.get(d).push(r.일자); }
-  for(const [키, r] of Object.entries(진아더)) if(!묶.has(키)) 묶.set(키, { 키, 품목:r.품목, 사이즈:new Set([r.사이즈]), 단:new Map([['', []]]) });   /* v1.90.0 명세가 들어오면 명세 줄이 이김 */
+  for(const [키, r] of Object.entries(진아더)) if(!묶.has(키)) 묶.set(키, { 키, 품목:r.품목, 사이즈:new Set([r.사이즈]), 단:new Map([[트(r.단가), []]]), 더:true });   /* v1.90.0 명세가 들어오면 명세 줄이 이김 · v1.92.0 단가 = 더한줄.단가(사람이 정한 값) · 더 = 명세 없는 줄 */
   const 보 = g => { const x = 진아고침[g.키] || {}; return { 품목:트(x.품목) || g.품목, 사이즈:트(x.사이즈) || [...g.사이즈].join(' · '), 고품:!!트(x.품목), 고사:!!트(x.사이즈) }; };
   const 묶들 = [...묶.values()].sort((a, b) => 보(a).품목.localeCompare(보(b).품목, 'ko') || 보(a).사이즈.localeCompare(보(b).사이즈));
   const 큰 = new Map(); for(const g of 묶들){ const 대 = 진아대표(g.키); if(!큰.has(대)) 큰.set(대, []); 큰.get(대).push(g); }   /* v1.70.0 묶인 줄 = 이어서 · 영림원 칸 한 벌 */
@@ -3487,7 +3488,7 @@ function 진아명세그리기(){
         const 칸 = (k, 값, 고, 원, 말 = 고) => { if(잠) return `<td class="따${고 ? ' 단고침' : ''}" rowspan="${n}"${말 ? ` title="${글(원)}"` : ''}>${글(값)}</td>`; const 입 = `<input data-진고="${글(g.키)}" data-k="${k}" value="${글(값)}" size="${진아글폭(값)}" autocomplete="off">`;
           return `<td class="입${고 ? ' 단고침' : ''}" rowspan="${n}"${말 ? ` title="${글(원)}"` : ''}>${k==='품목' ? `<div class="진품"><input type="checkbox" class="진골" data-진골="${글(g.키)}"${진아골.has(g.키) ? ' checked' : ''}>${입}</div>` : 입}</td>`; };
         return 단.map(([d, 일], i) => { const 첫 = gi === 0 && i === 0;
-          return (완 ? '<tr class="진완">' : '<tr>') + (첫 ? 부칸 + 재칸('원장', 진아원장줄(대)) + 재칸('필름', 진아필름들(대)) : '') + (i === 0 ? 칸('품목', v.품목, v.고품, g.품목) + 칸('사이즈', v.고사 ? v.사이즈 : 진아한크기(g), v.고사, [...g.사이즈].join(' · '), v.고사 || g.사이즈.size > 1) : '') + (첫 ? 진아글칸.map(번칸).join('') : '') + `<td class="num${d === '' ? ' 임칸' : ''}">${글(수(d))}</td><td><div class="진일">${일.slice().sort().map(x => `<span>${글(x)}</span>`).join(' · ')}</div></td>` + (첫 ? 상칸 : '') + '</tr>'; }).join(''); }).join(''); }).join('') + '</tbody></table></div><datalist id="진아빈"></datalist>';
+          return (완 ? '<tr class="진완">' : '<tr>') + (첫 ? 부칸 + 재칸('원장', 진아원장줄(대)) + 재칸('필름', 진아필름들(대)) : '') + (i === 0 ? 칸('품목', v.품목, v.고품, g.품목) + 칸('사이즈', v.고사 ? v.사이즈 : 진아한크기(g), v.고사, [...g.사이즈].join(' · '), v.고사 || g.사이즈.size > 1) : '') + (첫 ? 진아글칸.map(번칸).join('') : '') + (g.더 ? `<td class="${잠 ? '따' : '입'} num${d === '' ? ' 임칸' : ''}"${d === '' ? '' : ' title="명세 없음 — 사장님이 정한 단가"'}>${잠 ? 글(수(d)) : `<input class="num" data-진고="${글(g.키)}" data-k="단가" value="${글(수(d))}" size="5" inputmode="decimal" autocomplete="off">`}</td>` : `<td class="num${d === '' ? ' 임칸' : ''}">${글(수(d))}</td>`) + `<td><div class="진일">${일.slice().sort().map(x => `<span>${글(x)}</span>`).join(' · ')}</div></td>` + (첫 ? 상칸 : '') + '</tr>'; }).join(''); }).join(''); }).join('') + '</tbody></table></div><datalist id="진아빈"></datalist>';
   속.onclick = async e => { const b = e.target.closest('a.진아사본'); if(!b) return; e.preventDefault();   /* v1.65.0 */
     const w = window.open('', '실명세서', 'popup=yes,width=1000,height=760');
     try{ const { st, ref, getDownloadURL } = window.fbStorage; w.location.href = await getDownloadURL(ref(st, b.dataset.p)); }catch(x){ try{ w.close(); }catch(_){} 큰알림('명세표를 열지 못했습니다 — ' + ((x && (x.code || x.message)) || '')); } };
@@ -3516,7 +3517,8 @@ function 진아명세그리기(){
     속.querySelectorAll('input[data-진묶]').forEach(el => { el.onkeydown = e => { if(e.key==='Enter') el.blur(); };
       el.onchange = () => { const 키 = el.dataset.진고, 정 = 진아묶정[키] || {}; 묶쓰기(키, { ...정, [el.dataset.진묶]:트(el.value) }); }; });
     속.querySelectorAll('input[data-진고][data-k]').forEach(el => { el.onkeydown = e => { if(e.key==='Enter') el.blur(); };
-      el.onchange = async () => { const 키 = el.dataset.진고, k = el.dataset.k, g = 묶.get(키), 원 = k==='품목' ? g.품목 : [...g.사이즈].join(' · '), v = 트(el.value), 넣 = v === 원 || (k === '사이즈' && v === 진아한크기(g)) ? '' : v;   /* v1.66.0 원래와 같으면 고침 지움 */
+      el.onchange = async () => { if(el.dataset.k === '단가'){ 진아표쓰기([[el.closest('td'), el.value]], 묶); return; }   /* v1.92.0 명세 없는 줄 단가 = 더한줄 */
+        const 키 = el.dataset.진고, k = el.dataset.k, g = 묶.get(키), 원 = k==='품목' ? g.품목 : [...g.사이즈].join(' · '), v = 트(el.value), 넣 = v === 원 || (k === '사이즈' && v === 진아한크기(g)) ? '' : v;   /* v1.66.0 원래와 같으면 고침 지움 */
         if(진아잠(키)) return;
         const 새 = { ...(진아고침[키] || {}), [k]:넣 }; 진아고침 = { ...진아고침, [키]:새 };
         try{ const { doc, setDoc } = window.fbRead; await setDoc(doc(window.db, ...폼자리, '_진아거래명세'), { 고침:{ [키]:{ [k]:넣 } } }, { merge:true }); }catch(e){ 큰알림('단가표 고침을 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); }
@@ -3527,7 +3529,7 @@ function 진아명세그리기(){
     진아명세.map(r => '<tr>' + 칸.map(([k, , n], i) => k === '파일' ? 파일칸(r) : `<td class="${[i===0 ? 'dpr-k' : '', n ? 'num' : ''].filter(Boolean).join(' ')}">${글(n ? 수(r[k]) : r[k])}</td>`).join('') + '</tr>').join('') + `</tbody></table></div><div class="글">${진아명세.length}줄</div></div>`;
 }
 /* ==== v1.69.0 단가표 = 다른 표와 같은 표 입력(공용 표입력.js · 터치범위.js) — 사장님 「진아 단가표 기존 표처럼 드레그 복사붙여넣기 기능 넣어라」
-   칸 = 영림원 부속 · 가공 소요자재 · 품목 · 사이즈 · 자재번호 · 자재명(단가·일자 = 보이기만). 단가 여럿(rowspan) 묶음 = 한 줄(합친줄).
+   칸 = 영림원 부속 · 가공 소요자재 · 품목 · 사이즈 · 자재번호 · 자재명 · 명세 없는 줄의 단가(명세 줄 단가·일자 = 보이기만). 단가 여럿(rowspan) 묶음 = 한 줄(합친줄).
    부속·소요자재 칸 값 = 「품번, 품번」 · 「자재번호:소요량, 자재번호」 — 붙여넣기·채우기 = 그 칸을 바꿈 · Delete = 모두 뺌 · 드롭(▾·글 치기) = 전처럼 하나 더함(업체 거름).
    저장 = 원래 길(_진아거래명세 고침·묶음 merge) 한 번에 모아 — 같은 줄의 여러 칸이 서로 안 덮음. ==== */
 const 진아거절 = new Map();   /* 못 넣은 칸 「종류⇥원열쇠」 → 이유(빨강 · 마우스) — 다음 그림 한 번 */
@@ -3538,7 +3540,7 @@ function 진아읽기(td){ const k = 진아칸(td); if(!k) return td.classList.c
   if(k.종 === '원장' || k.종 === '필름') return (k.종 === '원장' ? 진아원장줄(k.키) : 진아필름들(k.키)).map(z => 트(z.량) ? z.번 + ':' + 트(z.량) : z.번).join(', ');
   return k.el.value; }
 function 진아표쓰기(목, 묶){
-  const 새묶 = {}, 새고 = {}, 부속들 = [], 소 = t => 트(t).toLowerCase();
+  const 새묶 = {}, 새고 = {}, 새더 = {}, 부속들 = [], 소 = t => 트(t).toLowerCase();
   const 정of = 키 => ({ ...(진아묶정[키] || {}), ...(새묶[키] || {}) });
   const 묶넣 = (키, k, v) => { const 옛 = 정of(키)[k]; if(고른값(옛 ?? (Array.isArray(v) ? [] : '')) !== 고른값(v)) 새묶[키] = { ...(새묶[키] || {}), [k]:v }; };
   const 막 = (종, 키, 왜) => 진아거절.set(종 + '\t' + 키, 왜);
@@ -3556,6 +3558,8 @@ function 진아표쓰기(목, 묶){
       const 남 = 옛.filter(z => 진아원장인(z.번, 원들) !== 원칸);   /* 다른 칸(원장↔필름) 값은 그대로 */
       if(틀림) 막(k.종, k.키, 왜 + ' — ' + 틀림); else 묶넣(k.키, '자재', 원칸 ? [...새, ...남] : [...남, ...새]); }
     else if(진아글칸.includes(k.종)) 묶넣(k.키, k.종, v);
+    else if(k.종 === '단가'){ const g = 묶.get(k.키), n = v.replace(/,/g, ''); if(!g || !g.더) continue;   /* v1.92.0 명세 없는 줄만 */
+      if(n && !/^\d+(\.\d+)?$/.test(n)) 막('단가', k.키, '숫자 아님 — ' + v); else if(n !== 트((진아더[k.키] || {}).단가)) 새더[k.키] = { 단가:n }; }
     else { const g = 묶.get(k.키); if(!g) continue; const 원 = k.종 === '품목' ? g.품목 : [...g.사이즈].join(' · '), 넣 = v === 원 || (k.종 === '사이즈' && v === 진아한크기(g)) ? '' : v;   /* 원래와 같으면 고침 지움 */
       if(((새고[k.키] || {})[k.종] ?? (진아고침[k.키] || {})[k.종] ?? '') !== 넣) 새고[k.키] = { ...(새고[k.키] || {}), [k.종]:넣 }; } }
   /* 한 부속 = 단가표 한 줄에만 — 이번에 바꾸는 칸을 모두 비운 셈에서 차례로 넣음(옮기기 됨) · 못 넣는 칸은 옛 값 그대로 두고 다시 셈 */
@@ -3567,13 +3571,14 @@ function 진아표쓰기(목, 묶){
         if(왜){ 안됨.add(키); 막('부속', 키, 왜); 새로 = true; break; }
         새.forEach(p => 쓴.add(p)); 결.set(키, 새); }
       if(!새로){ for(const [키, 새] of 결) 묶넣(키, '부속', 새); break; } } }
-  const 묶있 = Object.keys(새묶).length, 고있 = Object.keys(새고).length;
+  const 묶있 = Object.keys(새묶).length, 고있 = Object.keys(새고).length, 더있 = Object.keys(새더).length;
   for(const [키, x] of Object.entries(새묶)) 진아묶정 = { ...진아묶정, [키]:{ ...(진아묶정[키] || {}), ...x } };
   for(const [키, x] of Object.entries(새고)) 진아고침 = { ...진아고침, [키]:{ ...(진아고침[키] || {}), ...x } };
+  for(const [키, x] of Object.entries(새더)) 진아더 = { ...진아더, [키]:{ ...(진아더[키] || {}), ...x } };
   진아단가다시();   /* 화면 먼저(고른 칸 그대로) · 저장 */
-  if(!묶있 && !고있) return;
+  if(!묶있 && !고있 && !더있) return;
   (async () => {
-    try{ const { doc, setDoc } = window.fbRead; await setDoc(doc(window.db, ...폼자리, '_진아거래명세'), { ...(묶있 ? { 묶음:새묶 } : {}), ...(고있 ? { 고침:새고 } : {}) }, { merge:true }); }   /* 빈 묶음 = 안 보냄(merge 라도 빈 것은 덮음) */
+    try{ const { doc, setDoc } = window.fbRead; await setDoc(doc(window.db, ...폼자리, '_진아거래명세'), { ...(묶있 ? { 묶음:새묶 } : {}), ...(고있 ? { 고침:새고 } : {}), ...(더있 ? { 더한줄:새더 } : {}) }, { merge:true }); }   /* 빈 묶음 = 안 보냄(merge 라도 빈 것은 덮음) */
     catch(e){ 큰알림('단가표를 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); }
   })();
 }

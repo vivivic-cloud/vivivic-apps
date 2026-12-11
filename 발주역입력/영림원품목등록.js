@@ -835,8 +835,9 @@ function 진아묶음셈(x){
   for(const [키, g] of 쓸.sort((a, b) => a[0].localeCompare(b[0], 'ko'))){ if(번수.get(트(g.번).toLowerCase()) > 1) continue;
     const 식 = new Set([키, ...Object.keys(합).filter(k => 대표(k) === 키)]);
     const 늦 = 줄.filter(r => 식.has(진아묶키(r))).sort((a, b) => String(b.일자).localeCompare(String(a.일자)))[0];   /* v2.228.0 사장님 「가장 늦은 일자」 */
+    const 더단 = 늦 ? '' : [키, ...식].map(k => 트(((x.더한줄 || {})[k] || {}).단가)).find(Boolean) || '';   /* v2.275.0 명세 없는 줄 = 단가표에서 사람이 정한 단가(더한줄.단가) — 명세가 하나라도 있으면 명세가 이김 */
     const 부 = [...new Set((g.부속 || []).map(트).filter(p => p && !쓴.has(p)))]; if(!부.length) continue; 부.forEach(p => 쓴.add(p));
-    목.push({ id:'진아@' + 키.replace(/\t/g, '|'), 키, 줄:부, 명:트(g.명), 번:트(g.번), 단:늦 ? 늦.단가 : '', 자재:g.자재 || [], 진중:트(g.중), 진소:트(g.소), 진아:true }); }   /* v2.236.0 진중·진소 = 단가표 묶음 중·소분류(한 자리) */
+    목.push({ id:'진아@' + 키.replace(/\t/g, '|'), 키, 줄:부, 명:트(g.명), 번:트(g.번), 단:늦 ? 늦.단가 : 더단, 자재:g.자재 || [], 진중:트(g.중), 진소:트(g.소), 진아:true }); }   /* v2.236.0 진중·진소 = 단가표 묶음 중·소분류(한 자리) */
   return 목;
 }
 function 진아명세구독(){ const { doc, onSnapshot } = window.fbRead; if(!onSnapshot) return;
