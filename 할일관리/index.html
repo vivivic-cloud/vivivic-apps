@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<!-- 할일관리 — 작업자 방이 사장님 답을 기다리는 일 한 줄 = 사장님 답 한 칸.
+     올린다: v1.0.0
+     v1.0.0(12-11): 첫 판. 창고 = artifacts/vivivic-4b7ef/public/data/할일관리/{id} — 할 일 하나 = 문서 하나(칸 설명·작업자 쓰는 법 = 이 폴더 CLAUDE.md).
+       답 = 칸에서 나오거나 「저장」 → 상태 답함 · 지우면 대기 · 작업자가 할일.py 로 처리됨 → 맨 아래 「처리됨」 에 접힘.
+       로그인 = 입력폼 로그인('erp-input') 공유 · 없으면 보기만(쓰기지킴 로그인필요).
+     ⚠ 공개 저장소 — 할 일 글을 이 파일에 적지 않는다(창고에만). -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>할일관리 — VIVIVIC</title>
+<style>
+:root{--vg-bg:#fff;--vg-ink:#111110;--vg-body:#1A1A19;--vg-muted:#767672;--vg-edge:#E2E2DF;--vg-fill:#F4F4F2;--vg-red:#D92D20}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--vg-bg);color:var(--vg-body);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 48px}
+header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:13px;color:var(--vg-muted)}
+.logo b{font-size:15px;font-weight:800;letter-spacing:3.2px;color:var(--vg-ink);margin-right:4px}
+.badge{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--vg-ink);border:1px solid var(--vg-ink);border-radius:999px;padding:3px 9px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:var(--vg-ink);padding:12px 0 4px}
+#로그인{display:inline-block;margin:8px 0 0;color:#1a73e8;font-weight:600}
+#로그인[hidden]{display:none}
+h2,summary{font-size:14px;font-weight:800;color:var(--vg-ink);padding:20px 0 6px}
+summary{cursor:pointer}
+h2 span,summary span{color:var(--vg-muted);font-weight:600;margin-left:4px}
+.줄{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:4px 14px;align-items:start;border:1px solid var(--vg-edge);border-bottom:0;padding:10px 12px}
+.줄:last-child{border-bottom:1px solid var(--vg-edge)}
+.줄.대기{background:#FFFBE3}.줄.답함{background:#E8F1FB}.줄.처리됨{background:var(--vg-fill)}
+.방{font-size:12.5px;font-weight:700;color:var(--vg-ink)}
+.방 small{font-size:11.5px;font-weight:500;color:var(--vg-muted);margin-left:6px}
+.글,.답글,.메모{white-space:pre-wrap;overflow-wrap:anywhere}
+.메모{font-size:13px;color:var(--vg-muted)}
+.답{display:flex;gap:6px;align-items:flex-start;min-width:0}
+.답 textarea{flex:1 1 auto;min-width:0;min-height:42px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #C7C7C3;border-radius:8px;background:#fff;color:inherit;resize:none;overflow:hidden}
+.답 textarea:focus{outline:2px solid #1a73e8;outline-offset:-1px}
+.답 textarea:disabled{background:var(--vg-fill)}
+.답 button{flex:none;min-height:42px;font:inherit;font-size:14px;font-weight:700;padding:0 14px;border-radius:8px;border:1px solid var(--vg-ink);background:var(--vg-ink);color:#fff;cursor:pointer}
+.답 button[hidden]{display:none}
+.상{font-size:12.5px;font-weight:700;text-align:right;padding-top:2px}
+.못{grid-column:1/-1;color:var(--vg-red);font-size:13px;font-weight:600}
+.못:empty{display:none}
+@media(max-width:700px){
+  .줄{grid-template-columns:minmax(0,1fr) auto}
+  .줄>.앞{grid-column:1;grid-row:1}.줄>.상{grid-column:2;grid-row:1}.줄>.답,.줄>.뒤{grid-column:1/-1}
+}
+</style>
+<script src="../shared/쓰기지킴.js?v=11-28"></script><script>쓰기지킴.상태.로그인필요 = true;</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+import { getFirestore, doc, collection, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+const 설정 = {
+  apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
+  authDomain: "vivivic-4b7ef.firebaseapp.com",
+  projectId: "vivivic-4b7ef",
+  storageBucket: "vivivic-4b7ef.firebasestorage.app",
+  messagingSenderId: "830175660542",
+  appId: "1:830175660542:web:9054030480c8280af8d8af"
+};
+const app = initializeApp(설정), auth = getAuth(app);
+/* 입력폼(앱 이름 'erp-input') 로그인을 같이 씀 — 로그인·로그아웃 안 함, 있는지만 봄 */
+try{ onAuthStateChanged(getAuth(initializeApp(설정, 'erp-input')), u => 할일.로그인(!!(u && !u.isAnonymous))); }
+catch(e){ 할일.로그인(false); }
+window.db = getFirestore(app);
+window.fbRead = { doc, collection, updateDoc, onSnapshot };
+let 들음 = false;
+onAuthStateChanged(auth, u => {
+  if(!u){ signInAnonymously(auth).catch(e => 할일.읽기못함(e)); return; }
+  if(!들음){ 들음 = true; 할일.시작(); }
+});
+</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><b>VIVIVIC</b> — Apps</div>
+  <div class="badge">v1.0.0</div>
+</header>
+<h1>할일관리</h1>
+<a id="로그인" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인 필요</a>
+<main id="몸" aria-live="off"></main>
+</div>
+<script>
+(function(){
+  const 몸 = document.getElementById('몸'), 종류들 = ['답 필요', '결과 확인', '화면 확인'];
+  const 줄들 = new Map();   /* id → 화면 줄. 다시 그려도 같은 줄을 써서 치던 글·자판이 안 없어짐 */
+  let 목록 = null, 씀 = false, 접 = null;
+  const 길 = () => ['artifacts', 'vivivic-4b7ef', 'public', 'data', '할일관리'];
+  const 만듦 = (t, c, 글) => { const e = document.createElement(t); if(c) e.className = c; if(글 != null) e.textContent = 글; return e; };
+  const 상태 = q => q.상태 || '대기';
+  const 때 = s => { const d = new Date(s); return isNaN(d) ? '' : (d.getMonth() + 1) + '-' + String(d.getDate()).padStart(2, '0'); };
+
+  function 새줄(id){
+    const o = { id, el: 만듦('div', '줄'), 저장중: false, 본: '' };
+    const 앞 = 만듦('div', '앞');
+    o.방 = 만듦('div', '방'); o.글 = 만듦('div', '글'); 앞.append(o.방, o.글);
+    o.답 = 만듦('div', '답'); o.칸 = 만듦('textarea'); o.칸.rows = 1; o.단 = 만듦('button', '', '저장'); o.단.type = 'button'; o.단.hidden = true;
+    o.답.append(o.칸, o.단);
+    o.뒤 = 만듦('div', '뒤'); o.답글 = 만듦('div', '답글'); o.메모 = 만듦('div', '메모'); o.뒤.append(o.답글, o.메모);
+    o.상 = 만듦('div', '상'); o.못 = 만듦('div', '못'); o.못.setAttribute('role', 'alert');
+    o.el.append(앞, o.답, o.뒤, o.상, o.못);
+    o.칸.addEventListener('input', () => { 높이(o); 단추(o); });
+    o.칸.addEventListener('blur', () => 저장(o));
+    o.단.addEventListener('click', () => 저장(o));
+    줄들.set(id, o); return o;
+  }
+  const 바뀜 = o => o.칸.value.trim() !== o.본.trim();
+  function 높이(o){ o.칸.style.height = 'auto'; if(o.칸.scrollHeight) o.칸.style.height = (o.칸.scrollHeight + 2) + 'px'; }
+  function 단추(o){ o.단.hidden = !바뀜(o) && !o.저장중; o.단.disabled = o.저장중; o.단.textContent = o.저장중 ? '저장 중' : '저장'; }
+
+  async function 저장(o){
+    if(o.저장중 || !씀 || !바뀜(o)) return;
+    const 글 = o.칸.value.trim();
+    o.저장중 = true; o.못.textContent = ''; 단추(o);
+    try{
+      await fbRead.updateDoc(fbRead.doc(db, ...길(), o.id), { 답: 글, 상태: 글 ? '답함' : '대기', 답한때: 글 ? new Date().toISOString() : '' });
+      o.본 = 글;
+    }catch(e){ o.못.textContent = '저장 못 함 — ' + ((e && (e.message || e.code)) || e); o.저장중 = false; 단추(o); return; }
+    o.저장중 = false; 단추(o);
+    if(바뀜(o) && document.activeElement !== o.칸) 저장(o);   /* 저장하는 사이 더 친 글 */
+  }
+
+  function 채움(o, q){
+    const 끝 = 상태(q) === '처리됨', 안저장 = 바뀜(o) || o.저장중;   /* 저장 중 = 못 하면 창고 값이 되돌아와도 친 글은 남김 */
+    o.el.className = '줄 ' + 상태(q); o.el.dataset.id = q.id;
+    o.방.textContent = q.방 || ''; if(q.재확인 && !끝) o.방.append(만듦('small', '', '방에서 재확인 필요'));
+    o.글.textContent = q.할일 || '';
+    o.상.textContent = 상태(q); o.상.title = 끝 ? 때(q.처리한때) : 때(q.답한때);
+    o.답.hidden = 끝; o.답.style.display = 끝 ? 'none' : ''; o.뒤.style.display = 끝 ? '' : 'none';
+    o.답글.textContent = q.답 || ''; o.메모.textContent = q.메모 || '';
+    o.칸.disabled = !씀; o.칸.setAttribute('aria-label', (q.방 || '') + ' 답');
+    o.본 = q.답 || '';
+    if(!안저장 && document.activeElement !== o.칸) o.칸.value = o.본;   /* 안 저장된 글은 안 덮음 */
+    단추(o);
+  }
+
+  function 그림(){
+    if(!목록) return;
+    const 열 = 접 ? 접.open : false, 치던 = document.activeElement;
+    const 산것 = 목록.filter(q => 상태(q) !== '처리됨'), 끝난것 = 목록.filter(q => 상태(q) === '처리됨').sort((a, b) => String(b.처리한때 || '').localeCompare(String(a.처리한때 || '')));
+    const 조각 = [];
+    const 묶음 = (머, 이름, 줄) => { const s = 만듦('span', '', String(줄.length)); 머.textContent = 이름; 머.append(s); const 통 = 만듦('div'); 줄.forEach(q => { const o = 줄들.get(q.id) || 새줄(q.id); 채움(o, q); 통.append(o.el); }); return 통; };
+    종류들.concat([...new Set(산것.map(q => q.종류 || 종류들[0]))].filter(k => !종류들.includes(k))).forEach(k => {
+      const 줄 = 산것.filter(q => (q.종류 || 종류들[0]) === k); if(!줄.length) return;
+      const h = 만듦('h2'); const 통 = 묶음(h, k, 줄); 조각.push(h, 통);
+    });
+    접 = null;
+    if(끝난것.length){ 접 = 만듦('details'); 접.open = 열; const s = 만듦('summary'); const 통 = 묶음(s, '처리됨', 끝난것); 접.append(s, 통); 조각.push(접); }
+    몸.replaceChildren(...조각);
+    if(치던 && 치던.tagName === 'TEXTAREA' && 치던.isConnected && document.activeElement !== 치던) 치던.focus({ preventScroll: true });
+    줄들.forEach(o => { if(o.el.isConnected) 높이(o); });
+  }
+  /* 자료가 왔을 때 — 줄 묶음이 그대로면 그 자리 글만 고침(치는 중에 칸을 옮기지 않음) */
+  let 틀 = '';
+  function 받음(새){
+    목록 = 새;
+    const 지금틀 = JSON.stringify(새.map(q => [q.id, q.종류, 상태(q) === '처리됨', q.처리한때 || '']));
+    if(지금틀 === 틀){ 새.forEach(q => 채움(줄들.get(q.id), q)); 줄들.forEach(o => { if(o.el.isConnected) 높이(o); }); return; }
+    const a = document.activeElement;
+    if(a && a.tagName === 'TEXTAREA' && 몸.contains(a)){ a.addEventListener('blur', () => setTimeout(() => 받음(목록), 0), { once: true }); return; }
+    틀 = 지금틀; 그림();
+  }
+  addEventListener('resize', () => 줄들.forEach(o => { if(o.el.isConnected) 높이(o); }));
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') 줄들.forEach(저장); });
+
+  window.할일 = {
+    로그인(v){ 씀 = v; window.폼로그인 = v; document.getElementById('로그인').hidden = v; 줄들.forEach(o => o.칸.disabled = !v); },
+    읽기못함(e){ if(!목록) 몸.replaceChildren(만듦('p', '못', '읽기 못 함 — ' + ((e && (e.message || e.code)) || e))); },
+    시작(){
+      fbRead.onSnapshot(fbRead.collection(db, ...길()), s => 받음(s.docs.map(d => Object.assign({}, d.data(), { id: d.id })).sort((a, b) => (+a.차례 || 0) - (+b.차례 || 0))), 할일.읽기못함);
+    },
+    목록: () => 목록
+  };
+})();
+</script>
+</body>
+</html>
