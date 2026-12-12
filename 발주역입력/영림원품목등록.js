@@ -1910,7 +1910,15 @@ document.addEventListener('click', e => { const 묶 = e.target.closest && e.targ
     const 다른 = (c.규별 || []).filter(([, k]) => k !== 기준).map(([q, k]) => q + ' ' + k + ' (' + mm(k) + 'mm)');
     if(!confirm('규격이 똑같지 않습니다.\n기준 ' + 기준 + ' — ' + c.차[0][1] + '줄\n다른 줄: ' + 다른.join(', ') + '\n공통반자재로 묶겠습니까?')) return; }
   바꿈([{ p:공통자리, k:'줄@' + c.id, v:c.줄.join('|') }].concat(c.기존 ? [] : [{ p:공통자리, k:'대@' + c.id, v:공통대 }])); });   /* v2.193.0 새 묶음 = 품목대분류 「공통부속」 */
-const 값 = (p,k) => { if(색칸.has(k)){ const c = 색값(p, k); if(c) return c.v; if(색빈(p, k)) return ''; }   /* v2.218.0 제품 색상 = 손 값보다 먼저 · v2.244.0 색상 있는데 규칙 빈칸 = 빈칸(옛 값 안 씀) */
+/* v2.281.0 사장님 「재공품 또 안떳다가 새로고침하니 뜬다」 — 품목 대·중·소분류 칸 글 = 품목 줄(공통적용 셈: 반제품 재공품 · 공통부속 묶음 · 손 값 · 입력폼 문서) 값.
+   전에는 다시 칠(칸칠·바로칸)이 손 값(원값)만 써서, 손 값 없는 줄(재공품 자동)이 처음 그린 뒤 빈칸이 됐음. 고친 뒤 셈 전(더럽)은 고친 값. */
+let 줄분류판 = null, 줄분류표 = null;
+function 줄분류(p, k){ if(!품목칸 || 더럽.has(열쇠(p, k))) return null;
+  if(줄분류판 !== 품목조각){ 줄분류판 = 품목조각; 줄분류표 = new Map(); const pi = 품목칸.indexOf('품번'), ix = 품분류칸.map(c => 품목칸.indexOf(c));
+    if(pi >= 0 && ix.every(i => i >= 0)) for(const z of 품목조각) for(const r of (z || [])){ const q = String(r.v[pi] ?? '').trim(); if(q && !줄분류표.has(q)) 줄분류표.set(q, ix.map(i => String(r.v[i] ?? ''))); } }
+  const a = 줄분류표.get(p); return a ? a[품분류칸.indexOf(k)] : null; }
+const 값 = (p,k) => { if(품분류칸.includes(k)){ const z = 줄분류(p, k); if(z != null) return z; }
+  if(색칸.has(k)){ const c = 색값(p, k); if(c) return c.v; if(색빈(p, k)) return ''; }   /* v2.218.0 제품 색상 = 손 값보다 먼저 · v2.244.0 색상 있는데 규칙 빈칸 = 빈칸(옛 값 안 씀) */
   { const f = 고정값(p, k); if(f && !고정바꿈(p, k)) return f.v; }   /* v2.244.0 전 제품 고정값 = 손 값보다 먼저(확인창으로 바꾼 값만 예외) */
   if(조혼엣지칸(p, k)) return String(조혼값.get(p)[k] ?? '');   /* v2.234.0 조혼 반제품 엣지W·D = 조혼생산제품정보 값(두 화면 같음) */
   const v = 조혼칸(p, k) ? '' : 원값(p,k); if(v !== '') return v;   /* v2.237.0 조혼칸 = 조혼생산제품정보 값(이 페이지 옛 손 값 안 봄) */
