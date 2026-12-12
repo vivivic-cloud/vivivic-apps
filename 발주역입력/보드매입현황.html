@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.93.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.0
+     v1.94.0(12-12): 사장님 「야 이거 사이즈 관련도 없는게 왜 선택 목록에 나오는거야」 — 진아 단가표 영림원 부속 드롭·붙여넣기·글 치기 = 그 줄 사이즈와 규격이 같은 부속만(뒤바뀜 같음 · 이미 이은 값 그대로).
      v1.93.1(12-12): 럭스디자인 월 단추 1→11월 순서
      v1.93.0(12-12): 사장님 「럭스디자인 명세서 정리 어디 있어」 — 거래처 단추 「럭스디자인」(진아처럼 단추만 · 구매 내역·영림원보내기 없음) · 「N월 명세서」 = 거래명세서.js · 단품명 드롭 = 업체별 단품명
      v1.92.1(12-11): 사장님 「모바일에서 보링수량 선택할때 아이폰 자체 타자입력이 떠서 목록이 가려지고 타자를 내리면 목록이 닫혀」 — 폰·태블릿 목록 칸 = 자판 없이 목록만, 그 칸을 한 번 더 누르면 자판(표입력.js v16).
@@ -594,7 +595,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.93.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.94.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -3439,6 +3440,9 @@ function 진아풀기(){ const 새 = {};
 const 진아묶키 = r => { const k = 진아크기(r.사이즈); return r.품목 + '\t' + (k ? [...k].sort((a, b) => a - b).join('*') : r.사이즈); };   /* v1.66.0 묶음 원열쇠(뒤바뀜 같음) */
 const 진아실 = r => { const g = 진아고침[진아묶키(r)] || {}; return { 품목:트(g.품목) || r.품목, 사이즈:트(g.사이즈) || r.사이즈 }; };   /* v1.66.0 사장님 「단가표에서 품목·사이즈를 고칠 수 있게 … 구매단가 맞춤은 고친 사이즈를 기준으로」 */
 const 진아크기 = t => { const m = String(t || '').match(/^\s*(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+(?:\.\d+)?)\s*$/); return m ? [+m[1], +m[2]] : null; };
+const 진아크키 = t => { const k = 진아크기(t); return k ? [...k].sort((a, b) => a - b).join('*') : 트(t).replace(/\s+/g, ''); };   /* v1.94.0 사장님 「사이즈 관련도 없는게 왜 선택 목록에 나오는거야」 — 영림원 부속 = 그 줄 사이즈와 규격이 같은 것만(뒤바뀜 같음) */
+function 진아줄크기(대, 묶){ const s = new Set(); for(const g of 묶.values()) if(진아대표(g.키) === 대){ const 고 = 트((진아고침[g.키] || {}).사이즈); (고 ? [고] : [...g.사이즈]).forEach(t => s.add(진아크키(t))); } return s; }
+const 진아크맞음 = (b, 대, 묶) => !!트(b.규) && 진아줄크기(대, 묶).has(진아크키(b.규));
 const 진아한크기 = g => [...g.사이즈][0] || '';   /* v1.91.0 뒤바뀐 같은 크기(135*798 · 798*135) = 화면에만 한 번 · 마우스 = 명세 표기 모두 · 창고 값·원열쇠 그대로 */
 const 진아글폭 = v => Math.max(5, Math.ceil([...String(v)].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 1.5 : 1.02), 0)));   /* v1.91.0 입력칸 너비 = 글 길이 */
 function 진아단가묶음(){   /* 단가표 = 품목+사이즈 원 묶음 → 대표(묶기)별 */
@@ -3510,11 +3514,11 @@ function 진아명세그리기(){
     속.querySelectorAll('input.진추가').forEach(el => { const 키 = el.dataset.진고, 종 = el.dataset.진추;
       el._업고르기 = () => { if(!window.표입력 || !표입력.창) return; const 정 = 진아묶정[키] || {};
         const 원들 = 진아원장들(키);
-        const 줄 = 종 === '부속' ? (진아부속 || []).filter(b => !쓴부속(키).has(b.p) && !(정.부속 || []).includes(b.p)).map(b => ({ v:b.p, 글:b.명, 덧:b.규 }))   /* 한 부속 = 단가표 한 줄에만 · v1.70.0 덧 = 규격(사이즈) */
+        const 줄 = 종 === '부속' ? (진아부속 || []).filter(b => !쓴부속(키).has(b.p) && !(정.부속 || []).includes(b.p) && 진아크맞음(b, 키, 묶)).map(b => ({ v:b.p, 글:b.명, 덧:b.규 }))   /* 한 부속 = 단가표 한 줄에만 · v1.70.0 덧 = 규격(사이즈) */
           : (완료.자재 || []).filter(x => 진아원장인(x.자재번호, 원들) === (종 === '원장') && !(정.자재 || []).some(z => z.번 === x.자재번호)).map(x => { const u = 원장업체(x.자재번호); return { v:x.자재번호, 글:x.자재명, 덧:u, 업:u ? u.split(' · ') : [] }; });
         표입력.창(el, 줄, '진아' + 종, v => { const 정2 = 진아묶정[키] || {};
-          if(종 === '부속'){ if(쓴부속(키).has(v)){ 큰알림('다른 단가표 줄에 이은 부속 — ' + v); return; } const 규of = x => 트(x.규).replace(/\s+/g, ''), 규 = 규of((진아부속 || []).find(b => b.p === v) || {}), 쓴 = 쓴부속(키), 있 = 정2.부속 || [];   /* v1.72.0 사장님 「동일사이즈 모두 선택」 — 고를 때만 · 다른 줄에 이은 것 뺌 · × 로 지운 것은 다시 안 붙음 */
-            const 같 = 규 ? (진아부속 || []).filter(b => b.p !== v && 규of(b) === 규 && !쓴.has(b.p)).map(b => b.p) : [];
+          if(종 === '부속'){ if(쓴부속(키).has(v)){ 큰알림('다른 단가표 줄에 이은 부속 — ' + v); return; } if(!진아크맞음((진아부속 || []).find(b => b.p === v) || {}, 키, 묶)){ 큰알림('사이즈 다른 부속 — ' + v); return; } const 규of = x => 트(x.규).replace(/\s+/g, ''), 규 = 규of((진아부속 || []).find(b => b.p === v) || {}), 쓴 = 쓴부속(키), 있 = 정2.부속 || [];   /* v1.72.0 사장님 「동일사이즈 모두 선택」 — 고를 때만 · 다른 줄에 이은 것 뺌 · × 로 지운 것은 다시 안 붙음 */
+            const 같 = 규 ? (진아부속 || []).filter(b => b.p !== v && 규of(b) === 규 && !쓴.has(b.p) && 진아크맞음(b, 키, 묶)).map(b => b.p) : [];
             묶쓰기(키, { ...정2, 부속:[...new Set([...있, v, ...같])] }); }
           else 묶쓰기(키, { ...정2, 자재:[...(정2.자재 || []), { 번:v, 량:'' }] }); }); };
       el.addEventListener('mousedown', e => e.preventDefault());   /* v1.69.0 누름 = 칸 고름(표입력) · 드롭 = ▾(드롭끝)·글 치기·Alt+↓ */
@@ -3576,7 +3580,7 @@ function 진아표쓰기(목, 묶){
     for(;;){ const 쓴 = new Set(Object.entries(진아묶정).filter(([키]) => !대상.has(키) || 안됨.has(키)).flatMap(([, x]) => (x && x.부속) || [])), 결 = new Map(); let 새로 = false;
       for(const { 키, 값 } of 부속들){ if(안됨.has(키)) continue; const 옛 = (진아묶정[키] || {}).부속 || [], 새 = []; let 왜 = '';
         for(const t of 값){ const p = 옛.find(x => 소(x) === 소(t)) || ((진아부속 || []).find(b => 소(b.p) === 소(t)) || {}).p;
-          if(!p){ 왜 = '영림원 부속 목록에 없음 — ' + t; break; } if(쓴.has(p)){ 왜 = '다른 단가표 줄에 이은 부속 — ' + p; break; } 새.push(p); }
+          if(!p){ 왜 = '영림원 부속 목록에 없음 — ' + t; break; } if(쓴.has(p)){ 왜 = '다른 단가표 줄에 이은 부속 — ' + p; break; } if(!옛.includes(p) && !진아크맞음((진아부속 || []).find(b => b.p === p) || {}, 키, 묶)){ 왜 = '사이즈 다른 부속 — ' + p; break; } 새.push(p); }
         if(왜){ 안됨.add(키); 막('부속', 키, 왜); 새로 = true; break; }
         새.forEach(p => 쓴.add(p)); 결.set(키, 새); }
       if(!새로){ for(const [키, 새] of 결) 묶넣(키, '부속', 새); break; } } }
