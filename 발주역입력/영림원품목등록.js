@@ -1723,7 +1723,7 @@ function 캐시예약(){ if(!캐시틀) 캐시틀 = setTimeout(() => { 캐시틀
 /* v2.286.0 사장님 「품목등록업로드에 상품 추가 되는것도 현재 묶기에 해당하는 품목있으면 들어가게 해줘」 — 품목명·품번 있는 손 공통 묶음(진아 뺌)에 안 묶인 반제품이
    다른 제품 · 같은 합판코드 · 규격 똑같음(돌려도, 0mm) · 도어 L·R 안 섞음 · 잠기지 않음(입력폼 문서 없음) · 품목등록업로드에 나온 줄 · 맞는 묶음이 하나 · 그 제품에서 한 줄만 → 셈으로 그 묶음에 붙임(저장 안 함, g.자동).
    1~2mm · 묶음 둘 · 구분 없는 도어 = 전처럼 「묶기」 후보. 풀기 = #공통 「자동뺌@품번」=1 → 다시 안 붙음. 손 묶음 줄@ 쓸 때 자동 줄은 안 넣음(바꿈). */
-let 공통기본 = null, 자동셈중 = false;
+let 공통기본 = null, 자동셈중 = false, 자동기억 = new Map();   /* v2.287.0 한 번 붙은 줄 = 합판 견줌을 다시 안 함(붙으면 그 줄 합판이 묶음 값으로 바뀌어 다음 셈에 떨어지고 다시 붙는 것을 2초마다 되풀이 → 온 화면 다시 그림) */
 function 공통묶음들(){ if(공통캐시) return 공통캐시; if(자동셈중) return 공통기본 || []; 캐시예약(); const 기 = 공통묶음셈(); let 결 = 기; 자동셈중 = true; 공통기본 = 기;
   try{ 결 = 자동붙임(기); }catch(e){ console.warn('자동붙임', e); } finally{ 자동셈중 = false; } return 공통캐시 = 결; }
 function 자동뺌(q){ return String(원값(공통자리, '자동뺌@' + q) || '').trim() === '1'; }
@@ -1737,10 +1737,11 @@ function 자동붙임(기){
   if(!표.length) return 기;
   const 붙 = new Map(), 셈 = new Map();
   for(const r of 원줄){ if(트(r, ai) !== '반제품') continue; const q = 트(r, pi), 모 = 트(r, mi), 명 = 트(r, ni); if(!q || 묶인.has(q) || 붙.has(q) || !범.has(q) || 자동뺌(q) || 등록잠긴번(q) || 폼문서있음(q) || 도어무(q, 명)) continue;
-    const 합 = 값(q, '합판코드').trim(), 크 = 크기(r); if(!합 || 크.length < 2) continue; const 쪽 = 도어쪽(q, 명);
-    const 맞 = 표.filter(x => x.합 === 합 && !x.모.has(모) && x.크.some(k => 규같음(k, 크)) && (!쪽 || !x.쪽.size || (x.쪽.size === 1 && x.쪽.has(쪽))));
+    const 억 = 자동기억.get(q), 합 = 값(q, '합판코드').trim(), 크 = 크기(r); if((!합 && !억) || 크.length < 2) continue; const 쪽 = 도어쪽(q, 명);
+    const 맞 = 표.filter(x => (억 ? x.g.id === 억 : x.합 === 합) && !x.모.has(모) && x.크.some(k => 규같음(k, 크)) && (!쪽 || !x.쪽.size || (x.쪽.size === 1 && x.쪽.has(쪽))));
     if(맞.length !== 1) continue; 붙.set(q, 맞[0].g.id); const k = 맞[0].g.id + '\t' + 모; 셈.set(k, (셈.get(k) || 0) + 1); }
   for(const [q, id] of [...붙]){ const 모 = 트(줄찾.get(q), mi); if(셈.get(id + '\t' + 모) > 1) 붙.delete(q); }   /* 한 제품에서 둘 이상 = 사람이 고름 */
+  for(const [q, id] of 붙) 자동기억.set(q, id);
   if(!붙.size) return 기;
   return 기.map(g => { const 새 = [...붙].filter(([, id]) => id === g.id).map(([q]) => q); return 새.length ? Object.assign({}, g, { 줄:g.줄.concat(새), 자동:새 }) : g; }); }
 const 자동줄 = id => new Set(((공통묶음들().find(o => o.id === id) || {}).자동) || []);
@@ -1799,10 +1800,11 @@ function 손분류적용(r, pi){ const q = String(r.v[pi] ?? '').trim(); if(!q |
 function 손분류판(){ const 목 = []; for(const [p, o] of Object.entries(입력 || {})) for(const c of 품분류칸) if(o && o[c] != null) 목.push(p + '\t' + c + '\t' + o[c]);
   for(const [x, v] of 더럽){ const k = x.split('\t')[1]; if(품분류칸.includes(k)) 목.push(x + '\t' + v + '\t더'); } return 목.sort().join('\n'); }
 function 공통확인(){   /* 묶음·이름·번호가 바뀌면 품목 줄을 다시 셈 → 모든 탭 */
-  const 판 = JSON.stringify([공통묶음들(), [...품번바꿈들()], 폼분류판(), 색판(), 손분류판()]);   /* v2.220.0 품목 분류 손 값 */   /* v2.218.0 색상 */ if(판 === 공통판) return; 공통판 = 판;   /* v2.126.0 품번 바꿈도 */
-  if(!품목원.length || 품목원.some(x => !x)) return;
-  캐시비움(); 품목조각 = 공통적용(); 캐시비움(); try{ if(받은[품목시트]) 품목표다시(); }catch(e){}   /* v2.119.1 민 자리·너비 그대로 */
-  try{ 고른제품바뀜(); }catch(e){}
+  const 판 = JSON.stringify([공통묶음들(), [...품번바꿈들()], 폼분류판(), 색판(), 손분류판()]);   /* v2.220.0 품목 분류 손 값 */   /* v2.218.0 색상 */ if(판 === 공통판) return false; 공통판 = 판;   /* v2.126.0 품번 바꿈도 */
+  if(!품목원.length || 품목원.some(x => !x)) return false;
+  캐시비움(); 품목조각 = 공통적용(); 캐시비움();   /* v2.287.0 품목표 다시 그림 = 아래 고른제품바뀜 → 품목다시 한 번(전 = 여기서 한 번 더) */
+  try{ 고른제품바뀜(); }catch(e){ try{ if(받은[품목시트]) 품목표다시(); }catch(e2){} }
+  return true;
 }
 const 공통번묶 = p => 공통묶음들().find(g => g.번 && g.번 === p) || null;
 const 공통비교칸 = ['공정흐름','결보호','보링수량','보드두께','엣지두께','합판코드','필름코드','엣지W','엣지D'];
@@ -3112,10 +3114,12 @@ function BOM모칠(){
   const s = new Set(); for(const r of [].concat(...품목조각)) s.add(String(r.v[ni]??'').trim());
   for(const z of 모줄){ const 없 = !s.has(z.명); z.td.classList.toggle('모없음', 없); z.td.title = 없 ? '품목등록업로드에 없음' : z.원; }
 }
-function 연동칠(){
-  공통확인();   /* v2.115.0 */
-  BOM다시();   /* v2.18.0 BOM 자동 값 = 사람 입력값·재단률 셈을 따름 — 바뀌었을 때만 다시 만듦 */
-  if(계산시트[고른]) 계산그리기(고른);   /* v2.24.0 · v2.26.0 */
+var 연동중 = false;   /* v2.287.0 연동칠 안에서 BOM 표를 새로 그리면 그 뒤 setTimeout 연동칠 안 함(이 연동칠이 이어서 칠함) */
+function 연동칠(){ 연동중 = true; try{ 연동칠속(); } finally{ 연동중 = false; } }
+function 연동칠속(){
+  const 다시함 = 공통확인();   /* v2.115.0 · v2.287.0 다시 셈했으면 고른제품바뀜이 BOM다시·계산그리기를 방금 함 → 또 안 함 */
+  if(!다시함){ BOM다시();   /* v2.18.0 BOM 자동 값 = 사람 입력값·재단률 셈을 따름 — 바뀌었을 때만 다시 만듦 */
+    if(계산시트[고른]) 계산그리기(고른); }   /* v2.24.0 · v2.26.0 */
   BOM모칠();   /* v2.12.0 */
   for(const z of 조립줄){   /* v2.3.0 투입수량 → BOM 조립 줄(모품목 z.m → 반제품 z.번) 소요량 */
     if(z.합) continue;   /* v2.234.2 진아 공통부속에 부속 여럿 = 조립짜기 합 그대로(부속 하나 값으로 덮지 않음) */
@@ -3194,6 +3198,7 @@ function 재단률칠(td){   /* v2.109.0 재단편집 값만 · 없으면 빈칸
   if(재단필요(번)){ td.classList.add('꼭'); td.title = '꼭 채울 칸 — ' + r.왜; }
   else { td.classList.remove('꼭'); td.title = r.왜; }
 }
+let 재단칠틀 = 0; function 재단칠예약(){ if(!재단칠틀) 재단칠틀 = setTimeout(() => { 재단칠틀 = 0; 재단칠(); }); }
 function 재단칠(){
   BOM다시();   /* v2.18.0 */
   const 통 = 받은[품목시트]; if(!통 || !통.querySelector) return;
@@ -3689,7 +3694,7 @@ function 표만들기(칸, 줄, 이름){
   if(품) 통.querySelectorAll([...색칸].map(k => `td[data-k="${k}"]`).join(',')).forEach(td => { const b = 색빈(td.parentNode.dataset.p, td.dataset.k); if(!b || td.classList.contains('엣지막') || NC자재막(td.parentNode.dataset.p, td.dataset.k)) return;   /* v2.244.0 규칙 빈칸 = 못 고침 · 빈칸(빨강은 고정칠) */
     td.classList.remove('편', '살구', '드롭칸', '저장값'); td.classList.add('막음', '색자동'); td.dataset.알림 = td.title = b.왜; td.textContent = ''; });
   if(품) 엣지칠(통);   /* v2.157.0 엣지 관련 칸 막음 = 그리자마자 */
-  if(품) setTimeout(재단칠);   /* v2.9.0 */
+  if(품) 재단칠예약();   /* v2.9.0 · v2.287.0 한 차례에 여러 번 그려도 한 번 */
   if(품) setTimeout(() => { 필름칠(); 보링칠(); 동일칠(); 투입칠(); 기본꼭칠(); 고정칠(통); 흐름상태예약(); });   /* v2.41.0 · v2.90.0 · v2.96.0 · v2.99.0 */
   if(품) 편집달기(통);
   if(이름===BOM시트){
@@ -3701,7 +3706,7 @@ function 표만들기(칸, 줄, 이름){
     const i자 = 몫('소요량(분자)'), i모 = 몫('소요량(분모)'); 조립줄 = [];   /* v2.3.0 투입수량 짝 = 조립 줄 */
     줄.forEach((r, n) => { if(String(r.v[gi]??'').trim()!=='조립') return;
       조립줄.push({ tr:trs[n], m:String(r.v[mi]??'').trim(), 번:String(r.v[i번]??'').trim(), 합:r.합, 자:String(r.v[i자]??''), 모:String(r.v[i모]??''), i자, i모 }); });
-    setTimeout(연동칠);
+    if(!연동중) setTimeout(연동칠);   /* v2.287.0 연동칠 안에서 그린 BOM = 그 연동칠이 이어서 칠함 */
   }
   return 통;
 }
