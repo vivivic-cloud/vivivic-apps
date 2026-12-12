@@ -1781,7 +1781,7 @@ function 도어쪽(q, 명){ q = String(q ?? ''); const 꼬 = String(명 ?? '').s
 const 도어무 = (q, 명) => !도어쪽(q, 명) && (/-do(?:_|$)/.test(String(q ?? '')) || String(명 ?? '').split('_').pop().trim() === '도어');   /* 구분 없는 도어 = 어느 쪽에 넣을지 사람이 고름(저절로 안 정함) */
 function 원명of(q){ if(!품목칸) return ''; const pi = 품목칸.indexOf('품번'), ni = 품목칸.indexOf('품명'); for(const z of 품목원) for(const r of (z || [])) if(String(r.v[pi] ?? '').trim() === q) return String(r.v[ni] ?? '').trim(); return ''; }
 function 줄쪽들(줄){ return new Set((줄 || []).map(q => 도어쪽(q, 원명of(q))).filter(Boolean)); }
-function 공통후보(){   /* 같은 동일속성 묶음 · 다른 제품 · 합판코드 같음 · 규격 ±2mm — 아직 안 묶인 반제품 */
+function 공통후보(){   /* 다른 제품 · 합판코드 같음 · 규격 ±2mm — 아직 안 묶인 반제품 · v2.277.0 동일속성 묶음 조건 뺌(사장님 「테스트서버용에서 묶이지 않더라도 품목등록업로드 에 있는 것들 모두 묶을 수 있게 해줘」) */
   if(!품목칸) return new Map();
   const I = k => 품목칸.indexOf(k), pi = I('품번'), ni = I('품명'), ai = I('품목자산분류'), mi = I('모품목(상위 품번)'), gi = I('규격'), 트 = (r, i) => String(r.v[i] ?? '').trim();
   const 묶인 = new Set(공통묶음들().flatMap(g => g.줄)), 통 = new Map();
@@ -1792,9 +1792,9 @@ function 공통후보(){   /* 같은 동일속성 묶음 · 다른 제품 · 합
   const 기존찾 = r => { const q = 트(r, pi), 합 = 값(q, '합판코드').trim(), 크 = 크기(r); if(!합 || 크.length < 2) return null; const 쪽 = 도어쪽(q, 트(r, ni)), 맞쪽 = x => !쪽 || !x.쪽.size || (x.쪽.size === 1 && x.쪽.has(쪽));   /* v2.189.0 */
     if(도어무(q, 트(r, ni))){ const 들 = 기존.filter(x => x.합===합 && x.크.some(k => 맞2(k, 크))); return 들.length === 1 ? 들[0] : null; }   /* v2.189.0 구분 없는 도어 = 맞는 묶음이 하나일 때만 · 여럿(L·R)이면 공통반자재 탭에서 고름 */
     return 기존.find(x => 맞쪽(x) && x.합===합 && x.크.some(k => 규같음(k, 크))) || 기존.find(x => 맞쪽(x) && x.합===합 && x.크.some(k => 맞2(k, 크))) || null; };   /* v2.129.0 이름·번호 있는 묶음에 맞으면 그 묶음 후보가 먼저 */
-  for(const r of 원줄){ if(트(r, ai)!=='반제품') continue; const q = 트(r, pi), 모 = 트(r, mi), 묶 = 동일묶음[모]; if(!q || !묶 || 묶인.has(q) || !범.has(q) || 기존찾(r)) continue;
+  for(const r of 원줄){ if(트(r, ai)!=='반제품') continue; const q = 트(r, pi), 모 = 트(r, mi), 묶 = 동일묶음[모] || ''; if(!q || 묶인.has(q) || !범.has(q) || 기존찾(r)) continue;
     const 합 = 값(q, '합판코드').trim(), 크 = (트(r, gi).match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number); if(!합 || 크.length < 2) continue;
-    const 열 = 묶 + '\t' + 합; if(!통.has(열)) 통.set(열, []); 통.get(열).push({ q, 모, 명:트(r, ni), w:크[0], d:크[1], 묶, 합, 쪽:도어쪽(q, 트(r, ni)) || (도어무(q, 트(r, ni)) ? '무' : '') }); }
+    const 열 = 합; if(!통.has(열)) 통.set(열, []); 통.get(열).push({ q, 모, 명:트(r, ni), w:크[0], d:크[1], 묶, 합, 쪽:도어쪽(q, 트(r, ni)) || (도어무(q, 트(r, ni)) ? '무' : '') }); }
   const 결 = new Map();
   for(const 들 of 통.values()){ const 위 = 들.map((_, i) => i), 뿌 = i => 위[i]===i ? i : (위[i] = 뿌(위[i])), 쪽 = 들.map(x => x.쪽);   /* v2.189.0 무리마다 도어 쪽 — L·R 안 섞음 */
     const 맞 = (a, b) => (Math.abs(a.w-b.w) <= 2 && Math.abs(a.d-b.d) <= 2) || (Math.abs(a.w-b.d) <= 2 && Math.abs(a.d-b.w) <= 2);
@@ -1887,9 +1887,9 @@ function 공통td(r, p, 반){
     return `<td class="공묶${빈 ? ' 꼭' : ''}" data-k="공통"${g.진아 ? '' : ` data-묶="${글(g.id)}"`} title="${글(말 + (g.진아 ? ' · 진아산업 단가표 줄 — 풀기·이름은 단가표에서' : ''))}">공통</td>`; }   /* v2.233.0 */
   const c = 후보들().get(p);
   const 차말 = c && c.질문 ? ' · 규격 차이(mm): ' + c.차.map(([k, n]) => k + ' ' + n + '줄').join(' / ') + ' — 누르면 묻고 묶음' : '';   /* v2.130.0 · v2.131.0 칸 글은 「묶기」 */
-  if(c && c.질문) return `<td class="공후보" data-k="공통" data-후보="${글(c.id)}" title="${글(`공통반자재 후보 — ` + (c.기존 ? `공통 묶음 「${c.기존.명}」(${c.기존.번}) 에 더함` : `동일속성 「${c.묶}」`) + ` · 원장 ${c.합}` + 차말 + ` — 제품 ${c.모들.length}: ${c.모들.join(' · ')}`)}">묶기</td>`;   /* v2.131.0 사장님 「1~2 오차는 어느 선택에서든 묶기 후보로 보여주세요. 단 선택 시마다 질문이 필요합니다.」 */
+  if(c && c.질문) return `<td class="공후보" data-k="공통" data-후보="${글(c.id)}" title="${글(`공통반자재 후보 — ` + (c.기존 ? `공통 묶음 「${c.기존.명}」(${c.기존.번}) 에 더함 · ` : '') + `원장 ${c.합} · 규격 ${[...new Set(c.규)].join(' / ')}` + 차말 + ` — 제품 ${c.모들.length}: ${c.모들.join(' · ')}`)}">묶기</td>`;   /* v2.131.0 사장님 「1~2 오차는 어느 선택에서든 묶기 후보로 보여주세요. 단 선택 시마다 질문이 필요합니다.」 */
   if(c && c.기존) return `<td class="공후보" data-k="공통" data-후보="${글(c.id)}" title="${글(`공통반자재 후보 — 공통 묶음 「${c.기존.명}」(${c.기존.번}) 에 더함 · 원장 ${c.합} · 규격 ${[...new Set(c.규)].join(' / ')} — 제품 ${c.모들.length}: ${c.모들.join(' · ')}`)}">묶기</td>`;   /* v2.129.0 */
-  if(c) return `<td class="공후보" data-k="공통" data-후보="${글(c.id)}" title="${글(`공통반자재 후보 — 동일속성 「${c.묶}」 · 원장 ${c.합} · 규격 ${[...new Set(c.규)].join(' / ')} — 제품 ${c.모들.length}: ${c.모들.join(' · ')}`)}">묶기</td>`;
+  if(c) return `<td class="공후보" data-k="공통" data-후보="${글(c.id)}" title="${글(`공통반자재 후보 — 원장 ${c.합} · 규격 ${[...new Set(c.규)].join(' / ')} — 제품 ${c.모들.length}: ${c.모들.join(' · ')}`)}">묶기</td>`;
   return '<td data-k="공통"></td>';
 }
 document.addEventListener('click', e => { const 해 = e.target.closest && e.target.closest('td.공해제[data-k^="#해@"]'); if(해){ 바꿈([{ p:공통자리, k:해.dataset.k, v:'' }]); return; } });   /* v2.201.0 묶음 해제 */
