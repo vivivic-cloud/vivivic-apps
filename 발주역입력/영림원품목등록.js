@@ -1727,13 +1727,15 @@ let 공통기본 = null, 자동셈중 = false, 자동기억 = new Map();   /* v2
 function 공통묶음들(){ if(공통캐시) return 공통캐시; if(자동셈중) return 공통기본 || []; 캐시예약(); const 기 = 공통묶음셈(); let 결 = 기; 자동셈중 = true; 공통기본 = 기;
   try{ 결 = 자동붙임(기); }catch(e){ console.warn('자동붙임', e); } finally{ 자동셈중 = false; } return 공통캐시 = 결; }
 function 자동뺌(q){ return String(원값(공통자리, '자동뺌@' + q) || '').trim() === '1'; }
+/* v2.289.0 사장님 「품목등록업로드 새로 올라온 부속 공통으로 안되네?」 — 묶음 합판코드 = 공통 품번 줄 값 먼저(전 = 묶인 첫 줄 값 → LS 묶음처럼 묶인 줄 합판이 빈칸이면 묶음이 대상에서 빠짐) · 없으면 묶인 줄 중 처음 나온 값 */
+function 묶음합(g, 줄){ return String(값(g.번, '합판코드') ?? '').trim() || (줄.map(q => String(값(q, '합판코드') ?? '').trim()).find(Boolean) || ''); }
 function 자동붙임(기){
   if(!품목칸 || !품목원.length || 품목원.some(x => !x)) return 기;
   const I = k => 품목칸.indexOf(k), pi = I('품번'), ni = I('품명'), ai = I('품목자산분류'), mi = I('모품목(상위 품번)'), gi = I('규격'), 트 = (r, i) => String(r.v[i] ?? '').trim();
   const 원줄 = [].concat(...품목원.filter(Boolean)), 크기 = r => (트(r, gi).match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number), 줄찾 = new Map();
   for(const r of 원줄){ const q = 트(r, pi); if(q && !줄찾.has(q)) 줄찾.set(q, r); }
   const 묶인 = new Set(기.flatMap(g => g.줄)), 범 = 후보범위(원줄);
-  const 표 = 기.filter(g => g.명 && g.번 && !g.진아).map(g => { const 들 = g.줄.map(q => 줄찾.get(q)).filter(Boolean); return { g, 합:들.length ? 값(트(들[0], pi), '합판코드').trim() : '', 크:들.map(크기).filter(k => k.length >= 2), 모:new Set(들.map(z => 트(z, mi))), 쪽:new Set(들.map(z => 도어쪽(트(z, pi), 트(z, ni))).filter(Boolean)) }; }).filter(x => x.합 && x.크.length);
+  const 표 = 기.filter(g => g.명 && g.번 && !g.진아).map(g => { const 들 = g.줄.map(q => 줄찾.get(q)).filter(Boolean); return { g, 합:묶음합(g, 들.map(z => 트(z, pi))), 크:들.map(크기).filter(k => k.length >= 2), 모:new Set(들.map(z => 트(z, mi))), 쪽:new Set(들.map(z => 도어쪽(트(z, pi), 트(z, ni))).filter(Boolean)) }; }).filter(x => x.합 && x.크.length);
   if(!표.length) return 기;
   const 붙 = new Map(), 셈 = new Map();
   for(const r of 원줄){ if(트(r, ai) !== '반제품') continue; const q = 트(r, pi), 모 = 트(r, mi), 명 = 트(r, ni); if(!q || 묶인.has(q) || 붙.has(q) || !범.has(q) || 자동뺌(q) || 등록잠긴번(q) || 폼문서있음(q) || 도어무(q, 명)) continue;
@@ -1831,7 +1833,7 @@ function 공통후보(){   /* 다른 제품 · 합판코드 같음 · 규격 ±2
   const 원줄 = [].concat(...품목원.filter(Boolean)), 줄찾 = q => 원줄.find(z => 트(z, pi)===q), 크기 = r => (트(r, gi).match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number);
   const 범 = 후보범위(원줄);   /* v2.200.0 후보 = 품목등록업로드에 나온 줄만 */
   const 맞2 = (a, b) => (Math.abs(a[0]-b[0]) <= 2 && Math.abs(a[1]-b[1]) <= 2) || (Math.abs(a[0]-b[1]) <= 2 && Math.abs(a[1]-b[0]) <= 2);
-  const 기존 = 공통묶음들().filter(g => g.명 && g.번 && !g.진아).map(g => { const 들 = g.줄.map(줄찾).filter(Boolean); return { g, 합:들.length ? 값(트(들[0], pi), '합판코드').trim() : '', 크:들.map(크기).filter(x => x.length >= 2), 모:들.map(z => 트(z, mi)), 쪽:new Set(들.map(z => 도어쪽(트(z, pi), 트(z, ni))).filter(Boolean)) }; }).filter(x => x.합 && x.크.length);
+  const 기존 = 공통묶음들().filter(g => g.명 && g.번 && !g.진아).map(g => { const 들 = g.줄.map(줄찾).filter(Boolean); return { g, 합:묶음합(g, 들.map(z => 트(z, pi))), 크:들.map(크기).filter(x => x.length >= 2), 모:들.map(z => 트(z, mi)), 쪽:new Set(들.map(z => 도어쪽(트(z, pi), 트(z, ni))).filter(Boolean)) }; }).filter(x => x.합 && x.크.length);
   const 기존찾 = r => { const q = 트(r, pi), 합 = 값(q, '합판코드').trim(), 크 = 크기(r); if(!합 || 크.length < 2) return null; const 쪽 = 도어쪽(q, 트(r, ni)), 맞쪽 = x => !쪽 || !x.쪽.size || (x.쪽.size === 1 && x.쪽.has(쪽));   /* v2.189.0 */
     if(도어무(q, 트(r, ni))){ const 들 = 기존.filter(x => x.합===합 && x.크.some(k => 맞2(k, 크))); return 들.length === 1 ? 들[0] : null; }   /* v2.189.0 구분 없는 도어 = 맞는 묶음이 하나일 때만 · 여럿(L·R)이면 공통반자재 탭에서 고름 */
     return 기존.find(x => 맞쪽(x) && x.합===합 && x.크.some(k => 규같음(k, 크))) || 기존.find(x => 맞쪽(x) && x.합===합 && x.크.some(k => 맞2(k, 크))) || null; };   /* v2.129.0 이름·번호 있는 묶음에 맞으면 그 묶음 후보가 먼저 */
