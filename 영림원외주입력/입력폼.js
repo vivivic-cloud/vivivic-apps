@@ -6818,37 +6818,18 @@ function guideStep(s,say,fn,ip){
 }
 /* v369 사장님(11-28) 「4 페이지를 만들자」 — 질문(공용 ../shared/질문.js, 파이어스토어 erp_questions 질문 하나 = 문서 하나).
    메뉴를 열면 그 메뉴 질문만 main 위(#qna) · 머리 「답 없는 질문 N」 = 모든 대기 모음(다시 누르면 닫음). 자리 = '입력폼/<메뉴 키>' · '발주역입력/<파일 이름>', 자리이름 = 메뉴 박스 › 메뉴 이름(화면 글자). */
-var qnaEl=document.getElementById('qna'),qnaBtn=document.getElementById('qnabtn'),qnaTreeBtn=document.getElementById('qnatree'),QNA_ALL=false,QNA_TREE=false;   /* v375 질문 트리 = 새 페이지(../발주역입력/질문트리.html) — 이 안 트리 화면은 안 씀 */   /* v374 질문 트리(#질문트리 로 열면 바로) */
+var qnaEl=document.getElementById('qna');   /* v553(12-12) 사장님 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 머리 「답 없는 질문」·「질문 트리」 단추·모음·나무 지움(그 자리 = 「할일관리」 링크, html) */
 function qnaName(k){var s=BYKEY[k]||{},m={staff:'담당자 관리',vperm:'거래처별 발주권한관리',ids:'아이디관리',vpnames:'벤더피아 상품명연결',vappr:'구매/발주 품의',bdreg:'구매자재 일괄등록',bdmix:MIX_SRC,pdm:'생산/구매발주납품관리',stocks:'물류 · [물류] 재고현황'};
   return m[k]||((s.n&&!s.page?s.n+'. ':'')+(s.title||k));}
 function qnaTree(){var out=[];
-  NAV_BOXES.forEach(function(b){b.items().forEach(function(k){var nm=qnaName(k);out.push({자리:'입력폼/'+k,자리이름:'입력폼 › '+(b.title===nm?nm:b.title+' › '+nm),감:function(){QNA_ALL=false;go(k);}});});});
+  NAV_BOXES.forEach(function(b){b.items().forEach(function(k){var nm=qnaName(k);out.push({자리:'입력폼/'+k,자리이름:'입력폼 › '+(b.title===nm?nm:b.title+' › '+nm),감:function(){go(k);}});});});
   Array.prototype.forEach.call(document.querySelectorAll('#topnav a[href]'),function(a){var f=decodeURIComponent(a.getAttribute('href')).replace(/^.*\//,'').replace(/\.html$/,'');
     out.push({자리:'발주역입력/'+f,자리이름:'발주역입력 › '+a.textContent.trim(),감:function(){location.href=a.getAttribute('href');}});});
   return out;}
-/* v374 사장님(11-28) 「나중에 확인할 질문 트리가 필요한데?」 — 입력폼(메뉴 박스 › 메뉴) · 발주역입력(머리 목록 페이지) 나무. 탭 가지는 질문 링크의 # 조각(공용 질문.나무) */
-function qnaForest(){
-  var inp=NAV_BOXES.map(function(b){return {이름:b.title,잎:b.items().map(function(k){return {자리:'입력폼/'+k,이름:qnaName(k),감:function(){QNA_TREE=false;QNA_ALL=false;go(k);}};})};});
-  var pg=[];Array.prototype.forEach.call(document.querySelectorAll('#topnav a[href]'),function(a){var f=decodeURIComponent(a.getAttribute('href')).replace(/^.*\//,'').replace(/\.html$/,'');pg.push({자리:'발주역입력/'+f,이름:a.textContent.trim()});});
-  return [{이름:'입력폼',가지:inp},{이름:'발주역입력',가지:[{이름:'',잎:pg}]}];}
-/* v375 질문 트리 쪽(../발주역입력/질문트리.html)이 그릴 입력폼 나무 = 메뉴 박스 › 메뉴 + 발주역입력 머리 목록(묶음 포함) → 이 브라우저 localStorage 「질문나무.입력폼」(업무 자료 아님, 이름·키뿐) */
-function qnaTreeSave(){try{
-  var inp=NAV_BOXES.map(function(b){return {이름:b.title,잎:b.items().map(function(k){return {자리:'입력폼/'+k,이름:qnaName(k)};})};});
-  var pg=[],grp='';Array.prototype.forEach.call(document.querySelectorAll('#topnav .topnavmenu > *'),function(e){
-    if(e.classList.contains('topnavgrp')){grp=e.textContent.trim();return;}if(e.classList.contains('topnavsep')){grp='';return;}
-    if(e.tagName==='A'){var f=decodeURIComponent(e.getAttribute('href')).replace(/^.*\//,'').replace(/\.html$/,'');pg.push({자리:'발주역입력/'+f,이름:e.textContent.trim(),묶음:grp});}});
-  localStorage.setItem('질문나무.입력폼',JSON.stringify({입력폼:inp,발주역입력:pg,때:new Date().toISOString()}));}catch(e){}}
 function qnaDraw(){if(!qnaEl||!window.질문)return;
-  if(QNA_TREE){질문.나무(qnaEl,qnaForest());return;}
-  if(QNA_ALL){질문.모음(qnaEl,qnaTree());return;}
   if(!cur){질문.놓기(qnaEl);return;}
   var t=qnaTree().filter(function(x){return x.자리==='입력폼/'+cur;})[0];질문.달기(qnaEl,'입력폼/'+cur,t?t.자리이름:'입력폼 › '+qnaName(cur));}
-function qnaReady(){if(!qnaBtn)return;
-  var up=function(){var n=질문.대기수(),m=질문.지시수?질문.지시수():0;qnaBtn.hidden=false;qnaBtn.textContent='답 없는 질문 '+n+(m?' · 지시 '+m:'');qnaBtn.classList.toggle('qnaon',n>0||m>0);   /* v378 지시 수 */qnaBtn.setAttribute('aria-pressed',QNA_ALL?'true':'false');if(qnaTreeBtn)qnaTreeBtn.setAttribute('aria-pressed',QNA_TREE?'true':'false');};
-  질문.듣기(up);up();
-  qnaBtn.onclick=function(){QNA_ALL=!QNA_ALL;QNA_TREE=false;up();qnaDraw();};
-  if(qnaTreeBtn){qnaTreeBtn.hidden=false;qnaTreeBtn.onclick=function(){qnaTreeSave();window.open('../발주역입력/질문트리.html','_blank','noopener');};}   /* v375 사장님 「질문 트리는 새 페이지로 열리게」 */
-  qnaDraw();}
+function qnaReady(){qnaDraw();}
 window.qnaReady=qnaReady;   /* 로그인 길(connectDb)은 이 묶음 밖 */
 function renderStep(){
   wSync();   /* v225 메뉴별 읽기 */
@@ -10846,7 +10827,7 @@ if(!머리없음)try{if(location.hash&&!BOOT_K)history.replaceState(history.stat
 dbP=connectDb();   /* v28: 발주 상품검색이 첫 화면부터 기다릴 수 있게 먼저 */
 if(!머리없음){renderNav();renderSum();renderStep();refreshLists();}
 if(BOOT_K&&!머리없음)go(BOOT_K);   /* v372 */
-if(!머리없음)qnaTreeSave();   /* v375 질문 트리 쪽이 읽는 나무 */
+
 
 dbP.then(function(d){
   if(머리없음){db=d;머리연결끝=true;if(db){db.staffMe(function(me){ME=me||{};},function(){ME={};});if(머리켬)wSync();}return;}   /* v552 머리없음 = 내 권한만 · 자료는 준비() 때 */

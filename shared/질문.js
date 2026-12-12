@@ -5,10 +5,11 @@
    v6(11-28) 사장님 「질문 트리에 해당 영역에 대한 지시 요청을 제가 적을 수 있게 해 주세요」 — 지시 = 같은 컬렉션 문서 {종류:'지시', 자리, 자리이름, 링크, 지시(글), 보낸이, 만든때,
       상태:'새 지시'|'받음'|'끝남', 받은때, 끝난때, 메모(작업자)} · 사장님이 질문트리.html 에서 적음 · 작업자 = 입력작업자/스크립트/지시.py 로 받음·끝남.
       질문 화면·수(대기·답함·실행함)·「답 없는 질문」 수는 지시를 빼고 셈(전과 같음) · 지시는 따로: 페이지 위 칸 「지시」 · 모음 「새 지시」 · 머리 단추 「· 지시 N」(끝남 아닌 것).
-   화면: 각 메뉴·페이지 위 = 그 자리 질문만(대기 = 답 칸 · 답함/실행함 = 접힌 「지난 질문」) · 입력폼 머리 「답 없는 질문 N」 = 모든 대기 모음.
+   화면: 각 메뉴·페이지 위 = 그 자리 질문만(대기 = 답 칸 · 답함/실행함 = 접힌 「지난 질문」).
+   v7(12-12) 사장님 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 머리 「답 없는 질문」·「질문 트리」 단추와 모음 지움 → 머리 「할일관리」(../할일관리/).
    로그인 = 입력폼 로그인(파이어베이스 앱 이름 'erp-input') 그대로 — 따로 로그인·익명 로그인 안 함. 쓰기는 쓰기지킴 거침.
    쓰는 법
-     입력폼: 질문.붙임({F, fs, who}) (F = 감싼 firestore 함수 모음) → 질문.달기(칸, 자리, 자리이름) · 질문.모음(칸, 나무)
+     입력폼: 질문.붙임({F, fs, who}) (F = 감싼 firestore 함수 모음) → 질문.달기(칸, 자리, 자리이름)
      발주역입력 쪽: <script src="../shared/질문.js?v=1"></script><script>질문.스스로('발주역입력/재단','재단');</script> (body 끝) */
 (function(){
   if(window.질문) return;
@@ -50,8 +51,7 @@
       + '.qtree .qtn.대기{background:#FFF7C2;color:#8a6d00}.qtree .qtn.답함{background:#E8F1FB;color:#1b5fa8}.qtree .qtn.실행함{background:#E6F4EA;color:#2e7d32}.qtree .qtn.영{color:#b4b4b0}'
       + '.qtree .qc{margin:4px 0 8px 14px}'
       + '.qna-btn{font:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid #d6d6d2;background:#fff;color:#1A1A19;cursor:pointer;margin-left:auto;white-space:nowrap}'
-      + '.qna-btn.qna-tr{margin-left:0;text-decoration:none;display:inline-block}.qna-btn[hidden]{display:none}'
-      + '.qna-btn.on{background:#FFF7C2;border-color:#E5B800}.qna-btn[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #1A1A19}';
+      + '.qna-btn.qna-todo{text-decoration:none;display:inline-block}';
     document.head.append(st); }
   function 알림(){ 듣는이.forEach(function(f){ try{ f(); }catch(e){ console.warn('질문 그리기', e); } }); }
   function 붙임(c){
@@ -129,33 +129,6 @@
     듣는이.push(칸._qna); 그림();
   }
   function 놓기(칸){ if(!칸) return; if(칸._qna){ var i = 듣는이.indexOf(칸._qna); if(i >= 0) 듣는이.splice(i, 1); 칸._qna = null; } 칸.dataset.qna = ''; 칸.replaceChildren(); 칸.hidden = true; }
-  /* 모음 = 모든 대기(나무 차례로 묶음 · 자리 이름 누르면 그 자리로) + 지난 질문 접힘. 나무 = [{자리, 자리이름, 감:function}] */
-  function 모음(칸, 나무){
-    if(!칸) return; 꾸밈();
-    function 그림(){
-      var 옛 = 칸.querySelector('details'), 열 = 옛 ? 옛.open : false, 쓰던 = {}, 활 = document.activeElement;   /* 모음 = 지난 질문 details 하나 */
-      칸.querySelectorAll('.qc[data-id] textarea').forEach(function(t){ var id = t.closest('.qc').dataset.id; 쓰던[id] = { v:t.value, f:t === 활, s:t.selectionStart }; });
-      var 다 = 질문들(), 대 = 다.filter(function(q){ return (q.상태 || '대기') === '대기'; }), 지 = 다.filter(function(q){ return (q.상태 || '대기') !== '대기'; }).reverse();
-      var 차 = (나무 || []).map(function(n){ return n.자리; }), 몸 = h('div', { class:'qna' });
-      var 시열 = (목록 || []).filter(열린지시);   /* v6 끝나지 않은 지시 — 자리마다 */
-      if(시열.length){ 몸.append(h('div', { class:'qh' }, ['지시', h('span', { class:'qn 지' }, String(시열.length))]));
-        시열.forEach(function(q){ 몸.append(지시카드(q)); }); }
-      몸.append(h('div', { class:'qh' }, ['답 없는 질문', h('span', { class:'qn' }, String(대.length))]));
-      var 묶 = {}; 대.forEach(function(q){ (묶[q.자리] = 묶[q.자리] || []).push(q); });
-      Object.keys(묶).sort(function(a, b){ var i = 차.indexOf(a), j = 차.indexOf(b); return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); }).forEach(function(k){
-        var n = (나무 || []).filter(function(x){ return x.자리 === k; })[0], 이름 = (n && n.자리이름) || 묶[k][0].자리이름 || k;
-        var 기 = n && n.감 ? null : 링크({ 자리:k, 자리이름:이름 });   /* 11-28 나무 없는 쪽(발주역입력) = 그 자리 기본 주소 */
-        몸.append(h('div', { class:'qg' }, n && n.감 ? h('a', { href:'#', on:{ click:function(e){ e.preventDefault(); n.감(); } } }, 이름) : 기 || 이름));
-        묶[k].forEach(function(q){ 몸.append(카드(q)); }); });
-      if(지.length){ var d = h('details', {}, [h('summary', {}, '지난 질문 ' + 지.length)].concat(지.map(function(q){ return 카드(q, true); }))); d.open = 열; 몸.append(d); }
-      칸.replaceChildren(몸); 칸.hidden = false;
-      Object.keys(쓰던).forEach(function(id){ var t = 칸.querySelector('.qc[data-id="' + id + '"] textarea'); if(!t) return; t.value = 쓰던[id].v; if(쓰던[id].f){ t.focus(); try{ t.setSelectionRange(쓰던[id].s, 쓰던[id].s); }catch(e){} } });
-    }
-    칸.dataset.qna = '*';
-    if(칸._qna){ var i = 듣는이.indexOf(칸._qna); if(i >= 0) 듣는이.splice(i, 1); }
-    칸._qna = function(){ if(칸.dataset.qna === '*') 그림(); };
-    듣는이.push(칸._qna); 그림();
-  }
   /* 11-28 사장님 「나중에 확인할 질문 트리가 필요한데?」 — 질문 트리: 나무 = [{이름, 가지:[{이름, 잎:[{자리, 이름, 감}]}]}](입력폼이 메뉴 박스·발주역입력 머리 목록으로 만듦).
      잎(자리) = 누르면 그 자리 질문 모두(대기·답함·실행함) · 질문 링크에 # 조각(탭)이 있으면 잎 밑 가지로 · 수 = 대기 노랑 · 답함 파랑 · 실행함 초록(0 은 회색) · 이름 = 그 자리 링크. 질문 없는 자리도 보임. */
   function 수칩(qs){ var c = { 대기:0, 답함:0, 실행함:0 }; qs.forEach(function(q){ var t = q.상태 || '대기'; if(t in c) c[t]++; });
@@ -226,24 +199,19 @@
   }
   /* 발주역입력 쪽 — 페이지가 다 뜬 뒤(페이지 모듈이 'erp-input' 앱을 먼저 만들게) 입력폼 로그인으로 붙음 */
   function 스스로(자리, 자리이름){
-    var 칸 = h('div', { class:'qna-slot', hidden:true }), 다봄 = false;
-    /* 11-28 사장님 「이거 입력폼뿐만 아니라 발주역입력에서도 보여야지」 — 머리 줄 「답 없는 질문 N」(입력폼 머리와 같음 · 대기 있으면 노랑) · 누르면 모든 대기 모음 · 다시 누르면 이 페이지 질문 */
-    var 단 = h('button', { type:'button', class:'qna-btn', hidden:true, 'aria-pressed':'false' }, '답 없는 질문');
-    /* 11-28 「질문 트리」 = 입력폼 #질문트리(같은 로그인 · 나무는 입력폼 메뉴 박스로 그림) */
-    var 트단 = h('a', { class:'qna-btn qna-tr', hidden:true, target:'_blank', rel:'noopener', href:new URL('../발주역입력/질문트리.html', location.href).href }, '질문 트리');   /* 11-28 「질문 트리는 새 페이지로」 */
-    function 단그림(){ var n = 대기수(), m = 지시수(); 단.hidden = 목록 == null; 트단.hidden = 목록 == null; 단.textContent = '답 없는 질문 ' + n + (m ? ' · 지시 ' + m : ''); 단.classList.toggle('on', n > 0 || m > 0);   /* v6 지시 수 */ 단.setAttribute('aria-pressed', 다봄 ? 'true' : 'false'); }
-    function 그칸(){ if(!C){ 놓기(칸); return; } if(다봄) 모음(칸, []); else 달기(칸, 자리, 자리이름); }
-    단.addEventListener('click', function(){ 다봄 = !다봄; 단그림(); 그칸(); });
-    듣기(단그림);
+    var 칸 = h('div', { class:'qna-slot', hidden:true });
+    /* v7(12-12) 사장님 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 머리 두 단추(답 없는 질문 · 질문 트리) 지움 → 그 자리에 「할일관리」(같은 탭) */
+    var 할 = h('a', { class:'qna-btn qna-todo', href:new URL('../할일관리/', location.href).href }, '할일관리');
+    function 그칸(){ if(!C){ 놓기(칸); return; } 달기(칸, 자리, 자리이름); }
     function 놓을곳(){ var hd = document.querySelector('body > header, header.top, .topbar, header');
       if(hd && hd.parentNode) hd.parentNode.insertBefore(칸, hd.nextSibling); else document.body.prepend(칸);
       칸.style.margin = '12px 16px 0';
-      var 머 = document.querySelector('body > header, header'); if(머){ 꾸밈(); 머.append(단, 트단); } }
+      var 머 = document.querySelector('body > header, header'); if(머){ 꾸밈(); 머.append(할); } }
     function 시작(){
       놓을곳();
-      로그인(function(u){ if(!u){ 놓기(칸); 단그림(); return; } 그칸(); 단그림(); });
+      로그인(function(u){ if(!u){ 놓기(칸); return; } 그칸(); });
     }
     if(document.readyState === 'complete') setTimeout(시작, 0); else window.addEventListener('load', function(){ setTimeout(시작, 0); });
   }
-  window.질문 = { 로그인:로그인, 카드:function(q){ return 카드(q, true); }, 링크:링크, 꾸밈:꾸밈, 붙임:붙임, 달기:달기, 나무:나무, 놓기:놓기, 모음:모음, 대기수:대기수, 지시수:지시수, 지시올리기:지시올리기, 지시냐:지시냐, 듣기:듣기, 올리기:올리기, 지움:지움, 스스로:스스로, 목록:function(){ return 목록; } };
+  window.질문 = { 로그인:로그인, 카드:function(q){ return 카드(q, true); }, 링크:링크, 꾸밈:꾸밈, 붙임:붙임, 달기:달기, 나무:나무, 놓기:놓기, 대기수:대기수, 지시수:지시수, 지시올리기:지시올리기, 지시냐:지시냐, 듣기:듣기, 올리기:올리기, 지움:지움, 스스로:스스로, 목록:function(){ return 목록; } };
 })();
