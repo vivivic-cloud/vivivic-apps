@@ -1370,7 +1370,8 @@ function 계산그리기속(u){
       목록: td => { const k = String(td.dataset.k||''), p = td.dataset.p;
         if(p===제품기본 && k.startsWith('제품@')) return 기본후보('제품').map(x => { const u = 완료업체(x.v); return { ...x, 업:u, 덧:x.덧 || u.join(' · ') }; });   /* v2.182.0 거래처 체크 */   /* v2.123.0 검색 = 영림원품목등록 제품 + 입력폼 품목등록 완료 제품 */
         if(p===자재기본 && k.startsWith('자재@')) return 기본후보('자재').map(x => ({ ...x, 업:완료업체(x.v) }));   /* v2.177.0 업체 체크 */   /* v2.123.0 검색 = 영림원품목등록 합판·필름코드 + 입력폼 자재 완료 */
-        if(p===품목고른 && k.startsWith('품목@')) return 품목별후보().map(x => { const u = 완료업체(x.c); return { v:x.v, title:x.c, 업:u, 덧:u.join(' · ') }; });   /* v2.282.0 품목명 · 품목등록업로드에 있는 것만 */   /* v2.182.0 거래처 체크 */   /* v2.123.0 검색 = 영림원품목등록 품목 + 입력폼 품목등록 완료 */
+        if(p===품목고른 && k.startsWith('품목@')){ const 묶번 = c => { const g = 공통번묶(c); return g ? g.번 : c; }, m = +k.slice(3), 고 = new Set(품목고른줄().filter(x => x.m !== m).map(x => 묶번(x.c)));   /* v2.285.0 사장님 「선택된건 더이상 목록에 안나타나게 해줘」 — 다른 줄에 고른 품목 뺌 · 자기 줄 값은 둠 */
+          return 품목별후보().filter(x => !고.has(x.c)).map(x => { const u = 완료업체(x.c); return { v:x.v, title:x.c, 업:u, 덧:u.join(' · ') }; }); }   /* v2.282.0 품목명 · 품목등록업로드에 있는 것만 */   /* v2.182.0 거래처 체크 */   /* v2.123.0 검색 = 영림원품목등록 품목 + 입력폼 품목등록 완료 */
         if(p===공통자리 && (k.startsWith('중@') || k.startsWith('소@'))){ const g = 공통묶음들().find(x => x.id === k.slice(2)) || {}, 완 = 폼품목분류 || [];   /* v2.193.0 */
           return [...new Set(완.filter(x => x[0] === g.대 && (k[0] === '중' || x[1] === g.중)).map(x => k[0] === '중' ? x[1] : x[2]))].map(v => ({ v })); }
         if(p===공통자리 && (k.startsWith('명@') || k.startsWith('번@'))) return 공통명번후보(k.slice(2)).map(x => k[0] === '명' ? { v:x.명, 덧:[x.번, x.덧].filter(Boolean).join(' · ') } : { v:x.번, 글:x.명, 덧:x.덧 }).filter(x => x.v);   /* v2.198.0 */
