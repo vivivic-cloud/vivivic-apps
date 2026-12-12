@@ -8802,9 +8802,16 @@ var VB_STMT='거래명세서';
 function sameiItems(){if(!data.materials||!data.items)return null;var a=[],seen={};data.materials.concat(data.items).forEach(function(r){var c=String(r.code||'').trim();if(!c||seen[c]||r.status!=='완료'||ylwGone(r))return;seen[c]=1;a.push({code:c,name:String(r.name||''),spec:String(r.spec||'')});});return a;}
 /* v531 사장님 12-08 「현진 명세서 품목선택 목록에 나타나는 품목이 현진것만 나와야지」 — 그 거래처 품목 = 박스 「구매」 목록 + 「생산」 목록 */
 function stmtItemCodes(v){return vbPurList(v).concat(vbProdItems(v)).map(function(x){return x.code;});}
+/* v554(12-12) 사장님 「명세 제품명 있는 곳에 업체별 단품명 연결할 수 있으면」 — 럭스디자인 거래명세서 줄 제품명 드롭 = 업체별 단품명(창고 발주역입력_업체별단품/럭스디자인 단품명, 교체 반영·읽기만). 고르면 그 줄 줄동일(품번 없이 품명만 = 월품, 진아 NC멤브레인 연결과 같은 저장). 목록은 이 업체 것만, 빈칸이 기본. */
+var STMT_DAN={};
+function stmtDanList(v){if(v!=='럭스디자인')return null;if(STMT_DAN[v]===undefined){STMT_DAN[v]=[];if(db){var P=VP_PATH+'발주역입력_업체별단품',Q=VP_PATH+'발주역입력_업체별단품교체';
+  Promise.all([db.collection(P).doc(v).get(),db.collection(Q).doc(v).get().catch(function(){return null;})]).then(function(r){var rows=r[0]&&r[0].exists?hqRows(r[0].data()):[],ch=(r[1]&&r[1].exists&&r[1].data().교체)||{},seen={},a=[];
+    rows.forEach(function(x){var c=ch[String(x.code).toLowerCase()],n=String(c?c.새이름:x.name).trim();if(!n||seen[n])return;seen[n]=1;a.push({code:'~'+n,name:n,spec:''});});
+    STMT_DAN[v]=a;try{vbStmtPanel(v);}catch(e){}}).catch(function(e){console.warn('업체별 단품명(명세 연결) 읽기',e);});}}
+  return STMT_DAN[v];}
 function vbStmtPanel(v){if(!window.거래명세서)return null;var t=function(x){return String(x==null?'':x).trim();},ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);};
   var nm=function(out){var a=[];(data.vendors||[]).forEach(function(r){var n=t(r.name);if(!n||/^T/.test(n)||!ok(r)||(out&&(r.kinds||[]).indexOf('외주가공거래처')<0))return;if(a.indexOf(n)<0)a.push(n);});return a.sort(function(x,y){return x.localeCompare(y,'ko');});};
-  return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,품목:sameiItems,거래처품목:stmtItemCodes,센터창고:function(){return window.거래명세서.워크센터창고들(data.workcenters);},폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
+  return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,품목:sameiItems,거래처품목:stmtItemCodes,연결목록:stmtDanList,센터창고:function(){return window.거래명세서.워크센터창고들(data.workcenters);},폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
 function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){var w=n===VB_PO?vbPoWaitN(v):n===VB_YW?vbYwN():0;return vbTile(n,{lab:false,go:function(){if(n==='생산')delete VB_PRC[v];go(n);},body:w?h('span',{class:'asmn2 vbwaitn'},String(w)):null});});}   /* v452 발주관리 겉 = 남은 건수 */
 function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:n===VB_PO?vbPoPanel:n===VB_YW?vbYwPanel:null;if(typeof f!=='function')return null;
   try{return f(v)||null;}catch(e){console.warn('거래처 박스 내용',v,e);return null;}}
