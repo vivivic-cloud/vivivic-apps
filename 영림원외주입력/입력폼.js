@@ -8805,7 +8805,7 @@ function stmtItemCodes(v){return vbPurList(v).concat(vbProdItems(v)).map(functio
 /* v554(12-12) 사장님 「명세 제품명 있는 곳에 업체별 단품명 연결할 수 있으면」 — 럭스디자인 거래명세서 줄 제품명 드롭 = 업체별 단품명(창고 발주역입력_업체별단품/럭스디자인 단품명, 교체 반영·읽기만). 고르면 그 줄 줄동일(품번 없이 품명만 = 월품, 진아 NC멤브레인 연결과 같은 저장). 목록은 이 업체 것만, 빈칸이 기본. */
 var STMT_DAN={};
 function stmtDanList(v){if(v!=='럭스디자인')return null;if(STMT_DAN[v]===undefined){STMT_DAN[v]=[];if(db){var P=VP_PATH+'발주역입력_업체별단품',Q=VP_PATH+'발주역입력_업체별단품교체';
-  Promise.all([db.collection(P).doc(v).get(),db.collection(Q).doc(v).get().catch(function(){return null;})]).then(function(r){var rows=r[0]&&r[0].exists?hqRows(r[0].data()):[],ch=(r[1]&&r[1].exists&&r[1].data().교체)||{},seen={},a=[];
+  Promise.all([db.readDoc(P+'/'+v),db.readDoc(Q+'/'+v).catch(function(){return null;})]).then(function(r){var rows=r[0]?hqRows(r[0]):[],ch=(r[1]&&r[1].교체)||{},seen={},a=[];
     rows.forEach(function(x){var c=ch[String(x.code).toLowerCase()],n=String(c?c.새이름:x.name).trim();if(!n||seen[n])return;seen[n]=1;a.push({code:'~'+n,name:n,spec:''});});
     STMT_DAN[v]=a;try{vbStmtPanel(v);}catch(e){}}).catch(function(e){console.warn('업체별 단품명(명세 연결) 읽기',e);});}}
   return STMT_DAN[v];}
