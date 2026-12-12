@@ -3040,9 +3040,9 @@ function BOM흐름(p){ const f = 원흐름(p); if(!f.v || !보링0(p)) return f;
   return 이름 ? Object.assign({}, f, { v:이름, 보0:f.v }) : { v:'', 자:false, 밖:true, 보0:f.v, 보0못:남.join('-') }; }
 function 원흐름(p){ const v = 값(p,'공정흐름').trim(); if(v) return 공정목록.includes(v) ? { v, 자:false } : { v:'', 자:false, 밖:true };   /* v2.22.0 입력폼 공정흐름에 없는 값 = 안 씀 */
   const a = 공자동(p); return a ? { v:a.v, 자:true } : { v:'', 자:false }; }
-function BOM공정칠(){
-  BOM다시();   /* v2.21.0 공정흐름이 바뀌면 가공 줄 수도 바뀜 */
-  if(계산시트[고른]) 계산그리기(고른);   /* v2.24.0 · v2.26.0 공정흐름·입력이 바뀌면 따라 그림 */
+function BOM공정칠(뺌){   /* v2.279.0 뺌 = 바로 앞에서 BOM다시·계산그리기를 막 한 때(연동칠) · 칠묶 = 바로 뒤 연동칠이 함(다시칠예약) — 같은 자료로 또 셈하지 않음 */
+  if(!뺌 && !칠묶){ BOM다시();   /* v2.21.0 공정흐름이 바뀌면 가공 줄 수도 바뀜 */
+  if(계산시트[고른]) 계산그리기(고른); }   /* v2.24.0 · v2.26.0 공정흐름·입력이 바뀌면 따라 그림 */
   모두보내기();   /* v2.56.0 */
   if(!연동줄.length) return;
   공규칙셈();
@@ -3077,7 +3077,7 @@ function 연동칠(){
     if(z.i자>=0){ c[z.i자].textContent = v; c[z.i자].classList.toggle('저장값', 파); c[z.i자].title = `${품목시트} ${z.번} 투입수량`; }
     if(z.i모>=0){ c[z.i모].textContent = '1'; c[z.i모].classList.toggle('저장값', 파); c[z.i모].title = `${품목시트} ${z.번} 투입수량`; }
   }
-  if(연동줄.length) BOM공정칠();   /* v2.11.0 · v2.20.0 가공 줄 하위품번·품명·규격은 BOM줄짜기 가 입력 코드로 이미 만듦(덧씀 없음) */
+  if(연동줄.length) BOM공정칠(true);   /* v2.279.0 바로 위에서 BOM다시·계산그리기 함 · v2.11.0 · v2.20.0 가공 줄 하위품번·품명·규격은 BOM줄짜기 가 입력 코드로 이미 만듦(덧씀 없음) */
   BOM빈칠();   /* v2.26.0 필수 칸 빈 곳 = 주황 + 까닭 */
   try{ 잠김칠(받은[BOM시트]); }catch(e){}   /* v2.176.0 잠긴 줄 회색 덮개 */
   흐름상태예약();   /* v2.81.0 */
@@ -3250,7 +3250,7 @@ function 바꿈(목){
   if(목.some(x => x.k === '색상')) 조혼맞춤예약();   /* v2.237.0 */
   if(!n) return;
   if(작업쪽){ 바로칸(목); 폼상태('저장 중…'); 다시칠예약(); clearTimeout(저장틀); 저장틀 = setTimeout(저장, 700); return; }   /* v2.199.0 등록중 쪽 = 고친 칸만 바로 · 다시 칠 = 멈춘 뒤 한 번 · 저장 = 멈추고 0.7초 뒤 한 번 */
-  칸칠(); 연동칠(); 폼상태('저장 중…');
+  바로칸(목); 폼상태('저장 중…');   /* v2.279.0 사장님 「공통부자재 입력 왜이렇게 버벅거리냐」 — 고친 칸 글만 바로 · 다시 칠은 저장 뒤 한 번(전 = 여기 · 저장 뒤 · 내 저장 메아리 세 번) */
   clearTimeout(저장틀); 저장틀 = setTimeout(저장, 300);
 }
 /* v2.105.0 손 값 나눔 — 발주역입력_영림원품목등록_입력/{조각} {값:{품번:{칸:값}}} · 조각 = 품목등록업로드 시트(엑셀 전체)로 정함: 제품 = 그 품번 · 반제품 = 모품목 · 재공품(반제품 품번_…) = 그 반제품의 모품목 · # 로 시작·모름 = _공통.
@@ -3271,7 +3271,7 @@ function 입력모음(){ 캐시비움(); if(입력새 === null) return; if(!입�
 function 입력나눔구독(){
   const { doc, getDoc, collection, onSnapshot } = window.fbRead;
   입력옛 = null;   /* v2.109.0 옛 _입력 대체 읽기 없앰(11-25 옮김 끝 — 새 컬렉션만) */
-  onSnapshot(collection(window.db, ...입력자리), q => { const 내것 = 작업쪽 && 입력새 !== null && q.docChanges().length > 0 && q.docChanges().every(c => c.doc.metadata.hasPendingWrites);   /* v2.199.0 등록중 쪽 = 내 저장이 되돌아온 알림은 다시 안 셈(다른 컴퓨터 입력은 셈) */
+  onSnapshot(collection(window.db, ...입력자리), q => { const 내것 = 입력새 !== null && q.docChanges().length > 0 && q.docChanges().every(c => c.doc.metadata.hasPendingWrites);   /* v2.199.0 등록중 쪽 = 내 저장이 되돌아온 알림은 다시 안 셈(다른 컴퓨터 입력은 셈) · v2.279.0 기존 쪽도 */
     입력새 = new Map(q.docs.map(d => [d.id, d.data()])); if(내것) return; if(입력옛 !== undefined) 입력모음(); }, () => {});
 }
 function 입력옮기기(){
@@ -3293,8 +3293,8 @@ async function 저장(){
       await Promise.all([...조].map(([k, 값]) => setDoc(doc(window.db, ...입력자리, k), { 값, 고친때:지금 }, { merge:true }))); }
     for(const [x,v] of 보낼){ const [p,k] = x.split('\t'); (입력[p] ||= {})[k] = v; if(더럽.get(x)===v) 더럽.delete(x); } 캐시비움();
     큰알림(null); 폼상태('저장됨 ' + new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));
-    if(!작업쪽){ 칸칠(); 연동칠(); }   /* v2.199.0 등록중 쪽 = 값은 이미 화면에 있음(저장 뒤 다시 셈 안 함) */
-  }catch(e){
+    if(!작업쪽) 다시칠예약();   /* v2.199.0 등록중 쪽 = 값은 이미 화면에 있음(저장 뒤 다시 셈 안 함) · v2.279.0 기존 쪽 = 다시 칠 한 번(늦춤) */
+  }catch(e){ if(!작업쪽) 다시칠예약();
     const 왜 = (e&&(e.code||e.message))||''; 폼상태('저장하지 못했습니다 ' + 왜, true);
     큰알림('⚠ 저장하지 못했습니다 — 새로고침하지 마십시오. 인터넷을 확인하고 칸을 다시 고치면 다시 저장합니다. ' + 왜);
   }
@@ -3311,8 +3311,8 @@ window.addEventListener('beforeunload', e => { if(작업쪽) 바로저장(); if(
 /* v2.199.0 등록중 쪽 — 창 닫기·새로고침·숨김 전 = 바로 저장 */
 function 바로저장(){ if(더럽.size){ clearTimeout(저장틀); 저장(); } }
 if(작업쪽){ window.addEventListener('pagehide', 바로저장); document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') 바로저장(); }); }
-let 다시칠틀 = 0;
-function 다시칠예약(){ clearTimeout(다시칠틀); 다시칠틀 = setTimeout(() => { 다시칠틀 = 0; 캐시비움(); 칸칠(); 연동칠(); }, 250); }
+let 다시칠틀 = 0; var 칠묶 = false;   /* var = 위 BOM공정칠 이 먼저 불려도 됨 */
+function 다시칠예약(){ clearTimeout(다시칠틀); 다시칠틀 = setTimeout(() => { 다시칠틀 = 0; 캐시비움(); 칠묶 = true; try{ 칸칠(); } finally{ 칠묶 = false; } 연동칠(); }, 250); }
 function 바로칸(목){   /* 고친 칸 글만 바로(무거운 다시 칠은 다시칠예약) */
   const 바 = new Set(목.map(x => 열쇠(x.p, x.k)));
   document.querySelectorAll('#속 td.편').forEach(td => { if(td.classList.contains('편집중')) return; const p = td.dataset.p || (td.parentNode && td.parentNode.dataset.p) || '', k = td.dataset.k;
