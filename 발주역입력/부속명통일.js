@@ -14,7 +14,11 @@
      입력폼 로그인이 있는 쪽(이 파일을 쓰는 쪽 — 재단·이룸산업·로앤·조혼가구부속명)이 erp_items 를 받을 때마다 이름이 달라졌으면 씀 · 로그인 없는 쪽은 이 사본을 onSnapshot 으로 ②③ 대신 씀(①은 원래 공개). 이름 말고는 안 넣음.
    ⚠ 이벤트는 문서 전체에 한 번(#속 안 td.pm · td.qy · .속명) — 한 쪽에 만들기 하나만.
    v4(12-13, 로앤 v1.10.0): 줄마다 덧 z = {g:줄 열쇠, 자동:부속명, 목록:[…], 말} 을 품목칸(m, 덧cls, z)·월품목칸(m, z) 에 넘길 수 있음(안 넘기면 전과 같음).
-     z.목록 = 그 줄 드롭 목록(없으면 전 목록) · z.자동 = 손 확정(부속[m]·분할[m])이 없을 때만 보임 — 저장 안 함, 손 확정과 구분(단추 = .on 아님 · 월 칸 = 옅은 글자 td.속자동). 고르면 전처럼 부속[m] 에 손 값. */
+     z.목록 = 그 줄 드롭 목록(없으면 전 목록) · z.자동 = 손 확정(부속[m]·분할[m])이 없을 때만 보임 — 저장 안 함, 손 확정과 구분(단추 = .on 아님 · 월 칸 = 옅은 글자 td.속자동). 고르면 전처럼 부속[m] 에 손 값.
+   v5(12-13, 로앤 v1.11.0 · 이룸산업 v1.9.0 · 재단 v1.11.0): 자동 셈을 공용으로 — `부속통일.자동만들기({ 단품:p=>[{코드,이름}], 줄들:()=>null|[[제품명, 품목명, 사이즈글]…](모든 달, 다 읽기 전엔 null), 다시:()=>{} })`
+     → { 듣기(db, fb), 셈(p, 품) → z|null, 비움(사이즈도) }. 테스트서버용 = 창고 발주역입력_영림원품목등록 품목등록업로드 조각(품목등록test서버용 화면과 같은 자료, onSnapshot).
+     ① 제품 짝 = 고른 단품코드 = 제품 품번 · 단품명 = 제품 품명 · 제품명 = 제품 품명 ② 확정 부속명 = 그 제품 아래 반제품 중 품번 있는 줄의 품명 마지막 「_」 뒤
+     ③ 그 줄 모든 사이즈(첫 숫자*숫자) ↔ 부속 규격 ±2mm(돌려도) — 맞는 부속명 하나 = z.자동 · 아니면 z.목록 = 그 제품 부속명 · 제품 짝 없음 = z.목록 = 모든 확정 부속명. */
 (function(){
   if(window.부속통일) return;
   const 이후컷 = '2026-11-24T13:50:00Z';
@@ -94,7 +98,7 @@
 .vpd div{padding:4px 8px;font-size:11.5px;line-height:1.3;border-bottom:1px solid #EDEDEA;cursor:pointer;white-space:nowrap}
 .vpd div:hover,.vpd div.on{background:var(--vg-fill)}
 .vpd div.act{font-weight:700;color:var(--vg-ink);background:var(--vg-fill)}
-.dpr-t td.속자동{color:var(--vg-muted)}`;
+.dpr-t .속자동{color:var(--vg-muted)}`;
     document.head.appendChild(st);
   }
   const 화면끝 = () => window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
@@ -204,5 +208,50 @@
       나눈수(m, n){ const 나 = 값.분할[m]; if(!나 || n == null || !Number.isInteger(n) || n <= 0) return null; const 위 = 위수(나, n); return [위, n - 위]; },
     };
   }
-  window.부속통일 = { 만들기, 위수, 나눈이름 };
+  /* ── v5 자동 셈(테스트서버용) ── */
+  const 두수 = s => { const m = String(s ?? '').match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/); return m ? [+m[1], +m[2]] : null; };
+  const 사차 = (a, b) => Math.min(Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1])), Math.max(Math.abs(a[1]-b[0]), Math.abs(a[0]-b[1])));
+  function 자동만들기(o){
+    let 테 = null, 사표 = null; const 표 = new Map();
+    const 테자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록'];
+    function 테셈(칸, 줄){
+      const I = k => 칸.indexOf(k), 트 = (r, k) => { const i = I(k); return i < 0 ? '' : String(r.v[i] ?? '').trim(); };
+      const 번제 = new Map(), 명제 = new Map(), 아래 = new Map(), 모든 = new Set();
+      for(const r of 줄) if(트(r, '품목자산분류') === '제품'){ const b = 트(r, '품번'), n = 트(r, '품명'); if(!b) continue; 번제.set(b, n); (명제.get(n) || 명제.set(n, []).get(n)).push(b); }
+      for(const r of 줄){ if(트(r, '품목자산분류') !== '반제품' || !트(r, '품번')) continue;   /* 확정 = 품번 있음 */
+        const 부 = 꼬리(트(r, '품명')); if(!부) continue; 모든.add(부);
+        const m = 트(r, '모품목(상위 품번)'); (아래.get(m) || 아래.set(m, []).get(m)).push({ 부, 규:두수(트(r, '규격')), 규글:트(r, '규격') }); }
+      테 = { 번제, 명제, 아래, 모든:[...모든].sort((a,b) => a.localeCompare(b, 'ko')) };
+      표.clear(); o.다시();
+    }
+    function 듣기(db, fb){ let 끊 = [];
+      fb.onSnapshot(fb.doc(db, ...테자리, '_시트목록'), m => {
+        const s = ((m.exists() && m.data().시트들) || []).find(x => x.이름 === '품목등록업로드');
+        끊.forEach(f => f()); 끊 = []; if(!s) return;
+        const 칸 = s.칸 || [], 조 = new Array(s.조각 || 1).fill(null);
+        for(let k = 0; k < 조.length; k++) 끊.push(fb.onSnapshot(fb.doc(db, ...테자리, `품목등록업로드_${k+1}`), d => { 조[k] = (d.exists() && d.data().줄) || []; if(조.every(Boolean)) 테셈(칸, [].concat(...조)); }, () => {}));
+      }, () => {});
+    }
+    function 사이즈들(열){
+      if(!사표){ const 줄 = o.줄들(); if(!줄) return null; 사표 = new Map();
+        for(const [p, 품, 사글] of 줄){ if(!p) continue; const k = p + '\t' + 품, 사 = 두수(사글);
+          if(!사표.has(k)) 사표.set(k, []); if(사 && !사표.get(k).some(x => x[0] === 사[0] && x[1] === 사[1])) 사표.get(k).push(사); } }
+      return 사표.get(열) || [];
+    }
+    function 셈(p, 품){
+      if(!테 || !p) return null;
+      const 열 = p + '\t' + 품; if(표.has(열)) return 표.get(열);
+      const 번 = new Set();
+      for(const d of o.단품(p) || []){ if(테.번제.has(d.코드)) 번.add(d.코드); (테.명제.get(String(d.이름 || '').trim()) || []).forEach(b => 번.add(b)); }
+      (테.명제.get(p) || []).forEach(b => 번.add(b));
+      if(!번.size){ const z = { g:열, 목록:테.모든, 말:'', 종:'없음' }; 표.set(열, z); return z; }
+      const 하 = [...번].flatMap(b => 테.아래.get(b) || []), 목 = [...new Set(하.map(x => x.부))], 사들 = 사이즈들(열);
+      const 맞 = new Map(); for(const a of 사들 || []) for(const x of 하) if(x.규 && 사차(a, x.규) <= 2 && !맞.has(x.부)) 맞.set(x.부, x.규글);
+      const 하나 = 맞.size === 1 ? [...맞][0] : null;
+      const z = { g:열, 자동: 하나 ? 하나[0] : null, 목록:목, 종: 하나 ? '자동' : '애매', 말: 하나 ? '테스트서버용 ' + [...번].map(b => 테.번제.get(b)).join(' · ') + ' · ' + 하나[0] + ' ' + 하나[1] : '' };
+      if(사들) 표.set(열, z); return z;
+    }
+    return { 듣기, 셈, 비움(사도){ 표.clear(); if(사도) 사표 = null; }, 읽음:() => !!테 };
+  }
+  window.부속통일 = { 만들기, 위수, 나눈이름, 자동만들기 };
 })();

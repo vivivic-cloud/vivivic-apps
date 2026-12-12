@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.10.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.11.0
+     v1.11.0(12-13): 사장님 「이룸산엊 출고 쪽도 동일하게 작업합니다.」 · 「재단 세부내역도 마찬가지 입니다」 — 자동 셈을 공용 부속명통일.js v5 자동만들기로 옮김(셈 그대로 · 이룸산업·재단과 같은 코드).
      v1.10.0(12-13): 사장님 「로앤 출고내역 품목명 선택에 제품명을 테스트서버용 페이지의 품목명과 매칭하여 사이즈정보 확인 후 테스트서버용에서 확정된 부속명으로 확정되게 해주세요 사이즈 애매하면 선택목록에 해당 제품의 확정된 부속명이 선택목록에 나타나게해주세요 매칭되는 제품명이 없다면 테스트서버용에서 확정된 모든 부속명이 다 나오게 해주세요」
        — 줄(제품명+품목명)마다 `자동(p, 품)`: ① 제품 짝 = 이 제품명에 「단품 추가」로 고른 단품코드 = 테스트서버용 제품 품번 · 그 단품명 = 제품 품명 · 제품명 = 제품 품명(글자 그대로)
          ② 그 제품 아래 반제품 중 품번 있는 줄(테스트서버용 「확정」 — 품번 빈칸 = 빨강)의 부속명(품명 마지막 「_」 뒤)·규격 ↔ 이 줄 사이즈(9달 모든 사이즈, 품목 글자의 첫 숫자*숫자) ±2mm(돌려도) — 영림원품목등록 보링 찾기와 같은 셈
@@ -207,7 +208,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.10.0</div>
+  <div class="badge">v1.11.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -218,7 +219,7 @@ html,body{height:100%;overflow:hidden}
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
-<script src="부속명통일.js?v=4"></script>   <!-- v1.6.0 품목명 분할·부속명 드롭 공용(이룸산업·조혼가구부속명과 같은 코드) -->
+<script src="부속명통일.js?v=5"></script>   <!-- v1.6.0 품목명 분할·부속명 드롭 공용(이룸산업·조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=4"></script>
 <script src="단품찾기.js?v=2"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
 
@@ -251,7 +252,7 @@ window.목록읽기 = async function(){
     부통.시작(window.db, window.fbRead);
     메모.시작(window.db, window.fbRead);   /* v1.7.0 */   /* v1.6.0 */
     달고름(decodeURIComponent(location.hash.slice(1)) === '누계' ? '누계' : 달들[달들.length-1]);
-    테듣기(); 다달읽기();   /* v1.10.0 */
+    자셈.듣기(window.db, window.fbRead); 다달읽기();   /* v1.10.0 */
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e&&(e.code||e.message))||''); }
 };
 
@@ -400,58 +401,18 @@ function 누계그리기(){
    저장 = 창고 `발주역입력_로앤_품목명/_전체`(이룸과 따로, 같은 꼴) · 같은 품목명 = 모든 제품. 원본·PDF 그대로. */
 const 부통 = 부속통일.만들기({ 자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_품목명'], 다시그림: () => 다시그림(), 띠: 말 => 띠(말) });
 const 메모 = 메모칸.만들기({ 자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_메모'], 띠: 말 => 띠(말) });   /* v1.7.0 */
-/* v1.10.0 테스트서버용(창고 발주역입력_영림원품목등록 품목등록업로드 — 품목등록test서버용 화면과 같은 자료) → 자동 확정 · 줄 드롭 목록. 머리 기록 v1.10.0. */
-const 테자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록'];
-let 테 = null, 사표 = null;
-const 자동표 = new Map();
-const 두수 = s => { const m = String(s ?? '').match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/); return m ? [+m[1], +m[2]] : null; };
-const 사차 = (a, b) => Math.min(Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1])), Math.max(Math.abs(a[1]-b[0]), Math.abs(a[0]-b[1])));
-function 테듣기(){
-  const { doc, onSnapshot } = window.fbRead; let 끊 = [];
-  onSnapshot(doc(window.db, ...테자리, '_시트목록'), m => {
-    const s = ((m.exists() && m.data().시트들) || []).find(x => x.이름 === '품목등록업로드');
-    끊.forEach(f => f()); 끊 = []; if(!s) return;
-    const 칸 = s.칸 || [], 조 = new Array(s.조각 || 1).fill(null);
-    for(let k = 0; k < 조.length; k++) 끊.push(onSnapshot(doc(window.db, ...테자리, `품목등록업로드_${k+1}`), d => { 조[k] = (d.exists() && d.data().줄) || []; if(조.every(Boolean)) 테셈(칸, [].concat(...조)); }, () => {}));
-  }, () => {});
-}
-function 테셈(칸, 줄){
-  const I = k => 칸.indexOf(k), 트 = (r, k) => { const i = I(k); return i < 0 ? '' : String(r.v[i] ?? '').trim(); };
-  const 꼬 = n => { const j = n.lastIndexOf('_'); return j < 0 ? '' : n.slice(j+1).trim(); };
-  const 번제 = new Map(), 명제 = new Map(), 아래 = new Map(), 모든 = new Set();
-  for(const r of 줄) if(트(r, '품목자산분류') === '제품'){ const b = 트(r, '품번'), n = 트(r, '품명'); if(!b) continue; 번제.set(b, n); (명제.get(n) || 명제.set(n, []).get(n)).push(b); }
-  for(const r of 줄){ if(트(r, '품목자산분류') !== '반제품' || !트(r, '품번')) continue;   /* 확정 = 품번 있음 */
-    const 부 = 꼬(트(r, '품명')); if(!부) continue; 모든.add(부);
-    const m = 트(r, '모품목(상위 품번)'); (아래.get(m) || 아래.set(m, []).get(m)).push({ 부, 규:두수(트(r, '규격')), 규글:트(r, '규격') }); }
-  테 = { 번제, 명제, 아래, 모든:[...모든].sort((a,b) => a.localeCompare(b, 'ko')) };
-  자동표.clear(); 다시그림();
-}
+/* v1.10.0 · v1.11.0 자동 확정(테스트서버용 제품 + 사이즈) — 셈은 공용 부속명통일.js v5 자동만들기(이룸산업·재단과 같은 코드). 머리 기록 v1.10.0. */
+const 자셈 = 부속통일.자동만들기({ 단품: p => (연결[p] && 연결[p].단품들) || [], 다시: () => 다시그림(),
+  줄들: () => { if(!달들.length || !달들.every(m => 받은[m])) return null; const o = [];
+    for(const m of 달들){ const d = 받은[m], 칸 = d.칸 || [], pi = 칸.indexOf('제품명'), qi = 칸.indexOf('품목'); if(pi < 0 || qi < 0) continue;
+      for(const r of d.줄 || []) o.push([String(r.v[pi] ?? '').trim(), 품목명(r.v[qi]), String(r.v[qi] ?? '')]); }
+    return o; } });
+const 자동 = (p, 품) => 자셈.셈(p, 품);
 async function 다달읽기(){   /* 자동은 9달 사이즈를 다 봄 — 달 표만 열어도 나머지 달을 뒤에서 읽음 */
   const 없음 = 달들.filter(m => !받은[m]);
   if(없음.length){ try{ const { doc, getDoc } = window.fbRead;
     await Promise.all(없음.map(async m => { const s = await getDoc(doc(window.db, ...창고자리, m)); if(!받은[m]) 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; })); }catch(e){ return; } }
-  자동표.clear(); 다시그림();
-}
-function 사이즈들(열){
-  if(!사표){ if(!달들.length || !달들.every(m => 받은[m])) return null;
-    사표 = new Map();
-    for(const m of 달들){ const d = 받은[m], 칸 = d.칸 || [], pi = 칸.indexOf('제품명'), qi = 칸.indexOf('품목'); if(pi < 0 || qi < 0) continue;
-      for(const r of d.줄 || []){ const p = String(r.v[pi] ?? '').trim(); if(!p) continue; const k = p + '\t' + 품목명(r.v[qi]), 사 = 두수(r.v[qi]);
-        if(!사표.has(k)) 사표.set(k, []); if(사 && !사표.get(k).some(x => x[0] === 사[0] && x[1] === 사[1])) 사표.get(k).push(사); } } }
-  return 사표.get(열) || [];
-}
-function 자동(p, 품){   /* → { g, 자동, 목록, 말 } · 테스트서버용을 아직 못 읽음 = null(전 목록) */
-  if(!테 || !p) return null;
-  const 열 = p + '\t' + 품; if(자동표.has(열)) return 자동표.get(열);
-  const 번 = new Set();
-  for(const d of (연결[p] && 연결[p].단품들) || []){ if(테.번제.has(d.코드)) 번.add(d.코드); (테.명제.get(String(d.이름).trim()) || []).forEach(b => 번.add(b)); }
-  (테.명제.get(p) || []).forEach(b => 번.add(b));
-  if(!번.size){ const z = { g:열, 목록:테.모든, 말:'' }; 자동표.set(열, z); return z; }
-  const 하 = [...번].flatMap(b => 테.아래.get(b) || []), 목 = [...new Set(하.map(x => x.부))], 사들 = 사이즈들(열);
-  const 맞 = new Map(); for(const a of 사들 || []) for(const x of 하) if(x.규 && 사차(a, x.규) <= 2 && !맞.has(x.부)) 맞.set(x.부, x.규글);
-  const 하나 = 맞.size === 1 ? [...맞][0] : null;
-  const z = { g:열, 자동: 하나 ? 하나[0] : null, 목록:목, 말: 하나 ? '테스트서버용 ' + [...번].map(b => 테.번제.get(b)).join(' · ') + ' · ' + 하나[0] + ' ' + 하나[1] : '' };
-  if(사들) 자동표.set(열, z); return z;
+  자셈.비움(true); 다시그림();
 }
 function 다시그림(){
   if(고른==='누계'){ if(달들.every(m => 받은[m])) 누계그리기(); }
@@ -508,7 +469,7 @@ function 바꾸기(p, 고침){
 function 띠(말){ const el = document.getElementById('띠'); if(!el) return; el.textContent = 말; el.hidden = !말; }
 function 제품다시(p){
   document.querySelectorAll('#속 .vk').forEach(v => { if(v.dataset.p===p){ const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(p); } });
-  자동표.clear(); if(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input')) 자동다시 = true; else 다시그림();   /* v1.10.0 단품이 바뀌면 자동 따라감(검색 중이면 끝난 뒤) */
+  자셈.비움(); if(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input')) 자동다시 = true; else 다시그림();   /* v1.10.0 단품이 바뀌면 자동 따라감(검색 중이면 끝난 뒤) */
 }
 let 자동다시 = false;
 function 단품더하기(p, d){ if(단품있나(p, d.코드)) return; 바꾸기(p, s => { s.단품들.push({코드:d.코드, 이름:d.이름}); }); }

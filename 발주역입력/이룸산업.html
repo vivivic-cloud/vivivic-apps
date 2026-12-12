@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 이룸산업 — 이룸산업 「N월 이룸 엣지 출고 총내역」(PDF, 월별)을 달마다 표로 본다.
      사장님 11-18: 「폴더에 이룸산업 파일도 월별로 목록이 나타나게 해줘. 기능 넣지 말고 목록만 일단 나타나게 해줘.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.8.16
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.9.0
+     v1.9.0(12-13): 사장님 「이룸산엊 출고 쪽도 동일하게 작업합니다.」(로앤 v1.10.0 과 같게) — 줄(제품명+품목명)마다 공용 부속명통일.js v5 자동만들기: 제품 짝(고른 단품코드 = 테스트서버용 제품 품번 · 단품명/제품명 = 제품 품명) → 그 제품 반제품 중 품번 있는 줄의 부속명·규격 ↔ 이 줄 9달 사이즈(품목 글자 첫 숫자*숫자) ±2mm(돌려도)
+       하나 = 자동 확정(누계 단추 회색 점선 + 부속명 · 월 명세 옅은 글자 · 마우스 「자동 — …」) · 여럿/없음 = 드롭 = 그 제품 부속명 · 제품 짝 없음 = 드롭 = 테스트서버용 모든 부속명. 손 확정(발주역입력_이룸_품목명/_전체 부속·분할) 있으면 그대로 · 자동은 저장 안 함.
      v1.8.16(12-13): 사장님 「로앤이룸 출고내역 각 월별명세에도 누계와 같은 검색창 만들어줘」 — 모든 달 월별 명세 표 위에 누계와 같은 찾기 줄(공용 단품찾기.js 달기(속, {전체:true}) 그대로 — 고른 단품 단추 + 표 모든 칸 글자 · Enter/‹ › 이동 · 업체별 단품명 드롭). 검색어는 누계·달 오가도 그대로.
      v1.8.15(12-12): 칸말.js v1 받기.
      v1.8.14(12-11): 쪽길에 「vivic 품목등록1209」 탭 하나만 더함.
@@ -204,7 +206,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.8.16</div>
+  <div class="badge">v1.9.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html" class="on">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>이룸산업 출고내역</h1>
@@ -215,7 +217,7 @@ html,body{height:100%;overflow:hidden}
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
-<script src="부속명통일.js?v=3"></script>   <!-- v1.6.5 품목명 분할·부속명 드롭 공용(조혼가구부속명과 같은 코드) -->
+<script src="부속명통일.js?v=5"></script>   <!-- v1.6.5 품목명 분할·부속명 드롭 공용(조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=4"></script>
 <script src="단품찾기.js?v=2"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
 
@@ -248,6 +250,7 @@ window.목록읽기 = async function(){
     부통.시작(window.db, window.fbRead);
     메모.시작(window.db, window.fbRead);   /* v1.7.0 */   /* v1.6.0 · v1.6.1 · v1.6.5 공용 */
     달고름(decodeURIComponent(location.hash.slice(1)) === '누계' ? '누계' : 달들[달들.length-1]);
+    자셈.듣기(window.db, window.fbRead); 다달읽기();   /* v1.9.0 */
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e&&(e.code||e.message))||''); }
 };
 
@@ -303,7 +306,7 @@ function 그리기(d){
       if(k==='출고업체명') return 업 ? `<td title="${글('출고업체명 '+업원)}">${글(업.이름)}</td>` : `<td class="업체없음" title="${글('업체별 단품명 거래처 없음 — 출고업체명 '+업원)}">${글(업원)}</td>`;
       const 이름 = k==='제품명' && 자리[i] >= 0 ? String(r.v[자리[i]]??'').trim() : '';
       const cls = (i===0?'dpr-k':'') + (숫자칸.has(제목[i])?' num':'') + (이름?' pc':'');
-      if(k==='품목명' && 품자리 >= 0){ const 제 = 제자리 >= 0 ? String(r.v[제자리]??'').trim() : ''; return 부통.월품목칸(품목명(r.v[품자리])); }   /* v1.6.0 부속명 통일·분할 */
+      if(k==='품목명' && 품자리 >= 0){ const 제 = 제자리 >= 0 ? String(r.v[제자리]??'').trim() : ''; return 부통.월품목칸(품목명(r.v[품자리]), 자동(제, 품목명(r.v[품자리]))); }   /* v1.6.0 부속명 통일·분할 */
       return `<td${cls.trim()?` class="${cls.trim()}"`:''}>${글(자리[i] < 0 ? '' : r.v[자리[i]])}${이름?단품칸(이름, 업?[업.문서]:[]):''}</td>`;
     }).join('') + '</tr>';
   }
@@ -383,7 +386,7 @@ function 누계그리기(){
     const 업글 = 업들.map(([원,x]) => x ? x.이름 : 원).join(' · ');
     const 업td = 없.length ? `<td class="업체없음" title="${글('업체별 단품명 거래처 없음 — 출고업체명 '+없.join(', '))}">${글(업글)}</td>`
                           : `<td title="${글('출고업체명 '+업들.map(([원]) => 원).join(', '))}">${글(업글)}</td>`;
-    h += `<tr><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서)}</td>${메모.칸('누계제품', g.p + '\t' + g.품)}${부통.품목칸(g.품)}${메모.칸('누계품목', g.p + '\t' + g.품)}${사이즈칸(g.사)}${업td}${명세칸(g.규)}${부통.수량칸(g.품, g.합[0], 수글)}${명세칸(g.단, 1)}` + g.합.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
+    h += `<tr><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서)}</td>${메모.칸('누계제품', g.p + '\t' + g.품)}${부통.품목칸(g.품, '', 자동(g.p, g.품))}${메모.칸('누계품목', g.p + '\t' + g.품)}${사이즈칸(g.사)}${업td}${명세칸(g.규)}${부통.수량칸(g.품, g.합[0], 수글)}${명세칸(g.단, 1)}` + g.합.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
   }
   h += '<tr class="합"><td class="dpr-k" colspan="7">총 합 계</td><td class="num">' + 수글(총[0]) + '</td><td></td>' + 총.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
   h += '</tbody></table>';
@@ -404,6 +407,19 @@ function 누계그리기(){
 /* v1.6.5 공용 `부속명통일.js` 로 옮김(조혼가구부속명과 같은 코드) — 목록 출처·분할·드롭·저장 꼴 그대로. 저장 = 창고 `발주역입력_이룸_품목명/_전체`. */
 const 부통 = 부속통일.만들기({ 자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_품목명'], 다시그림: () => 다시그림(), 띠: 말 => 띠(말) });
 const 메모 = 메모칸.만들기({ 자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_메모'], 띠: 말 => 띠(말) });   /* v1.7.0 */
+/* v1.9.0 자동 확정(테스트서버용 제품 + 사이즈) — 공용 부속명통일.js v5 자동만들기(로앤·재단과 같은 코드) */
+const 자셈 = 부속통일.자동만들기({ 단품: p => (연결[p] && 연결[p].단품들) || [], 다시: () => 다시그림(),
+  줄들: () => { if(!달들.length || !달들.every(m => 받은[m])) return null; const o = [];
+    for(const m of 달들){ const d = 받은[m], 칸 = d.칸 || [], pi = 칸.indexOf('제품명'), qi = 칸.indexOf('품목'); if(pi < 0 || qi < 0) continue;
+      for(const r of d.줄 || []) o.push([String(r.v[pi] ?? '').trim(), 품목명(r.v[qi]), String(r.v[qi] ?? '')]); }
+    return o; } });
+const 자동 = (p, 품) => 자셈.셈(p, 품);
+async function 다달읽기(){   /* 자동은 9달 사이즈를 다 봄 — 달 표만 열어도 나머지 달을 뒤에서 읽음 */
+  const 없음 = 달들.filter(m => !받은[m]);
+  if(없음.length){ try{ const { doc, getDoc } = window.fbRead;
+    await Promise.all(없음.map(async m => { const s = await getDoc(doc(window.db, ...창고자리, m)); if(!받은[m]) 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; })); }catch(e){ return; } }
+  자셈.비움(true); 다시그림();
+}
 function 다시그림(){
   if(고른==='누계'){ if(달들.every(m => 받은[m])) 누계그리기(); }
   else if(받은[고른]){ const 통 = document.querySelector('#속 .표통'), 자 = 통 ? [통.scrollLeft, 통.scrollTop] : null; 그리기(받은[고른]); const 새 = document.querySelector('#속 .표통'); if(새 && 자){ 새.scrollLeft = 자[0]; 새.scrollTop = 자[1]; } }
@@ -459,7 +475,9 @@ function 바꾸기(p, 고침){
 function 띠(말){ const el = document.getElementById('띠'); if(!el) return; el.textContent = 말; el.hidden = !말; }
 function 제품다시(p){
   document.querySelectorAll('#속 .vk').forEach(v => { if(v.dataset.p===p){ const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(p); } });
+  자셈.비움(); if(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input')) 자동다시 = true; else 다시그림();   /* v1.9.0 단품이 바뀌면 자동 따라감(검색 중이면 끝난 뒤) */
 }
+let 자동다시 = false;
 function 단품더하기(p, d){ if(단품있나(p, d.코드)) return; 바꾸기(p, s => { s.단품들.push({코드:d.코드, 이름:d.이름}); }); }
 function 단품빼기(p, 코드){ 바꾸기(p, s => { s.단품들 = s.단품들.filter(d => d.코드!==코드); }); }
 
@@ -544,7 +562,7 @@ document.addEventListener('focusin', e => {
   후보그리기(input);
 });
 document.addEventListener('input', e => { if(e.target.matches('.vk input')) 후보그리기(e.target); });
-document.addEventListener('focusout', e => { if(e.target.matches('.vk input')) setTimeout(() => { if(후보칸===e.target && document.activeElement!==e.target) 후보닫기(); }, 0); });
+document.addEventListener('focusout', e => { if(e.target.matches('.vk input')) setTimeout(() => { if(후보칸===e.target && document.activeElement!==e.target) 후보닫기(); if(자동다시 && !(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input'))){ 자동다시 = false; 다시그림(); } }, 0); });
 document.addEventListener('keydown', e => {
   if(!e.target.matches('.vk input')) return;
   if(e.key==='Escape'){ e.target.blur(); }
