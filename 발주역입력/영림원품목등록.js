@@ -624,13 +624,13 @@ function 조혼번(){ if(조혼번판 === 조혼줄 && 조혼번캐시) return �
 /* v2.290.0 사장님 「서랍재랑 속고  재단은 경기산업 서랍재 엣지는 본사 워크센터 중에 B 창고 있지  거기로 되게 해줘 - 단 영림원품목등록 - 기존 일때만」 — 부속명 서랍재·속고(시작 글자) 재단 1순위 = 경기산업 · 서랍재 엣지 1순위 = 본사-B공장(입력폼 워크센터 완료 이름) · 품목별 기본값이 있으면 그것 먼저 · 조혼 줄 · 입력폼 문서 있는 품번 안 함 */
 /* v2.293.0 사장님 「이것도 품목등록업로드 - 기존 규칙에 넣어 서랍재랑 속고도 다 이 규칙에 넣은거지?」 — 백판넬(보드두께 2.7) 재단 = 경기산업 */
 function 부속워크(p, 공){ const t = 공꼬리.get(p) || ''; const 서 = t.startsWith('서랍재'), 속 = t.startsWith('속고'), 백 = t.startsWith('백판넬') && ['2.7', '3'].includes(String(값(p, '보드두께') ?? '').trim()); if(!서 && !속 && !백) return null;
-  if(등록잠긴번(p)) return null;   /* 입력폼 문서 있는(대기·진행·완료) 품번 = 옛 그대로 */
+  if(완료잠긴번(p)) return null;   /* 입력폼 문서 있는(대기·진행·완료) 품번 = 옛 그대로 · v2.295.0 완료만 */
   const wc = 공 === '재단' ? '경기산업' : 공 === '엣지' && 서 ? '본사-B공장' : ''; if(!wc) return null;
   return { n:1, wc, r:1, 손:false, t:시간값, tm:표준값, 부규:`부속명 「${t}」 ${공} 규칙 = ${wc}` }; }
 /* v2.291.0 사장님 「야 조립은 업체별 단품명에 연결된 단품의 업체로 하는거야 이게 최우선이야」 — 제품 조립 1순위 = 업체별 단품명에 든 그 단품코드 업체(여럿 = 업체 목록 차례) · 조혼·기존 모두 · 공정별·자재별·제품별·품목별 기본값보다 먼저 · 본사 업체 = 전 규칙(v2.197) · 입력폼 문서 있는 제품 = 옛 그대로 */
 /* v2.292.0 사장님 「모두 B공장으로」 — 업체별 단품명 본사 메뉴 = 조립 워크센터 본사-B공장(매입처 = 조립 뒤 보관창고라 안 씀 · v2.205 본사매입 대신) · 사내라 외주계약 없음 */
 const 본사조립워크 = '본사-B공장';
-function 조립업체(p, 공){ if(공 !== '조립' || 등록잠긴번(p)) return null; const 들 = 단품업체들.get(원번(p)) || []; if(!들.length) return null;
+function 조립업체(p, 공){ if(공 !== '조립' || 완료잠긴번(p)) return null; const 들 = 단품업체들.get(원번(p)) || []; if(!들.length) return null;
   const 본 = new Set(); return 들.map(u => 본사업체(u) ? 본사조립워크 : 별명(u)).map((wc, i) => ({ wc, u:들[i] })).filter(x => !본.has(x.wc) && 본.add(x.wc)).map((x, i) => ({ n:i+1, wc:x.wc, r:i+1, 손:false, t:시간값, tm:표준값, 기본:true, 업체:x.u })); }
 function 워크센터들(p, 공){ const 목0 = 워크센터원(p, 공); if(p===공정기본) return 목0;
   { const 업 = 조립업체(p, 공); if(업){ const 있 = new Set(업.map(z => z.wc)); return 업.concat(목0.filter(z => !있.has(z.wc)).map((z, i) => Object.assign({}, z, { r:업.length + i + 1 }))); } }   /* v2.291.0 */
@@ -2005,7 +2005,7 @@ function 멤브(p){ if(!공정목록.includes('NC멤브레인') || !품목칸 ||
     for(const r of [].concat(...품목조각)){ const q = 트(r, pi), c = 트(r, hi); if(!q || r.조혼 || 트(r, ai) !== '반제품') continue;
       const 왜 = 멤브코.has(c) ? '시트 합판코드 ' + c : 멤브행.has(Number(r.뿌리 || r.행)) && c === 'md_15_rs_wt' ? '원본 자재 멤브레인 · ' + c : '';
       멤브셈.set(q, 멤브셈.has(q) && !(멤브셈.get(q) && 왜) ? '' : 왜); } }
-  return (!조혼값.has(p) && !등록잠긴번(p) && 멤브셈.get(String(p))) || ''; }
+  return (!조혼값.has(p) && !완료잠긴번(p) && 멤브셈.get(String(p))) || ''; }
 function 부속규칙앞(p, k){ if(k === '공정흐름'){ const 왜 = 멤브(p); if(왜) return { v:'NC멤브레인', 근거:'자동 — 멤브레인 자재(' + 왜 + ') 공정흐름 NC멤브레인' }; }   /* v2.268.0 */
   const t = 공꼬리.get(p); if(!t) return null;
   if(k === '합판코드' || k === '필름코드') return 짝규칙(p, k);   /* v2.257.0 */
@@ -2033,7 +2033,10 @@ function 품명색(p){ const 모 = 색모.get(p); if(!모 || !모.size || !색�
   if(품명표판 !== 판){ 품명표판 = 판; 품명표 = new Map(); const pi = 품목칸.indexOf('품번'), ni = 품목칸.indexOf('품명'); for(const r of [].concat(...품목조각.filter(Boolean))) 품명표.set(String(r.v[pi] ?? '').trim(), String(r.v[ni] ?? '').trim()); }
   const 하나 = 명 => { const 들 = 색설정.목록.filter(c => c.이름 && 명.includes(c.이름)), 남 = 들.filter(c => !들.some(d => d !== c && d.이름.includes(c.이름))); return 남.length === 1 ? 남[0].id : ''; };
   const 들 = [...new Set([...모].map(m => 하나(품명표.get(m) || '')))]; return 들.length === 1 ? 들[0] : ''; }
-function 짝셈(p, k){ if(짝중 || 등록잠긴번(p) || NC흐름(p)) return null;
+/* v2.295.0 사장님 「지금 외주단가 왜저러냐」 — 자동 규칙 값(시트 코드 매칭·두께·색상 짝·멤브레인 흐름·부속워크·조립업체)은 입력폼 「완료」 품번만 안 씀.
+   전 = 대기·진행중도 안 씀 → 등록저장으로 대기 문서가 생기자 그 부속 보드두께·합판코드·워크센터가 빈칸/옛 값이 되어 아직 안 잠긴 메뉴(외주계약 등) 외주단가가 빨강. 대기 문서는 이 값으로 만든 것이라 같음. */
+const 완료잠긴번 = p => /완료$/.test(String(등록잠긴번(p) || ''));
+function 짝셈(p, k){ if(짝중 || 완료잠긴번(p) || NC흐름(p)) return null;
   { const g0 = 색부속(p); if(g0 === '속고' || g0 === '서랍재' || g0 === '서랍쫄대') return null; }   /* v2.258.1 분배 방 — 속고·서랍재·서랍쫄대 = 이 규칙 밖(고정값 그대로, 사장님 답 전) */
   if(조혼칸(p, k) && String(((조혼값.get(p) || {})[k]) ?? '').trim()) return null;
   if(k === '필름코드' && !엣지있음(p)) return null;
@@ -2067,7 +2070,7 @@ function 시트코(p, k){   /* 품번 → 시트 합판코드·필름코드 글�
     for(const r of [].concat(...품목조각)) for(const [x, i] of 들){ const v = i < 0 ? '' : String(r.v[i] ?? '').trim(), 키 = String(r.v[pi] ?? '').trim() + '\t' + x; if(v) 시트코표.set(키, 시트코표.has(키) && 시트코표.get(키) !== v ? '?' : v); } }
   return 시트코표.get(String(p) + '\t' + k) || ''; }
 const 시트짝of = (p, k) => { const c = 시트코(p, k), m = 시트짝표[k]; return !c ? null : m[c] || m[c + '|' + 시트코(p, '합판코드')] || null; };
-function 시트짝(p, k){ if(짝중) return null; const 짝 = 시트짝of(p, k); if(!짝 || 등록잠긴번(p) || NC흐름(p) || (k === '필름코드' && !엣지있음(p))) return null;
+function 시트짝(p, k){ if(짝중) return null; const 짝 = 시트짝of(p, k); if(!짝 || 완료잠긴번(p) || NC흐름(p) || (k === '필름코드' && !엣지있음(p))) return null;
   { const g = 색부속(p); if(g === '속고' || g === '서랍재' || g === '서랍쫄대') return null; }
   if(!(k === '합판코드' ? 자재목록.합판 : 자재목록.필름).some(m => m.code === 짝[0])) return null;   /* 입력폼 완료 자재만 */
   const 합짝 = k === '필름코드' ? 시트짝of(p, '합판코드') : null;
@@ -2103,7 +2106,7 @@ function 엣지자동(p, k){ if(!엣지있음(p) || NC흐름(p)) return null; { 
   const t = 바탕(String(공꼬리.get(p) || '').replace(/\([^)]*\)/g, '').trim()), z = Object.hasOwn(부속엣표, t) ? 부속엣표[t] : null, c = z ? String(값(p, '합판코드') ?? '').trim() : '';
   return c && z[2].includes(c) ? 낼(z, '자동 — 지난 등록 같은 부속명 「' + t + '」 + 자재 ' + c + ' = 엣지W ' + z[0] + ' · 엣지D ' + z[1]) : null; }
 const 엣두못 = (f, h) => f === 'ed_001_21_bo_cn' || f === 'ed_045_21_za_cn' || (f === 'ed_045_21_wt_cn' && h === 'pb_18_ld_wt');
-function 시트속성(p, k){ if(짝중 || (k !== '보드두께' && k !== '엣지두께' && k !== '결보호' && k !== '엣지W' && k !== '엣지D') || 조혼값.has(p) || 등록잠긴번(p)) return null;
+function 시트속성(p, k){ if(짝중 || (k !== '보드두께' && k !== '엣지두께' && k !== '결보호' && k !== '엣지W' && k !== '엣지D') || 조혼값.has(p) || 완료잠긴번(p)) return null;
   if(k === '엣지W' || k === '엣지D') return 엣지자동(p, k);   /* v2.266.0 */
   const h = 시트코(p, '합판코드'), 맞 = (v, 칸, t) => { const c = String(값(p, 칸) ?? '').trim(), m = c && 자재목록[t].find(x => x.code === c); return !m || 두께맞음(m, v, t); };   /* 들어 있는 자재 두께와 다르면 안 넣음 */
   if(k === '보드두께'){ const m = h.match(/^(?:pb|md)_(\d+)_/), v = m ? (m[1] === '27' ? '2.7' : m[1]) : ''; return v && 맞(v, '합판코드', '합판') ? { v, 근거:'자동 — 시트 합판코드(' + h + ') 두께 ' + v } : null; }
