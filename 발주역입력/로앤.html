@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.9.4
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.9.5
+     v1.9.5(12-13): v1.9.1 에서 닫히지 않은 주석(업체단품.듣기 줄 끝 「/* v1.9.1 고른 단품 주황 다시」)을 닫음 — 그 주석이 다음 두 줄 부통.시작·메모.시작 을 먹어 12-09~12-13 품목명 확정(발주역입력_로앤_품목명/_전체)·메모(발주역입력_로앤_메모/_전체)가 화면에 안 보였음. 창고 값은 그대로라 자료 손댄 것 없음(사장님 허락 「네」).
      v1.9.4(12-13): 사장님 「로앤이룸 출고내역 각 월별명세에도 누계와 같은 검색창 만들어줘」 — 모든 달 월별 명세 표 위에 누계와 같은 찾기 줄(공용 단품찾기.js 달기(속, {전체:true}) 그대로 — 고른 단품 단추 + 표 모든 칸 글자 · Enter/‹ › 이동 · 업체별 단품명 드롭). 검색어는 누계·달 오가도 그대로.
      v1.9.3(12-12): 칸말.js v1 받기.
      v1.9.2(12-11): 쪽길에 「vivic 품목등록1209」 탭 하나만 더함.
@@ -201,7 +202,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.9.4</div>
+  <div class="badge">v1.9.5</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -241,7 +242,7 @@ window.목록읽기 = async function(){
     document.getElementById('목상태').style.display='none';
     document.getElementById('고름').innerHTML = 달들.map(d => `<button class="chip" data-m="${d}">${달글(d)}</button>`).join('') + '<button class="chip" data-m="누계">누계</button>';
     document.querySelectorAll('#고름 .chip').forEach(b => b.onclick = () => 달고름(b.dataset.m));
-    업체단품.듣기(window.db, window.fbRead, () => { if(후보칸) 후보그리기(후보칸); document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); });   /* v1.9.1 고른 단품 주황 다시
+    업체단품.듣기(window.db, window.fbRead, () => { if(후보칸) 후보그리기(후보칸); document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); });   /* v1.9.1 고른 단품 주황 다시 */
     부통.시작(window.db, window.fbRead);
     메모.시작(window.db, window.fbRead);   /* v1.7.0 */   /* v1.6.0 */
     달고름(decodeURIComponent(location.hash.slice(1)) === '누계' ? '누계' : 달들[달들.length-1]);
