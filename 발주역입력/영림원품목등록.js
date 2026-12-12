@@ -1720,7 +1720,30 @@ const 기록줄 = [["본사1208 첫째·둘째 시트에서 올린 새 이동선
 let 공통캐시 = null, 보일캐시 = null, 캐시틀 = 0;   /* v2.119.0 한 차례 안에서 한 번 셈 */
 function 캐시비움(){ 바꿈캐시 = null; 공통캐시 = null; 보일캐시 = null; 자재캐시 = null; 제품캐시 = null; try{ 후보캐시 = null; }catch(e){} }
 function 캐시예약(){ if(!캐시틀) 캐시틀 = setTimeout(() => { 캐시틀 = 0; 캐시비움(); }, 0); }
-function 공통묶음들(){ if(공통캐시) return 공통캐시; 캐시예약(); return 공통캐시 = 공통묶음셈(); }
+/* v2.286.0 사장님 「품목등록업로드에 상품 추가 되는것도 현재 묶기에 해당하는 품목있으면 들어가게 해줘」 — 품목명·품번 있는 손 공통 묶음(진아 뺌)에 안 묶인 반제품이
+   다른 제품 · 같은 합판코드 · 규격 똑같음(돌려도, 0mm) · 도어 L·R 안 섞음 · 잠기지 않음(입력폼 문서 없음) · 품목등록업로드에 나온 줄 · 맞는 묶음이 하나 · 그 제품에서 한 줄만 → 셈으로 그 묶음에 붙임(저장 안 함, g.자동).
+   1~2mm · 묶음 둘 · 구분 없는 도어 = 전처럼 「묶기」 후보. 풀기 = #공통 「자동뺌@품번」=1 → 다시 안 붙음. 손 묶음 줄@ 쓸 때 자동 줄은 안 넣음(바꿈). */
+let 공통기본 = null, 자동셈중 = false;
+function 공통묶음들(){ if(공통캐시) return 공통캐시; if(자동셈중) return 공통기본 || []; 캐시예약(); const 기 = 공통묶음셈(); let 결 = 기; 자동셈중 = true; 공통기본 = 기;
+  try{ 결 = 자동붙임(기); }catch(e){ console.warn('자동붙임', e); } finally{ 자동셈중 = false; } return 공통캐시 = 결; }
+function 자동뺌(q){ return String(원값(공통자리, '자동뺌@' + q) || '').trim() === '1'; }
+function 자동붙임(기){
+  if(!품목칸 || !품목원.length || 품목원.some(x => !x)) return 기;
+  const I = k => 품목칸.indexOf(k), pi = I('품번'), ni = I('품명'), ai = I('품목자산분류'), mi = I('모품목(상위 품번)'), gi = I('규격'), 트 = (r, i) => String(r.v[i] ?? '').trim();
+  const 원줄 = [].concat(...품목원.filter(Boolean)), 크기 = r => (트(r, gi).match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number), 줄찾 = new Map();
+  for(const r of 원줄){ const q = 트(r, pi); if(q && !줄찾.has(q)) 줄찾.set(q, r); }
+  const 묶인 = new Set(기.flatMap(g => g.줄)), 범 = 후보범위(원줄);
+  const 표 = 기.filter(g => g.명 && g.번 && !g.진아).map(g => { const 들 = g.줄.map(q => 줄찾.get(q)).filter(Boolean); return { g, 합:들.length ? 값(트(들[0], pi), '합판코드').trim() : '', 크:들.map(크기).filter(k => k.length >= 2), 모:new Set(들.map(z => 트(z, mi))), 쪽:new Set(들.map(z => 도어쪽(트(z, pi), 트(z, ni))).filter(Boolean)) }; }).filter(x => x.합 && x.크.length);
+  if(!표.length) return 기;
+  const 붙 = new Map(), 셈 = new Map();
+  for(const r of 원줄){ if(트(r, ai) !== '반제품') continue; const q = 트(r, pi), 모 = 트(r, mi), 명 = 트(r, ni); if(!q || 묶인.has(q) || 붙.has(q) || !범.has(q) || 자동뺌(q) || 등록잠긴번(q) || 폼문서있음(q) || 도어무(q, 명)) continue;
+    const 합 = 값(q, '합판코드').trim(), 크 = 크기(r); if(!합 || 크.length < 2) continue; const 쪽 = 도어쪽(q, 명);
+    const 맞 = 표.filter(x => x.합 === 합 && !x.모.has(모) && x.크.some(k => 규같음(k, 크)) && (!쪽 || !x.쪽.size || (x.쪽.size === 1 && x.쪽.has(쪽))));
+    if(맞.length !== 1) continue; 붙.set(q, 맞[0].g.id); const k = 맞[0].g.id + '\t' + 모; 셈.set(k, (셈.get(k) || 0) + 1); }
+  for(const [q, id] of [...붙]){ const 모 = 트(줄찾.get(q), mi); if(셈.get(id + '\t' + 모) > 1) 붙.delete(q); }   /* 한 제품에서 둘 이상 = 사람이 고름 */
+  if(!붙.size) return 기;
+  return 기.map(g => { const 새 = [...붙].filter(([, id]) => id === g.id).map(([q]) => q); return 새.length ? Object.assign({}, g, { 줄:g.줄.concat(새), 자동:새 }) : g; }); }
+const 자동줄 = id => new Set(((공통묶음들().find(o => o.id === id) || {}).자동) || []);
 function 공통묶음셈(){
   const 키 = new Set(Object.keys(입력[공통자리] || {})); for(const x of 더럽.keys()) if(x.startsWith(공통자리 + '\t')) 키.add(x.slice(공통자리.length + 1));
   const 손 = [...키].filter(k => k.startsWith('줄@')).map(k => { const id = k.slice(2), 줄 = [...new Set(원값(공통자리, k).split('|').map(x => x.trim()).filter(Boolean))];
@@ -1902,6 +1925,7 @@ function 공통td(r, p, 반){
     const 모 = [...new Set([].concat(...품목원.filter(Boolean)).filter(z => g.줄.includes(String(z.v[품목칸.indexOf('품번')] ?? '').trim())).map(z => String(z.v[품목칸.indexOf('모품목(상위 품번)')] ?? '').trim()))];
     const 동 = g.번 ? 동기안됨(g.번) : null;   /* v2.130.0 */
     const 빈 = !g.명 || !g.번 || !!동, 말 = `여러 제품에 중복되는 공통반자재 — 제품 ${모.length}: ${모.join(' · ')}` + (!g.명 || !g.번 ? ' · 꼭 채울 칸 — 공통반자재 품목명·품번 빈칸(입력설정 공통반자재)' : '') + (동 ? ' · ' + 동기말(동) : '');
+    if((g.자동 || []).includes(r.공원)) return `<td class="공묶 공자동묶${빈 ? ' 꼭' : ''}" data-k="공통" data-자동="${글(r.공원)}" title="${글('저절로 묶임 — 묶음 ' + (g.명 || g.id) + ' 와 같은 합판 · 사이즈 · ' + 말)}">공통</td>`;   /* v2.286.0 */
     return `<td class="공묶${빈 ? ' 꼭' : ''}" data-k="공통"${g.진아 ? '' : ` data-묶="${글(g.id)}"`} title="${글(말 + (g.진아 ? ' · 진아산업 단가표 줄 — 풀기·이름은 단가표에서' : ''))}">공통</td>`; }   /* v2.233.0 */
   const c = 후보들().get(p);
   const 차말 = c && c.질문 ? ' · 규격 차이(mm): ' + c.차.map(([k, n]) => k + ' ' + n + '줄').join(' / ') + ' — 누르면 묻고 묶음' : '';   /* v2.130.0 · v2.131.0 칸 글은 「묶기」 */
@@ -1913,7 +1937,8 @@ function 공통td(r, p, 반){
 document.addEventListener('click', e => { const 해 = e.target.closest && e.target.closest('td.공해제[data-k^="#해@"]'); if(해){ 바꿈([{ p:공통자리, k:해.dataset.k, v:'' }]); return; } });   /* v2.201.0 묶음 해제 */
 document.addEventListener('click', e => { const 후 = e.target.closest && e.target.closest('td.후묶기[data-k^="#후@"], td.후묶기[data-k^="#완@"]');   /* v2.135.0 공통반자재 탭 후보 줄 「묶기」 · v2.200.0 #완@ = 입력폼 완료 공통 */
   if(후){ const 나 = 후.dataset.k.slice(3).split('@'); 바꿈([{ p:공통자리, k:'#더@' + 나[0], v:나.slice(1).join('@') }]); return; } });
-document.addEventListener('click', e => { const 묶 = e.target.closest && e.target.closest('td.공묶[data-묶]'); if(묶){ if(confirm('공통반자재 묶음을 풀겠습니까?')) 바꿈([{ p:공통자리, k:'줄@' + 묶.dataset.묶, v:'' }]); return; }   /* v2.118.0 풀기 */
+document.addEventListener('click', e => { { const 자 = e.target.closest && e.target.closest('td.공묶[data-자동]'); if(자){ if(confirm('공통반자재 묶음을 풀겠습니까?')) 바꿈([{ p:공통자리, k:'자동뺌@' + 자.dataset.자동, v:'1' }]); return; } }   /* v2.286.0 저절로 묶인 줄 풀기 = 그 줄만 · 다시 안 붙음 */
+  const 묶 = e.target.closest && e.target.closest('td.공묶[data-묶]'); if(묶){ if(confirm('공통반자재 묶음을 풀겠습니까?')) 바꿈([{ p:공통자리, k:'줄@' + 묶.dataset.묶, v:'' }]); return; }   /* v2.118.0 풀기 */
   const td = e.target.closest && e.target.closest('td.공후보[data-후보]'); if(!td) return;
   const c = 공통후보().get(td.dataset.후보); if(!c) return;
   if(c.질문){ const 기준 = c.차[0][0], 숫 = k => k.split('*').map(Number), mm = k => Math.max(...숫(k).map((v, j) => Math.abs(v - 숫(기준)[j])));   /* v2.131.0 누를 때마다 차이·다른 줄 보이고 묻기 */
@@ -3235,10 +3260,14 @@ function 바꿈(목){
       if(!confirm('「' + (g.명 || g.id) + '」 묶음을 해제하겠습니까?\n묶인 ' + g.줄.length + '줄 = 원래 품명·품번')) return [];
       return ['줄', '명', '번', '대', '중', '소'].filter(c => c === '줄' || 원값(공통자리, c + '@' + id)).map(c => ({ p:공통자리, k:c + '@' + id, v:'' })); }
     if(k.startsWith('#빼@')){ const 나 = k.slice(3).split('@'), id = 나[0], q = 나.slice(1).join('@'); if(String(x.v ?? '').trim()===q) return [];
-      const g = 공통묶음들().find(o => o.id===id); if(!g) return []; const 남 = g.줄.filter(y => y!==q);
+      const g = 공통묶음들().find(o => o.id===id); if(!g) return [];
+      if((g.자동 || []).includes(q)) return confirm('「' + (g.명 || g.id) + '」 묶음에서 ' + q + ' 을(를) 빼겠습니까?') ? [{ p:공통자리, k:'자동뺌@' + q, v:'1' }] : [];   /* v2.286.0 저절로 묶인 줄 */
+      const 남 = g.줄.filter(y => y!==q);
       if(!confirm('「' + (g.명 || g.id) + '」 묶음에서 ' + q + ' 을(를) 빼겠습니까?' + (남.length < 2 ? '\n남는 줄이 1개라 묶음이 없어집니다.' : ''))) return [];
       return [{ p:공통자리, k:'줄@' + id, v:남.length >= 2 ? 남.join('|') : '' }]; }
     return [x]; });
+  목 = 목.map(x => { if(x.p !== 공통자리 || !/^줄@/.test(String(x.k))) return x; const 자 = 자동줄(String(x.k).slice(2)); if(!자.size) return x;   /* v2.286.0 손 묶음 줄@ = 저절로 붙은 줄 안 넣음 */
+    const 남 = String(x.v ?? '').split('|').map(q => q.trim()).filter(q => q && !자.has(q)); return Object.assign({}, x, { v:남.length >= 2 ? 남.join('|') : (String(x.v ?? '').trim() ? 남.join('|') : '') }); });
   목 = 목.filter(x => { if(x.p !== 공통자리 || !/^줄@/.test(String(x.k))) return true;   /* v2.189.0 도어L·도어R 섞는 묶기 = 막음(이미 섞인 묶음에서 빼기는 됨) */
     const 새 = String(x.v ?? '').split('|').map(q => q.trim()).filter(Boolean), 옛 = String(원값(공통자리, x.k) || '').split('|').map(q => q.trim()).filter(Boolean);
     if(줄쪽들(새).size > 1 && 새.some(q => !옛.includes(q))){ 막음알림(null, '도어L·도어R 은 한 묶음에 못 묶음'); return false; } return true; });
