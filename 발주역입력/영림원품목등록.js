@@ -3304,7 +3304,7 @@ function 바꿈(목){
   { const 조 = 목.filter(x => 조혼칸(x.p, x.k)); if(조.length){ 목 = 목.filter(x => !조혼칸(x.p, x.k));   /* v2.237.0 조혼칸 = 조혼생산제품정보에 저장(같은 줄키 모든 벌) */
       const 바 = 조.map(x => Object.assign({}, x, { v:String(x.v ?? '').trim() })).filter(x => x.v !== 값(x.p, x.k) || (!x.v && 파랑(x.p, x.k)));
       if(바.length) 조혼쓰기(바); if(!목.length) return; } }
-  for(const x of 목){ if(원값(x.p,x.k)===x.v) continue;   /* v2.96.0 손 값과 견줌 */ 더럽.set(열쇠(x.p,x.k), x.v); n++; } 캐시비움();
+  for(const x of 목){ if(원값(x.p,x.k)===x.v && !못저장.has(열쇠(x.p,x.k))) continue;   /* v2.96.0 손 값과 견줌 · v2.288.0 저장 못 한 칸 = 같은 값도 다시 저장 */ 더럽.set(열쇠(x.p,x.k), x.v); n++; } 캐시비움();
   if(목.some(x => x.k === '색상')) 조혼맞춤예약();   /* v2.237.0 */
   if(!n) return;
   if(작업쪽){ 바로칸(목); 폼상태('저장 중…'); 다시칠예약(); clearTimeout(저장틀); 저장틀 = setTimeout(저장, 700); return; }   /* v2.199.0 등록중 쪽 = 고친 칸만 바로 · 다시 칠 = 멈춘 뒤 한 번 · 저장 = 멈추고 0.7초 뒤 한 번 */
