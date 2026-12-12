@@ -1322,7 +1322,7 @@ function 필수빨강(u, 짠){
         c.꼭 = 1; c.모 = 못읽음글(못); } }); }
   return 짠;
 }
-function 계산그리기(u){ return 흐름메뉴.includes(u) ? 계산그리기속(u) : 전체로(() => 계산그리기속(u)); }   /* v2.224.0 설정 탭 = 두 흐름 같은 값 */
+function 계산그리기(u){ try{ return 흐름메뉴.includes(u) ? 계산그리기속(u) : 전체로(() => 계산그리기속(u)); } finally{ if(못저장.size) 못칠(); } }   /* v2.288.0 다시 그려도 저장 못 한 칸 빨강 그대로 */   /* v2.224.0 설정 탭 = 두 흐름 같은 값 */
 function 계산그리기속(u){
   const 속 = document.getElementById('속'), d = 계산시트[u], 짠 = 필수빨강(u, d.짜());   /* v2.97.0 */
   if(!짠){ 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; return; }
@@ -3132,6 +3132,7 @@ function 연동칠속(){
   BOM빈칠();   /* v2.26.0 필수 칸 빈 곳 = 주황 + 까닭 */
   try{ 잠김칠(받은[BOM시트]); }catch(e){}   /* v2.176.0 잠긴 줄 회색 덮개 */
   흐름상태예약();   /* v2.81.0 */
+  못칠();   /* v2.288.0 */
 }
 
 /* ── v2.9.0 재단률 = 에이엠티 재단 편집 기본규칙 — 사장님 11-19 「품목등록업로드의 재단율 계산을 깃에 배포된 에이엠티 재단편집의 논리로 계산되게 그부분을 이 입력부와 연결해줄 수 있겠니」
@@ -3348,14 +3349,21 @@ async function 저장(){
     const { doc, setDoc } = window.fbRead;
     { const 조 = new Map(), 지금 = new Date().toISOString(); for(const [p, o] of Object.entries(묶음)){ const k = 입력조각(p); if(!조.has(k)) 조.set(k, {}); 조.get(k)[p] = o; }   /* v2.105.0 조각마다 */
       await Promise.all([...조].map(([k, 값]) => setDoc(doc(window.db, ...입력자리, k), { 값, 고친때:지금 }, { merge:true }))); }
-    for(const [x,v] of 보낼){ const [p,k] = x.split('\t'); (입력[p] ||= {})[k] = v; if(더럽.get(x)===v) 더럽.delete(x); } 캐시비움();
+    for(const [x,v] of 보낼){ const [p,k] = x.split('\t'); (입력[p] ||= {})[k] = v; if(더럽.get(x)===v) 더럽.delete(x); 못저장.delete(x); } 캐시비움(); 못칠();
     큰알림(null); 폼상태('저장됨 ' + new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));
     if(!작업쪽) 다시칠예약();   /* v2.199.0 등록중 쪽 = 값은 이미 화면에 있음(저장 뒤 다시 셈 안 함) · v2.279.0 기존 쪽 = 다시 칠 한 번(늦춤) */
   }catch(e){ if(!작업쪽) 다시칠예약();
-    const 왜 = (e&&(e.code||e.message))||''; 폼상태('저장하지 못했습니다 ' + 왜, true);
+    const 왜 = (e&&(e.code||e.message))||''; for(const x of 보낼.keys()) 못저장.set(x, '저장 못 함 — ' + 왜); 못칠();   /* v2.288.0 못 쓴 칸 = 빨강 · 친 값은 더럽에 남아 그 칸에 그대로 */ 폼상태('저장하지 못했습니다 ' + 왜, true);
     큰알림('⚠ 저장하지 못했습니다 — 새로고침하지 마십시오. 인터넷을 확인하고 칸을 다시 고치면 다시 저장합니다. ' + 왜);
   }
 }
+/* v2.288.0 사장님 「내가 변경한게 적용안되고 … 되돌아가는데」 — 저장 실패(옛 판 창 쓰기지킴 거절 · 인터넷 · 권한) 칸 = 빨강 · 마우스 = 까닭 · 다시 저장되면 풀림 */
+var 못저장 = new Map();   /* var = 연동칠이 먼저 불려도 됨 */
+function 못칠(){ const 옛 = document.querySelectorAll('#속 td.저장못'); if(!못저장.size && !옛.length) return;
+  옛.forEach(td => { td.classList.remove('저장못'); if(td.dataset.못title !== undefined){ td.title = td.dataset.못title; delete td.dataset.못title; } });
+  if(!못저장.size) return;
+  document.querySelectorAll('#속 td[data-k]').forEach(td => { const p = td.dataset.p || (td.parentNode && td.parentNode.dataset.p) || '', 왜 = 못저장.get(열쇠(p, td.dataset.k)); if(!왜) return;
+    td.classList.add('저장못'); td.dataset.못title = td.title || ''; td.title = 왜; }); }
 function 큰알림(t){
   let el = document.getElementById('저장실패');
   if(!t){ if(el) el.remove(); return; }
@@ -3373,7 +3381,7 @@ function 다시칠예약(){ clearTimeout(다시칠틀); 다시칠틀 = setTimeou
 function 바로칸(목){   /* 고친 칸 글만 바로(무거운 다시 칠은 다시칠예약) */
   const 바 = new Set(목.map(x => 열쇠(x.p, x.k)));
   document.querySelectorAll('#속 td.편').forEach(td => { if(td.classList.contains('편집중')) return; const p = td.dataset.p || (td.parentNode && td.parentNode.dataset.p) || '', k = td.dataset.k;
-    if(!k || !바.has(열쇠(p, k))) return; td.textContent = 값(p, k); td.classList.toggle('저장값', 파랑(p, k)); }); }
+    if(!k || !바.has(열쇠(p, k))) return; td.textContent = 값(p, k); td.classList.toggle('저장값', 파랑(p, k)); }); 못칠(); }
 
 /* ── 엑셀처럼: 누름 = 고름 · 끌기 = 여러 칸 · 두 번 누름/Enter/글 치기 = 고치기 · Ctrl+C/V · Delete ── */
 function 편집달기(통){

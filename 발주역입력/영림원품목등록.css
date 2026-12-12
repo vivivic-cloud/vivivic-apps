@@ -118,7 +118,8 @@ html,body{height:100%;overflow:hidden}
 table[data-칸넓이^="본사창고관리|"] tbody td:empty::after{content:"\00a0"}
 table[data-칸넓이^="공정별/품목별 워크센터 기본값|"] tbody td:empty::after{content:"\00a0"}   /* v2.123.0 빈 표 더하기 줄이 5px 로 눌려 안 보이던 것 */   /* v2.69.1 빈 줄 높이(다른 탭 줄과 같은 20px) */
 .dpr-t td.살구{background:#FBD3B9;outline:1px dashed #D9895A;outline-offset:-3px}   /* v2.64.0 영림원 선택 목록 기록 없음 = 글자 입력 칸(살구, 점선) — 주황(빈 값)보다 먼저 · 빨강(꼭)은 그 위 */   /* v2.26.0 품목등록업로드만으로 못 채움 — 마우스 = 무엇으로 채우나 */
-.dpr-t td.꼭{background:#FFCDD2;box-shadow:inset 0 0 0 1px #e53935}   /* v2.45.0 꼭 채울 빈칸 = 빨강(T 시험에서 비면 저장·출고가 막힌 칸) — 마우스 = 까닭 */
+.dpr-t td.꼭{background:#FFCDD2;box-shadow:inset 0 0 0 1px #e53935}
+.dpr-t td.저장못{background:#FFCDD2;box-shadow:inset 0 0 0 1px #e53935}   /* v2.288.0 저장 못 한 칸 — 마우스 = 까닭 */   /* v2.45.0 꼭 채울 빈칸 = 빨강(T 시험에서 비면 저장·출고가 막힌 칸) — 마우스 = 까닭 */
 body:not(.펼침) .dpr-t .접힘{display:none}   /* v2.32.0 빈 열 접힘 — 펼쳐보기면 보임 */
 .dpr-t td.영채움{background:#E9EEF5}
 #속 .표통 > table{margin-bottom:240px}   /* v2.63.0 맨 아래 줄 밑 여백 — 드롭 목록이 안 잘리게(줄을 더해도 늘 남음) */
