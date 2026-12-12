@@ -619,7 +619,8 @@ let 조혼번캐시 = null, 조혼번판 = null;
 function 조혼번(){ if(조혼번판 === 조혼줄 && 조혼번캐시) return 조혼번캐시; const pi = 품목칸 ? 품목칸.indexOf('품번') : -1;
   조혼번캐시 = new Set(pi < 0 ? [] : 조혼줄.map(r => String(r.v[pi] ?? '').trim()).filter(Boolean)); 조혼번판 = 조혼줄; return 조혼번캐시; }
 /* v2.290.0 사장님 「서랍재랑 속고  재단은 경기산업 서랍재 엣지는 본사 워크센터 중에 B 창고 있지  거기로 되게 해줘 - 단 영림원품목등록 - 기존 일때만」 — 부속명 서랍재·속고(시작 글자) 재단 1순위 = 경기산업 · 서랍재 엣지 1순위 = 본사-B공장(입력폼 워크센터 완료 이름) · 품목별 기본값이 있으면 그것 먼저 · 조혼 줄 · 입력폼 문서 있는 품번 안 함 */
-function 부속워크(p, 공){ const t = 공꼬리.get(p) || ''; const 서 = t.startsWith('서랍재'), 속 = t.startsWith('속고'); if(!서 && !속) return null;
+/* v2.293.0 사장님 「이것도 품목등록업로드 - 기존 규칙에 넣어 서랍재랑 속고도 다 이 규칙에 넣은거지?」 — 백판넬(보드두께 2.7) 재단 = 경기산업 */
+function 부속워크(p, 공){ const t = 공꼬리.get(p) || ''; const 서 = t.startsWith('서랍재'), 속 = t.startsWith('속고'), 백 = t.startsWith('백판넬') && ['2.7', '3'].includes(String(값(p, '보드두께') ?? '').trim()); if(!서 && !속 && !백) return null;
   if(등록잠긴번(p)) return null;   /* 입력폼 문서 있는(대기·진행·완료) 품번 = 옛 그대로 */
   const wc = 공 === '재단' ? '경기산업' : 공 === '엣지' && 서 ? '본사-B공장' : ''; if(!wc) return null;
   return { n:1, wc, r:1, 손:false, t:시간값, tm:표준값, 부규:`부속명 「${t}」 ${공} 규칙 = ${wc}` }; }
