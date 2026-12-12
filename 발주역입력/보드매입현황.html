@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.92.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.93.0
+     v1.93.0(12-12): 사장님 「럭스디자인 명세서 정리 어디 있어」 — 거래처 단추 「럭스디자인」(진아처럼 단추만 · 구매 내역·영림원보내기 없음) · 「N월 명세서」 = 거래명세서.js · 단품명 드롭 = 업체별 단품명
      v1.92.1(12-11): 사장님 「모바일에서 보링수량 선택할때 아이폰 자체 타자입력이 떠서 목록이 가려지고 타자를 내리면 목록이 닫혀」 — 폰·태블릿 목록 칸 = 자판 없이 목록만, 그 칸을 한 번 더 누르면 자판(표입력.js v16).
      v1.92.0(12-11): 진아산업 단가표 — 명세 없는 줄(더한줄)의 단가 칸만 직접 넣고 고침(창고 더한줄.단가 · 일자 빈칸 · 완료 줄 막음). 같은 열쇠 명세가 들어오면 명세 단가가 이기고 전처럼 보기만.
      v1.91.0(12-11): 사장님 「진아산업 - 단가표 기능 유지하면서 페이지좀 깔끔하게 정리좀 해줘」 — 단가표 화면만: 줄 낮춤 · 칸 글 윗자리 맞춤 · 부속·일자 한 줄에 둘씩 · 입력칸 = 글 길이 · 표만 화면 폭 · 상태 머리글·오른쪽 붙박이 · 같은 크기 두 표기는 한 번만(마우스 = 둘 다). 값·저장·기능 그대로.
@@ -592,7 +593,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.92.2</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.93.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -645,6 +646,7 @@ function 거래처단추(){
   document.getElementById('거래처').innerHTML = 시트들.map(s => `<button class="chip" data-s="${글(s)}">${글(s)}</button>`).join('') +
     `<button class="chip" data-s="해피코">해피코</button>` +
     `<button class="chip" data-s="${진아}">${진아}</button>` +   /* v1.61.0 진아산업 — 구매 내역 없음 · v1.71.0 단가표·거래명세 */   /* v1.16.0 「중국엣지필름」 → v1.19.0 「해피코」(사장님) — 거래처 하나로 */
+    `<button class="chip" data-s="${럭스}">럭스디자인</button>` +   /* v1.93.0 럭스디자인 — 단추만(구매 내역·영림원보내기 없음) · 「N월 명세서」만 */
     `<button class="chip" data-s="__거래처">거래처 연결</button>` +   /* v1.6.0 — 영림원 기존 거래처와 연결(지은 이름) */
     `<button class="chip" data-s="__엑셀">엑셀 새로 불러오기</button>`;   /* v1.9.0 — 새 판 엑셀(지은 이름) */
   document.querySelectorAll('#거래처 .chip').forEach(b => { b.onclick = () => 시트고름(b.dataset.s); b.classList.toggle('on', b.dataset.s===고른); });
@@ -676,6 +678,10 @@ function 볼것그리기(){
   const 월표 = (d.표||[]).find(t => t.이름==='월별');
   if(!월표){ el.innerHTML=''; return; }
   const 달들 = [...new Set((월표.줄||[]).map(z => z.월).filter(Boolean))];
+  if(고른===럭스){   /* v1.93.0 월 단추만 */
+    el.innerHTML = [['전체','전체'], ...달들.map(m => ['m:'+m, m])].map(([k,t]) => `<button class="chip${k===볼것?' on':''}" data-k="${글(k)}">${글(t)}</button>`).join('');
+    el.querySelectorAll('.chip').forEach(b => b.onclick = () => { 볼것 = b.dataset.k; el.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x===b)); 그리기(); });
+    return; }
   const 누표 = d.표.find(t => t.이름==='누계'), 목표 = d.표.find(t => t.이름==='매입품목');
   const 버튼 = [['전체','전체'], ...달들.map(m => ['m:'+m, m])];
   if(누표) 버튼.push(['누계', (String(누표.제목).match(/\d+~\d+월\s*누계/)||['누계'])[0]]);
@@ -3356,6 +3362,7 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
    줄 = 영림원품목등록 등록중 쪽(같은 셈 파일)을 숨은 창으로 열어 품목등록업로드 엑셀 전체 반제품(체크 여부 상관없음) 중 품명에 「멤브레인」 + 공정흐름 공정에 nc멤브레인(_nm) — 열 때마다 새로(새 부속이 생기면 따라옴) · 숨은 창 쓰기 막음.
    원장 = 그 부속 합판코드(영림원품목등록 값 그대로 · 입력폼 완료 원장 아니면 임시) · 가공품 자재(자재명·자재번호·규격·분류) · 가공단가 · 구매단가 = 손 값(창고 _가공품목_진아산업 줄 값 — 단가는 창고에만) · 구매단가 빈칸 = 임시.
    보내기 꼴 = 현진 구매+가공품목과 같음(입력폼 구매+가공품목 받기 · mixPlan) · 영림원 거래처 「진아산업」 거래처종류에 국내매입거래처가 없으면 구매단가 칸 주황 + 보내기 임시(구매단가등록 막힘). */
+const 럭스 = '럭스';   /* v1.93.0 창고 발주역입력_보드매입/럭스 · 명세서 럭스_2026-MM */
 const 진아 = '진아산업', 진아창주소 = '영림원품목등록_등록중.html';
 let 진아부속 = null, 진아받는중 = null;
 function 진아부속받기(){   /* 숨은 창 = 영림원품목등록 등록중 쪽 — 그 셈(보일품목·BOM흐름·값) 그대로 읽기만 */
@@ -3777,7 +3784,15 @@ function 명세거래처품목(v){
   return (w.구매단가||[]).filter(r => 명세살(r) && 트(r.vendor)===v && 자.has(트(r.code))).map(r => 트(r.code));
 }
 /* v1.89.0 진아산업 명세서 품명 연결 = 품목등록업로드 공정흐름 NC멤브레인 품목만(진아부속목록 = 영림원품목등록 셈, 단가표와 같은 받기) */
+let 럭스단품 = null;
 function 명세연결목록(v){
+  if(v === 럭스 || v === '럭스디자인'){   /* v1.93.0 럭스디자인 = 업체별 단품명(교체 반영) */
+    if(!럭스단품){ 럭스단품 = []; const { doc, getDoc } = window.fbRead, 길 = n => doc(window.db, 'artifacts','vivivic-4b7ef','public','data', n, '럭스디자인');
+      Promise.all([getDoc(길('발주역입력_업체별단품')), getDoc(길('발주역입력_업체별단품교체')).catch(() => null)]).then(([a, b]) => {
+        const 트 = x => String(x ?? '').trim(), D = a.exists() ? a.data() : {}, 칸 = D.칸||[], 교 = (b && b.exists() && b.data().교체) || {}, 봄 = {}, 목 = [], 코 = 칸.indexOf('단품코드'), 이 = 칸.indexOf('단품명');
+        (D.줄||[]).forEach(r => { const v = (r&&r.v)||[], code = 트(v[코]), c = 교[String(code).toLowerCase()], n = 트(c ? c.새이름 : (v[이]||code)); if(!code || !n || 봄[n]) return; 봄[n] = 1; 목.push({ code:'~'+n, name:n, spec:'' }); });
+        럭스단품 = 목; 명세다시(); }).catch(() => {}); }
+    return 럭스단품; }
   if(v !== 진아) return null;
   if(!진아부속){ if(!진아받는중) 진아부속받기().then(r => { 진아부속 = r; 명세다시(); }, () => {}); return []; }
   return 진아부속.map(b => ({ code:b.p, name:b.명, spec:b.규 }));
