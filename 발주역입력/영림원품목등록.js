@@ -1139,7 +1139,10 @@ const 계산시트 = {
     짜(){ if(!품목칸 || !품목원.length || 품목원.some(x => !x)) return null;
       const I = k => 품목칸.indexOf(k), pi = I('품번'), ni = I('품명'), mi = I('모품목(상위 품번)'), gi = I('규격'), 원줄 = [].concat(...품목원), 줄 = [];
       let 해제칸 = null;
-      for(const g of 공통묶음들()){ const 들 = 원줄.filter(z => g.줄.includes(String(z.v[pi] ?? '').trim())); if(!들.length) continue;
+      /* v2.278.0 사장님 「공통반자재 영림원 등록완료된거 토그ㅜㄹ로 숨겨줘」 — 공통 품번이 입력폼 품목 완료인 묶음 = 묶음 줄·더하기 줄·더할 후보 줄 모든 칸에 cls 공완(첫 칸 공완머) → 완료접칠 이 tr.완료접(「완료 보기」 단추) · 보이기만 · 로그인 없음(폼결과 없음) = 안 숨김 */
+      const 품결 = window.폼결과 && 폼결과.다() ? (폼결과.결과('품목') || {}) : null, 공완칠 = (g, s) => { if(!품결 || !g.번 || !폼완(품결[g.번])) return;
+        for(let i = s; i < 줄.length; i++) 줄[i] = 줄[i].map((c, j) => { if(c && c.숨) return c; const o = c && typeof c === 'object' ? c : { v:c }; return Object.assign({}, o, { cls:[o.cls, '공완', i === s && j === 0 ? '공완머' : ''].filter(Boolean).join(' ') }); }); };
+      for(const g of 공통묶음들()){ const 들 = 원줄.filter(z => g.줄.includes(String(z.v[pi] ?? '').trim())); if(!들.length) continue; const 공시작 = 줄.length;
         const 모 = [...new Set(들.map(z => String(z.v[mi] ?? '').trim()))], n = 들.length, 대 = 들[0], 대번 = String(대.v[pi] ?? '').trim();
         const 번겹 = g.번 && 원줄.some(z => String(z.v[pi] ?? '').trim()===g.번 && !g.줄.includes(g.번));
         const 번칸 = Object.assign(글칸(공통자리, '번@' + g.id, '', '공통반자재 품번 — 묶인 줄 모두 이 품번', '공통반자재 품번'), { 드롭:1 });   /* v2.198.0 드롭 */
@@ -1163,7 +1166,7 @@ const 계산시트 = {
           줄.push(i ? [{ 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, 명, 원칸, 번]
             : [합(Object.assign(참(String(대.v[gi] ?? '').trim(), '규격 — ' + [...new Set(들.map(x => String(x.v[gi] ?? '').trim()))].join(' / ')), 차.length > 1 ? { 모:'규격이 서로 다름 — ' + 차.map(([k, n]) => k + ' ' + n + '줄').join(' / ') } : {}, 섞 ? { 꼭:1, 모:섞 } : {})), 합(진원 ? 참(진원.v, 진원.t) : Object.assign(참(묶원, '원장(합판코드)'), 원다름 ? { 모:'원장이 서로 다름 — ' + 원다름 } : {})),
                합(g.진아 ? Object.assign(참(g.명, 진말 + ' · 자재명'), g.명 ? {} : { 꼭:1, 모:'단가표 자재명 빈칸' }) : Object.assign(글칸(공통자리, '명@' + g.id, '', '공통반자재 품목명 — 묶인 줄 모두 이 품명', '공통반자재 품목명'), { 드롭:1 })), 합(번칸), ...공통분류칸(g, 대).map(합), 합({ v:String(모.length), t:모.join(' · ') }), 명, 원칸, 번]); });
-        if(g.진아) continue;   /* v2.233.0 진아 = 해제·더하기 줄·후보 없음 */
+        if(g.진아){ 공완칠(g, 공시작); continue; }   /* v2.233.0 진아 = 해제·더하기 줄·후보 없음 */
         { const 막 = 해제막힘(g); 해제칸 = 막 ? { v:'해제', cls:'공해제 공해제막', t:막 } : { v:'해제', cls:'공해제', 키:{ p:공통자리, k:'#해@' + g.id } }; }   /* v2.201.0 묶음 해제 */
         줄.push([{ 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, { 숨:1 }, 해제칸, { v:'' }, { v:'', 편:{ p:공통자리, k:'#더@' + g.id }, 드롭:1, t:'이 묶음에 더할 반제품 — 원장 같고 규격 같거나 1~2mm(물음) · 다른 묶음에 든 것은 옮김(물음)' }]);   /* v2.133.0 더하기 줄 */
         /* v2.135.0 사장님 「발리오크 화이트 도어는 왜 묶음에 안 나타나는 거요?」 → 「해줘」 — 더할 후보를 묶음 바로 아래 줄로(옅은 청록 td.후보줄) · 공통반자재 품번 칸 「묶기」(누름 = 더하기 줄과 같은 길 · 1~2mm·옮김은 물음) */
@@ -1171,7 +1174,8 @@ const 계산시트 = {
           const 후 = (v, o) => Object.assign({ v, cls:'후보줄', t:말 }, o || {});
           if(c.완){ const 완말 = '더할 후보 — 입력폼 품목 완료 공통 「' + c.명 + '」(' + c.v + ') · 원장 ' + 묶원 + ' · 규격 ' + c.규 + (c.mm ? ' · ' + c.mm + 'mm 다름' : '') + ' — 누르면 이 묶음 품목명·품번 = 그 품목(물음)', 완후 = (v, o) => Object.assign({ v, cls:'후보줄', t:완말 }, o || {});   /* v2.200.0 ② */
             줄.push([완후(c.규), 완후(묶원), 완후(c.명), 완후('묶기', { cls:'후보줄 후묶기', 키:{ p:공통자리, k:'#완@' + g.id + '@' + c.v } }), 완후(''), 완후(''), 완후(''), 완후(''), 완후(c.명), 완후(묶원), 완후(c.v)]); continue; }
-          줄.push([후(z ? String(z.v[gi] ?? '').trim() : c.규), 후(값(c.v, '합판코드').trim()), 후(c.h ? (c.h.명 || '') : ''), 후('묶기', { cls:'후보줄 후묶기', 키:{ p:공통자리, k:'#후@' + g.id + '@' + c.v } }), 후(''), 후(''), 후(''), 후(z ? String(z.v[mi] ?? '').trim() : ''), 후(c.글), 후(값(c.v, '합판코드').trim()), 후(c.v)]); } }
+          줄.push([후(z ? String(z.v[gi] ?? '').trim() : c.규), 후(값(c.v, '합판코드').trim()), 후(c.h ? (c.h.명 || '') : ''), 후('묶기', { cls:'후보줄 후묶기', 키:{ p:공통자리, k:'#후@' + g.id + '@' + c.v } }), 후(''), 후(''), 후(''), 후(z ? String(z.v[mi] ?? '').trim() : ''), 후(c.글), 후(값(c.v, '합판코드').trim()), 후(c.v)]); }
+        공완칠(g, 공시작); }
       return { '': 줄 }; } },
   /* v2.137.0 사장님 「여기 눈에 안 보이는 규칙을 넣어도 나중에 문제가 안 생길까?」 → 「그럼 내가 말한 규칙을 적용해 주고 입력설정에 기록 페이지 만들어 줘.」 — 이 쪽 눈에 안 보이는 규칙 한 줄씩(발주역입력/CLAUDE.md 판 기록에서) · 읽기만 · ⚠ 규칙을 넣거나 바꾸면 `기록줄` 도 같이 고친다 */
   '기록': { 화:'설정',   /* v2.142.0 사장님 「사장님결정 메뉴 삭제해 저런 말은 왜 써놓는 거야」 — 「사장님 결정」 표(v2.138~2.141) 걷음 · 프로그램 규칙만 */
@@ -2104,7 +2108,7 @@ function 단추잠김(td){   /* v2.168.0 공통 「공통」(풀기)·「묶기�
 let 완료접힘 = !작업쪽;   /* v2.225.0 열 때는 늘 숨김(기기 기억 없앰) */
 function 완료접칠(줄들, 칩메){
   const 완 = tr => (tr.dataset.등원 || tr.dataset.등상) === '완료', 표 = (tr, v) => { tr.classList.toggle('완료접', v); tr.hidden = 완료접힘 && v; };
-  if(!칩메){ 줄들.forEach(tr => { if(tr.classList.contains('완료접')) 표(tr, false); }); return; }
+  if(!칩메){ 줄들.forEach(tr => { const 공 = !!tr.querySelector('td.공완'); if(공 || tr.classList.contains('완료접')) 표(tr, 공); }); return; }   /* v2.278.0 공통반자재 완료 묶음 */
   if(칩메 === '품목'){ let 머 = null, 무 = []; const 끝 = () => { if(머) 표(머, 완(머) && 무.every(완) && 제품완료(머.dataset.p)); };   /* v2.187.1 제품 줄 = 그 제품 보내기 조각 모든 줄 폼결과 완료 */
     줄들.forEach(tr => { if(tr.classList.contains('출처줄')) return; if(tr.classList.contains('제품줄')){ 끝(); 머 = tr; 무 = []; } else { 무.push(tr); 표(tr, 완(tr)); } }); 끝(); }
   else 줄들.forEach(tr => { if(!tr.classList.contains('출처줄')) 표(tr, 완(tr)); }); }
@@ -2148,7 +2152,7 @@ function 완료접바꿈(){ 완료접힘 = !완료접힘;
   if(!완료접힘 && 뺀제품.size){ 뺀제품 = new Set(); 다시셈(); }   /* v2.225.0 「완료 보기」 누를 때 셈 */
   document.querySelectorAll('tr.완료접').forEach(tr => { tr.hidden = 완료접힘; }); Object.values(받은).forEach(x => x && x.querySelectorAll && x.querySelectorAll('tr.완료접').forEach(tr => { tr.hidden = 완료접힘; })); 완료접단추(); }
 function 완료접단추(){ const b = document.getElementById('완료접기'); if(!b) return; b.classList.toggle('on', !완료접힘);
-  b.title = (완료접힘 ? '입력폼 완료 줄 숨김' : '입력폼 완료 줄 보임') + ' — 이 탭 ' + document.querySelectorAll('#속 tr.완료접').length.toLocaleString() + '줄' + (뺀제품.size ? ' · 완료 제품 ' + 뺀제품.size : ''); }
+  b.title = (완료접힘 ? '입력폼 완료 줄 숨김' : '입력폼 완료 줄 보임') + ' — 이 탭 ' + document.querySelectorAll('#속 tr.완료접').length.toLocaleString() + '줄' + (뺀제품.size ? ' · 완료 제품 ' + 뺀제품.size : '') + (document.querySelector('#속 td.공완머') ? ' · 공통 묶음 ' + document.querySelectorAll('#속 td.공완머').length : ''); }
 function 잠김칠(표){
   if(!표 || !표.querySelectorAll) return; if(표.tagName !== 'TABLE') 표 = 표.querySelector('table'); if(!표 || !표.tBodies[0]) return;
   const 줄들 = [...표.tBodies[0].rows], 입력열 = new Set(), 메 = 탭메뉴[표.dataset.탭 || ''] || '';   /* v2.169.0 계산 탭 = 그 탭 메뉴 잠금 */
