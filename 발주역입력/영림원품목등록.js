@@ -2187,7 +2187,7 @@ function 잠김칠(표){
       const 첫 = tr.cells[0];   /* v2.180.1 ::before 의 attr() = 그 td 속성 → 첫 칸에도 글 */
       if(칩){ tr.dataset.등상 = 칩[0]; tr.dataset.등원 = 원칩; tr.title = 칩[1]; tr.dataset.등상말 = '1'; if(첫) 첫.dataset.등상 = 칩[0]; }
       else if(tr.dataset.등상말){ delete tr.dataset.등상; delete tr.dataset.등원; delete tr.dataset.등상말; tr.removeAttribute('title'); if(첫) delete 첫.dataset.등상; } });
-    완료접칠(줄들, 칩메); if(작업쪽) 작업거름(줄들, 칩메, ki); }   /* v2.165.0 폐기 품번 칸은 열을 회색으로 안 만듦 */
+    완료접칠(줄들, 칩메); 완료접단추(); if(작업쪽) 작업거름(줄들, 칩메, ki); }   /* v2.165.0 폐기 품번 칸은 열을 회색으로 안 만듦 */
   줄들.forEach(tr => tr.classList.contains('출처줄') || [...tr.cells].forEach((td, i) => {   /* v2.161.0 출처 머리 줄 뺌 */
     const 계 = td.dataset.k==='재단률' || td.dataset.k==='필름소요';
     const 막 = !td.classList.contains('편') && (td.classList.contains('막음') || 계 || (입력열.has(i) && !td.classList.contains('dpr-k')));
