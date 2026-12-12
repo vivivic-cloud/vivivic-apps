@@ -568,6 +568,13 @@ function 기본후보(종){ const 목 = [], 본 = new Set(), 넣 = (v, 글) => {
   for(const r of 줄){ if(종==='제품' && 트(r, ai)!=='제품') continue; 넣(트(r, pi), 트(r, ni)); }
   for(const m of (종==='제품' ? 완료제품 : 완료품목) || []) 넣(m.code, m.name);
   return 목; }
+/* v2.282.0 사장님 「품목별 품목선택할때 품목명으로 선택하게 해주고 - 공통자재로 묶인 품목등록업로드 품목이 우선목록에나오고 그다음 품목등록업로드에 있는 나머지 부속들 나오게 해줘 품목등록업로드에 현재 있는것들만 고를 수 있게 해줘」
+   품목별 품목 드롭 = 품목등록업로드에 지금 나온 줄(기존·조혼 · 완료 포함)만 · 차례 = 공통 묶음 → 나머지 반제품 → 제품 · 글 = 품목명(같은 이름 여럿 = 뒤에 규격, 그래도 같으면 품번) · 저장 값 = 품번 그대로 */
+function 품목별후보(){ const 목 = 전체로(() => 보일품목()) || [], 공 = [], 반 = [], 제 = [];
+  for(const o of 목){ const g = o.반 && 공통번묶(o.p); (g ? 공 : o.반 ? 반 : 제).push({ c:o.p, 명:String((g && g.명) || o.명 || '').trim() || o.p, 규:o.규 }); }
+  const 다 = 공.concat(반, 제), 수 = new Map(); 다.forEach(x => 수.set(x.명, (수.get(x.명) || 0) + 1));
+  const 본 = new Set(); return 다.map(x => { let v = 수.get(x.명) > 1 && x.규 ? x.명 + ' · ' + x.규 : x.명; if(본.has(v) || (수.get(x.명) > 1 && !x.규)) v = x.명 + ' · ' + x.c; 본.add(v); return { v, c:x.c }; }); }
+function 품목별번(v){ v = String(v ?? '').trim(); if(!v) return ''; const 목 = 품목별후보(), a = 목.find(x => x.v === v) || 목.find(x => x.c === v); if(a) return a.c; const 같 = 목.filter(x => x.v.split(' · ')[0] === v); return 같.length === 1 ? 같[0].c : null; }
 let 폐기품번 = null;   /* v2.124.0 입력폼 품목등록 완료 중 품목상태 폐기 품번(영림원이 다시 못 씀) */
 let 완료제품 = null, 완료품목 = null;   /* v2.122.0 입력폼 품목등록 완료 제품 [{code, name}] — 로그인 기기만 · v2.123.0 완료품목 = 모든 품목자산분류 */
 window.폼품목받음 = 줄 => { { const 옛 = JSON.stringify([...완료동기]); 완료동기 = new Map((줄 || []).filter(r => !r.ylwGone && String(r.code||'').trim()).map(r => [String(r.code).trim(), { 맞음:r.source==='영림원' || (!!r.ylwCheckedAt && !r.ylwDiff), 차이:String(r.ylwDiff||'') }]));
@@ -1101,14 +1108,14 @@ const 계산시트 = {
       const 제줄 = 기본표(제품기본, 제품기본앞, '제품', 제품기본줄(), 제공, 제이름셈, '화면에 이 제품 반제품 없음', '제품');
       const 자줄 = 기본표(자재기본, 자재기본앞, '자재', 자재기본줄(), c => [...(자쓰임.get(c) || [])], 자이름, '화면 반제품 합판코드·필름코드에 이 자재 없음', '자재');
       /* v2.123.0 품목별 — 고른 품목만(미리 깔지 않음) + 공통반자재 묶음 중 설정이 저장된 것(그대로 보임 · 여기서 못 지움) · 칸 차례 = 품목명 · 품번 */
-      const 품들 = 품목고른줄(), 품본 = new Set(품들.map(x => x.c));
+      const 품들 = 품목고른줄(), 품본 = new Set(품들.map(x => x.c)), 품별명 = new Map(품목별후보().map(x => [x.c, x]));
       { const 본사들 = new Set((보일품목() || []).filter(o => !o.반 && String(o.구 || '').trim()==='본사').map(o => o.p));   /* v2.153.0 화면 제품 기본구매처 본사 = 조립 줄 저절로 */
         for(const c of 본사들){ const x = 품들.find(y => y.c===c); if(x) x.본사 = true; else { 품들.push({ m:0, c, 못고침:true, 본사:true, 공들:['조립'] }); 품본.add(c); } }
         const 남은 = new Set(Object.keys(입력).concat([...더럽.keys()].map(x => x.split('\t')[0])).filter(k => k.startsWith(품목번앞)).map(k => k.slice(품목번앞.length)));
         for(const c of 남은){ if(품본.has(c)) continue; const 다 = Object.assign({}, 입력[품목번앞 + c] || {}); for(const [x, v] of 더럽){ const [pp, k] = x.split('\t'); if(pp===품목번앞 + c) 다[k] = v; }
           if(Object.keys(다).some(k => /^wc@조립@/.test(k) && String(다[k] || '').trim())){ 품들.push({ m:0, c, 못고침:true, 옛본사:true }); 품본.add(c); } } }
       for(const g of 공통묶음들().filter(g => g.명 && g.번 && !품본.has(g.번))) if(Object.keys(입력[품목기본 + g.id] || {}).some(k => /^wc@/.test(k) && String(입력[품목기본 + g.id][k] || '').trim())) 품들.push({ m:0, c:g.번, 못고침:true });
-      const 품줄 = 기본표(품목고른, 품기본키, '품목', 품들, 흐공, c => { const g = 공통번묶(c); return g ? g.명 : 품이름(c); }, '품목 공정흐름 없음', '품목').map(r => [r[1], r[0]].concat(r.slice(2)));
+      const 품줄 = 기본표(품목고른, 품기본키, '품목', 품들, 흐공, c => { const g = 공통번묶(c); return g ? g.명 : 품이름(c); }, '품목 공정흐름 없음', '품목').map(r => { const 번 = r[0] && typeof r[0] === 'object' ? r[0].v : r[0], 명 = 번 ? ((품별명.get(번) || {}).v || r[1] || 번) : ''; return [r[0] && typeof r[0] === 'object' ? Object.assign({}, r[0], { v:명, t:[r[0].t, 번].filter(Boolean).join(' · ') }) : 명, 번 || ''].concat(r.slice(2)); });   /* v2.282.0 품목명으로 고름 · 품번 = 보기 */
       return { '공정별': 줄, '품목별': 품줄, '제품별': 제줄, '자재별': 자줄 }; } },
   /* v2.69.0 사장님 「영림원품목등록 페이지에 본사창고관리 메뉴를 만들어 입력할 수 있는 폼을 만들어 주세요」 — 영림원 창고등록 501081 표 칸 그대로(11-22 화면)
      저장 = _입력.값['#본사창고']['창명@n'|'창그룹@n'|'창부서@n'|'창외주@n'|'창위탁@n'|'창담당@n'|'창구분@n'|'창안씀@n'] · 맨 끝 빈 줄 = 더하기 · 칸을 모두 지우면 줄 빠짐 · 기본값 없음
@@ -1361,7 +1368,7 @@ function 계산그리기속(u){
       목록: td => { const k = String(td.dataset.k||''), p = td.dataset.p;
         if(p===제품기본 && k.startsWith('제품@')) return 기본후보('제품').map(x => { const u = 완료업체(x.v); return { ...x, 업:u, 덧:x.덧 || u.join(' · ') }; });   /* v2.182.0 거래처 체크 */   /* v2.123.0 검색 = 영림원품목등록 제품 + 입력폼 품목등록 완료 제품 */
         if(p===자재기본 && k.startsWith('자재@')) return 기본후보('자재').map(x => ({ ...x, 업:완료업체(x.v) }));   /* v2.177.0 업체 체크 */   /* v2.123.0 검색 = 영림원품목등록 합판·필름코드 + 입력폼 자재 완료 */
-        if(p===품목고른 && k.startsWith('품목@')) return 기본후보('품목').map(x => { const u = 완료업체(x.v); return { ...x, 업:u, 덧:x.덧 || u.join(' · ') }; });   /* v2.182.0 거래처 체크 */   /* v2.123.0 검색 = 영림원품목등록 품목 + 입력폼 품목등록 완료 */
+        if(p===품목고른 && k.startsWith('품목@')) return 품목별후보().map(x => { const u = 완료업체(x.c); return { v:x.v, title:x.c, 업:u, 덧:u.join(' · ') }; });   /* v2.282.0 품목명 · 품목등록업로드에 있는 것만 */   /* v2.182.0 거래처 체크 */   /* v2.123.0 검색 = 영림원품목등록 품목 + 입력폼 품목등록 완료 */
         if(p===공통자리 && (k.startsWith('중@') || k.startsWith('소@'))){ const g = 공통묶음들().find(x => x.id === k.slice(2)) || {}, 완 = 폼품목분류 || [];   /* v2.193.0 */
           return [...new Set(완.filter(x => x[0] === g.대 && (k[0] === '중' || x[1] === g.중)).map(x => k[0] === '중' ? x[1] : x[2]))].map(v => ({ v })); }
         if(p===공통자리 && (k.startsWith('명@') || k.startsWith('번@'))) return 공통명번후보(k.slice(2)).map(x => k[0] === '명' ? { v:x.명, 덧:[x.번, x.덧].filter(Boolean).join(' · ') } : { v:x.번, 글:x.명, 덧:x.덧 }).filter(x => x.v);   /* v2.198.0 */
@@ -3241,6 +3248,7 @@ function 바꿈(목){
     if(엣지관련칸.includes(x.k) && (엣지없부속(x.p) || !엣지있음(x.p))){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll(`td[data-k="${x.k}"]`)].find(t => t.parentNode.dataset.p===x.p) : null; if(td && td.dataset.반==='1'){ 막음알림(td, 엣지막글(true)); return false; } }   /* v2.157.0 엣지 관련 칸 한 규칙 */   /* v2.155.0 */
     if(x.k==='결보호' && NC흐름(x.p)){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll('td[data-k="결보호"]')].find(t => t.parentNode.dataset.p===x.p) : null; if(td && td.dataset.반==='1'){ 막음알림(td, NC막글); return false; } }   /* v2.156.0 */
     if(NC자재막(x.p, x.k)){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll(`td[data-k="${x.k}"]`)].find(t => t.parentNode.dataset.p===x.p) : null; if(td && td.dataset.반==='1'){ 막음알림(td, NC막말(x.k)); return false; } }   /* v2.268.0 */
+    if(x.p===품목고른 && /^품목@/.test(String(x.k))){ const c = 품목별번(x.v); if(c == null){ setTimeout(() => { try{ 계산그리기(고른); }catch(e){} }); return false; } x.v = c; return true; }   /* v2.282.0 품목별 품목 = 품목등록업로드 목록만 · 품목명 → 품번 */
     if(x.k==='결보호'){ x.v = String(x.v ?? '').trim().toUpperCase(); return !x.v || 결보호값.includes(x.v); }
     if(품분류칸.includes(x.k)){ x.v = String(x.v ?? '').trim(); const j = 품분류칸.indexOf(x.k); return true; }   /* v2.256.0 사장님 「드롭에서 고르라는 논리도 빼라」 — 완료 분류에 없어도 받음(꼴 = 위 꼴붙임 · 없으면 품목분류칠 노랑 신규) · v2.220.0 거절 걷음 */   /* v2.110.0 O · X(또는 빈칸)만 */
     if(엣지칸.includes(x.k)){ x.v = String(x.v ?? '').trim();   /* v2.40.0 엣지W·D = 켜진 줄 · 0·1·2(또는 빈칸)만 */
