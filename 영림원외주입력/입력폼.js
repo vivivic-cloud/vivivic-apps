@@ -4774,6 +4774,14 @@ function yinAddRows(v,cur,flag,mineDoc){var vn=bdTr(v.vendor),ed=cur&&(cur.statu
   (data.contracts||[]).forEach(function(d){if(d.id===ed||d.status==='오류'||ylwGone(d)||bdTr(d.vendor)!==vn||(mineDoc&&!mineDoc(d)))return;base=base&&base.status==='완료'?base:d;(d.rows||[]).forEach(function(x){if(x)have[bdTr(x.pcode)+'\t'+bdTr(x.proc)]=1;});});
   if(!base)return null;
   return {base:base,rows:(v.rows||[]).filter(function(x,i){var k=bdTr(x&&x.pcode)+'\t'+bdTr(x&&x.proc);if(!x||have[k]||!(flag||[])[i])return false;have[k]=1;return true;})};}
+/* v556 사장님(12-12, 분배 방 전달) 「야 이거 해깔리니까 등록저장 안누른거 입력폼에 안나오게 해줘 이거 전에도 작업했던건 데 왜 나타는는거야」 —
+   입력폼 화면(머리없음 아님)의 영림원품목등록 받기 상자 = 입력폼 문서가 있는 줄만(그 문서 상태) · 넘길·못 넘길·폐기 줄 안 보임 · 등록대기 단추 0.
+   까닭: 등록저장이 보내기만 쓰고 멈추면(12-12 11:50Z) 문서 없는 줄이 넘길·못 넘길로 보였음(v536 은 지운 줄만 뺌).
+   등록저장(window.등록대기셈 · 머리없음) = 전과 같은 셈 → 그때 바로 들어감. 못넘김 기록(nwSkipSync)은 거르지 않은 셈 그대로. */
+function nwUiOnly(out){if(머리없음||!out)return out;
+  var keep=function(o){if(o.st)return true;if(o.cur){o.st=o.cur.status||'대기';o.why=[];return true;}return false;};
+  out.rows=(out.rows||[]).filter(keep).concat((out.scrap||[]).filter(function(o){return out.rows.indexOf(o)<0&&keep(o);}));
+  out.go=[];out.skip=[];out.scrap=[];out.have=out.rows.filter(function(o){return o.st==='완료';}).length;return out;}
 function yinPlan(c,fl){
   var D=yinDoc(c);if(!D||data[c.key]==null)return null;
   var s=BYKEY[c.key],out={c:c,D:D,go:[],skip:[],have:0,rows:[],scrap:[]},S=scrapCodes();
@@ -4868,7 +4876,7 @@ function yinOne(key,fl){
   var cols=s.fields.filter(function(f){return !f.noErp;}).slice(0,8);
   nwMark(box,fl);
   function draw(){
-    var P=BD.err||!BD.docs?null:yinPlan(c,fl);
+    var P=BD.err||!BD.docs?null:nwUiOnly(yinPlan(c,fl));
     if(!P){box.hidden=true;box.dataset['셈']='';return;}
     box.hidden=fl==='조혼'&&!P.rows.length&&!P.scrap.length;box.dataset['셈']='1';
     var Y=yinGo(key,fl,P),ND=Y.ND,NC=Y.NC;   /* v333 창고 → 새 부서 · v361 품목 → 새 분류 (v550 yinGo) */
@@ -4957,7 +4965,7 @@ function iwInOne(fl){
   var KN={};Object.keys(IWIN_K).forEach(function(n){KN[IWIN_K[n]]=n;});
   nwMark(box,fl);
   function draw(){
-    var P=BD.err||!BD.docs?null:iwInPlan(fl);
+    var P=BD.err||!BD.docs?null:nwUiOnly(iwInPlan(fl));
     if(!P){box.hidden=true;box.dataset['셈']='';return;}
     box.hidden=fl==='조혼'&&!P.rows.length&&!P.scrap.length;box.dataset['셈']='1';
     var parts=[h('h3',{class:'bdrh'},nwTitle(IWIN_SRC,fl)),h('div',{class:'lsinfo bdrcnt'},h('span',{},'넘길 '+P.go.length),h('span',{class:P.skip.length?'bdbad':''},'못 넘길 '+P.skip.length))];
@@ -4986,7 +4994,7 @@ function iwInOne(fl){
    받기 상자 단추와 영림원품목등록 「등록저장」(window.등록대기셈) 이 같은 셈 · 같은 문서(bdDocs)를 씀. 돌려줌 = {V, G(bdRun 묶음), 넘, 못(받기 상자 빨강 줄 수 — 「먼저 등록하세요」 뺌), 막(단추 막는 까닭), pre, after} */
 function rcvBad(o){return !!(o.why&&o.why.length)&&o.why.join(' · ').indexOf('먼저 등록하세요')<0;}
 function yinGo(key,fl,P){
-  var c=yinCfg(key);if(!P)P=BD.err||!BD.docs?null:yinPlan(c,fl);if(!P)return null;
+  var c=yinCfg(key);if(!P)P=BD.err||!BD.docs?null:nwUiOnly(yinPlan(c,fl));if(!P)return null;
   var s=BYKEY[key],ND=key==='warehouses'?yinNewDepts(P):[],NC=key==='items'?yinNewCls(P):[];   /* v333 창고 → 새 부서 · v361 품목 → 새 분류 */
   var np=!canCol('erp_'+key,'w'),npd=!!(ND&&ND.length)&&!canCol('erp_depts','w'),npc=!!(NC&&NC.length)&&!canCol('erp_classes','w');
   var t=regBlocked()?REGB_T:np?s.title+' 쓰기 권한 없음':(npd?BYKEY.depts.title+' 쓰기 권한 없음':(npc?BYKEY.classes.title+' 쓰기 권한 없음':(NC==null?BYKEY.classes.title+' 자료를 읽는 중':'')));
@@ -4997,7 +5005,7 @@ function yinGo(key,fl,P){
     pre:function(){yinMatOv(P);},after:function(){yinResSync();}};
 }
 function iwGo(fl,P){
-  if(!P)P=BD.err||!BD.docs?null:iwInPlan(fl);if(!P)return null;
+  if(!P)P=BD.err||!BD.docs?null:nwUiOnly(iwInPlan(fl));if(!P)return null;
   var np=!canCol('erp_itemwcs','w'),못=P.rows.filter(function(o){return o.st!=='완료'&&rcvBad(o);}).length;
   return {P:P,넘:P.go.length,못:못,막:regBlocked()?REGB_T:(np?'제품별공정별워크센터등록 쓰기 권한 없음':''),
     V:{vn:IWIN_SRC,pan:P.D['보내기']['판'],src:IWIN_SRC},G:[{key:'itemwcs',go:P.go}],pre:function(){},after:function(){iwResSync();}};
@@ -5005,7 +5013,7 @@ function iwGo(fl,P){
 function wipGo(fl){
   var V=mixVendors(1).filter(function(x){return x.vn===WIP_VN;})[0];
   if(BD.err||!BD.docs||!V)return null;
-  var F=nwFlow(),rows=mixRows(V.d).filter(function(r){return nwIn(F,fl,r['열쇠']);}),skip=[],P=[],seen={};
+  var F=nwFlow(),rows=머리없음?mixRows(V.d).filter(function(r){return nwIn(F,fl,r['열쇠']);}):[],skip=[],P=[],seen={};   /* v556 입력폼 화면 = 넘길·못 넘길 안 보임(문서는 아래 대기·오류 목록) */
   var pls=rows.map(function(r){var pl=mixPlan(V.vn,r);if(pl.why.length)skip.push({r:r,why:pl.why});return pl;});
   MIX_SCR.forEach(function(S){var g={key:S.k,go:[]};
     S.st.forEach(function(st){pls.forEach(function(pl){pl.go.forEach(function(x){if(x.st!==st)return;var v=x.x.e.vals,id=x.k+'|'+(x.k==='classes'?clsPath(v):x.k==='materials'?v.code:x.k==='purprices'?bdTr(v.vendor)+'|'+bdTr(v.code):v.name);

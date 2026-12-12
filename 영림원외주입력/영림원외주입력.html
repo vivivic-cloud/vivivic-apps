@@ -1,5 +1,6 @@
 <!doctype html>
 <!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v399 -->
+<!-- v556(12-12): 사장님 「야 이거 해깔리니까 등록저장 안누른거 입력폼에 안나오게 해줘 이거 전에도 작업했던건 데 왜 나타는는거야」 — 영림원품목등록 받기 상자 = 입력폼 문서 있는 줄만(넘길·못 넘길 안 보임). 등록저장은 그대로. -->
 <!-- v553(12-12): 사장님 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 머리 「답 없는 질문」·「질문 트리」 단추와 그 코드(입력폼.js 모음·나무·질문나무 저장) 지움 → 그 자리에 「할일관리」 링크(../할일관리/) · 질문.js v7. 메뉴 위 그 자리 질문 칸은 그대로. -->
 <!-- v552(12-09): 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 입력폼 코드 = 입력폼.js 한 벌(이 쪽과 영림원품목등록 등록저장이 같이 부름) · 머리없음(window.입력폼머리없음) = 화면 없이 받기 상자 자료만 읽고 셈·씀 · 숨은 창 없앰. -->
 <!-- v551(12-09): 사장님 「계속 입력폼 여는중이야」 — 등록대기셈 기다림 = 받기 상자에 쓰는 자료(창고~외주계약·공정·흐름·구매단가)만 봄(전: STEPS 전부 — 구매·생산 문서까지 기다림) · 왜() = 기다리는 까닭 · 준비(ms,tick) 60초 넘으면 까닭 글로 멈춤. -->
@@ -548,7 +549,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v555</span>
+    <span class="ver">v556</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <a class="btn small" id="todobtn" href="../할일관리/">할일관리</a>   <!-- v553 사장님 12-12 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 그 자리 = 할일관리(같은 탭) -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
@@ -588,7 +589,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
 <script src="거래명세서.js?v=551"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
-<script src="입력폼.js?v=555"></script>
+<script src="입력폼.js?v=556"></script>
 <script src="../발주역입력/칸넓이.js?v=5"></script><script src="../발주역입력/드롭끝.js?v=3"></script><script src="../발주역입력/표입력.js?v=16"></script>   <!-- v379 거래처 체크 고르기 창 -->   <!-- v352 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table' });</script>
 </body>
