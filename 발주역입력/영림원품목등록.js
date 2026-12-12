@@ -623,7 +623,11 @@ function 부속워크(p, 공){ const t = 공꼬리.get(p) || ''; const 서 = t.s
   if(등록잠긴번(p)) return null;   /* 입력폼 문서 있는(대기·진행·완료) 품번 = 옛 그대로 */
   const wc = 공 === '재단' ? '경기산업' : 공 === '엣지' && 서 ? '본사-B공장' : ''; if(!wc) return null;
   return { n:1, wc, r:1, 손:false, t:시간값, tm:표준값, 부규:`부속명 「${t}」 ${공} 규칙 = ${wc}` }; }
+/* v2.291.0 사장님 「야 조립은 업체별 단품명에 연결된 단품의 업체로 하는거야 이게 최우선이야」 — 제품 조립 1순위 = 업체별 단품명에 든 그 단품코드 업체(여럿 = 업체 목록 차례) · 조혼·기존 모두 · 공정별·자재별·제품별·품목별 기본값보다 먼저 · 본사 업체 = 전 규칙(v2.197) · 입력폼 문서 있는 제품 = 옛 그대로 */
+function 조립업체(p, 공){ if(공 !== '조립' || 등록잠긴번(p)) return null; const 들 = 단품업체들.get(원번(p)) || []; if(!들.length || 들.some(u => 본사업체(u))) return null;
+  return 들.map((u, i) => ({ n:i+1, wc:별명(u), r:i+1, 손:false, t:시간값, tm:표준값, 기본:true, 업체:u })); }
 function 워크센터들(p, 공){ const 목0 = 워크센터원(p, 공); if(p===공정기본) return 목0;
+  { const 업 = 조립업체(p, 공); if(업){ const 있 = new Set(업.map(z => z.wc)); return 업.concat(목0.filter(z => !있.has(z.wc)).map((z, i) => Object.assign({}, z, { r:업.length + i + 1 }))); } }   /* v2.291.0 */
   if(조혼번().has(p)) return [{ n:1, wc:조혼워크센터, r:1, 손:false, t:시간값, tm:표준값, 기본:true, 조혼:true }];   /* v2.220.0 */
   const 본조 = 본사조립(p, 공);
   const 본매 = 본조 && !목0.some(z => z.n === 1) && !워크센터원(품목번앞 + p, 공).length ? 본사매입(p) : null;   /* v2.205.0 */
