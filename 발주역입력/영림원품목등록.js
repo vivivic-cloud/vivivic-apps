@@ -14,8 +14,11 @@ let 뺀제품 = new Set(), 뺌정함 = false, 완료넣기 = 0;
 function 완료넣고(f){ if(완료넣기 || (뺌정함 && !뺀제품.size)) return f(); 완료넣기++; 캐시비움(); try{ return f(); } finally{ 완료넣기--; 캐시비움(); } }
 function 흐름번셈(){ const 번 = g => 완료넣고(() => 거름으로(g, () => { const a = new Set(); (보일품목() || []).forEach(o => a.add(o.p)); (재공품들() || []).forEach(z => z.번 && a.add(z.번)); return a; }));
   const 기 = 번('기존'), 조 = 번('조혼'), 옛 = 흐름표지 || {};
-  return { 조혼:new Set([...(옛.조혼 || []), ...조].filter(c => !기.has(c))), 공용:new Set([...조].filter(c => 기.has(c))) }; }
-const 흐름속 = (번, 흐, c) => { c = String(c ?? '').trim(); return 흐 === '조혼' ? 번.조혼.has(c) || 번.공용.has(c) : !번.조혼.has(c); };
+  /* v2.294.0 사장님 「야 왜 품목등록업로드 외에 제품들이 입력폼으로 넘어가니?」 — 등록저장 대상 = 입력폼 품목 「완료」 아닌 제품(품목등록업로드에 보이는 제품)과 그 부속·재공품만 */
+  const 대상 = 완료넣고(() => { const 대 = new Set(); for(const g of ['기존', '조혼']) 거름으로(g, () => { const 목 = 보일품목() || [], 제 = new Set(목.filter(o => !o.반 && 등록잠긴번(o.p) !== '입력폼 품목 완료').map(o => o.p));
+    목.forEach(o => { if(o.반 ? 제.has(o.모) : 제.has(o.p)) 대.add(o.p); }); (재공품들() || []).forEach(z => { if(z.번 && 대.has(z.p)) 대.add(z.번); }); }); return 대; });
+  return { 조혼:new Set([...(옛.조혼 || []), ...조].filter(c => !기.has(c))), 공용:new Set([...조].filter(c => 기.has(c))), 대상 }; }
+const 흐름속 = (번, 흐, c) => { c = String(c ?? '').trim(); return (흐 === '조혼' ? 번.조혼.has(c) || 번.공용.has(c) : !번.조혼.has(c)) && (!번.대상 || 번.대상.has(c)); };
 const 흐름메뉴 = ['품목등록업로드', '자재등록(재공품)', 'BOM등록업로드', '품목별공정흐름유형등록', '제품별공정별소요자재등록', '제품별공정별워크센터등록', '외주계약등록'];
 function 흐름전환(g){
   if(g === 보기흐름 || (window.등록저장도는 && 등록저장도는())) return;
@@ -2694,19 +2697,19 @@ function 어긋셈(){ const o = {};
    창고·워크센터등록 = 공통 설정(나누지 않음). 두 흐름을 다 누른 합 = 전체 한 번과 같음 */
 const 같은꼴 = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
 const 계약차례 = z => { const o = {}; for(const k of Object.keys(외행꼴({})).concat('추가')) if(k in z) o[k] = z[k]; for(const k in z) if(!(k in o)) o[k] = z[k]; return o; };
-function 흐름합침(이름, 줄, 옛, 흐, 번, 옛조, 옛자리){
-  const 내 = c => 흐름속(번, 흐, c), 옛목 = 옛 || [];
+function 흐름합침(이름, 줄, 옛, 흐, 번, 옛조, 옛자리, 결){
+  const 내 = c => 흐름속(번, 흐, c), 옛목 = 옛 || [], 대상인 = c => !번.대상 || 번.대상.has(String(c ?? '').trim());   /* v2.294.0 대상 밖 = 입력폼 문서 있는 옛 줄만 남김 */
   if(이름 !== '외주계약'){
-    const 내줄 = x => 내(이름 === '워크센터' ? String(x.열쇠).split('\t')[0] : x.열쇠), 옛맵 = new Map(옛목.map(x => [x.열쇠, x])), 본 = new Set(), 밖 = [];
-    const 옛것 = o => { if(옛조.has(o.열쇠)) 옛자리.set(o, 옛조.get(o.열쇠)); 밖.push(o); };
+    const 번of = x => 이름 === '워크센터' ? String(x.열쇠).split('\t')[0] : x.열쇠, 내줄 = x => 내(번of(x)), 옛맵 = new Map(옛목.map(x => [x.열쇠, x])), 본 = new Set(), 밖 = [];
+    const 옛것 = o => { if(!대상인(번of(o)) && !(결 && 결들(결[o.열쇠]).length)) return; if(옛조.has(o.열쇠)) 옛자리.set(o, 옛조.get(o.열쇠)); 밖.push(o); };
     for(const x of 줄){ 본.add(x.열쇠); if(내줄(x)) 밖.push(x); else if(옛맵.has(x.열쇠)) 옛것(옛맵.get(x.열쇠)); }
     for(const o of 옛목) if(!본.has(o.열쇠) && !내줄(o)) 옛것(o);
     return 밖; }
   const 새맵 = new Map(줄.map(x => [x.열쇠, x])), 옛맵 = new Map(옛목.map(x => [x.열쇠, x])), 밖 = [];
   for(const v of new Set([...새맵.keys(), ...옛맵.keys()])){ const n = 새맵.get(v), o = 옛맵.get(v), 새줄 = n ? n.외주계약등록.공정별계약 : [], 옛줄 = o ? o.외주계약등록.공정별계약 : [];
-    const om = new Map(옛줄.map(z => [외계약키(z), z])), 새키 = new Set(새줄.map(외계약키)), 합 = [];
-    for(const z of 새줄){ if(내(z.제품번호)) 합.push(z); else { const a = om.get(외계약키(z)); if(a) 합.push(같은꼴(a) === 같은꼴(z) ? z : 계약차례(a)); } }
-    for(const z of 옛줄) if(!내(z.제품번호) && !새키.has(외계약키(z))) 합.push(계약차례(z));
+    const om = new Map(옛줄.map(z => [외계약키(z), z])), 새키 = new Set(새줄.map(외계약키)), 합 = [], 폼행 = 외계약행(v), 폼키 = 폼행 ? new Set(폼행.map(x => 외행키(x.r))) : null, 남 = z => 대상인(z.제품번호) || !폼키 || 폼키.has(외계약키(z));   /* v2.294.0 */
+    for(const z of 새줄){ if(내(z.제품번호)) 합.push(z); else { const a = om.get(외계약키(z)); if(a && 남(a)) 합.push(같은꼴(a) === 같은꼴(z) ? z : 계약차례(a)); } }
+    for(const z of 옛줄) if(!내(z.제품번호) && !새키.has(외계약키(z)) && 남(z)) 합.push(계약차례(z));
     if(!합.length) continue;
     if(n && 같은꼴(합) === 같은꼴(새줄)){ 밖.push(n); continue; }
     if(o && 같은꼴(합) === 같은꼴(옛줄)){ 밖.push(o); continue; }
@@ -2751,7 +2754,7 @@ function 보내기틀(이름, 짜기){
           for(const x of 옛맵.values()) 옛자리.set(x, 옛키(x));
           if(이름 === '소요자재') 줄 = 줄.map(x => { if(!막키.has(x.열쇠)) return x; const y = 조달만고침(x, 새맵.get(x.열쇠)); if(y !== x) 옛자리.set(y, 옛자리.get(x)); return y; }); } }
       if(보내기흐름 && 이름 !== '창고' && 이름 !== '워크센터등록'){ const 옛조 = new Map(); if(S.조) for(const [id, v] of S.조) for(const x of ((v && v.줄) || [])) 옛조.set(x.열쇠, id);
-        줄 = 흐름합침(이름, 줄, 옛, 보내기흐름, 흐름번셈(), 옛조, 옛자리); }   /* v2.224.0 */
+        줄 = 흐름합침(이름, 줄, 옛, 보내기흐름, 흐름번셈(), 옛조, 옛자리, 결과모음(S)); }   /* v2.224.0 */
       return { 줄, 옛, 옛자리 }; },
     쓰기(){ if(!보내기허락) return Promise.resolve('막음');   /* v2.199.0 분배 방(사장님 「보내기 줄은 입력마다 저장하지 말고 「등록저장」 누를 때 계산해 저장」) — 쓰기 = 등록저장(보내기다쓰기)만 · 두 쪽 같은 코드(기존 쪽이 따로 써서 겹치지 않게) */
       if(S.쓰는중 || !window.fbRead || !window.fbRead.setDoc) return Promise.resolve('안됨');
