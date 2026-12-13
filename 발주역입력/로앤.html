@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.11.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.12.0
+     v1.12.0(12-13): 사장님 「업체별단품명과 연결된 테스트서버용의 품명의 부속 사이즈를 확인하여 부속명과 사이즈 일치시 로앤이룸출고명세의 제품명에 선택되게 해주세요」 · 「유사사이즈 는 선택목록에 최상단에 나타나제품명을 선택할 수 있게 해주세요」 · 「같은 부속명·사이즈가 똑같은 제품이 여럿이면 - 네 모두 선택되게 해주세요」 · 「사람이 고른것을 유지하고 추가해 주세요」
+       — 제품명 「단품 추가」 자동 선택 = 공용 단품자동.js v1(이룸산업 v1.10.0 과 같은 코드): 그 제품명 9달 줄(출고업체 거래처 단품 · 손 확정 부속명 + 사이즈) ↔ 테스트서버용 제품 부속(부속명·규격) — 같음 짝이 가장 많은 단품(같으면 모두) = 자동(점선 단추, 까닭 = 마우스) · 같음·비슷(±2mm·돌림) 단품 = 목록 맨 위.
+         저장 = 같은 문서 자동단품들(사람 단품들 안 건드림) · 사람이 × 한 단품 = 뺀단품들(자동으로 다시 안 붙음) · 영림원품목등록 보링 로앤 찾기가 자동단품들도 봄.
      v1.11.0(12-13): 사장님 「이룸산엊 출고 쪽도 동일하게 작업합니다.」 · 「재단 세부내역도 마찬가지 입니다」 — 자동 셈을 공용 부속명통일.js v5 자동만들기로 옮김(셈 그대로 · 이룸산업·재단과 같은 코드).
      v1.10.0(12-13): 사장님 「로앤 출고내역 품목명 선택에 제품명을 테스트서버용 페이지의 품목명과 매칭하여 사이즈정보 확인 후 테스트서버용에서 확정된 부속명으로 확정되게 해주세요 사이즈 애매하면 선택목록에 해당 제품의 확정된 부속명이 선택목록에 나타나게해주세요 매칭되는 제품명이 없다면 테스트서버용에서 확정된 모든 부속명이 다 나오게 해주세요」
        — 줄(제품명+품목명)마다 `자동(p, 품)`: ① 제품 짝 = 이 제품명에 「단품 추가」로 고른 단품코드 = 테스트서버용 제품 품번 · 그 단품명 = 제품 품명 · 제품명 = 제품 품명(글자 그대로)
@@ -77,7 +80,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, collection, getDocs, setDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, collection, getDocs, setDoc, onSnapshot, deleteField, writeBatch } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -100,7 +103,7 @@
         });
     }catch(e){ window.폼품목대기 = [null, String(e && e.message || e)]; }
     window.db = getFirestore(app);
-    window.fbRead = { doc, getDoc, collection, getDocs, setDoc, onSnapshot, deleteField };
+    window.fbRead = { doc, getDoc, collection, getDocs, setDoc, onSnapshot, deleteField, writeBatch };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -187,6 +190,7 @@ html,body{height:100%;overflow:hidden}
 .vk .dp{display:flex;align-items:center;gap:8px;margin-top:2px}
 .vk .dp .dn{flex:1 1 auto;width:auto;cursor:default}
 .vk .dp .dn.밖{background:#FFF1E0}   /* v1.9.1 업체별 단품명에 없는 고른 단품 */
+.vk .dp .dn.자동{border-style:dashed;border-color:#C7C7C3;color:var(--vg-muted);font-weight:500}   /* 단품자동 v1 = 부속명통일 자동 단추 모양 */
 .vk .dp .dx{flex:0 0 20px;width:20px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
 .vk .dp .dx:hover{color:var(--vg-red);border-color:var(--vg-red)}
 .vk .더{margin-top:2px}
@@ -208,7 +212,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.11.0</div>
+  <div class="badge">v1.12.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -219,7 +223,9 @@ html,body{height:100%;overflow:hidden}
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
-<script src="부속명통일.js?v=5"></script>   <!-- v1.6.0 품목명 분할·부속명 드롭 공용(이룸산업·조혼가구부속명과 같은 코드) -->
+<script src="부속명통일.js?v=5"></script>
+<script src="단품자동.js?v=1"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
+<!-- v1.6.0 품목명 분할·부속명 드롭 공용(이룸산업·조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=4"></script>
 <script src="단품찾기.js?v=2"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
 
@@ -248,11 +254,11 @@ window.목록읽기 = async function(){
     document.getElementById('목상태').style.display='none';
     document.getElementById('고름').innerHTML = 달들.map(d => `<button class="chip" data-m="${d}">${달글(d)}</button>`).join('') + '<button class="chip" data-m="누계">누계</button>';
     document.querySelectorAll('#고름 .chip').forEach(b => b.onclick = () => 달고름(b.dataset.m));
-    업체단품.듣기(window.db, window.fbRead, () => { if(후보칸) 후보그리기(후보칸); document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); });   /* v1.9.1 고른 단품 주황 다시 */
+    업체단품.듣기(window.db, window.fbRead, () => { 자단.바뀜(); if(후보칸) 후보그리기(후보칸); document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); });   /* v1.9.1 고른 단품 주황 다시 */
     부통.시작(window.db, window.fbRead);
     메모.시작(window.db, window.fbRead);   /* v1.7.0 */   /* v1.6.0 */
     달고름(decodeURIComponent(location.hash.slice(1)) === '누계' ? '누계' : 달들[달들.length-1]);
-    자셈.듣기(window.db, window.fbRead); 다달읽기();   /* v1.10.0 */
+    자셈.듣기(window.db, window.fbRead); 자단.듣기(window.db, window.fbRead); 다달읽기();   /* 단품자동 v1 */   /* v1.10.0 */
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e&&(e.code||e.message))||''); }
 };
 
@@ -399,20 +405,27 @@ function 누계그리기(){
 }
 /* v1.6.0 사장님 「로앤출고내역의 품목명도 이룸산업의 그것과 동일하게 만들어줘」 — 공용 부속명통일.js(이룸산업 v1.6.5 와 같은 코드): 누계 품목명 분할·부속명 드롭·수량 나눔 · 월별 명세 품목명·수량·보링 가공비 따라감.
    저장 = 창고 `발주역입력_로앤_품목명/_전체`(이룸과 따로, 같은 꼴) · 같은 품목명 = 모든 제품. 원본·PDF 그대로. */
-const 부통 = 부속통일.만들기({ 자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_품목명'], 다시그림: () => 다시그림(), 띠: 말 => 띠(말) });
+const 부통자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_품목명'];
+const 부통 = 부속통일.만들기({ 자리:부통자리, 다시그림: () => 다시그림(), 띠: 말 => 띠(말) });
 const 메모 = 메모칸.만들기({ 자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_메모'], 띠: 말 => 띠(말) });   /* v1.7.0 */
 /* v1.10.0 · v1.11.0 자동 확정(테스트서버용 제품 + 사이즈) — 셈은 공용 부속명통일.js v5 자동만들기(이룸산업·재단과 같은 코드). 머리 기록 v1.10.0. */
-const 자셈 = 부속통일.자동만들기({ 단품: p => (연결[p] && 연결[p].단품들) || [], 다시: () => 다시그림(),
+const 자셈 = 부속통일.자동만들기({ 단품: p => [...((연결[p] && 연결[p].단품들) || []), ...자동보임(p)], 다시: () => 다시그림(),   /* 단품자동 v1 자동 단품도 */
   줄들: () => { if(!달들.length || !달들.every(m => 받은[m])) return null; const o = [];
     for(const m of 달들){ const d = 받은[m], 칸 = d.칸 || [], pi = 칸.indexOf('제품명'), qi = 칸.indexOf('품목'); if(pi < 0 || qi < 0) continue;
       for(const r of d.줄 || []) o.push([String(r.v[pi] ?? '').trim(), 품목명(r.v[qi]), String(r.v[qi] ?? '')]); }
     return o; } });
 const 자동 = (p, 품) => 자셈.셈(p, 품);
+/* 단품자동 v1 — 제품명 「단품 추가」 자동 선택(공용 단품자동.js, 로앤·이룸 같은 코드) · 손 확정 부속명 = 이 쪽 품목명 창고 _전체 */
+const 자단 = 단품자동.만들기({ 부속자리:부통자리, 연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_단품'], 문이름: p => 문이름(p), 연결: () => 연결읽음 ? 연결 : null, 띠: 말 => 띠(말), 다시: () => { if(!(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input'))) document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); },
+  줄들: () => { if(!달들.length || !달들.every(m => 받은[m])) return null; const o = [];
+    for(const m of 달들){ const d = 받은[m], 칸 = d.칸 || [], pi = 칸.indexOf('제품명'), qi = 칸.indexOf('품목'), ui = 칸.indexOf('출고업체명'); if(pi < 0 || qi < 0) continue;
+      for(const r of d.줄 || []){ const 업 = ui >= 0 ? 업체단품.맞춤(r.v[ui]) : null; o.push([String(r.v[pi] ?? '').trim(), 품목명(r.v[qi]), String(r.v[qi] ?? ''), 업 ? 업.문서 : '']); } }
+    return o; } });
 async function 다달읽기(){   /* 자동은 9달 사이즈를 다 봄 — 달 표만 열어도 나머지 달을 뒤에서 읽음 */
   const 없음 = 달들.filter(m => !받은[m]);
   if(없음.length){ try{ const { doc, getDoc } = window.fbRead;
     await Promise.all(없음.map(async m => { const s = await getDoc(doc(window.db, ...창고자리, m)); if(!받은[m]) 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; })); }catch(e){ return; } }
-  자셈.비움(true); 다시그림();
+  자셈.비움(true); 자단.바뀜(); 다시그림();
 }
 function 다시그림(){
   if(고른==='누계'){ if(달들.every(m => 받은[m])) 누계그리기(); }
@@ -427,11 +440,13 @@ function 다시그림(){
      {제품명, 단품들:[{단품코드,단품명}], 단품코드, 단품명(= 첫 단품), 고친때}. 같은 제품명이면 어느 달이든 같은 단품.
    저장 = 바뀐 것만 setDoc merge, onSnapshot 으로 받아 다른 창·기기에서 바꾼 것도 바로. 실패 = 맨 위 빨간 띠. */
 const 연결자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_단품'];
-let 연결 = {};
+let 연결 = {}, 연결읽음 = false;
 const 문이름 = p => p.replace(/\//g,'／') || '_빈이름';
 function 문해석(x){
-  return {단품들: Array.isArray(x.단품들) ? x.단품들.filter(d => d && d.단품코드).map(d => ({코드:String(d.단품코드), 이름:String(d.단품명||'')}))
-          : x.단품코드 ? [{코드:String(x.단품코드), 이름:String(x.단품명||'')}] : []};
+  const 들 = l => Array.isArray(l) ? l.filter(d => d && d.단품코드).map(d => ({코드:String(d.단품코드), 이름:String(d.단품명||'')})) : [];
+  return {단품들: Array.isArray(x.단품들) ? 들(x.단품들)
+          : x.단품코드 ? [{코드:String(x.단품코드), 이름:String(x.단품명||'')}] : [],
+          자동들: 들(x.자동단품들), 뺀들: Array.isArray(x.뺀단품들) ? x.뺀단품들.map(String) : []};   /* 자동들·뺀들 = 단품자동.js v1 */
 }
 const 문제품 = {};
 function 연결듣기(){
@@ -447,39 +462,52 @@ function 연결듣기(){
         if(c.type === 'removed') delete 연결[p]; else 연결[p] = 문해석(x);
         바뀐.add(p);
       });
-      if(처음){ 처음 = false; 풀(); return; }
-      바뀐.forEach(제품다시);
+      if(처음){ 처음 = false; 연결읽음 = true; 풀(); 자단.바뀜(); return; }
+      바뀐.forEach(p => 제품다시(p, true)); if(바뀐.size){ 자단.바뀜(); 제품다시그림(); }   /* 단품자동 v1 — 한 번에 많이 바뀌어도 그림 한 번 */
     }, e => { if(처음){ 처음 = false; 못(e); } });
   });
 }
 const 단품있나 = (p, 코드) => !!(연결[p] && 연결[p].단품들.some(d => d.코드 === 코드));
+/* 단품자동 v1 — 보이는 자동 단품 = 창고 자동단품들 중 사람이 고르지도 빼지도 않은 것 */
+const 소 = c => String(c).toLowerCase();
+const 자동보임 = p => { const e = 연결[p]; if(!e) return []; const 사 = new Set(e.단품들.map(d => 소(d.코드))), 뺀 = new Set((e.뺀들||[]).map(소)); return (e.자동들||[]).filter(d => !사.has(소(d.코드)) && !뺀.has(소(d.코드))); };
+const 자동있나 = (p, 코드) => 자동보임(p).some(d => 소(d.코드) === 소(코드));
 const 고른값 = v => Array.isArray(v) ? '['+v.map(고른값).join(',')+']' : v && typeof v==='object' ? '{'+Object.keys(v).sort().map(k => JSON.stringify(k)+':'+고른값(v[k])).join(',')+'}' : JSON.stringify(v);
 function 바꾸기(p, 고침){
   const 옛 = 연결[p] || {단품들:[]};
   const 새 = JSON.parse(JSON.stringify(옛));
   고침(새);
-  if(고른값(옛.단품들) === 고른값(새.단품들)) return;   /* 바뀐 것 없음 = 안 씀 */
+  if(고른값(옛.단품들) === 고른값(새.단품들) && 고른값(옛.뺀들||[]) === 고른값(새.뺀들||[])) return;   /* 바뀐 것 없음 = 안 씀 */
   const { deleteField, doc, setDoc } = window.fbRead;
   const w = { 단품들: 새.단품들.map(d => ({단품코드:d.코드, 단품명:d.이름})),
-              단품코드: 새.단품들[0] ? 새.단품들[0].코드 : deleteField(), 단품명: 새.단품들[0] ? 새.단품들[0].이름 : deleteField() };
-  연결[p] = 새; 제품다시(p);
+              단품코드: 새.단품들[0] ? 새.단품들[0].코드 : deleteField(), 단품명: 새.단품들[0] ? 새.단품들[0].이름 : deleteField(),
+              뺀단품들: (새.뺀들||[]).length ? 새.뺀들 : deleteField() };   /* 단품자동 v1 사람이 뺀 단품 = 자동으로 다시 안 붙음 */
+  연결[p] = 새; 제품다시(p); 자단.바뀜();   /* 단품자동 v1 뺀·고른 것 바로 셈 */
   setDoc(doc(window.db, ...연결자리, 문이름(p)), {제품명:p, ...w, 고친때:new Date().toISOString()}, {merge:true})
     .then(() => 띠(''), e => 띠('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((e&&(e.code||e.message))||'')));
 }
 function 띠(말){ const el = document.getElementById('띠'); if(!el) return; el.textContent = 말; el.hidden = !말; }
-function 제품다시(p){
+function 제품다시(p, 그림안함){
   document.querySelectorAll('#속 .vk').forEach(v => { if(v.dataset.p===p){ const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(p); } });
+  if(!그림안함) 제품다시그림();
+}
+function 제품다시그림(){
   자셈.비움(); if(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input')) 자동다시 = true; else 다시그림();   /* v1.10.0 단품이 바뀌면 자동 따라감(검색 중이면 끝난 뒤) */
 }
 let 자동다시 = false;
-function 단품더하기(p, d){ if(단품있나(p, d.코드)) return; 바꾸기(p, s => { s.단품들.push({코드:d.코드, 이름:d.이름}); }); }
-function 단품빼기(p, 코드){ 바꾸기(p, s => { s.단품들 = s.단품들.filter(d => d.코드!==코드); }); }
+function 단품더하기(p, d){ if(단품있나(p, d.코드)) return; 바꾸기(p, s => { s.단품들.push({코드:d.코드, 이름:d.이름}); s.뺀들 = (s.뺀들||[]).filter(c => 소(c) !== 소(d.코드)); }); }
+function 단품빼기(p, 코드){ 바꾸기(p, s => { s.단품들 = s.단품들.filter(d => d.코드!==코드); s.뺀들 = [...(s.뺀들||[]).filter(c => 소(c) !== 소(코드)), 코드]; }); }   /* 단품자동 v1 뺀 단품(사람·자동) = 뺀단품들 */
 
 const 추가단추 = '<button type="button" class="추가">단품 추가</button>';
 function 단품줄(p){
   const e = 연결[p]; if(!e) return '';
   const 전 = 업체단품.목록(업체단품.문서들()), 코들 = 전 ? new Set(전.map(x => String(x.코드).toLowerCase())) : null;   /* v1.9.1 업체별 단품명에 없는 고른 단품 = 주황(지우지 않음) */
-  return e.단품들.map(d => { const 밖 = 코들 && !코들.has(String(d.코드).toLowerCase()); return `<div class="dp"><button type="button" class="dn${밖 ? ' 밖' : ''}" data-c="${글(d.코드)}" title="${글(d.이름)} ${글(d.코드)}${밖 ? ' — 업체별 단품명에 없음' : ''}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button><button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`; }).join('');
+  return e.단품들.map(d => { const 밖 = 코들 && !코들.has(String(d.코드).toLowerCase()); return `<div class="dp"><button type="button" class="dn${밖 ? ' 밖' : ''}" data-c="${글(d.코드)}" title="${글(d.이름)} ${글(d.코드)}${밖 ? ' — 업체별 단품명에 없음' : ''}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button><button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`; }).join('') + 자동줄(p);
+}
+/* 단품자동 v1 — 자동 단품 단추 = 점선·옅은 글(부속명통일 자동과 같은 모양) · 까닭 = 마우스 · × = 뺀단품들 */
+function 자동줄(p){
+  const 셈 = 자단.셈(p), 말 = c => { const x = 셈 && 셈.추천.find(y => 소(y.코드) === 소(c)); return x ? x.말 : '부속명·사이즈 같음'; };
+  return 자동보임(p).map(d => `<div class="dp"><button type="button" class="dn 자동" data-c="${글(d.코드)}" title="${글('자동 — ' + 말(d.코드))}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button><button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`).join('');
 }
 function 단품칸(p, 업들){ return `<div class="vk" data-p="${글(p)}" data-u="${글((업들||[]).join('|'))}"><div class="dl">${단품줄(p)}</div><div class="더">${추가단추}</div></div>`; }
 
@@ -536,9 +564,10 @@ function 후보그리기(input){
     후보들 = 점.map(x=>x.d); 비슷 = 후보들.length > 0;
     if(!비슷) 후보들 = 목.slice();
   }
+  { const 추 = (자단.셈(p) || { 추천:[] }).추천; if(추.length){ const 추코 = new Set(추.map(x => 소(x.코드))); 후보들 = [...추, ...후보들.filter(d => !추코.has(소(d.코드)))]; } }   /* 단품자동 v1 같음·비슷 사이즈 단품 = 맨 위(까닭 = 마우스) */
   if(비슷) t += '<div class="msg">다 맞는 단품 없음 — 비슷한 순</div>';
   if(!후보들.length) t += '<div class="msg">맞는 단품 없음</div>';
-  t += 후보들.map((d,i) => `<div data-i="${i}" class="${i===0?'on':''}${단품있나(p,d.코드)?' got':''}">${단품있나(p,d.코드)?'✓ ':''}${글(d.이름)}<span class="cd">${글(d.코드)}${켬.length>1?' · '+글(d.업체):''}</span></div>`).join('');
+  t += 후보들.map((d,i) => `<div data-i="${i}" class="${i===0?'on':''}${단품있나(p,d.코드)||자동있나(p,d.코드)?' got':''}"${d.말?` title="${글(d.말)}"`:''}>${단품있나(p,d.코드)||자동있나(p,d.코드)?'✓ ':''}${글(d.이름)}<span class="cd">${글(d.코드)}${켬.length>1?' · '+글(d.업체):''}</span></div>`).join('');
   후보.innerHTML = t;
 }
 function 고르기(input, i){

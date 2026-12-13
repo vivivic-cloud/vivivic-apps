@@ -1584,7 +1584,8 @@ function 로앤구독(){
   const 다 = () => { 로앤읽음 = 달됨 && 단됨 && 부됨; 보링찾기캐시.clear(); 보링칠(); 기본꼭칠();   /* v2.106.1 */ try{ if(계산시트[고른]) 계산그리기(고른); }catch(e){} try{ 흐름상태예약(); }catch(e){} try{ 모두보내기(); }catch(e){} };   /* v2.91.0 외주계약 보링 단가 따라감 */
   onSnapshot(collection(window.db, ...자리, '발주역입력_로앤'), q => { 로앤달 = {}; q.docs.forEach(d => { if(!d.id.startsWith('_')) 로앤달[d.id] = d.data(); }); 달됨 = true; 다(); }, () => {});
   onSnapshot(collection(window.db, ...자리, '발주역입력_로앤_단품'), q => { 로앤단품 = {}; q.docs.forEach(d => { const x = d.data() || {}, 제 = String(x.제품명 || d.id).trim();
-    로앤단품[제] = (Array.isArray(x.단품들) ? x.단품들 : x.단품코드 ? [x] : []).map(z => String(z.단품코드 || '').trim()).filter(Boolean); });
+    const 뺀 = new Set((Array.isArray(x.뺀단품들) ? x.뺀단품들 : []).map(c => String(c).toLowerCase()));   /* v2.299.0 로앤 v1.12.0 자동단품들(단품자동.js) 도 — 사람이 뺀 것(뺀단품들) 빼고 */
+    로앤단품[제] = [...new Set([...(Array.isArray(x.단품들) ? x.단품들 : x.단품코드 ? [x] : []), ...(Array.isArray(x.자동단품들) ? x.자동단품들 : []).filter(z => !뺀.has(String(z && z.단품코드 || '').toLowerCase()))].map(z => String(z && z.단품코드 || '').trim()).filter(Boolean))]; });
     로앤제들 = new Map(); for(const [제, cs] of Object.entries(로앤단품)) for(const c of cs){ if(!로앤제들.has(c)) 로앤제들.set(c, new Set()); 로앤제들.get(c).add(제); }   /* v2.297.0 */
     단됨 = true; 다(); }, () => {});
   onSnapshot(doc(window.db, ...자리, '발주역입력_로앤_품목명', '_전체'), d => { 로앤부속 = d.exists() ? d.data() : {}; 부됨 = true; 다(); }, () => {});
