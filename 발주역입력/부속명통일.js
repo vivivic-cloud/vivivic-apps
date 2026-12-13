@@ -24,7 +24,11 @@
      줄 = { 단들:[찾을 차례 — 첫째 = 저장 자리], 사:'a*b' }(월) · { 단들, 사들:[…] }(누계 — 사이즈마다 단추, 둘 이상이면 단추 앞 사이즈). 줄을 안 넘기면(재단·조혼가구) 전과 똑같음.
      보임 = 줄부속(파랑 .on · 월 td.속손) → 없으면 옛 부속[품목명](회색 — 지우지 않음, 기본값) → 없으면 자동. 고르면 그 줄 열쇠에만 · × = 줄 값 지움(옛 값 다시) · 옛 값만 보이는 줄의 × = 그 줄 빈 값('').
      드롭 = 그 줄 단품 테스트서버용 부속 중 사이즈 ±2mm 맞는 것(가까운 차례) → 그 단품 나머지 부속 → 나머지 모든 부속명. 분할(수량 나눔) 방식은 전처럼 품목명 하나.
-     부속통일.사정(글) = 'a*b' · 부속통일.줄찾기(문서값, 단들, 품목명, 사, 반) = 다른 파일(단품자동.js · 영림원품목등록.js)이 같은 셈으로 읽음. */
+     부속통일.사정(글) = 'a*b' · 부속통일.줄찾기(문서값, 단들, 품목명, 사, 반) = 다른 파일(단품자동.js · 영림원품목등록.js)이 같은 셈으로 읽음.
+   v7(12-14, 로앤 v1.17.0 · 이룸산업 v1.15.0): 사장님 「이렇게 찾을 수 있고 입력할 수 있는 것들을 더 찾아서 로앤 이룸에 적용시켜 줄 수 있나요?」
+     — 새 칸 `줄자동:{줄 열쇠:{v, 말}}`(고른 단품의 품목등록업로드 부속 중 사이즈 ±2mm 맞는 것이 하나 = 미리 셈해 넣은 값, CLAUDE.md 셈 규칙).
+     보임 차례 = 줄부속(사람, 파랑) → 줄자동(회색, 마우스 「자동 — 근거」) → 옛 부속[품목명](회색) → 화면 자동. 줄찾기(…, 자뺌) = 줄자동 안 봄(단품자동.js — 단품에서 나온 값이라 돌고 돎).
+     드롭: 사이즈 맞는 부속이 둘 이상이면 그 후보 = 맨 위 주황(.후). */
 (function(){
   if(window.부속통일) return;
   const 이후컷 = '2026-11-24T13:50:00Z';
@@ -35,9 +39,10 @@
   /* v6 줄 열쇠 */
   const 사정 = s => { const m = String(s ?? '').match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/); return m ? (+m[1]) + '*' + (+m[2]) : ''; };
   const 줄열 = (c, m, 사, 반) => [c, m, 사].join('\t') + (반 ? '\t' + 반 : '');
-  function 줄찾기(x, 단들, m, 사, 반){   /* → { v, 새, k } — 새 = 줄 값 · 아니면 옛 부속[품목명] */
+  function 줄찾기(x, 단들, m, 사, 반, 자뺌){   /* → { v, 새, k } — 새 = 줄 값 · 아니면 옛 부속[품목명] */
     const 줄 = (x && x.줄부속) || {}, 부 = (x && x.부속) || {};
     for(const c of 단들 || []){ const k = 줄열(c, m, 사, 반); if(줄[k] != null) return { v:String(줄[k]), 새:true, k }; }
+    if(!자뺌){ const 자 = (x && x.줄자동) || {}; for(const c of 단들 || []){ const z = 자[줄열(c, m, 사, 반)]; if(z && z.v) return { v:String(z.v), 새:false, 자:true, 말:String(z.말 || ''), k:null }; } }   /* v7 */
     return { v:부[반 ? m + '\t' + 반 : m] || '', 새:false, k:null };
   }
   function 위수(나, n){
@@ -111,6 +116,7 @@
 .vpd{position:fixed;z-index:50;background:var(--vg-bg);border:1px solid #C7C7C3;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.12);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .vpd div{padding:4px 8px;font-size:11.5px;line-height:1.3;border-bottom:1px solid #EDEDEA;cursor:pointer;white-space:nowrap}
 .vpd div:hover,.vpd div.on{background:var(--vg-fill)}
+.vpd div.후{background:#FFF1E0}
 .vpd div.act{font-weight:700;color:var(--vg-ink);background:var(--vg-fill)}
 .dpr-t .속자동{color:var(--vg-muted)}
 .dpr-t .속손{color:#1565c0}
@@ -121,7 +127,7 @@
 
   function 만들기(o){
     모양();
-    let 값 = {분할:{}, 부속:{}, 줄부속:{}}, db = null, fb = null, 창 = null;
+    let 값 = {분할:{}, 부속:{}, 줄부속:{}, 줄자동:{}}, db = null, fb = null, 창 = null;
     const 줄표 = new Map();   /* v4 줄 열쇠 → z(그 줄 드롭 목록) */
     const 단표 = new Map();   /* v6 단추 → { m, 단들, 사, 반, z } */
     const 다시 = () => { if(document.activeElement && document.activeElement.matches && document.activeElement.matches('#속 input.수')) return; o.다시그림(); };
@@ -140,7 +146,7 @@
       if(z) 줄표.set(z.g, z);
       const f = 줄찾기(값, 단들, m, 사, 반), 손 = f.새 && f.v, 옛 = !f.새 && f.v, 자 = !f.v && !반 && z && z.자동 ? z.자동 : '';
       const 목있 = !z || !z.목록 || z.목록.length || 목록.length, 앞 = 사표시 && 사 ? `<span class="사">${글(사)}</span>` : '';
-      const t = 손 ? '입력폼 부속명 ' + f.v : 옛 ? '품목명 ' + m + ' 공유 값 ' + f.v : 자 ? '자동 — ' + ((z && z.말) || '') : '';
+      const t = 손 ? '입력폼 부속명 ' + f.v : f.자 ? '자동 — ' + f.말 : 옛 ? '품목명 ' + m + ' 공유 값 ' + f.v : 자 ? '자동 — ' + ((z && z.말) || '') : '';
       return `<button type="button" class="속명${손 ? ' on' : ''}${목있 || f.v ? '' : ' 없음'}" data-k="${글(반 ? m + '\t' + 반 : m)}" data-b="${글(id)}"${t ? ` title="${글(t)}"` : ''}>${앞}${f.v ? 글(f.v) : 자 ? 글(자) : '▾'}</button>`;
     }
     function 줄쓰기(b, v){   /* v6 고름 = 그 줄 열쇠(단들[0]) · × = 줄 값 지움, 줄 값 없고 옛 값만 있으면 '' */
@@ -151,6 +157,7 @@
     function 줄목록(b){   /* v6 드롭 차례 = 사이즈 맞는 그 단품 부속 → 그 단품 부속 → 나머지 */
       const z = b.z, 사 = 두수(b.사), 앞 = [];
       if(z && z.부들 && 사){ const 맞 = z.부들.filter(x => x.규).map(x => [x.부, 사차(사, x.규)]).filter(x => x[1] <= 2).sort((a, c) => a[1] - c[1]); for(const [n] of 맞) if(!앞.includes(n)) 앞.push(n); }
+      앞.후 = 앞.length > 1 ? new Set(앞) : new Set();   /* v7 사이즈 맞는 후보 둘 이상 = 주황 */
       for(const n of (z && z.목록) || []) if(!앞.includes(n)) 앞.push(n);
       for(const n of 목록) if(!앞.includes(n)) 앞.push(n);
       return 앞;
@@ -174,7 +181,8 @@
       const 줄 = b.dataset.b != null ? 단표.get(b.dataset.b) : null, 줄f = 줄 ? 줄찾기(값, 줄.단들, 줄.m, 줄.사, 줄.반) : null;   /* v6 */
       const k = 줄 ? b.dataset.b : b.dataset.k, 지금 = 줄 ? 줄f.v : (값.부속[k] || ''), z = !줄 && b.dataset.g != null ? 줄표.get(b.dataset.g) : null, 목 = 줄 ? 줄목록(줄) : z && z.목록 ? z.목록 : 목록;
       const d = document.createElement('div'); d.className = 'vpd'; d.dataset.k = k;
-      d.innerHTML = (지금 ? `<div class="act" data-v="" title="풀기">×</div>` : '') + 목.map(v => `<div data-v="${글(v)}"${v===지금?' class="on"':''}>${글(v)}</div>`).join('');
+      const 후 = 목.후 || new Set();
+      d.innerHTML = (지금 ? `<div class="act" data-v="" title="풀기">×</div>` : '') + 목.map(v => { const c = [v===지금 ? 'on' : '', 후.has(v) ? '후' : ''].filter(Boolean).join(' '); return `<div data-v="${글(v)}"${c ? ` class="${c}"` : ''}>${글(v)}</div>`; }).join('');
       document.body.appendChild(d); 창 = d;
       const q = b.getBoundingClientRect(), 끝 = 화면끝(); d.style.maxHeight = Math.max(80, Math.min(360, 끝 - 8)) + 'px';
       const w = d.offsetWidth, h = d.offsetHeight;
@@ -214,7 +222,7 @@
       시작(d, f){ db = d; fb = f; 받기듣기(d, f);
         f.onSnapshot(f.doc(d, ...o.자리, '_전체'), s => {
           const x = (s.exists() && s.data()) || {};
-          값 = {분할:(x.분할 && typeof x.분할==='object') ? x.분할 : {}, 부속:(x.부속 && typeof x.부속==='object') ? x.부속 : {}, 줄부속:(x.줄부속 && typeof x.줄부속==='object') ? x.줄부속 : {}};
+          값 = {분할:(x.분할 && typeof x.분할==='object') ? x.분할 : {}, 부속:(x.부속 && typeof x.부속==='object') ? x.부속 : {}, 줄부속:(x.줄부속 && typeof x.줄부속==='object') ? x.줄부속 : {}, 줄자동:(x.줄자동 && typeof x.줄자동==='object') ? x.줄자동 : {}};
           다시();
         }, () => {}); },
       값: () => 값,
@@ -245,12 +253,12 @@
       월품목칸(m, z, 줄){
         const 나 = 값.분할[m];
         if(줄 && 줄.단들 && 줄.단들.length){   /* v6 줄 값(파랑) → 옛 공유 값(회색) → 자동(회색) */
-          const 칸 = (f, 이름, 말) => f.새 && f.v ? `<span class="속손">${글(f.v)}</span>` : f.v ? `<span class="속자동" title="${글('품목명 ' + m + ' 공유 값')}">${글(f.v)}</span>` : 글(이름);
+          const 칸 = (f, 이름, 말) => f.새 && f.v ? `<span class="속손">${글(f.v)}</span>` : f.v ? `<span class="속자동" title="${글(f.자 ? '자동 — ' + f.말 : '품목명 ' + m + ' 공유 값')}">${글(f.v)}</span>` : 글(이름);
           if(나){ const [위, 아래] = 나눈이름(m), a = 줄찾기(값, 줄.단들, m, 줄.사, '위'), b = 줄찾기(값, 줄.단들, m, 줄.사, '아래');
             return `<td title="${글('품목명 ' + m + ' — 누계에서 나눔')}"><div class="반 위">${칸(a, 위)}</div><div class="반 아래">${칸(b, 아래)}</div></td>`; }
           const f = 줄찾기(값, 줄.단들, m, 줄.사, '');
           if(f.새 && f.v) return `<td class="속손" title="${글('입력폼 부속명 ' + f.v)}">${글(f.v)}</td>`;
-          if(f.v) return `<td class="속자동" title="${글('품목명 ' + m + ' 공유 값')}">${글(f.v)}</td>`;
+          if(f.v) return `<td class="속자동" title="${글(f.자 ? '자동 — ' + f.말 : '품목명 ' + m + ' 공유 값')}">${글(f.v)}</td>`;
           if(z && z.자동) return `<td class="속자동" title="${글('품목명 ' + m + ' → 자동 — ' + (z.말 || ''))}">${글(z.자동)}</td>`;
           return `<td>${글(m)}</td>`;
         }
