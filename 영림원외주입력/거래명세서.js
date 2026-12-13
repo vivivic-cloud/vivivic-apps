@@ -641,7 +641,7 @@
     if(머){
       const 후 = g.판.후보.map(c => c.p), 고를 = 후.concat(P.filter(p => !후.includes(p)).sort((a, b) => 글(a.품명).localeCompare(글(b.품명), 'ko')));
       if(고른 && !고를.some(p => p.품번 === 고른.품번)) 고를.unshift(고른);
-      const 판글 = g.판.판정 + ' · ' + g.판.근거 + (후.length > 1 || g.판.판정 === '못찾음' ? ' · 후보 ' + 후.map(p => p.품명).join(' / ') : '');
+      const 판글 = g.판.판정 + ' · ' + g.판.근거 + (후.length > 1 || (g.판.판정 === '못찾음' && 후.length) ? ' · 후보 ' + 후.map(p => p.품명).join(' / ') : '');
       if(확인됨) 칸속.append(h('button', { type:'button', class:'값', title:'확인 ' + [머값.확인.누가, 글(머값.확인.때).slice(0, 10)].filter(Boolean).join(' · '), on:{ click:() => {
         const 바 = { [g.i]:{ 확인:null } }; g.줄.forEach(l => { if(내(l.i)) 바[l.i] = { 확인:null }; }); 저장(S, d, { 줄동일:{ [sv.파일]:바 } }, td); } } }, '= ' + 고른.품명));
       else{
