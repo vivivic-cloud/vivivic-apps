@@ -2213,8 +2213,8 @@ function 비빅잇기(){ const 자 = 비빅자재들(); if(!자 || !품목칸 ||
       if(!단서.has(k)) 단서.set(k, new Map()); const m = 단서.get(k); if(!m.has(o.이름)) m.set(o.이름, []); if(!m.get(o.이름).includes(o)) m.get(o.이름).push(o); } }
   잇판 = 품목조각.slice(); 잇자 = 자;
   return 잇캐시 = { 단서, 판두, 새:[...이름.values()].filter(x => !x.잇).sort((a, b) => (a.종 === b.종 ? 0 : a.종 === '자재' ? -1 : 1) || b.목.length - a.목.length || a.이름.localeCompare(b.이름, 'ko')) }; }
-function 비빅칸(단){ if(!단 || !단.size) return ''; const 들 = [...단];
-  return { v:들.map(([n]) => n).join(' · '), t:들.map(([n, os]) => n + ' — ' + os.slice(0, 6).map(o => o.출처 + (o.제품 ? ' ' + o.제품 : '') + (o.구성 ? ' ' + o.구성 : '')).join(', ') + (os.length > 6 ? ' 외 ' + (os.length - 6) : '')).join(' / ') }; }
+function 비빅칸(단){ if(!단 || !단.size) return ''; const 들 = [...단].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko'));   /* v2.301.1 칸 = 가장 많이 나온 이름 + 외 n(열이 넓어지지 않게) · 모두 = 마우스 */
+  return { v:들[0][0] + (들.length > 1 ? ' 외 ' + (들.length - 1) : ''), t:들.map(([n, os]) => n + ' — ' + os.slice(0, 6).map(o => o.출처 + (o.제품 ? ' ' + o.제품 : '') + (o.구성 ? ' ' + o.구성 : '')).join(', ') + (os.length > 6 ? ' 외 ' + (os.length - 6) : '')).join(' / ') }; }
 const 빈글 = s => String(s ?? '').replace(/\s+/g, '');
 function 비빅두께맞음(m, t, 종){ if(!t) return true; if(두께맞음(m, t, 종)) return true; return 종 === '필름' && (String(m.spec || '').startsWith(t + 'T') || new RegExp('(^|[^\\d.])' + t.replace('.', '\\.') + 'T').test(String(m.name || ''))); }
 /* 이름 하나 → [{code, 확, 근}] */
