@@ -65,8 +65,10 @@ def main():
     if m:
         data = json.loads(json.loads('"' + m.group(1) + '"'))
         order = selects[0]["values"] if len(selects) == 1 else []
+        shown = [c for c, v in data.items() if v.get("is_display") == "T"]
         for code, v in data.items():
-            if v.get("is_display") != "T":
+            # 보이는 옵션이 하나도 없으면(선택창이 빈 상품) 숨은 옵션을 「숨김」 표시로 남긴다
+            if shown and v.get("is_display") != "T":
                 continue
             add = int(float(v.get("stock_price") or 0))
             options.append({
@@ -75,6 +77,7 @@ def main():
                 "추가금": add,
                 "판매가": (base or 0) + add,
                 "판매중": v.get("is_selling") == "T",
+                "숨김": v.get("is_display") != "T",
             })
         if order:
             options.sort(key=lambda o: order.index(o["옵션명"]) if o["옵션명"] in order else 999)
@@ -83,7 +86,9 @@ def main():
     b = s.find("<!-- //prdDetail -->", a)
     detail = []
     for im in re.finditer(r"<img[^>]*>", s[a:b]):
-        src = re.search(r'ec-data-src="([^"]+)"', im.group(0)) or re.search(r'\ssrc="([^"]+)"', im.group(0))
+        # 따옴표 없는 src=http://... 도 있음(피카 9011 등)
+        src = (re.search(r'ec-data-src=["\']?([^"\'\s>]+)', im.group(0))
+               or re.search(r'\ssrc=["\']?([^"\'\s>]+)', im.group(0)))
         if src:
             u = absurl(src.group(1))
             if u not in detail:
@@ -103,7 +108,7 @@ def main():
     json.dump(info, open(os.path.join(out, "info.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{name} | 기준가 {base} 정가 {cons} ({rate}%) | 옵션 {len(options)}개 | 상세이미지 {len(detail)}장", file=sys.stderr)
     for o in options:
-        print(f"  {o['옵션명']}  +{o['추가금']}  = {o['판매가']}{'' if o['판매중'] else '  (품절/판매안함)'}", file=sys.stderr)
+        print(f"  {o['옵션명']}  +{o['추가금']}  = {o['판매가']}{'' if o['판매중'] else '  (품절/판매안함)'}{'  (숨김: 선택창에 없음)' if o.get('숨김') else ''}", file=sys.stderr)
 
 
 if __name__ == "__main__":
