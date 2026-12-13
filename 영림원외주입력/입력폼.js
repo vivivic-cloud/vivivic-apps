@@ -4476,18 +4476,7 @@ function renderMix(){
         parts=parts.concat(tbl(bad?['단계','내용','이유']:['단계','내용','상태'],rs.map(function(o){var dd=o.d;
           return h('tr',{},h('td',{},mixScrT(o.k)),h('td',{},STC[o.k].map(function(c){return bdTr(dd[c]);}).filter(Boolean).join(' · ')),
             bad?h('td',{class:'bdwhy bad'},dd.agentNote||''):h('td',{},h('span',{class:'chip '+o.st},o.st)));})));});}
-    /* 묶음 발주(v314) */
-    parts.push(h('h3',{class:'bdrh'},'발주'));
-    parts=parts.concat(tbl(['가공','원장','공정','재공품',''],rows.map(function(r){var o=r['원장']||{},m=r['자재등록']||{},ow=mixOrdWhy(V.vn,r);
-      return h('tr',{class:MIX.open===r['열쇠']?'bded':''},h('td',{},rowLab(r)),h('td',{},[o['자재번호'],o['자재명']].filter(Boolean).join(' · ')),h('td',{},bdTr((r['공정']||{})['공정명'])),h('td',{},[m['자재번호'],m['자재명']].filter(Boolean).join(' · ')),
-        h('td',{title:ow.join(' · ')||null},h('button',{type:'button',class:'btn small'+(MIX.open===r['열쇠']?' primary':''),disabled:!!ow.length,on:{click:function(){MIX.open=MIX.open===r['열쇠']?'':r['열쇠'];MIX.f={};draw();}}},'발주')));})));
-    var orow=rows.filter(function(r){return r['열쇠']===MIX.open;})[0];
-    if(orow)parts.push(mixOrdForm(V.vn,orow));
-    var ords=(data.purchases||[]).filter(function(x){return x.mix&&x.mix['거래처']===V.vn;}).sort(function(a,b){return String(b.createdAt||'')<String(a.createdAt||'')?-1:1;});
-    if(ords.length)parts=parts.concat(tbl(['요청일','납기요청일','재공품','원장','원장 수량','발주 수량','납품창고','상태'],ords.map(function(x){var a=(x.rows||[])[0]||{},mx=x.mix;
-        return h('tr',{},h('td',{},x.reqdate||''),h('td',{},a.duedate||''),h('td',{},[(mx['가공품']||{})['자재번호'],(mx['가공품']||{})['자재명']].filter(Boolean).join(' · ')),h('td',{},[a.ccode,a.cname].filter(Boolean).join(' · ')),h('td',{},String(a.qty==null?'':a.qty)),
-          h('td',{},String(mx['가공수량']==null?'':mx['가공수량'])),h('td',{},mx['이동창고']||''),
-          h('td',{title:x.agentNote||null},h('span',{class:'chip '+(x.status||'대기')},x.status||'대기')));})));
+    /* v559 사장님 12-13 「입력폼 - 구매+가공품목에 발주목록에 생성되는것들 현진박스로 옮기고 이곳에서 등록완료된 자재로 남아있게 해 꼭 등록저장해야될 목록처럼 보이잖아」 — 묶음 발주 줄·발주 칸·발주 내역 표 뺌 → 거래처 구매 박스(vbPurList: 가공 줄 구매거래처 박스, 5 자재등록 완료 자재만) */
     res.replaceChildren.apply(res,parts);
     if(MIX.fail)res.prepend(h('div',{class:'bdrfail'},MIX.fail));
     var noPerm=P.map(function(g){return g.key;}).filter(function(k){return !canCol('erp_'+k,'w');});
@@ -9200,9 +9189,10 @@ function vbPurList(v){var t=purTrim,ok=function(d){return d&&d.status==='완료'
   (data.purprices||[]).filter(ok).forEach(function(d){var c=t(d.code),m=mt[c],vn=t(d.vendor);if(!m||!vn||/^T/.test(vn)||(v!==PDM_HQ&&vn!==v))return;
     if(at[c]){if(at[c].vs.indexOf(vn)<0)at[c].vs.push(vn);return;}at[c]={code:c,name:t(m.name)||t(d.name)||c,spec:t(m.spec),vs:[vn]};out.push(at[c]);});
   /* v496 사장님 「본사 구매에서 모두 검색되게 해주세요. 해당 거래처필터링 적용해 주세요」(앞 질문 「구매+가공품 발주 할 수 있나요?」) — 본사 = 구매+가공품목 줄(mixVendors · 보낸 줄)의 가공 자재(자재등록 자재번호, 5 자재등록 완료)도 · 구매처(업) = 가공 줄 구매거래처 · x.mix = 발주 때 원장 줄(vbPurOrder) */
-  if(v===PDM_HQ)mixVendors().forEach(function(V){mixRows(V.d).forEach(function(r){var c=t((r['자재등록']||{})['자재번호']),m=mt[c],gv=t((r['가공']||{})['구매거래처'])||V.vn;if(!m||/^T/.test(gv))return;
+  /* v559 거래처 박스도 = 가공 줄 구매거래처가 그 거래처인 줄만(현진산업 등, 본사·거래처 같은 박스) — 구매단가등록으로 이미 있는 줄도 x.mix(원장 줄 같이 발주) */
+  mixVendors().forEach(function(V){mixRows(V.d).forEach(function(r){var c=t((r['자재등록']||{})['자재번호']),m=mt[c],gv=t((r['가공']||{})['구매거래처'])||V.vn;if(!m||/^T/.test(gv)||(v!==PDM_HQ&&gv!==v))return;
     var x=at[c];if(!x){x=at[c]={code:c,name:t(m.name)||c,spec:t(m.spec),vs:[]};out.push(x);}if(x.vs.indexOf(gv)<0)x.vs.push(gv);if(!x.mix)x.mix={vn:V.vn,r:r};});});
-  out.forEach(function(x){x.src=v===PDM_HQ?x.vs.join(' · '):'구매단가등록';});
+  out.forEach(function(x){x.src=v===PDM_HQ?x.vs.join(' · '):x.mix?MIX_SRC:'구매단가등록';});
   return out.sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.code.localeCompare(b.code);});}
 /* v430 사장님 12-04 「구매품 선택목록에 커서를 가져가면 해당품목이 사용된 제품명-부속명 들이 나타나게 해줘」
    vbPurUse() = 구매품 품번 → ['제품명-부속명'…] (입력폼 자료만, 완료·ylwGone 아님만 · 지어내지 않음 — 못 찾으면 빈 배열 → 아무것도 안 띄움).
