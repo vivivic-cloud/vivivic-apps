@@ -4501,7 +4501,9 @@ function renderMix(){
 /* v398 영림원품목등록 받기 = 기존 / 조혼 두 상자 — 보내기 `_흐름` {조혼:[품번], 공용:[품번]}(영림원품목등록 v2.224.0 이 등록저장 때 씀). 조혼 = 조혼∪공용, 기존 = 조혼 아닌 것(공용 품번 = 두 상자). 창고·워크센터등록 = 나누지 않음 */
 var NW_FLOWS=['기존','조혼'];
 function nwFlow(){var d=(NW.main||[]).filter(function(x){return x.id==='_흐름';})[0]||{},j={},g={};(d['조혼']||[]).forEach(function(c){j[c]=1;});(d['공용']||[]).forEach(function(c){g[c]=1;});return {j:j,g:g};}
-function nwIn(F,fl,code){code=bdTr(code);return fl==='조혼'?!!(F.j[code]||F.g[code]):!F.j[code];}
+/* v566 사장님(분배 방 전달) 「단가표에서 등록하게 해주세요」 — 보드매입현황 단가표 줄 「등록저장」 = 영림원품목등록 등록저장과 같은 셈·문서 · RCV_ONLY = 그 줄 품번들만(흐름 거름에 더함 · 외주계약 = 그 제품번호 줄만) · null = 전과 같음 */
+var RCV_ONLY=null;
+function nwIn(F,fl,code){code=bdTr(code);if(RCV_ONLY&&!RCV_ONLY[code])return false;return fl==='조혼'?!!(F.j[code]||F.g[code]):!F.j[code];}
 function nwTitle(src,fl){return fl==='조혼'?src+' · 조혼':src;}
 function nwPair(one){   /* 두 상자 + 다시 그리기 하나 */
   var a=NW_FLOWS.map(one);
@@ -5045,6 +5047,7 @@ window.등록대기셈={
   준비:function(ms,tick){var t0=Date.now();if(머리없음&&!머리켬){머리켬=true;wSync();}return new Promise(function(ok,no){(function w(){var y=rcvWhy();if(!y)return ok(true);if(머리연결끝&&!db)return no(new Error(y));if(tick)try{tick(y,Date.now()-t0);}catch(e){}if(Date.now()-t0>(ms||60000))return no(new Error('입력폼 여는 중 멈춤 — '+y));setTimeout(w,200);})();});},
   셈:function(key,fl){var Y=rcvGo(key,fl);return Y?{넘:Y.넘,못:Y.못,막:Y.막||'',셈:key!=='materials'||Y.셈}:null;},
   쓰기:rcvWrite,
+  줄만:function(list){if(!list){RCV_ONLY=null;return;}var m={};list.forEach(function(c){c=bdTr(c);if(c)m[c]=1;});RCV_ONLY=m;},   /* v566 */
   끝:function(){if(!머리없음)return;머리켬=false;wSync();NW.main=null;NW.parts={};BD.docs=null;BD.base=null;},   /* v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) */
   문서:function(key,fl){var Y=rcvGo(key,fl);if(!Y)return null;Y.pre();var B=bdDocs(Y.V,Y.G);return B.items.map(function(it,i){return {k:it.k,id:it.id,nw:it.nw,doc:B.docs[i]};});}};   /* 문서 = 쓰지 않고 셈만(비교 확인용) */
 /* 묶음 발주 칸 — 요청일(오늘) · 원장 수량 · 가공 수량 · 반제품 품번 · 재단업체 창고 → erp_purchases 대기 한 장 + mix */

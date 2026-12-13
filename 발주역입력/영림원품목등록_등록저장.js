@@ -74,7 +74,7 @@
   async function 엔진(){ const t0 = Date.now();   /* v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없음 · 입력폼 코드 한 벌(../영림원외주입력/입력폼.js)을 이 쪽에 머리없이 불러 입력폼 로그인('erp-input')으로 받기 상자 자료만 읽고 셈 → writeBatch */
     const 알림 = (y, ms) => { const 글 = '입력폼 자료 읽는 중 ' + Math.round(ms / 1000) + '초 — ' + y; 중계(글, '못'); const b = document.getElementById('등록저장'); if(b) b.title = 글; };
     if(!window.등록대기셈){ window.입력폼머리없음 = true;
-      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=552'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=566'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
     if(!window.등록대기셈 || !window.등록대기셈.끝) throw new Error('입력폼.js 판 다름 — 새로고침');
     await window.등록대기셈.준비(60000, (y, ms) => { if(ms > 2000) 알림(y, ms); }); return window.등록대기셈; }
   function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); }catch(e){} }
@@ -132,6 +132,33 @@
   function 시작(){ if(!window.fbRead || !window.db){ setTimeout(시작, 500); return; } const { doc, onSnapshot } = window.fbRead;
     for(const 흐 of 흐름들) onSnapshot(doc(window.db, ...기록자리(흐)), d => { 기록[흐] = d.exists() ? d.data() : null; 상태갱신(); 등록저장칠(); }, () => {}); }
   시작(); if(window.폼결과 && 폼결과.듣기) 폼결과.듣기(() => { 상태예약(); 등록저장칠(); });
-  window.__등록저장 = { 엔진, get 기록(){ return 기록[보()]; }, set 기록(v){ 기록[보()] = v; }, get 상태(){ return 상태[보()]; }, set 상태(v){ 상태[보()] = v; }, 저장, 해제,
+  /* v2.315.0 사장님(분배 방 전달) 「단가표에서 등록하게 해주세요」 — 보드매입현황 단가표 줄 「등록저장」 이 숨은 등록중 창에서 부름: 위 저장(흐)과 같은 차례·셈·문서(보내기다쓰기 → 입력폼 등록대기셈) ·
+     다른 점 = 넘기는 줄 = 그 줄 공통부속 품번들만(등록대기셈.줄만) · 창고·워크센터등록(공통) 단계 없음 · 기록(_등록저장) 안 씀(상태 = 입력폼 문서) · 시험 = 쓰지 않고 넘길 문서만 돌려줌 */
+  async function 한줄(번, 시험){ const 흐 = '기존';
+    if(도는중) throw new Error('등록저장 도는 중 — ' + 도는중);
+    if(!window.폼로그인) throw new Error('입력폼 로그인 필요');
+    await 권한읽기(); if(막음권한) throw new Error('등록 버튼 막음 권한');
+    if(기록[흐] && 만든수(흐) && 기록[흐].상태 !== '완료') throw new Error('영림원품목등록 등록저장 ' + 기록[흐].상태 + ' 기록 있음');
+    if(!단품업체) throw new Error('업체별 단품명 못 읽음');
+    도는중 = '단가표 ' + 번; 도는흐 = 흐; 등록저장칠(); let E = null;
+    try{
+      const 범 = await window.단가줄준비(번);
+      { const 코 = new Set(범.코드), 글 = c => String(c && typeof c === 'object' ? c.v ?? '' : c ?? '').trim(), 빨 = [];   /* 그 줄 품번이 든 행에 꼭(빨강) 칸 = 보내기에서 빠지므로 막음 */
+        const 봄 = (u, rows) => { for(const r of rows || []){ const 칸들 = Array.isArray(r) ? r : (r && r.v) || []; if(!칸들.some(c => 코.has(글(c)))) continue;
+          if((Array.isArray(r) && r.some(c => c && typeof c === 'object' && c.꼭)) || (r && r.꼭 && r.꼭.size)){ 빨.push(u); return; } } };
+        try{ const t0 = 시트들.find(x => x.이름 === BOM시트); if(t0) 봄('BOM등록업로드', BOM줄짜기(t0.칸 || [])); }catch(e){}
+        for(const [u] of 메뉴){ const d = 계산시트[u]; if(!d || !d.짜) continue; let 짠 = null; try{ 짠 = d.짜(); }catch(e){} if(짠) for(const rows of Object.values(짠)) 봄(u, rows); }
+        if(빨.length) throw new Error('빨강 칸 — ' + [...new Set(빨)].join(' · ')); }
+      if(!시험){ const 못 = await 보내기다쓰기(흐); if(못.length) throw new Error('보내기 못 함 — ' + 못.join(' · ')); }
+      E = await 엔진(); E.줄만(범.코드);
+      const 메 = 메뉴.filter(m => !공통메뉴.includes(m[1])), 셈 = k => { const y = E.셈(k, 흐); if(!y || !y.셈) throw new Error('입력폼 ' + k + ' 받기 상자 못 읽음'); return y; };
+      for(const [u, k] of 메){ const y = 셈(k); if(y.못) throw new Error(짧[k] + ' 못 넘길 ' + y.못); if(y.넘 && y.막) throw new Error(짧[k] + ' — ' + y.막); }
+      if(시험) return { 범, 문서:Object.fromEntries(메.map(([u, k]) => [k, E.문서(k, 흐) || []])) };
+      const 결과 = [];
+      for(const [u, k] of 메){ const y = 셈(k); if(!y.넘){ 결과.push(짧[k] + ' 0'); continue; } 도는중 = '단가표 ' + 번 + ' ' + 짧[k]; 등록저장칠();
+        const r = await E.쓰기(k, 흐); if(r.못) throw new Error(짧[k] + ' 못 넘길 ' + r.못); 결과.push(짧[k] + ' ' + r.n); }
+      return { 범, 결과 };
+    }finally{ try{ if(E) E.줄만(null); }catch(e){} try{ if(E && E.끝) E.끝(); }catch(e){} try{ window.단가줄끝(); }catch(e){} 도는중 = ''; 등록저장칠(); } }
+  window.__등록저장 = { 한줄, 엔진, get 기록(){ return 기록[보()]; }, set 기록(v){ 기록[보()] = v; }, get 상태(){ return 상태[보()]; }, set 상태(v){ 상태[보()] = v; }, 저장, 해제,
     get 만든모두(){ const o = {}; for(const h of 흐름들) for(const [c, ids] of Object.entries((기록[h] || {}).만든 || {})) o[c] = (o[c] || []).concat(ids || []); return o; } };
 })();
