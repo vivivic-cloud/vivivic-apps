@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.3
+     v1.94.3(12-13): 사장님 「현진 구매+가공품목 저장버튼 누른후에 취소 버튼이 안눌려진다 - 등록저장도 안눌렀는데」 — 저장했지만 등록저장 전(보낼 줄) = 취소 켜짐 → 마지막 등록저장 상태로(첫 저장 전 창고 값 기억 `보드매입현황_가공저장전` · 없으면 보내기 줄 값 · 보내기에 없는 저장 줄 = 줄 빼기) · 등록저장 뒤 줄 그대로.
      v1.94.2(12-13): 사장님 「현진 구매가공 저장 취소 등 버튼이 이상하고 입력중 나갔다들어오면 입력하던가 다 없어져」 — 구매+가공품목 표: ① 칸을 고친 채 저장·취소를 누르면 칸 떠남이 표를 다시 그려 누른 단추가 사라져 한 번 더 눌러야 했던 것 → 누르는 동안 다시 그리기 미룸 ② 저장 = 바뀐 것 있을 때만 켜짐(새 줄은 늘) · 취소 = 모든 열린 줄(전엔 창고에 없는 새 줄에만) · 입력폼 상태 글(대기·오류 등)은 단추 뒤에도 ③ 저장 전 초안 = 이 기기 localStorage `보드매입현황_가공초안`(치는 대로) — 다른 쪽·거래처·새로고침 뒤 되살림 · 그새 창고 값이 바뀌었으면 손댄 칸만 얹음 · 저장·취소 = 지움.
      v1.94.1(12-13): 사장님 「현진 누계에는 왜 검색이 없어」 — 모든 표 화면(누계·월별·매입품목·영림원등록·가공품목·완료건 등) 위 공통 찾기 줄(거래명세서.js v553 찾기줄 — 출고내역 찾기 줄과 같은 모양·동작)
      v1.94.0(12-12): 사장님 「야 이거 사이즈 관련도 없는게 왜 선택 목록에 나오는거야」 — 진아 단가표 영림원 부속 드롭·붙여넣기·글 치기 = 그 줄 사이즈와 규격이 같은 부속만(뒤바뀜 같음 · 이미 이은 값 그대로).
@@ -598,7 +599,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.94.2</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.94.3</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -3004,6 +3005,25 @@ function 가공초안보관(){ const o = {};
   for(const [id, 초] of 가공초안){ if(!가공고친.has(id)) continue; const n = id.indexOf('\n'), s2 = id.slice(0, n), 키 = id.slice(n + 1);
     if(!가공품목[s2] || !가공품목[s2].has(키) || 가공초안다름(초)) o[id] = { 원장:초.원장 || '', 값:초.값, 처음:초.처음 }; }
   try{ if(Object.keys(o).length) localStorage.setItem(가공초안키, JSON.stringify(o)); else localStorage.removeItem(가공초안키); }catch(e){} }
+/* v1.94.3 사장님 「현진 구매+가공품목 저장버튼 누른후에 취소 버튼이 안눌려진다 - 등록저장도 안눌렀는데」 — 등록저장 전(보낼 줄) 저장은 취소로 되돌림 = 마지막 등록저장 상태.
+   첫 저장 때 그 전 창고 값을 이 기기에 기억(`보드매입현황_가공저장전` {id:{있음, 원장, 값}}) · 기억 없으면 보내기 줄 값으로 · 보내기에도 없고 자재번호가 저장된 줄 = 줄 빼기 · 등록저장 뒤(보낼 아님) 기억 지움 */
+const 가공저장전키 = '보드매입현황_가공저장전';
+let 가공저장전 = {}; try{ 가공저장전 = JSON.parse(localStorage.getItem(가공저장전키) || '{}') || {}; }catch(e){ 가공저장전 = {}; }
+const 가공저장전보관 = () => { try{ if(Object.keys(가공저장전).length) localStorage.setItem(가공저장전키, JSON.stringify(가공저장전)); else localStorage.removeItem(가공저장전키); }catch(e){} };
+function 가공되돌림(s, m, 구매들){   /* → {원장, 값} · null = 줄 빼기 · undefined = 되돌릴 것 없음 */
+  const 키 = 줄키(m), id = s + '\n' + 키, 기 = 가공저장전[id], 저 = 가공품목[s].get(키);
+  if(기) return 기.있음 ? { 원장:기.원장 || '', 값:{ ...(기.값 || {}) } } : null;
+  if(!저) return undefined;
+  const z = ((((가공품목보내기[s] || {}).줄) || []).find(x => x.열쇠 === 키));
+  if(!z) return 트((저.값 || {}).m_code) ? null : undefined;
+  const 목 = { m_code:(z.자재등록 || {}).자재번호, m_name:(z.자재등록 || {}).자재명, m_spec:(z.자재등록 || {}).규격, m_big:(z.분류 || {}).대분류, m_mid:(z.분류 || {}).중분류, m_small:(z.분류 || {}).소분류, o_code:(z.원장 || {}).자재번호 };
+  const 새 = { 원장:저.원장 || '', 값:{ ...(저.값 || {}) } }, 끔 = 가공초안끔;
+  try{ 가공초안끔 = true;
+    for(let 번 = 0; 번 < 2; 번++){ 가공품목[s].set(키, 새); const g = 가공값(s, m, 구매들), 지금 = { m_code:g.자.자재번호, m_name:g.자.자재명, m_spec:g.자.규격, m_big:g.c.대분류, m_mid:g.c.중분류, m_small:g.c.소분류, o_code:g.o.자재번호 };
+      for(const k of Object.keys(목)) if(트(지금[k]) !== 트(목[k])){ if(트(목[k])) 새.값[k] = 트(목[k]); else delete 새.값[k]; if(k === 'o_code') 새.원장 = ''; } } }
+  finally{ 가공품목[s].set(키, 저); 가공초안끔 = 끔; }
+  return 고른값(새.값) === 고른값(저.값 || {}) && 새.원장 === (저.원장 || '') ? undefined : 새;
+}
 /* v1.52.0 구매+가공 등록완료 보관 — 여섯 단계 모두 입력폼 완료가 된 때의 값을 _가공품목_{거래처}.완료보관.{열쇠} 에(통째 mergeFields) */
 async function 가공보관바꿈(s, 더, 뺄){
   const 새 = { ...(가공품목보관[s] || {}), ...(더 || {}) }; for(const k of (뺄 || [])) delete 새[k];
@@ -3303,6 +3323,7 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
       return; }
     const 저 = 가공품목[s].get(줄키(m)); if(!저) return;
     가공초안.set(id, { 원장:저.원장 || '', 값:{ ...(저.값 || {}) }, 처음:JSON.stringify(저.값 || {}) }); 가공고친.add(id); });
+  if(합){ let 지움 = false; for(const id of Object.keys(가공저장전)) if(id.startsWith(s + '\n') && !합.바뀐.has(id.slice(s.length + 1))){ delete 가공저장전[id]; 지움 = true; } if(지움) 가공저장전보관(); }   /* v1.94.3 등록저장 뒤(바뀐 것 없음) = 기억 지움 */
   const 열 = l => ` data-열="${글('가공새_' + l)}"`;
   /* v1.59.34 사장님 「이게 품목명이 아니잖아. 구매+가공 품목명이 나와야 된다고」 — 맨 앞(붙박이) = 구매+가공 자재명 · 자재번호 · 그 뒤 가공(납품제품명) · 원장 */
   const 칸들 = [ {k:'m_name', l:'자재명'}, {k:'m_code', l:'자재번호'}, {k:'m_spec', l:'규격'}, {k:'m_big', l:'대분류', 분:0}, {k:'m_mid', l:'중분류', 분:1}, {k:'m_small', l:'소분류', 분:2},
@@ -3333,8 +3354,8 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
       if(!열린(f.k)) return `<td class="따${묶} ${색}${바}"${제 ? ` title="${글(제)}"` : ''}>${글(v)}</td>`;
       return `<td class="입${묶} ${색}${바}"${제 ? ` title="${글(제)}"` : ''}><input data-가="${f.k}" value="${글(v)}" autocomplete="off"></td>`;
     }).join('');
-    const 폼 = 폼상태(m) || (오류줄(m) ? { 글:'오류', 제:오류까닭(m) } : { 글:'', 제:'' }), 상 = 폼.글, 저있 = 가공품목[s].has(줄키(m)), 다름 = 고침 && 가공초안다름(초);   /* v1.59.41 입력폼 문서 글 그대로 */
-    h += `<td class="등록 묶${보낼(m) ? ' 보낼칸' : ''}">${고침 ? `<button type="button" class="chip on" data-가저장="${글(id)}"${막 ? ' data-막="1"' : ''}${막 || !(새줄 || 다름) ? ' disabled' : ''}>저장</button> <button type="button" class="chip" data-가취소="${글(id)}"${!저있 || 다름 ? '' : ' disabled'}>취소</button>${상 ? ' ' : ''}` : ''}${상 ? `<span class="폼상태글${상==='오류' ? ' 오류글' : ''}"${폼.제 ? ` title="${글(폼.제)}"` : ''}>${글(상)}</span>` : ''}</td></tr>`;   /* v1.94.2 저장 = 바뀐 것 있을 때만(새 줄은 늘) · 취소 = 모든 열린 줄(바뀐 것 있을 때 · 새 줄은 늘) · 입력폼 상태 글은 단추 뒤에도 */
+    const 폼 = 폼상태(m) || (오류줄(m) ? { 글:'오류', 제:오류까닭(m) } : { 글:'', 제:'' }), 상 = 폼.글, 저있 = 가공품목[s].has(줄키(m)), 다름 = 고침 && 가공초안다름(초), 되돌 = 고침 && 저있 && !다름 && 보낼(m) && 가공되돌림(s, m, 구매들) !== undefined;   /* v1.59.41 입력폼 문서 글 그대로 */
+    h += `<td class="등록 묶${보낼(m) ? ' 보낼칸' : ''}">${고침 ? `<button type="button" class="chip on" data-가저장="${글(id)}"${막 ? ' data-막="1"' : ''}${막 || !(새줄 || 다름) ? ' disabled' : ''}>저장</button> <button type="button" class="chip" data-가취소="${글(id)}"${되돌 ? ' data-되돌="1"' : ''}${!저있 || 다름 || 되돌 ? '' : ' disabled'}>취소</button>${상 ? ' ' : ''}` : ''}${상 ? `<span class="폼상태글${상==='오류' ? ' 오류글' : ''}"${폼.제 ? ` title="${글(폼.제)}"` : ''}>${글(상)}</span>` : ''}</td></tr>`;   /* v1.94.2 저장 = 바뀐 것 있을 때만(새 줄은 늘) · 취소 = 모든 열린 줄(바뀐 것 있을 때 · 새 줄은 늘) · 입력폼 상태 글은 단추 뒤에도 */
   });
   h += '</tbody></table>';
   const 신규 = `<select class="chip" data-가신규><option value="">신규등록</option>${가공후보.map(m => `<option value="${글(줄키(m))}">${글(라벨(m))}</option>`).join('')}</select>`;
@@ -3352,8 +3373,12 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
     if(가공밀린){ 가공밀린 = false; 가공품목그리기(); const nb = [...document.querySelectorAll('#속 [data-가저장]')].find(x => x.dataset.가저장 === id); if(!nb || nb.disabled) return; }   /* 방금 고친 칸으로 막힘 다시 봄 */
     const 초 = 가공초안.get(id); if(!초) return;
     if(!가공품목[s].has(키)) 가공방금.add(id);
+    if(s === 현진 && !가공저장전[id]){ const 옛 = 가공품목[s].get(키); 가공저장전[id] = 옛 ? { 있음:true, 원장:옛.원장 || '', 값:{ ...(옛.값 || {}) } } : { 있음:false }; 가공저장전보관(); }
     가공품목[s].set(키, { 원장:초.원장, 값:{ ...초.값 } }); 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목저장(s); 가공품목그리기(); });
-  속.querySelectorAll('[data-가취소]').forEach(b => b.onclick = () => { const id = b.dataset.가취소; 가공밀린 = false; 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목그리기(); });
+  속.querySelectorAll('[data-가취소]').forEach(b => b.onclick = () => { const id = b.dataset.가취소, 키 = id.slice(s.length + 1), m = 찾m(id); 가공밀린 = false;
+    if(m && 가공품목[s].has(키) && !가공초안다름(가공초안.get(id)) && 보낼(m)){ const 되 = 가공되돌림(s, m, 구매들); if(되 === undefined) return;   /* v1.94.3 저장했지만 등록저장 전 = 마지막 등록저장 상태로 */
+      if(되) 가공품목[s].set(키, 되); else 가공품목[s].delete(키); delete 가공저장전[id]; 가공저장전보관(); 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목저장(s); 가공품목그리기(); return; }
+    가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목그리기(); });
   가공초안보관();
   const 표 = 속.querySelector('.가공표');
   표.querySelectorAll('input[data-가]').forEach(el => {
@@ -3363,7 +3388,7 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
     el.oninput = () => { const r = 넣기(); if(!r) return; 가공초안보관();   /* v1.94.2 치는 대로 이 기기에 보관 · 단추만 바로 켬(다시 그리기는 칸 떠날 때) */
       const 저있 = 가공품목[s].has(줄키(r.m)), 다 = 가공초안다름(r.초); let 처 = {}; try{ 처 = JSON.parse(r.초.처음) || {}; }catch(e){}
       const 저b = r.tr.querySelector('[data-가저장]'), 취b = r.tr.querySelector('[data-가취소]');
-      if(저b) 저b.disabled = 저b.dataset.막 === '1' || !(!저있 || !트(처.m_code) || 다); if(취b) 취b.disabled = !(!저있 || 다); };
+      if(저b) 저b.disabled = 저b.dataset.막 === '1' || !(!저있 || !트(처.m_code) || 다); if(취b) 취b.disabled = !(!저있 || 다 || 취b.dataset.되돌 === '1'); };
     el.onchange = () => { if(!넣기()) return; if(가공단추누름){ 가공밀린 = true; 가공초안보관(); return; } 가공품목그리기(); };
     el.onkeydown = e => { if(e.key==='Enter') el.blur(); };
   });
