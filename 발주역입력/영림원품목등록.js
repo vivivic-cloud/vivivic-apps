@@ -1641,10 +1641,11 @@ const 보링찾기캐시 = new Map();   /* v2.252.0 로앤 자료가 바뀌면 �
 let 공모꼬리 = new Map();   /* v2.297.0 반제품 품번⇥모품목 → 그 제품 아래 부속명(원래 품명 꼬리) */
 const 로앤제품들 = 모 => { 모 = String(모 ?? '').trim(); return 모 ? (로앤제들.get(원번(모)) || 로앤제들.get(모) || null) : null; };
 const 보링잠김 = p => !!자리잠김왜(p, '보링수량', '');
+const 보링숫자 = v => /^\d+(\.\d+)?$/.test(String(v ?? '').replace(/,/g, '').trim());   /* v2.317.1 보링수량 = 숫자만 */
 function 보링찾기(모, 부속명, 규, 옛){
   const 제set = 옛 ? null : 로앤제품들(모);
   const 열 = (옛 ? '옛' : 모) + '\t' + 부속명 + '\t' + 규; if(보링찾기캐시.has(열)) return 보링찾기캐시.get(열);
-  const 규수 = 두수(규), 후 = [];
+  const 규수 = 두수(규), 후 = [], 비숫 = [];
   if(!부속명 || !규수 || (!옛 && !제set)) return { 제들:[], 후, 제없음: !옛 && !제set };
   for(const m of Object.keys(로앤달).sort()){
     const d = 로앤달[m], 칸 = d.칸 || [], at = k => 칸.indexOf(k), pi = at('제품명'), qi = at('품목'), gi = at('보링규격');
@@ -1654,16 +1655,17 @@ function 보링찾기(모, 부속명, 규, 옛){
       const 품 = String(r.v[qi] ?? '').trim(), 사 = 두수(품); if(!사) continue;
       const 차 = (a, b) => Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1])), c = Math.min(차(사, 규수), 차([사[1], 사[0]], 규수)); if(c > 2) continue;
       if(!로앤보이는(로앤품목명(품), 제, 품).includes(부속명)) continue;
-      후.push({ 제, 품, 달:m, 규:String(r.v[gi] ?? '').trim(), 차:c, 사:사[0] + '*' + 사[1] });
+      const 규값 = String(r.v[gi] ?? '').trim(); if(!보링숫자(규값)){ if(규값) 비숫.push(제 + ' · ' + 품 + ' · ' + 규값); continue; }   /* v2.317.1 「개당」 등 숫자 아닌 보링규격 = 후보·자동값에서 뺌(그것뿐이면 로앤 짝 없음 → 보링파일 참고) */
+      후.push({ 제, 품, 달:m, 규:규값, 차:c, 사:사[0] + '*' + 사[1] });
     }
   }
-  const 답 = { 제들:[...new Set(후.map(x => x.제))], 후, 로앤제:제set ? [...제set] : [] }; if(로앤읽음) 보링찾기캐시.set(열, 답); return 답;
+  const 답 = { 제들:[...new Set(후.map(x => x.제))], 후, 로앤제:제set ? [...제set] : [], 비숫:[...new Set(비숫)] }; if(로앤읽음) 보링찾기캐시.set(열, 답); return 답;
 }
 function 보링자동(p, 모, 규){   /* 보링칠 과 같은 셈 → { v, 들, 후, 제들, 부속명, 옛, 제없음, 로앤제 } */
-  const 옛 = 보링잠김(p), 부속명 = (옛 ? '' : 공모꼬리.get(p + '\t' + String(모 ?? '').trim())) || 공꼬리.get(p) || '', { 제들, 후, 제없음, 로앤제 } = 보링찾기(모, 부속명, 규, 옛);
+  const 옛 = 보링잠김(p), 부속명 = (옛 ? '' : 공모꼬리.get(p + '\t' + String(모 ?? '').trim())) || 공꼬리.get(p) || '', { 제들, 후, 제없음, 로앤제, 비숫 } = 보링찾기(모, 부속명, 규, 옛);
   const 셈 = new Map(); for(const x of 후) if(x.규) 셈.set(x.규, (셈.get(x.규) || 0) + 1);
   const 들 = [...셈.entries()].sort((a,b) => b[1]-a[1]);
-  return { v: 들.length ? 들[0][0] : '', 들, 후, 제들, 부속명, 옛, 제없음:!!제없음, 로앤제:로앤제 || [] };
+  return { v: 들.length ? 들[0][0] : '', 들, 후, 제들, 부속명, 옛, 제없음:!!제없음, 로앤제:로앤제 || [], 비숫:비숫 || [] };
 }
 function 보링고름(p, 모, 규){   /* v2.297.0 보링수량 칸 값 하나 — { v, 손, 로, a, 덮 } · 로앤 먼저(잠긴 품번 = 손 먼저) */
   const 손 = 값(p,'보링수량').trim(), a = 로앤읽음 ? 보링자동(p, 모, 규) : null;
@@ -1711,7 +1713,9 @@ function 보링칠(){
     const 목 = 로앤읽음 ? 보링목록(td) : [];   /* v2.252.0 늘 두 단(로앤 · 보링파일) · v2.247.0 로앤 값 여럿 = 로앤 값 드롭 · 로앤 없음 = 보링파일 참고 드롭(고르면 손 값) */
     td.classList.toggle('드롭칸', 목.length > 0); td.classList.toggle('살구', !목.length);
     const g = 보링고름(p, td.dataset.모, td.dataset.규), 목글 = 목.length ? '\n' + 목.map(x => x.v + ' — ' + x.글).join('\n') : '';   /* v2.297.0 로앤 먼저(잠긴 품번 = 손 먼저) */
-    if(g.손 && g.v === g.손){ td.textContent = g.손; td.classList.toggle('저장값', 파랑(p,'보링수량')); td.title = 살말 + 목글; return; }
+    if(g.손 && g.v === g.손){ td.textContent = g.손; td.classList.toggle('저장값', 파랑(p,'보링수량'));
+      if(!보링숫자(g.손)){ td.classList.remove('저장값'); td.classList.add('보링없음'); td.title = '저장 값 「' + g.손 + '」 — 숫자 아님' + 목글; return; }   /* v2.317.1 저장된 「개당」 등 = 지우지 않고 빨강 */
+      td.title = 살말 + 목글; return; }
     td.classList.remove('저장값'); td.textContent = ''; td.title = 살말;
     if(!로앤읽음) return;
     const { 부속명, 후, 들, 옛, 제없음, 로앤제 } = g.a;
@@ -1720,6 +1724,7 @@ function 보링칠(){
       if(보링흐름){ td.classList.add('보링없음');
         td.title = (제없음 ? `로앤 — 모품목 ${td.dataset.모} 을(를) 고른 로앤 제품명 없음(로앤 단품 추가)`
             : `로앤 — ${옛 ? '' : '제품 「' + 로앤제.join(' · ') + '」 · '}부속명 「${부속명}」 · 규격 ${td.dataset.규}(±2mm) 줄 없음`)
+          + (g.a.비숫.length ? '\n숫자 아닌 보링규격(뺌) — ' + g.a.비숫.join(' / ') : '')
           + (목.length ? '\n보링파일 ' + 목.map(x => x.v + ' (' + x.n + ')').join(' · ') : ''); }
       return; }
     td.textContent = g.v; td.classList.add('공자동');

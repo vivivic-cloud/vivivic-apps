@@ -78,6 +78,7 @@ function 이름부속(이름){
     if(/(^|[^a-z])top/.test(n)) 들.add('상판');
     if(/(^|[^a-z])bot/.test(n)) 들.add('지판');
     if(/(^|[^a-z])rack/.test(n)) 들.add('고정선반');
+    if(/door/.test(n)) 들.add('도어');   /* v16(12-14) 도어 줄도 보링파일 참고(전엔 낱말 없어 도어 파일이 안 걸림) — 도어L·R 줄 = 밑부 「도어」 */
     if(/side/.test(n)){ const m = n.match(/side[\s\-_.()]*([lr](?:[\s.\/,&-]*[lr])*)(?![a-z])/);
         const 글 = m ? m[1] : '', l = 글.includes('l'), r = 글.includes('r');
         들.add(l && !r ? 측판L : r && !l ? 측판R : 측판공); }
