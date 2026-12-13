@@ -7894,7 +7894,8 @@ function lsheetDraw(s,listBox,head,rows,kit,tail){
   var foc=!!o.inp&&document.activeElement===o.inp,ss=foc?o.inp.selectionStart:0;   /* 칸을 옮기기 전에 봐야 함(옮기면 초점이 풀림) */
   if(!o.inp)o.inp=h('input',{type:'search',autocomplete:'off',placeholder:'찾기','aria-label':s.title+' 시트 찾기',on:{input:function(){o.q=o.inp.value;renderList();}}});
   var q=String(o.q||'').trim().toLowerCase();
-  var vis=rows.filter(function(r){return !q||cols.some(function(c){return String(c.v(r)).toLowerCase().indexOf(q)>=0;});});
+  var qw=q.split(/\s+/).filter(Boolean);   /* v565 사장님 「이미등록된 동일한 자재가 왜 등록완료에서 검색이 안되었는지」 — 찾기 = 띄어 친 낱말이 모두 그 줄(어느 칸이든) 안에 있으면(「백색코 재단」 → 백색코/443-72 재단) */
+  var vis=rows.filter(function(r){if(!qw.length)return true;var all=cols.map(function(c){return String(c.v(r));}).join(' ').toLowerCase();return qw.every(function(w){return all.indexOf(w)>=0;});});
   if(o.k!=null&&cols[o.k]){var c=cols[o.k],d=o.dir<0?-1:1;
     vis=vis.slice().sort(function(x,y){var a=String(c.v(x)),b=String(c.v(y)),na=Number(a),nb=Number(b);
       if(a!==''&&b!==''&&isFinite(na)&&isFinite(nb))return (na-nb)*d;return a.localeCompare(b,'ko')*d;});}
@@ -7983,7 +7984,7 @@ function renderListIn(s,listBox,title){
   var sorted=a.slice().sort(function(x,y){return (y.createdAt||'')<(x.createdAt||'')?-1:1;});
   if(s.flowCols)sorted=sorted.filter(flowGap).concat(sorted.filter(function(r){return !flowGap(r);}));   /* v53 빈 흐름이 맨 위 */
   var ss=SEARCH_STEPS[s.key],sq=ss?String(LISTQ[s.key]||'').trim().toLowerCase():null;   /* v37: 4 품목(v39: 3 분류도)은 검색어에 맞는 기록만 */
-  if(sq!=null&&!lsheetOn(s))sorted=sorted.filter(function(r){return EDITING[s.key+'/'+r.id]||(sq&&ss.keys.some(function(k){return String(r[k]==null?'':r[k]).toLowerCase().indexOf(sq)>=0;}));});
+  if(sq!=null&&!lsheetOn(s))sorted=sorted.filter(function(r){if(EDITING[s.key+'/'+r.id])return true;if(!sq)return false;var all=ss.keys.map(function(k){return String(r[k]==null?'':r[k]);}).join(' ').toLowerCase();return sq.split(/\s+/).every(function(w){return all.indexOf(w)>=0;});});   /* v565 띄어 친 낱말 모두 */
   if(lsheetOn(s)&&s.key==='classes'){clsTreeDraw(listBox,head,sorted.filter(LSHEET_STEPS.classes.only),[gbox,obox]);return;}   /* v303 분류 = 품목구분 탭 + 대→중→소 층 표 */
   if(lsheetOn(s)){lsheetDraw(s,listBox,head,LSHEET_STEPS[s.key].only?sorted.filter(LSHEET_STEPS[s.key].only):sorted,kit,[gbox,obox]);return;}   /* v275 시트로 보기 = 카드 대신 표 · v302 only = 그 단계 시트에 보일 문서만(분류 = 완료만) */
   var items=sorted.map(function(r){return recCard(s,r,kit,openIds);});

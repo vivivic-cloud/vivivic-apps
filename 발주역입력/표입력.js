@@ -1,6 +1,7 @@
 /* 발주역입력 표 입력 — 모든 입력 표가 같게 움직이는 공통 파일(11-21 — 보드매입현황 v1.41.0 · 영림원품목등록 v2.35.0 부터)
    사장님(그대로): 「그냥 입력값 플러스 버튼으로 드레그 하면 복사되게 하고 방향키로 이동시 즉시 입력가능 상황 만들어 주세요.
                   그리고 한번 입련된건 기억해서 드롭다운 목록에 나타나게 해주세요」
+   v17(12-13): 사장님 「이미등록된 동일한 자재가 왜 등록완료에서 검색이 안되었는지」 — 드롭·고르기 창 찾기 = 띄어 친 낱말 모두(차례 상관없음) · 값·글·덧 + 줄의 찾(규격·소분류 등, 안 보임).
    v16(12-11): 사장님 「모바일에서 보링수량 선택할때 아이폰 자체 타자입력이 떠서 목록이 가려지고 타자를 내리면 목록이 닫혀」 — 폰·태블릿(pointer coarse)만, PC 그대로:
      쪽 목록이 있는 칸을 다시 누름·▾ = 초점 없이 목록만(편집은 열림) · 뜬 칸을 한 번 더 누름 = 그 입력 칸에 저절로 초점 = 자판(목록 값이 모두 숫자면 숫자 자판, 목록만 칸 = 자판 없음) ·
      목록이 떠 있으면 초점을 잃어도 안 끝냄 → 고름 · 바깥 누름(밀기 아님)에서 끝 · 목록 자리 = visualViewport 안(자판 위) · 기억 줄만 있는 칸 = 전처럼 바로 자판.
@@ -290,6 +291,8 @@
     return 원.concat(기);
   }
   let 목록줄 = [], 목록고름 = -1;
+  /* v17 찾기 = 띄어 친 낱말이 모두 들어 있으면 걸림(차례·붙임 상관없음 — 「백색코 재단」 → 백색코/443-72 재단) · 값·글·덧·찾(줄에 따로 주는 찾을 글, 화면엔 안 보임) */
+  const 찾맞음 = (g, ...글들) => { const 낱 = String(g || '').toLowerCase().split(/\s+/).filter(Boolean); if(!낱.length) return true; const 통 = 글들.map(x => Array.isArray(x) ? x.join(' ') : String(x ?? '')).join(' ').toLowerCase(); return 낱.every(w => 통.includes(w)); };
   /* v10 등록완료 업체 체크 — 끈 업체 = 이 기기 localStorage(열마다) */
   const 업없음 = '없음', 업열쇠 = () => '표입력_업체끔:' + (편집 ? 열이름(지금.어, 편집.td) : '');
   const 업끔읽기 = () => { try{ return new Set(JSON.parse(localStorage.getItem(업열쇠()) || '[]')); }catch(e){ return new Set(); } };
@@ -301,7 +304,7 @@
     if(업있) for(const x of 다0) if(Array.isArray(x.업)){ const u = x.업.length ? x.업 : [업없음]; for(const n of u) 업수.set(n, (업수.get(n) || 0) + 1); }
     const 보임 = x => !Array.isArray(x.업) || (x.업.length ? x.업 : [업없음]).some(n => !끔.has(n));
     const 다 = 업있 ? 다0.filter(보임) : 다0;
-    목록줄 = 편집.처음글 ? 다 : 다.filter(x => !g || (String(x.v) + ' ' + (x.글 || '')).toLowerCase().includes(g));
+    목록줄 = 편집.처음글 ? 다 : 다.filter(x => 찾맞음(g, x.v, x.글, x.덧, x.찾));   /* v17 띄어 친 낱말 모두 · 덧·찾(규격·소분류) 도 */
     if(!목록줄.length && 편집.손목) 목록줄 = 다;   /* v16 폰 목록 칸 = 목록에 없는 값을 쳐도 목록은 남음 */
     편집.다보임 = 편집.처음글; 편집.처음글 = false;
     if(!목록줄.length && !업있 && !편집.머리){ 목록.style.display = 'none'; 목록고름 = -1; return; }
@@ -557,7 +560,7 @@
     const 다0 = 창상.줄, 업있 = 다0.some(x => Array.isArray(x.업)), 끔 = 업있 ? 창끔() : new Set(), 업수 = new Map();
     if(업있) for(const x of 다0) if(Array.isArray(x.업)){ for(const n of (x.업.length ? x.업 : [업없음])) 업수.set(n, (업수.get(n) || 0) + 1); }
     const g = 창상.찾.value.trim().toLowerCase();
-    창상.보 = 다0.filter(x => (!Array.isArray(x.업) || (x.업.length ? x.업 : [업없음]).some(n => !끔.has(n))) && (!g || (String(x.v) + ' ' + (x.글 || '') + ' ' + (x.덧 || '')).toLowerCase().includes(g)));
+    창상.보 = 다0.filter(x => (!Array.isArray(x.업) || (x.업.length ? x.업 : [업없음]).some(n => !끔.has(n))) && 찾맞음(g, x.v, x.글, x.덧, x.찾));   /* v17 */
     창상.고 = Math.min(창상.고, 창상.보.length - 1);
     const 업들 = [...업수].sort((a, b) => (a[0] === 업없음) - (b[0] === 업없음) || b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
     const 업줄 = 업있 ? `<div class="업줄">${업들.map(([n, c]) => `<label data-업="${글(n)}" title="${글(n === 업없음 ? '입력폼 등록완료 업체 없음' : '입력폼 등록완료 업체')} · ${c}"><input type="checkbox"${끔.has(n) ? '' : ' checked'}>${글(n)}</label>`).join('')}</div>` : '';

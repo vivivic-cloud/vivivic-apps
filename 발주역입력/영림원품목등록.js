@@ -1454,7 +1454,7 @@ function 계산그리기속(u){
         if(p === 담당자자리 && k.startsWith('상태@')) return 담당자상태.map(v => ({ v }));   /* v2.298.0 */
         if(p === 매칭자리 && k.startsWith('색상구분@')) return 색상구분목록().map(v => ({ v }));   /* v2.300.0 한번 입력된 구분명 */
         if(p === 매칭자리){ const 종 = k.startsWith('합판코드@') ? '합판' : '필름', c0 = k.slice(k.indexOf('@') + 1), 두 = c0.startsWith(비빅앞) ? '' : 매칭두께(k.split('@')[0], c0);
-          return 자재차례(자재목록[종], 두, 종).map(m => ({ v:m.code, 글:m.name, 덧:m.구처 || '', 업:완료업체(m.code) })); }   /* v2.296.0 자재매칭 = 입력폼 자재 완료(두께 맞는 것 먼저) · v2.304.0 vivic 후보 걷음 */
+          return 자재차례(자재목록[종], 두, 종).map(m => ({ v:m.code, 글:m.name, 덧:m.구처 || '', 업:완료업체(m.code), 찾:[m.spec, m.sm] })); }   /* v2.312.0 찾기 = 규격·소분류도 */   /* v2.296.0 자재매칭 = 입력폼 자재 완료(두께 맞는 것 먼저) · v2.304.0 vivic 후보 걷음 */
         if(k === '단가@조혼가공통합'){ const 목 = 조혼단가목록(p); if(목) return 목.map(x => ({ v:x.v, 글:x.글, 덧:x.덧, title:x.title })); }   /* v2.249.0 */
         { const 공 = k.split('@')[1], pp = String(p || ''), 제 = pp.startsWith(품목번앞) ? pp.slice(품목번앞.length) : pp;   /* v2.197.0 본사 조립 = 창고그룹 본사 */
           if((k.startsWith('wc@') || k.startsWith('wcb@')) && 본사조립(제, 공)) return 본사그룹창고.map(n => { const w = 워크센터목록.find(x => x.이름 === n); return { v:n, 글:w ? w.구분 : '', 덧:w ? '' : '워크센터등록 완료 아님' }; }); }
@@ -3591,7 +3591,7 @@ function 편집달기(통){
         const t = 고를칸[td.dataset.k]; if(!t) return [];
         const 두 = 두께짝[t] ? 값(td.parentNode.dataset.p, 두께짝[t]) : '';
         const 원 = t==='결보호' ? 결보호값.map(c => ({ code:c, name:'' })) : t==='엣지수' ? 엣지수.map(c => ({ code:c, name:'' })) : t==='공정' ? 공정목록.map(c => ({ code:c, name:'' })) : t==='외주' ? 외주목록 : 합판거름(자재차례(자재목록[t], 두, t), t, 두);
-        return 원.map(m => ({ v:m.code, 글:m.name, 덧:m.구처, 맞음:m.맞음, title:[m.spec, m.구처전체].filter(Boolean).join(' · '), ...(t==='합판' || t==='필름' ? { 업:완료업체(m.code) } : {}) })); },   /* v2.177.0 업 = 입력폼 등록완료 구매단가 업체(드롭 위 업체 체크) */
+        return 원.map(m => ({ v:m.code, 글:m.name, 덧:m.구처, 맞음:m.맞음, 찾:[m.spec, m.sm], title:[m.spec, m.구처전체].filter(Boolean).join(' · '), ...(t==='합판' || t==='필름' ? { 업:완료업체(m.code) } : {}) })); },   /* v2.177.0 업 = 입력폼 등록완료 구매단가 업체(드롭 위 업체 체크) */
       업of: (td, v) => { const t = 고를칸[td.dataset.k]; return t==='합판' || t==='필름' ? 완료업체(v) : null; },   /* v2.196.0 기억 줄 = 같은 업체 판단(표입력.js v12) */
       목록머리: td => { if(td.dataset.k !== '보링수량' || !td.classList.contains('드롭칸')) return ''; const p = td.parentNode.dataset.p, 두 = 값(p,'보드두께');   /* v2.254.0 사장님 「보링 제품선택시 해당 보링수량 입력중인 품목의 사이즈가 나와서 비교」 */
         return '본 품목 · ' + (공꼬리.get(p) || '') + ' · ' + String(td.dataset.규 || '').replace(/\s+/g, '') + (두 ? '*' + 두 : ''); },
@@ -3627,7 +3627,7 @@ function 편집달기(통){
     const t = 고를칸[편집 && 편집.td.dataset.k]; if(!t){ 목록.hidden = true; return; }
     const 두 = 두께짝[t] ? 값(편집.td.parentNode.dataset.p, 두께짝[t]) : '';
     let 원 = t==='결보호' ? 결보호값.map(c => ({ code:c, name:'', spec:'' })) : t==='엣지수' ? 엣지수.map(c => ({ code:c, name:'', spec:'' })) : t==='공정' ? 공정목록.map(c => ({ code:c, name:'', spec:'' })) : t==='외주' ? 외주목록 : 합판거름(자재차례(자재목록[t], 두, t), t, 두);   /* v2.27.0 두께 맞는 자재 위 · 나머지 전부 아래 */
-    const g = (거름||'').toLowerCase(), 목 = 원.filter(m => !g || (m.code + ' ' + m.name).toLowerCase().includes(g));
+    const 낱 = String(거름||'').toLowerCase().split(/\s+/).filter(Boolean), 목 = 원.filter(m => { const 통 = [m.code, m.name, m.spec, m.sm, m.구처].map(x => String(x ?? '')).join(' ').toLowerCase(); return 낱.every(w => 통.includes(w)); });   /* v2.312.0 띄어 친 낱말 모두 · 규격·소분류도 */
     if(!목.length){ 목록.hidden = true; return; }
     목록.innerHTML = 목.map(m => `<div class="${m.code===inp.value.trim()?'지금':''}${m.맞음?' 맞음':''}" data-v="${글(m.code)}" title="${글((m.맞음 ? 두께짝[t] + ' ' + 두 + ' 맞음 · ' : '') + (m.sm ? '소분류 ' + m.sm + ' · ' : '') + (m.spec||''))}">${글(m.code)}<span>${글(m.name)}</span>${'구처' in m ? `<span class="구처${m.구처?'':' 모름'}"${m.구처전체?` title="${글(m.구처전체)}"`:''}>${글(m.구처)}</span>` : ''}</div>`).join('');
     /* v2.27.0 목록 = 칸 옆(오른쪽, 자리 없으면 왼쪽, 그것도 없으면 칸 아래 12px) — 칸 아래 끌기 자리를 안 가림 */
