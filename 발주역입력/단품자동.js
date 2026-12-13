@@ -7,7 +7,9 @@
         — 자동 품목명(부속명통일 자동)은 안 씀(단품에서 나오는 값이라 돌고 돎) · 손 확정 없는 줄은 안 봄. 사이즈 = 품목 글자 첫 숫자*숫자.
      ② 그 거래처 단품마다 테스트서버용 제품(품번 = 단품코드, 대소문자 무시) 아래 품번 있는 반제품 줄의 부속명(품명 마지막 「_」 뒤 — 부속명통일 자동·영림원품목등록 공모꼬리와 같은 자리)·규격.
      ③ (부속명, 사이즈) 짝마다: 부속명 같음 + 규격 두 수가 차례까지 똑같음 = 「같음」 · 부속명 같음 + ±2mm(돌린 것 포함, 같음 아님) = 「비슷」.
-     ④ 자동 = 맞는 짝(같음 + 비슷)이 가장 많은 단품 중 그 짝이 모두 「같음」인 단품(같은 수면 모두).
+     ④ v2(12-13, 로앤 v1.12.1 · 이룸산업 v1.10.1): 자동 = 그 제품명의 그 거래처 확정 짝(부속명·사이즈)이 **모두** 그 단품 부속과 「같음」인 단품(여럿이면 모두). 한 짝이라도 비슷·다름이면 자동 아님.
+        — 사장님 「야 이건 사이즈가 다른데 상판사이즈가 다른데 어재 이러니」: v1(맞는 짝이 가장 많은 단품, 같은 수면 모두)은 로앤 「킨포크 하부장/28T(W)」 확정 짝 2개(상판 1200*400 · 800*400) 중 하나만 맞는 단품 16개가 1:1 동점으로 15개 자동이 됨.
+     ④(v1, 지난 규칙) 자동 = 맞는 짝(같음 + 비슷)이 가장 많은 단품 중 그 짝이 모두 「같음」인 단품(같은 수면 모두).
         — 줄마다 붙이면 공통 부속(선반·뒷판 등) 하나로 다른 제품이 무더기로 붙음(12-13 로앤 522개) → 제품 단위로 셈.
         — 「같음」 수만 보면 1mm 다른 진짜 제품을 두고 다른 제품이 붙음(예 이룸 토리5단(GIV): tor_5d 비슷 5 · 킨포5단 같음 3) → 비슷도 같이 셈, 그런 줄은 목록 맨 위에만.
         사람이 고른 단품·사람이 뺀 단품(뺀단품들)은 자동에 안 넣음.
@@ -59,19 +61,19 @@
         const 후 = [];
         for(const u of new Set([...g.values()].map(x => x.u))) for(const d of 목[u]){
           const 하 = 테.아래.get(String(d.코드).toLowerCase()); if(!하) continue;
-          const 같 = [], 비 = [];
-          for(const x of g.values()){ if(x.u !== u) continue;
+          const 같 = [], 비 = [], 다름 = []; let n = 0;
+          for(const x of g.values()){ if(x.u !== u) continue; n++;
             const 같은 = 하.find(y => y.부 === x.b && y.규[0] === x.사[0] && y.규[1] === x.사[1]);
             if(같은){ 같.push(x.b + ' ' + x.사.join('*')); continue; }
             const 비슷 = 하.find(y => y.부 === x.b && 사차(y.규, x.사) <= 2);
-            if(비슷) 비.push(x.b + ' ' + x.사.join('*') + ' ≈ ' + 비슷.규글); }
-          if(같.length || 비.length) 후.push({ 코드:d.코드, 이름:d.이름, 업체:d.업체, 같, 비, 테명:테.번제.get(String(d.코드).toLowerCase()) || '' });
+            if(비슷) 비.push(x.b + ' ' + x.사.join('*') + ' ≈ ' + 비슷.규글); else 다름.push(x.b + ' ' + x.사.join('*')); }
+          if(같.length || 비.length) 후.push({ 코드:d.코드, 이름:d.이름, 업체:d.업체, 같, 비, 다름, n, 다맞음: 같.length === n, 테명:테.번제.get(String(d.코드).toLowerCase()) || '' });
         }
         후.sort((a, b) => (b.같.length + b.비.length) - (a.같.length + a.비.length) || b.같.length - a.같.length || String(a.이름).localeCompare(String(b.이름), 'ko'));
-        const 큰 = 후.length ? 후[0].같.length + 후[0].비.length : 0, n = new Set([...g.values()].map(x => x.b + '\t' + x.사.join('*'))).size;
-        const 말 = x => '테스트서버용 ' + (x.테명 || x.코드) + ' — 부속명·사이즈 같음 ' + x.같.length + '/' + n + (x.같.length ? '\n' + x.같.join('\n') : '') + (x.비.length ? '\n비슷 ' + x.비.length + '\n' + x.비.join('\n') : '');
-        const 자동 = 큰 ? 후.filter(x => x.같.length === 큰 && !x.비.length && !사람.has(String(x.코드).toLowerCase()) && !뺀.has(String(x.코드).toLowerCase())).map(x => ({ 코드:x.코드, 이름:x.이름, 말:말(x) })) : [];
-        표.set(p, { 자동, 추천:후.map(x => ({ 코드:x.코드, 이름:x.이름, 업체:x.업체, 말:말(x), 자동:큰 > 0 && x.같.length === 큰 && !x.비.length })) });
+        /* v2 자동 = 그 거래처 확정 짝이 모두 「같음」(한 짝이라도 비슷·다름 = 자동 아님, 목록 맨 위만) */
+        const 말 = x => '테스트서버용 ' + (x.테명 || x.코드) + ' — 부속명·사이즈 같음 ' + x.같.length + '/' + x.n + (x.같.length ? '\n' + x.같.join('\n') : '') + (x.비.length ? '\n비슷 ' + x.비.length + '\n' + x.비.join('\n') : '') + (x.다름.length ? '\n다름 ' + x.다름.length + '\n' + x.다름.join('\n') : '');
+        const 자동 = 후.filter(x => x.다맞음 && !사람.has(String(x.코드).toLowerCase()) && !뺀.has(String(x.코드).toLowerCase())).map(x => ({ 코드:x.코드, 이름:x.이름, 말:말(x) }));
+        표.set(p, { 자동, 추천:후.map(x => ({ 코드:x.코드, 이름:x.이름, 업체:x.업체, 말:말(x), 자동:x.다맞음 })) });
       }
       return 표;
     }
