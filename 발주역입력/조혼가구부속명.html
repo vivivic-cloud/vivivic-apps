@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 조혼가구부속명 — 드라이브 「하준이형」 엑셀(조혼가구 발주서 시트들) 목록. 사장님 11-24 「발주역입력 메뉴에 조혼가구부속명 메뉴를 만들고 폴더에 하준이형 파일을 목록으로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.28.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.28.1
+     v1.28.1(12-13): 쪽길 「vivic 품목등록1209」 탭 = 새 비빅품목등록.html(옛 vivic품목등록1209.html 지움) — 탭 이름·자리 그대로, 길만 바꿈.
      v1.28.0(12-13): 사장님 「품목등록 테스트서버용에 등록완료된거 빼고 나머지 부속명에 색상명 지워 -원본에 그렇게 기입된거 아니면 다지워」 — 반제품 품명 = 단품명_부속명(색 안 붙임) · 이미 보낸 줄(입력폼 완료)은 옛 품명 그대로 · 품명 칸 색상 빈칸 빨강 없앰.
      v1.27.3(12-11): 사장님 「모바일에서 보링수량 선택할때 아이폰 자체 타자입력이 떠서 목록이 가려지고 타자를 내리면 목록이 닫혀」 — 폰·태블릿 목록 칸 = 자판 없이 목록만, 그 칸을 한 번 더 누르면 자판(표입력.js v16) · 동일속성 목록 = 자판 위.
      v1.27.2(12-11): 쪽길에 「vivic 품목등록1209」 탭 하나만 더함.
@@ -249,9 +250,9 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.28.0</div>
+  <div class="badge">v1.28.1</div>
 </header>
-<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html" class="on">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html" class="on">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구부속명</h1>
 <div class="months" id="고름"></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>

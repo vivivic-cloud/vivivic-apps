@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.5
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.6
+     v1.94.6(12-13): 쪽길 「vivic 품목등록1209」 탭 = 새 비빅품목등록.html(옛 vivic품목등록1209.html 지움) — 탭 이름·자리 그대로, 길만 바꿈.
      v1.94.5(12-13): 사장님 「현진 구매+가공품 이거 왜 오류야 입력폼쪽에선 오류 아닌데」 — 구매+가공품목 상태 = 입력폼 문서 글 그대로(완료 포함 · 저장된 값 기준 · 저장 번호로 없으면 보내기 번호로도 찾음) · 입력폼에 문서 없는 저장 줄(v1.89.0 「오류」) = 「등록 안 됨」(빨강 아님) · 오류건 수 = 입력폼 오류만.
      v1.94.4(12-13): 사장님 「야 취소하면 저장 속성만 취소되야지 입력중인 목록을 삭제하면 어떻하냐」 — 저장 뒤 취소 = 창고만 저장 전 값으로(새 줄은 창고에서만 뺌) · 줄과 입력값은 그대로 남아 「저장 전 고치는 중」(바뀐 칸 노랑 · 저장 켜짐) · 등록저장 값으로 되돌리던 것 뺌.
      v1.94.3(12-13): 사장님 「현진 구매+가공품목 저장버튼 누른후에 취소 버튼이 안눌려진다 - 등록저장도 안눌렀는데」 — 저장했지만 등록저장 전(보낼 줄) = 취소 켜짐 → 마지막 등록저장 상태로(첫 저장 전 창고 값 기억 `보드매입현황_가공저장전` · 없으면 보내기 줄 값 · 보내기에 없는 저장 줄 = 줄 빼기) · 등록저장 뒤 줄 그대로.
@@ -601,9 +602,9 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.94.5</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.94.6</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
-<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
 <div class="months" id="거래처"></div>
 <div class="months" id="볼것"></div>
