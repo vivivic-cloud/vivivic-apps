@@ -15,26 +15,11 @@ pos = {p: i for i, p in enumerate(order)}
 keys = sorted(have, key=lambda k: (pos.get(k, len(order)), int(k) if k.isdigit() else 0))
 parts = [open(have[k], encoding="utf-8").read().strip() for k in keys]
 
-doc = """<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<title>아이엔지홈 - 옵션 정의</title>
-<style>
-body{font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;margin:32px;color:#222}
-table{border-collapse:collapse;width:100%}
-td,th{border:1px solid #ddd;padding:10px;vertical-align:middle;font-size:14px}
-th{background:#f5f5f5}
-img{width:340px;display:block}
-a{color:#0a66c2}
-.note{color:#666;font-size:13px;line-height:1.6}
-h2{margin-top:48px}
-</style>
-</head>
-<body>
-""" + "\n\n".join(parts) + """
-</body>
-</html>
-"""
+# 머리·CSS 는 표본(표본_슈가미니멀신발장_옵션정의.html) 첫 4줄과 한 글자도 다르지 않게(제목만 전체 페이지 이름).
+doc = ("""<!doctype html><html lang="ko"><meta charset="utf-8"><title>아이엔지홈 - 옵션 정의</title>
+<style>body{font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;margin:32px;color:#222}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:10px;vertical-align:middle;font-size:14px}
+th{background:#f5f5f5}img{width:340px;display:block}a{color:#0a66c2}.note{color:#666;font-size:13px;line-height:1.6}</style>
+""" + "\n".join(parts) + "</html>")
 open(os.path.join(D, "index.html"), "w", encoding="utf-8").write(doc)
 print(f"index.html  상품 {len(parts)}개 · {len(doc) // 1024}KB", file=sys.stderr)

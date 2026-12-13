@@ -16,7 +16,7 @@
             stock_price(추가금), is_display/is_selling.  select 의 <option> 순서대로 정렬.
 - 상세이미지: <div id="prdDetail"> ~ <!-- //prdDetail --> 사이 <img ec-data-src|src>
 """
-import html, json, os, re, subprocess, sys
+import csv, html, json, os, re, subprocess, sys
 
 BASE = "https://inghome.co.kr"
 UA = "Mozilla/5.0"
@@ -43,6 +43,11 @@ def main():
     os.makedirs(os.path.join(out, "detail"), exist_ok=True)
     url = f"{BASE}/product/detail.html?product_no={no}"
     s = get(url)
+    # 문서에 적는 주소 = 사이트 목록의 상품 링크 그대로(product_no=…&cate_no=…&display_group=1, 상품목록.csv 상품URL)
+    lst = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "상품목록.csv")
+    for r in csv.DictReader(open(lst, encoding="utf-8-sig")):
+        if r["product_no"] == no and "cate_no=" in r["상품URL"]:
+            url = r["상품URL"]
 
     name = re.search(r'<meta property="og:title" content="([^"]*)"', s)
     name = html.unescape(name.group(1)).strip() if name else ""

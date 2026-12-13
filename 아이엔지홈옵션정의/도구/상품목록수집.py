@@ -71,7 +71,9 @@ def list_products(cate):
             new += 1
             nm = re.search(r'<div class="prd_name">\s*<a[^>]*>(.*?)</a>', b, re.S)
             pr = re.search(r'd-price="(\d*)" d-custom="(\d*)"', b)
-            out.append((no, clean(nm.group(1)) if nm else "", pr.group(2) if pr else "", pr.group(1) if pr else ""))
+            hr = re.search(r'href="(/product/detail\.html\?product_no=\d+[^"]*)"', b)
+            link = BASE + html.unescape(hr.group(1)) if hr else f"{BASE}/product/detail.html?product_no={no}"
+            out.append((no, clean(nm.group(1)) if nm else "", pr.group(2) if pr else "", pr.group(1) if pr else "", link))
         if new == 0 or not re.search(rf"page={page + 1}\b", s):
             break
         page += 1
@@ -84,11 +86,11 @@ def main():
     dest = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "상품목록.csv")
     names, tree = menu()
     rows = {}  # product_no -> dict
-    def add(no, nm, sale, cons, big, mid):
+    def add(no, nm, sale, cons, link, big, mid):
         label = big + (" > " + mid if mid else "")
         if no not in rows:
             rows[no] = dict(대분류=big, 중분류=mid, 상품명=nm, product_no=no,
-                            상품URL=f"{BASE}/product/detail.html?product_no={no}",
+                            상품URL=link,  # 목록 페이지 링크 그대로(product_no=…&cate_no=…&display_group=1)
                             판매가=sale, 정가=cons, 전체분류=[label])
         elif label not in rows[no]["전체분류"]:
             rows[no]["전체분류"].append(label)
