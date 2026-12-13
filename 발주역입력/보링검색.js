@@ -78,7 +78,7 @@ function 이름부속(이름){
     if(/(^|[^a-z])top/.test(n)) 들.add('상판');
     if(/(^|[^a-z])bot/.test(n)) 들.add('지판');
     if(/(^|[^a-z])rack/.test(n)) 들.add('고정선반');
-    if(/door/.test(n)) 들.add('도어');   /* v16(12-14) 도어 줄도 보링파일 참고(전엔 낱말 없어 도어 파일이 안 걸림) — 도어L·R 줄 = 밑부 「도어」 */
+    if(/door/.test(n)) 들.add('도어');   /* v16(12-14) 도어 줄도 보링파일 참고(전엔 낱말 없어 도어 파일이 안 걸림) — 도어L·R·상·하 줄 = 밑부 「도어」(v17) */
     if(/side/.test(n)){ const m = n.match(/side[\s\-_.()]*([lr](?:[\s.\/,&-]*[lr])*)(?![a-z])/);
         const 글 = m ? m[1] : '', l = 글.includes('l'), r = 글.includes('r');
         들.add(l && !r ? 측판L : r && !l ? 측판R : 측판공); }
@@ -381,7 +381,7 @@ function 두장펼침(목){
 let 참고쏨 = false;
 function 참고(규, 부속, 두께){
     if(!파일들 || !크기){ if(!참고쏨){ 참고쏨 = true; 목록읽기().then(() => { if(파일들) document.dispatchEvent(new Event('보링참고읽음')); else 참고쏨 = false; }); } return null; }
-    const 부 = String(부속 || '').trim().toLowerCase(), 밑부 = /^측판/.test(부) ? '' : 부.replace(/[lrs]$/, '') !== 부 ? 부.replace(/[lrs]$/, '') : '', m = String(두께 || '').match(/\d+(?:\.\d+)?/), T = m ? +m[0] : 0, 목 = [];
+    const 부 = String(부속 || '').trim().toLowerCase(), 밑부 = /^측판/.test(부) ? '' : /^도어./.test(부) ? '도어' : 부.replace(/[lrs]$/, '') !== 부 ? 부.replace(/[lrs]$/, '') : '', m = String(두께 || '').match(/\d+(?:\.\d+)?/), T = m ? +m[0] : 0, 목 = [];
     for(const f of 파일들){ const k = 크기.get(f.열쇠); if(!k || k.수 == null || !비슷(규, k) || !(맞는정도(f, 부) || (밑부 && 맞는정도(f, 밑부)))) continue;
         let 수 = k.수, 둘 = false; if(두장T(k.T, T)){ 수 = k.수 / 2; 둘 = true; } else if(T && k.T != null && Math.abs(k.T - T) > 0.5) continue;   /* v14 두께 빈칸 + LPZ 36 도 ÷2 */
         목.push({ 수, 원: k.수, 둘, 길: f.길, 열쇠: f.열쇠, W: k.W, H: k.H, T: k.T }); }
