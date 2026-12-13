@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.2
+     v1.94.2(12-13): 사장님 「현진 구매가공 저장 취소 등 버튼이 이상하고 입력중 나갔다들어오면 입력하던가 다 없어져」 — 구매+가공품목 표: ① 칸을 고친 채 저장·취소를 누르면 칸 떠남이 표를 다시 그려 누른 단추가 사라져 한 번 더 눌러야 했던 것 → 누르는 동안 다시 그리기 미룸 ② 저장 = 바뀐 것 있을 때만 켜짐(새 줄은 늘) · 취소 = 모든 열린 줄(전엔 창고에 없는 새 줄에만) · 입력폼 상태 글(대기·오류 등)은 단추 뒤에도 ③ 저장 전 초안 = 이 기기 localStorage `보드매입현황_가공초안`(치는 대로) — 다른 쪽·거래처·새로고침 뒤 되살림 · 그새 창고 값이 바뀌었으면 손댄 칸만 얹음 · 저장·취소 = 지움.
      v1.94.1(12-13): 사장님 「현진 누계에는 왜 검색이 없어」 — 모든 표 화면(누계·월별·매입품목·영림원등록·가공품목·완료건 등) 위 공통 찾기 줄(거래명세서.js v553 찾기줄 — 출고내역 찾기 줄과 같은 모양·동작)
      v1.94.0(12-12): 사장님 「야 이거 사이즈 관련도 없는게 왜 선택 목록에 나오는거야」 — 진아 단가표 영림원 부속 드롭·붙여넣기·글 치기 = 그 줄 사이즈와 규격이 같은 부속만(뒤바뀜 같음 · 이미 이은 값 그대로).
      v1.93.2(12-13): 「N월 명세서」에 찾기 줄(거래명세서.js v552 — 로앤·이룸 출고내역 찾기 줄과 같은 모양·동작)
@@ -597,7 +598,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.94.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.94.2</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -2994,6 +2995,15 @@ async function 완료건그리기(){
   속.innerHTML = `<div class="표통"><div class="표"><table class="dpr-t 완료건표"><thead>${머}</thead><tbody>${몸}</tbody></table></div><div class="글">${줄.length}줄</div></div>`;
 }
 const 가공오류열림 = new Set(), 가공품목 = {}, 가공품목보내기 = {}, 가공품목결과 = {}, 가공품목듣기 = {}, 가공품목보관 = {}, 가공풀린 = new Set(), 가공고친 = new Set(), 가공초안 = new Map(), 가공방금 = new Set(); let 가공초안끔 = false;   /* v1.59.10 사장님 「그 자리에 남기보다 내가 저장을 눌러야 변경돼야 하는 거 아니야?」 — 가공고친 = 고치기로 연 줄(거래처 \n 열쇠) · 가공초안 = 그 줄 화면 값(저장 전 — 창고·보관·보내기에 안 감) · 저장 단추 = 반영 · 취소 = 버림 */   /* v1.52.0 완료보관 · 고치기로 푼 줄(거래처 \n 열쇠, 이 화면 동안) */
+/* v1.94.2 사장님 「현진 구매가공 저장 취소 등 버튼이 이상하고 입력중 나갔다들어오면 입력하던가 다 없어져」 — 저장 전 초안 = 이 기기 localStorage(창고엔 저장 단추 때만 · 보내기·입력폼은 창고만 봄) · 저장·취소 = 지움 */
+const 가공초안키 = '보드매입현황_가공초안';
+let 가공단추누름 = false, 가공밀린 = false;   /* 칸을 고친 채 저장·취소를 누르면 칸 떠남(change)이 표를 다시 그려 누른 단추가 사라지던 것 — 누르는 동안은 다시 그리기를 미룸 */
+try{ const o = JSON.parse(localStorage.getItem(가공초안키) || '{}') || {}; for(const [id, 초] of Object.entries(o)) if(초 && 초.값 && typeof 초.처음 === 'string'){ 가공초안.set(id, { 원장:초.원장 || '', 값:초.값, 처음:초.처음, 복원:true }); 가공고친.add(id); } }catch(e){}
+const 가공초안다름 = 초 => { if(!초) return false; let 처 = {}; try{ 처 = JSON.parse(초.처음 || '{}') || {}; }catch(e){} const v = 초.값 || {}; return [...new Set([...Object.keys(처), ...Object.keys(v)])].some(k => String(처[k] ?? '').trim() !== String(v[k] ?? '').trim()); };
+function 가공초안보관(){ const o = {};
+  for(const [id, 초] of 가공초안){ if(!가공고친.has(id)) continue; const n = id.indexOf('\n'), s2 = id.slice(0, n), 키 = id.slice(n + 1);
+    if(!가공품목[s2] || !가공품목[s2].has(키) || 가공초안다름(초)) o[id] = { 원장:초.원장 || '', 값:초.값, 처음:초.처음 }; }
+  try{ if(Object.keys(o).length) localStorage.setItem(가공초안키, JSON.stringify(o)); else localStorage.removeItem(가공초안키); }catch(e){} }
 /* v1.52.0 구매+가공 등록완료 보관 — 여섯 단계 모두 입력폼 완료가 된 때의 값을 _가공품목_{거래처}.완료보관.{열쇠} 에(통째 mergeFields) */
 async function 가공보관바꿈(s, 더, 뺄){
   const 새 = { ...(가공품목보관[s] || {}), ...(더 || {}) }; for(const k of (뺄 || [])) delete 새[k];
@@ -3286,7 +3296,12 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
   /* v1.89.2 사장님 「등록 완료 줄은 입력 못 하게 잠금 · 미완료·오류 줄은 단추 없이 항상 바로 입력」 — 완료(분류·자재·구매단가 저장 기준) = 잠금(보기만 · 고치기·지우기 없음 · 열린 초안도 버림) · 그 밖 보이는 줄 = 저장된 줄이면 바로 입력칸(초안 자동) */
   보일.forEach(m => { const id = 아이디(m);
     if(완(m)){ 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); return; }
-    if(가공고친.has(id)) return; const 저 = 가공품목[s].get(줄키(m)); if(!저) return;
+    if(가공고친.has(id)){ const 초 = 가공초안.get(id), 저 = 가공품목[s].get(줄키(m));   /* v1.94.2 되살린 초안 — 그새 창고 값이 바뀌었으면 손댄 칸만 얹음 */
+      if(초 && 초.복원){ delete 초.복원; if(저 && JSON.stringify(저.값 || {}) !== 초.처음){ let 옛 = {}; try{ 옛 = JSON.parse(초.처음) || {}; }catch(e){} const 새 = { ...(저.값 || {}) };
+        for(const k of new Set([...Object.keys(옛), ...Object.keys(초.값)])) if(트(옛[k]) !== 트(초.값[k])){ if(트(초.값[k])) 새[k] = 초.값[k]; else delete 새[k]; }
+        가공초안.set(id, { 원장:초.원장 || 저.원장 || '', 값:새, 처음:JSON.stringify(저.값 || {}) }); } }
+      return; }
+    const 저 = 가공품목[s].get(줄키(m)); if(!저) return;
     가공초안.set(id, { 원장:저.원장 || '', 값:{ ...(저.값 || {}) }, 처음:JSON.stringify(저.값 || {}) }); 가공고친.add(id); });
   const 열 = l => ` data-열="${글('가공새_' + l)}"`;
   /* v1.59.34 사장님 「이게 품목명이 아니잖아. 구매+가공 품목명이 나와야 된다고」 — 맨 앞(붙박이) = 구매+가공 자재명 · 자재번호 · 그 뒤 가공(납품제품명) · 원장 */
@@ -3318,8 +3333,8 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
       if(!열린(f.k)) return `<td class="따${묶} ${색}${바}"${제 ? ` title="${글(제)}"` : ''}>${글(v)}</td>`;
       return `<td class="입${묶} ${색}${바}"${제 ? ` title="${글(제)}"` : ''}><input data-가="${f.k}" value="${글(v)}" autocomplete="off"></td>`;
     }).join('');
-    const 폼 = 폼상태(m) || (오류줄(m) ? { 글:'오류', 제:오류까닭(m) } : { 글:'', 제:'' }), 상 = 폼.글;   /* v1.59.41 입력폼 문서 글 그대로 */
-    h += `<td class="등록 묶${보낼(m) ? ' 보낼칸' : ''}">${고침 ? `<button type="button" class="chip on" data-가저장="${글(id)}"${막 ? ' disabled' : ''}>저장</button>${가공품목[s].has(줄키(m)) ? '' : ` <button type="button" class="chip" data-가취소="${글(id)}">취소</button>`}` : (상 ? `<span class="폼상태글${상==='오류' ? ' 오류글' : ''}"${폼.제 ? ` title="${글(폼.제)}"` : ''}>${글(상)}</span>` : '')}</td></tr>`;
+    const 폼 = 폼상태(m) || (오류줄(m) ? { 글:'오류', 제:오류까닭(m) } : { 글:'', 제:'' }), 상 = 폼.글, 저있 = 가공품목[s].has(줄키(m)), 다름 = 고침 && 가공초안다름(초);   /* v1.59.41 입력폼 문서 글 그대로 */
+    h += `<td class="등록 묶${보낼(m) ? ' 보낼칸' : ''}">${고침 ? `<button type="button" class="chip on" data-가저장="${글(id)}"${막 ? ' data-막="1"' : ''}${막 || !(새줄 || 다름) ? ' disabled' : ''}>저장</button> <button type="button" class="chip" data-가취소="${글(id)}"${!저있 || 다름 ? '' : ' disabled'}>취소</button>${상 ? ' ' : ''}` : ''}${상 ? `<span class="폼상태글${상==='오류' ? ' 오류글' : ''}"${폼.제 ? ` title="${글(폼.제)}"` : ''}>${글(상)}</span>` : ''}</td></tr>`;   /* v1.94.2 저장 = 바뀐 것 있을 때만(새 줄은 늘) · 취소 = 모든 열린 줄(바뀐 것 있을 때 · 새 줄은 늘) · 입력폼 상태 글은 단추 뒤에도 */
   });
   h += '</tbody></table>';
   const 신규 = `<select class="chip" data-가신규><option value="">신규등록</option>${가공후보.map(m => `<option value="${글(줄키(m))}">${글(라벨(m))}</option>`).join('')}</select>`;
@@ -3330,15 +3345,26 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
     if(!가공품목[s].has(원키) && !가공초안.has(s + '\n' + 원키)){ 가공초안.set(s + '\n' + 원키, { 원장:'', 값:{}, 처음:'{}' }); 가공고친.add(s + '\n' + 원키); }
     else { const 키 = 조합키머리 + Date.now().toString(36), 값 = { 조합원:원키 }; 가공초안.set(s + '\n' + 키, { 원장:'', 값, 처음:JSON.stringify(값) }); 가공고친.add(s + '\n' + 키); }
     가공품목그리기(); };
-  속.querySelectorAll('[data-가저장]').forEach(b => b.onclick = () => { const id = b.dataset.가저장, 키 = id.slice(s.length + 1), 초 = 가공초안.get(id); if(!초) return;
+  속.querySelectorAll('[data-가저장],[data-가취소]').forEach(b => b.onpointerdown = () => { 가공단추누름 = true;
+    const 끝 = () => setTimeout(() => { 가공단추누름 = false; if(가공밀린){ 가공밀린 = false; 가공품목그리기(); } }, 400);
+    addEventListener('pointerup', 끝, { once:true }); addEventListener('pointercancel', 끝, { once:true }); });
+  속.querySelectorAll('[data-가저장]').forEach(b => b.onclick = () => { const id = b.dataset.가저장, 키 = id.slice(s.length + 1);
+    if(가공밀린){ 가공밀린 = false; 가공품목그리기(); const nb = [...document.querySelectorAll('#속 [data-가저장]')].find(x => x.dataset.가저장 === id); if(!nb || nb.disabled) return; }   /* 방금 고친 칸으로 막힘 다시 봄 */
+    const 초 = 가공초안.get(id); if(!초) return;
     if(!가공품목[s].has(키)) 가공방금.add(id);
     가공품목[s].set(키, { 원장:초.원장, 값:{ ...초.값 } }); 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목저장(s); 가공품목그리기(); });
-  속.querySelectorAll('[data-가취소]').forEach(b => b.onclick = () => { const id = b.dataset.가취소; 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목그리기(); });
+  속.querySelectorAll('[data-가취소]').forEach(b => b.onclick = () => { const id = b.dataset.가취소; 가공밀린 = false; 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목그리기(); });
+  가공초안보관();
   const 표 = 속.querySelector('.가공표');
   표.querySelectorAll('input[data-가]').forEach(el => {
-    el.onchange = () => { const tr = el.closest('tr'), m = 보일.find(x => 줄키(x) === tr.dataset.key), id = m && 아이디(m), 초 = id && 가공초안.get(id); if(!초) return;
-      const k = el.dataset.가, v = 트(el.value), 새 = { ...초.값 }; if(v) 새[k] = v; else delete 새[k]; if(k==='o_code') 초.원장 = '';
-      가공초안.set(id, { ...초, 값:새 }); 가공품목그리기(); };
+    const 넣기 = () => { const tr = el.closest('tr'), m = 보일.find(x => 줄키(x) === tr.dataset.key), id = m && 아이디(m), 초 = id && 가공초안.get(id); if(!초) return null;
+      const k = el.dataset.가, v = 트(el.value), 새 = { ...초.값 }; if(v) 새[k] = v; else delete 새[k]; if(k==='o_code' && 트(초.값[k]) !== v) 초.원장 = '';
+      가공초안.set(id, { ...초, 값:새 }); return { tr, m, 초:가공초안.get(id) }; };
+    el.oninput = () => { const r = 넣기(); if(!r) return; 가공초안보관();   /* v1.94.2 치는 대로 이 기기에 보관 · 단추만 바로 켬(다시 그리기는 칸 떠날 때) */
+      const 저있 = 가공품목[s].has(줄키(r.m)), 다 = 가공초안다름(r.초); let 처 = {}; try{ 처 = JSON.parse(r.초.처음) || {}; }catch(e){}
+      const 저b = r.tr.querySelector('[data-가저장]'), 취b = r.tr.querySelector('[data-가취소]');
+      if(저b) 저b.disabled = 저b.dataset.막 === '1' || !(!저있 || !트(처.m_code) || 다); if(취b) 취b.disabled = !(!저있 || 다); };
+    el.onchange = () => { if(!넣기()) return; if(가공단추누름){ 가공밀린 = true; 가공초안보관(); return; } 가공품목그리기(); };
     el.onkeydown = e => { if(e.key==='Enter') el.blur(); };
   });
   const 목록 = td => {
