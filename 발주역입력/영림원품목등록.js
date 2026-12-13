@@ -775,7 +775,10 @@ const 고정경고 = () => (window.색상두께자재 && 색상두께자재.고�
    예외 = 고정값 칸을 확인창(예)으로 일부러 바꾼 값만 — 표시 _입력 #고정바꿈 {칸@품번:'1'} · 옛 손 값은 지우지 않음(참고용 · 화면·셈만 규칙값) · 색상 있는데 규칙이 비면 = 빈칸 + 빨강(옛 값으로 안 메움) */
 const 고정바꿈자리 = '#고정바꿈';
 const 고정바꿈 = (p, k) => String(원값(고정바꿈자리, k + '@' + p) || '').trim() === '1';
-function 색빈(p, k){ if(!색칸.has(k) || !색설정.목록 || 색끔 || 시트먼저(p, k)) return null; const g = 색부속(p); if(g !== 'A' && g !== '백판넬') return null; if(g === '백판넬' && k !== '합판코드' && k !== '보드두께') return null;
+/* v2.302.0 사장님 「자재매칭이 안된건 빈칸으로 나오게 해야지 영림원등록된 자재나 필름이 아니면 이곳에 나타나면 안돼 그래서 자재매칭을 하는거야」
+   — 합판코드·필름코드 자동 값 = 자재매칭 짝(시트짝)만 · 색상 규칙(색값·색빈)·색상 짝(짝셈)은 안 씀(조혼 줄은 옛 그대로) · 보이는 값이 입력폼 완료 자재가 아니면 빈칸(`값` · 입력폼 완료 잠긴 품번 빼고) */
+const 매칭만칸 = (p, k) => (k === '합판코드' || k === '필름코드') && !조혼값.has(p);
+function 색빈(p, k){ if(!색칸.has(k) || !색설정.목록 || 색끔 || 매칭만칸(p, k) || 시트먼저(p, k)) return null; const g = 색부속(p); if(g !== 'A' && g !== '백판넬') return null; if(g === '백판넬' && k !== '합판코드' && k !== '보드두께') return null;
   const id = 색고름(p); if(!id) return null; const 명 = 색이름(id); if(명 == null || 색값(p, k)) return null;
   return { 명, 왜:'색상 「' + 명 + '」 — 구매자재설정 ' + (g === '백판넬' ? '2.7 백판넬 보드' : k === '필름코드' ? '18 엣지' : '18 보드') + ' 빈칸' }; }
 const 규칙이김 = (p, k) => (색칸.has(k) && !!(색값(p, k) || 색빈(p, k))) || (!!고정값(p, k) && !고정바꿈(p, k));
@@ -797,7 +800,7 @@ function 색고름(p){ const 모 = 색모.get(p); if(!모 || !모.size) return '
 /* v2.265.0 사장님 「자재는 테스트서버용 값의 매칭이 우선」 — 시트 코드 매칭(시트짝)이 서는 줄은 제품 색·구매자재설정 색상 값을 안 씀(합판코드·필름코드와 그 두께). 조혼생산제품정보 줄·잠긴 줄·NC·고정값 부속은 전과 같음 */
 let 색끔 = false;
 function 시트먼저(p, k){ if(조혼값.has(p)) return false; const 칸 = k === '보드두께' ? '합판코드' : k === '엣지두께' ? '필름코드' : k; return (칸 === '합판코드' || 칸 === '필름코드') && !!시트짝(p, 칸); }
-function 색값(p, k){ if(!색칸.has(k) || !색설정.목록 || 색끔 || 시트먼저(p, k)) return null; const g = 색부속(p); if(g === '서랍재' || g === '속고' || g === '서랍쫄대') return null;   /* v2.241.0 서랍재·속고 = 색상 상관없는 고정값(고정값) — 아래 속고·서랍재 갈래는 안 씀 */ const id = 색고름(p);
+function 색값(p, k){ if(!색칸.has(k) || !색설정.목록 || 색끔 || 매칭만칸(p, k) || 시트먼저(p, k)) return null; const g = 색부속(p); if(g === '서랍재' || g === '속고' || g === '서랍쫄대') return null;   /* v2.241.0 서랍재·속고 = 색상 상관없는 고정값(고정값) — 아래 속고·서랍재 갈래는 안 씀 */ const id = 색고름(p);
   if(k === '필름코드' && g !== '백판넬' && !(g && id)) return 보드엣지(p);   /* v2.246.0 제품 색상 규칙이 없는 줄 = 엣지 색 = 보드 색 */
   if(!g || !id) return null; const 명 = 색이름(id); if(명 == null) return null;
   if(k === '필름코드' && 시트먼저(p, '합판코드')) return 보드엣지(p);   /* v2.265.0 보드가 시트 매칭이면 엣지도 그 보드 색 */
@@ -1756,7 +1759,7 @@ const 필수칸 = {
   [BOM시트]: new Set(['모품목명','모품목번호','모품목BOM차수','하위품명','하위품번','투입단위','소요량(분자)','소요량(분모)'])
 };
 let 입력 = {}, 더럽 = new Map(), 연동줄 = [], 조립줄 = [], 모줄 = [];
-let 자재목록 = { 합판:[], 필름:[] }, 폼자재 = null, 공개자재 = [];
+let 자재목록 = { 합판:[], 필름:[] }, 폼자재 = null, 공개자재 = [], 등록자재번 = null;   /* v2.302.0 등록자재번 = 입력폼 자재 완료 자재번호 모두 */
 const 열쇠 = (p,k) => p + '\t' + k;
 const 원값 = (p,k) => { const x = 열쇠(p,k); if(더럽.has(x)) return 더럽.get(x); const o = 입력[p]; if(o && o[k] != null) return String(o[k]);
   const q = 바꾼원(p); return q ? 원값(q, k) : ''; };   /* 그 줄에 넣은 값(손 값)만 · v2.126.0 품번을 바꾼 줄 = 그 줄 값이 없으면 원래 품번 값 */
@@ -2042,7 +2045,8 @@ function 줄분류(p, k){ if(!품목칸 || 더럽.has(열쇠(p, k))) return null
   if(줄분류판 !== 품목조각){ 줄분류판 = 품목조각; 줄분류표 = new Map(); const pi = 품목칸.indexOf('품번'), ix = 품분류칸.map(c => 품목칸.indexOf(c));
     if(pi >= 0 && ix.every(i => i >= 0)) for(const z of 품목조각) for(const r of (z || [])){ const q = String(r.v[pi] ?? '').trim(); if(q && !줄분류표.has(q)) 줄분류표.set(q, ix.map(i => String(r.v[i] ?? ''))); } }
   const a = 줄분류표.get(p); return a ? a[품분류칸.indexOf(k)] : null; }
-const 값 = (p,k) => { if(품분류칸.includes(k)){ const z = 줄분류(p, k); if(z != null) return z; }
+const 값 = (p,k) => { const v = 값원(p,k); if((k === '합판코드' || k === '필름코드') && v && 등록자재번 && 등록자재번.size && !등록자재번.has(String(v).trim()) && !완료잠긴번(p)) return ''; return v; };   /* v2.302.0 영림원(입력폼 완료) 자재가 아니면 빈칸 */
+const 값원 = (p,k) => { if(품분류칸.includes(k)){ const z = 줄분류(p, k); if(z != null) return z; }
   if(색칸.has(k)){ const c = 색값(p, k); if(c) return c.v; if(색빈(p, k)) return ''; }   /* v2.218.0 제품 색상 = 손 값보다 먼저 · v2.244.0 색상 있는데 규칙 빈칸 = 빈칸(옛 값 안 씀) */
   { const f = 고정값(p, k); if(f && !고정바꿈(p, k)) return f.v; }   /* v2.244.0 전 제품 고정값 = 손 값보다 먼저(확인창으로 바꾼 값만 예외) */
   if(조혼엣지칸(p, k)) return String(조혼값.get(p)[k] ?? '');   /* v2.234.0 조혼 반제품 엣지W·D = 조혼생산제품정보 값(두 화면 같음) */
@@ -2284,7 +2288,7 @@ function 시트속성(p, k){ if(짝중 || (k !== '보드두께' && k !== '엣지
     return v && !엣두못(f, h) && 맞(v, '필름코드', '필름') ? { v, 근거:'자동 — 시트 필름코드(' + f + ') 두께 ' + v } : null; }
   if(!h || NC흐름(p)) return null; const c = String(값(p, '합판코드') ?? '').trim(), v = !c ? '' : 결보호표.O.includes(c) ? 'O' : 결보호표.X.includes(c) ? 'X' : '';
   return v ? { v, 근거:'자동 — 등록된 같은 자재(' + c + ') 결보호 ' + v } : null; }
-function 짝규칙(p, k){ const s = 조혼값.has(p) ? null : 시트짝(p, k); if(s) return s;   /* v2.265.0 시트 매칭 먼저 · 없는 줄만 색상 짝 */
+function 짝규칙(p, k){ const s = 조혼값.has(p) ? null : 시트짝(p, k); if(s) return s; if(!조혼값.has(p)) return null;   /* v2.302.0 자재매칭 짝 없음 = 빈칸 */   /* v2.265.0 시트 매칭 먼저 · 없는 줄만 색상 짝 */
   const a = 짝셈(p, k); if(a && !a.빈){ const 딴 = 조혼값.has(p) ? null : 시트짝(p, k === '합판코드' ? '필름코드' : '합판코드'); if(!딴 || !a.짝 || !a.짝[0] || a.짝[k === '합판코드' ? 1 : 0] === 딴.v) return a; }
   return 조혼값.has(p) ? 시트짝(p, k) : null; }
 function 짝빈칠(통){ 통.querySelectorAll('td.편[data-k="합판코드"],td.편[data-k="필름코드"]').forEach(td => { if(td.classList.contains('편집중')) return;
@@ -2611,7 +2615,7 @@ function 자재차례(목, 두께, t){
 }
 function 자재정리(){
   const 사본 = (공개완료원 || []).map(x => { const 트 = v => String(v ?? '').trim(); return { code:트(x.자재번호), name:트(x.자재명), spec:트(x.규격), big:트(x.대분류), sm:트(x.소분류) }; });   /* v2.51.0 로그인 없으면 입력폼 완료 사본 _자재 도(구매+가공 재공품 md-… 등) */
-  const 목 = 폼자재 || 공개자재.concat(사본), 본 = new Set(); 자재목록 = { 합판:[], 필름:[] };
+  const 목 = 폼자재 || 공개자재.concat(사본), 본 = new Set(); 자재목록 = { 합판:[], 필름:[] }; 등록자재번 = new Set(목.map(m => String(m.code ?? '').trim()).filter(Boolean));
   for(const m of 목){ const t = 자재종류(m.big); if(!t || !m.code || 본.has(m.code)) continue; 본.add(m.code); 자재목록[t].push(m); }
   for(const t in 자재목록) 자재목록[t].sort((a,b) => (a.name||a.code).localeCompare(b.name||b.code) || a.code.localeCompare(b.code));
   연동칠();
