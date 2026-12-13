@@ -2368,7 +2368,7 @@ function 완료접칠(줄들, 칩메){
 const 제품메뉴 = ['품목', '재공품', 'BOM', '공정흐름', '소요자재', '워크센터'];
 function 폼완(x){ if(!x || typeof x !== 'object') return false; if(typeof x.상태 === 'string') return x.상태 === '완료'; const v = Object.values(x).filter(y => y && typeof y === 'object'); return v.length > 0 && v.every(y => y.상태 === '완료'); }
 function 제품완료(p){ if(!p || !window.폼결과 || !폼결과.다()) return false; const id = 조각이름(p); let n = 0;
-  for(const m of 제품메뉴){ const S = 보내기들[m] && 보내기들[m].S, z = S && S.조 && S.조.get(id), 결 = 폼결과.결과(m) || {}; for(const x of ((z && z.줄) || [])){ n++; if(!폼완(결[x.열쇠])) return false; } }
+  for(const m of 제품메뉴){ const S = 보내기들[m] && 보내기들[m].S; if(S && S.F && S.F.has(id)){ n++; continue; } const z = S && S.조 && S.조.get(id), 결 = 폼결과.결과(m) || {}; for(const x of ((z && z.줄) || [])){ n++; if(!폼완(결[x.열쇠])) return false; } }
   return n > 0; }
 /* v2.199.0 등록중 쪽(분배 방 사장님 「대상 = 아직 등록이 다 안 끝난 제품(메뉴 하나라도 안 끝났으면 여기, 끝난 메뉴 줄은 지금처럼 잠금 표시)」) —
    흐름 탭 줄 중 제품이 끝난 줄만 숨김(보이기만 — 셈·보내기·확인필요 그대로) · 끝남 = 제품완료(6 메뉴) + 그 제품 외주계약 줄 거래처 모두 완료 */
@@ -2834,7 +2834,7 @@ const 잠긴차례 = 번들 => JSON.stringify(번들.filter(p => p && 등록잠�
 function 잠긴차례확인(){ const t = 받은[품목시트] && 받은[품목시트].querySelector && 받은[품목시트].querySelector('table'); if(!t) return;
   if(t.querySelector('td.편집중, td[contenteditable="true"]')) return;
   const 번 = [...t.querySelectorAll('tbody > tr.제품줄')].map(tr => tr.dataset.p || ''); if(잠긴차례(번) !== 잠긴차례글 || (단품고 && 단품잠글 !== 단품잠셈())) try{ 품목표다시(); }catch(e){ console.warn('잠긴차례', e); } }
-function 등록잠금갱신(){ if(등록잠금틀) return; 등록잠금틀 = setTimeout(() => { 등록잠금틀 = 0; try{ 완료풀림확인(); }catch(e){ console.warn('완료풀림', e); } if(!등록잠금셈()) return; new Set([...document.querySelectorAll('#속 table'), ...Object.values(받은).map(x => x && x.querySelector && x.querySelector('table')).filter(Boolean)]).forEach(t => { try{ 잠김칠(t); }catch(e){} });   /* v2.176.0 안 보이는 탭 표도 */ 잠긴차례확인(); 흐름상태예약(); }, 200); }
+function 등록잠금갱신(){ if(등록잠금틀) return; 등록잠금틀 = setTimeout(() => { 등록잠금틀 = 0; for(const b of Object.values(보내기들)) try{ b.조각받기(); }catch(e){ console.warn('조각받기', e); } try{ 완료풀림확인(); }catch(e){ console.warn('완료풀림', e); } if(!등록잠금셈()) return; new Set([...document.querySelectorAll('#속 table'), ...Object.values(받은).map(x => x && x.querySelector && x.querySelector('table')).filter(Boolean)]).forEach(t => { try{ 잠김칠(t); }catch(e){} });   /* v2.176.0 안 보이는 탭 표도 */ 잠긴차례확인(); 흐름상태예약(); }, 200); }
 /* v2.172.0 분배 방 「입력폼 소요자재 대기 28건이 이 원장들을 「조달구분 제작」으로 적고 있음 — 원자재면 「구매」여야 함」(구매+가공품 = 원장 v2.171) —
    잠긴(대기·진행중·완료) 소요자재 줄은 옛 값 그대로지만, 그 안 소요자재 줄 「조달구분」 만: 옛 값 제작 · 지금 셈 구매(손 값 없음 = 자재 자산분류 따라) · 입력폼 자재 자산분류 원자재 → 구매로 고쳐 보냄(지문 다시) — 입력폼 대기 문서는 받기 상자 「넘길」(고쳐 다시 대기)로 반영. */
 function BOM풀린품번(){   /* v2.173.0 BOM 보내기 줄 중 입력폼 결과 없는(풀린) 줄의 반제품 품번(모품목 = 품번 또는 품번_재공품 꼬리) */
@@ -2914,15 +2914,45 @@ async function 흐름표지쓰기(){   /* 줄보다 먼저 — 입력폼 받기 
   if(JSON.stringify([새.조혼, 새.공용]) === JSON.stringify([옛.조혼 || [], 옛.공용 || []])) return;
   const { doc, setDoc } = window.fbRead;
   await setDoc(doc(window.db, ...보내기자리, '_흐름'), Object.assign({ 고친때:new Date().toISOString() }, 새)); 흐름표지 = 새; }
+const 조각나눔메뉴 = ['품목', '재공품', 'BOM', '품목별공정흐름', '소요자재', '워크센터'];
+let 판잰 = null;
+function 조각판정(){   /* v2.318.0 열 때 안 받을 끝난 제품 = 제품 6메뉴 입력폼 결과가 그 제품에 하나 이상 있고 모두 완료 + 외주계약 그 제품 줄 모두 완료(작업완료와 같은 셈, 조각 대신 입력폼 결과) · null = 아직 못 셈 · false = 로그인 없음(통째로 받음) */
+  if(window.폼로그인 === false) return false;
+  if(!(window.폼로그인 && window.폼결과 && 폼결과.다() && 품목칸 && 품목조각.length && 품목조각.every(Boolean))) return null;
+  const 외 = 보내기들.외주계약 && 보내기들.외주계약.S; if(!외 || 외.조 === null) return null;
+  if(판잰 && Date.now() - 판잰.t < 500) return 판잰.f;
+  const 지 = 전체로(제품지도), 색 = {};
+  for(const m of 제품메뉴){ const 결 = 폼결과.결과(m) || {}, g = new Map(); for(const k of Object.keys(결)){ const p = 지.get(m === '워크센터' ? String(k).split('\t')[0] : k); if(!p) continue; const id = 조각이름(p); let a = g.get(id); if(!a) g.set(id, a = { 끝:true }); if(!폼완(결[k])) a.끝 = false; } 색[m] = g; }
+  const 외결 = 폼결과.결과('외주계약') || {}, f = id => 제품메뉴.every(m => { const a = 색[m].get(id); return !!a && a.끝; }) && (((외.조.get(id) || {}).선) || []).every(x => 폼완(외결[x.열쇠]));
+  판잰 = { t:Date.now(), f }; return f; }
 function 보내기틀(이름, 짜기){
-  const S = { 머:undefined, 조:null, 쓰는중:false, 쓴:null, 옛판:undefined, 이름 };   /* v2.179.0 폼결과 열쇠 */
-  const 지문들 = 목 => (목||[]).map(z => z.지문).join('\n');
+  const S = { 머:undefined, 조:null, 쓰는중:false, 쓴:null, 옛판:undefined, 이름, F:null, 받:new Map(), 실:new Map(), 남:0, 첫:false, 전체:false, 기다림:0 };   /* v2.179.0 폼결과 열쇠 · v2.318.0 F = 안 받은 끝난 제품 조각 */
+  const 지문들 = 목 => (목||[]).map(z => z.지문).join('\n'), 부분 = 조각나눔메뉴.includes(이름), 결이름 = 이름 === '품목별공정흐름' ? '공정흐름' : 이름;
   return { S, 구독(){ const { doc, getDoc, collection, onSnapshot } = window.fbRead;
       getDoc(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_영림원폼','_' + 이름 + '_영림원품목등록')).then(d => { S.옛판 = (d.exists() && d.data().보내기 && d.data().보내기.판) || 0; this.쓰기(); }, () => { S.옛판 = 0; this.쓰기(); });
-      onSnapshot(doc(window.db, ...보내기자리, 이름), d => { S.머 = d.exists() ? d.data() : null; this.쓰기(); 등록잠금갱신(); }, () => {});
+      onSnapshot(doc(window.db, ...보내기자리, 이름), d => { S.머 = d.exists() ? d.data() : null; this.조각받기(); this.쓰기(); 등록잠금갱신(); }, () => {});
+      if(!부분) this.통째받기(); else this.조각받기(); },
+    통째받기(){ if(S.전체) return; S.전체 = true; const { collection, onSnapshot } = window.fbRead;
       onSnapshot(collection(window.db, ...보내기자리, 이름, '제품'), q => { S.조 = new Map(q.docs.map(d => [d.id, d.data()])); this.쓰기(); 등록잠금갱신(); }, () => {}); },
-    모음(){ return S.머 === undefined || S.조 === null ? undefined : 보내기모음(이름, S.머, S.조); },
-    준비(){ return !!(window.폼로그인 && S.머!==undefined && S.조!==null && S.옛판!==undefined); },   /* v2.199.0 셈할 자료 다 받음 */
+    /* v2.318.0 분배 방 「화면을 열 때 … 지금 화면에 나온 제품 조각만 받게 · 등록이 끝난 제품 조각은 받지도 다시 쓰지도」 — 제품 6메뉴 = 조각 문서 하나씩 듣기 · 열 때 끝난 제품(입력폼 결과로 셈 = 조각판정) = 안 받음(S.F) · 끝남이 풀리면 그때 받음 */
+    조각받기(){ if(!부분 || S.전체) return; const 판 = 조각판정();
+      if(판 === null){ if(!S.기다림) S.기다림 = setTimeout(() => { S.기다림 = 0; this.조각받기(); }, 300); return; }
+      if(판 === false){ if(!S.F || !S.F.size){ S.F = null; this.통째받기(); } return; }
+      if(S.머 === undefined) return;
+      if(!S.F) S.F = new Set(); for(const id of [...S.F]) if(!판(id)) S.F.delete(id);
+      const { doc, onSnapshot } = window.fbRead;
+      for(const id of new Set(((S.머 && S.머.보내기 && S.머.보내기.제품들) || []).map(String))){ if(S.받.has(id) || S.F.has(id)) continue; if(!S.첫 && 판(id)){ S.F.add(id); continue; }
+        S.남++; let 첫 = true; const 끝 = () => { if(첫){ 첫 = false; S.남--; } this.조합(); };
+        S.받.set(id, onSnapshot(doc(window.db, ...보내기자리, 이름, '제품', id), d => { if(d.exists()) S.실.set(id, d.data()); else S.실.delete(id); 끝(); }, 끝)); }
+      S.첫 = true; this.조합(); },
+    조합(){ if(S.남 > 0) return; const 새 = new Map(S.실); if(S.조 && S.조.size === 새.size && [...새].every(([k, v]) => S.조.get(k) === v)) return; S.조 = 새; S.유 = null; this.쓰기(); 등록잠금갱신(); },
+    유령키(){ if(!S.F || !S.F.size || !S.조 || !window.폼결과) return new Set(); const t = Date.now(); if(S.유 && S.유.조 === S.조 && t - S.유.t < 1000) return S.유.v;   /* 안 받은 조각에 들었을 끝난 줄 열쇠(입력폼 결과로 셈) */
+      const 결 = 폼결과.결과(결이름) || {}, 지 = 전체로(제품지도), 있 = new Set(), v = new Set(); for(const z of S.조.values()) for(const x of ((z && z.줄) || [])) 있.add(x.열쇠);
+      for(const k of Object.keys(결)){ if(있.has(k) || !폼완(결[k])) continue; const p = 지.get(이름 === '워크센터' ? String(k).split('\t')[0] : k); if(p && S.F.has(조각이름(p))) v.add(k); }
+      S.유 = { 조:S.조, t, v }; return v; },
+    모음(){ if(S.머 === undefined || S.조 === null) return undefined; const 목 = 보내기모음(이름, S.머, S.조); if(!목 || !S.F || !S.F.size) return 목;
+      return 목.concat([...this.유령키()].map(k => 이름 === '재공품' ? { 열쇠:k, 반제품:{ 품번:String(k).replace(/_[^_]*$/, '') } } : { 열쇠:k })); },   /* 안 받은 끝난 줄 = 열쇠만(잠금·칩·어긋 셈) */
+    준비(){ return !!(window.폼로그인 && S.머!==undefined && S.조!==null && !S.남 && S.옛판!==undefined); },   /* v2.199.0 셈할 자료 다 받음 */
     셈(){ return 전체로(() => this.셈속()); },   /* v2.224.0 셈 = 늘 전체(화면 흐름과 상관없음) */
     셈속(){ if(!this.준비()) return null;   /* v2.199.0 보낼 줄(잠긴 줄 = 옛 그대로까지) — 쓰기와 같은 셈 · 쓰지 않음 */
       let 줄; try{ 줄 = 짜기(); }catch(e){ console.warn('보내기 셈 못 함', 이름, e); return null; } if(!줄) return null;
@@ -2950,17 +2980,23 @@ function 보내기틀(이름, 짜기){
     쓰기(){ if(!보내기허락) return Promise.resolve('막음');   /* v2.199.0 분배 방(사장님 「보내기 줄은 입력마다 저장하지 말고 「등록저장」 누를 때 계산해 저장」) — 쓰기 = 등록저장(보내기다쓰기)만 · 두 쪽 같은 코드(기존 쪽이 따로 써서 겹치지 않게) */
       if(S.쓰는중 || !window.fbRead || !window.fbRead.setDoc) return Promise.resolve('안됨');
       const 셈 = this.셈(); if(!셈) return Promise.resolve('안됨'); let { 줄, 옛, 옛자리 } = 셈;
+      const 지 = 전체로(제품지도), 곳 = r => 옛자리.get(r) ?? 조각이름(나눔키[이름](r, 지)), 뺌 = 이름 !== '외주계약' && S.F && S.F.size ? S.F : null;
+      if(뺌){ const 유 = this.유령키(); 줄 = 줄.filter(r => !뺌.has(곳(r)) && !유.has(r.열쇠)); }   /* v2.318.0 안 받은 끝난 조각(과 그 줄)은 안 씀 */
       if(옛 && 지문들(옛)===지문들(줄)) return Promise.resolve('같음'); if(!옛 && !줄.length) return Promise.resolve('같음'); if(지문들(줄)===S.쓴) return Promise.resolve('같음');
-      const 지 = 전체로(제품지도), 조각 = new Map(), 차례 = [], 넣 = k => { if(!조각.has(k)){ 조각.set(k, 이름==='외주계약' ? { 선:[] } : { 줄:[], 차례:[] }); 차례.push(k); } return 조각.get(k); };
+      const 조각 = new Map(), 차례 = [], 넣 = k => { if(!조각.has(k)){ 조각.set(k, 이름==='외주계약' ? { 선:[] } : { 줄:[], 차례:[] }); 차례.push(k); } return 조각.get(k); };
       let 머리 = null;
       if(이름==='외주계약'){ 머리 = 줄.map((r, i) => ({ 열쇠:r.열쇠, 상태:r.상태, 사업단위:r.외주계약등록.사업단위, 임시:r.임시, 지문:r.지문, 차례:i })); let n = 0;
         줄.forEach(r => r.외주계약등록.공정별계약.forEach(x => { 넣(조각이름(지.get(x.제품번호) || x.제품번호)).선.push({ 열쇠:r.열쇠, 줄:x, i:n++ }); })); }
-      else 줄.forEach((r, i) => { const z = 넣(옛자리.get(r) ?? 조각이름(나눔키[이름](r, 지))); z.줄.push(r); z.차례.push(i); });   /* v2.167.2 그대로 둔 옛 줄 = 옛 조각 */
+      else if(!뺌) 줄.forEach((r, i) => { const z = 넣(곳(r)); z.줄.push(r); z.차례.push(i); });   /* v2.167.2 그대로 둔 옛 줄 = 옛 조각 */
+      else { const 옛차 = new Map(); for(const [id, v] of S.조) ((v && v.줄) || []).forEach((x, j) => 옛차.set(id + '\n' + x.열쇠, (v.차례 || [])[j]));   /* v2.318.0 안 받은 조각 줄 수를 모름 → 저장된 차례를 잇고(차례가 이어지면 그대로) 새·옮긴 줄만 앞 줄 바로 뒤 */
+        let L = -Infinity; 줄.forEach(r => { const k = 곳(r), s = 옛차.get(k + '\n' + r.열쇠), c = typeof s === 'number' && s > L ? s : (L === -Infinity ? 0 : L + 0.001); L = c; const z = 넣(k); z.줄.push(r); z.차례.push(c); }); }
       const 판옛 = S.머 && S.머.보내기 ? (S.머.보내기.판 || 0) : S.옛판;
-      const 지금 = new Date().toISOString(), 새 = { 판:판옛 + 1, 고친때:지금, 나눔:true, 제품들:차례 }; if(머리) 새.머리 = 머리;
+      let 들 = 차례; if(뺌){ const 옛들 = (S.머 && S.머.보내기 && S.머.보내기.제품들) || [], 남 = 차례.filter(k => !뺌.has(k)); let j = 0; 들 = [];   /* v2.318.0 안 받은 조각 = 제품들 자리 그대로 */
+        for(const id of 옛들){ if(뺌.has(id)) 들.push(id); else if(j < 남.length) 들.push(남[j++]); } while(j < 남.length) 들.push(남[j++]); }
+      const 지금 = new Date().toISOString(), 새 = { 판:판옛 + 1, 고친때:지금, 나눔:true, 제품들:들 }; if(머리) 새.머리 = 머리;
       S.쓰는중 = true; S.쓴 = 지문들(줄);
       const { doc, setDoc } = window.fbRead, 칸들 = 이름==='외주계약' ? ['선'] : ['줄','차례'];
-      const 쓸 = [...조각].filter(([k, v]) => { const o = S.조.get(k), 꼴 = 보내기흐름 ? 같은꼴 : JSON.stringify; return !o || 칸들.some(f => 꼴(o[f] ?? null) !== 꼴(v[f])); })   /* v2.224.0 흐름 보내기 = 값이 같은 조각(다른 흐름)은 안 씀 */
+      const 쓸 = [...조각].filter(([k, v]) => { if(뺌 && 뺌.has(k)) return false; const o = S.조.get(k), 꼴 = 보내기흐름 ? 같은꼴 : JSON.stringify; return !o || 칸들.some(f => 꼴(o[f] ?? null) !== 꼴(v[f])); })   /* v2.224.0 흐름 보내기 = 값이 같은 조각(다른 흐름)은 안 씀 */
         .map(([k, v]) => setDoc(doc(window.db, ...보내기자리, 이름, '제품', k), Object.assign({}, v, { 고친때:지금 }), { mergeFields:칸들.concat(['고친때']) }));   /* 결과(입력폼이 씀) 칸은 안 건드림 */
       return Promise.all(쓸).then(() => setDoc(doc(window.db, ...보내기자리, 이름), { 보내기:새, 고친때:지금, 출처:'발주역입력 영림원품목등록' }, { mergeFields:['보내기','고친때','출처'] }))
         .then(() => '씀', e => { console.warn('보내기 못 씀', 이름, e); S.쓴 = null; return '못씀'; }).finally(() => { S.쓰는중 = false; }); } };
