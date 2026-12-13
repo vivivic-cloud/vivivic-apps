@@ -1,4 +1,4 @@
-/* 거래명세서.js v7 (12-13 명세 찾기 줄 = 출고내역 찾기 줄과 같게 · v551: 확인사항 명세번호 → 열린 건의 명세 줄 주황 칠 · v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v8 (v560 12-13 경기산업 묶음 연결 — 대표 제품명 줄 ↔ 테스트서버용 제품, 사이즈 줄 = 그 제품 부속 · 명세묶음.js) · v7 (12-13 명세 찾기 줄 = 출고내역 찾기 줄과 같게 · v551: 확인사항 명세번호 → 열린 건의 명세 줄 주황 칠 · v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -38,7 +38,7 @@
     '.stm .작글{font-size:10px;line-height:1.2;font-weight:600;white-space:normal;width:0;min-width:100%}.stm .제목{font-size:12px;font-weight:700;white-space:nowrap}' +
     '.stm tr.월 td{cursor:pointer}.stm tr.월:hover td:not(.주){background:var(--fill4)}.stm tr.월.on td{font-weight:900;box-shadow:inset 0 -2px 0 var(--ink)}' +
     '.stm tr.계 td{font-weight:900;border-top:2px solid var(--ink)}' +
-    '.stm table tbody tr td.주{background:#FFE9C7}.stm table tbody tr td.빨{background:#FFD9D6}' +
+    '.stm table tbody tr td.자동{background:#ECECEA}.stm table tbody tr td.주{background:#FFE9C7}.stm table tbody tr td.빨{background:#FFD9D6}' +
     '.stm table tbody tr td.못{box-shadow:inset 0 0 0 2px var(--red,#d33)}' +
     '.stm .머리{display:flex;gap:8px;align-items:center;margin:4px 0 6px;flex-wrap:wrap}.stm .머리 b{font-size:14px}' +
     '.stm.stm table th,.stm.stm table td{padding:3px 5px}.stm .칸속{display:flex;flex-direction:column;gap:2px;align-items:flex-start}.stm .가로{display:flex;gap:3px;align-items:center}.stm td.n .칸속{align-items:flex-end}' +
@@ -48,6 +48,7 @@
     '.stm .확{display:inline-block;padding:2px 9px;border-radius:9px;background:var(--green-bg,#e7f6e9);color:var(--green,#1a7f37);font-weight:800}' +
     '.stm input.고침,.stm select.고름{height:20px;min-height:0;box-sizing:border-box;border:1px solid rgba(60,60,67,.3);border-radius:5px;padding:0 3px;font:inherit;font-size:11px;background-color:#fff;width:auto}' +
     '.stm.stm select.고름[aria-label="품명"]{width:270px;flex:none}.stm.stm.명세 select.고름[aria-label="품명"]{field-sizing:content;width:auto;min-width:44px;max-width:170px}.stm.stm select.고름[aria-label="도착 외주가공처"]{width:90px}' +
+    '.stm.stm.명세 select.고름[aria-label="원장"]{field-sizing:content;width:auto;min-width:44px;max-width:170px}' +
     '.stm.stm.명세 table td.품{white-space:normal;min-width:110px;max-width:170px}' +
     '.stm.stm table th.r1,.stm.stm table td.r1,.stm.stm table th.r2,.stm.stm table td.r2{position:sticky;z-index:1;right:0}.stm.stm table th.r2,.stm.stm table td.r2{right:var(--r1,60px);border-left:1px solid var(--line)}' +
     '.stm.stm table th.r1,.stm.stm table th.r2{z-index:3}.stm table td.r1,.stm table td.r2,.stm table tbody tr:hover td.r1,.stm table tbody tr:hover td.r2{background:#fff}.stm.stm table.명세표 th.r1,.stm.stm table.명세표 th.r2{background:#F3F3F1}.stm.stm table.명세표 tr.sub td.r1,.stm.stm table.명세표 tr.sub td.r2{background:#F3F3F1}' +
@@ -608,7 +609,77 @@
     return h('div', { class:'단추들' }, sel, b);
   }
   /* v538 「N월 명세서」에서 고름·확인·풀기 = 그 줄만: 그 달 문서 줄동일.{파일}.{줄}. 줄 값이 없으면 앞서 저장한 품명 연결(_동일품, 읽기만)을 보여 줌 */
+  /* v560 묶음 연결 — ctx.묶음(거래처) 이 {제품들, 원장(두께)} 를 주는 거래처(입력폼 = 경기산업)만. 셈 = 명세묶음.js.
+     머리줄(대표 제품명) = 제품 고름 + 원장 고름(그 두께 입력폼 완료 보드) · 속줄(사이즈) = 그 제품 부속(같은 규격 부속 모두 한 칸)만.
+     저장 = 그 달 문서 줄동일.{파일}.{줄} (다른 거래처 「N월 명세서」 줄 연결과 같은 자리) · 자동 = {때, 근거} 가 있으면 자동으로 넣은 값.
+     색: 회색 = 자동(확실 — 저장 전이어도 셈으로 보임) · 주황 = 애매·사람이 고름(확인 전) · 빨강 = 못 찾음 · 색 없음 = 확인. 까닭·후보는 마우스. */
+  const 짧 = n => 글(n).split('_').pop();
+  function 묶음보기(S, 묶, d, sv){
+    const 결 = ((d.결정 || {})[sv.파일]) || {}, 빼 = (sv.줄 || []).map((_, i) => 삭제됨(결, i) ? 1 : 0).join(''), 캐 = S.묶캐 = S.묶캐 || new WeakMap(), x = 캐.get(sv);
+    if(x && x.P === 묶.제품들 && x.빼 === 빼) return x;
+    const y = { P:묶.제품들, 빼, 머리:new Map(), 속:new Map() };
+    window.명세묶음.묶기(sv.줄, i => 삭제됨(결, i)).forEach(g => { g.판 = 묶.제품들 ? window.명세묶음.맞추기(g, 묶.제품들) : null; y.머리.set(g.i, g); g.줄.forEach(l => y.속.set(l.i, { g, l })); });
+    캐.set(sv, y); return y;
+  }
+  function 묶음칸(S, 묶, td, d, sv, i){
+    const M = window.명세묶음, x = 묶음보기(S, 묶, d, sv), 머 = x.머리.get(i), 속 = x.속.get(i); if(!머 && !속) return null;
+    const g = 머 || 속.g, P = 묶.제품들 || [], 줄동 = (d.줄동일 || {})[sv.파일] || {};
+    const 내 = j => { const z = 줄동[j], 원 = 글(((sv.줄 || [])[j] || {}).품목); return z && 같은글(z.명세품명) === 같은글(원) ? z : null; };
+    const 머값 = 내(g.i), 고른 = 머값 && 머값.품번 ? P.find(p => p.품번 === 머값.품번) || { 품번:머값.품번, 품명:머값.품명, 부:[], 색:new Set() } : null;
+    const 자동 = g.판 && g.판.판정 === '확실' ? g.판.후보[0].p : null, 제품 = 고른 || 자동, 확인됨 = !!(머값 && 머값.확인 && 고른);
+    let 칸속 = td.querySelector('.칸속'); if(!칸속){ 칸속 = h('div', { class:'칸속' }, h('span', {}, ...td.childNodes)); td.append(칸속); }
+    if(!묶.제품들){ td.title = [td.title, '테스트서버용 제품 읽는 중'].filter(Boolean).join(' · '); return td; }
+    const 누 = () => ({ 때:때(), 누가:S.ctx.누가() });
+    const 규묶 = p => { const m = new Map(); M.부속들(p, g.t).forEach(q => { if(!m.has(q.규)) m.set(q.규, []); m.get(q.규).push(q); }); return m; };
+    const 속값 = (l, p, 확) => { const 자 = M.부속찾기(l.s, p, g.t), 옛 = 내(l.i), 손 = 옛 && !옛.자동 && 옛.제품 === p.품번 && (옛.품번 || 옛.품명) ? 옛 : null;
+      if(손) return Object.assign({}, 손, { 확인:확 ? 누() : null });
+      return { 거래처:S.v, 명세품명:l.품목, 제품:p.품번, 품번:자[0] ? 자[0].품번 : '', 품명:자[0] ? 자[0].품명 : '', 같은규격:자.map(q => q.품명), 규:자[0] ? 자[0].규 : '', 월품:!!자[0] && !자[0].품번, 확인:확 && 자.length ? 누() : null,
+        자동:{ 때:때(), 근거:p.품명 + ' · ' + (자[0] ? 자[0].규 + ' · 차 ' + 자[0].차 + 'mm' : '맞는 부속 없음') } }; };
+    const 묶저장 = (p, 확, 칸) => { const 바 = { [g.i]:{ 거래처:S.v, 명세품명:g.이름, 품번:p ? p.품번 : '', 품명:p ? p.품명 : '', 월품:false, 확인:확 && p ? 누() : null, 자동:null } };
+      g.줄.forEach(l => { 바[l.i] = p ? 속값(l, p, 확) : { 거래처:S.v, 명세품명:l.품목, 제품:'', 품번:'', 품명:'', 같은규격:[], 규:'', 확인:null, 자동:null }; });
+      저장(S, d, { 줄동일:{ [sv.파일]:바 } }, 칸); };
+    if(머){
+      const 후 = g.판.후보.map(c => c.p), 고를 = 후.concat(P.filter(p => !후.includes(p)).sort((a, b) => 글(a.품명).localeCompare(글(b.품명), 'ko')));
+      if(고른 && !고를.some(p => p.품번 === 고른.품번)) 고를.unshift(고른);
+      const 판글 = g.판.판정 + ' · ' + g.판.근거 + (후.length > 1 || g.판.판정 === '못찾음' ? ' · 후보 ' + 후.map(p => p.품명).join(' / ') : '');
+      if(확인됨) 칸속.append(h('button', { type:'button', class:'값', title:'확인 ' + [머값.확인.누가, 글(머값.확인.때).slice(0, 10)].filter(Boolean).join(' · '), on:{ click:() => {
+        const 바 = { [g.i]:{ 확인:null } }; g.줄.forEach(l => { if(내(l.i)) 바[l.i] = { 확인:null }; }); 저장(S, d, { 줄동일:{ [sv.파일]:바 } }, td); } } }, '= ' + 고른.품명));
+      else{
+        const 사람 = 고른 && !머값.자동;
+        td.classList.add(사람 || g.판.판정 === '애매' ? '주' : 제품 ? '자동' : '빨');
+        td.title = [td.title, 사람 ? '고름(확인 전)' : (머값 && 머값.자동 ? '자동 · ' + 머값.자동.근거 : 판글)].filter(Boolean).join(' · ');
+        const sel = h('select', { class:'고름', 'aria-label':'품명' }, h('option', { value:'' }, ''), 고를.map(p => h('option', { value:p.품번 }, p.품명)));
+        sel.value = 제품 ? 제품.품번 : '';
+        sel.addEventListener('change', () => 묶저장(P.find(p => p.품번 === sel.value) || null, false, td));
+        칸속.append(h('div', { class:'단추들' }, sel, h('button', { type:'button', class:'작', disabled:!제품, on:{ click:() => 묶저장(제품, true, td) } }, '확인')));
+      }
+      const 원 = (묶.원장 && 묶.원장(g.t)) || [], 원값 = (머값 && 머값.원장 && 머값.원장.code) || '';
+      const os = 원.slice(); if(원값 && !os.some(o => o.code === 원값)) os.unshift({ code:원값, name:머값.원장.name || 원값 });
+      const 원sel = h('select', { class:'고름', 'aria-label':'원장', title:g.t + 'T 원장' }, h('option', { value:'' }, ''), os.map(o => h('option', { value:o.code }, o.name)));
+      원sel.value = 원값;
+      원sel.addEventListener('change', () => { const o = os.find(z => z.code === 원sel.value);
+        저장(S, d, { 줄동일:{ [sv.파일]:{ [g.i]:{ 거래처:S.v, 명세품명:g.이름, 원장:o ? { code:o.code, name:o.name, 때:때(), 누가:S.ctx.누가() } : null } } } }, td); });
+      칸속.append(h('div', { class:'단추들' }, 원sel));
+      return td;
+    }
+    const l = 속.l;
+    if(!제품){ td.classList.add(g.판.판정 === '못찾음' ? '빨' : '주'); td.title = [td.title, '대표 제품 고르기 전'].filter(Boolean).join(' · '); return td; }
+    const 옛 = 내(i), 손 = 옛 && 옛.제품 === 제품.품번 && (옛.품번 || 옛.품명) ? 옛 : null, 자 = M.부속찾기(l.s, 제품, g.t);
+    const 규 = 손 ? 글(손.규) || ((제품.부.find(q => (q.품번 && q.품번 === 손.품번) || q.품명 === 손.품명) || {}).규 || '') : 자[0] ? 자[0].규 : '';
+    const 묶들 = 규묶(제품), 이름 = r => (묶들.get(r) || []).map(q => 짧(q.품명)).join(' · ');
+    if(확인됨 && 손 && 손.확인){ 칸속.append(h('span', { title:(손.같은규격 && 손.같은규격.length ? 손.같은규격 : [손.품명]).join(' · ') + ' ' + 규 }, '= ' + (이름(규) || 짧(손.품명)))); return td; }
+    td.classList.add(!규 ? '빨' : 손 && !손.자동 ? '주' : '자동');
+    td.title = [td.title, !규 ? '그 제품에 맞는 부속 없음(허용 ' + M.허용 + 'mm)' : 손 && !손.자동 ? '고름(확인 전)' : '자동 · ' + (손 ? 손.자동.근거 : 제품.품명 + ' · ' + 자[0].규 + ' · 차 ' + 자[0].차 + 'mm')].filter(Boolean).join(' · ');
+    const sel = h('select', { class:'고름', 'aria-label':'품명' }, h('option', { value:'' }, ''), [...묶들.keys()].map(r => h('option', { value:r }, 이름(r) + ' ' + r)));
+    sel.value = 규;
+    sel.addEventListener('change', () => { const qs = 묶들.get(sel.value) || [];
+      저장(S, d, { 줄동일:{ [sv.파일]:{ [i]:{ 거래처:S.v, 명세품명:l.품목, 제품:제품.품번, 품번:qs[0] ? qs[0].품번 : '', 품명:qs[0] ? qs[0].품명 : '', 같은규격:qs.map(q => q.품명), 규:sel.value, 월품:!!qs[0] && !qs[0].품번, 확인:null, 자동:null } } } }, td); });
+    칸속.append(h('div', { class:'단추들' }, sel));
+    return td;
+  }
   function 동일칸(S, td, 품명, 규격, m, d, sv, i){
+    const 묶 = S.ctx.묶음 && window.명세묶음 && S.ctx.묶음(S.v);
+    if(묶){ const r = 묶음칸(S, 묶, td, d, sv, i); if(r) return r; }
     let 목록 = S.ctx.품목 && S.ctx.품목(); if(!목록 || !글(품명)) return td;
     const 연 = S.ctx.연결목록 && S.ctx.연결목록(S.v); if(연) 목록 = 목록.concat(연.filter(y => !목록.some(x => x.code === y.code)));   // 연결목록 품목은 입력폼 완료 목록에 없어도 고르고 알아봄
     const 내줄 = ((d.줄동일 || {})[sv.파일] || {})[i];
