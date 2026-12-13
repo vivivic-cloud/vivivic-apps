@@ -2946,9 +2946,9 @@ function 보내기틀(이름, 짜기){
         S.받.set(id, onSnapshot(doc(window.db, ...보내기자리, 이름, '제품', id), d => { if(d.exists()) S.실.set(id, d.data()); else S.실.delete(id); 끝(); }, 끝)); }
       S.첫 = true; this.조합(); },
     조합(){ if(S.남 > 0) return; const 새 = new Map(S.실); if(S.조 && S.조.size === 새.size && [...새].every(([k, v]) => S.조.get(k) === v)) return; S.조 = 새; S.유 = null; this.쓰기(); 등록잠금갱신(); },
-    유령키(){ if(!S.F || !S.F.size || !S.조 || !window.폼결과) return new Set(); const t = Date.now(); if(S.유 && S.유.조 === S.조 && t - S.유.t < 1000) return S.유.v;   /* 안 받은 조각에 들었을 끝난 줄 열쇠(입력폼 결과로 셈) */
-      const 결 = 폼결과.결과(결이름) || {}, 지 = 전체로(제품지도), 있 = new Set(), v = new Set(); for(const z of S.조.values()) for(const x of ((z && z.줄) || [])) 있.add(x.열쇠);
-      for(const k of Object.keys(결)){ if(있.has(k) || !폼완(결[k])) continue; const p = 지.get(이름 === '워크센터' ? String(k).split('\t')[0] : k); if(p && S.F.has(조각이름(p))) v.add(k); }
+    유령키(){ if(!S.F || !S.F.size || !S.조 || !window.폼결과) return new Set(); const t = Date.now(); if(S.유 && S.유.조 === S.조 && t - S.유.t < 1000) return S.유.v;   /* 안 받은 조각에 들었을 줄 열쇠(입력폼 결과로 셈) */
+      const 결 = 폼결과.결과(결이름) || {}, 있 = new Set(), v = new Set(); for(const z of S.조.values()) for(const x of ((z && z.줄) || [])) 있.add(x.열쇠);
+      for(const k of Object.keys(결)) if(!있.has(k) && 폼들(이름, 결[k]).length) v.add(k);   /* 입력폼 문서가 있는데 받은 조각에 없는 열쇠 = 안 받은 조각 줄 */
       S.유 = { 조:S.조, t, v }; return v; },
     모음(){ if(S.머 === undefined || S.조 === null) return undefined; const 목 = 보내기모음(이름, S.머, S.조); if(!목 || !S.F || !S.F.size) return 목;
       return 목.concat([...this.유령키()].map(k => 이름 === '재공품' ? { 열쇠:k, 반제품:{ 품번:String(k).replace(/_[^_]*$/, '') } } : { 열쇠:k })); },   /* 안 받은 끝난 줄 = 열쇠만(잠금·칩·어긋 셈) */
