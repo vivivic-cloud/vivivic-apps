@@ -1692,9 +1692,10 @@ function 보링목록(td){
     return { v:String(v), n, 글:[...new Set(줄.map(x => { const q = 두수(x.품) || [0, 0], [w, d] = 돌(q[0], q[1]); return w + '*' + d; }))].join(' · '), title:[...new Set(줄.map(x => x.제 + ' · ' + x.품 + ' · ' + x.달))].join('\n') }; });
   const 참 = (window.보링검색 && window.보링검색.참고 && window.보링검색.참고(td.dataset.규, a.부속명, 값(p,'보드두께'))) || [], 묶 = new Map();
   for(const f of 참){ const k = String(Math.round(f.수 * 10) / 10); if(!묶.has(k)) 묶.set(k, []); 묶.get(k).push(f); }
-  const 파글 = f => { const [w, d] = 돌(f.W, f.H); return w + '*' + d + '*' + f.T; };
+  const 파글 = f => { const [w, d] = 돌(f.W, f.H); return w + '*' + d + '*' + f.T + (f.쪽 ? ' ' + f.쪽 : ''); };   /* v2.315.6 두 장 파일 위·아래 판 = 상·하 */
   const 아래 = [...묶.entries()].sort((x, y) => y[1].length - x[1].length || +x[0] - +y[0]).map(([v, fs]) => ({ v, n:fs.length,
-    글:[...new Set(fs.map(파글))].join(' · '), title:fs.map(f => 파글(f) + (f.둘 ? ' ÷2' : '') + ' · ' + f.길).join('\n') }));
+    글:[...new Set(fs.map(파글))].join(' · '), title:fs.map(f => 파글(f) + (f.둘 && !f.쪽 && (f.미 || f.짝) ? ' ÷2' : '') + ' · ' + f.길 + (f.미 ? '\n  확인 안 됨 — ' + f.까닭 : f.근 ? '\n  ' + f.근 : '')).join('\n'),
+    다름:fs.every(f => f.미) }));   /* v2.315.6 확인 안 된 값(두 장 애매·단서 없음·짝) = 주황 왼쪽 줄 · 까닭 = 마우스 */
   return 위.concat(아래);
 }
 document.addEventListener('보링참고읽음', () => { try{ 보링칠(); }catch(e){} });

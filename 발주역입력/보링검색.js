@@ -356,8 +356,25 @@ function 짝합침(목){
         if(a.둘){ const 폴 = a.길.slice(0, a.길.lastIndexOf('/')), na = 짝이름(a.길);
             const j = 목.findIndex((b, jj) => jj !== i && !쓴.has(jj) && b.둘 && b.길.slice(0, b.길.lastIndexOf('/')) === 폴 && Math.abs(b.W - a.W) <= 0.5 && Math.abs(b.H - a.H) <= 0.5 && Math.abs(b.T - a.T) <= 0.5
                 && (() => { const nb = 짝이름(b.길); if(nb.length !== na.length) return false; let d = 0, ok = true; for(let k = 0; k < na.length; k++) if(na[k] !== nb[k]){ d++; if(!((na[k] === '1' && nb[k] === '2') || (na[k] === '2' && nb[k] === '1'))) ok = false; } return ok && d === 1; })());
-            if(j >= 0){ const b = 목[j]; 쓴.add(i); 쓴.add(j); 낸.push(Object.assign({}, a, { 수: (a.원 + b.원) / 2, 길: a.길 + ' + ' + b.길.split('/').pop(), 짝: true })); return; } }
+            if(j >= 0){ const b = 목[j]; 쓴.add(i); 쓴.add(j); 낸.push(Object.assign({}, a, { 수: (a.원 + b.원) / 2, 길: a.길 + ' + ' + b.길.split('/').pop(), 짝: true, 미: true, 까닭: '두 번 뚫는 짝 — 두 번 사이 위·아래 판이 바뀌는지 파일에 단서 없음(두 합계 ÷2)' })); return; } }
         쓴.add(i); 낸.push(a); });
+    return 낸;
+}
+/* v15(12-14) 사장님 「두장이 겹친 경우 상하 작업량을 따로 기록 할 수 있는지 … 경우에따라 두장이 겹치더라도 상 하 보링 수량등 작업이 다를 수 있습니다」 · 「보링파일안에 부속 1개의 두께를 특징할 수 있는 단서가 있는지 … 단 해당 파일의 단서가 확실한 경우」 —
+   두 장 파일(짝 아닌 것) = 파일 속을 받아 보링도면.두장세기(윗면·아랫면 깊이 ≤ 한 장 · 옆면 높이 두 반 · 이름) → 확실 = 위 판·아래 판 값(같으면 하나, 다르면 상·하 둘) · 애매·단서 없음·읽는 중 = 합계 ÷2 그대로 + 미(확인 안 됨, 까닭). 짝 = ÷2 그대로 + 미. */
+const 두장셈 = new Map(), 두장요청 = new Set(); let 두장틀 = 0;
+function 두장받기(열쇠){ if(두장셈.has(열쇠) || 두장요청.has(열쇠)) return; 두장요청.add(열쇠);
+    속읽기(열쇠).then(r => { const f = 파일들.find(x => x.열쇠 === 열쇠); 두장셈.set(열쇠, window.보링도면.두장세기 ? window.보링도면.두장세기(r.것, { W: r.그림.W, H: r.그림.H, T: r.그림.T }, f ? 파일이름(f.길) : '') : null); })
+        .catch(() => { 두장셈.set(열쇠, { 판정: '없음', 까닭: '파일 속을 못 읽음' }); })
+        .then(() => { clearTimeout(두장틀); 두장틀 = setTimeout(() => document.dispatchEvent(new Event('보링참고읽음')), 300); }); }
+function 두장펼침(목){
+    const 낸 = [];
+    for(const a of 목){ if(!a.둘 || a.짝){ 낸.push(a); continue; }
+        const c = 두장셈.get(a.열쇠); if(c === undefined){ 두장받기(a.열쇠); 낸.push(Object.assign({}, a, { 미: true, 까닭: '파일 읽는 중' })); continue; }
+        if(!c || c.판정 !== '확실'){ 낸.push(Object.assign({}, a, { 미: true, 까닭: c ? '두 장 ' + c.판정 + ' — ' + c.까닭 : '두 장 셈 못 함' })); continue; }
+        const 근 = '두 장 확실 — ' + c.단서.join(' · ');
+        if(c.상 === c.하) 낸.push(Object.assign({}, a, { 수: c.상, 근 }));
+        else 낸.push(Object.assign({}, a, { 수: c.상, 쪽: '상', 근 }), Object.assign({}, a, { 수: c.하, 쪽: '하', 근 })); }
     return 낸;
 }
 let 참고쏨 = false;
@@ -366,8 +383,8 @@ function 참고(규, 부속, 두께){
     const 부 = String(부속 || '').trim().toLowerCase(), 밑부 = /^측판/.test(부) ? '' : 부.replace(/[lrs]$/, '') !== 부 ? 부.replace(/[lrs]$/, '') : '', m = String(두께 || '').match(/\d+(?:\.\d+)?/), T = m ? +m[0] : 0, 목 = [];
     for(const f of 파일들){ const k = 크기.get(f.열쇠); if(!k || k.수 == null || !비슷(규, k) || !(맞는정도(f, 부) || (밑부 && 맞는정도(f, 밑부)))) continue;
         let 수 = k.수, 둘 = false; if(두장T(k.T, T)){ 수 = k.수 / 2; 둘 = true; } else if(T && k.T != null && Math.abs(k.T - T) > 0.5) continue;   /* v14 두께 빈칸 + LPZ 36 도 ÷2 */
-        목.push({ 수, 원: k.수, 둘, 길: f.길, W: k.W, H: k.H, T: k.T }); }
-    return 짝합침(목);   /* v14 */
+        목.push({ 수, 원: k.수, 둘, 길: f.길, 열쇠: f.열쇠, W: k.W, H: k.H, T: k.T }); }
+    return 두장펼침(짝합침(목));   /* v14 · v15 */
 }
 window.보링검색 = { 열기, 연결칠, 목록읽기, 참고 };
 })();
