@@ -893,7 +893,7 @@ function 진아묶음셈(x, 처 = 단가처들[0]){
   return 목;
 }
 /* v2.310.0 분배 방(사장님 「다성씨엔씨도 이렇게 만들어야해」) — 단가표 거래처 = 진아산업(_진아거래명세) + 다성씨엔씨산업(_다성거래명세) · 같은 셈(진아묶음셈) · id = 진아@… / 다성@… · 한 부속 = 한 줄(진아 먼저) */
-const 단가처들 = [{ 접:'진아', 처:'진아산업', 문서:'_진아거래명세' }, { 접:'다성', 처:'다성씨엔씨산업', 문서:'_다성거래명세' }];
+const 단가처들 = [{ 접:'진아', 처:'진아산업', 문서:'_진아거래명세' }, { 접:'다성', 처:'다성씨엔씨산업', 문서:'_다성거래명세' }, { 접:'수성', 처:'수성래핑', 문서:'_수성거래명세' }];   /* v2.313.0 수성래핑 단가표(같은 셈) */
 const 단가처자료 = {}, 단가처읽음 = new Set();
 function 진아묶음합침(){ const 쓴 = new Set(), 목 = [];
   for(const 처 of 단가처들) for(const g of 진아묶음셈(단가처자료[처.문서] || {}, 처)){ const 줄 = g.줄.filter(p => !쓴.has(p)); if(!줄.length) continue; 줄.forEach(p => 쓴.add(p)); 목.push(Object.assign(g, { 줄 })); }
@@ -2795,7 +2795,7 @@ function BOM풀림(p){ const c = (메뉴칩.BOM || new Map()).get(p) || (메뉴�
 function 자리잠김왜(p, k, 메){ p = String(p ?? ''); k = String(k ?? '');
   if(!p.startsWith('#')){ if(메) return 메뉴잠긴번(메, p);   /* v2.169.0 계산 탭 = 그 메뉴 */
     const w = 등록잠긴번(p); if(!w || 품목키.has(k) || k.startsWith('#')) return w; return BOM풀림(p) ? '' : w; }
-  if(p === 공통자리){ if(/@(?:진아|다성)@/.test(k) && !/^(중|소)@/.test(k)) return (/@다성@/.test(k) ? '다성씨엔씨산업' : '진아산업') + ' 단가표 줄 — 보드매입현황 단가표에서 고침';   /* v2.233.0 */
+  if(p === 공통자리){ if(/@(?:진아|다성|수성)@/.test(k) && !/^(중|소)@/.test(k)) return (/@다성@/.test(k) ? '다성씨엔씨산업' : /@수성@/.test(k) ? '수성래핑' : '진아산업') + ' 단가표 줄 — 보드매입현황 단가표에서 고침';   /* v2.233.0 */
     const m = /^(줄|명|번|대|중|소)@(.+)$/.exec(k); if(m) return 묶id잠김왜(m[2]);
     if(k.startsWith('#더@') || k.startsWith('#빼@') || k.startsWith('#후@')){ const 나 = k.slice(3).split('@'); return 묶id잠김왜(나[0]) || 등록잠긴번(나.slice(1).join('@')); } return ''; }
   if(p.startsWith(품목기본)) return 묶id잠김왜(p.slice(품목기본.length));
@@ -3436,7 +3436,7 @@ function 바꿈(목){
   목 = 목.flatMap(x => { if(x.p!==공통자리) return [x]; const k = String(x.k); if(자리잠김왜(x.p, k)) return [];
     { const m = /^(중|소)@(.+)$/.exec(k); if(m && String(x.v ?? '').trim() !== 분류신규){ const g = 공통묶음들().find(o => o.id === m[2]);   /* v2.255.0 공통반자재 중·소 끝말 = 앞 분류 붙임 */
         if(g){ const 중새 = 목.find(y => y.p === 공통자리 && y.k === '중@' + m[2]), 앞 = m[1] === '중' ? g.대 : (중새 ? 꼴붙임(g.대, 중새.v, 폼품목분류, 1) : g.중); x = Object.assign({}, x, { v:꼴붙임(앞, x.v, 폼품목분류, m[1] === '중' ? 1 : 2) }); } } }   /* v2.133.0 공통반자재 탭 더하기·빼기 · v2.168.0 잠긴 묶음 = 묻기 전에 거절 */
-    { const m = /^(중|소)@((?:진아|다성)@.+)$/.exec(k); if(m){ const g = 공통묶음들().find(o => o.id === m[2]); if(g && g.진아 && String(x.v ?? '').trim() !== String(g[m[1]] ?? '').trim()) 진아분류쓰기(g, m[1], x.v); return []; } }   /* v2.236.0 진아 공통부속 중·소 = 단가표 묶음에 씀(_입력 아님) */
+    { const m = /^(중|소)@((?:진아|다성|수성)@.+)$/.exec(k); if(m){ const g = 공통묶음들().find(o => o.id === m[2]); if(g && g.진아 && String(x.v ?? '').trim() !== String(g[m[1]] ?? '').trim()) 진아분류쓰기(g, m[1], x.v); return []; } }   /* v2.236.0 진아 공통부속 중·소 = 단가표 묶음에 씀(_입력 아님) */
     if(k.startsWith('#더@')){ const id = k.slice(3), q = String(x.v ?? '').trim(), g = 공통묶음들().find(o => o.id===id); if(!q || !g) return [];
       const c = 공통더후보(id).find(o => o.v===q); if(!c){ 막음알림(null, '이 묶음에 더할 후보 아님'); return []; }
       if(c.완){ if(!confirm('입력폼 품목 완료 공통 「' + c.명 + '」(' + q + ')' + (c.mm ? '\n규격이 똑같지 않습니다 — ' + c.규 + ' (' + c.mm + 'mm 다름)' : '') + '\n「' + (g.명 || g.id) + '」 묶음 품목명·품번을 그 품목으로 하겠습니까?')) return [];   /* v2.200.0 ② = v2.198 드롭과 같은 쓰기 */
