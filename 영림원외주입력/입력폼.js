@@ -5048,6 +5048,7 @@ window.등록대기셈={
   셈:function(key,fl){var Y=rcvGo(key,fl);return Y?{넘:Y.넘,못:Y.못,막:Y.막||'',셈:key!=='materials'||Y.셈}:null;},
   쓰기:rcvWrite,
   줄만:function(list){if(!list){RCV_ONLY=null;return;}var m={};list.forEach(function(c){c=bdTr(c);if(c)m[c]=1;});RCV_ONLY=m;},   /* v566 */
+  시험보내기:function(cap){var P=NW_PATH+'/',n=0;(cap||[]).forEach(function(c){if(String(c.path).indexOf(P)!==0)return;var s=c.path.slice(P.length).split('/'),arr,id;if(s.length===1){arr=NW.main=NW.main||[];id=s[0];}else if(s.length===3){arr=NW.parts[s[0]]=NW.parts[s[0]]||[];id=s[2];}else return;var d=arr.filter(function(x){return x.id===id;})[0];if(!d){d={id:id};arr.push(d);}((c.opt&&c.opt.mergeFields)||Object.keys(c.data)).forEach(function(f){d[f]=c.data[f];});n++;});nwMerge();return n;},   /* v568 시험 = 쓰지 않은 보내기(가로챈 setDoc)를 메모리에만 얹어 셈 비교 */
   끝:function(){if(!머리없음)return;머리켬=false;wSync();NW.main=null;NW.parts={};BD.docs=null;BD.base=null;},   /* v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) */
   문서:function(key,fl){var Y=rcvGo(key,fl);if(!Y)return null;Y.pre();var B=bdDocs(Y.V,Y.G);return B.items.map(function(it,i){return {k:it.k,id:it.id,nw:it.nw,doc:B.docs[i]};});}};   /* 문서 = 쓰지 않고 셈만(비교 확인용) */
 /* 묶음 발주 칸 — 요청일(오늘) · 원장 수량 · 가공 수량 · 반제품 품번 · 재단업체 창고 → erp_purchases 대기 한 장 + mix */
