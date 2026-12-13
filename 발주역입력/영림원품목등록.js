@@ -1251,13 +1251,14 @@ const 계산시트 = {
      줄 = 품목등록업로드(창고 시트 · 조혼 줄 뺌) 반제품 줄의 시트 합판코드(자재)·필름코드(엣지) 글자, 중복 없이 · 드롭 = 입력폼 자재 완료 합판(md·pb) / 필름(ed) · 저장 = _입력 #자재매칭 「합판코드@시트코드」·「필름코드@시트코드」
      기본(저장 전) = 옛 시트짝표 값(회색) · 적용 = 시트짝(손 값·동일속성 다음 차례 그대로 · 잠긴 줄·NC·속고/서랍재/서랍쫄대 안 함) */
   [매칭자리명]: { 화:'설정',
-    탭:{ '':{ 칸:['구분','테스트서버용','줄 수','자재번호','자재명','규격'], 필:[] } },
+    탭:{ '':{ 칸:['구분','테스트서버용','줄 수','자재번호','색상구분','자재두께','자재명','규격'], 필:[] } },   /* v2.300.0 사장님 「자재번호 옆에 색상구분열 … 한번 입력된 구분명은 드롭선택 … 그 옆에 자재두께열 … 합판코드 안에 포함된 숫자(pb_18_ld_bo = 18 · md_27_rd_bo = 2.7) · 엣지는 표기할 필요없습니다」 — 저장 = #자재매칭 「색상구분@시트코드」(합판만) · 로앤·이룸 제품명 자동 조건 */
     짜(){ const 목 = 매칭목록(); if(!목) return null;
       return { '': 목.map(x => { const k = x.칸 + '@' + x.c, 기 = 매칭기본(x.칸, x.c), 저 = 매칭값(x.칸, x.c), v = 저 === null ? 기 : 저, 종 = x.칸 === '합판코드' ? '합판' : '필름', m = v ? 자재목록[종].find(z => z.code === v) : null;
         const 두 = 매칭두께(x.칸, x.c), 안맞 = !!m && !!두 && !두께맞음(m, 두, 종);
         const c = Object.assign({ v, 편:{ p:매칭자리, k }, 드롭:1, t:'품목등록업로드 ' + x.칸 + ' — 테스트서버용 「' + x.c + '」 줄에 이 자재' },
           저 === null && 기 ? { 기:'등록된 같은 시트 코드 짝 — 고르면 이 값' } : {}, !v ? { 모:'매칭 없음' } : v && !m ? { 모:'입력폼 자재 완료 목록에 없음' } : 안맞 ? { 모:'두께 다름 — 테스트서버용 ' + 두 + ' · 자재 소분류 ' + (m.sm || '빈칸') } : {});
-        return [x.칸 === '합판코드' ? '자재' : '엣지', x.c, x.n, c, m ? m.name || '' : '', m ? m.spec || '' : '']; }) }; } },
+        const 판 = x.칸 === '합판코드', 색 = 판 ? { v:매칭값('색상구분', x.c) || '', 편:{ p:매칭자리, k:'색상구분@' + x.c }, 드롭:1, t:'로앤·이룸 출고내역 제품명 자동 — 같은 색상구분만' } : '';
+        return [판 ? '자재' : '엣지', x.c, x.n, c, 색, 판 ? 두 : '', m ? m.name || '' : '', m ? m.spec || '' : '']; }) }; } },
   '가공단가관리': { 화:'설정',
     탭:{ '':{ 칸:['공정','두께','가공코드','단가','단가 기준','소요량 계산 논리'], 필:[] } },   /* v2.143.0 사장님 「두께 넣는 열을 따로 만들라고」 — 두께 열(공정 다음) */
     짜(){ const 품 = 보일품목(); if(!품) return null; const 공들 = [];
@@ -1430,6 +1431,7 @@ function 계산그리기속(u){
         if(p===공통자리 && (k.startsWith('명@') || k.startsWith('번@'))) return 공통명번후보(k.slice(2)).map(x => k[0] === '명' ? { v:x.명, 덧:[x.번, x.덧].filter(Boolean).join(' · ') } : { v:x.번, 글:x.명, 덧:x.덧 }).filter(x => x.v);   /* v2.198.0 */
         if(p===공통자리 && k.startsWith('#더@')) return 공통더후보(k.slice(3)).map(o => ({ v:o.v, 글:o.글, 덧:o.덧 }));   /* v2.133.0 */
         if(p === 담당자자리 && k.startsWith('상태@')) return 담당자상태.map(v => ({ v }));   /* v2.298.0 */
+        if(p === 매칭자리 && k.startsWith('색상구분@')) return 색상구분목록().map(v => ({ v }));   /* v2.300.0 한번 입력된 구분명 */
         if(p === 매칭자리){ const 종 = k.startsWith('합판코드@') ? '합판' : '필름', 두 = 매칭두께(k.split('@')[0], k.slice(k.indexOf('@') + 1)); return 자재차례(자재목록[종], 두, 종).map(m => ({ v:m.code, 글:m.name, 덧:m.구처 || '', 업:완료업체(m.code) })); }   /* v2.296.0 자재매칭 = 입력폼 자재 완료(두께 맞는 것 먼저) */
         if(k === '단가@조혼가공통합'){ const 목 = 조혼단가목록(p); if(목) return 목.map(x => ({ v:x.v, 글:x.글, 덧:x.덧, title:x.title })); }   /* v2.249.0 */
         { const 공 = k.split('@')[1], pp = String(p || ''), 제 = pp.startsWith(품목번앞) ? pp.slice(품목번앞.length) : pp;   /* v2.197.0 본사 조립 = 창고그룹 본사 */
@@ -1446,7 +1448,7 @@ function 계산그리기속(u){
         return []; },
       목록머리: td => { if(td.dataset.k !== '단가@조혼가공통합') return ''; const r = 조혼원.find(x => x.열쇠 === td.dataset.p); if(!r || !String((r.v || [])[45] ?? '').trim()) return ''; const 명 = String(r.v[0] ?? ''); return '본 품목 · ' + 명.slice(명.lastIndexOf('_') + 1).trim() + ' · ' + String(r.v[2] ?? '').trim(); },   /* v2.250.0 사장님 「외주단가 선택시 본 품목의 사이즈가 나타나서 선택목록과 비교」 */
       기억안씀: td => (td.dataset.p === 공통자리 && /^(명|번)@/.test(String(td.dataset.k || ''))) || (td.dataset.k === '단가@조혼가공통합' && !!조혼단가목록(td.dataset.p)),   /* v2.249.0 조혼단가 드롭 = 파일 후보만 */   /* v2.198.1 공통 품목명·품번 드롭 = 묶인 줄 + 같은 규칙 완료 공통만(표입력.js v13) */
-      목록만: td => { const k = String(td.dataset.k||''); return td.dataset.p === 매칭자리 || k.startsWith('#더@') || k.startsWith('wc@') || k.startsWith('wcb@') || (td.dataset.p===자재기본 && k.startsWith('자재@')) || (td.dataset.p===제품기본 && k.startsWith('제품@')) || (td.dataset.p===품목고른 && k.startsWith('품목@')) || k.startsWith('창외주@') || k.startsWith('외주처@') || k.startsWith('창그룹@') || (!!목록고름(k) && !k.startsWith('정산@')); } }); }
+      목록만: td => { const k = String(td.dataset.k||''); return (td.dataset.p === 매칭자리 && !k.startsWith('색상구분@')) || k.startsWith('#더@') || k.startsWith('wc@') || k.startsWith('wcb@') || (td.dataset.p===자재기본 && k.startsWith('자재@')) || (td.dataset.p===제품기본 && k.startsWith('제품@')) || (td.dataset.p===품목고른 && k.startsWith('품목@')) || k.startsWith('창외주@') || k.startsWith('외주처@') || k.startsWith('창그룹@') || (!!목록고름(k) && !k.startsWith('정산@')); } }); }
   속.querySelectorAll('.months .chip').forEach(b => b.onclick = () => { 계산탭[u] = b.dataset.t; 계산그리기(u); });
 }
 
@@ -2139,6 +2141,11 @@ function 시트코(p, k){   /* 품번 → 시트 합판코드·필름코드 글�
   return 시트코표.get(String(p) + '\t' + k) || ''; }
 /* v2.296.0 자재매칭 — 저장된 짝(#자재매칭 「칸@시트코드」)이 있으면 그 값이 먼저(빈칸으로 저장 = 짝 없음) · 없으면 위 시트짝표. 손 짝 = [자재, , , 1] → 두께는 그 자재 소분류로 견줌 */
 function 매칭값(k, c){ const 키 = k + '@' + c, x = 매칭자리 + '\t' + 키; if(더럽.has(x)) return String(더럽.get(x) ?? '').trim(); const 입 = 입력[매칭자리]; return 입 && 키 in 입 ? String(입[키] ?? '').trim() : null; }
+/* v2.300.0 색상구분 드롭 = 저장·입력 중 구분명(중복 없이) */
+function 색상구분목록(){ const 다 = new Set(), 입 = 입력[매칭자리] || {};
+  for(const [키, v] of Object.entries(입)) if(키.startsWith('색상구분@') && String(v ?? '').trim()) 다.add(String(v).trim());
+  for(const [x, v] of 더럽) if(x.startsWith(매칭자리 + '\t색상구분@')){ const t = String(v ?? '').trim(); if(t) 다.add(t); }
+  return [...다].sort((a, b) => a.localeCompare(b, 'ko')); }
 const 매칭기본 = (k, c) => ((시트짝표[k] || {})[c] || [''])[0];
 const 매칭두께 = (k, c) => { if(k === '합판코드'){ const m = String(c).match(/^(?:pb|md)_(\d+)_/); return m ? (m[1] === '27' ? '2.7' : m[1]) : ''; } return c.startsWith('ed_001_') ? '1' : c.startsWith('ed_045_') ? '0.45' : ''; };
 let 매칭캐시 = null, 매칭판 = null;
