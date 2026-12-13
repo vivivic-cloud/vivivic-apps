@@ -1,4 +1,4 @@
-/* 발주역입력 / 단품자동.js v4 — 로앤·이룸 출고내역 제품명 「단품 추가」 자동 선택(한 벌, 두 쪽 같이)
+/* 발주역입력 / 단품자동.js v5 — 로앤·이룸 출고내역 제품명 「단품 추가」 자동 선택(한 벌, 두 쪽 같이)
    v1(12-13, 로앤 v1.12.0 · 이룸산업 v1.10.0): 사장님(그대로) 「업체별단품명과 연결된 테스트서버용의 품명의 부속 사이즈를 확인하여 부속명과 사이즈 일치시 로앤이룸출고명세의 제품명에 선택되게 해주세요」
      · 「유사사이즈 는 선택목록에 최상단에 나타나제품명을 선택할 수 있게 해주세요」 · 「같은 부속명·사이즈가 똑같은 제품이 여럿이면 - 네 모두 선택되게 해주세요」
      · 「사람이 이미 고른 칸은 - 제품명을 추가할 수 있습니다. 사람이 고른것을 유지하고 추가해 주세요」
@@ -29,6 +29,8 @@
         옛 값(테스트서버용 코드)이 남아 있으면 짝 자재번호로 읽음 · 짝 없으면 그대로(주황 · 마우스 = 까닭).
      ⑨ 같은 제품명 + 같은 부속명(손 확정)인 다른 품목명 줄에서 사람이 고른 자재번호 = 이 줄 자동(점선 회색) · 사람이 고른 줄은 그대로 · 여럿이면 나중에 고른 것.
         차례 = 손 고름 → 같은 부속 따름 → 사람 단품 색 미리 고름(⑥).
+   v5(12-13, 로앤 v1.15.0 · 이룸산업 v1.13.0): 사장님(그대로) 「로앤/이룸출고내역 합판코드랑 색상 구분이랑 나눠서 표기해 -합판코드에서 선택하면 생상구분은 그옆열에」
+     — 드롭 글 = 자재번호만 · 「색상구분」 열(합판코드 바로 오른쪽, 보기만) = 그 줄 자재번호 짝의 자재매칭 색상구분(여럿이면 「 · 」) · 손 고름 = 검정 · 미리 고름·따름 = 회색. 자단.색칸(p, 품) = <td>.
    쓰는 법: const 자단 = 단품자동.만들기({ 부속자리, 연결자리, 줄들:()=>null|[[p, 품목명, 사이즈글, 업체문서]], 연결:()=>{p:{단품들,자동들,뺀들}}, 문이름, 다시 })
      자단.듣기(db, fb) · 자단.셈(p) → {자동:[{코드,이름,말}], 추천:[{코드,이름,말}]} | null · 자단.바뀜() (줄들·연결·업체별이 바뀌면) */
 (function(){
@@ -39,7 +41,7 @@
   const 두께 = c => { const m = String(c || '').match(/^(?:pb|md)_(\d+)_/i); return m ? (m[1] === '27' ? '2.7' : m[1]) : ''; };
   const 글 = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
   if(!document.getElementById('단품자동합판')){ const st = document.createElement('style'); st.id = '단품자동합판';
-    st.textContent = 'select.합판{display:block;min-width:90px;height:18px;margin:2px 0 1px;padding:0 5px;font:inherit;font-size:11px;line-height:16px;border:1px dashed #C7C7C3;border-radius:4px;background-color:var(--vg-bg);color:var(--vg-muted);cursor:pointer}select.합판.on{border-style:solid;color:#1565c0;font-weight:700}select.합판.없음{background-color:#FFF1E0}';   /* 부속명통일 .속명(자동 = 점선 회색 · 손 = 실선 파랑)과 같은 모양 */
+    st.textContent = 'select.합판{display:block;min-width:90px;height:18px;margin:2px 0 1px;padding:0 5px;font:inherit;font-size:11px;line-height:16px;border:1px dashed #C7C7C3;border-radius:4px;background-color:var(--vg-bg);color:var(--vg-muted);cursor:pointer}select.합판.on{border-style:solid;color:#1565c0;font-weight:700}select.합판.없음{background-color:#FFF1E0}td.합판색.자{color:var(--vg-muted)}';   /* 부속명통일 .속명(자동 = 점선 회색 · 손 = 실선 파랑)과 같은 모양 */
     document.head.appendChild(st); }
   /* 영림원품목등록.js 시트짝표.합판코드 사본(v2.263.0) — 자재매칭 저장 짝이 없을 때의 기본 */
   const 기본짝 = { pb_18_ld_wt:'PB18T_201', pb_18_od_wta:'pb-18-or-wto', pb_18_ld_bo:'PB18T_BO', pb_18_rd_bo:'pb-18-ra-boc', pb_18_ld_iv:'pb-18LPM-giv', pb_18_ld_no:'PB18T_NO',
@@ -107,9 +109,14 @@
     /* 칸 = <select> 하나(부속명 앞 열) — 쪽은 <td> 안에 넣음 */
     function 판칸(p, 품, 사글){
       const x = 줄판(p, 품, 사글), { 번들 } = 차례(p, 품, 사글), 고 = x ? x.코드 : '';
-      const 옵 = (고 && !번들.includes(고) ? [고, ...번들] : 번들).map(c => { const k = [...new Set(번색들(c))].join(' · '); return `<option value="${글(c)}"${c === 고 ? ' selected' : ''}>${글(c + (k ? ' ' + k : ''))}</option>`; }).join('');
+      const 옵 = (고 && !번들.includes(고) ? [고, ...번들] : 번들).map(c => { return `<option value="${글(c)}"${c === 고 ? ' selected' : ''}>${글(c)}</option>`; }).join('');   /* v5 색상구분은 옆 열 */
       return `<select class="합판${x && x.손 ? ' on' : ''}${짝없음(고) ? ' 없음' : ''}" data-p="${글(p)}" data-q="${글(품)}" data-s="${글(사글 || '')}" title="${글(판말(x))}"><option value=""></option>${옵}</select>`; }
-    function 칸다시(){ cancelAnimationFrame(칸예약); 칸예약 = requestAnimationFrame(() => document.querySelectorAll('select.합판').forEach(el => { if(el === document.activeElement) return; const t = document.createElement('div'); t.innerHTML = 판칸(el.dataset.p, el.dataset.q, el.dataset.s); el.replaceWith(t.firstChild); })); }
+    /* v5 색상구분 열 — 보기만 */
+    const 색글 = x => x ? [...new Set(x.색들)].join(' · ') : '';
+    function 색칸(p, 품){ const x = 줄판(p, 품, ''); return `<td class="합판색${x && !x.손 ? ' 자' : ''}" data-p="${글(p)}" data-q="${글(품)}">${글(색글(x))}</td>`; }
+    function 칸다시(){ cancelAnimationFrame(칸예약); 칸예약 = requestAnimationFrame(() => {
+      document.querySelectorAll('select.합판').forEach(el => { if(el === document.activeElement) return; const t = document.createElement('div'); t.innerHTML = 판칸(el.dataset.p, el.dataset.q, el.dataset.s); el.replaceWith(t.firstChild); });
+      document.querySelectorAll('td.합판색').forEach(td => { const x = 줄판(td.dataset.p, td.dataset.q, ''); td.textContent = 색글(x); td.classList.toggle('자', !!x && !x.손); }); }); }
     async function 판고름(p, 품, c){
       if(!db || !fb || !o.합판자리) return; const 때 = new Date().toISOString(); 합 = 합 || {}; 합[p + '\t' + 품] = c; 합때 = 합때 || {}; 합때[p + '\t' + 품] = 때; 바뀜();
       try{ await fb.setDoc(fb.doc(db, ...o.합판자리, '_전체'), { 합판:{ [p + '\t' + 품]:c }, 합판때:{ [p + '\t' + 품]:때 }, 고친때:때 }, { merge:true }); if(o.띠) o.띠(''); }
@@ -180,7 +187,7 @@
       }catch(e){ if(o.띠) o.띠('자동 단품을 저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')); }
       쓰는중 = false;
     }
-    return { 듣기, 셈, 바뀜, 맞추기, 판칸, 줄판, 색, 두께, 짝, 번, 읽음:() => !!(테 && 부 && 매 && (!o.합판자리 || 합)) };
+    return { 듣기, 셈, 바뀜, 맞추기, 판칸, 색칸, 줄판, 색, 두께, 짝, 번, 읽음:() => !!(테 && 부 && 매 && (!o.합판자리 || 합)) };
   }
   window.단품자동 = { 만들기 };
 })();

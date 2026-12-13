@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.14.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.15.0
+     v1.15.0(12-13): 사장님 「로앤/이룸출고내역 합판코드랑 색상 구분이랑 나눠서 표기해 -합판코드에서 선택하면 생상구분은 그옆열에」 — 「색상구분」 열(합판코드 바로 오른쪽 · 보기만 · 누계·달 표) · 드롭 글 = 자재번호만(단품자동.js v5).
      v1.14.0(12-13): 사장님 「로앤이룸출고내역- 자재매칭에서 매칭된 자재번호가 선택되게해야 하고 기존 매칭된거 변경해주고 같은제품명 같은부속이면 상단에서 매칭시 자동적용되게 해줘」 — 합판코드 칸 = 자재매칭 짝 영림원 자재번호(단품자동.js v4) · 저장된 옛 시트 코드 → 자재번호로 바꿈 · 같은 제품명·같은 부속명 줄은 손 고름 따라감(점선 회색).
      v1.13.1(12-13): 쪽길 「vivic 품목등록1209」 탭 = 새 비빅품목등록.html(옛 vivic품목등록1209.html 지움) — 탭 이름·자리 그대로, 길만 바꿈.
      v1.13.0(12-13): 사장님 「로앤이룸쪽 부속명 앞에 자재매칭 목록에 있는 테스트서버용 합판코드를 선택 할 수 있게 … 두께 18 우선, 코드에 wt포함이 최상단」 · 「같은 색상구분인 것들만 … 제품명으로 선택」 · 「사람이 먼저 고른 것이 있다면 그 제품명의 색상구분이 우선선택 … 18 이 우선」 — 「합판코드」 열(품목명 앞 · 누계·달 표 · 제품명+품목명마다 하나 · 저장 발주역입력_로앤_합판/_전체 합판) · 단품자동.js v3(색상구분·자재두께 같아야 자동·목록 맨 위).
@@ -216,7 +217,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.14.0</div>
+  <div class="badge">v1.15.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -228,7 +229,7 @@ html,body{height:100%;overflow:hidden}
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
 <script src="부속명통일.js?v=5"></script>
-<script src="단품자동.js?v=4"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
+<script src="단품자동.js?v=5"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.0 품목명 분할·부속명 드롭 공용(이룸산업·조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=4"></script>
 <script src="단품찾기.js?v=2"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
@@ -285,7 +286,7 @@ async function 달고름(m){
 }
 
 /* 한 양식 — 9달 PDF 칸을 합친 차례. 그 달 PDF 에 없는 칸(1~4월 PO NO.)은 제목만 두고 빈칸. 여기 없는 칸이 창고에 새로 오면 끝에 붙인다. */
-const 한양식 = ['출고일','PO NO.','출고업체명','제품명','제품명 메모','합판코드','품목명','품목명 메모','품목','보링규격','수량','보링단가','보링 가공비'];
+const 한양식 = ['출고일','PO NO.','출고업체명','제품명','제품명 메모','합판코드','색상구분','품목명','품목명 메모','품목','보링규격','수량','보링단가','보링 가공비'];
 const 같은칸 = {};
 const 메모열 = { '제품명 메모':'제품', '품목명 메모':'품목' };   /* v1.7.0 메모 열(화면 머리 = 「메모」) */
 
@@ -311,6 +312,7 @@ function 그리기(d){
       if(메모열[k]){ const 제 = String(r.v[원칸.indexOf('제품명')]??'').trim(); return 메모.칸(k==='제품명 메모' ? '월제품' : '월품목', 제 ? d.달 + '\t' + 줄번 + '\t' + 제 : ''); }   /* v1.7.0 메모 · v1.8.3 그 줄 하나 */
       if(나눔 != null && k==='수량') return 반칸(나눔.toLocaleString('ko-KR'), (n-나눔).toLocaleString('ko-KR'), '원래 ' + r.v[수i]);
       if(나눔 != null && k==='보링 가공비' && 금i >= 0 && 수(r.v[금i]) != null){ const 금 = 수(r.v[금i]), 위금 = Math.round(금 * 나눔 / n); return 반칸(위금.toLocaleString('ko-KR'), (금-위금).toLocaleString('ko-KR'), '원래 ' + r.v[금i]); }
+      if(k==='색상구분') return 품자리 >= 0 && String(r.v[원칸.indexOf('제품명')]??'').trim() ? 자단.색칸(String(r.v[원칸.indexOf('제품명')]??'').trim(), 품목명(r.v[품자리])) : '<td></td>';   /* v1.15.0 */
       if(k==='합판코드') return 품자리 >= 0 && String(r.v[원칸.indexOf('제품명')]??'').trim() ? `<td>${자단.판칸(String(r.v[원칸.indexOf('제품명')]??'').trim(), 품목명(r.v[품자리]))}</td>` : '<td></td>';   /* v1.13.0 */
       if(k==='품목명' && 품자리 >= 0) return 부통.월품목칸(품목명(r.v[품자리]), 자동(String(r.v[원칸.indexOf('제품명')]??'').trim(), 품목명(r.v[품자리])));   /* v1.10.0 자동 */   /* v1.6.0 부속명 통일·분할 */
       if(k==='출고업체명') return 업 ? `<td title="${글('출고업체명 '+업원)}">${글(업.이름)}</td>` : `<td class="업체없음" title="${글('업체별 단품명 거래처 없음 — 출고업체명 '+업원)}">${글(업원)}</td>`;
@@ -390,16 +392,16 @@ function 누계그리기(){
   const 금 = 누계숫자.findIndex(([k]) => k === '보링 가공비');
   const 줄들 = [...묶.values()].sort((a,b) => b.합[금]-a.합[금] || b.합[0]-a.합[0] || a.p.localeCompare(b.p, 'ko') || a.품.localeCompare(b.품, 'ko'));
   const 총 = 누계숫자.map((_,j) => 줄들.reduce((a,g) => a + g.합[j], 0));
-  let h = '<table class="dpr-t"><thead><tr><th class="dpr-k">제품명</th><th>메모</th><th>합판코드</th><th>품목명</th><th>메모</th><th>사이즈</th><th>출고업체명</th><th>보링규격</th><th>' + 글(누계숫자[0][1]) + '</th><th>보링단가</th>' + 누계숫자.slice(1).map(([,t]) => `<th>${글(t)}</th>`).join('') + '</tr></thead><tbody>';
+  let h = '<table class="dpr-t"><thead><tr><th class="dpr-k">제품명</th><th>메모</th><th>합판코드</th><th>색상구분</th><th>품목명</th><th>메모</th><th>사이즈</th><th>출고업체명</th><th>보링규격</th><th>' + 글(누계숫자[0][1]) + '</th><th>보링단가</th>' + 누계숫자.slice(1).map(([,t]) => `<th>${글(t)}</th>`).join('') + '</tr></thead><tbody>';
   for(const g of 줄들){
     const 업들 = [...g.업.entries()], 없 = 업들.filter(([,x]) => !x).map(([원]) => 원);
     const 문서 = [...new Set(업들.filter(([,x]) => x).map(([,x]) => x.문서))];
     const 업글 = 업들.map(([원,x]) => x ? x.이름 : 원).join(' · ');
     const 업td = 없.length ? `<td class="업체없음" title="${글('업체별 단품명 거래처 없음 — 출고업체명 '+없.join(', '))}">${글(업글)}</td>`
                           : `<td title="${글('출고업체명 '+업들.map(([원]) => 원).join(', '))}">${글(업글)}</td>`;
-    h += `<tr><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서)}</td>${메모.칸('누계제품', g.p + '\t' + g.품)}<td>${자단.판칸(g.p, g.품)}</td>${부통.품목칸(g.품, '', 자동(g.p, g.품))}${메모.칸('누계품목', g.p + '\t' + g.품)}${사이즈칸(g.사)}${업td}${명세칸(g.규)}${부통.수량칸(g.품, g.합[0], 수글)}${명세칸(g.단, 1)}` + g.합.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
+    h += `<tr><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서)}</td>${메모.칸('누계제품', g.p + '\t' + g.품)}<td>${자단.판칸(g.p, g.품)}</td>${자단.색칸(g.p, g.품)}${부통.품목칸(g.품, '', 자동(g.p, g.품))}${메모.칸('누계품목', g.p + '\t' + g.품)}${사이즈칸(g.사)}${업td}${명세칸(g.규)}${부통.수량칸(g.품, g.합[0], 수글)}${명세칸(g.단, 1)}` + g.합.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
   }
-  h += '<tr class="합"><td class="dpr-k" colspan="8">총 합 계</td><td class="num">' + 수글(총[0]) + '</td><td></td>' + 총.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
+  h += '<tr class="합"><td class="dpr-k" colspan="9">총 합 계</td><td class="num">' + 수글(총[0]) + '</td><td></td>' + 총.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
   속.innerHTML = '<div class="표통">' + h + '</div>';
