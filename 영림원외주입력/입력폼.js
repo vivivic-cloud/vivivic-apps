@@ -8806,15 +8806,17 @@ function stmtDanList(v){if(v!=='럭스디자인')return null;if(STMT_DAN[v]===un
     rows.forEach(function(x){var c=ch[String(x.code).toLowerCase()],n=String(c?c.새이름:x.name).trim();if(!n||seen[n])return;seen[n]=1;a.push({code:'~'+n,name:n,spec:''});});
     STMT_DAN[v]=a;try{vbStmtPanel(v);}catch(e){}}).catch(function(e){console.warn('업체별 단품명(명세 연결) 읽기',e);});}}
   return STMT_DAN[v];}
-/* v560(12-13) 사장님 「경기산업 명세서 … 테스트서버용에 올라가있는 제품중에 … 사이즈의 부속이 입력되게 … 18T라는 표시는 원장의 두께니까 해당 원장중에 선택하게」 — 경기산업만: 거래명세서 묶음 연결(명세묶음.js).
+/* v562(12-13) 낱줄(단일 부속·엣지·재단비)도 — 엣지단가 = 창고 발주역입력_명세서/_엣지단가.경기산업.단가 {엣지두께: M당 원}.
+   v560(12-13) 사장님 「경기산업 명세서 … 테스트서버용에 올라가있는 제품중에 … 사이즈의 부속이 입력되게 … 18T라는 표시는 원장의 두께니까 해당 원장중에 선택하게」 — 경기산업만: 거래명세서 묶음 연결(명세묶음.js).
    제품들 = 창고 발주역입력_영림원품목등록 품목등록업로드 조각(_시트목록 조각 수, 읽기만) · 원장(두께) = 5 자재등록 완료 보드(분류 pb·md, 두께 = 분류 끝 숫자, md 27 = 2.7). */
 var STMT_BUN={P:undefined};
 function stmtBundle(v){if(v!=='경기산업'||!window.명세묶음)return null;
   if(STMT_BUN.P===undefined){STMT_BUN.P=null;if(db){var B=VP_PATH+'발주역입력_영림원품목등록/';db.readDoc(B+'_시트목록').then(function(L){var sh=((L&&L.시트들)||[]).filter(function(x){return x.이름==='품목등록업로드';})[0];if(!sh)throw new Error('품목등록업로드 시트 없음');
     var n=Math.max(1,Number(sh.조각)||1),ps=[];for(var k=1;k<=n;k++)ps.push(db.readDoc(B+'품목등록업로드_'+k));
-    return Promise.all(ps).then(function(ds){var rows=[];ds.forEach(function(d){rows=rows.concat((d&&d.줄)||[]);});STMT_BUN.P=window.명세묶음.제품표(rows,sh.칸);try{vbStmtPanel(v);}catch(e){}});})
+    ps.push(db.readDoc(VP_PATH+'발주역입력_명세서/_엣지단가').catch(function(){return null;}));   /* v562 엣지 M당 단가(엣지두께 → 원) = 창고 _엣지단가.{거래처} */
+    return Promise.all(ps).then(function(ds){var e=ds.pop(),rows=[];ds.forEach(function(d){rows=rows.concat((d&&d.줄)||[]);});STMT_BUN.E=(e&&e[v]&&e[v].단가)||{};STMT_BUN.P=window.명세묶음.제품표(rows,sh.칸);try{vbStmtPanel(v);}catch(e2){}});})
     .catch(function(e){console.warn('테스트서버용 제품(명세 묶음) 읽기',e);STMT_BUN.P=undefined;});}}
-  return {제품들:STMT_BUN.P,원장:function(t){var a=[],seen={};(data.materials||[]).forEach(function(r){var c=String(r.code||'').trim();if(!c||seen[c]||r.status!=='완료'||ylwGone(r))return;if(window.명세묶음.원장두께(r.small)!==t)return;seen[c]=1;a.push({code:c,name:String(r.name||c)});});return a.sort(function(x,y){return x.name.localeCompare(y.name,'ko');});}};}
+  return {제품들:STMT_BUN.P,엣지단가:STMT_BUN.E||{},원장:function(t){var a=[],seen={};(data.materials||[]).forEach(function(r){var c=String(r.code||'').trim();if(!c||seen[c]||r.status!=='완료'||ylwGone(r))return;if(window.명세묶음.원장두께(r.small)!==t)return;seen[c]=1;a.push({code:c,name:String(r.name||c)});});return a.sort(function(x,y){return x.name.localeCompare(y.name,'ko');});}};}
 function vbStmtPanel(v){if(!window.거래명세서)return null;var t=function(x){return String(x==null?'':x).trim();},ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);};
   var nm=function(out){var a=[];(data.vendors||[]).forEach(function(r){var n=t(r.name);if(!n||/^T/.test(n)||!ok(r)||(out&&(r.kinds||[]).indexOf('외주가공거래처')<0))return;if(a.indexOf(n)<0)a.push(n);});return a.sort(function(x,y){return x.localeCompare(y,'ko');});};
   return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,품목:sameiItems,거래처품목:stmtItemCodes,연결목록:stmtDanList,묶음:stmtBundle,센터창고:function(){return window.거래명세서.워크센터창고들(data.workcenters);},폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
