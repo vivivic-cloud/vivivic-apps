@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""info.json(상품정보추출.py 결과) + 사람이 읽어 적은 spec.json → [상품명]_옵션정의.html (규격 고정).
+"""info.json(상품정보추출.py 결과) + 사람이 읽어 적은 spec.json → 한 페이지 index.html 의 상품 단락 (규격 고정).
 
-사용: python3 -I 도구/문서만들기.py <작업폴더> <출력html경로>
+사용: python3 -I 도구/문서만들기.py <작업폴더>
+- 결과: 조각/[product_no].html (h2 + p.note + 표), 이미지/[product_no]_[옵션번호].jpg (opt 파일 그대로 복사)
+  → 끝에 합치기.py 를 불러 index.html 을 다시 만든다. 같은 상품을 다시 돌리면 그 조각·이미지만 바뀐다.
 작업폴더/spec.json 형식(사람이 상세이미지를 보고 적는다):
 {
  "상품명": "슈가미니멀신발장",          # 제목·파일명에 쓸 이름(없으면 info.json 상품명)
@@ -17,9 +19,10 @@
 - 못 찾은 값은 spec 에 "확인 필요" 라고 적는다(지어내지 않기). 이미지가 없으면 칸에 「확인 필요」.
 - 끝에 검사: 옵션 수 = 행 수, 판매가 = 기준가+추가금, 빈 사이즈 없음 → 어긋나면 멈춘다.
 """
-import base64, html, json, os, sys
+import glob, html, json, os, re, shutil, subprocess, sys
 
-wd, dest = sys.argv[1], sys.argv[2]
+wd = sys.argv[1]
+D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 info = json.load(open(os.path.join(wd, "info.json"), encoding="utf-8"))
 spec = json.load(open(os.path.join(wd, "spec.json"), encoding="utf-8"))
 opts, rows = info["옵션"], spec["rows"]
@@ -27,6 +30,11 @@ assert len(opts) == len(rows), f"옵션 {len(opts)}개 ≠ spec 행 {len(rows)}�
 base, cons, rate = info["기준가"], info["정가"], info["할인율"]
 title = spec.get("상품명") or info["상품명"]
 url = info["URL"]
+pno = re.search(r"product_no=(\d+)", url).group(1)
+os.makedirs(os.path.join(D, "조각"), exist_ok=True)
+os.makedirs(os.path.join(D, "이미지"), exist_ok=True)
+for old in glob.glob(os.path.join(D, "이미지", f"{pno}_*.jpg")):
+    os.remove(old)
 E = html.escape
 
 
@@ -41,8 +49,9 @@ for i, (o, r) in enumerate(zip(opts, rows), 1):
     add = "기본" if o["추가금"] == 0 else "+" + won(o["추가금"])
     p = os.path.join(wd, r["이미지"]) if r.get("이미지") else ""
     if p and os.path.exists(p):
-        b64 = base64.b64encode(open(p, "rb").read()).decode()
-        img = f'<img src="data:image/jpeg;base64,{b64}" alt="{E(o["옵션명"])}">'
+        name = f"{pno}_{i:02d}.jpg"
+        shutil.copyfile(p, os.path.join(D, "이미지", name))
+        img = f'<img src="이미지/{name}" loading="lazy" alt="{E(o["옵션명"])}">'
     else:
         img = "확인 필요"
     trs.append(
@@ -57,30 +66,14 @@ note = "<br>".join([
     f"{E(spec['확인일'])} 확인 · 사이즈는 W x D x H (mm) · 이미지: 상세페이지 '{E(spec['섹션'])}' 섹션 캡처",
     *[E(t) for t in spec.get("타입설명", [])],
 ])
-doc = f"""<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<title>{E(title)} - 옵션 정의</title>
-<style>
-body{{font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;margin:32px;color:#222}}
-table{{border-collapse:collapse;width:100%}}
-td,th{{border:1px solid #ddd;padding:10px;vertical-align:middle;font-size:14px}}
-th{{background:#f5f5f5}}
-img{{width:340px;display:block}}
-a{{color:#0a66c2}}
-.note{{color:#666;font-size:13px;line-height:1.6}}
-</style>
-</head>
-<body>
-<h2>{E(title)} - 옵션 정의</h2>
+doc = f"""<h2 id="p{pno}">{E(title)} - 옵션 정의</h2>
 <p class="note">{note}</p>
 <table>
 <tr><th>No</th><th>옵션명</th><th>타입</th><th>사이즈 (mm)</th><th>추가금</th><th>판매가</th><th>이미지</th><th>링크</th></tr>
 {chr(10).join(trs)}
 </table>
-</body>
-</html>
 """
+dest = os.path.join(D, "조각", f"{pno}.html")
 open(dest, "w", encoding="utf-8").write(doc)
-print(f"{dest}  행 {len(trs)} = 옵션 {len(opts)} · {len(doc) // 1024}KB", file=sys.stderr)
+print(f"{dest}  행 {len(trs)} = 옵션 {len(opts)}", file=sys.stderr)
+subprocess.run([sys.executable, "-I", os.path.join(D, "도구", "합치기.py")], check=True)
