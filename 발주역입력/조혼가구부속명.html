@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 조혼가구부속명 — 드라이브 「하준이형」 엑셀(조혼가구 발주서 시트들) 목록. 사장님 11-24 「발주역입력 메뉴에 조혼가구부속명 메뉴를 만들고 폴더에 하준이형 파일을 목록으로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.28.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.29.0
+     v1.29.0(12-13): 사장님 「현진산업은 대분류 현진가공 도 나오게 해줘 모든 선택칸」 — 합판·필름 드롭에 입력폼 자재 완료 대분류 현진가공(현진가공_엣지… = 필름 · 그 밖 = 합판, 영림원품목등록 v2.307.0 과 같음).
      v1.28.1(12-13): 쪽길 「vivic 품목등록1209」 탭 = 새 비빅품목등록.html(옛 vivic품목등록1209.html 지움) — 탭 이름·자리 그대로, 길만 바꿈.
      v1.28.0(12-13): 사장님 「품목등록 테스트서버용에 등록완료된거 빼고 나머지 부속명에 색상명 지워 -원본에 그렇게 기입된거 아니면 다지워」 — 반제품 품명 = 단품명_부속명(색 안 붙임) · 이미 보낸 줄(입력폼 완료)은 옛 품명 그대로 · 품명 칸 색상 빈칸 빨강 없앰.
      v1.27.3(12-11): 사장님 「모바일에서 보링수량 선택할때 아이폰 자체 타자입력이 떠서 목록이 가려지고 타자를 내리면 목록이 닫혀」 — 폰·태블릿 목록 칸 = 자판 없이 목록만, 그 칸을 한 번 더 누르면 자판(표입력.js v16) · 동일속성 목록 = 자판 위.
@@ -250,7 +251,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.28.1</div>
+  <div class="badge">v1.29.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html" class="on">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구부속명</h1>
@@ -411,11 +412,11 @@ function 생산시작(){
   onSnapshot(doc(window.db, ...영품자리, '_재단도'), d => { 생산.재단편집 = (d.exists() && d.data().값) || {}; if(고른 === 생산메뉴) 생산그리기(); }, () => {});   /* v1.9.8 에이엠티 재단편집 재단확정 */
   { const { collection } = window.fbRead; onSnapshot(collection(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록_보내기','품목','제품'), q => { 생산.품보 = q.docs.map(d => { const x = d.data() || {}; return [x.결과 || {}, (x.줄 || []).map(r => r && r.열쇠).filter(k => k != null)]; }); 생산칩셈(); }, () => {}); }   /* v1.14.0 상태 칩 */
   onSnapshot(doc(window.db, ...영품자리, '_동일속성'), d => { 생산.동일 = (d.exists() && d.data().묶음) || {}; if(고른 === 생산메뉴) 생산그리기(); }, () => {});   /* v1.7.0 */
-  const 트 = v => String(v ?? '').trim(), 자종 = b => { b = 트(b).toLowerCase(); return b === 'ed' ? '필름' : (b === 'md' || b === 'pb') ? '합판' : ''; };   /* v1.8.0 합판·필름 드롭 = 입력폼 자재 완료 공개 사본(영림원품목등록과 같은 사본) */
+  const 트 = v => String(v ?? '').trim(), 자종 = (b, sm) => { b = 트(b).toLowerCase(); return b === 'ed' ? '필름' : (b === 'md' || b === 'pb') ? '합판' : b === '현진가공' ? (트(sm).startsWith('현진가공_엣지') ? '필름' : '합판') : ''; };   /* v1.29.0 현진가공 = 영림원품목등록 v2.307.0 과 같음 */   /* v1.8.0 합판·필름 드롭 = 입력폼 자재 완료 공개 사본(영림원품목등록과 같은 사본) */
   /* v1.15.2 사장님(11-28) 「로그인이 될 때까지 안 나오게 하면 되잖아」 → 「바꿔」 — 공개 사본(_공정흐름·_자재·_영림원거래처) 안 읽음: 로그인 전 = 빈 드롭 · 로그인 뒤 = 입력폼 erp_flows·erp_materials·erp_vendors 완료 */
   window.폼조혼받음 = (k, 줄) => { const 산 = (줄 || []).filter(r => !r.ylwGone);
     if(k === '흐름') 생산.공정목록 = 산.slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || 트(a.name).localeCompare(트(b.name))).map(r => 트(r.name)).filter((n, i, a) => n && a.indexOf(n) === i);
-    else if(k === '자재'){ const 본 = new Set(); 생산.자재 = 산.map(r => { const 길 = String(r.small || '').split('>').map(트); return { code:트(r.code), name:트(r.name), spec:트(r.spec), sm:길[길.length - 1], t:자종(길[0]) }; }).filter(m => m.t && m.code && !본.has(m.code) && 본.add(m.code)); }
+    else if(k === '자재'){ const 본 = new Set(); 생산.자재 = 산.map(r => { const 길 = String(r.small || '').split('>').map(트); return { code:트(r.code), name:트(r.name), spec:트(r.spec), sm:길[길.length - 1], t:자종(길[0], 길[길.length - 1]) }; }).filter(m => m.t && m.code && !본.has(m.code) && 본.add(m.code)); }
     else if(k === '거래처'){ const 본 = new Set(); 생산.외주 = [];
       for(const r of 산){ const 이 = 트(r.name), 종 = Array.isArray(r.kinds) ? r.kinds : []; if(!이 || !종.includes('외주가공거래처') || /^T/.test(이) || 본.has(이)) continue; 본.add(이); 생산.외주.push({ v:이, 글:트(r.sangho) && 트(r.sangho) !== 이 ? 트(r.sangho) : '' }); }
       생산.외주.sort((a, b) => a.v.localeCompare(b.v)); }

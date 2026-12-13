@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.6
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.95.0
+     v1.95.0(12-13): 사장님 「현진산업은 대분류 현진가공 도 나오게 해줘 모든 선택칸」 — 단가표 원장 고름 드롭(o_code)에 대분류 현진가공(현진가공_엣지 뺌) · 진아 원장 가름은 md·pb 그대로.
      v1.94.6(12-13): 쪽길 「vivic 품목등록1209」 탭 = 새 비빅품목등록.html(옛 vivic품목등록1209.html 지움) — 탭 이름·자리 그대로, 길만 바꿈.
      v1.94.5(12-13): 사장님 「현진 구매+가공품 이거 왜 오류야 입력폼쪽에선 오류 아닌데」 — 구매+가공품목 상태 = 입력폼 문서 글 그대로(완료 포함 · 저장된 값 기준 · 저장 번호로 없으면 보내기 번호로도 찾음) · 입력폼에 문서 없는 저장 줄(v1.89.0 「오류」) = 「등록 안 됨」(빨강 아님) · 오류건 수 = 입력폼 오류만.
      v1.94.4(12-13): 사장님 「야 취소하면 저장 속성만 취소되야지 입력중인 목록을 삭제하면 어떻하냐」 — 저장 뒤 취소 = 창고만 저장 전 값으로(새 줄은 창고에서만 뺌) · 줄과 입력값은 그대로 남아 「저장 전 고치는 중」(바뀐 칸 노랑 · 저장 켜짐) · 등록저장 값으로 되돌리던 것 뺌.
@@ -602,7 +603,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.94.6</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.95.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -3094,6 +3095,7 @@ const 완료분류 = () => 영림원분류.filter(x => x[3]==='완료');
 const 분류있음 = (b, m, n) => 완료분류().some(x => x[0]===b && x[1]===m && x[2]===n);
 const 자재찾기 = c => (완료.자재 || []).find(x => x.자재번호===트(c)) || null;
 const 원장대분류 = x => /^(md|pb)$/i.test(x.대분류);
+const 현진판 = x => 트(x.대분류) === '현진가공' && !트(x.소분류).startsWith('현진가공_엣지');   /* v1.95.0 사장님 「현진산업은 대분류 현진가공 도 나오게 해줘 모든 선택칸」 — 원장 고름 드롭에 현진가공(엣지 뺌)도 · 진아 원장 가름(진아원장인)은 md·pb 그대로 */
 /* ---- 칸 정의 — 탭마다 ---- */
 const 임시말 = '임시 — 아직 정하지 않은 값(사장님이 정함)';
 const 가공탭들 = [
@@ -3404,7 +3406,7 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
     const el = td.querySelector('input[data-가]'); if(!el) return [];
     const k = el.dataset.가, tr = td.closest('tr'), f = 칸들.find(x => x.k===k) || {};
     if(k==='o_code'){ const 가공번 = new Set(가공후보.map(m => 트(가공값(s, m, 구매들).자.자재번호).toLowerCase()).filter(Boolean));
-      return (완료.자재 || []).filter(원장대분류).filter(x => !가공번.has(트(x.자재번호).toLowerCase())).map(x => { const u = 원장업체(x.자재번호); return { v:x.자재번호, 글:[x.자재명, x.규격].filter(Boolean).join(' · '), 덧:u, 업:u ? u.split(' · ') : [] }; }); }   /* v1.59.42 거래처 체크 다시(분배 방 「모든 드롭」 — 표입력.js v11) */
+      return (완료.자재 || []).filter(x => 원장대분류(x) || 현진판(x)).filter(x => !가공번.has(트(x.자재번호).toLowerCase())).map(x => { const u = 원장업체(x.자재번호); return { v:x.자재번호, 글:[x.자재명, x.규격].filter(Boolean).join(' · '), 덧:u, 업:u ? u.split(' · ') : [] }; }); }   /* v1.59.42 거래처 체크 다시(분배 방 「모든 드롭」 — 표입력.js v11) */
     if(f.분 != null){ const 읽 = kk => 트((tr.querySelector(`input[data-가="m_${kk}"]`) || {}).value); const 위 = [읽('big'), 읽('mid')].slice(0, f.분);
       return [...new Set(완료분류().filter(x => 위.every((y, j) => x[j]===y)).map(x => x[f.분]))].map(v => ({ v })); }
     return [];
