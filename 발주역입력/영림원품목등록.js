@@ -2080,6 +2080,7 @@ const 값원 = (p,k) => { if(품분류칸.includes(k)){ const z = 줄분류(p, k
   { const f = 고정값(p, k); if(f && !고정바꿈(p, k)) return f.v; }   /* v2.244.0 전 제품 고정값 = 손 값보다 먼저(확인창으로 바꾼 값만 예외) */
   if(조혼엣지칸(p, k)) return String(조혼값.get(p)[k] ?? '');   /* v2.234.0 조혼 반제품 엣지W·D = 조혼생산제품정보 값(두 화면 같음) */
   const v = 조혼칸(p, k) ? '' : 원값(p,k); if(v !== '') return v;   /* v2.237.0 조혼칸 = 조혼생산제품정보 값(이 페이지 옛 손 값 안 봄) */
+  if(k === '합판코드' || k === '필름코드'){ const m = 시트짝(p, k); if(m) return m.v; }   /* v2.317.0 자재매칭 짝 = 손 값 다음(공통 묶음·동일속성·고정값 밖 자동보다 먼저) */
   { const j = 조혼값.get(p); if(j && j[k] != null && j[k] !== '') return String(j[k]); }   /* v2.159.0 조혼생산제품정보 메뉴 값(손 값 다음) */
   { const f = 고정값(p, k); if(f) return f.v; }   /* v2.241.0 서랍재·속고 전 제품 고정값(손 값 다음) */
   if(k === '공정흐름' && 멤브(p)){ const g = 공통번묶(p); if(!g || !g.줄.concat(g.흡 || []).some(q => 원값(q, k).trim())) return 'NC멤브레인'; }   /* v2.268.0 멤브레인 자재 = 부속명·동일속성 자동보다 먼저(손 값이 맨 앞) */
@@ -2242,15 +2243,17 @@ document.addEventListener('pointerover', e => { if(e.pointerType !== 'mouse') re
   if(비빅표칸 || (비빅표 && 비빅표.style.display === 'block')) 비빅표숨(); }, true);   /* v2.308.0 칸·표 밖 = 곧바로 닫음(옆 칸 누름 방해 없음) */
 document.addEventListener('pointerdown', e => { if(비빅표 && !비빅표.contains(e.target)) 비빅표숨(); }, true);
 const 시트짝of = (p, k) => { const c = 시트코(p, k); if(!c) return null; const 손 = 매칭값(k, c); if(손 !== null) return 손 ? [손, '', '', 1] : null; const m = 시트짝표[k]; return m[c] || m[c + '|' + 시트코(p, '합판코드')] || null; };
-function 시트짝(p, k){ if(짝중) return null; const 짝 = 시트짝of(p, k); if(!짝 || 완료잠긴번(p) || NC흐름(p) || (k === '필름코드' && !엣지있음(p))) return null;
+/* v2.317.0 사장님 「자재 매칭으로 들어가는게 우선으로 해주세요 - 그래서 자재매칭을 하는겁니다」 — 합판코드·필름코드 차례 = 손 값 → 자재매칭 짝(저장 짝 → 코드 기본 짝) → 그 밖 자동(공통 묶음·동일속성 등) · `값원` 에서 손 값 바로 다음.
+   두께·손 합판이 안 맞아도 짝은 버리지 않음 → 넣고 주황(td.동일다름 · 마우스 = 까닭 `안맞`) · 안 넣는 줄(전과 같음) = 조혼 줄 · 입력폼 완료 잠긴 줄 · NC멤브레인 · 필름인데 흐름에 엣지 없음 · 고정값 부속(서랍재·속고·서랍쫄대) · 짝 자재가 입력폼 완료 아님 */
+function 시트짝(p, k){ if(짝중) return null; const 짝 = 시트짝of(p, k); if(!짝 || 조혼값.has(p) || 완료잠긴번(p) || NC흐름(p) || (k === '필름코드' && !엣지있음(p))) return null;
   { const g = 색부속(p); if(g === '속고' || g === '서랍재' || g === '서랍쫄대') return null; }
   const 짝m = (k === '합판코드' ? 자재목록.합판 : 자재목록.필름).find(m => m.code === 짝[0]); if(!짝m) return null;   /* 입력폼 완료 자재만 */
   const 합짝 = k === '필름코드' ? 시트짝of(p, '합판코드') : null;
-  짝중 = true; 색끔 = true; try{   /* v2.265.0 여기서는 손 값·동일속성만 견줌(색 값 안 봄) */ const 트 = x => String(x ?? '').trim(), 두0 = 트(값(p, '보드두께')), 두 = 두0 === '3' ? '2.7' : 두0, 엣 = 트(값(p, '엣지두께')), 합 = k === '필름코드' ? 트(값(p, '합판코드')) : '';
-    if(짝[3]){ if(k === '합판코드' ? 두 && !두께맞음(짝m, 두, '합판') : 엣 && !두께맞음(짝m, 엣, '필름')) return null; }   /* v2.296.0 자재매칭 짝 = 그 자재 소분류 두께로 견줌 */
-    else { if(두 && 두 !== (k === '합판코드' ? 짝[1] : 짝[2])) return null; if(k === '필름코드' && 엣 && 엣 !== 짝[1]) return null; }   /* 품목 두께와 다르면 안 넣음 */
-    if(합 && 합짝 && 합 !== 합짝[0]) return null;   /* 손으로 다른 합판을 넣은 줄 = 시트 필름 안 씀 */
-    return { v:짝[0], 근거:'자동 — ' + (짝[3] ? '자재매칭' : '등록된 같은 시트 코드') + '(' + 시트코(p, k) + ') = ' + (k === '합판코드' ? '합판 ' : '필름 ') + 짝[0] }; }
+  짝중 = true; 색끔 = true; try{ const 트 = x => String(x ?? '').trim(), 두0 = 트(값(p, '보드두께')), 두 = 두0 === '3' ? '2.7' : 두0, 엣 = 트(값(p, '엣지두께')), 합 = k === '필름코드' ? 트(값(p, '합판코드')) : '', 안 = [];
+    if(짝[3]){ if(k === '합판코드' ? 두 && !두께맞음(짝m, 두, '합판') : 엣 && !두께맞음(짝m, 엣, '필름')) 안.push((k === '합판코드' ? '보드두께 ' + 두 : '엣지두께 ' + 엣) + ' 와 ' + 짝[0] + '(소분류 ' + (짝m.sm || '빈칸') + ') 두께 다름'); }
+    else { if(두 && 두 !== (k === '합판코드' ? 짝[1] : 짝[2])) 안.push('보드두께 ' + 두 + ' 와 짝 두께 ' + (k === '합판코드' ? 짝[1] : 짝[2]) + ' 다름'); if(k === '필름코드' && 엣 && 엣 !== 짝[1]) 안.push('엣지두께 ' + 엣 + ' 와 짝 두께 ' + 짝[1] + ' 다름'); }
+    if(합 && 합짝 && 합 !== 합짝[0]) 안.push('합판코드 ' + 합 + ' — 자재매칭 합판 ' + 합짝[0] + ' 과 다름');
+    return { v:짝[0], 근거:'자동 — ' + (짝[3] ? '자재매칭' : '등록된 같은 시트 코드') + '(' + 시트코(p, k) + ') = ' + (k === '합판코드' ? '합판 ' : '필름 ') + 짝[0], 안맞:안.join(' · ') }; }
   finally{ 짝중 = false; 색끔 = false; } }
 /* v2.264.0 사장님 「이걸로 보드두께 엣지두께도 채울 수 있어 결보호도 자재에 따라 결정되는거니 지난입력 확인해서 같이 채워지게 해줘」 — 빈칸일 때만 · 맨 끝 차례 · 저장 안 함 · 조혼생산제품정보 줄·잠긴 줄 안 함.
    보드두께 = 시트 합판코드 안 숫자(27 = 2.7) · 엣지두께 = 시트 필름코드 ed_001 = 1 · ed_045 = 0.45(등록과 어긋나는 조합은 빈칸) · 결보호 = 그 줄 합판코드(실제 자재)마다 등록완료 줄 값이 하나인 것만 · 내추럴오크 = O(v2.265.0 사장님 「내츄럴오크는 O」).
@@ -2546,7 +2549,9 @@ function 동일칠(통 = 받은[품목시트]){
     td.classList.remove('동일받음', '동일다름'); if(td.title.startsWith('동일속성')) td.title = td.classList.contains('살구') ? 살말 : '';
     if(!td.classList.contains('편') || td.classList.contains('편집중')) return;
     if(td.dataset.부속){ delete td.dataset.부속; td.classList.remove('공자동'); if(td.title.startsWith('자동 — ')) td.title = td.classList.contains('살구') ? 살말 : ''; }   /* v2.139.0 */
-    const p = td.parentNode.dataset.p; if(원값(p, k) !== '') return;
+    const p = td.parentNode.dataset.p;
+    if(k === '합판코드' || k === '필름코드'){ const m = 시트짝(p, k); if(m && 값(p, k) === m.v){ td.dataset.부속 = '1'; td.classList.add('공자동'); td.classList.remove('저장값'); td.title = m.근거 + (원값(p, k) !== '' ? ' · 손 값 같음' : '') + (m.안맞 ? ' · ' + m.안맞 : ''); if(m.안맞){ td.classList.add('동일다름'); td.classList.remove('꼭'); } if(td.textContent !== m.v) td.textContent = m.v; return; } }   /* v2.317.0 자재매칭 = 회색 · 안 맞으면 주황 */
+    if(원값(p, k) !== '') return;
     const d = 동일값(p, k);
     if(!(d && (d.v || d.다름)) || (k==='공정흐름' && (공꼬리.get(p)==='중측판' || 공꼬리.get(p)==='전도방지' || 멤브(p)))){ const a = 부속규칙(p, k); if(a && 값(p, k)===a.v){ td.dataset.부속 = '1'; td.classList.add('공자동'); td.title = a.근거; if(td.textContent !== a.v) td.textContent = a.v; return; } }   /* v2.139.0 부속명 규칙 = 회색(자동) · 출처 마우스 */
     if(!d) return;
@@ -2556,7 +2561,9 @@ function 동일칠(통 = 받은[품목시트]){
     td.title = `동일속성 「${d.e.g}」 ${d.e.k} — ` + (d.다름 ? '값이 서로 다름: ' + d.들.map(([v, ps]) => `${v} (${ps.join(', ')})`).join(' · ') : `${d.온.join(', ')} 에서 옴`);
   });
 }
-const 파랑 = (p,k) => 규칙이김(p, k) ? false : 조혼칸(p, k) ? (j => !!j['손@' + 조혼키(k)] || (!조혼덧.includes(k) && !String(k).startsWith('투입수량@') && String(j[k] ?? '') !== ''))(조혼값.get(p) || {}) : !더럽.has(열쇠(p,k)) && String(((입력[p]||{})[k]) ?? '') !== '';   /* v2.234.0 조혼 엣지W·D = 조혼생산제품정보 손 값이면 파랑 */
+const 파랑 = (p,k) => 규칙이김(p, k) || 매칭같음(p, k) ? false : 조혼칸(p, k) ? (j => !!j['손@' + 조혼키(k)] || (!조혼덧.includes(k) && !String(k).startsWith('투입수량@') && String(j[k] ?? '') !== ''))(조혼값.get(p) || {}) : !더럽.has(열쇠(p,k)) && String(((입력[p]||{})[k]) ?? '') !== '';   /* v2.234.0 조혼 엣지W·D = 조혼생산제품정보 손 값이면 파랑 */
+/* v2.317.0 손 값이 자재매칭 짝과 같은 칸 = 자재매칭(회색 자동)으로 보임 · 손 값은 그대로 둠 */
+const 매칭같음 = (p, k) => { if(k !== '합판코드' && k !== '필름코드') return false; const w = String(원값(p, k) ?? '').trim(); if(!w) return false; const m = 시트짝(p, k); return !!m && m.v === w; };
 function 폼상태(t, 나쁨){ const el = document.getElementById('폼상태'); if(el){ el.textContent = t; el.classList.toggle('bad', !!나쁨); } }
 
 /* 자재 목록 — 입력폼 자재등록 완료(로그인 때) 또는 공개 사본. 합판 = 대분류 pb·md(보드) · 필름 = 대분류 엣지필름 (시트지 등 그 밖은 뺌 — 임시) */
@@ -2578,6 +2585,8 @@ const 끝숫자 = m => { const x = String(m.sm||'').match(/(\d+(?:\.\d+)?)(?!.*\
 function 두께맞음(m, 두께, t){ if(!String(두께||'').trim()) return false;
   const a = 두께값들(두께, t), b = 두께값들(끝숫자(m), t);
   if(t==='필름' && /(^|[^\d.])(0\.45|045)(?!\d)/.test(String(m.sm||''))) b.push(...두께값들('0.45', t));   /* v2.152.0 소분류 안 0.45·045 = 0.45 */
+  if(t==='필름' && /(^|[^\d.])001(?!\d)/.test(String(m.sm||''))) b.push(...두께값들('1', t));   /* v2.317.0 소분류 안 001 = 1T(ed_001-21_uv 등 — 시트 코드 ed_001_ 과 같게 읽음) */
+  { const x = t==='필름' && String(m.spec||'').match(/^\s*(\d+(?:\.\d+)?)\s*T/i); if(x) b.push(...두께값들(x[1], t)); }   /* v2.317.0 규격 「1T/21」 = 1T */
   return a.some(v => b.includes(v)); }
 /* v2.27.0 매입 누계 순위 자리 — shared 공통 파일이 올라오면 여기서 이음(지금은 순위 없음 = 이름순). 작을수록 위 */
 /* v2.29.0 매입 누계 순위 = shared/자재매입순위.js 자료실(발주역입력_자재매입순위/누계) — 필름은 해피코 무리 먼저. 순위 없는 자재 = 묶음 끝 이름순 */
