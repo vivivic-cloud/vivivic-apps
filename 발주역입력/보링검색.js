@@ -327,8 +327,9 @@ function 보누름(e){
             .catch(er => { b.textContent = (er && er.message) || '읽지 못했습니다'; }); return; }
     if(a === '확인'){ const f = 파일들.find(x => x.열쇠 === 상.고른), r = 속캐시.get(상.고른); if(!f || !r) return;
         const d = new Date(), 때 = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace('T', ' ');
-        const 수 = 합계(r.그림); if(수 == null) return;
-        const 연 = { 열쇠: f.열쇠, 길: f.길, W: r.그림.W, H: r.그림.H, T: r.그림.T, 수, 때 };
+        const 전수 = 합계(r.그림); if(전수 == null) return;
+        const 두m = String((typeof 값 === 'function' ? 값(상.p, '보드두께') : '') || '').match(/\d+(?:\.\d+)?/), 둘 = 두장T(r.그림.T, 두m ? +두m[0] : 0), 수 = 둘 ? 전수 / 2 : 전수;   /* v14 두 장 겹친 파일 = 장당 ÷2 */
+        const 연 = Object.assign({ 열쇠: f.열쇠, 길: f.길, W: r.그림.W, H: r.그림.H, T: r.그림.T, 수, 때 }, 둘 ? { 둘: true, 합: 전수 } : {});
         const p = 상.p, 내tr = (document.querySelector('#속 tr[data-p="' + CSS.escape(p) + '"] td[data-k="보링수량"][data-반="1"]') || {}).parentNode; 닫기();
         const 넣을 = [{ p, k: '보링수량', v: String(연.수) }, { p, k: '보링파일', v: JSON.stringify(연) }];
         if(내tr && 공용파일(연.길)){ const 짝 = 짝줄들(내tr);   /* 공용 side 파일 = 짝 하나일 때만 · 막힘·다른 값이면 안 넣음(연결칠이 주황) */
@@ -342,14 +343,31 @@ function 보누름(e){
    후보 = 규격 ±2mm(돌려도) · 파일명 부속명 맞음(맞는정도>0) · 두께 같음, 또는 두께 2배(두 장 겹친 파일 = 보링 합계 ÷2) · old 폴더 뺀 목록 · 색인 boring_bpp_size 합계.
    부속명 끝 L·R·S(고정선반L · 고정선반S 등, 측판 빼고)는 떼고도 봄(파일명 rack = 고정선반).
    목록이 아직 안 왔으면 null 을 돌리고 받은 뒤 「보링참고읽음」 을 한 번 쏨(영림원품목등록 보링칠 이 다시 칠함). 쓰기 없음. */
+/* v14(12-14) 사장님 「두께 입력으로 인한 - 상식적으로 36 두께는 보링 작업에 존재하지 않아요 이를 기반으로 - 부속한개당 보링합계가 잘 계산된건지 확인하고 근거가 확실하면 수정해 주시겠어요?」 —
+   원본 bpp 확인: LPZ 36 = 18T 두 장을 겹쳐 한 번에 뚫는 파일(수평 구멍 Z = 9·27 = 두 장 각 가운데 · 수직 = 윗면·아랫면에 나뉨 · 이름 「& 」「up.down」「2 piece」「36t」).
+   장당 = 합계 ÷2 맞음(블랑 1200/800 상판 20→10 · 고정선반 24→12 · 지판 20→10 = 1piece 파일·로앤 보링규격과 같음 · 킨포크 28T 상판 LPZ 56 16→8 = 1piece 28t 8).
+   ① 보드두께 빈칸이어도 LPZ 36(35.5~37) 파일 = ÷2.
+   ② 두 번 뚫는 짝 = 같은 폴더 · 이름이 「1」↔「2」 한 글자만 다름 · W·H·T 같음 · 두 장 겹친 두께 → 한 장 = (두 파일 합계) ÷2 한 줄로(블랑 762 고정선반 -1 16 + -2 8 → 12 · 762 지판 -1 4 + -2 16 → 10 = 로앤 12·10). 18T 짝은 근거 없어 그대로. */
+const 두장T = (kT, T) => kT != null && (T ? Math.abs(kT - 2 * T) <= 0.5 : kT >= 35.5 && kT <= 37);
+const 짝이름 = 길 => String(길).split('/').pop().toLowerCase().replace(/\.bpp$/, '').replace(/-?\s*copy/g, '').replace(/[^0-9a-z]/g, '');
+function 짝합침(목){
+    const 쓴 = new Set(), 낸 = [];
+    목.forEach((a, i) => { if(쓴.has(i)) return;
+        if(a.둘){ const 폴 = a.길.slice(0, a.길.lastIndexOf('/')), na = 짝이름(a.길);
+            const j = 목.findIndex((b, jj) => jj !== i && !쓴.has(jj) && b.둘 && b.길.slice(0, b.길.lastIndexOf('/')) === 폴 && Math.abs(b.W - a.W) <= 0.5 && Math.abs(b.H - a.H) <= 0.5 && Math.abs(b.T - a.T) <= 0.5
+                && (() => { const nb = 짝이름(b.길); if(nb.length !== na.length) return false; let d = 0, ok = true; for(let k = 0; k < na.length; k++) if(na[k] !== nb[k]){ d++; if(!((na[k] === '1' && nb[k] === '2') || (na[k] === '2' && nb[k] === '1'))) ok = false; } return ok && d === 1; })());
+            if(j >= 0){ const b = 목[j]; 쓴.add(i); 쓴.add(j); 낸.push(Object.assign({}, a, { 수: (a.원 + b.원) / 2, 길: a.길 + ' + ' + b.길.split('/').pop(), 짝: true })); return; } }
+        쓴.add(i); 낸.push(a); });
+    return 낸;
+}
 let 참고쏨 = false;
 function 참고(규, 부속, 두께){
     if(!파일들 || !크기){ if(!참고쏨){ 참고쏨 = true; 목록읽기().then(() => { if(파일들) document.dispatchEvent(new Event('보링참고읽음')); else 참고쏨 = false; }); } return null; }
     const 부 = String(부속 || '').trim().toLowerCase(), 밑부 = /^측판/.test(부) ? '' : 부.replace(/[lrs]$/, '') !== 부 ? 부.replace(/[lrs]$/, '') : '', m = String(두께 || '').match(/\d+(?:\.\d+)?/), T = m ? +m[0] : 0, 목 = [];
     for(const f of 파일들){ const k = 크기.get(f.열쇠); if(!k || k.수 == null || !비슷(규, k) || !(맞는정도(f, 부) || (밑부 && 맞는정도(f, 밑부)))) continue;
-        let 수 = k.수, 둘 = false; if(T && k.T != null && Math.abs(k.T - T) > 0.5){ if(Math.abs(k.T - 2 * T) > 0.5) continue; 수 = k.수 / 2; 둘 = true; }
-        목.push({ 수, 둘, 길: f.길, W: k.W, H: k.H, T: k.T }); }
-    return 목;
+        let 수 = k.수, 둘 = false; if(두장T(k.T, T)){ 수 = k.수 / 2; 둘 = true; } else if(T && k.T != null && Math.abs(k.T - T) > 0.5) continue;   /* v14 두께 빈칸 + LPZ 36 도 ÷2 */
+        목.push({ 수, 원: k.수, 둘, 길: f.길, W: k.W, H: k.H, T: k.T }); }
+    return 짝합침(목);   /* v14 */
 }
 window.보링검색 = { 열기, 연결칠, 목록읽기, 참고 };
 })();
