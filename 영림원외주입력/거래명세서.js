@@ -1,4 +1,4 @@
-/* 거래명세서.js v11 (v567 읽은 사이즈 ≠ 부속 규격 → 주황 · 실명세서 연 뒤 확인) · v10 (v564 경기산업 「제품별」 보기 — 제품 → 부속, 재단·엣지 칸 · 낱 부속 = 어느 제품의 어느 부속(제품마다 묶은 드롭) · 고르는 목록 = 실명세서 두께·사이즈로 좁힘) · v9 (v562 경기산업 낱줄 — 단일 부속 재단 줄·엣지 줄 = 사이즈·엣지 셈으로 부속 추정/후보, 재단비 줄 = 원장 고름) · v8 (v560 12-13 경기산업 묶음 연결 — 대표 제품명 줄 ↔ 테스트서버용 제품, 사이즈 줄 = 그 제품 부속 · 명세묶음.js) · v7 (12-13 명세 찾기 줄 = 출고내역 찾기 줄과 같게 · v551: 확인사항 명세번호 → 열린 건의 명세 줄 주황 칠 · v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v12 (v570 경기산업 원장 고름 = 공용 고르기 창: 입력폼 자재 완료 + 거래처 체크 · 저장값 완료 아님 = 빨강) · v11 (v567 읽은 사이즈 ≠ 부속 규격 → 주황 · 실명세서 연 뒤 확인) · v10 (v564 경기산업 「제품별」 보기 — 제품 → 부속, 재단·엣지 칸 · 낱 부속 = 어느 제품의 어느 부속(제품마다 묶은 드롭) · 고르는 목록 = 실명세서 두께·사이즈로 좁힘) · v9 (v562 경기산업 낱줄 — 단일 부속 재단 줄·엣지 줄 = 사이즈·엣지 셈으로 부속 추정/후보, 재단비 줄 = 원장 고름) · v8 (v560 12-13 경기산업 묶음 연결 — 대표 제품명 줄 ↔ 테스트서버용 제품, 사이즈 줄 = 그 제품 부속 · 명세묶음.js) · v7 (12-13 명세 찾기 줄 = 출고내역 찾기 줄과 같게 · v551: 확인사항 명세번호 → 열린 건의 명세 줄 주황 칠 · v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -48,7 +48,7 @@
     '.stm .확{display:inline-block;padding:2px 9px;border-radius:9px;background:var(--green-bg,#e7f6e9);color:var(--green,#1a7f37);font-weight:800}' +
     '.stm input.고침,.stm select.고름{height:20px;min-height:0;box-sizing:border-box;border:1px solid rgba(60,60,67,.3);border-radius:5px;padding:0 3px;font:inherit;font-size:11px;background-color:#fff;width:auto}' +
     '.stm.stm select.고름[aria-label="품명"]{width:270px;flex:none}.stm.stm.명세 select.고름[aria-label="품명"]{field-sizing:content;width:auto;min-width:44px;max-width:170px}.stm.stm select.고름[aria-label="도착 외주가공처"]{width:90px}' +
-    '.stm.stm.명세 select.고름[aria-label="원장"]{field-sizing:content;width:auto;min-width:44px;max-width:170px}' +
+    '.stm.stm.명세 select.고름[aria-label="원장"]{field-sizing:content;width:auto;min-width:44px;max-width:170px}.stm select.고름.등록아님{background-color:#FFCDD2}' +   /* v12 등록완료 자재 아닌 저장값 */
     '.stm.stm.명세 table td.품{white-space:normal;min-width:110px;max-width:170px}' +
     '.stm.stm table.제품별 td.명{white-space:normal;min-width:110px;max-width:190px}.stm.stm table.제품별 td.제,.stm.stm table.제품별 td.부{white-space:normal;min-width:120px;max-width:240px}.stm.stm table.제품별 tr.제품속 td.명{padding-left:14px}' +
     '.stm.stm.명세 select.고름[aria-label="제품"]{field-sizing:content;width:auto;min-width:44px;max-width:220px}.stm.stm.명세 table.제품별 select.고름[aria-label="품명"]{max-width:220px}' +
@@ -639,6 +639,16 @@
     const os = 원목.slice(); if(원값 && !os.some(o => o.code === 원값)) os.unshift({ code:원값, name:머값.원장.name || 원값 });
     const sel = h('select', { class:'고름', 'aria-label':'원장', title:t + 'T 원장' }, h('option', { value:'' }, ''), os.map(o => h('option', { value:o.code }, o.name)));
     sel.value = 원값;
+    /* v12(v570) 분배 방 사장님 「선택목록에 등록완료된 거래처필터링으로 필터링되게 해주세요 이와관련 모든 선택목록 거래처 필터링은 기본 입니다.」
+       — 누르면 공용 고르기 창(../발주역입력/표입력.js 표입력.창: 찾기 · 거래처 체크 기본 모두 · 이 기기 기억) · 줄 = 그 두께 입력폼 자재 완료 원장 · 업 = 구매단가 완료 거래처.
+       저장값이 입력폼 자재 완료 아님 = 빨강(지우지 않음 · 마우스 까닭). 창이 없으면(표입력.js 못 받음) 원래 select 그대로. */
+    if(원값 && 묶.완료 && 묶.완료(원값) === false){ sel.classList.add('등록아님'); sel.title = '입력폼 자재등록 완료 아님 — ' + 원값 + '\n' + t + 'T 원장'; }
+    const 빈 = '\u0000빈', 업 = c => (묶.업 && 묶.업(c)) || [];
+    const 열 = e => { if(!window.표입력 || !표입력.창) return; e.preventDefault(); e.stopPropagation();
+      표입력.창(sel, [{ v:빈, 표:'\u00a0' }].concat(원목.map(o => { const u = 업(o.code); return { v:o.code, 글:o.name, 업:u, 덧:u.join(' · ') }; })), '입력폼:경기산업원장', v => {
+        const c = v === 빈 ? '' : v; if(sel.value === c) return; sel.value = c; sel.dispatchEvent(new Event('change')); }); };
+    sel.addEventListener('mousedown', 열); sel.addEventListener('touchend', 열);
+    sel.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') 열(e); });
     sel.addEventListener('change', () => { const o = os.find(z => z.code === sel.value);
       저장(S, d, { 줄동일:{ [sv.파일]:{ [i]:{ 거래처:S.v, 명세품명:품목, 원장:o ? { code:o.code, name:o.name, 때:때(), 누가:S.ctx.누가() } : null } } } }, td); });
     return h('div', { class:'단추들' }, sel);
