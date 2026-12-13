@@ -1,4 +1,4 @@
-/* 발주역입력 / 단품자동.js v5 — 로앤·이룸 출고내역 제품명 「단품 추가」 자동 선택(한 벌, 두 쪽 같이)
+/* 발주역입력 / 단품자동.js v6 — 로앤·이룸 출고내역 제품명 「단품 추가」 자동 선택(한 벌, 두 쪽 같이)
    v1(12-13, 로앤 v1.12.0 · 이룸산업 v1.10.0): 사장님(그대로) 「업체별단품명과 연결된 테스트서버용의 품명의 부속 사이즈를 확인하여 부속명과 사이즈 일치시 로앤이룸출고명세의 제품명에 선택되게 해주세요」
      · 「유사사이즈 는 선택목록에 최상단에 나타나제품명을 선택할 수 있게 해주세요」 · 「같은 부속명·사이즈가 똑같은 제품이 여럿이면 - 네 모두 선택되게 해주세요」
      · 「사람이 이미 고른 칸은 - 제품명을 추가할 수 있습니다. 사람이 고른것을 유지하고 추가해 주세요」
@@ -31,6 +31,8 @@
         차례 = 손 고름 → 같은 부속 따름 → 사람 단품 색 미리 고름(⑥).
    v5(12-13, 로앤 v1.15.0 · 이룸산업 v1.13.0): 사장님(그대로) 「로앤/이룸출고내역 합판코드랑 색상 구분이랑 나눠서 표기해 -합판코드에서 선택하면 생상구분은 그옆열에」
      — 드롭 글 = 자재번호만 · 「색상구분」 열(합판코드 바로 오른쪽, 보기만) = 그 줄 자재번호 짝의 자재매칭 색상구분(여럿이면 「 · 」) · 손 고름 = 검정 · 미리 고름·따름 = 회색. 자단.색칸(p, 품) = <td>.
+   v6(12-14, 로앤 v1.16.0 · 이룸산업 v1.14.0): 부속명통일 v6 줄 열쇠 — 손 확정 부속명 = 그 줄(고른 단품 + 품목명 + 사이즈) 줄부속 먼저, 없으면 옛 부속[품목명](부속통일.줄찾기 같은 셈).
+     단품 차례 = 사람 단품 → 보이는 자동 단품 → 「제품:제품명」(페이지 단들 과 같음) · 사이즈 안 보는 자리(⑥ 미리 고름 · ⑨ 따름) = 그 제품명·품목명 모든 사이즈 줄 값.
    쓰는 법: const 자단 = 단품자동.만들기({ 부속자리, 연결자리, 줄들:()=>null|[[p, 품목명, 사이즈글, 업체문서]], 연결:()=>{p:{단품들,자동들,뺀들}}, 문이름, 다시 })
      자단.듣기(db, fb) · 자단.셈(p) → {자동:[{코드,이름,말}], 추천:[{코드,이름,말}]} | null · 자단.바뀜() (줄들·연결·업체별이 바뀌면) */
 (function(){
@@ -68,7 +70,7 @@
         for(let k = 0; k < 조.length; k++) 끊.push(f.onSnapshot(f.doc(d, ...테자리, `품목등록업로드_${k+1}`), x => { 조[k] = (x.exists() && x.data().줄) || []; if(조.every(Boolean)) 테셈(칸, [].concat(...조)); }, () => {}));
       }, () => {});
       f.onSnapshot(f.doc(d, ...o.부속자리, '_전체'), s => { const x = (s.exists() && s.data()) || {};
-        부 = { 분할:(x.분할 && typeof x.분할 === 'object') ? x.분할 : {}, 부속:(x.부속 && typeof x.부속 === 'object') ? x.부속 : {} }; 바뀜(); }, () => {});
+        부 = { 분할:(x.분할 && typeof x.분할 === 'object') ? x.분할 : {}, 부속:(x.부속 && typeof x.부속 === 'object') ? x.부속 : {}, 줄부속:(x.줄부속 && typeof x.줄부속 === 'object') ? x.줄부속 : {} }; 바뀜(); }, () => {});
       f.onSnapshot(f.doc(d, ...입자리, '_공통'), s => { const v = (s.exists() && s.data().값) || {}; 매 = (v['#자재매칭'] && typeof v['#자재매칭'] === 'object') ? v['#자재매칭'] : {}; 바뀜(); }, () => {});
       if(o.합판자리) f.onSnapshot(f.doc(d, ...o.합판자리, '_전체'), s => { const x = (s.exists() && s.data().합판) || {}; 합 = typeof x === 'object' ? x : {}; 합때 = (s.exists() && s.data().합판때) || {}; 바뀜(); }, () => {});
     }
@@ -84,12 +86,12 @@
     /* ⑥ 사람 단품 색상구분 — 같은 부속명·사이즈 부속 먼저, 없으면 그 단품 부속에 가장 많은 색 */
     function 사람색(p, 품, 사글){
       if(!테 || !매) return null; const 코들 = 사람들(p); if(!코들.length) return null;
-      const bs = 부들(품), 수 = new Map(); let 맞 = null;   /* 사이즈는 안 봄 — 누계 한 줄(제품명+품목명)에 미리 고름 하나 */
+      const bs = 부들(품, p), 수 = new Map(); let 맞 = null;   /* 사이즈는 안 봄 — 누계 한 줄(제품명+품목명)에 미리 고름 하나 */
       for(const c of 코들) for(const y of 테.아래.get(c) || []){ const k = 색(y.판); if(!k) continue; 수.set(k, (수.get(k) || 0) + 1);
         if(!맞 && bs.includes(y.부)) 맞 = { 색:k, 판:y.판, 단:c }; }
       if(맞) return 맞; const 큰 = [...수].sort((a, b) => b[1] - a[1])[0]; return 큰 ? { 색:큰[0], 판:'', 단:코들[0] } : null; }
     function 차례(p, 품, 사글){
-      if(!테) return { 들:[], 사:null }; const 사 = 사람색(p, 품, 사글), 점 = c => { const t = 두께(c);
+      if(!테) return { 들:[], 번들:[], 사:null }; const 사 = 사람색(p, 품, 사글), 점 = c => { const t = 두께(c);
         if(사 && 색(c) === 사.색) return t === '18' ? (c === 사.판 ? 0 : 1) : (c === 사.판 ? 2 : 3);
         return /wt/i.test(c) ? (t === '18' ? 4 : 5) : t === '18' ? 6 : 7; };
       const 들 = 테.판들.map((c, i) => [c, 점(c), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
@@ -98,8 +100,8 @@
     const 끝 = x => x ? Object.assign(x, { 색들:번색들(x.코드), 두:번두께(x.코드) }) : null;
     function 줄판(p, 품, 사글){ const k = p + '\t' + 품;
       if(합 && k in 합){ const c = 번(합[k]); return c ? 끝({ 코드:c, 손:true }) : null; }
-      if(합){ const bs = 부들(품); let 따 = null;   /* ⑨ 같은 제품명·같은 부속명 다른 줄의 손 고름 */
-        if(bs.length) for(const [kk, v] of Object.entries(합)){ const i = kk.indexOf('\t'); if(kk.slice(0, i) !== p) continue; const q = kk.slice(i + 1), c = 번(v); if(q === 품 || !c || !부들(q).some(b => bs.includes(b))) continue;
+      if(합){ const bs = 부들(품, p); let 따 = null;   /* ⑨ 같은 제품명·같은 부속명 다른 줄의 손 고름 */
+        if(bs.length) for(const [kk, v] of Object.entries(합)){ const i = kk.indexOf('\t'); if(kk.slice(0, i) !== p) continue; const q = kk.slice(i + 1), c = 번(v); if(q === 품 || !c || !부들(q, p).some(b => bs.includes(b))) continue;
           const 때 = (합때 && 합때[kk]) || ''; if(!따 || 때 > 따.때) 따 = { 코드:c, 손:false, 따름:q, 때 }; }
         if(따) return 끝(따); }
       const r = 차례(p, 품, 사글); if(!r.사) return null; const c = r.들.find(x => 색(x) === r.사.색 && 짝(x)); return c ? 끝({ 코드:짝(c), 손:false, 사:r.사 }) : null; }
@@ -124,7 +126,17 @@
     if(o.합판자리 && !window.단품자동판듣기){ window.단품자동판듣기 = 1;
       document.addEventListener('change', e => { const el = e.target; if(!el.matches || !el.matches('select.합판') || !window.단품자동판) return; 단품자동판(el.dataset.p, el.dataset.q, el.value); }); }
     if(o.합판자리) window.단품자동판 = 판고름;
-    const 부들 = m => { if(!부) return []; if(부.분할[m]){ return [부.부속[m + '\t위'], 부.부속[m + '\t아래']].filter(Boolean); } return 부.부속[m] ? [부.부속[m]] : []; };
+    /* v6 손 확정 부속명 — 줄(단품+품목명+사이즈) 값 먼저, 없으면 옛 품목명 값. 사글 없음 = 그 제품명·품목명 모든 사이즈 */
+    const 단들 = p => { const e = (o.연결() || {})[p] || {}, 소 = c => String(c).toLowerCase(), 사 = (e.단품들 || []).map(d => d.코드), 사셋 = new Set(사.map(소)), 뺀 = new Set((e.뺀들 || []).map(소));
+      return [...new Set([...사, ...(e.자동들 || []).map(d => d.코드).filter(c => !사셋.has(소(c)) && !뺀.has(소(c))), '제품:' + p])]; };
+    const 줄값 = (m, p, 사) => { const 단 = 단들(p), 찾 = 반 => window.부속통일 && 부속통일.줄찾기 ? 부속통일.줄찾기(부, 단, m, 사, 반).v : (부.부속[반 ? m + '\t' + 반 : m] || '');
+      return (부.분할[m] ? [찾('위'), 찾('아래')] : [찾('')]).filter(Boolean); };
+    const 사정 = s => window.부속통일 && 부속통일.사정 ? 부속통일.사정(s) : (두수(s) ? 두수(s).join('*') : '');
+    const 부들 = (m, p, 사글) => { if(!부) return []; if(p == null) return 줄값(m, '', '');
+      if(사글 != null) return 줄값(m, p, 사정(사글));
+      const 줄 = o.줄들() || [], 다 = new Set(); let 있 = false;
+      for(const [pp, 품, 사글2] of 줄) if(pp === p && 품 === m){ 있 = true; 줄값(m, p, 사정(사글2)).forEach(b => 다.add(b)); }
+      return 있 ? [...다] : 줄값(m, p, ''); };
     /* 표 = p → {자동, 추천} (자료가 다 왔을 때만) */
     function 만듦(){
       if(표) return 표;
@@ -135,7 +147,7 @@
       for(const [p, 품, 사글, u] of 줄){ if(!p || !u) continue; const 사 = 두수(사글); if(!사) continue;
         let g = 짝.get(p); if(!g) 짝.set(p, g = new Map());
         const 판 = 줄판(p, 품, 사글), ks = 판 ? 판.색들 : [], k = ks.join(' · '), t = 판 ? 판.두 : '';   /* v3 그 줄 색상구분·자재두께 · v4 자재번호 짝의 값 */
-        for(const b of 부들(품)) g.set(b + '\t' + 사[0] + '*' + 사[1] + '\t' + u + '\t' + (판 ? 판.코드 : ''), { b, 사, u, 품, 판:판 ? 판.코드 : '', k, ks, t }); }
+        for(const b of 부들(품, p, 사글)) g.set(b + '\t' + 사[0] + '*' + 사[1] + '\t' + u + '\t' + (판 ? 판.코드 : ''), { b, 사, u, 품, 판:판 ? 판.코드 : '', k, ks, t }); }
       표 = new Map();
       for(const [p, g] of 짝){
         const e = 연[p] || {}, 사람 = new Set((e.단품들 || []).map(d => String(d.코드).toLowerCase())), 뺀 = new Set((e.뺀들 || []).map(c => String(c).toLowerCase()));

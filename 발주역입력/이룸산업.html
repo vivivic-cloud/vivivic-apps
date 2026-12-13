@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 이룸산업 — 이룸산업 「N월 이룸 엣지 출고 총내역」(PDF, 월별)을 달마다 표로 본다.
      사장님 11-18: 「폴더에 이룸산업 파일도 월별로 목록이 나타나게 해줘. 기능 넣지 말고 목록만 일단 나타나게 해줘.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.13.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.14.0
+     v1.14.0(12-14): 사장님 「네 그래서 제품명을 선택하고 부속명을 맞췄잖아요」·「그건 오류잖아요 그렇게 안되게 해주시면 되잖아요?」 — 부속명 저장 열쇠 = 고른 단품 + 품목명 + 사이즈(부속명통일.js v6 줄부속) · 옛 품목명 공유 값 = 회색 기본값(지우지 않음) · 새로 고른 값 = 그 줄만(파랑) · 누계 = 사이즈마다 단추 · 드롭 = 그 단품 부속 중 사이즈 맞는 것 맨 위.
      v1.13.0(12-13): 사장님 「로앤/이룸출고내역 합판코드랑 색상 구분이랑 나눠서 표기해 -합판코드에서 선택하면 생상구분은 그옆열에」 — 「색상구분」 열(합판코드 바로 오른쪽 · 보기만 · 누계·달 표) · 드롭 글 = 자재번호만(단품자동.js v5).
      v1.12.0(12-13): 사장님 「로앤이룸출고내역- 자재매칭에서 매칭된 자재번호가 선택되게해야 하고 기존 매칭된거 변경해주고 같은제품명 같은부속이면 상단에서 매칭시 자동적용되게 해줘」 — 합판코드 칸 = 자재매칭 짝 영림원 자재번호(단품자동.js v4) · 저장된 옛 시트 코드 → 자재번호로 바꿈 · 같은 제품명·같은 부속명 줄은 손 고름 따라감(점선 회색).
      v1.11.1(12-13): 쪽길 「vivic 품목등록1209」 탭 = 새 비빅품목등록.html(옛 vivic품목등록1209.html 지움) — 탭 이름·자리 그대로, 길만 바꿈.
@@ -213,7 +214,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.13.0</div>
+  <div class="badge">v1.14.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html" class="on">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>이룸산업 출고내역</h1>
@@ -224,8 +225,8 @@ html,body{height:100%;overflow:hidden}
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
-<script src="부속명통일.js?v=5"></script>
-<script src="단품자동.js?v=5"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
+<script src="부속명통일.js?v=6"></script>
+<script src="단품자동.js?v=6"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.5 품목명 분할·부속명 드롭 공용(조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=4"></script>
 <script src="단품찾기.js?v=2"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
@@ -317,7 +318,7 @@ function 그리기(d){
       const cls = (i===0?'dpr-k':'') + (숫자칸.has(제목[i])?' num':'') + (이름?' pc':'');
       if(k==='색상구분') return 품자리 >= 0 && (제자리 >= 0 ? String(r.v[제자리]??'').trim() : '') ? 자단.색칸((제자리 >= 0 ? String(r.v[제자리]??'').trim() : ''), 품목명(r.v[품자리])) : '<td></td>';   /* v1.13.0 */
       if(k==='합판코드') return 품자리 >= 0 && (제자리 >= 0 ? String(r.v[제자리]??'').trim() : '') ? `<td>${자단.판칸((제자리 >= 0 ? String(r.v[제자리]??'').trim() : ''), 품목명(r.v[품자리]))}</td>` : '<td></td>';   /* v1.11.0 */
-      if(k==='품목명' && 품자리 >= 0){ const 제 = 제자리 >= 0 ? String(r.v[제자리]??'').trim() : ''; return 부통.월품목칸(품목명(r.v[품자리]), 자동(제, 품목명(r.v[품자리]))); }   /* v1.6.0 부속명 통일·분할 */
+      if(k==='품목명' && 품자리 >= 0){ const 제 = 제자리 >= 0 ? String(r.v[제자리]??'').trim() : ''; return 부통.월품목칸(품목명(r.v[품자리]), 자동(제, 품목명(r.v[품자리])), 제 ? { 단들:단들(제), 사:부속통일.사정(r.v[품자리]) } : null); }   /* v1.14.0 줄 열쇠 */   /* v1.6.0 부속명 통일·분할 */
       return `<td${cls.trim()?` class="${cls.trim()}"`:''}>${글(자리[i] < 0 ? '' : r.v[자리[i]])}${이름?단품칸(이름, 업?[업.문서]:[]):''}</td>`;
     }).join('') + '</tr>';
   }
@@ -380,7 +381,7 @@ function 누계그리기(){
       const p = pi >= 0 ? String(r.v[pi]??'').trim() : ''; if(!p) continue;
       const 품 = qi >= 0 ? 품목명(r.v[qi]) : '', 열 = p + '\t' + 품;
       let g = 묶.get(열); if(!g){ g = {p, 품, 사:new Map(), 업:new Map(), 규:new Map(), 단:new Map(), 합:누계숫자.map(() => 0)}; 묶.set(열, g); }
-      const 사 = qi >= 0 ? 사이즈(r.v[qi]) : ''; if(사) g.사.set(사, (g.사.get(사)||0) + 1);
+      const 사 = qi >= 0 ? 사이즈(r.v[qi]) : ''; if(사) g.사.set(사, (g.사.get(사)||0) + 1); else g.무 = true;
       const 원 = ui >= 0 ? String(r.v[ui]??'').trim() : '';
       if(원 && !g.업.has(원)) g.업.set(원, 업체단품.맞춤(원));
       for(const [i, mm] of [[규i, g.규], [단i, g.단]]){ const v = i >= 0 ? String(r.v[i]??'').trim() : ''; if(v) mm.set(v, (mm.get(v)||0) + 1); }   /* 명세 칸 값 그대로 */
@@ -397,7 +398,7 @@ function 누계그리기(){
     const 업글 = 업들.map(([원,x]) => x ? x.이름 : 원).join(' · ');
     const 업td = 없.length ? `<td class="업체없음" title="${글('업체별 단품명 거래처 없음 — 출고업체명 '+없.join(', '))}">${글(업글)}</td>`
                           : `<td title="${글('출고업체명 '+업들.map(([원]) => 원).join(', '))}">${글(업글)}</td>`;
-    h += `<tr><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서)}</td>${메모.칸('누계제품', g.p + '\t' + g.품)}<td>${자단.판칸(g.p, g.품)}</td>${자단.색칸(g.p, g.품)}${부통.품목칸(g.품, '', 자동(g.p, g.품))}${메모.칸('누계품목', g.p + '\t' + g.품)}${사이즈칸(g.사)}${업td}${명세칸(g.규)}${부통.수량칸(g.품, g.합[0], 수글)}${명세칸(g.단, 1)}` + g.합.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
+    h += `<tr><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서)}</td>${메모.칸('누계제품', g.p + '\t' + g.품)}<td>${자단.판칸(g.p, g.품)}</td>${자단.색칸(g.p, g.품)}${부통.품목칸(g.품, '', 자동(g.p, g.품), { 단들:단들(g.p), 사들:누사들(g) })}${메모.칸('누계품목', g.p + '\t' + g.품)}${사이즈칸(g.사)}${업td}${명세칸(g.규)}${부통.수량칸(g.품, g.합[0], 수글)}${명세칸(g.단, 1)}` + g.합.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
   }
   h += '<tr class="합"><td class="dpr-k" colspan="9">총 합 계</td><td class="num">' + 수글(총[0]) + '</td><td></td>' + 총.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
   h += '</tbody></table>';
@@ -482,6 +483,9 @@ const 단품있나 = (p, 코드) => !!(연결[p] && 연결[p].단품들.some(d =
 /* 단품자동 v1 — 보이는 자동 단품 = 창고 자동단품들 중 사람이 고르지도 빼지도 않은 것 */
 const 소 = c => String(c).toLowerCase();
 const 자동보임 = p => { const e = 연결[p]; if(!e) return []; const 사 = new Set(e.단품들.map(d => 소(d.코드))), 뺀 = new Set((e.뺀들||[]).map(소)); return (e.자동들||[]).filter(d => !사.has(소(d.코드)) && !뺀.has(소(d.코드))); };
+/* v1.14.0 부속명 줄 열쇠(부속명통일 v6) — 찾을 단품 차례 = 사람이 고른 단품 → 보이는 자동 단품 → 「제품:제품명」(첫째 = 저장 자리) */
+const 단들 = p => [...new Set([...((연결[p] && 연결[p].단품들) || []).map(d => d.코드), ...자동보임(p).map(d => d.코드), '제품:' + p])];
+const 누사들 = g => { const o = []; for(const [v] of [...g.사.entries()].sort((a,b) => b[1]-a[1])){ const t = 부속통일.사정(v); if(!o.includes(t)) o.push(t); } if(g.무 && !o.includes('')) o.push(''); return o; };
 const 자동있나 = (p, 코드) => 자동보임(p).some(d => 소(d.코드) === 소(코드));
 const 고른값 = v => Array.isArray(v) ? '['+v.map(고른값).join(',')+']' : v && typeof v==='object' ? '{'+Object.keys(v).sort().map(k => JSON.stringify(k)+':'+고른값(v[k])).join(',')+'}' : JSON.stringify(v);
 function 바꾸기(p, 고침){
