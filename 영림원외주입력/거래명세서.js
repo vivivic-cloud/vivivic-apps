@@ -59,26 +59,30 @@
   /* 명세 찾기 줄 — 로앤·이룸 출고내역 「찾기 줄」(발주역입력/단품찾기.js 달기 {전체:true}) 과 같은 모양·같은 동작: 검색 칸 · n/전체 · ‹ › · Enter 다음 / Shift+Enter 이전 · 표 칸 글자(입력·고른 값 포함) 모두 · 띄어쓰기·대소문자 무시 · 낱말 모두 든 칸 */
   꼴.textContent += '.단찾{display:flex;align-items:center;gap:6px;margin:0 0 8px}.단찾 input{width:240px;max-width:60vw;height:24px;padding:1px 6px;font:inherit;font-size:12px;border:1px solid #C7C7C3;border-radius:4px}' +
     '.단찾 .n{font-size:12px;color:var(--vg-muted,#6e6e73);min-width:44px;text-align:center}.단찾 button{height:24px;min-width:26px;padding:0 6px;font:inherit;font-size:13px;border:1px solid #C7C7C3;border-radius:4px;background:var(--vg-bg,#fff);cursor:pointer}' +
-    '.stm td.찾은{box-shadow:inset 0 0 0 2px #E5B800}.stm td.찾음{box-shadow:inset 0 0 0 2px var(--vg-ink,#1d1d1f);background:#FFF59D}@media (max-width:600px){.단찾 input{font-size:16px;height:28px}}';
+    'td.찾은{box-shadow:inset 0 0 0 2px #E5B800}td.찾음{box-shadow:inset 0 0 0 2px var(--vg-ink,#1d1d1f);background:#FFF59D}@media (max-width:600px){.단찾 input{font-size:16px;height:28px}}';
   document.head.appendChild(꼴);
-  let 찾말 = '', 찾지금 = -1, 찾맞은 = [];
-  function 명세찾기줄(){
+  let 찾말 = '', 찾지금 = -1, 찾맞은 = [], 쪽찾기 = false;
+  /* 뿌리 = 찾을 범위를 돌려주는 함수(기본 = 줄이 든 .stm). 표 칸(tbody td) 글자 + 입력·고른 값. 옵.관찰 = 뿌리가 다시 그려지면 다시 찾음(쪽·박스 공통 줄) */
+  function 명세찾기줄(뿌리0, 옵){
+    if(쪽찾기 && !뿌리0) return null;   // 쪽 맨 위 공통 찾기 줄이 있는 화면(매입현황)은 칸마다 줄을 또 안 만듦
     const 줄 = h('div', { class:'단찾' }, h('input', { type:'search', placeholder:'찾기', autocomplete:'off', enterkeyhint:'search' }), h('span', { class:'n' }, '0/0'),
       h('button', { type:'button', 'data-d':'-1', title:'이전' }, '‹'), h('button', { type:'button', 'data-d':'1', title:'다음' }, '›'));
-    const input = 줄.querySelector('input'), 뿌리 = () => 줄.closest('.stm') || 줄.parentNode, 글자 = t => String(t ?? '').toLowerCase().replace(/\s+/g, '');
+    const input = 줄.querySelector('input'), 뿌리 = 뿌리0 || (() => 줄.closest('.stm') || 줄.parentNode), 글자 = t => String(t ?? '').toLowerCase().replace(/\s+/g, '');
     const 표시 = () => { 줄.querySelector('.n').textContent = (찾맞은.length ? 찾지금 + 1 : 0) + '/' + 찾맞은.length;
       (뿌리() || document).querySelectorAll('td.찾음').forEach(b => b.classList.remove('찾음')); const b = 찾맞은[찾지금]; if(b) b.classList.add('찾음'); };
     const 찾 = () => { const r = 뿌리(); if(!r) return; r.querySelectorAll('td.찾은, td.찾음').forEach(b => b.classList.remove('찾은', '찾음'));
       const 낱 = 찾말.toLowerCase().split(/\s+/).filter(Boolean);
       찾맞은 = 낱.length ? [...r.querySelectorAll('tbody td')].filter(td => { const g = 글자(td.textContent + ' ' + [...td.querySelectorAll('input,textarea')].map(x => x.value).join(' ') + ' ' + [...td.querySelectorAll('select')].map(x => (x.selectedOptions[0] || {}).textContent || '').join(' ')); return 낱.every(w => g.includes(w)); }) : [];
       찾맞은.forEach(b => b.classList.add('찾은')); if(찾지금 >= 찾맞은.length) 찾지금 = 찾맞은.length ? 0 : -1; 표시(); };
+    const 통찾기 = b => { for(let e = b.parentElement; e && e !== document.body; e = e.parentElement){ const o = getComputedStyle(e); if(/auto|scroll/.test(o.overflowX + o.overflowY) && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) return e; } return null; };
     const 가기 = d => { if(찾맞은.some(b => !b.isConnected)) 찾(); if(!찾맞은.length) return; 찾지금 = 찾지금 < 0 ? (d < 0 ? 찾맞은.length - 1 : 0) : (찾지금 + d + 찾맞은.length) % 찾맞은.length; 표시();
-      const b = 찾맞은[찾지금], 통 = b.closest('.tw'); if(!통) return; const rr = b.getBoundingClientRect(), t = 통.getBoundingClientRect();
+      const b = 찾맞은[찾지금], 통 = 통찾기(b); if(!통){ b.scrollIntoView({ block:'nearest', inline:'nearest' }); return; } const rr = b.getBoundingClientRect(), t = 통.getBoundingClientRect();
       통.scrollBy({ left:(rr.left + rr.width / 2) - (t.left + t.width / 2), top:(rr.top + rr.height / 2) - (t.top + t.height / 2) }); };
     input.value = 찾말;
     input.addEventListener('input', () => { 찾말 = input.value; 찾지금 = -1; 찾(); });
     input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); 가기(e.shiftKey ? -1 : 1); } else if(e.key === 'Escape') input.blur(); });
     줄.querySelectorAll('button[data-d]').forEach(b => b.addEventListener('click', () => 가기(+b.dataset.d)));
+    if(옵 && 옵.관찰){ let 예 = 0; const r = 뿌리(); if(r && window.MutationObserver) new MutationObserver(() => { if(!예) 예 = requestAnimationFrame(() => { 예 = 0; if(줄.isConnected) 찾(); }); }).observe(r, { childList:true, subtree:true }); }
     requestAnimationFrame(찾);
     return 줄;
   }
@@ -665,7 +669,7 @@
     return { el, d, 다시:S.다시 };
   }
   window.거래명세서 = {
-    상세판, 워크센터창고들, 자리지킴, 적용,
+    상세판, 워크센터창고들, 자리지킴, 적용, 찾기줄:명세찾기줄, 쪽찾기:v => { 쪽찾기 = !!v; },
     판(v, ctx){
       if(판들 && 판들.v === v && 판들.el.isConnected){   /* 폼이 다시 그림 — 같은 것(읽기 다시 안 함) */
         판들.ctx = ctx; const S = 판들; if(S.문서) requestAnimationFrame(() => { if(S.el.isConnected && !S.el.contains(document.activeElement)) 그림(S); }); return S.el;

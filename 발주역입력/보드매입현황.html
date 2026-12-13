@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.1
+     v1.94.1(12-13): 사장님 「현진 누계에는 왜 검색이 없어」 — 모든 표 화면(누계·월별·매입품목·영림원등록·가공품목·완료건 등) 위 공통 찾기 줄(거래명세서.js v553 찾기줄 — 출고내역 찾기 줄과 같은 모양·동작)
      v1.94.0(12-12): 사장님 「야 이거 사이즈 관련도 없는게 왜 선택 목록에 나오는거야」 — 진아 단가표 영림원 부속 드롭·붙여넣기·글 치기 = 그 줄 사이즈와 규격이 같은 부속만(뒤바뀜 같음 · 이미 이은 값 그대로).
      v1.93.2(12-13): 「N월 명세서」에 찾기 줄(거래명세서.js v552 — 로앤·이룸 출고내역 찾기 줄과 같은 모양·동작)
      v1.93.1(12-12): 럭스디자인 월 단추 1→11월 순서
@@ -596,13 +597,14 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.94.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.94.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
 <div class="months" id="거래처"></div>
 <div class="months" id="볼것"></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
+<div id="찾기자리"></div>
 <div id="속"></div>
 <script>document.addEventListener('visibilitychange', () => { if(!document.hidden && document.documentElement.classList.contains('폼잠금') && window.폼확인) window.폼확인(); });</script>
 <div id="폼문"><a class="폼길" href="../영림원외주입력/영림원외주입력.html" target="_blank" rel="noopener" title="입력폼(외주자료 입력폼)에서 로그인하면 이 쪽이 열립니다">외주자료 입력폼 로그인</a></div>   <!-- v1.53.0 -->
@@ -3858,9 +3860,10 @@ function 그리기(){
   addEventListener('resize', 다시);
 })();
 </script>
-<script src="../영림원외주입력/거래명세서.js?v=552"></script>
+<script src="../영림원외주입력/거래명세서.js?v=553"></script>
 <script src="칸넓이.js?v=5"></script>   <!-- v1.56.1 모든 표 칸 넓이 조절 -->
 <script src="칸말.js?v=1"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
+<script>if(window.거래명세서&&거래명세서.찾기줄){ 거래명세서.쪽찾기(true); document.getElementById("찾기자리").appendChild(거래명세서.찾기줄(() => document.getElementById("속"), { 관찰:true })); }   /* v1.94.1 모든 표 화면 공통 찾기 줄 */</script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_보드매입현황_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#거래처 .chip', '#볼것 .chip', '[data-가탭]']);</script><script src="../shared/질문.js?v=7"></script><script>질문.스스로('발주역입력/보드매입현황','발주역입력 › 보드/엣지 매입현황');</script>   <!-- 질문(입력폼 v369, 11-28) -->
 </body>

@@ -26,6 +26,7 @@
 <div class="sub">기준 2026-12-10 · 영림원 입력 상태는 작업자 보고 기준(영림원에서 직접 센 값 아님) · 확정·확인사항은 창고에서 읽은 값</div>
 
 <h2>거래처별 현황</h2>
+<div id="찾기자리"></div>
 <div class="wrap">
 <table>
 <thead><tr><th>거래처</th><th>1월 영림원 입력</th><th>명세서 확정(창고)</th><th>입력 못 한 것 · 문제</th></tr></thead>
@@ -47,5 +48,7 @@
 
 <h2>지금 진행 중인 입력</h2>
 <div class="sub">진행 중인 입력 없음</div>
+<script src="../영림원외주입력/거래명세서.js?v=553"></script>
+<script>if(window.거래명세서&&거래명세서.찾기줄){ document.getElementById("찾기자리").appendChild(거래명세서.찾기줄(() => document.body, { 관찰:false })); }   /* 12-13 명세 목록 표 찾기 줄 */</script>
 </body>
 </html>

@@ -8822,7 +8822,10 @@ function vbStmtPanel(v){if(!window.거래명세서)return null;var t=function(x)
   return window.거래명세서.판(v,{db:db,app:window.ERP_APP,누가:pdmWho,품목:sameiItems,거래처품목:stmtItemCodes,연결목록:stmtDanList,센터창고:function(){return window.거래명세서.워크센터창고들(data.workcenters);},폼거래처:function(){return nm(false).concat(vbList('pdm'));},가공처:function(){return nm(true);}});}
 function vbKindBoxes(v,go){return vbKindNames(v).map(function(n){var w=n===VB_PO?vbPoWaitN(v):n===VB_YW?vbYwN():0;return vbTile(n,{lab:false,go:function(){if(n==='생산')delete VB_PRC[v];go(n);},body:w?h('span',{class:'asmn2 vbwaitn'},String(w)):null});});}   /* v452 발주관리 겉 = 남은 건수 */
 function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?window.vbProdPanel:n===VB_STMT?vbStmtPanel:n===VB_PO?vbPoPanel:n===VB_YW?vbYwPanel:null;if(typeof f!=='function')return null;
-  try{return f(v)||null;}catch(e){console.warn('거래처 박스 내용',v,e);return null;}}
+  try{var el=f(v)||null;
+    if(el&&n!==VB_STMT&&window.거래명세서&&window.거래명세서.찾기줄&&el.nodeType===1){   /* v557 모든 박스 목록 표 = 출고내역과 같은 찾기 줄(명세 박스는 안에 이미 있음) */
+      var bx=h('div',{class:'vbfind'});bx.appendChild(window.거래명세서.찾기줄(function(){return bx;},{관찰:true}));bx.appendChild(el);return bx;}
+    return el;}catch(e){console.warn('거래처 박스 내용',v,e);return null;}}
 /* v444 사장님 12-05 「모든 거래처 본사포함 박스에 발주관리 박스를 만들어 주세요. 이렇게 발주된 모든 거래를 관리하는 곳 입니다.」
    vbPoPanel(v) = 「발주관리」 박스 안 = 입력폼 발주 문서 원장·공정 줄 목록(읽기만 · 저장·수정·삭제 없음). 근거 문서 = VB_PO_KEYS(CLAUDE.md v444).
    거래처 박스 = 그 줄의 구매거래처(vendor) · 외주거래처(erp_prods 줄 wc → 4 워크센터등록 거래처) · 창고(wh → 그 창고 이름 = v 이거나 2 창고등록 외주거래처·위탁거래처 = v) 중 하나가 v · 본사 = 전부.
