@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.3
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.94.4
+     v1.94.4(12-13): 사장님 「야 취소하면 저장 속성만 취소되야지 입력중인 목록을 삭제하면 어떻하냐」 — 저장 뒤 취소 = 창고만 저장 전 값으로(새 줄은 창고에서만 뺌) · 줄과 입력값은 그대로 남아 「저장 전 고치는 중」(바뀐 칸 노랑 · 저장 켜짐) · 등록저장 값으로 되돌리던 것 뺌.
      v1.94.3(12-13): 사장님 「현진 구매+가공품목 저장버튼 누른후에 취소 버튼이 안눌려진다 - 등록저장도 안눌렀는데」 — 저장했지만 등록저장 전(보낼 줄) = 취소 켜짐 → 마지막 등록저장 상태로(첫 저장 전 창고 값 기억 `보드매입현황_가공저장전` · 없으면 보내기 줄 값 · 보내기에 없는 저장 줄 = 줄 빼기) · 등록저장 뒤 줄 그대로.
      v1.94.2(12-13): 사장님 「현진 구매가공 저장 취소 등 버튼이 이상하고 입력중 나갔다들어오면 입력하던가 다 없어져」 — 구매+가공품목 표: ① 칸을 고친 채 저장·취소를 누르면 칸 떠남이 표를 다시 그려 누른 단추가 사라져 한 번 더 눌러야 했던 것 → 누르는 동안 다시 그리기 미룸 ② 저장 = 바뀐 것 있을 때만 켜짐(새 줄은 늘) · 취소 = 모든 열린 줄(전엔 창고에 없는 새 줄에만) · 입력폼 상태 글(대기·오류 등)은 단추 뒤에도 ③ 저장 전 초안 = 이 기기 localStorage `보드매입현황_가공초안`(치는 대로) — 다른 쪽·거래처·새로고침 뒤 되살림 · 그새 창고 값이 바뀌었으면 손댄 칸만 얹음 · 저장·취소 = 지움.
      v1.94.1(12-13): 사장님 「현진 누계에는 왜 검색이 없어」 — 모든 표 화면(누계·월별·매입품목·영림원등록·가공품목·완료건 등) 위 공통 찾기 줄(거래명세서.js v553 찾기줄 — 출고내역 찾기 줄과 같은 모양·동작)
@@ -599,7 +600,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.94.3</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.94.4</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="vivic품목등록1209.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -3376,8 +3377,10 @@ function 가공품목그리기원(){   /* v1.59.29 분배 방 사장님 「구�
     if(s === 현진 && !가공저장전[id]){ const 옛 = 가공품목[s].get(키); 가공저장전[id] = 옛 ? { 있음:true, 원장:옛.원장 || '', 값:{ ...(옛.값 || {}) } } : { 있음:false }; 가공저장전보관(); }
     가공품목[s].set(키, { 원장:초.원장, 값:{ ...초.값 } }); 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목저장(s); 가공품목그리기(); });
   속.querySelectorAll('[data-가취소]').forEach(b => b.onclick = () => { const id = b.dataset.가취소, 키 = id.slice(s.length + 1), m = 찾m(id); 가공밀린 = false;
-    if(m && 가공품목[s].has(키) && !가공초안다름(가공초안.get(id)) && 보낼(m)){ const 되 = 가공되돌림(s, m, 구매들); if(되 === undefined) return;   /* v1.94.3 저장했지만 등록저장 전 = 마지막 등록저장 상태로 */
-      if(되) 가공품목[s].set(키, 되); else 가공품목[s].delete(키); delete 가공저장전[id]; 가공저장전보관(); 가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목저장(s); 가공품목그리기(); return; }
+    if(m && 가공품목[s].has(키) && !가공초안다름(가공초안.get(id)) && 보낼(m)){ const 되 = 가공되돌림(s, m, 구매들); if(되 === undefined) return;   /* v1.94.3 저장했지만 등록저장 전 = 저장 거둠 */
+      const 지금 = 가공품목[s].get(키);   /* v1.94.4 사장님 「취소하면 저장 속성만 취소되야지 입력중인 목록을 삭제하면 어떻하냐」 — 창고만 저장 전으로 · 줄·입력값 = 저장 전 고치는 중(초안)으로 남김 */
+      if(되) 가공품목[s].set(키, 되); else 가공품목[s].delete(키); delete 가공저장전[id]; 가공저장전보관();
+      가공초안.set(id, { 원장:지금.원장 || '', 값:{ ...(지금.값 || {}) }, 처음:JSON.stringify(되 ? (되.값 || {}) : {}) }); 가공고친.add(id); 가공품목저장(s); 가공품목그리기(); return; }
     가공초안.delete(id); 가공고친.delete(id); 가공오류열림.delete(id); 가공품목그리기(); });
   가공초안보관();
   const 표 = 속.querySelector('.가공표');
