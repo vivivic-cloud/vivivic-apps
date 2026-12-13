@@ -1,5 +1,6 @@
 <!doctype html>
 <!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v399 -->
+<!-- v567(12-14): 사장님 「실명세서를 읽은 사이즈 표기 자체가 틀리네요 800*480 을 810*480으로 읽고 확정했어요 사이즈도 확실하지 않으면 실명세를 보고 확정하게 합시다」 — 거래명세서.js v11: 읽은 사이즈 ≠ 부속 규격(차 1mm+) = 자동(회색) 아님 → 주황 · 그 서류 「실명세서」 연 뒤에만 「확인」. -->
 <!-- v557(12-12): 등록저장 중단 「제품별공정별워크센터등록 못 넘길 3」(LS-dd·LS-dwL·LS-dwS 엣지 본사-B공장) — 엣지 공정 업체 규칙에 본사-B공장 더함(사장님 12-12 「서랍재 엣지는 본사 워크센터 중에 B 창고 있지 거기로」). -->
 <!-- v556(12-12): 사장님 「야 이거 해깔리니까 등록저장 안누른거 입력폼에 안나오게 해줘 이거 전에도 작업했던건 데 왜 나타는는거야」 — 영림원품목등록 받기 상자 = 입력폼 문서 있는 줄만(넘길·못 넘길 안 보임). 등록저장은 그대로. -->
 <!-- v553(12-12): 사장님 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 머리 「답 없는 질문」·「질문 트리」 단추와 그 코드(입력폼.js 모음·나무·질문나무 저장) 지움 → 그 자리에 「할일관리」 링크(../할일관리/) · 질문.js v7. 메뉴 위 그 자리 질문 칸은 그대로. -->
@@ -550,7 +551,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v565</span>
+    <span class="ver">v567</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <a class="btn small" id="todobtn" href="../할일관리/">할일관리</a>   <!-- v553 사장님 12-12 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 그 자리 = 할일관리(같은 탭) -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
@@ -587,7 +588,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
   </div>
 </div>
 
-<script src="명세묶음.js?v=563"></script><script src="거래명세서.js?v=564"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
+<script src="명세묶음.js?v=563"></script><script src="거래명세서.js?v=567"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
 <script src="입력폼.js?v=565"></script>

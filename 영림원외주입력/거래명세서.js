@@ -1,4 +1,4 @@
-/* 거래명세서.js v10 (v564 경기산업 「제품별」 보기 — 제품 → 부속, 재단·엣지 칸 · 낱 부속 = 어느 제품의 어느 부속(제품마다 묶은 드롭) · 고르는 목록 = 실명세서 두께·사이즈로 좁힘) · v9 (v562 경기산업 낱줄 — 단일 부속 재단 줄·엣지 줄 = 사이즈·엣지 셈으로 부속 추정/후보, 재단비 줄 = 원장 고름) · v8 (v560 12-13 경기산업 묶음 연결 — 대표 제품명 줄 ↔ 테스트서버용 제품, 사이즈 줄 = 그 제품 부속 · 명세묶음.js) · v7 (12-13 명세 찾기 줄 = 출고내역 찾기 줄과 같게 · v551: 확인사항 명세번호 → 열린 건의 명세 줄 주황 칠 · v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v11 (v567 읽은 사이즈 ≠ 부속 규격 → 주황 · 실명세서 연 뒤 확인) · v10 (v564 경기산업 「제품별」 보기 — 제품 → 부속, 재단·엣지 칸 · 낱 부속 = 어느 제품의 어느 부속(제품마다 묶은 드롭) · 고르는 목록 = 실명세서 두께·사이즈로 좁힘) · v9 (v562 경기산업 낱줄 — 단일 부속 재단 줄·엣지 줄 = 사이즈·엣지 셈으로 부속 추정/후보, 재단비 줄 = 원장 고름) · v8 (v560 12-13 경기산업 묶음 연결 — 대표 제품명 줄 ↔ 테스트서버용 제품, 사이즈 줄 = 그 제품 부속 · 명세묶음.js) · v7 (12-13 명세 찾기 줄 = 출고내역 찾기 줄과 같게 · v551: 확인사항 명세번호 → 열린 건의 명세 줄 주황 칠 · v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -223,7 +223,7 @@
   /* ---- 칸 ---- */
   function 조각(S, sv, e){
     const 사진들 = [].concat(sv.사진 || []), 길 = e.사진 || 사진들[e.쪽 || 0]; if(!길) return null;
-    const img = h('img', { alt:'' }), box = h('button', { type:'button', class:'조각' + (e.사진 || !e.자리 ? ' 통' : '') + (!e.사진 && !e.자리 ? ' 전' : ''), 'aria-label':'스캔 크게', on:{ click:ev => { ev.stopPropagation(); 실명세서(S.ctx, e.사진 ? 사진들 : 길); } } }, img);
+    const img = h('img', { alt:'' }), box = h('button', { type:'button', class:'조각' + (e.사진 || !e.자리 ? ' 통' : '') + (!e.사진 && !e.자리 ? ' 전' : ''), 'aria-label':'스캔 크게', on:{ click:ev => { ev.stopPropagation(); 실명세서(S.ctx, e.사진 ? 사진들 : 길).then(ok => { if(ok && !e.자리) 실명봄(S, sv); }); } } }, img);
     if(!e.사진 && e.자리) img.addEventListener('load', () => {
       const [x, y, w, hh] = e.자리.map(Number), W = img.naturalWidth, H = img.naturalHeight; if(!(w > 0 && hh > 0 && W)) return;
       const s = Math.min(90 / (w * W), 28 / (hh * H));
@@ -429,7 +429,7 @@
           const 품 = h('td', { class:'품', title:'삭제됨' }, h('div', { class:'칸속' }, h('span', {}, 글(c.값(i, '품목'))), h('div', { class:'작글' }, '삭제됨'),
             잠김 ? '' : h('button', { type:'button', class:'작', on:{ click:() => 결정(S, d, sv, i + '.삭제', null, 품) } }, '되돌리기')));
           tr.append(품, ...['수량', '단가', '금액'].map(f => h('td', { class:'n' }, 수(c.값(i, f)))));
-          if(i === 0){ const 합 = 칸(S, d, sv, c, -1, '합계', c.합계, 잠김, n); tr.append(합, h('td', { class:'n', rowspan:n > 1 ? n : null }), 가공칸(S, d, sv, c, 잠김, n), h('td', { class:'r1', rowspan:n > 1 ? n : null }, h('button', { type:'button', class:'작', on:{ click:() => 실명세서(S.ctx, sv.사진 || sv.원본) } }, '실명세서'))); }
+          if(i === 0){ const 합 = 칸(S, d, sv, c, -1, '합계', c.합계, 잠김, n); tr.append(합, h('td', { class:'n', rowspan:n > 1 ? n : null }), 가공칸(S, d, sv, c, 잠김, n), h('td', { class:'r1', rowspan:n > 1 ? n : null }, 실명단추(S, sv))); }
           몸.push(tr); return;
         }
         const 품 = 칸(S, d, sv, c, i, '품목', undefined, 잠김, 1); 품.classList.add('품');
@@ -447,7 +447,7 @@
           const 합 = 칸(S, d, sv, c, -1, '합계', c.합계, 잠김, n); 얹(합, -1, '공급가', c.공급가); 얹(합, -1, '세액', c.세액);
           const 차 = h('td', { class:'n' + (차들.length ? (돈문제 && !잠김 && c.남음 ? ' 빨' : '') : ''), rowspan:n > 1 ? n : null }, 차들.map(t => h('div', {}, t)));
           tr.append(합, 차, 가공칸(S, d, sv, c, 잠김, n),
-            h('td', { class:'r1', rowspan:n > 1 ? n : null }, h('button', { type:'button', class:'작', on:{ click:ev => { const b = ev.currentTarget; 실명세서(S.ctx, sv.사진 || sv.원본).then(ok => { b.style.background = ok ? '' : '#FFD9D6'; b.title = ok ? '' : '열지 못함(팝업 허용 확인)'; }); } } }, '실명세서')));
+            h('td', { class:'r1', rowspan:n > 1 ? n : null }, 실명단추(S, sv)));
         }
         몸.push(tr);
       });
@@ -671,6 +671,14 @@
     if(고른 && !다.some(p => p.품번 === 고른.품번)) 다.unshift(고른);
     return 다;
   }
+  /* v567 사장님 12-14 「실명세서를 읽은 사이즈 표기 자체가 틀리네요 800*480 을 810*480으로 읽고 확정했어요 사이즈도 확실하지 않으면 실명세를 보고 확정하게 합시다」
+     읽은 사이즈 ≠ 부속 규격(차 1mm 이상) = 회색 자동 아님 → 주황 · 그 서류 「실명세서」를 연 뒤에만 「확인」 눌림(S.본[파일]). 원본 읽은 값·저장값은 안 고침. */
+  const 규차 = (s, 규) => { const b = s && window.명세묶음.크기(규); return b ? 사차(s, b) : 0; };
+  const 차글 = (s, 규, d) => '읽음 ' + s.join('×') + ' · 부속 ' + 규 + ' · 차 ' + d + 'mm';
+  function 실명막(S, sv, b){ if(S.본 && S.본[sv.파일]) return b; b.disabled = true; b.title = '실명세서 먼저';
+    S.막힌 = S.막힌 || {}; (S.막힌[sv.파일] = S.막힌[sv.파일] || []).push(b); return b; }
+  function 실명봄(S, sv){ (S.본 = S.본 || {})[sv.파일] = 1; ((S.막힌 || {})[sv.파일] || []).forEach(b => { if(b.isConnected){ b.disabled = false; b.title = ''; } }); if(S.막힌) delete S.막힌[sv.파일]; }
+  const 실명단추 = (S, sv) => h('button', { type:'button', class:'작', on:{ click:ev => { const b = ev.currentTarget; 실명세서(S.ctx, sv.사진 || sv.원본).then(ok => { b.style.background = ok ? '' : '#FFD9D6'; b.title = ok ? '' : '열지 못함(팝업 허용 확인)'; if(ok) 실명봄(S, sv); }); } } }, '실명세서');
   /* 낱줄 고름 드롭 — 제품마다 묶음(optgroup = 제품명) · 줄 = 부속 짧은 이름 + 규격 + 엣지 면·두께. 값 = 제품 품번|부속 */
   const 낱키 = (p, q) => (p ? p.품번 : '') + '|' + (q.품번 || '~' + q.품명);
   function 부엣글(q){ const M = window.명세묶음, e = M.부속엣지 && M.부속엣지(q), t = M.엣두께 && M.엣두께(q.필);
@@ -727,6 +735,9 @@
           trs.push(h('tr', {}, h('td', { class:'명' }, 명글(z)), h('td', {}), h('td', {}), h('td', { class:'n' }, 수(c.값(o.i, '수량')) + '매 × ' + 수(c.값(o.i, '단가')) + ' = ' + 수(c.값(o.i, '금액'))), h('td', {}), 원td)); 제품칸.push(null); return; }
         if(r.꼴 === '묶'){ const g = r.g, 머값 = 내(g.i), 고른 = 머값 && 머값.품번 ? P.find(p => p.품번 === 머값.품번) || { 품번:머값.품번, 품명:머값.품명, 부:[], 색:new Set() } : null;
           const 자동 = g.판 && g.판.판정 === '확실' ? g.판.후보[0].p : null, 제품 = 고른 || 자동, 확인됨 = !!(머값 && 머값.확인 && 고른);
+          const 줄규 = l => { if(!제품 || !묶.제품들) return ''; const 옛 = 내(l.i), 손 = 옛 && 옛.제품 === 제품.품번 && (옛.품번 || 옛.품명) ? 옛 : null, 자 = M.부속찾기(l.s, 제품, g.t);
+            return 손 ? 글(손.규) || ((제품.부.find(q => (q.품번 && q.품번 === 손.품번) || q.품명 === 손.품명) || {}).규 || '') : 자[0] ? 자[0].규 : ''; };
+          const 사차들 = g.줄.map(l => 규차(l.s, 줄규(l))), 큰차 = Math.max(0, ...사차들);   // v567 읽은 사이즈 ≠ 부속 규격
           const 속값 = (l, p, 확) => { const 자 = M.부속찾기(l.s, p, g.t), 옛 = 내(l.i), 손 = 옛 && !옛.자동 && 옛.제품 === p.품번 && (옛.품번 || 옛.품명) ? 옛 : null;
             if(손) return Object.assign({}, 손, { 확인:확 ? 누() : null });
             return { 거래처:S.v, 명세품명:l.품목, 제품:p.품번, 품번:자[0] ? 자[0].품번 : '', 품명:자[0] ? 자[0].품명 : '', 같은규격:자.map(q => q.품명), 규:자[0] ? 자[0].규 : '', 월품:!!자[0] && !자[0].품번, 확인:확 && 자.length ? 누() : null,
@@ -740,13 +751,14 @@
             const 바 = { [g.i]:{ 확인:null } }; g.줄.forEach(l => { if(내(l.i)) 바[l.i] = { 확인:null }; }); 저장(S, d, { 줄동일:{ [sv.파일]:바 } }, 제td); } } }, 고른.품명));
           else{
             const 사람 = 고른 && !머값.자동, 후 = g.판.후보.map(c => c.p);
-            제td.classList.add(사람 || g.판.판정 === '애매' ? '주' : 제품 ? '자동' : '빨');
-            제td.title = 사람 ? '고름(확인 전)' : 머값 && 머값.자동 ? '자동 · ' + 머값.자동.근거 : g.판.판정 + ' · ' + g.판.근거 + (후.length > 1 ? ' · 후보 ' + 후.map(p => p.품명).join(' / ') : '');
+            제td.classList.add(사람 || g.판.판정 === '애매' || (제품 && 큰차) ? '주' : 제품 ? '자동' : '빨');
+            제td.title = [사람 ? '고름(확인 전)' : 머값 && 머값.자동 ? '자동 · ' + 머값.자동.근거 : g.판.판정 + ' · ' + g.판.근거 + (후.length > 1 ? ' · 후보 ' + 후.map(p => p.품명).join(' / ') : ''), 제품 && 큰차 ? '사이즈 차 ' + 큰차 + 'mm' : ''].filter(Boolean).join(' · ');
             const 고를 = 제품고를(g, P, 고른);
             const sel = h('select', { class:'고름', 'aria-label':'제품' }, h('option', { value:'' }, ''), 고를.map(p => h('option', { value:p.품번 }, p.품명)));
             sel.value = 제품 ? 제품.품번 : '';
             sel.addEventListener('change', () => 묶저장(P.find(p => p.품번 === sel.value) || null, false, 제td));
-            제td.append(h('div', { class:'칸속' }, h('div', { class:'단추들' }, sel, h('button', { type:'button', class:'작', disabled:!제품, on:{ click:() => 묶저장(제품, true, 제td) } }, '확인'))));
+            const 확b = h('button', { type:'button', class:'작', disabled:!제품, on:{ click:() => 묶저장(제품, true, 제td) } }, '확인'); if(제품 && 큰차) 실명막(S, sv, 확b);
+            제td.append(h('div', { class:'칸속' }, h('div', { class:'단추들' }, sel, 확b)));
           }
           const 원td = h('td', {}); 원td.append(원장고름(S, 묶, d, sv, g.i, g.t, g.이름, 원td, 머값));
           const 머z = 줄들[g.i];
@@ -760,8 +772,9 @@
               const 이름 = r => (규묶.get(r) || []).map(q => 짧(q.품명)).join(' · ');
               if(확인됨 && 손 && 손.확인) 부td.append((이름(규) || 짧(손.품명)) + ' ' + 규);
               else{
-                부td.classList.add(!규 ? '빨' : 손 && !손.자동 ? '주' : '자동');
-                부td.title = !규 ? '그 제품에 맞는 부속 없음(허용 ' + M.허용 + 'mm)' : 손 && !손.자동 ? '고름(확인 전)' : '자동 · ' + (손 && 손.자동 ? 손.자동.근거 : 제품.품명 + ' · ' + (자[0] ? 자[0].규 + ' · 차 ' + 자[0].차 + 'mm' : ''));
+                const 이차 = 규차(l.s, 규);
+                부td.classList.add(!규 ? '빨' : (손 && !손.자동) || 이차 ? '주' : '자동');
+                부td.title = !규 ? '그 제품에 맞는 부속 없음(허용 ' + M.허용 + 'mm)' : 이차 ? 차글(l.s, 규, 이차) : 손 && !손.자동 ? '고름(확인 전)' : '자동 · ' + (손 && 손.자동 ? 손.자동.근거 : 제품.품명 + ' · ' + (자[0] ? 자[0].규 + ' · 차 ' + 자[0].차 + 'mm' : ''));
                 const 규들 = [...규묶.keys()].sort((a, b) => { const sa = M.크기(a), sb = M.크기(b); return (sa ? 사차(l.s, sa) : 999) - (sb ? 사차(l.s, sb) : 999); });
                 const sel = h('select', { class:'고름', 'aria-label':'품명' }, h('option', { value:'' }, ''), 규들.map(r => h('option', { value:r }, 이름(r) + ' ' + r)));
                 sel.value = 규;
@@ -793,12 +806,13 @@
             부td.append(h('button', { type:'button', class:'값', title:'확인 ' + [나.확인.누가, 글(나.확인.때).slice(0, 10)].filter(Boolean).join(' · '),
               on:{ click:() => { const 바 = { [o.i]:{ 확인:null } }; if(e && 내(e.i)) 바[e.i] = { 확인:null }; 저장(S, d, { 줄동일:{ [sv.파일]:바 } }, 부td); } } }, [짧(v.고른.q.품명), v.고른.q.규].filter(Boolean).join(' ')));
           }else{
-            const 사람 = v.고른 && !나.자동;
-            부td.classList.add(사람 || o.판.판정 === '후보' ? '주' : 값 ? '자동' : '빨');
-            부td.title = 사람 ? '고름(확인 전)' : o.판.판정 + ' · ' + (나 && 나.자동 ? 나.자동.근거 : o.판.근거);
+            const 사람 = v.고른 && !나.자동, 이차 = 값 ? 규차(o.s, 값.q.규) : 0;
+            부td.classList.add(사람 || o.판.판정 === '후보' || 이차 ? '주' : 값 ? '자동' : '빨');
+            부td.title = [사람 ? '고름(확인 전)' : o.판.판정 + ' · ' + (나 && 나.자동 ? 나.자동.근거 : o.판.근거), 이차 ? 차글(o.s, 값.q.규, 이차) : ''].filter(Boolean).join(' · ');
             const sel = 낱드롭(고를, 값 ? 낱키(값.p, 값.q) : '');
             sel.addEventListener('change', () => { const y = 고를.find(t => 낱키(t.p, t.q) === sel.value); 담(y ? y.p : null, y ? y.q : null, false, 부td); });
-            부td.append(h('div', { class:'단추들' }, sel, h('button', { type:'button', class:'작', disabled:!값, on:{ click:() => 담(값.p, 값.q, true, 부td) } }, '확인')));
+            const 확b = h('button', { type:'button', class:'작', disabled:!값, on:{ click:() => 담(값.p, 값.q, true, 부td) } }, '확인'); if(이차) 실명막(S, sv, 확b);
+            부td.append(h('div', { class:'단추들' }, sel, 확b));
           }
         }
         const 명td = h('td', { class:'명' }, h('div', {}, 명글(z)), ez ? h('div', {}, 명글(ez)) : '');
@@ -810,7 +824,7 @@
         if(b - a > 1) x.td.rowSpan = b - a; a = b - 1; }
       if(!trs.length) trs.push(h('tr', {}, h('td', {}), h('td', {}), h('td', {}), h('td', {}), h('td', {}), h('td', {})));
       const 날td = h('td', { rowspan:trs.length > 1 ? trs.length : null }, h('div', { class:'칸속' }, h('span', {}, 글(c.값(-1, '날짜'))),
-        h('button', { type:'button', class:'작', on:{ click:ev => { const b = ev.currentTarget; 실명세서(S.ctx, sv.사진 || sv.원본).then(ok => { b.style.background = ok ? '' : '#FFD9D6'; b.title = ok ? '' : '열지 못함(팝업 허용 확인)'; }); } } }, '실명세서')));
+        실명단추(S, sv)));
       trs[0].prepend(날td); 몸.push(...trs);
     });
     return h('div', { class:'tw' }, h('table', { class:'dpr-t 명세표 제품별' },
@@ -830,12 +844,13 @@
         on:{ click:() => 저장(S, d, { 줄동일:{ [sv.파일]:{ [o.i]:{ 확인:null } } } }, td) } }, '= ' + [v.고른.p ? v.고른.p.품명 : '', 짧(v.고른.q.품명)].filter(Boolean).join(' › ')));
       return td;
     }
-    const 사람 = v.고른 && !내.자동;
-    td.classList.add(사람 || 판.판정 === '후보' ? '주' : 값 ? '자동' : '빨');
-    td.title = [td.title, 사람 ? '고름(확인 전)' : (판.판정 + ' · ' + (내 && 내.자동 ? 내.자동.근거 : 판.근거)), 엣].filter(Boolean).join(' · ');
+    const 사람 = v.고른 && !내.자동, 이차 = 값 ? 규차(o.s, 값.q.규) : 0;
+    td.classList.add(사람 || 판.판정 === '후보' || 이차 ? '주' : 값 ? '자동' : '빨');
+    td.title = [td.title, 사람 ? '고름(확인 전)' : (판.판정 + ' · ' + (내 && 내.자동 ? 내.자동.근거 : 판.근거)), 이차 ? 차글(o.s, 값.q.규, 이차) : '', 엣].filter(Boolean).join(' · ');
     const sel = 낱드롭(고를, 값 ? 낱키(값.p, 값.q) : '');
     sel.addEventListener('change', () => { const y = 고를.find(t => 낱키(t.p, t.q) === sel.value); 담(y ? y.p : null, y ? y.q : null, false); });
-    칸속.append(h('div', { class:'단추들' }, sel, h('button', { type:'button', class:'작', disabled:!값, on:{ click:() => 담(값.p, 값.q, true) } }, '확인')));
+    const 확b = h('button', { type:'button', class:'작', disabled:!값, on:{ click:() => 담(값.p, 값.q, true) } }, '확인'); if(이차) 실명막(S, sv, 확b);
+    칸속.append(h('div', { class:'단추들' }, sel, 확b));
     return td;
   }
   function 묶음칸(S, 묶, td, d, sv, i){
@@ -855,19 +870,23 @@
     const 묶저장 = (p, 확, 칸) => { const 바 = { [g.i]:{ 거래처:S.v, 명세품명:g.이름, 품번:p ? p.품번 : '', 품명:p ? p.품명 : '', 월품:false, 확인:확 && p ? 누() : null, 자동:null } };
       g.줄.forEach(l => { 바[l.i] = p ? 속값(l, p, 확) : { 거래처:S.v, 명세품명:l.품목, 제품:'', 품번:'', 품명:'', 같은규격:[], 규:'', 확인:null, 자동:null }; });
       저장(S, d, { 줄동일:{ [sv.파일]:바 } }, 칸); };
+    const 줄규 = l => { if(!제품) return ''; const 옛 = 내(l.i), 손 = 옛 && 옛.제품 === 제품.품번 && (옛.품번 || 옛.품명) ? 옛 : null, 자 = M.부속찾기(l.s, 제품, g.t);
+      return 손 ? 글(손.규) || ((제품.부.find(q => (q.품번 && q.품번 === 손.품번) || q.품명 === 손.품명) || {}).규 || '') : 자[0] ? 자[0].규 : ''; };
     if(머){
+      const 큰차 = Math.max(0, ...g.줄.map(l => 규차(l.s, 줄규(l))));   // v567
       const 후 = g.판.후보.map(c => c.p), 고를 = 제품고를(g, P, 고른);   // v564 실명세서 두께·사이즈로 좁힘
       const 판글 = g.판.판정 + ' · ' + g.판.근거 + (후.length > 1 || (g.판.판정 === '못찾음' && 후.length) ? ' · 후보 ' + 후.map(p => p.품명).join(' / ') : '');
       if(확인됨) 칸속.append(h('button', { type:'button', class:'값', title:'확인 ' + [머값.확인.누가, 글(머값.확인.때).slice(0, 10)].filter(Boolean).join(' · '), on:{ click:() => {
         const 바 = { [g.i]:{ 확인:null } }; g.줄.forEach(l => { if(내(l.i)) 바[l.i] = { 확인:null }; }); 저장(S, d, { 줄동일:{ [sv.파일]:바 } }, td); } } }, '= ' + 고른.품명));
       else{
         const 사람 = 고른 && !머값.자동;
-        td.classList.add(사람 || g.판.판정 === '애매' ? '주' : 제품 ? '자동' : '빨');
-        td.title = [td.title, 사람 ? '고름(확인 전)' : (머값 && 머값.자동 ? '자동 · ' + 머값.자동.근거 : 판글)].filter(Boolean).join(' · ');
+        td.classList.add(사람 || g.판.판정 === '애매' || (제품 && 큰차) ? '주' : 제품 ? '자동' : '빨');
+        td.title = [td.title, 사람 ? '고름(확인 전)' : (머값 && 머값.자동 ? '자동 · ' + 머값.자동.근거 : 판글), 제품 && 큰차 ? '사이즈 차 ' + 큰차 + 'mm' : ''].filter(Boolean).join(' · ');
         const sel = h('select', { class:'고름', 'aria-label':'품명' }, h('option', { value:'' }, ''), 고를.map(p => h('option', { value:p.품번 }, p.품명)));
         sel.value = 제품 ? 제품.품번 : '';
         sel.addEventListener('change', () => 묶저장(P.find(p => p.품번 === sel.value) || null, false, td));
-        칸속.append(h('div', { class:'단추들' }, sel, h('button', { type:'button', class:'작', disabled:!제품, on:{ click:() => 묶저장(제품, true, td) } }, '확인')));
+        const 확b = h('button', { type:'button', class:'작', disabled:!제품, on:{ click:() => 묶저장(제품, true, td) } }, '확인'); if(제품 && 큰차) 실명막(S, sv, 확b);
+        칸속.append(h('div', { class:'단추들' }, sel, 확b));
       }
       const 원 = (묶.원장 && 묶.원장(g.t)) || [], 원값 = (머값 && 머값.원장 && 머값.원장.code) || '';
       const os = 원.slice(); if(원값 && !os.some(o => o.code === 원값)) os.unshift({ code:원값, name:머값.원장.name || 원값 });
@@ -884,8 +903,9 @@
     const 규 = 손 ? 글(손.규) || ((제품.부.find(q => (q.품번 && q.품번 === 손.품번) || q.품명 === 손.품명) || {}).규 || '') : 자[0] ? 자[0].규 : '';
     const 묶들 = 규묶(제품), 이름 = r => (묶들.get(r) || []).map(q => 짧(q.품명)).join(' · ');
     if(확인됨 && 손 && 손.확인){ 칸속.append(h('span', { title:(손.같은규격 && 손.같은규격.length ? 손.같은규격 : [손.품명]).join(' · ') + ' ' + 규 }, '= ' + (이름(규) || 짧(손.품명)))); return td; }
-    td.classList.add(!규 ? '빨' : 손 && !손.자동 ? '주' : '자동');
-    td.title = [td.title, !규 ? '그 제품에 맞는 부속 없음(허용 ' + M.허용 + 'mm)' : 손 && !손.자동 ? '고름(확인 전)' : '자동 · ' + (손 ? 손.자동.근거 : 제품.품명 + ' · ' + 자[0].규 + ' · 차 ' + 자[0].차 + 'mm')].filter(Boolean).join(' · ');
+    const 이차 = 규차(l.s, 규);
+    td.classList.add(!규 ? '빨' : (손 && !손.자동) || 이차 ? '주' : '자동');
+    td.title = [td.title, !규 ? '그 제품에 맞는 부속 없음(허용 ' + M.허용 + 'mm)' : 이차 ? 차글(l.s, 규, 이차) : 손 && !손.자동 ? '고름(확인 전)' : '자동 · ' + (손 ? 손.자동.근거 : 제품.품명 + ' · ' + 자[0].규 + ' · 차 ' + 자[0].차 + 'mm')].filter(Boolean).join(' · ');
     const sel = h('select', { class:'고름', 'aria-label':'품명' }, h('option', { value:'' }, ''), [...묶들.keys()].map(r => h('option', { value:r }, 이름(r) + ' ' + r)));
     sel.value = 규;
     sel.addEventListener('change', () => { const qs = 묶들.get(sel.value) || [];
