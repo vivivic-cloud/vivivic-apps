@@ -3781,24 +3781,6 @@ function 편집달기(통){
 const 한제품명 = '(KRW) 알렉스 1200 높은 수납장 올화이트';
 /* v2.94.0 보이는 제품 = 「품목등록test서버용」 쪽 체크(창고 _고른제품 {제품:[제품 품번…]}) · 문서가 없으면(null) 위 한제품명 제품 하나(처음 값) */
 let 고른제품 = null, 고른제품글 = 'null';
-/* v2.315.0 사장님(분배 방 전달) 「단가표에서 등록하게 해주세요」 — 보드매입현황 단가표 줄 「등록저장」(숨은 등록중 창) = 이 쪽 등록저장과 같은 셈·문서, 그 줄 공통부속 하나만.
-   단가줄준비(번) = 그 묶음 부속이 든 제품을 보는 범위에 잠깐 더함(_고른제품 안 씀 · 메모리만) → 셈 끝 → 넘길 품번들(공통부속 품번 + 그 BOM 모품목 = 재공품) · 단가줄끝() = 되돌림 */
-let 단가줄고름 = null;
-async function 단가줄준비(번){ const n = String(번 ?? '').trim().toLowerCase(), g = 진아묶음들.find(x => String(x.번).trim().toLowerCase() === n);
-  if(!g) throw new Error('영림원품목등록 단가표 묶음 없음 — ' + 번);
-  if(보기흐름 !== '기존') 흐름전환('기존');
-  const I = k => 품목칸.indexOf(k), pi = I('품번'), mi = I('모품목(상위 품번)'), 글 = (v, i) => i < 0 ? '' : String(v[i] ?? '').trim();
-  const 제 = new Set([].concat(...품목조각).filter(r => r.공묶 === g.id).map(r => 원번(글(r.v, mi))).filter(Boolean));
-  if(!제.size) throw new Error('이 공통부속이 든 제품 없음 — ' + 번);
-  단가줄고름 = 제; try{ await 완료다넣기(); }catch(e){} 다시셈();
-  for(let i = 0; i < 600 && !(window.등록계산끝 && 등록계산끝()); i++) await new Promise(r => setTimeout(r, 100));
-  if(!(window.등록계산끝 && 등록계산끝())) throw new Error('영림원품목등록 셈 안 끝남');
-  const 품 = 보일품목() || []; if(!품.some(o => o.p === g.번)) throw new Error('영림원품목등록 보는 품목에 없음 — ' + g.번);
-  const t = 시트들.find(x => x.이름 === BOM시트), 칸 = (t && t.칸) || [], J = k => 칸.indexOf(k), 짠 = 칸.length ? (BOM줄짜기(칸) || []) : [];
-  const 코 = new Set([g.번]); 짠.forEach(r => { if(r.m === g.번){ const m = String(r.v[J('모품목번호')] ?? '').trim(); if(m) 코.add(m); } });
-  return { 번:g.번, 처:g.처, 코드:[...코], 제품:[...제] }; }
-function 단가줄끝(){ if(!단가줄고름) return; 단가줄고름 = null; 다시셈(); }
-window.단가줄준비 = 단가줄준비; window.단가줄끝 = 단가줄끝;
 function 고른제품바뀜(){
   캐시비움();   /* v2.119.0 */
   품목열쇠 = ''; 품목다시();
@@ -3809,7 +3791,7 @@ function 한제품번호(칸 = 품목칸, 줄0 = null){   /* 품목 줄 → 제�
   if(!줄0 && (!칸 || !품목조각.length || 품목조각.some(x => !x))) return null;
   const I = k => 칸.indexOf(k), ni = I('품명'), pi = I('품번'), ai = I('품목자산분류'), mi = I('모품목(상위 품번)'), 글 = (v, i) => i<0 ? '' : String(v[i]??'').trim();
   const 줄 = 줄0 || [].concat(...품목조각), s = new Set();
-  for(const r of 줄) if(흐름맞(r) && 글(r.v, ai)==='제품' && 글(r.v, pi) && (r.조혼 || (단가줄고름 && 단가줄고름.has(원번(글(r.v, pi)))) || (고른제품 ? 고른제품.has(원번(글(r.v, pi))) : 글(r.v, ni)===한제품명)) && (완료넣기 || (뺌정함 && !뺀제품.has(글(r.v, pi))))) s.add(글(r.v, pi));   /* v2.225.0 */   /* v2.94.0 · v2.159.0 조혼 = 그 메뉴에서 체크한 것 */
+  for(const r of 줄) if(흐름맞(r) && 글(r.v, ai)==='제품' && 글(r.v, pi) && (r.조혼 || (고른제품 ? 고른제품.has(원번(글(r.v, pi))) : 글(r.v, ni)===한제품명)) && (완료넣기 || (뺌정함 && !뺀제품.has(글(r.v, pi))))) s.add(글(r.v, pi));   /* v2.225.0 */   /* v2.94.0 · v2.159.0 조혼 = 그 메뉴에서 체크한 것 */
   const 제 = new Set(s);
   for(const r of 줄) if(흐름맞(r) && 글(r.v, ai)==='반제품' && 제.has(글(r.v, mi)) && (글(r.v, pi) || r.조혼)) s.add(글(r.v, pi) || '#' + r.행);   /* v2.159.0 조혼 반제품 품번 빈칸 = #행 */
   return s;
