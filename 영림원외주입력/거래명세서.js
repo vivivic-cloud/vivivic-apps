@@ -1,4 +1,4 @@
-/* 거래명세서.js v7 (v551: 확인사항 명세번호 → 열린 건의 명세 줄 주황 칠 · v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
+/* 거래명세서.js v7 (12-13 명세 찾기 줄 = 출고내역 찾기 줄과 같게 · v551: 확인사항 명세번호 → 열린 건의 명세 줄 주황 칠 · v550: 확인사항 글 전체 보임(줄바꿈·높이 늘어남) · v549: 확인사항 완료 항목 감춤 · v547: 월 상세 위 「확인사항」 · v519: 보드/엣지 매입현황과 한 코드 — 모양·열·값 = 매입현황 「월별명세」+「N월 명세서」. 거래명세서.상세판 = 두 화면의 상세) · v6 (v513: 단추·드롭·입력칸·사진 작게, 줄·여백 낮게 · 도착 외주가공처 = 패스 · 스캔 · 선택 한 줄) · v5 (v506: 「동일품」 — 명세 품명 ↔ 등록 품목 연결·확인) · v4 (v505: 도착 외주가공처 = 모든 서류에서 드롭 고름·패스(확정) · 확정 = 정식 이름 한 줄, 누르면 다시 편집) · v3 (v436: 금액방식 「단가포함」 — 단가부터 부가세 포함(금액=수량×단가, |차|≤수량), 공급가·세액=서류 값) · v2 (v435: 자리 없는 칸의 스캔 = 한 장 전체를 크게 · 마우스 올려도 확인 색 그대로) · v1 (v434) — 생산/구매발주납품관리 › 거래처 박스 안 「거래명세서」.
    사장님 12-04 「이 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리해 줘. 엘데코처럼 월별통합 명세서와 이벤트일별 상세명세를 보여주고,
    손글씨이거나 정확하지 않은 부분은 해당 부분 스캔을 보여주고 사람이 수정하게 해 주고, 수정 완료하면 확정.」
    자료 형식 = 입력작업자/명세서-자료형식.md (창고 발주역입력_명세서/{키}_2026-MM). 원본 읽은 값(서류)은 안 고침 — 사람 결정은 결정·확정·가공처결정 칸에만.
@@ -56,7 +56,32 @@
     '.stm .조각{display:block;position:relative;overflow:hidden;border:1px solid rgba(60,60,67,.18);border-radius:4px;background:#fff;cursor:zoom-in;width:64px;height:22px;min-height:0;padding:0}' +
     '.stm .조각 img{position:absolute;max-width:none}.stm .조각.통 img{position:static;display:block;width:100%;height:100%;object-fit:contain}.stm .조각.전{height:40px}' +
     '.stm button.값{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer}.stm button.값:hover{text-decoration:underline;text-underline-offset:3px}';
+  /* 명세 찾기 줄 — 로앤·이룸 출고내역 「찾기 줄」(발주역입력/단품찾기.js 달기 {전체:true}) 과 같은 모양·같은 동작: 검색 칸 · n/전체 · ‹ › · Enter 다음 / Shift+Enter 이전 · 표 칸 글자(입력·고른 값 포함) 모두 · 띄어쓰기·대소문자 무시 · 낱말 모두 든 칸 */
+  꼴.textContent += '.단찾{display:flex;align-items:center;gap:6px;margin:0 0 8px}.단찾 input{width:240px;max-width:60vw;height:24px;padding:1px 6px;font:inherit;font-size:12px;border:1px solid #C7C7C3;border-radius:4px}' +
+    '.단찾 .n{font-size:12px;color:var(--vg-muted,#6e6e73);min-width:44px;text-align:center}.단찾 button{height:24px;min-width:26px;padding:0 6px;font:inherit;font-size:13px;border:1px solid #C7C7C3;border-radius:4px;background:var(--vg-bg,#fff);cursor:pointer}' +
+    '.stm td.찾은{box-shadow:inset 0 0 0 2px #E5B800}.stm td.찾음{box-shadow:inset 0 0 0 2px var(--vg-ink,#1d1d1f);background:#FFF59D}@media (max-width:600px){.단찾 input{font-size:16px;height:28px}}';
   document.head.appendChild(꼴);
+  let 찾말 = '', 찾지금 = -1, 찾맞은 = [];
+  function 명세찾기줄(){
+    const 줄 = h('div', { class:'단찾' }, h('input', { type:'search', placeholder:'찾기', autocomplete:'off', enterkeyhint:'search' }), h('span', { class:'n' }, '0/0'),
+      h('button', { type:'button', 'data-d':'-1', title:'이전' }, '‹'), h('button', { type:'button', 'data-d':'1', title:'다음' }, '›'));
+    const input = 줄.querySelector('input'), 뿌리 = () => 줄.closest('.stm') || 줄.parentNode, 글자 = t => String(t ?? '').toLowerCase().replace(/\s+/g, '');
+    const 표시 = () => { 줄.querySelector('.n').textContent = (찾맞은.length ? 찾지금 + 1 : 0) + '/' + 찾맞은.length;
+      (뿌리() || document).querySelectorAll('td.찾음').forEach(b => b.classList.remove('찾음')); const b = 찾맞은[찾지금]; if(b) b.classList.add('찾음'); };
+    const 찾 = () => { const r = 뿌리(); if(!r) return; r.querySelectorAll('td.찾은, td.찾음').forEach(b => b.classList.remove('찾은', '찾음'));
+      const 낱 = 찾말.toLowerCase().split(/\s+/).filter(Boolean);
+      찾맞은 = 낱.length ? [...r.querySelectorAll('tbody td')].filter(td => { const g = 글자(td.textContent + ' ' + [...td.querySelectorAll('input,textarea')].map(x => x.value).join(' ') + ' ' + [...td.querySelectorAll('select')].map(x => (x.selectedOptions[0] || {}).textContent || '').join(' ')); return 낱.every(w => g.includes(w)); }) : [];
+      찾맞은.forEach(b => b.classList.add('찾은')); if(찾지금 >= 찾맞은.length) 찾지금 = 찾맞은.length ? 0 : -1; 표시(); };
+    const 가기 = d => { if(찾맞은.some(b => !b.isConnected)) 찾(); if(!찾맞은.length) return; 찾지금 = 찾지금 < 0 ? (d < 0 ? 찾맞은.length - 1 : 0) : (찾지금 + d + 찾맞은.length) % 찾맞은.length; 표시();
+      const b = 찾맞은[찾지금], 통 = b.closest('.tw'); if(!통) return; const rr = b.getBoundingClientRect(), t = 통.getBoundingClientRect();
+      통.scrollBy({ left:(rr.left + rr.width / 2) - (t.left + t.width / 2), top:(rr.top + rr.height / 2) - (t.top + t.height / 2) }); };
+    input.value = 찾말;
+    input.addEventListener('input', () => { 찾말 = input.value; 찾지금 = -1; 찾(); });
+    input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); 가기(e.shiftKey ? -1 : 1); } else if(e.key === 'Escape') input.blur(); });
+    줄.querySelectorAll('button[data-d]').forEach(b => b.addEventListener('click', () => 가기(+b.dataset.d)));
+    requestAnimationFrame(찾);
+    return 줄;
+  }
 
   let 판들 = null;   /* {v, el, ctx, 문서:[…], 연결, 별칭, 월, 고치는:{id,파일,k,값}} — 지금 열린 거래처 하나 */
   const 주소들 = {};
@@ -425,6 +450,7 @@
     const 알 = S.가공알림, 알림 = 알 ? h('span', { class:'작글', title:알.까닭 || null }, 알.글) : null;
     return [h('div', { class:'머리' }, h('span', { class:'제목' }, 달 + ' 명세서'), 확정단추, /현진/.test(S.v) && S.원 ? [가공단추(S), 알림] : null),
       확인사항(S, d),
+      명세찾기줄(),
       h('div', { class:'tw' }, h('table', { class:'dpr-t 명세표' },
         h('thead', {}, h('tr', {}, ['날짜', '번호', '품목', '수량', '단가', '금액', '합계', '차이', '도착 외주가공처', '실명세서'].map(t => h('th', { class:t === '도착 외주가공처' ? 'r2' : t === '실명세서' ? 'r1' : null }, t)))),
         h('tbody', {}, 몸)))];
