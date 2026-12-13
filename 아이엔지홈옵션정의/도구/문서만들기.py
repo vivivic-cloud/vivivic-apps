@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""info.json(상품정보추출.py 결과) + 사람이 읽어 적은 spec.json → [상품명]_옵션정의.html (규격 고정).
+
+사용: python3 -I 도구/문서만들기.py <작업폴더> <출력html경로>
+작업폴더/spec.json 형식(사람이 상세이미지를 보고 적는다):
+{
+ "상품명": "슈가미니멀신발장",          # 제목·파일명에 쓸 이름(없으면 info.json 상품명)
+ "섹션": "한 눈에 보는 슈가 시리즈",      # 이미지·사이즈를 읽은 상세페이지 섹션 이름
+ "확인일": "2026-12-13",
+ "타입설명": ["행잉형: ...", "일반: ..."],  # 타입별 한 줄 설명
+ "rows": [                               # info.json 옵션 순서와 같은 순서, 같은 개수
+   {"타입": "행잉형", "사이즈": "400 x 320 x 815", "이미지": "opt/01.jpg"},
+   ...
+ ]
+}
+- 옵션명·추가금·판매가는 info.json(사이트 값)에서만 가져온다. 판매가 = 기준가 + 추가금.
+- 못 찾은 값은 spec 에 "확인 필요" 라고 적는다(지어내지 않기). 이미지가 없으면 칸에 「확인 필요」.
+- 끝에 검사: 옵션 수 = 행 수, 판매가 = 기준가+추가금, 빈 사이즈 없음 → 어긋나면 멈춘다.
+"""
+import base64, html, json, os, sys
+
+wd, dest = sys.argv[1], sys.argv[2]
+info = json.load(open(os.path.join(wd, "info.json"), encoding="utf-8"))
+spec = json.load(open(os.path.join(wd, "spec.json"), encoding="utf-8"))
+opts, rows = info["옵션"], spec["rows"]
+assert len(opts) == len(rows), f"옵션 {len(opts)}개 ≠ spec 행 {len(rows)}개"
+base, cons, rate = info["기준가"], info["정가"], info["할인율"]
+title = spec.get("상품명") or info["상품명"]
+url = info["URL"]
+E = html.escape
+
+
+def won(n):
+    return f"{n:,}원"
+
+
+trs = []
+for i, (o, r) in enumerate(zip(opts, rows), 1):
+    assert r.get("사이즈", "").strip(), f"{i}행 사이즈 비어 있음(못 찾았으면 '확인 필요')"
+    assert o["판매가"] == base + o["추가금"], f"{i}행 판매가 계산 어긋남"
+    add = "기본" if o["추가금"] == 0 else "+" + won(o["추가금"])
+    p = os.path.join(wd, r["이미지"]) if r.get("이미지") else ""
+    if p and os.path.exists(p):
+        b64 = base64.b64encode(open(p, "rb").read()).decode()
+        img = f'<img src="data:image/jpeg;base64,{b64}" alt="{E(o["옵션명"])}">'
+    else:
+        img = "확인 필요"
+    trs.append(
+        f"<tr><td>{i}</td><td><b>{E(o['옵션명'])}</b></td><td>{E(r.get('타입', '확인 필요'))}</td>"
+        f"<td>{E(r['사이즈'])}</td><td>{add}</td><td><b>{won(o['판매가'])}</b></td><td>{img}</td>"
+        f'<td><a href="{E(url)}" target="_blank">상품 페이지</a></td></tr>')
+
+price = f"기준가 {won(base)}" + (f" (정가 {won(cons)}, {rate}% 할인)" if cons else " (정가 확인 필요)")
+note = "<br>".join([
+    f'출처: <a href="{E(url)}" target="_blank">{E(url)}</a>',
+    price,
+    f"{E(spec['확인일'])} 확인 · 사이즈는 W x D x H (mm) · 이미지: 상세페이지 '{E(spec['섹션'])}' 섹션 캡처",
+    *[E(t) for t in spec.get("타입설명", [])],
+])
+doc = f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>{E(title)} - 옵션 정의</title>
+<style>
+body{{font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;margin:32px;color:#222}}
+table{{border-collapse:collapse;width:100%}}
+td,th{{border:1px solid #ddd;padding:10px;vertical-align:middle;font-size:14px}}
+th{{background:#f5f5f5}}
+img{{width:340px;display:block}}
+a{{color:#0a66c2}}
+.note{{color:#666;font-size:13px;line-height:1.6}}
+</style>
+</head>
+<body>
+<h2>{E(title)} - 옵션 정의</h2>
+<p class="note">{note}</p>
+<table>
+<tr><th>No</th><th>옵션명</th><th>타입</th><th>사이즈 (mm)</th><th>추가금</th><th>판매가</th><th>이미지</th><th>링크</th></tr>
+{chr(10).join(trs)}
+</table>
+</body>
+</html>
+"""
+open(dest, "w", encoding="utf-8").write(doc)
+print(f"{dest}  행 {len(trs)} = 옵션 {len(opts)} · {len(doc) // 1024}KB", file=sys.stderr)
