@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.102.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.103.0
+     v1.103.0(12-14): 사장님 「보드매입현황 품목·자재 필요할 때만 받기」 — 입력폼 erp_items = 열 때 안 받고, 쓰는 화면(「N월 명세서」 품명 고르기·진아·다성·수성 단가표)이 처음 찾을 때 듣기 시작 · erp_materials = 모든 거래처 첫 화면(전체 — 자재명·자재번호 칸·등록완료)이 써서 그대로 열 때 받음.
      v1.102.0(12-14): 사장님 「가볍게 하기 2단계 … 이 화면이 실제로 쓰는 상태와 칸만 받도록 줄여 주세요」 — 입력폼 erp_processes·erp_flows·erp_workcenters = status 완료만 받음(이 쪽은 완료만 씀) · erp_warehouses 안 받음(이 쪽에서 안 씀) · erp_materials·erp_purprices·erp_items 는 상태 글(대기·진행중·오류)도 써서 그대로.
      v1.101.0(12-14): 사장님 「선택목록에 등록완료된 거래처필터링으로 필터링되게 해주세요 이와관련 모든 선택목록 거래처 필터링은 기본 입니다.」 — 원장·자재 드롭은 이미 입력폼 완료 + 거래처 체크(그대로) · 단가표(진아·다성·수성) 원장·필름 칸 저장 자재번호가 입력폼 자재등록 완료 아님 = 빨강(지우지 않음 · 마우스 까닭). 구매+가공품목 원장 칸은 전부터 빨강 틀(「입력폼 완료 원장 아님」).
      v1.100.0(12-14): 사장님 「현진산업의 구매+가공품과 동일하게 하면 되지 않나요?」 — 수성래핑 단가표 위 「등록저장」(현진과 같은 단추·같은 _가공품목_수성래핑.보내기 꼴) → 입력폼 구매+가공품목 수성래핑 · 줄 = 영림원 부속 없고 원장 있는 단가표 묶음.
@@ -363,24 +364,27 @@
     try{
         const 폼앱 = initializeApp(설정, 'erp-input'), 폼auth = getAuth(폼앱), 폼db = getFirestore(폼앱);
         window.폼확인 = () => { if (!폼auth.currentUser) location.reload(); };   /* v1.53.0 입력폼 탭에서 로그인하고 돌아오면 다시 읽음 */
-        let 끄기 = null;
+        let 끄기 = null, 품목원함 = false, 품목끔 = null;   /* v1.103.0 품목(erp_items) = 쓰는 화면(명세서 품명 고르기·단가표)이 처음 찾을 때 듣기 시작(window.폼품목받기) */
         onAuthStateChanged(폼auth, (u) => {
             window.폼누가 = u ? ((u.providerData||[]).some(x => x.providerId==='google.com') ? String(u.email||'').toLowerCase() : String(u.email||'').split('@')[0] || u.uid) : '';
             window.폼로그인 = !!(u && !u.isAnonymous);   /* v1.59.50 로그인 여부(쓰기지킴 로그인필요) */
             document.documentElement.classList.toggle('폼잠금', !u);   /* v1.53.0 입력폼 로그인 없으면 가림 */
             if (끄기) { 끄기(); 끄기 = null; }
             const 받음 = (줄, 왜) => { window.폼분류대기 = [줄, 왜]; if (window.폼분류받음) window.폼분류받음(줄, 왜); };
+            window.폼품목받기 = () => { 품목원함 = true; };
             if (!u) { 받음(null, '입력폼 로그인 없음'); for (const k of ['자재','공정','흐름','구매단가','품목']) { (window.폼완료대기 = window.폼완료대기 || {})[k] = null; if (window.폼완료받음) window.폼완료받음(k, null); } return; }
             끄기 = onSnapshot(query(collection(폼db, 'erp_classes'), where('kind', '==', '자재')),
                 s => 받음(s.docs.map(d => d.data()), ''), e => 받음(null, (e && (e.code || e.message)) || ''));
             /* v1.45.0 구매+가공품목 — 입력폼 완료 자재·공정·공정흐름도 실시간(읽기만). 못 읽으면 공개 사본 _자재·_공정·_공정흐름 */
             const 완받 = (k, 줄) => { (window.폼완료대기 = window.폼완료대기 || {})[k] = 줄; if (window.폼완료받음) window.폼완료받음(k, 줄); };
             /* v1.102.0 가볍게 하기 2단계 — 공정·흐름·워크센터 = 완료만 씀(폼완료·폼등록.공정·워크센터창고들) → status 완료만 받음 · 창고(erp_warehouses) = 이 쪽에서 안 씀 → 안 받음 · 자재·구매단가·품목 = 대기·진행중·오류 상태 글도 씀(폼문서들·진아품목) → 그대로 통째 */
-            const 끔들 = [['자재','erp_materials'],['공정','erp_processes',1],['흐름','erp_flows',1],['구매단가','erp_purprices'],['품목','erp_items'],['워크센터','erp_workcenters',1]].map(([k, c, 완]) =>
+            const 끔들 = [['자재','erp_materials'],['공정','erp_processes',1],['흐름','erp_flows',1],['구매단가','erp_purprices'],['워크센터','erp_workcenters',1]].map(([k, c, 완]) =>
                 onSnapshot(완 ? query(collection(폼db, c), where('status', '==', '완료')) : collection(폼db, c), s => 완받(k, s.docs.map(d => d.data())), () => 완받(k, null)));
             window.폼막음 = undefined;   /* v1.71.0 등록 버튼 막음 권한(erp_staff/{uid}.regBlock) — 읽기 전엔 등록저장 잠금 */
             끔들.push(onSnapshot(doc(폼db, 'erp_staff', u.uid), d => 완받('권한', [d.exists() ? d.data() : {}]), () => 완받('권한', null)));
-            const 끄기0 = 끄기; 끄기 = () => { 끄기0(); 끔들.forEach(f => f()); };
+            const 품목듣기 = () => { if (!품목끔) 품목끔 = onSnapshot(collection(폼db, 'erp_items'), s => 완받('품목', s.docs.map(d => d.data())), () => 완받('품목', null)); };   /* v1.103.0 */
+            window.폼품목받기 = () => { 품목원함 = true; 품목듣기(); }; if (품목원함) 품목듣기();
+            const 끄기0 = 끄기; 끄기 = () => { 끄기0(); 끔들.forEach(f => f()); if (품목끔) { 품목끔(); 품목끔 = null; } };
         });
     }catch(e){ window.폼분류대기 = [null, String(e && e.message || e)]; }
     window.db = getFirestore(app);
@@ -613,7 +617,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.102.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.103.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -3573,12 +3577,13 @@ function 진아단가묶음(){   /* 단가표 = 품목+사이즈 원 묶음 → 
 }
 /* v1.75.0 분배 방(사장님 「이곳은 이제 구매품 등록하는곳이 아닌 …」 · 「완료후에는 아무 수정 입력이 불가능해야 합니다」) — 단가표 = 영림원 NC멤브레인 공통부속의 품번(자재번호)·품명(자재명)·부속·단가 표 · 구매품(자재·구매단가) 보내기 없음.
    완료 = 그 줄 자재번호의 입력폼 품목(erp_items) 문서 완료 · 영림원 부속이 있는 줄. 번호가 겹친 줄은 품명까지 같아야. 입력폼 품목을 아직 못 받았으면 번호 있는 줄은 잠금. */
-function 진아품목(대){
+const 품목요 = () => { if(!(window.폼완료대기 || {}).품목 && window.폼품목받기) window.폼품목받기(); };   /* v1.103.0 품목 = 쓸 때 받기 시작 */
+function 진아품목(대){ 품목요();
   const x = 진아묶정[대] || {}, 번 = 트(x.번); if(!번 || !(x.부속 || []).length) return null;
   const 겹 = [...new Set(Object.keys(진아묶정).filter(k => 진아대표(k) === k && 트((진아묶정[k] || {}).번).toLowerCase() === 번.toLowerCase()))].length > 1;
   return 폼문서들('품목', 번).filter(d => !겹 || 트(d.name) === 트(x.명))[0] || null; }
 const 진아완료 = 대 => { const d = 진아품목(대); return !!d && d.status === '완료'; };
-const 진아잠 = 키 => { const 대 = 진아대표(키), x = 진아묶정[대] || {}; if(!트(x.번) || !(x.부속 || []).length) return false; return !(window.폼완료대기 || {}).품목 || 진아완료(대); };
+const 진아잠 = 키 => { 품목요(); const 대 = 진아대표(키), x = 진아묶정[대] || {}; if(!트(x.번) || !(x.부속 || []).length) return false; return !(window.폼완료대기 || {}).품목 || 진아완료(대); };
 function 진아명세그리기(){
   const 속 = document.getElementById('속');
   if(!진아명세){ 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; 진아명세받기().then(() => { if(고른===진아 && (볼것==='거래명세' || 볼것==='단가표') && 진아명세) 진아명세그리기(); }); return; }
@@ -3898,7 +3903,7 @@ async function 명세서붙이기(s, 달들){
 }
 /* v1.79.0 「N월 명세서」 품명 고르기(동일품) = 거래처 박스와 같음 — 등록 품목 = 입력폼 완료 자재+품목 · 그 거래처 품목 = 완료 구매단가 */
 const 명세살 = r => r && r.status==='완료' && !r.ylwGone;
-function 명세품목(){
+function 명세품목(){ 품목요();
   const w = window.폼완료대기 || {}; if(!w.자재 || !w.품목) return null;
   const 봄 = new Set(), a = [];
   w.자재.concat(w.품목).forEach(r => { const c = 트(r.code); if(!c || 봄.has(c) || !명세살(r)) return; 봄.add(c); a.push({ code:c, name:String(r.name||''), spec:String(r.spec||'') }); });
