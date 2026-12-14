@@ -418,7 +418,8 @@ function ifDup(v,id){return (data.itemflows||[]).some(function(r){return r.id!==
    공정별 업체 = 사장님 규칙(입력작업자/사장님-규칙.md). 규칙이 없는 공정(곡면엣지·포장 등)은 등록된 워크센터 모두. 이름은 실제 업체명 ↔ T 워크센터 이름 */
 var WC_GROUP=[['AMT','T에이엠티'],['경기산업','경기재단','T경기'],['조혼가구','T조혼'],['이룸산업','T이룸'],['로앤디자인','T로앤'],['아인가구','T아인'],['진아산업','T진아'],['럭스디자인','T럭스'],['본사-B공장']];   /* v557 사장님(12-12) 「서랍재 엣지는 본사 워크센터 중에 B 창고 있지 거기로」(영림원품목등록 v2.290.0) → 엣지 = 본사-B공장 더함 */
 /* v396 사장님 12-01 「이 규칙 지워」 — 조립 규칙(AMT·조혼가구·아인가구·진아산업·럭스디자인) 지움 → 조립 = 등록된 워크센터 모두(본사 포함) */
-var WC_RULE={'재단':['AMT','경기산업','조혼가구'],'엣지':['이룸산업','조혼가구','AMT','경기산업','본사-B공장'],'보링':['로앤디자인','조혼가구','AMT'],'NC':['AMT','조혼가구','진아산업']};
+/* v571 사장님(12-14) 「이 규정 없애 주세요」 — 공정별 업체 규칙(재단·엣지·보링·NC) 지움 → 모든 공정 = 등록된 워크센터 모두 · 「공정을 하는 업체가 아닙니다」 검사 없앰 */
+var WC_RULE={};
 function wcGroup(n){return WC_GROUP.filter(function(g){return g.indexOf(n)>=0;})[0]||null;}
 function iwOptions(proc){
   var list=LISTS['dl-wcreg']||[],rule=WC_RULE[String(proc==null?'':proc).trim().replace(/^T/,'')];
@@ -2993,7 +2994,6 @@ function iwSteps(code){   /* 그 품목의 공정 줄 = 8단계 흐름들의 공
 function iwWcErr(v,proc){
   if(isEmpty(v))return '';var t=String(v).trim();
   if((LISTS['dl-wcreg']||[]).indexOf(t)<0)return '';   /* v117 목록 밖 워크센터는 막지 않음(「미등록」) · 공정 규칙은 목록 안 업체만 봄 */
-  if(proc&&iwOptions(proc).indexOf(t)<0)return '「'+t+'」 은(는) '+proc+' 공정을 하는 업체가 아닙니다(사장님 규칙).';
   return '';
 }
 /* 공정과 맞지 않는 줄을 막는다 — 일괄 목록·한 건 입력 공용 */
