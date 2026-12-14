@@ -19,6 +19,10 @@
       품번 있는 줄 = 누른 줄 하나만(`이름바꿈`) — 품명 끝 부속명 · 품번 약자 자리. 안 정해진 줄의 「함께」 는 그대로, 품번 있는 줄은 따라 바뀌지 않음
       따라가는 것: 손 값(입력 문서 어디에 있든) · 품목별 기본값 · 고정값 바꿈 · 폐기 품번 바꾸기 · 공통반자재 줄@ · 진아 단가표 묶음 부속. 막는 것(`막힘`, ▾ 마우스 까닭): 그 줄 품번·공통 품번이 입력폼에 있음 · 진아 구매+가공 보내기에 든 품번 · 로그인 전 · 이미 쓰는 품번 · 같은 제품 같은 부속명
       되돌리기 = `바꿈`[행][때] {전, 후, 고, 명, 값} — 분할과 때로 견줘 가장 나중 것부터 하나씩(`되돌대상`). 바꾼 뒤 고친 손 값은 돌아간 품번으로 이어짐
+   v9(12-14): 사장님 「현재 입력값이 실제 선택목록의 값과 동일한 값들이 많습니다. 이렇게 동일한 값이 매칭이 있는 경우 자동으로 선택되어 품번이 적용되게 해주세요」 — `자동셈`·`자동`
+      대상 = 품번 빈칸 반제품 새 줄 중 사람이 고른 적 없는 줄(고름[행].부 없음) · 분할한 줄 아님 · 첫고를수 · 품명 끝(꼬리 — 앞뒤 빈칸만 무시) = 부속명 ▾ 목록 값 하나와 글자 그대로 같음(같은 값 둘 이상 = 안 고름)
+      고르는 길 = 사람이 ▾ 로 고른 것과 같은 `쓴다`(runTransaction 한 번 · 고름셈 · 손값셈) — 다만 함께(v2)는 안 씀(같은 이름 줄은 모두 자동 대상에 이미 듦 · 사람이 고른 줄은 안 건드림)
+      품번이 빈칸으로 셈되는 줄(같은 제품 같은 부속명 · 이미 쓰는 품번) = 고르지 않고 빨강 그대로. 기록 = _업체별단품고름.자동[행] {부, 번, 때} (사람 고름과 따로)
    자료: 발주역입력_영림원품목등록 / 품목등록업로드_n 줄 v[품번] · v[합판코드](시트 코드 — 영림원 자재 코드 아님) · _업체별단품고름 { 원:{행:{…, 명(원래 품명)}}, 신규:{부속명:{약, 때}}, 고름:{행:{부, 합, 번(빈칸이 되기 전 품번), 손(그때 손 값)}} }
    쓰는 법: const 고 = 업체단품고름.만들기({ 칸:()=>칸, 조각:()=>창고 줄 그대로의 조각들, 잠김:제품=>까닭, 분할:true(▾ 에 분할), 확정:true(품번 있는 줄도 ▾), 앞:async()=>{}, 바뀜:()=>{}, 알림:글=>{}, 새번:제품=>바뀐 제품 품번 }); 고.구독(); */
 (function(){
@@ -172,18 +176,29 @@
       옮긴다(한, 읽, 기.후.품번, 기.전.품번, 때, 기); r.v[I('품명')] = 기.전.품명; r.v[I('품번')] = 기.전.품번;
       const z = 문.find(z => z.들.includes(r)); 한.set(z.곳, { 줄:z.들 }, { merge:true }); const 고전 = Object.assign({}, 고옛[r.행]); if(기.고.부) 고전.부 = 기.고.부; else delete 고전.부; const 고 = 맞춤(고옛[r.행], 고전), 원 = 것.원[r.행] ? 맞춤(것.원[r.행].명, 기.명 || undefined) : undefined;
       한.set(고곳, Object.assign({ 고친때:때, 바꿈:{ [r.행]:{ [대상.이름]:deleteField() } } }, 고 !== undefined ? { 고름:{ [r.행]:고 } } : {}, 원 !== undefined ? { 원:{ [r.행]:{ 명:원 } } } : {}, 기.남김 && 것.신규[기.남김] ? { 신규:{ [기.남김]:deleteField() } } : {}), { merge:true }); }
-    async function 쓴다(목, 신규){ const { doc, runTransaction } = window.fbRead; if(쪽.앞) await 쪽.앞(); const 등록목 = 목.some(x => x.k !== '합') ? await 등록번들() : [], 손들 = 쪽.확정 && 목.some(x => x.k === '부') ? await 손문서들() : [];
+    /* v9 자동 고름 셈 — 고를 = [{행, v(부속명), 번(새 품번)}] · 남 = 빨강으로 남는 까닭별 행(없음 = 같은 값 없음 · 여럿 = 같은 값 둘 이상 · 겹침 = 고르면 품번이 빈칸) */
+    function 자동셈(것 = 지금것(), 고옛 = 상.고름, 등록목 = []){ const 표 = 등약(것), 같 = new Map(), 후 = [], 고를 = [], 남 = { 없음:[], 여럿:[], 겹침:[] }, ni = I('품명');
+      for(const 명 of 표.keys()){ const t = 글(명); 같.set(t, (같.get(t) || []).concat(명)); }
+      for(const r of 것.줄){ if(트(r, '품목자산분류') !== '반제품' || 트(r, '품번') || (고옛[r.행] || {}).부 || !첫고를수(r, '부', 것.원) || 나뉨(r.행, 것.원)) continue;
+        const 들 = 같.get(꼬리(r.v[ni])) || []; if(들.length === 1) 후.push([r, 들[0]]); else (들.length ? 남.여럿 : 남.없음).push(r.행); }
+      const 셀 = new Set(후.map(([r]) => String(r.행))); let 결 = new Map();
+      for(let n = -1; n !== 셀.size;){ n = 셀.size; const 고새 = Object.assign({}, 고옛); for(const [r, v] of 후) if(셀.has(String(r.행))) 고새[r.행] = Object.assign({}, 고새[r.행], { 부:v });
+        결 = 셀.size ? 고름셈(셀, 고새, 것, 표, 등록목) : new Map(); for(const [r] of 후) if(셀.has(String(r.행)) && !결.get(r.행)) 셀.delete(String(r.행)); }
+      for(const [r, v] of 후) if(셀.has(String(r.행))) 고를.push({ 행:r.행, v, 번:결.get(r.행) }); else 남.겹침.push(r.행);
+      return { 고를, 남 }; }
+    async function 쓴다(목, 신규, 자동){ const { doc, runTransaction } = window.fbRead; if(쪽.앞) await 쪽.앞(); if(자동 && (!window.폼로그인 || !window.폼결과 || !폼결과.다())) return; const 등록목 = 자동 || 목.some(x => x.k !== '합') ? await 등록번들() : [], 손들 = 쪽.확정 && 목.some(x => x.k === '부') ? await 손문서들() : [];
       const n = 쪽.조각().length, 곳들 = Array.from({ length:n }, (_, i) => doc(window.db, ...자리, `${시트}_${i+1}`)), 고곳 = doc(window.db, ...자리, '_업체별단품고름'), 공곳 = doc(window.db, ...손자리, '_공통');
       await runTransaction(window.db, async 한 => {   /* 읽기 모두 먼저 → 쓰기 모두 한 번에 · 그사이 누가 바꾸면 저절로 다시 */
         const 문 = (await Promise.all(곳들.map(c => 한.get(c)))).map((d, i) => ({ 곳:곳들[i], 들:(d.exists() && d.data().줄) || [], 바:false })), gd = await 한.get(고곳), g = gd.exists() ? gd.data() : {}, 고옛 = g.고름 || {};
         const 것 = { 줄:[].concat(...문.map(z => z.들)), 원:g.원 || {}, 신규:Object.assign({}, g.신규) }, 때 = new Date().toISOString();
         if(신규){ const 막 = 신규막음(신규.명, 신규.약, 것); if(막.명 || 막.약) throw new Error(막.명 || 막.약); 것.신규[신규.명] = { 약:신규.약, 때 }; }
+        const 자기 = 자동 ? 자동셈(것, 고옛, 등록목).고를 : null; if(자기){ if(!자기.length) return; 목 = 자기.map(x => ({ 행:x.행, k:'부', v:x.v })); }   /* v9 창고에서 방금 읽은 것으로 다시 셈 */
         { const 들 = 목.filter(x => x.k === '부' && x.v).map(x => [것.줄.find(r => r.행 === +x.행), x.v]).filter(([r]) => r && 확정(r)); if(들.length && 쪽.확정){ if(목.length > 1) throw new Error('품번이 있는 줄은 하나씩'); return 이름바꿈(한, { 문, 것, 고옛, 바꿈:g.바꿈 || {}, r:들[0][0], v:들[0][1], 신규, 등록목, 때, 손들 }); } }   /* v8 */
         const 할 = new Set(), 셀 = new Set(), 합고 = new Map(), 고새 = Object.assign({}, 고옛), 바뀐 = new Set();
         for(const { 행, k, v } of 목){ const r = 것.줄.find(x => x.행 === +행); if(!r || !v) continue;
           if(k === '번'){ if(것.원[r.행] && 트(r, '품목자산분류') === '반제품' && !트(r, '품번') && !쪽.잠김(모(r))){ 할.add(모(r)); 셀.add(String(r.행)); } continue; }
           if(!첫고를수(r, k, 것.원)) continue;
-          for(const x of k === '부' ? 함께(r, 것) : [r]){ 할.add(모(x)); 고새[x.행] = Object.assign({}, 고새[x.행], { [k]:v }); 바뀐.add(String(x.행)); if(k === '부') 셀.add(String(x.행)); else 합고.set(x.행, v); } }
+          for(const x of k === '부' && !자기 ? 함께(r, 것) : [r]){ 할.add(모(x)); 고새[x.행] = Object.assign({}, 고새[x.행], { [k]:v }); 바뀐.add(String(x.행)); if(k === '부') 셀.add(String(x.행)); else 합고.set(x.행, v); } }
         if(!할.size){ if(신규) throw new Error('이 줄은 지금 고를 수 없음'); return; }
         const ni = I('품명'), pi = I('품번'), hi = I('합판코드'), 쓸고 = {}, 쓸원 = {}, 옮 = new Map(); 바뀐.forEach(h => { 쓸고[h] = 고새[h]; });
         const 결들 = 고름셈(셀, 고새, 것, 등약(것), 등록목);
@@ -198,7 +213,9 @@
         for(const [m, 값] of 새제들) 한.set(제곳.get(m), { 값, 고친때:때 }, { merge:true });
         if(Object.keys(새공).length) 한.set(공곳, { 값:새공, 고친때:때 }, { merge:true });
         for(const z of 문) if(z.바) 한.set(z.곳, { 줄:z.들 }, { merge:true });
-        한.set(고곳, Object.assign({ 고친때:때 }, Object.keys(쓸고).length ? { 고름:쓸고 } : {}, Object.keys(쓸원).length ? { 원:쓸원 } : {}, 신규 ? { 신규:{ [신규.명]:것.신규[신규.명] } } : {}), { merge:true }); }); }
+        const 쓸자 = {}; if(자기) for(const x of 자기){ const r = 것.줄.find(y => y.행 === x.행); if(r && 글(r.v[pi]) === x.번) 쓸자[x.행] = { 부:x.v, 번:x.번, 때 }; }   /* v9 자동으로 고른 줄 기록(사람 고름과 따로) */
+        if(자기 && Object.keys(쓸자).length !== 자기.length) throw new Error('자동 고름 셈이 맞지 않음');
+        한.set(고곳, Object.assign({ 고친때:때 }, Object.keys(쓸고).length ? { 고름:쓸고 } : {}, Object.keys(쓸원).length ? { 원:쓸원 } : {}, 신규 ? { 신규:{ [신규.명]:것.신규[신규.명] } } : {}, Object.keys(쓸자).length ? { 자동:쓸자 } : {}), { merge:true }); }); }
     /* v7 되돌릴 분할 = 그 줄 아래로 나뉜 것 중 가장 나중 것(행 번호 = 나눈 차례) · 없으면 그 줄을 만든 분할 */
     function 되돌줄(행, 원){ const 아래 = h => Object.keys(원).filter(k => +k > h && 원[k] && 원[k].나눔 && +원[k].나눔.행 === h).map(Number), 볼 = [+행]; let 끝 = 0;
       while(볼.length) for(const k of 아래(볼.pop())){ 끝 = Math.max(끝, k); 볼.push(k); }
@@ -258,7 +275,7 @@
         if(Object.keys(쓸제).length) 한.set(제곳, { 값:쓸제, 고친때:때 }, { merge:true });
         한.set(고곳, Object.assign({ 고친때:때, 원:쓸원 }, Object.keys(쓸고).length ? { 고름:쓸고 } : {}), { merge:true }); }); }
     const 차례로 = 일 => (줄서기 = 줄서기.then(일).then(() => 쪽.알림(''), er => 쪽.알림('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((er && (er.code || er.message)) || ''))));   /* 앞 고름이 끝난 뒤 다음 */
-    const 쓰기 = (목, 신규) => 차례로(() => 쓴다(목, 신규));
+    const 쓰기 = (목, 신규) => 차례로(() => 쓴다(목, 신규)), 자동 = () => 차례로(() => 쓴다([], null, true));   /* v9 */
     /* 목록에서 고름 = 저장 · 「신규등록」 = 새 부속명 · 품번 약자 칸(쪽.창꼴 = 그 쪽 드롭 모양) */
     function 고르기(앵커, 행, k, v){ if(v === 분할글 || v === 취소글) return 차례로(() => 나눈다(행, v === 취소글)); if(v !== 신규글) return 쓰기([{ 행, k, v }]); 신규창(앵커, (명, 약) => 쓰기([{ 행, k, v:명 }], { 명, 약 })); }
     function 신규창(앵커, 됨){ const 꼴 = 쪽.창꼴 || {}, d = document.createElement('div'); d.className = 꼴.틀 || 'vpd'; d.style.display = 'block'; let q = 앵커.getBoundingClientRect();
@@ -273,7 +290,7 @@
       d.addEventListener('keydown', e => { e.stopPropagation(); if(e.isComposing) return; if(e.key === 'Escape') 닫기(); else if(e.key === 'Enter'){ e.preventDefault(); if(e.target === 명) 약.focus(); else 저장(); } });
       document.addEventListener('pointerdown', 밖, true); addEventListener('scroll', 놓기, true); addEventListener('resize', 놓기); if(볼){ 볼.addEventListener('resize', 놓기); 볼.addEventListener('scroll', 놓기); }
       놓기(); 명.focus({ preventScroll:true }); return d; }
-    return { 상, 구독, 등약, 고름셈, 드롭, 드롭말, 할것, 지금, 원명, 목록, 함께, 신규막음, 고르기, 쓰기 };
+    return { 상, 구독, 등약, 고름셈, 드롭, 드롭말, 할것, 지금, 원명, 목록, 함께, 신규막음, 고르기, 쓰기, 자동셈, 자동 };
   }
   window.업체단품고름 = { 만들기 };
 })();
