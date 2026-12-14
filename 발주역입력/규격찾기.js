@@ -1,4 +1,4 @@
-/* 규격찾기.js v1 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
+/* 규격찾기.js v2 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
    사장님(그대로): 「품목등록업로드 규격칸을 버튼으로 만들어 주고 누르면 로앤 이룸 출고내역 누계에 해당 사이즈가 검색된결과들의 제품명칸과 품목명칸 사이즈칸이 작은 팝업으로 나타나게 해줘
      이곳에서 누계와 동일한 단품추가, 품목명 분할,선택 이 동일하게 가능해야해」 · 「가로세로 각각 2mm 오차내, 가로세로 뒤바귐인정」
      · 「팝업 잘 만들어줘 이동도되고 크기조 조절 되고 한번 크기조절하고 이동해 놓으면 그곳에 계속 나타나계 마지막 위치 사이즈 기억 품목등록업로드 입력칸의 내용과 비교해가며 작성해야 하니까」
@@ -12,7 +12,22 @@
 if(window.규격찾기) return;
 const 열쇠 = '영림원품목등록_규격팝업', 최소 = [260, 160];
 const 그림 = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23767672'/%3E%3C/svg%3E\")";
-const 칸고름 = '#속 tr[data-p]:not(.제품줄):has(td[data-반="1"]) > td[data-k="규격"]';
+/* 규격 칸 = 품목등록업로드 표(tr[data-p]) 머리 「규격」 열의 반제품 줄 칸 — 칸에 data-k 가 없어 머리 자리로 찾아 .규단추칸 표지(다시 그릴 때마다) */
+const 칸고름 = '#속 td.규단추칸';
+function 표지(){
+  document.querySelectorAll('#속 table').forEach(t => {
+    if(!t.tHead || !t.tBodies[0] || !t.querySelector('tbody tr[data-p]')) return;
+    const 머 = t.tHead.rows[t.tHead.rows.length - 1]; let ci = -1, 자 = 0;
+    for(const c of 머.cells){ if(c.textContent.trim() === '규격'){ ci = 자; break; } 자 += c.colSpan || 1; }
+    if(ci < 0) return;
+    for(const tr of t.tBodies[0].rows){
+      if(!tr.dataset.p || tr.classList.contains('제품줄') || !tr.querySelector('td[data-반="1"]')) continue;
+      let 자2 = 0; for(const td of tr.cells){ if(자2 === ci){ if(!td.classList.contains('규단추칸')) td.classList.add('규단추칸'); break; } 자2 += td.colSpan || 1; if(자2 > ci) break; }
+    }
+  });
+}
+let 표지예약 = 0;
+new MutationObserver(() => { if(표지예약) return; 표지예약 = requestAnimationFrame(() => { 표지예약 = 0; 표지(); }); }).observe(document.documentElement, { childList: true, subtree: true });
 const st = document.createElement('style');
 st.textContent =
   칸고름 + ':not(.편집중):not(:empty)::after{content:"";display:inline-block;width:8px;height:5px;margin-left:3px;vertical-align:middle;background:' + 그림 + ' no-repeat center/8px 5px}' +
@@ -47,7 +62,7 @@ function 단추위(td, x, y){
   const 끝 = 글끝(td), b = td.getBoundingClientRect(); if(끝 == null) return false;
   return x >= 끝 - 1 && x <= 끝 + 15 && y >= b.top && y <= b.bottom;
 }
-const 칸찾기 = t => { const td = t && t.closest && t.closest('td[data-k="규격"]'); return td && td.matches(칸고름) ? td : null; };
+const 칸찾기 = t => { const td = t && t.closest && t.closest('td.규단추칸'); return td && td.closest('#속') ? td : null; };
 let 삼킴 = 0;
 function 막기(e){ e.stopImmediatePropagation(); e.stopPropagation(); if(e.cancelable && e.type !== 'touchstart') e.preventDefault(); }
 window.addEventListener('pointerdown', e => {
