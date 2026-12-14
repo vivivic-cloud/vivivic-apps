@@ -1,4 +1,4 @@
-/* 규격찾기.js v2 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
+/* 규격찾기.js v3 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
    사장님(그대로): 「품목등록업로드 규격칸을 버튼으로 만들어 주고 누르면 로앤 이룸 출고내역 누계에 해당 사이즈가 검색된결과들의 제품명칸과 품목명칸 사이즈칸이 작은 팝업으로 나타나게 해줘
      이곳에서 누계와 동일한 단품추가, 품목명 분할,선택 이 동일하게 가능해야해」 · 「가로세로 각각 2mm 오차내, 가로세로 뒤바귐인정」
      · 「팝업 잘 만들어줘 이동도되고 크기조 조절 되고 한번 크기조절하고 이동해 놓으면 그곳에 계속 나타나계 마지막 위치 사이즈 기억 품목등록업로드 입력칸의 내용과 비교해가며 작성해야 하니까」
@@ -80,6 +80,7 @@ document.addEventListener('mousemove', e => {
 /* ── 팝업 창 ── */
 let 창 = null, 지금규격 = '';
 const 틀들 = {};   /* 출처 → iframe */
+const 틀판 = 'l1.22.0-i1.20.0-3';
 const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
 function 기억(){ try{ const v = JSON.parse(localStorage.getItem(열쇠) || 'null'); if(v && [v.x, v.y, v.w, v.h].every(n => typeof n === 'number' && isFinite(n))) return v; }catch(e){} return null; }
 function 기억함(){ if(!창) return; const r = 창.getBoundingClientRect(); try{ localStorage.setItem(열쇠, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) })); }catch(e){} }
@@ -113,7 +114,7 @@ function 만들기(){
       놓기({ x, y, w, h }); }); }));
   for(const [출, 길] of 출처들){
     const f = document.createElement('iframe'); f.title = 출; f.dataset.출 = 출;
-    f.src = 길 + '?팝업=1&규격=' + encodeURIComponent(지금규격);
+    f.src = 길 + '?팝업=1&규격=' + encodeURIComponent(지금규격) + '&판=' + 틀판;   /* 틀판 = 로앤·이룸 쪽을 고칠 때 같이 올림(옛 사본 안 씀) */
     창.querySelector('.규몸').appendChild(f); 틀들[출] = f;
   }
 }
