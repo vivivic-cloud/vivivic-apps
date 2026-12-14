@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.16.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.16.1
+     v1.16.1(12-14): 사장님 「비빅품목등록 1213 이게 최신파일이야 … 이전 이파일과 관련있는곳 업데이트 빠짐없이해줘」 — 쪽길 탭 「vivic 품목등록1209」 → 「vivic 품목등록1213」(기준 엑셀 = Vivic품목등록1213), 글자만 바꿈.
      v1.16.0(12-14): 사장님 「전달완료된 단품명도 벤더피아연동 색상표기를 하고 클릭하면 동일한 기능이 작동되게 해주세요」 — 전달완료 단품명 칸 회색 덮어쓰기·단추 disabled 뺌 → 다른 줄과 같은 벤더피아연동 색(판매중·흐림·빨강) · 누르면 단품 상세·관련 상품. 빨간 단품 누름 = 교체 검색 대신 상세(전달완료라 교체·되돌리기 막음 그대로 — 교체 코드는 입력폼·보링변환·업체단품목록이 읽어 품목등록test서버용에 넘긴 단품과 어긋남). 「전달완료」 표·단품코드 칸 회색·추가 규칙 그대로.
      v1.15.3(12-13): 쪽길 「vivic 품목등록1209」 탭 = 새 비빅품목등록.html(옛 vivic품목등록1209.html 지움) — 탭 이름·자리 그대로, 길만 바꿈.
      v1.15.1(12-11): 쪽길에 「vivic 품목등록1209」 탭 하나만 더함.
@@ -203,9 +204,9 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.16.0</div>
+  <div class="badge">v1.16.1</div>
 </header>
-<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1213</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
 <div class="months" id="고름"></div>
 <div class="찾줄"><input type="search" id="찾칸" placeholder="단품 찾기" autocomplete="off" enterkeyhint="search"></div>

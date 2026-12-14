@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<!-- vivic 품목등록1209 (비빅품목등록) — 드라이브 「관리프로그램/발주역입력/업체별단품/비빅품목등록」 엑셀의 모든 시트·모든 표를 정보분류별 메뉴로 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.0
+<!-- vivic 품목등록1213 (비빅품목등록) — 드라이브 「관리프로그램/발주역입력/업체별단품/비빅품목등록」 엑셀의 모든 시트·모든 표를 정보분류별 메뉴로 보기만 하는 쪽.
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
+     v1.1.0(12-14): 사장님 「비빅품목등록 1213 이게 최신파일이야 … 이전 이파일과 관련있는곳 업데이트 빠짐없이해줘」 — 기준 = Vivic품목등록1213(새 시트 재단내역·amt 재단 = 분류 메뉴 둘 더함 · 큰 표는 조각을 id 로 합침) · 쪽길 탭·제목 「vivic 품목등록1213」.
      v1.0.0(12-13): 사장님 「알았어 그럼 이 메뉴 다지우고 내가 다시 올린 파일로 파일에 있는 내용들 모두 목록화 해서 각 메뉴볅로 나타나게 해줘 하나도 빼먹지 말고 모두 메뉴로 나타나야 하니까 정보분류별로 모든표를 목록화해서 메뉴로 나타나게」
        — 옛 vivic품목등록1209.html(쓸 곳 · 자재 매칭 · 적용 요청)을 지우고 이 쪽으로 바꿈. 쪽길 탭 이름·자리는 그대로(「vivic 품목등록1209」).
        — 위 단추 = 분류(창고 _목록.분류 차례 · 표 수), 아래 단추 = 그 분류의 원본 시트(둘 이상일 때), 표 = 원본 범위 그대로(열 글자 머리 · 행 번호 첫 칸 · 병합 칸 · 줄바꿈).
@@ -13,7 +14,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>vivic 품목등록1209 — 발주역입력</title>
+<title>vivic 품목등록1213 — 발주역입력</title>
 <script src="../shared/쓰기지킴.js?v=11-28"></script>
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
@@ -107,10 +108,10 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.0.0</div>
+  <div class="badge">v1.1.0</div>
 </header>
-<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html" class="on">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
-<h1>vivic 품목등록1209</h1>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html" class="on">vivic 품목등록1213</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<h1>vivic 품목등록1213</h1>
 <div class="months" id="고름"></div>
 <div class="months" id="시트들"></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
@@ -156,7 +157,11 @@ async function 분류고름(이름){
     try{
       const { doc, getDoc } = window.fbRead;
       const 조각 = await Promise.all(분.조각.map(id => getDoc(doc(window.db, ...창고자리, id))));
-      const 표 = 조각.flatMap(s => s.exists() ? s.data().표 : []);
+      const 표 = [], 아이 = new Map();   /* v1.1.0 큰 표(재단내역·amt 재단)는 줄 단위로 여러 조각에 나뉘어 옴(같은 id · 「쪽」) → id 로 다시 합침 */
+      for(const t of 조각.flatMap(s => s.exists() ? s.data().표 : [])){
+        const 앞 = 아이.get(t.id); if(앞){ 앞.칸 = 앞.칸.concat(t.칸); 앞.병합 = (앞.병합 || []).concat(t.병합 || []); continue; }
+        const n = { ...t }; 아이.set(t.id, n); 표.push(n);
+      }
       if(표.length !== 분.표수) throw new Error(`표 ${표.length} / ${분.표수}`);
       받은[이름] = 표;
     }catch(e){ if(고른===이름) 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; return; }
@@ -203,6 +208,6 @@ function 그리기(){
 <script src="드롭끝.js?v=3"></script>
 <script src="칸넓이.js?v=5"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_비빅품목등록_칸넓이', 묶음: () => 고른 + '|' + 고른시트 });</script>
-<script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#고름 .chip', '#시트들 .chip']);</script><script src="../shared/질문.js?v=7"></script><script>질문.스스로('발주역입력/비빅품목등록','발주역입력 › vivic 품목등록1209');</script>
+<script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#고름 .chip', '#시트들 .chip']);</script><script src="../shared/질문.js?v=7"></script><script>질문.스스로('발주역입력/비빅품목등록','발주역입력 › vivic 품목등록1213');</script>
 </body>
 </html>

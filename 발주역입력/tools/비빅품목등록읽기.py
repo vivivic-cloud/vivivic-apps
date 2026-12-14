@@ -26,21 +26,22 @@ from openpyxl.utils import get_column_letter as L, range_boundaries
     '진아가공': ['A1:M50', 'E53:K58', 'C60:P82', 'H86:J86'],
     '다성가공': ['A1:Q138', 'H141:H141', 'C143:P145'],
     '현진산업': ['A1:N52', 'A55:B82'],
-    '업체별단품명': ['A1:N312'],
+    '업체별단품명': ['A1:O312'],   # 1213: G열 「vivic 등록여부」 더해짐
 }
 머리말 = {'구성', '상품명'}   # 제품 블록의 머리 줄에 있는 낱말(원본)
 # 분류 이름 = 원본 글: 본사 A1 「>>>제품정보 나열」 · 신발장 A87 「신발장 상세정보」 · 진아가공/다성가공 머리 「명세표 파일」 ·
 #   표 제목 「진아산업 멤브레인」「다성씨앤씨 멤브레인」「멤브레인필름 소요측정 기준」 · 현진산업 머리 「납품제품명」 · 시트 이름 업체별단품명 · 관련상품
-분류차례 = ['제품정보', '신발장 상세정보', '명세표', '멤브레인', '납품제품명', '업체별단품명', '관련상품']
+#   (1213 판) 아인 시트 = 제품 블록(본사·조혼과 같은 꼴) → 제품정보 · 새 시트 「재단내역」「amt 재단」 = 시트 이름
+분류차례 = ['제품정보', '신발장 상세정보', '명세표', '멤브레인', '납품제품명', '업체별단품명', '관련상품', '재단내역', 'amt 재단']
 
 
 def 분류(시트, r1, 범위):
-    if 시트 in ('본사', '진아', '럭스', '조혼'): return '제품정보'
+    if 시트 in ('본사', '진아', '럭스', '조혼', '아인'): return '제품정보'
     if 시트 == '신발장': return '제품정보' if r1 < 87 else '신발장 상세정보'
     if 시트 == '슈가신발장(상세)': return '신발장 상세정보'
     if 시트 in ('진아가공', '다성가공'): return '명세표' if r1 == 1 else '멤브레인'
     if 시트 == '현진산업': return '납품제품명'
-    if 시트 in ('업체별단품명', '관련상품'): return 시트
+    if 시트 in ('업체별단품명', '관련상품', '재단내역', 'amt 재단'): return 시트
     raise SystemExit(f'분류 못 정함: {시트} {범위}')
 
 
@@ -212,10 +213,21 @@ def 묶기(표들, 시트셈, 출처):
         속 = [t for t in 표들 if t['분류'] == 분]
         if not 속: raise SystemExit(f'빈 분류 {분}')
         분류목.append({'이름': 분, '표수': len(속), '시트': list(OrderedDict.fromkeys(t['시트'] for t in 속)), '조각': []})
-        for t in 속:
+        조들 = []
+        for t in 속:   # 한 표가 조각한도보다 크면 줄 단위로 나눠 같은 id 로 여러 조각에(화면이 id 로 다시 합침 · 「쪽」 = 나눈 차례)
+            if len(json.dumps(t, ensure_ascii=False).encode()) <= 조각한도: 조들.append(t); continue
+            줄칸 = defaultdict(list)
+            for x in t['칸']: 줄칸[x['r']].append(x)
+            줄들 = sorted(줄칸); 묶, 칸, 크기, 쪽 = [], [], 0, 0
+            for r in 줄들:
+                묶.append(r); 칸 += 줄칸[r]; 크기 += len(json.dumps(줄칸[r], ensure_ascii=False).encode())
+                if 크기 > 조각한도 * 0.8 or r == 줄들[-1]:
+                    조들.append({**t, '칸': 칸, '병합': [m for m in t['병합'] if 묶[0] <= m['r1'] <= 묶[-1]], '셀수': len(칸), '쪽': 쪽}); 쪽 += 1; 묶, 칸, 크기 = [], [], 0
+        for t in 조들:
             b = len(json.dumps(t, ensure_ascii=False).encode())
             if not 문서 or 크 + b > 조각한도 or 문서[next(reversed(문서))]['분류'] != 분:
                 이 += 1; 문서[f'표_{이:02d}'] = {'분류': 분, '표': []}; 크 = 0; 분류목[-1]['조각'].append(f'표_{이:02d}')
+            if b > 조각한도: raise SystemExit(f'조각 너무 큼 {t["id"]} {b}')
             문서[f'표_{이:02d}']['표'].append(t); 크 += b
     문서['_목록'] = {'분류': 분류목, '시트': 시트셈, '출처': 출처, '올린때': datetime.datetime.now().isoformat(timespec='seconds'),
                   '셀수': sum(x['원본'] for x in 시트셈), '표수': len(표들)}
