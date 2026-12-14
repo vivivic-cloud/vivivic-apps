@@ -83,7 +83,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>이룸산업 출고내역 — 발주역입력</title>
-<script>if(/[?&]팝업=1(&|$)/.test(location.search)) document.documentElement.classList.add('팝업쪽');</script>   <!-- 규격 팝업(영림원품목등록 규격찾기.js) -->
+<script>try{ if(new URLSearchParams(location.search).get('팝업') === '1') document.documentElement.classList.add('팝업쪽'); }catch(e){}</script>   <!-- 규격 팝업(영림원품목등록 규격찾기.js) -->
 <script src="업체단품목록.js?v=11-21"></script>
 <script src="공유.js?v=1"></script>   <!-- v1.7.4 공유용 주소 ?공유=에이엠티 -->
 <script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치(옛 판·잦은 쓰기 멈춤) — 모듈보다 먼저 -->
