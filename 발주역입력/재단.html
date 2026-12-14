@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 재단 — 에이엠티 「재단 세부내역」(상세내역서 PDF, 월별)을 달마다 표로 본다.
      사장님 11-16: 「월별 재단내역이 목록으로 보이는 페이지를 만들어라.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.11.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.11.2
+     v1.11.2(12-14): 사장님 「재단 세부내역 검색창 검색방식이 로앤 이룸과 다릅니다 로앤이룸과 동일하게 해주세요」 — 로앤 v1.8.4·v1.9.4 · 이룸산업 v1.8.4·v1.8.16 과 같게: 공용 단품찾기.js 달기(속, {전체:true}) = 고른 단품 단추 + 표 모든 칸 글자(메모 칸 값 포함) · 누계에 더해 모든 달 월별 명세 표 위에도 같은 찾기 줄 · 검색어는 누계·달 오가도 그대로 · 단품찾기.js?v=2(로앤·이룸과 같은 판). 공용 파일은 안 고침.
      v1.11.1(12-13): 쪽길 「vivic 품목등록1209」 탭 = 새 비빅품목등록.html(옛 vivic품목등록1209.html 지움) — 탭 이름·자리 그대로, 길만 바꿈.
      v1.11.0(12-13): 사장님 「재단 세부내역도 마찬가지 입니다」(로앤 v1.10.0 · 이룸산업 v1.9.0 과 같게) — 줄(제품명+품목)마다 공용 부속명통일.js v5 자동만들기: 제품 짝(고른 단품코드 = 테스트서버용 제품 품번 · 단품명/제품명 = 제품 품명) → 그 제품 반제품 중 품번 있는 줄의 부속명·규격 ↔ 이 줄 9달 「사이즈」 칸 값 ±2mm(돌려도)
        하나 = 자동 확정(누계 단추 회색 점선 + 부속명 · 월 명세 품목 칸 옅은 글자 · 마우스 「자동 — …」) · 여럿/없음 = 드롭 = 그 제품 부속명 · 제품 짝 없음 = 드롭 = 테스트서버용 모든 부속명. 손 확정(발주역입력_재단_품목명/_전체 부속·분할) 있으면 그대로 · 자동은 저장 안 함 · 단품 연결(발주역입력_단품연결)은 그대로.
@@ -273,7 +274,7 @@ body.칸끄는중{cursor:col-resize;user-select:none;-webkit-user-select:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.11.1</div>
+  <div class="badge">v1.11.2</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html" class="on">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1209</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>재단 세부내역</h1>
@@ -286,7 +287,7 @@ body.칸끄는중{cursor:col-resize;user-select:none;-webkit-user-select:none}
 <script src="../shared/viggle.js"></script>
 <script src="부속명통일.js?v=5"></script>   <!-- v1.10.0 품목명 분할·부속명 드롭 공용(이룸산업·로앤과 같은 코드) -->
 <script src="메모칸.js?v=4"></script>
-<script src="단품찾기.js?v=1"></script>   <!-- v1.10.8 누계 단품 찾기 -->   <!-- v1.10.0 메모 열 공용(재단·이룸산업·로앤) -->
+<script src="단품찾기.js?v=2"></script>   <!-- v1.10.8 누계 단품 찾기 -->   <!-- v1.10.0 메모 열 공용(재단·이룸산업·로앤) -->
 
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_재단'];
@@ -403,6 +404,7 @@ function 그리기(d){
   h += '</tbody></table>';
   const 옛 = 속.querySelector('.표통'), 자 = 옛 && 옛.dataset.m === 고른 ? [옛.scrollLeft, 옛.scrollTop] : null;
   속.innerHTML = '<div class="표통">' + h + '</div>';
+  if(window.단품찾기) 단품찾기.달기(속, { 전체:true });   /* v1.11.2 월별 명세도 누계와 같은 찾기(로앤·이룸과 같음) */
   후보닫기(); 부통.닫기();
   const 통 = 속.querySelector('.표통'); 통.dataset.m = 고른; if(자){ 통.scrollLeft = 자[0]; 통.scrollTop = 자[1]; }
   통.addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리(후보칸); 부통.닫기(); });   /* 표를 밀면 후보 목록이 칸을 따라간다 */
@@ -462,7 +464,7 @@ function 누계그리기(){
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 && 옛.dataset.m === '누계' ? [옛.scrollLeft, 옛.scrollTop] : null;
   속.innerHTML = '<div class="표통">' + h + '</div>';
-  if(window.단품찾기) 단품찾기.달기(속);   /* v1.10.8 */
+  if(window.단품찾기) 단품찾기.달기(속, { 전체:true });   /* v1.10.8 · v1.11.2 누계 모든 칸 글자(로앤·이룸과 같음) */
   후보닫기(); 부통.닫기();
   const 통 = 속.querySelector('.표통'); 통.dataset.m = '누계'; if(자){ 통.scrollLeft = 자[0]; 통.scrollTop = 자[1]; }
   통.addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리(후보칸); 부통.닫기(); });
