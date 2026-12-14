@@ -2374,8 +2374,13 @@ function 제품완료(p){ if(!p || !window.폼결과 || !폼결과.다()) return
   return n > 0; }
 /* v2.199.0 등록중 쪽(분배 방 사장님 「대상 = 아직 등록이 다 안 끝난 제품(메뉴 하나라도 안 끝났으면 여기, 끝난 메뉴 줄은 지금처럼 잠금 표시)」) —
    흐름 탭 줄 중 제품이 끝난 줄만 숨김(보이기만 — 셈·보내기·확인필요 그대로) · 끝남 = 제품완료(6 메뉴) + 그 제품 외주계약 줄 거래처 모두 완료 */
-function 작업완료(p){ if(!제품완료(p)) return false; const S = 보내기들.외주계약 && 보내기들.외주계약.S, z = S && S.조 && S.조.get(조각이름(p)), 결 = (window.폼결과 && 폼결과.결과('외주계약')) || {};
-  return ((z && z.선) || []).every(x => 폼완(결[x.열쇠])); }
+/* v2.326.0 분배 방(사장님 「외주계약 완료 판정을 거래처 단위에서 줄 단위(제품번호+공정+거래처)로 … 값이 같을 때만 완료 … 오류 문서에 든 줄은 완료가 아님」) —
+   외주계약 줄 x(보내기 조각 선) 완료 = 그 거래처 입력폼 계약 줄(폼결과.계약행, 오류 문서 뺌) 중 같은 제품번호+공정이 있고 모두 완료 + 그중 하나가 지금 보내기 값과 같음(외행같음) · 못 읽으면 거래처 통째(전처럼) · 작업완료·조각판정 같이 씀 */
+function 외줄완판(){ const 결 = (window.폼결과 && 폼결과.결과('외주계약')) || {}, 캐 = new Map();
+  return x => { if(!캐.has(x.열쇠)) 캐.set(x.열쇠, 외계약행(x.열쇠)); const 행 = 캐.get(x.열쇠); if(!행) return 폼완(결[x.열쇠]);
+    const k = 외계약키(x.줄 || {}), 내 = 행.filter(y => 외행키(y.r) === k); return 내.length > 0 && 내.every(y => y.상태 === '완료') && 내.some(y => 외행같음(x.줄 || {}, y.r)); }; }
+function 작업완료(p){ if(!제품완료(p)) return false; const S = 보내기들.외주계약 && 보내기들.외주계약.S, z = S && S.조 && S.조.get(조각이름(p));
+  return ((z && z.선) || []).every(외줄완판()); }
 function 작업거름(줄들, 칩메, ki){ if(!칩메) return; const 지 = 제품지도(), 끝 = new Map(), 완 = q => { if(!q) return false; if(!끝.has(q)) 끝.set(q, 작업완료(q)); return 끝.get(q); };
   const 제of = p => { p = String(p || '').trim(); if(!p) return ''; if(지.has(p)) return 지.get(p); const o = 바꾼원(p); if(o && 지.has(o)) return 지.get(o); for(const [q, v] of 지) if(p.startsWith(q + '_')) return v; return ''; };
   const 숨 = (tr, v) => { tr.classList.toggle('작업숨', v); if(v) tr.hidden = true; else if(!(완료접힘 && tr.classList.contains('완료접'))) tr.hidden = false; };
@@ -2974,7 +2979,7 @@ function 조각판정(){   /* v2.318.0 열 때 안 받을 끝난 제품 = 제품
   if(판잰 && Date.now() - 판잰.t < 500) return 판잰.f;
   const 지 = 전체로(제품지도), 색 = {};
   for(const m of 제품메뉴){ const 결 = 폼결과.결과(m) || {}, g = new Map(); for(const k of Object.keys(결)){ const p = 지.get(m === '워크센터' ? String(k).split('\t')[0] : k); if(!p) continue; const id = 조각이름(p); let a = g.get(id); if(!a) g.set(id, a = { 끝:true }); if(!폼완(결[k])) a.끝 = false; } 색[m] = g; }
-  const 외결 = 폼결과.결과('외주계약') || {}, f = id => 제품메뉴.every(m => { const a = 색[m].get(id); return !!a && a.끝; }) && (((외.조.get(id) || {}).선) || []).every(x => 폼완(외결[x.열쇠]));
+  const 외완 = 외줄완판(), f = id => 제품메뉴.every(m => { const a = 색[m].get(id); return !!a && a.끝; }) && (((외.조.get(id) || {}).선) || []).every(외완);   /* v2.326.0 외주계약 = 줄 단위(작업완료와 같은 외줄완판) */
   판잰 = { t:Date.now(), f }; return f; }
 function 보내기틀(이름, 짜기){
   const S = { 머:undefined, 조:null, 쓰는중:false, 쓴:null, 옛판:undefined, 이름, F:null, 받:new Map(), 실:new Map(), 남:0, 첫:false, 전체:false, 기다림:0 };   /* v2.179.0 폼결과 열쇠 · v2.318.0 F = 안 받은 끝난 제품 조각 */
