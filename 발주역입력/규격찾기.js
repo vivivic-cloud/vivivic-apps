@@ -81,7 +81,7 @@ document.addEventListener('mousemove', e => {
 /* ── 팝업 창 ── */
 let 창 = null, 지금규격 = '';
 const 틀들 = {};   /* 출처 → iframe */
-const 틀판 = 'l1.22.0-i1.20.0-3';
+const 틀판 = 'l1.23.0-i1.21.0-1';
 const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
 function 기억(){ try{ const v = JSON.parse(localStorage.getItem(열쇠) || 'null'); if(v && [v.x, v.y, v.w, v.h].every(n => typeof n === 'number' && isFinite(n))) return v; }catch(e){} return null; }
 function 기억함(){ if(!창) return; const r = 창.getBoundingClientRect(); try{ localStorage.setItem(열쇠, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) })); }catch(e){} }

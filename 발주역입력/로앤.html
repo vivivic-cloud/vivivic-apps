@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.22.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.23.0
+     v1.23.0(12-14): 가볍게 하기 4단계 — 월별·누계 표 = 보이는 줄만 그림(공용 보이는줄.js v1). 처음 한 번 통째로 그려 칸 넓이·줄 높이를 잰 뒤 화면 위아래 여유 줄만 남김(나머지 = 같은 높이 빈 줄).
+       값·셈·저장 그대로(표 글은 전처럼 통째로 만듦) · 다시그림 = 줄 글자를 견줘 다른 줄만(전 줄만고침) · 찾기 n/전체 = 전체 줄(단품찾기.js v3) · 다시 넣는 줄 = 줄살림(단품 단추·메모(메모칸.js v5)·합판 칸 지금 값). 팝업 쪽은 전과 같음.
      v1.22.1(12-14): 사장님 「비빅품목등록 1213 이게 최신파일이야 … 이전 이파일과 관련있는곳 업데이트 빠짐없이해줘」 — 쪽길 탭 「vivic 품목등록1209」 → 「vivic 품목등록1213」(기준 엑셀 = Vivic품목등록1213), 글자만 바꿈.
      v1.22.0(12-14): 영림원품목등록 v2.325.0 규격 팝업(규격찾기.js) 안에 이 쪽을 띄움 — 주소 ?팝업=1&규격=가로*세로 = 머리·쪽길·달 단추·찾기 줄 없이 누계만, 사이즈가 규격과 가로·세로 각각 ±2mm(뒤바뀜 포함)인 누계 줄만 · 칸 = 출처·제품명·품목명·사이즈 · 단품 추가·품목명 분할·부속명 드롭·저장 = 누계 그 코드 그대로 · 규격은 부모 창 postMessage 로 바뀜 · 칸넓이 열쇠 따로(_팝업). 팝업 아니면 전과 같음.
      v1.21.0(12-14): 이룸산업 v1.19.0 과 같이 — 단품자동.js v11(합판코드·색상구분 칸 값 기억 · 연결만 바뀐 제품 = 자동 단품 표 그 제품만 다시 셈) · 연결듣기·바꾸기 = 자단.바뀜('연결', [제품]).
@@ -231,7 +233,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.22.1</div>
+  <div class="badge">v1.23.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1213</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -246,8 +248,8 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <script src="표입력.js?v=18"></script><script src="../shared/구매처.js?v=2"></script>   <!-- 12-14 합판코드 고르기 창 · 등록완료 자재 + 거래처 -->
 <script src="단품자동.js?v=11"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.0 품목명 분할·부속명 드롭 공용(이룸산업·조혼가구부속명과 같은 코드) -->
-<script src="메모칸.js?v=4"></script>
-<script src="단품찾기.js?v=2"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
+<script src="메모칸.js?v=5"></script>
+<script src="단품찾기.js?v=3"></script><script src="보이는줄.js?v=1"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
 
 <script>
 /* 규격 팝업(영림원품목등록 규격찾기.js) — 누계만 · 규격 ±2mm(가로·세로 각각, 뒤바뀜 포함) 줄만 · 칸 = 출처·제품명·품목명·사이즈 */
@@ -357,8 +359,8 @@ function 그리기(d){
     }).join('') + '</tr>';
   }
   h += '</tbody></table>';
-  if(줄만고침(속, h)){ 후보닫기(); return; }   /* 다시그림 = 바뀐 줄만 */
-  속.innerHTML = '<div class="표통">' + h + '</div>'; 속.querySelector('.표통').dataset.본 = 고른;
+  { const 넣음 = 보이는줄.넣기(속, h, { 본:고른, 고침:다시중, 살림:줄살림 });   /* v1.23.0 보이는 줄만 그림 — 다시그림 = 바뀐 줄만(전 줄만고침) */
+    if(넣음 !== '새로'){ if(넣음 === '고침' && window.단품찾기 && 단품찾기.다시) 단품찾기.다시(); 후보닫기(); return; } }
   if(window.단품찾기) 단품찾기.달기(속, { 전체:true });   /* v1.9.4 월별 명세도 누계와 같은 찾기(공용 단품찾기.js) */
   후보닫기();
   속.querySelector('.표통').addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리(후보칸); });   /* 표를 밀면 후보 목록이 칸을 따라간다 */
@@ -433,8 +435,8 @@ function 누계그리기(){
   h += '<tr class="합"><td class="dpr-k" colspan="9">총 합 계</td><td class="num">' + 수글(총[0]) + '</td><td></td>' + 총.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
-  if(줄만고침(속, h)){ 후보닫기(); 부통.닫기(); return; }   /* 다시그림 = 바뀐 줄만 */
-  속.innerHTML = '<div class="표통">' + h + '</div>'; 속.querySelector('.표통').dataset.본 = 고른;
+  { const 넣음 = 보이는줄.넣기(속, h, { 본:고른, 고침:다시중, 살림:줄살림 });   /* v1.23.0 보이는 줄만 그림 — 다시그림 = 바뀐 줄만(전 줄만고침) */
+    if(넣음 !== '새로'){ if(넣음 === '고침' && window.단품찾기 && 단품찾기.다시) 단품찾기.다시(); 후보닫기(); 부통.닫기(); return; } }
   if(window.단품찾기) 단품찾기.달기(속, { 전체:true });   /* v1.8.0 · v1.8.4 누계 모든 칸 글자 */
   후보닫기(); 부통.닫기();
   const 통 = 속.querySelector('.표통'); if(자){ 통.scrollLeft = 자[0]; 통.scrollTop = 자[1]; }
@@ -485,6 +487,13 @@ async function 다달읽기(){   /* 자동은 9달 사이즈를 다 봄 — 달 
 /* 드롭 하나 고를 때 멈춤 줄이기(로앤 v1.20.0 · 이룸산업 v1.18.0) — 다시그림 = 같은 셈으로 표 글을 만들고, 지금 표(같은 달·누계)와 머리·줄 수가 같으면 다른 줄만 바꿔 끼움(같은 줄은 그대로 · 스크롤·찾기 줄 그대로).
    다르면 전처럼 통째. 달을 바꿀 때(달고름)는 늘 통째. */
 let 다시중 = false;
+/* v1.23.0(보이는줄.js) — 다시 넣는 줄을 지금 값으로: 이 쪽이 그 자리에서 고치는 칸(단품 단추 .dl · 메모 · 합판코드/색상구분 칸).
+   뗀 = 표 밖 사본(찾기 셈용) = 메모만(단품 단추는 다시 그릴 때 늘 새 글자). 팝업 쪽(팝그리기)은 전처럼 통째 + 줄만고침. */
+function 줄살림(trs, 뗀){
+  if(!뗀){ const 기 = new Map(); for(const tr of trs) tr.querySelectorAll('.vk').forEach(v => { const dl = v.querySelector('.dl'), p = v.dataset.p; if(!dl) return; if(!기.has(p)) 기.set(p, 단품줄(p)); const t = 기.get(p); if(dl.innerHTML !== t) dl.innerHTML = t; }); }
+  메모.다시칠(trs);
+  if(!뗀 && window.단품자동칸다시) 단품자동칸다시();
+}
 function 줄만고침(속, h){
   if(!다시중) return false; const 통 = 속.querySelector('.표통'), 옛 = 통 && 통.firstElementChild; if(!옛 || 통.dataset.본 !== 고른 || 옛.tagName !== 'TABLE') return false;
   const t = document.createElement('template'); t.innerHTML = h; const 새 = t.content.firstElementChild; if(!새 || 새.tagName !== 'TABLE') return false;
