@@ -28,7 +28,7 @@ const 흐름속 = (번, 흐, c) => { c = String(c ?? '').trim(); return (흐 ===
 const 흐름메뉴 = ['품목등록업로드', '자재등록(재공품)', 'BOM등록업로드', '품목별공정흐름유형등록', '제품별공정별소요자재등록', '제품별공정별워크센터등록', '외주계약등록'];
 function 흐름전환(g){
   if(g === 보기흐름 || (window.등록저장도는 && 등록저장도는())) return;
-  보기흐름 = 거름 = g;
+  보기흐름 = 거름 = g; 정렬모두풀기();   /* v2.327.0 흐름 바꿈 = 원래 차례 */
   document.querySelectorAll('#흐름전환 .chip').forEach(b => b.classList.toggle('on', b.dataset.흐 === g));
   { const a = document.getElementById('질문표링크'); if(a) a.href = g === '조혼' ? '질문표.html' : '질문표.html?표=기존품목등록'; }   /* v2.245.1 기존 = 질문표 「기존」 메뉴 · 조혼 = 질문표(조혼) */
   다시셈(); }
@@ -1427,7 +1427,8 @@ function 계산그리기속(u){
   const 옛표 = 옛통 && 계산자리===자 && 옛통.querySelector('table');
   const 꼴 = 칸들.map(r => r.map(d => d.숨 ? '-' : (d.rs || 1)).join(',')).join(';');   /* v2.119.3 합친 칸 꼴 */
   if(옛표 && 옛표.tHead.rows[0].cells.length===칸.length && 옛표.tBodies[0].rows.length===칸들.length && (옛표.dataset.꼴 || '') === 꼴){
-    칸들.forEach((r, n) => { let j = 0; r.forEach(d => { if(d.숨) return; const td = 옛표.tBodies[0].rows[n].cells[j++]; if(!td) return;
+    const 원r = 원줄(옛표);   /* v2.327.0 정렬된 표 = 칸들 n째 = 원래 n째 줄 */
+    칸들.forEach((r, n) => { let j = 0; r.forEach(d => { if(d.숨) return; const td = 원r[n].cells[j++]; if(!td) return;
       const 편집 = td.classList.contains('편집중'), 고 = [...td.classList].filter(x => /^고름|^표입력/.test(x));
       td.className = [d.cls, ...고, 편집 ? '편집중' : ''].filter(Boolean).join(' ');
       if(d.말) td.title = d.말; else td.removeAttribute('title');
@@ -1856,18 +1857,33 @@ function 자동붙임(기){
   const 원줄 = [].concat(...품목원.filter(Boolean)), 크기 = r => (트(r, gi).match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number), 줄찾 = new Map();
   for(const r of 원줄){ const q = 트(r, pi); if(q && !줄찾.has(q)) 줄찾.set(q, r); }
   const 묶인 = new Set(기.flatMap(g => g.줄)), 범 = 후보범위(원줄);
-  const 표 = 기.filter(g => g.명 && g.번 && !g.진아).map(g => { const 들 = g.줄.map(q => 줄찾.get(q)).filter(Boolean); return { g, 합:묶음합(g, 들.map(z => 트(z, pi))), 크:들.map(크기).filter(k => k.length >= 2), 모:new Set(들.map(z => 트(z, mi))), 쪽:new Set(들.map(z => 도어쪽(트(z, pi), 트(z, ni))).filter(Boolean)) }; }).filter(x => x.합 && x.크.length);
+  /* v2.328.0 완료 묶음(공통 품번·묶인 줄 모두 입력폼 완료 잠김 → 자재매칭 짝을 안 써 합판 값이 빈칸, 예 LS-mrL) = 시트 원래 합판(묶시트합)이 하나로 같으면 그것으로 견줌(합판 값이 있는 묶음은 전과 같음) */
+  const 표 = 기.filter(g => g.명 && g.번 && !g.진아).map(g => { const 들 = g.줄.map(q => 줄찾.get(q)).filter(Boolean), 시들 = [...new Set(들.map(z => 묶시트합(트(z, pi))).filter(Boolean))]; return { g, 합:묶음합(g, 들.map(z => 트(z, pi))), 시:시들.length === 1 ? 시들[0] : '', 크:들.map(크기).filter(k => k.length >= 2), 모:new Set(들.map(z => 트(z, mi))), 쪽:new Set(들.map(z => 도어쪽(트(z, pi), 트(z, ni))).filter(Boolean)) }; }).filter(x => (x.합 || x.시) && x.크.length);
   if(!표.length) return 기;
   const 붙 = new Map(), 셈 = new Map();
   for(const r of 원줄){ if(트(r, ai) !== '반제품') continue; const q = 트(r, pi), 모 = 트(r, mi), 명 = 트(r, ni); if(!q || 묶인.has(q) || 붙.has(q) || !범.has(q) || 자동뺌(q) || 등록잠긴번(q) || 폼문서있음(q) || 도어무(q, 명)) continue;
-    const 억 = 자동기억.get(q), 합 = 값(q, '합판코드').trim(), 크 = 크기(r); if((!합 && !억) || 크.length < 2) continue; const 쪽 = 도어쪽(q, 명);
-    const 맞 = 표.filter(x => (억 ? x.g.id === 억 : x.합 === 합) && !x.모.has(모) && x.크.some(k => 규같음(k, 크)) && (!쪽 || !x.쪽.size || (x.쪽.size === 1 && x.쪽.has(쪽))));
+    const 억 = 자동기억.get(q), 합 = 값(q, '합판코드').trim(), 시 = 묶시트합(q), 크 = 크기(r); if((!합 && !억 && !시) || 크.length < 2) continue; const 쪽 = 도어쪽(q, 명);
+    const 맞 = 표.filter(x => (억 ? x.g.id === 억 : x.합 ? !!합 && x.합 === 합 : x.시 === 시) && !x.모.has(모) && x.크.some(k => 규같음(k, 크)) && (!쪽 || !x.쪽.size || (x.쪽.size === 1 && x.쪽.has(쪽))));
     if(맞.length !== 1) continue; 붙.set(q, 맞[0].g.id); const k = 맞[0].g.id + '\t' + 모; 셈.set(k, (셈.get(k) || 0) + 1); }
   for(const [q, id] of [...붙]){ const 모 = 트(줄찾.get(q), mi); if(셈.get(id + '\t' + 모) > 1) 붙.delete(q); }   /* 한 제품에서 둘 이상 = 사람이 고름 */
   for(const [q, id] of 붙) 자동기억.set(q, id);
   if(!붙.size) return 기;
+  자동저장예약();   /* v2.328.0 붙은 줄 = #공통 줄@ 에 저장(열 때 상태와 상관없이 모든 메뉴가 같은 공통 품번) */
   return 기.map(g => { const 새 = [...붙].filter(([, id]) => id === g.id).map(([q]) => q); return 새.length ? Object.assign({}, g, { 줄:g.줄.concat(새), 자동:새 }) : g; }); }
 const 자동줄 = id => new Set(((공통묶음들().find(o => o.id === id) || {}).자동) || []);
+/* v2.328.0 분배 방(사장님) — 자동붙임(셈만)은 열 때마다 새로 셈해 어떤 열기에선 안 붙음(12-14 A1-aw12a·b 이동선반 → 외주계약에 원래 품번 4줄). 다 받은 뒤(보내기·입력폼 결과·자재·로그인) 붙은 줄을 그 묶음 `줄@` 에 더해 저장 = 사람 묶음과 같음.
+   자동뺌·입력폼 문서 있는 줄·잠긴 줄은 안 넣음 · 다 받기 전 = 기다렸다 다시 · 로그인 없음 = 안 씀(쓰기지킴) */
+let 자동저장틀 = 0, 자동저장수 = 0;
+function 자동저장예약(){ if(자동저장틀 || 자동저장수 > 200) return; 자동저장틀 = setTimeout(() => { 자동저장틀 = 0; 자동저장수++; try{ 자동저장(); }catch(e){ console.warn('자동붙임 저장', e); } }, 1500); }
+function 자동저장(){
+  if(!window.폼로그인 || !window.fbRead || !window.fbRead.setDoc) return;
+  const 다받음 = 뺌정함 && 등록자재번 && window.폼결과 && 폼결과.다 && 폼결과.다() && 메뉴칩 && 메뉴칩.품목 && 입력새 !== null && !더럽.size && Object.values(보내기들).every(b => b.준비());
+  if(!다받음){ 자동저장예약(); return; }
+  let n = 0;
+  for(const g of 공통묶음들()){ const 자 = (g.자동 || []).filter(q => !자동뺌(q) && !등록잠긴번(q) && !폼문서있음(q)); if(!자.length) continue;
+    const 옛 = String(원값(공통자리, '줄@' + g.id) || '').split('|').map(q => q.trim()).filter(Boolean), 새 = [...new Set(옛.concat(자))];
+    if(새.length === 옛.length) continue; 더럽.set(열쇠(공통자리, '줄@' + g.id), 새.join('|')); n++; }
+  if(!n) return; 캐시비움(); clearTimeout(저장틀); 저장틀 = setTimeout(저장, 300); }
 function 공통묶음셈(){
   const 키 = new Set(Object.keys(입력[공통자리] || {})); for(const x of 더럽.keys()) if(x.startsWith(공통자리 + '\t')) 키.add(x.slice(공통자리.length + 1));
   const 손 = [...키].filter(k => k.startsWith('줄@')).map(k => { const id = k.slice(2), 줄 = [...new Set(원값(공통자리, k).split('|').map(x => x.trim()).filter(Boolean))];
@@ -2440,9 +2456,11 @@ function 보낸값칠(줄들, 머, 메, 머리수){
       td.title = '입력폼 진행중·완료 — 보낸 값: ' + (글(m.v) || '(빈칸)') + (td.dataset.보낸말 ? '\n' + td.dataset.보낸말 : ''); });
   });
 }
-function 잠김칠(표){
+function 잠김칠(표){   /* v2.327.0 흐름 탭 정렬 — 칠하기·완료 접기·작업거름은 원래 줄 차례(원줄)로 · 끝에 지금 정렬대로 화면 차례만 */
   if(!표 || !표.querySelectorAll) return; if(표.tagName !== 'TABLE') 표 = 표.querySelector('table'); if(!표 || !표.tBodies[0]) return;
-  const 줄들 = [...표.tBodies[0].rows], 입력열 = new Set(), 메 = 탭메뉴[표.dataset.탭 || ''] || '';   /* v2.169.0 계산 탭 = 그 탭 메뉴 잠금 */
+  if(흐름메뉴.includes(표탭(표))) 원차달기(표); try{ 잠김칠속(표); } finally { try{ 줄정렬(표); }catch(e){ console.warn('줄정렬', e); } } }
+function 잠김칠속(표){
+  const 줄들 = 원줄(표), 입력열 = new Set(), 메 = 탭메뉴[표.dataset.탭 || ''] || '';   /* v2.169.0 계산 탭 = 그 탭 메뉴 잠금 */
   줄들.forEach(tr => [...tr.cells].forEach(td => {   /* v2.167.0 입력폼 대기·진행중·완료 품번 = 입력 칸 막음(풀리면 되돌림) */
     if(td.classList.contains('편집중')) return; const p = td.dataset.p || (tr.dataset && tr.dataset.p) || '', 왜 = (td.classList.contains('편') || td.dataset.등잠) ? 자리잠김왜(p, td.dataset.k, 메) : '';   /* v2.168.0 # 자리(공통·품목별·제품별·폐기 품번)도 */
     단추잠김(td);
@@ -2484,6 +2502,66 @@ function 잠김칠(표){
     else if(td.classList.contains('잠김') || td.dataset.잠말){ td.classList.remove('잠김'); if(td.dataset.잠말){ delete td.dataset.잠말; if(td.classList.contains('편')) td.removeAttribute('title'); } }
   }));
 }
+/* v2.327.0 사장님 「영림원 품목등록 모든 공정흐름 - 모든열 오름차순 내림차순으로 정렬되게 해줘」 「내부에 행 순서를 포함하고 어떻게 정렬되도 이순서를 기억하게」 —
+   흐름 탭 7개(흐름메뉴) 표 머리 칸 누름 = 오름 → 내림 → 원래 차례. 줄(tr)마다 원래 차례 data-원차(처음 그린 차례) · 화면 차례만 바뀜(줄을 옮김) ·
+   셈·저장·보내기·등록저장 = 줄 자료(짠·품목조각)라 그대로 · 줄 차례에 기대는 화면 코드(잠김칠·완료접칠·작업거름·빠른 고침·잠긴차례확인) = 원줄(원래 차례).
+   한 줄씩 정렬(같은 값 = 원래 차례) · 빈칸 = 늘 아래 · 숫자는 수로 · 출처줄(품목등록test서버용·조혼생산제품정보) 구역 안에서만 · 합친 칸(rowspan) 줄 = 한 덩이.
+   원래 차례로: 같은 머리 세 번째 누름 · 등록저장 누름 · 품목등록test서버용 고른 제품 바뀜 · 기존↔조혼 흐름 바꿈 · 새로고침(기억 = 이 창 안만). 칸 고치는 중(편집중)엔 줄을 안 옮김(끝나고 다시 칠할 때). */
+const 정렬상태 = {};
+let 끈눌림 = false;
+const 머글 = th => [...th.childNodes].filter(n => !(n.nodeType === 1 && (n.classList.contains('열빨') || n.classList.contains('칸끈')))).map(n => n.textContent).join('').trim();
+function 표탭(표){ if(!표 || !표.dataset) return ''; if(표.dataset.탭) return 표.dataset.탭; for(const u of [품목시트, BOM시트]){ const x = 받은[u]; if(x && x.contains && x.contains(표)) return u; } return ''; }
+const 정렬열쇠 = u => u + '\t' + ((계산시트[u] && 계산탭[u]) || '');
+function 원차달기(표){ const 몸 = 표 && 표.tBodies && 표.tBodies[0]; if(!몸) return; const 처음 = !몸.querySelector('tr[data-원차]'); let 앞 = -1, 덧 = 0;
+  for(const tr of 몸.rows){ const v = tr.dataset.원차; if(v != null && v !== ''){ 앞 = +v; 덧 = 0; continue; } 덧++; tr.dataset.원차 = String(처음 ? tr.sectionRowIndex : 앞 + 덧 / 1000); } }
+function 원줄(표){ const 몸 = 표 && 표.tBodies && 표.tBodies[0]; if(!몸) return []; const 줄 = [...몸.rows];
+  if(!표.dataset.정렬됨) return 줄; return 줄.map((tr, i) => [tr, tr.dataset.원차 == null || tr.dataset.원차 === '' ? 1e9 + i : +tr.dataset.원차]).sort((a, b) => a[1] - b[1]).map(x => x[0]); }
+const 정렬값 = s => { s = String(s ?? '').trim(); if(s === '') return null; const n = s.replace(/,/g, ''); return /^-?\d+(\.\d+)?$/.test(n) ? +n : s; };
+function 정렬견줌(a, b){ if(a === null || b === null) return a === b ? 0 : a === null ? 1 : -1; if(typeof a === 'number' && typeof b === 'number') return a - b;
+  if(typeof a !== typeof b) return typeof a === 'number' ? -1 : 1; return a.localeCompare(b, 'ko', { numeric:true }); }
+function 줄정렬(표){
+  const u = 표탭(표); if(!흐름메뉴.includes(u) || !표.tHead || !표.tBodies[0]) return;
+  const 머r = 표.tHead.rows[표.tHead.rows.length - 1]; if(!머r) return;
+  const 상 = 정렬상태[정렬열쇠(u)] || null, 머 = [...머r.cells].map(머글);
+  let ci = -1; if(상){ let n = 0; 머.forEach((k, i) => { if(ci < 0 && k === 상.열){ if(n === (상.째 || 0)) ci = i; n++; } }); }
+  [...머r.cells].forEach((th, i) => { const v = i === ci ? (상.방 > 0 ? '오름' : '내림') : ''; if((th.dataset.정렬 || '') !== v){ if(v) th.dataset.정렬 = v; else delete th.dataset.정렬; } });
+  if(ci < 0 && !표.dataset.정렬됨) return;
+  if(표.querySelector('td.편집중, td[contenteditable="true"]')) return;   /* 고치는 칸이 옮겨지면 입력이 끊김 */
+  원차달기(표); 표.dataset.정렬됨 = '1'; const 원 = 원줄(표), 몸 = 표.tBodies[0];
+  let 새 = 원;
+  if(ci >= 0){
+    const 차 = [];   /* 원래 차례로 칸 자리(합친 칸 포함) */
+    원.forEach((tr, r) => { let c = 0; const 줄차 = 차[r] = 차[r] || [];
+      for(const td of tr.cells){ while(줄차[c]) c++; const cs = td.colSpan || 1, rs = td.rowSpan || 1;
+        for(let a = 0; a < rs; a++){ const z = 차[r + a] = 차[r + a] || []; for(let b = 0; b < cs; b++) z[c + b] = td; } c += cs; } });
+    const 덩 = []; for(let r = 0; r < 원.length;){ const tr = 원[r];
+      if(tr.classList.contains('출처줄')){ 덩.push({ 칸막:true, 줄:[tr] }); r++; continue; }
+      let 끝 = r; for(let x = r; x <= 끝; x++) for(const td of 원[x].cells) 끝 = Math.max(끝, Math.min(원.length - 1, x + (td.rowSpan || 1) - 1));
+      let v = null; for(let x = r; x <= 끝 && v === null; x++){ const td = (차[x] || [])[ci]; if(td) v = 정렬값(td.textContent); }
+      덩.push({ 줄:원.slice(r, 끝 + 1), v, n:r }); r = 끝 + 1; }
+    새 = []; let 구 = [];
+    const 내 = () => { 구.sort((a, b) => { const k = 정렬견줌(a.v, b.v); return (a.v === null || b.v === null ? k : k * 상.방) || a.n - b.n; }); 구.forEach(d => 새.push(...d.줄)); 구 = []; };
+    for(const d of 덩){ if(d.칸막){ 내(); 새.push(...d.줄); } else 구.push(d); } 내(); }
+  const 지금 = [...몸.rows];
+  if(!(지금.length === 새.length && 지금.every((tr, i) => tr === 새[i]))){ const f = document.createDocumentFragment(); 새.forEach(tr => f.appendChild(tr)); 몸.appendChild(f); }
+  if(ci < 0) delete 표.dataset.정렬됨; }
+function 정렬모두풀기(){ if(!Object.keys(정렬상태).length) return; for(const k in 정렬상태) delete 정렬상태[k];
+  const 표들 = new Set([...document.querySelectorAll('#속 table.dpr-t')]); Object.values(받은).forEach(x => x && x.querySelectorAll && x.querySelectorAll('table.dpr-t').forEach(t => 표들.add(t)));
+  표들.forEach(t => { try{ 줄정렬(t); }catch(e){ console.warn('줄정렬', e); } }); }
+window.정렬모두풀기 = 정렬모두풀기;
+(function(){
+  const st = document.createElement('style'); st.textContent = '.dpr-t th[data-정렬="오름"]::after{content:"▲";font-size:8px;margin-left:2px}.dpr-t th[data-정렬="내림"]::after{content:"▼";font-size:8px;margin-left:2px}'; document.head.appendChild(st);
+  document.addEventListener('pointerdown', e => { 끈눌림 = !!(e.target.closest && e.target.closest('.칸끈, .열손')); }, true);
+  document.addEventListener('click', e => {
+    const 등 = e.target.closest && e.target.closest('#등록저장'); if(등){ if(!등.disabled) 정렬모두풀기(); return; }   /* 등록저장 누름 = 원래 차례(등록저장.js 보다 먼저 들음) */
+    const th = e.target.closest && e.target.closest('#속 table.dpr-t > thead th'); if(!th) return;
+    if(끈눌림 || document.body.classList.contains('칸끄는중') || e.target.closest('.칸끈, button, input, select, a')){ 끈눌림 = false; return; }
+    const 표 = th.closest('table'), u = 표탭(표); if(!흐름메뉴.includes(u)) return;
+    const 머r = th.parentNode; if(머r !== 표.tHead.rows[표.tHead.rows.length - 1]) return;
+    const 이름 = 머글(th), 째 = [...머r.cells].slice(0, th.cellIndex).filter(x => 머글(x) === 이름).length, 열쇠 = 정렬열쇠(u), 상 = 정렬상태[열쇠];
+    if(!상 || 상.열 !== 이름 || (상.째 || 0) !== 째) 정렬상태[열쇠] = { 열:이름, 째, 방:1 }; else if(상.방 > 0) 상.방 = -1; else delete 정렬상태[열쇠];
+    줄정렬(표); }, true);
+})();
 function 기본꼭칠(통 = 받은[품목시트]){
   if(!통 || !통.querySelector) return;
   통.querySelectorAll('tbody tr[data-p]').forEach(tr => {
@@ -2872,7 +2950,7 @@ let 잠긴차례글 = '';   /* v2.253.0 품목등록업로드를 그린 때의 �
 const 잠긴차례 = 번들 => JSON.stringify(번들.filter(p => p && 등록잠긴번(p)));
 function 잠긴차례확인(){ const t = 받은[품목시트] && 받은[품목시트].querySelector && 받은[품목시트].querySelector('table'); if(!t) return;
   if(t.querySelector('td.편집중, td[contenteditable="true"]')) return;
-  const 번 = [...t.querySelectorAll('tbody > tr.제품줄')].map(tr => tr.dataset.p || ''); if(잠긴차례(번) !== 잠긴차례글 || (단품고 && 단품잠글 !== 단품잠셈())) try{ 품목표다시(); }catch(e){ console.warn('잠긴차례', e); } }
+  const 번 = 원줄(t).filter(tr => tr.classList.contains('제품줄')).map(tr => tr.dataset.p || '');   /* v2.327.0 정렬돼도 원래 차례로 견줌 */ if(잠긴차례(번) !== 잠긴차례글 || (단품고 && 단품잠글 !== 단품잠셈())) try{ 품목표다시(); }catch(e){ console.warn('잠긴차례', e); } }
 function 등록잠금갱신(){ if(등록잠금틀) return; 등록잠금틀 = setTimeout(() => { 등록잠금틀 = 0; for(const b of Object.values(보내기들)) try{ b.조각받기(); }catch(e){ console.warn('조각받기', e); } try{ 완료풀림확인(); }catch(e){ console.warn('완료풀림', e); } if(!등록잠금셈()) return; new Set([...document.querySelectorAll('#속 table'), ...Object.values(받은).map(x => x && x.querySelector && x.querySelector('table')).filter(Boolean)]).forEach(t => { try{ 잠김칠(t); }catch(e){} });   /* v2.176.0 안 보이는 탭 표도 */ 잠긴차례확인(); 흐름상태예약(); }, 200); }
 /* v2.172.0 분배 방 「입력폼 소요자재 대기 28건이 이 원장들을 「조달구분 제작」으로 적고 있음 — 원자재면 「구매」여야 함」(구매+가공품 = 원장 v2.171) —
    잠긴(대기·진행중·완료) 소요자재 줄은 옛 값 그대로지만, 그 안 소요자재 줄 「조달구분」 만: 옛 값 제작 · 지금 셈 구매(손 값 없음 = 자재 자산분류 따라) · 입력폼 자재 자산분류 원자재 → 구매로 고쳐 보냄(지문 다시) — 입력폼 대기 문서는 받기 상자 「넘길」(고쳐 다시 대기)로 반영. */
@@ -2943,10 +3021,12 @@ const 계약차례 = z => { const o = {}; for(const k of Object.keys(외행꼴({
 function 흐름합침(이름, 줄, 옛, 흐, 번, 옛조, 옛자리, 결){
   const 내 = c => 흐름속(번, 흐, c), 옛목 = 옛 || [], 대상인 = c => !번.대상 || 번.대상.has(String(c ?? '').trim());   /* v2.294.0 대상 밖 = 입력폼 문서 있는 옛 줄만 남김 */
   const 완새 = c => !!(번.완대상 && 번.완대상.has(String(c ?? '').trim())) && 흐름속(Object.assign({}, 번, { 대상:null }), 흐, c);   /* v2.323.0 품목만 완료 제품 — 빈 자리만 */
+  /* v2.328.0 분배 방(사장님) 안전장치 — 빈 자리 줄 = 입력폼에 품목 문서(재공품 번호 = 재공품 문서)가 있는 품번만(오류 문서 뺌 · 못 읽음 = 안 보냄). 12-14 공통 묶음에 안 붙은 원래 품번(A1-aw12a_wt-mr_wt)이 외주계약 빈 자리로 나간 일 */
+  const 품있음 = c => { c = String(c ?? '').trim(); if(!c || !window.폼결과 || !폼결과.결과) return false; return [['품목', 폼결과.결과('품목')], ['재공품', 폼결과.결과('재공품')]].some(([n, 결]) => 결 && 폼들(n, 결[c]).some(t => t !== '오류')); };
   if(이름 !== '외주계약'){
     const 앞둘 = k => String(k).split('\t').slice(0, 2).join('\t'), 폼앞 = 이름 === '워크센터' ? new Set(Object.keys(결 || {}).filter(k => 결들(결[k]).length).map(앞둘)) : null;
     const 빈자리 = x => !(결 && 결들(결[x.열쇠]).length) && !(폼앞 && 폼앞.has(앞둘(x.열쇠)));   /* 워크센터 = 같은 제품·공정 문서도 없을 때(다른 워크센터 문서가 있으면 규칙 바뀜 — 안 보냄) */
-    const 번of = x => 이름 === '워크센터' ? String(x.열쇠).split('\t')[0] : x.열쇠, 내줄 = x => 내(번of(x)) || (완새(번of(x)) && 빈자리(x)), 옛맵 = new Map(옛목.map(x => [x.열쇠, x])), 본 = new Set(), 밖 = [];
+    const 번of = x => 이름 === '워크센터' ? String(x.열쇠).split('\t')[0] : x.열쇠, 내줄 = x => 내(번of(x)) || (완새(번of(x)) && 빈자리(x) && 품있음(이름 === '재공품' ? (x.반제품 || {}).품번 : 번of(x))), 옛맵 = new Map(옛목.map(x => [x.열쇠, x])), 본 = new Set(), 밖 = [];
     const 옛것 = o => { if(!대상인(번of(o)) && !(결 && 결들(결[o.열쇠]).length)) return; if(옛조.has(o.열쇠)) 옛자리.set(o, 옛조.get(o.열쇠)); 밖.push(o); };
     for(const x of 줄){ 본.add(x.열쇠); if(내줄(x)) 밖.push(x); else if(옛맵.has(x.열쇠)) 옛것(옛맵.get(x.열쇠)); }
     for(const o of 옛목) if(!본.has(o.열쇠) && !내줄(o)) 옛것(o);
@@ -2955,7 +3035,7 @@ function 흐름합침(이름, 줄, 옛, 흐, 번, 옛조, 옛자리, 결){
   const 폼선 = new Set(); if(번.완대상 && 번.완대상.size) for(const v of new Set([...Object.keys(결 || {}), ...새맵.keys(), ...옛맵.keys()])) for(const x of (외계약행(v) || [])) 폼선.add(외행키(x.r));   /* v2.323.0 어느 거래처에든 있는 계약 줄(제품번호+공정) */
   for(const v of new Set([...새맵.keys(), ...옛맵.keys()])){ const n = 새맵.get(v), o = 옛맵.get(v), 새줄 = n ? n.외주계약등록.공정별계약 : [], 옛줄 = o ? o.외주계약등록.공정별계약 : [];
     const om = new Map(옛줄.map(z => [외계약키(z), z])), 새키 = new Set(새줄.map(외계약키)), 합 = [], 폼행 = 외계약행(v), 폼키 = 폼행 ? new Set(폼행.map(x => 외행키(x.r))) : null, 남 = z => 대상인(z.제품번호) || !폼키 || 폼키.has(외계약키(z));   /* v2.294.0 */
-    for(const z of 새줄){ if(내(z.제품번호) || (완새(z.제품번호) && !폼선.has(외계약키(z)))) 합.push(z); else { const a = om.get(외계약키(z)); if(a && 남(a)) 합.push(같은꼴(a) === 같은꼴(z) ? z : 계약차례(a)); } }
+    for(const z of 새줄){ if(내(z.제품번호) || (완새(z.제품번호) && 품있음(z.제품번호) && !폼선.has(외계약키(z)))) 합.push(z); else { const a = om.get(외계약키(z)); if(a && 남(a)) 합.push(같은꼴(a) === 같은꼴(z) ? z : 계약차례(a)); } }
     for(const z of 옛줄) if(!내(z.제품번호) && !새키.has(외계약키(z)) && 남(z)) 합.push(계약차례(z));
     if(!합.length) continue;
     if(n && 같은꼴(합) === 같은꼴(새줄)){ 밖.push(n); continue; }
@@ -3172,7 +3252,7 @@ function 입력구독(){
   onSnapshot(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_조혼생산제품정보', '_가공단가'), d => { 조혼단가줄 = (d.exists() && d.data().줄) || []; }, () => {});   /* v2.249.0 조혼단가 */
   onSnapshot(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_조혼생산제품정보', '_입력'), d => { 조혼입력 = d.exists() ? d.data() : {}; 조혼맞춤예약(); }, () => {});   /* v2.237.0 */
   onSnapshot(doc(window.db, ...창고자리, '_고른제품'), d => { const 새 = d.exists() && Array.isArray(d.data().제품) ? d.data().제품.map(String) : null, 글자 = JSON.stringify(새);   /* v2.94.0 */
-    if(글자 === 고른제품글) return; 고른제품글 = 글자; 고른제품 = 새 ? new Set(새) : null; 고른제품바뀜(); }, () => {});
+    if(글자 === 고른제품글) return; 고른제품글 = 글자; 고른제품 = 새 ? new Set(새) : null; 정렬모두풀기(); 고른제품바뀜(); }, () => {});
   입력나눔구독();   /* v2.105.0 _입력 → 발주역입력_영림원품목등록_입력/{조각} */
   공개자재구독(); 재공품구독(); 워크센터구독();   /* v2.43.0 · v2.53.0 */
   for(const k in 보내기들) 보내기들[k].구독();   /* v2.56.0 */
