@@ -2735,6 +2735,7 @@ function 제품지도(){ const m = new Map(), 품 = 보일품목(); if(!품) ret
   return m; }
 const 나눔키 = { 창고:r => r.열쇠, 워크센터등록:r => r.열쇠, 품목:(r, 지) => 지.get(r.열쇠), BOM:(r, 지) => 지.get(r.열쇠), 품목별공정흐름:(r, 지) => 지.get(r.열쇠), 소요자재:(r, 지) => 지.get(r.열쇠),
   워크센터:(r, 지) => 지.get(String(r.열쇠).split('\t')[0]), 재공품:(r, 지) => 지.get(((r.반제품 || {}).품번)) || ((r.반제품 || {}).품번) };
+const 외계약내용 = 목 => 같은꼴((목 || []).map(r => [r.열쇠, r.상태, (r.외주계약등록 || {}).사업단위, r.임시 || [], (r.외주계약등록 || {}).공정별계약 || []]));   /* v2.319.0 머리·조각에 실제로 쓰는 것만 */
 const 짧은지문 = t => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for(let i = 0; i < t.length; i++){ const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return 'h' + (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16) + ':' + t.length; };   /* v2.105.0 외주계약 지문 */
@@ -2869,7 +2870,7 @@ function 외계약합침(줄, 옛, 결){
     const 폼 = new Set(행.map(x => 외행키(x.r))), 추 = 새줄.filter(z => !폼.has(외계약키(z))).map(z => Object.assign({}, z, { 추가:true }));   /* v2.204.2 지금 셈에 있고 입력폼 계약에 없는 줄 = 끝에 「추가」(입력폼 v394 추가 받기) */
     합.push(...추);
     if(!추.length && JSON.stringify(합) === JSON.stringify(옛줄)) return o;
-    const 새 = Object.assign({}, o, { 외주계약등록:Object.assign({}, o.외주계약등록, { 공정별계약:합 }) }); delete 새.지문; delete 새.추가; if(추.length) 새.추가 = 추.length; 새.지문 = 짧은지문(JSON.stringify(Object.assign({}, 새, { 지문:undefined }))); return 새; };
+    const 새 = Object.assign({}, o, { 외주계약등록:Object.assign({}, o.외주계약등록, { 공정별계약:합 }) }); delete 새.지문; delete 새.추가; if(추.length) 새.추가 = 추.length; 새.지문 = 짧은지문(같은꼴(Object.assign({}, 새, { 지문:undefined }))); return 새; };   /* v2.319.0 */
   const 밖 = 줄.map(x => { const o = 옛맵.get(x.열쇠); return o && 잠상태('외주계약', 결[x.열쇠]) ? 맞춤(x, o) : x; });
   for(const x of 옛) if(!새열쇠.has(x.열쇠) && 잠상태('외주계약', 결[x.열쇠])) 밖.push(맞춤(null, x));
   return 밖;
@@ -2906,7 +2907,7 @@ function 흐름합침(이름, 줄, 옛, 흐, 번, 옛조, 옛자리, 결){
     if(o && 같은꼴(합) === 같은꼴(옛줄)){ 밖.push(o); continue; }
     const 새 = { 열쇠:v, 상태:'보냄', 외주계약등록:{ 사업단위:(n || o).외주계약등록.사업단위, 외주거래처:v, 공정별계약:합 },
       임시:[...new Set([].concat(...합.map(x => 임시들(x, ['제품번호','공정차수','공정','통화','정산기준','외주단가','적용시작일']))))] };
-    const 추 = 합.filter(z => z.추가).length; if(추) 새.추가 = 추; 새.지문 = 짧은지문(JSON.stringify(Object.assign({}, 새, { 지문:undefined }))); 밖.push(새); }
+    const 추 = 합.filter(z => z.추가).length; if(추) 새.추가 = 추; 새.지문 = 짧은지문(같은꼴(Object.assign({}, 새, { 지문:undefined }))); 밖.push(새); }   /* v2.319.0 */
   return 밖;
 }
 async function 흐름표지쓰기(){   /* 줄보다 먼저 — 입력폼 받기 상자가 이 목록으로 두 흐름을 나눔 */
@@ -2956,7 +2957,7 @@ function 보내기틀(이름, 짜기){
     셈(){ return 전체로(() => this.셈속()); },   /* v2.224.0 셈 = 늘 전체(화면 흐름과 상관없음) */
     셈속(){ if(!this.준비()) return null;   /* v2.199.0 보낼 줄(잠긴 줄 = 옛 그대로까지) — 쓰기와 같은 셈 · 쓰지 않음 */
       let 줄; try{ 줄 = 짜기(); }catch(e){ console.warn('보내기 셈 못 함', 이름, e); return null; } if(!줄) return null;
-      줄.forEach(r => { r.지문 = JSON.stringify(Object.assign({}, r, { 지문:undefined })); if(이름==='외주계약') r.지문 = 짧은지문(r.지문); });   /* 외주계약 = 거래처 한 줄에 모든 제품 계약이 들어 지문(줄 JSON)이 머리 문서를 키움 → 짧게 */
+      줄.forEach(r => { r.지문 = JSON.stringify(Object.assign({}, r, { 지문:undefined })); if(이름==='외주계약') r.지문 = 짧은지문(같은꼴(Object.assign({}, r, { 지문:undefined }))); });   /* v2.319.0 외주계약 지문 = 칸 이름 차례(같은꼴) — 창고가 돌려주는 칸 차례가 열 때마다 달라 같은 내용도 지문이 달랐음 */   /* 외주계약 = 거래처 한 줄에 모든 제품 계약이 들어 지문(줄 JSON)이 머리 문서를 키움 → 짧게 */
       const 옛 = 보내기모음(이름, S.머, S.조);
       const 옛자리 = new Map();
       if(옛){ const 결 = 결과모음(S), 지0 = 제품지도(), 옛조 = new Map();   /* v2.167.0 입력폼 대기·진행중·완료 줄 = 옛 그대로 · v2.167.2 묶음 = 조각(제품 — 저장 조각과 같은 셈, 외주계약 = 거래처): 그 조각에 대기·진행중·완료 줄이 하나라도 있으면 그 조각 줄 모두 옛 그대로(새 열쇠 줄도 안 더함) */
@@ -2982,7 +2983,8 @@ function 보내기틀(이름, 짜기){
       const 셈 = this.셈(); if(!셈) return Promise.resolve('안됨'); let { 줄, 옛, 옛자리 } = 셈;
       const 지 = 전체로(제품지도), 곳 = r => 옛자리.get(r) ?? 조각이름(나눔키[이름](r, 지)), 뺌 = 이름 !== '외주계약' && S.F && S.F.size ? S.F : null;
       if(뺌){ const 유 = this.유령키(); 줄 = 줄.filter(r => !뺌.has(곳(r)) && !유.has(r.열쇠)); }   /* v2.318.0 안 받은 끝난 조각(과 그 줄)은 안 씀 */
-      if(옛 && 지문들(옛)===지문들(줄)) return Promise.resolve('같음'); if(!옛 && !줄.length) return Promise.resolve('같음'); if(지문들(줄)===S.쓴) return Promise.resolve('같음');
+      if(옛 && 지문들(옛)===지문들(줄)) return Promise.resolve('같음');
+      if(옛 && 이름==='외주계약' && 외계약내용(옛)===외계약내용(줄)) return Promise.resolve('같음');   /* v2.319.0 외주계약 = 쓰는 내용(머리 열쇠·상태·사업단위·임시 · 계약 줄과 차례)이 같으면 안 씀 — 옛 지문(칸 차례 따라 달랐음)이 달라도 */ if(!옛 && !줄.length) return Promise.resolve('같음'); if(지문들(줄)===S.쓴) return Promise.resolve('같음');
       const 조각 = new Map(), 차례 = [], 넣 = k => { if(!조각.has(k)){ 조각.set(k, 이름==='외주계약' ? { 선:[] } : { 줄:[], 차례:[] }); 차례.push(k); } return 조각.get(k); };
       let 머리 = null;
       if(이름==='외주계약'){ 머리 = 줄.map((r, i) => ({ 열쇠:r.열쇠, 상태:r.상태, 사업단위:r.외주계약등록.사업단위, 임시:r.임시, 지문:r.지문, 차례:i })); let n = 0;
