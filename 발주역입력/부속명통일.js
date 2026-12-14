@@ -32,6 +32,11 @@
 /* v8(12-14, 로앤 v1.20.0 · 이룸산업 v1.18.0): 사장님 「드롭 칸 하나를 고를 때마다 화면이 잠시 멈춥니다」 — 둘 다 쓰는 쪽이 켤 때만(재단·조혼가구부속명 = 전과 같음):
      만들기({…, 메아리거름:true}) = _전체 onSnapshot 값이 지금 값과 같으면(방금 이 창이 쓴 값이 되돌아옴 등) 다시그림 안 부름.
      자동만들기 비움(사도, 제품들) = 제품명 목록을 주면 그 제품 계산 기억만 비움(셈(p, 품) 은 그 제품 단품만 봄). 안 주면 전과 같이 통째. */
+/* v9(12-14, 로앤 v1.25.0 · 이룸산업 v1.23.0): 사장님(그대로) 「부속명 분할  부속선택은 - 해당제품명+해당 부속명 동일표기였을때 같이 분할 선택 되어야 해」
+     — 만들기({…, 제품별:true}) 를 켠 쪽(로앤·이룸만)은 분할·옛 부속 값을 「제품명⇥품목명」 열쇠로 — 같은 _전체 문서의 새 칸 `제분할:{"제품명\t품목명":{방식,위,원}}` · `제부속:{"제품명\t품목명"[\t위|\t아래]: 부속명}`.
+       옛 칸 분할·부속(품목명 하나 열쇠)은 지우지 않고 안 봄(12-14 옮김 때 백업 · 재단·조혼가구부속명 = 제품별 안 켬, 전과 같음).
+       API 끝에 제품명 p 하나 더: 품목칸(m, 덧, z, 줄, p) · 수량칸(m, 합, 표글, p) · 월품목칸(m, z, 줄, p) · 나눈수(m, n, p) · 줄찾기(x, 단들, m, 사, 반, 자뺌, p — p 를 주면 옛 값 = 제부속[p⇥…]).
+       줄부속·줄자동(단품⇥품목명⇥사이즈) 그대로. 칸에 data-p(제품명). */
 (function(){
   const 정글 = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);   /* v8 칸 차례 상관없이 견줌 */
   if(window.부속통일) return;
@@ -43,10 +48,11 @@
   /* v6 줄 열쇠 */
   const 사정 = s => { const m = String(s ?? '').match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/); return m ? (+m[1]) + '*' + (+m[2]) : ''; };
   const 줄열 = (c, m, 사, 반) => [c, m, 사].join('\t') + (반 ? '\t' + 반 : '');
-  function 줄찾기(x, 단들, m, 사, 반, 자뺌){   /* → { v, 새, k } — 새 = 줄 값 · 아니면 옛 부속[품목명] */
+  function 줄찾기(x, 단들, m, 사, 반, 자뺌, p){   /* → { v, 새, k } — 새 = 줄 값 · 아니면 옛 부속[품목명] · v9 p 있으면 제부속[p⇥품목명] */
     const 줄 = (x && x.줄부속) || {}, 부 = (x && x.부속) || {};
     for(const c of 단들 || []){ const k = 줄열(c, m, 사, 반); if(줄[k] != null) return { v:String(줄[k]), 새:true, k }; }
     if(!자뺌){ const 자 = (x && x.줄자동) || {}; for(const c of 단들 || []){ const z = 자[줄열(c, m, 사, 반)]; if(z && z.v) return { v:String(z.v), 새:false, 자:true, 말:String(z.말 || ''), k:null }; } }   /* v7 */
+    if(p != null) return { v:((x && x.제부속) || {})[p + '\t' + (반 ? m + '\t' + 반 : m)] || '', 새:false, k:null };   /* v9 */
     return { v:부[반 ? m + '\t' + 반 : m] || '', 새:false, k:null };
   }
   function 위수(나, n){
@@ -131,30 +137,36 @@
 
   function 만들기(o){
     모양();
-    let 값 = {분할:{}, 부속:{}, 줄부속:{}, 줄자동:{}}, db = null, fb = null, 창 = null;
+    let 값 = {분할:{}, 부속:{}, 줄부속:{}, 줄자동:{}, 제분할:{}, 제부속:{}}, db = null, fb = null, 창 = null;
+    /* v9 제품별 — 분할·옛 부속 열쇠 = 제품명⇥품목명(p 없으면 '') · 안 켬 = 품목명 */
+    const 제 = !!o.제품별, 분칸 = 제 ? '제분할' : '분할', 부칸 = 제 ? '제부속' : '부속';
+    const 열 = (k, p) => 제 ? String(p ?? '') + '\t' + k : k;
+    const 부값 = (k, p) => (값[부칸] || {})[열(k, p)] || '';
+    const 찾기 = (단들, m, 사, 반, p) => 줄찾기(값, 단들, m, 사, 반, false, 제 ? String(p ?? '') : undefined);
+    const 피 = p => 제 ? ` data-p="${글(p ?? '')}"` : '';
     const 줄표 = new Map();   /* v4 줄 열쇠 → z(그 줄 드롭 목록) */
     const 단표 = new Map();   /* v6 단추 → { m, 단들, 사, 반, z } */
     const 다시 = () => { if(document.activeElement && document.activeElement.matches && document.activeElement.matches('#속 input.수')) return; o.다시그림(); };
     듣는이.push(다시);
-    const 나뉨 = m => 값.분할[m];
-    function 단추(k, z){
-      const v = 값.부속[k] || '';
+    const 나뉨 = (m, p) => (값[분칸] || {})[열(m, p)];
+    function 단추(k, z, p){
+      const v = 부값(k, p);
       if(z && z.목록){ 줄표.set(z.g, z); const 자 = !v && z.자동 ? z.자동 : '';   /* v4 그 줄 목록 · 자동 */
-        return `<button type="button" class="속명${v?' on':''}${z.목록.length || v ? '' : ' 없음'}" data-k="${글(k)}" data-g="${글(z.g)}"${v ? ` title="${글('입력폼 부속명 ' + v)}"` : 자 ? ` title="${글('자동 — ' + (z.말 || ''))}"` : ''}>${v ? 글(v) : 자 ? 글(자) : '▾'}</button>`; }
-      if(!읽음 || !목록.length) return `<button type="button" class="속명 없음${v?' on':''}" data-k="${글(k)}" title="${글(읽음 ? '입력폼 등록대기·받기 반제품 부속명 0건' : '부속명 목록을 아직 못 읽음')}">${v ? 글(v) : '▾'}</button>`;
-      return `<button type="button" class="속명${v?' on':''}" data-k="${글(k)}"${v?` title="${글('입력폼 부속명 ' + v)}"`:''}>${v ? 글(v) : '▾'}</button>`;
+        return `<button type="button" class="속명${v?' on':''}${z.목록.length || v ? '' : ' 없음'}" data-k="${글(k)}"${피(p)} data-g="${글(z.g)}"${v ? ` title="${글('입력폼 부속명 ' + v)}"` : 자 ? ` title="${글('자동 — ' + (z.말 || ''))}"` : ''}>${v ? 글(v) : 자 ? 글(자) : '▾'}</button>`; }
+      if(!읽음 || !목록.length) return `<button type="button" class="속명 없음${v?' on':''}" data-k="${글(k)}"${피(p)} title="${글(읽음 ? '입력폼 등록대기·받기 반제품 부속명 0건' : '부속명 목록을 아직 못 읽음')}">${v ? 글(v) : '▾'}</button>`;
+      return `<button type="button" class="속명${v?' on':''}" data-k="${글(k)}"${피(p)}${v?` title="${글('입력폼 부속명 ' + v)}"`:''}>${v ? 글(v) : '▾'}</button>`;
     }
     /* v6 줄 단추 — 줄 값(파랑) · 옛 공유 값(회색) · 자동(회색 점선) */
-    function 줄단추(m, 단들, 사, 반, z, 사표시){
-      const id = 줄열((단들 || []).join('|'), m, 사, 반); 단표.set(id, { m, 단들, 사, 반, z });
+    function 줄단추(m, 단들, 사, 반, z, 사표시, p){
+      const id = 줄열((단들 || []).join('|'), m, 사, 반) + (제 ? '\t\t' + String(p ?? '') : ''); 단표.set(id, { m, 단들, 사, 반, z, p });
       if(z) 줄표.set(z.g, z);
-      const f = 줄찾기(값, 단들, m, 사, 반), 손 = f.새 && f.v, 옛 = !f.새 && f.v, 자 = !f.v && !반 && z && z.자동 ? z.자동 : '';
+      const f = 찾기(단들, m, 사, 반, p), 손 = f.새 && f.v, 옛 = !f.새 && f.v, 자 = !f.v && !반 && z && z.자동 ? z.자동 : '';
       const 목있 = !z || !z.목록 || z.목록.length || 목록.length, 앞 = 사표시 && 사 ? `<span class="사">${글(사)}</span>` : '';
       const t = 손 ? '입력폼 부속명 ' + f.v : f.자 ? '자동 — ' + f.말 : 옛 ? '품목명 ' + m + ' 공유 값 ' + f.v : 자 ? '자동 — ' + ((z && z.말) || '') : '';
       return `<button type="button" class="속명${손 ? ' on' : ''}${목있 || f.v ? '' : ' 없음'}" data-k="${글(반 ? m + '\t' + 반 : m)}" data-b="${글(id)}"${t ? ` title="${글(t)}"` : ''}>${앞}${f.v ? 글(f.v) : 자 ? 글(자) : '▾'}</button>`;
     }
     function 줄쓰기(b, v){   /* v6 고름 = 그 줄 열쇠(단들[0]) · × = 줄 값 지움, 줄 값 없고 옛 값만 있으면 '' */
-      const f = 줄찾기(값, b.단들, b.m, b.사, b.반), 저 = 줄열(b.단들[0], b.m, b.사, b.반);
+      const f = 찾기(b.단들, b.m, b.사, b.반, b.p), 저 = 줄열(b.단들[0], b.m, b.사, b.반);
       if(v){ if(f.새 && f.k !== 저) 쓰기('줄부속', f.k, null); 쓰기('줄부속', 저, v); return; }
       if(f.새 && f.v) 쓰기('줄부속', f.k, null); else if(f.v) 쓰기('줄부속', 저, '');
     }
@@ -175,15 +187,16 @@
       fb.setDoc(fb.doc(db, ...o.자리, '_전체'), {[칸]:{[k]: v == null ? fb.deleteField() : v}, 고친때:new Date().toISOString()}, {merge:true})
         .then(() => o.띠 && o.띠(''), e => o.띠 && o.띠('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((e&&(e.code||e.message))||'')));
     }
-    function 분할바꾸기(k, 나){
-      쓰기('분할', k, 나);
-      if(!나){ if(값.부속[k + '\t위'] != null) 쓰기('부속', k + '\t위', null); if(값.부속[k + '\t아래'] != null) 쓰기('부속', k + '\t아래', null); }
+    function 분할바꾸기(k, 나, p){
+      쓰기(분칸, 열(k, p), 나);
+      const 부 = 값[부칸] || {};
+      if(!나){ if(부[열(k + '\t위', p)] != null) 쓰기(부칸, 열(k + '\t위', p), null); if(부[열(k + '\t아래', p)] != null) 쓰기(부칸, 열(k + '\t아래', p), null); }
     }
     function 닫기(){ if(창){ 창.remove(); 창 = null; } }
     function 열기(b){
       닫기();
-      const 줄 = b.dataset.b != null ? 단표.get(b.dataset.b) : null, 줄f = 줄 ? 줄찾기(값, 줄.단들, 줄.m, 줄.사, 줄.반) : null;   /* v6 */
-      const k = 줄 ? b.dataset.b : b.dataset.k, 지금 = 줄 ? 줄f.v : (값.부속[k] || ''), z = !줄 && b.dataset.g != null ? 줄표.get(b.dataset.g) : null, 목 = 줄 ? 줄목록(줄) : z && z.목록 ? z.목록 : 목록;
+      const 줄 = b.dataset.b != null ? 단표.get(b.dataset.b) : null, 줄f = 줄 ? 찾기(줄.단들, 줄.m, 줄.사, 줄.반, 줄.p) : null;   /* v6 */
+      const bp = b.dataset.p, k = 줄 ? b.dataset.b : b.dataset.k, 지금 = 줄 ? 줄f.v : 부값(k, bp), z = !줄 && b.dataset.g != null ? 줄표.get(b.dataset.g) : null, 목 = 줄 ? 줄목록(줄) : z && z.목록 ? z.목록 : 목록;
       const d = document.createElement('div'); d.className = 'vpd'; d.dataset.k = k;
       const 후 = 목.후 || new Set();
       d.innerHTML = (지금 ? `<div class="act" data-v="" title="풀기">×</div>` : '') + 목.map(v => { const c = [v===지금 ? 'on' : '', 후.has(v) ? '후' : ''].filter(Boolean).join(' '); return `<div data-v="${글(v)}"${c ? ` class="${c}"` : ''}>${글(v)}</div>`; }).join('');
@@ -194,16 +207,16 @@
       if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
       d.style.left = x + 'px'; d.style.top = y + 'px';
       d.addEventListener('mousedown', e => e.preventDefault());
-      d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 닫기(); if(줄) 줄쓰기(줄, it.dataset.v || ''); else 쓰기('부속', k, it.dataset.v || null); });
+      d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 닫기(); if(줄) 줄쓰기(줄, it.dataset.v || ''); else 쓰기(부칸, 열(k, bp), it.dataset.v || null); });
     }
     document.addEventListener('click', e => {
       const t = e.target;
       if(창 && !t.closest('.vpd') && !t.closest('.속명')) 닫기();
       const b = t.closest('#속 .속명'); if(b){ if(b.classList.contains('없음')) return; if(창 && 창.dataset.k === (b.dataset.b != null ? b.dataset.b : b.dataset.k)){ 닫기(); return; } 열기(b); return; }
       const pm = t.closest('#속 td.pm');
-      if(pm){ if(t.closest('.나눔')) 분할바꾸기(pm.dataset.k, {방식:'반'}); else if(t.closest('.합')) 분할바꾸기(pm.dataset.k, null); return; }
+      if(pm){ if(t.closest('.나눔')) 분할바꾸기(pm.dataset.k, {방식:'반'}, pm.dataset.p); else if(t.closest('.합')) 분할바꾸기(pm.dataset.k, null, pm.dataset.p); return; }
       const 셋 = t.closest('#속 td.qy .셋');
-      if(셋){ const td = 셋.closest('td'); 쓰기('분할', td.dataset.k, {방식: 셋.dataset.w==='위' ? '위3' : '아래3'}); }
+      if(셋){ const td = 셋.closest('td'); 쓰기(분칸, 열(td.dataset.k, td.dataset.p), {방식: 셋.dataset.w==='위' ? '위3' : '아래3'}); }
     });
     document.addEventListener('keydown', e => { if(e.key==='Escape') 닫기(); });
     function 수량고침(input, 저장){
@@ -213,10 +226,10 @@
       const 남 = td.querySelector(`input.수[data-w="${input.dataset.w==='위'?'아래':'위'}"]`); if(남) 남.value = n - v;
       if(!저장) return;
       input.value = v;
-      const 위 = input.dataset.w==='위' ? v : n - v, 나 = 나뉨(td.dataset.k);
+      const 위 = input.dataset.w==='위' ? v : n - v, 나 = 나뉨(td.dataset.k, td.dataset.p);
       if(나 && 위수(나, n) === 위) return;
       input.blur();
-      쓰기('분할', td.dataset.k, {방식:'직접', 위, 원:n});
+      쓰기(분칸, 열(td.dataset.k, td.dataset.p), {방식:'직접', 위, 원:n});
     }
     document.addEventListener('input', e => { if(e.target.matches('#속 td.qy input.수')) 수량고침(e.target, false); });
     document.addEventListener('change', e => { if(e.target.matches('#속 td.qy input.수')) 수량고침(e.target, true); });
@@ -226,7 +239,7 @@
       시작(d, f){ db = d; fb = f; 받기듣기(d, f);
         f.onSnapshot(f.doc(d, ...o.자리, '_전체'), s => {
           const x = (s.exists() && s.data()) || {};
-          const 새값 = {분할:(x.분할 && typeof x.분할==='object') ? x.분할 : {}, 부속:(x.부속 && typeof x.부속==='object') ? x.부속 : {}, 줄부속:(x.줄부속 && typeof x.줄부속==='object') ? x.줄부속 : {}, 줄자동:(x.줄자동 && typeof x.줄자동==='object') ? x.줄자동 : {}};
+          const 새값 = {분할:(x.분할 && typeof x.분할==='object') ? x.분할 : {}, 부속:(x.부속 && typeof x.부속==='object') ? x.부속 : {}, 줄부속:(x.줄부속 && typeof x.줄부속==='object') ? x.줄부속 : {}, 줄자동:(x.줄자동 && typeof x.줄자동==='object') ? x.줄자동 : {}, 제분할:(x.제분할 && typeof x.제분할==='object') ? x.제분할 : {}, 제부속:(x.제부속 && typeof x.제부속==='object') ? x.제부속 : {}};   /* v9 */
           if(o.메아리거름 && 정글(새값) === 정글(값)){ 값 = 새값; return; }   /* v8 같은 값 = 다시 안 그림 */
           값 = 새값;
           다시();
@@ -235,47 +248,47 @@
       닫기,
       위수, 나눈이름,
       /* 고치는 품목 칸 — 「분할」 · 나뉘면 위·아래 + 「⋈」 · 칸마다 아래 부속명 드롭 */
-      품목칸(m, 덧cls, z, 줄){
+      품목칸(m, 덧cls, z, 줄, p){
         const c = ('pm ' + (덧cls || '')).trim(), zz = z && { ...z, 자동:null };   /* v4 나뉜 칸 = 목록만 */
         if(줄 && 줄.단들 && 줄.단들.length){   /* v6 사이즈마다 단추(같은 단품·품목명·사이즈 = 같은 값) */
-          const 사들 = (줄.사들 && 줄.사들.length) ? 줄.사들 : [''], 표 = 사들.length > 1, 들 = 반 => 사들.map(s => 줄단추(m, 줄.단들, s, 반, 반 ? zz : z, 표)).join('');
-          if(나뉨(m)){ const [위, 아래] = 나눈이름(m);
-            return `<td class="${c}" data-k="${글(m)}"><div class="반 위"><div class="품줄"><span class="pn">${글(위)}</span><button type="button" class="작 합" title="합치기">⋈</button></div>${들('위')}</div><div class="반 아래"><div class="품줄"><span class="pn">${글(아래)}</span></div>${들('아래')}</div></td>`; }
-          return `<td class="${c}" data-k="${글(m)}"><div class="품줄"><span class="pn">${글(m)}</span><button type="button" class="작 나눔">분할</button></div>${들('')}</td>`;
+          const 사들 = (줄.사들 && 줄.사들.length) ? 줄.사들 : [''], 표 = 사들.length > 1, 들 = 반 => 사들.map(s => 줄단추(m, 줄.단들, s, 반, 반 ? zz : z, 표, p)).join('');
+          if(나뉨(m, p)){ const [위, 아래] = 나눈이름(m);
+            return `<td class="${c}" data-k="${글(m)}"${피(p)}><div class="반 위"><div class="품줄"><span class="pn">${글(위)}</span><button type="button" class="작 합" title="합치기">⋈</button></div>${들('위')}</div><div class="반 아래"><div class="품줄"><span class="pn">${글(아래)}</span></div>${들('아래')}</div></td>`; }
+          return `<td class="${c}" data-k="${글(m)}"${피(p)}><div class="품줄"><span class="pn">${글(m)}</span><button type="button" class="작 나눔">분할</button></div>${들('')}</td>`;
         }
-        if(나뉨(m)){ const [위, 아래] = 나눈이름(m);
-          return `<td class="${c}" data-k="${글(m)}"><div class="반 위"><div class="품줄"><span class="pn">${글(위)}</span><button type="button" class="작 합" title="합치기">⋈</button></div>${단추(m + '\t위', zz)}</div><div class="반 아래"><div class="품줄"><span class="pn">${글(아래)}</span></div>${단추(m + '\t아래', zz)}</div></td>`; }
-        return `<td class="${c}" data-k="${글(m)}"><div class="품줄"><span class="pn">${글(m)}</span><button type="button" class="작 나눔">분할</button></div>${단추(m, z)}</td>`;
+        if(나뉨(m, p)){ const [위, 아래] = 나눈이름(m);
+          return `<td class="${c}" data-k="${글(m)}"${피(p)}><div class="반 위"><div class="품줄"><span class="pn">${글(위)}</span><button type="button" class="작 합" title="합치기">⋈</button></div>${단추(m + '\t위', zz, p)}</div><div class="반 아래"><div class="품줄"><span class="pn">${글(아래)}</span></div>${단추(m + '\t아래', zz, p)}</div></td>`; }
+        return `<td class="${c}" data-k="${글(m)}"${피(p)}><div class="품줄"><span class="pn">${글(m)}</span><button type="button" class="작 나눔">분할</button></div>${단추(m, z, p)}</td>`;
       },
       /* 고치는 수량 칸 — 나뉘면 위·아래 수(「3」·직접 고침), 아니면 표글(합) */
-      수량칸(m, 합, 표글){
-        const 나 = 나뉨(m), n = Math.round(합);
+      수량칸(m, 합, 표글, p){
+        const 나 = 나뉨(m, p), n = Math.round(합);
         if(!나 || n !== 합) return `<td class="num">${표글 ? 표글(합) : 글(합)}</td>`;
         const 위 = 위수(나, n);
-        return `<td class="num qy" data-k="${글(m)}" data-n="${n}"><div class="반 위"><button type="button" class="작 셋" data-w="위">3</button><input class="수" type="text" inputmode="numeric" data-w="위" value="${위}"></div>`
+        return `<td class="num qy" data-k="${글(m)}"${피(p)} data-n="${n}"><div class="반 위"><button type="button" class="작 셋" data-w="위">3</button><input class="수" type="text" inputmode="numeric" data-w="위" value="${위}"></div>`
              + `<div class="반 아래"><button type="button" class="작 셋" data-w="아래">3</button><input class="수" type="text" inputmode="numeric" data-w="아래" value="${n-위}"></div></td>`;
       },
       /* 보기만 하는 품목 칸(월별 명세) — 고른 부속명 또는 나눈이름 */
-      월품목칸(m, z, 줄){
-        const 나 = 값.분할[m];
+      월품목칸(m, z, 줄, p){
+        const 나 = 나뉨(m, p);
         if(줄 && 줄.단들 && 줄.단들.length){   /* v6 줄 값(파랑) → 옛 공유 값(회색) → 자동(회색) */
           const 칸 = (f, 이름, 말) => f.새 && f.v ? `<span class="속손">${글(f.v)}</span>` : f.v ? `<span class="속자동" title="${글(f.자 ? '자동 — ' + f.말 : '품목명 ' + m + ' 공유 값')}">${글(f.v)}</span>` : 글(이름);
-          if(나){ const [위, 아래] = 나눈이름(m), a = 줄찾기(값, 줄.단들, m, 줄.사, '위'), b = 줄찾기(값, 줄.단들, m, 줄.사, '아래');
+          if(나){ const [위, 아래] = 나눈이름(m), a = 찾기(줄.단들, m, 줄.사, '위', p), b = 찾기(줄.단들, m, 줄.사, '아래', p);
             return `<td title="${글('품목명 ' + m + ' — 누계에서 나눔')}"><div class="반 위">${칸(a, 위)}</div><div class="반 아래">${칸(b, 아래)}</div></td>`; }
-          const f = 줄찾기(값, 줄.단들, m, 줄.사, '');
+          const f = 찾기(줄.단들, m, 줄.사, '', p);
           if(f.새 && f.v) return `<td class="속손" title="${글('입력폼 부속명 ' + f.v)}">${글(f.v)}</td>`;
           if(f.v) return `<td class="속자동" title="${글(f.자 ? '자동 — ' + f.말 : '품목명 ' + m + ' 공유 값')}">${글(f.v)}</td>`;
           if(z && z.자동) return `<td class="속자동" title="${글('품목명 ' + m + ' → 자동 — ' + (z.말 || ''))}">${글(z.자동)}</td>`;
           return `<td>${글(m)}</td>`;
         }
-        if(나){ const [위, 아래] = 나눈이름(m), a = 값.부속[m + '\t위'], b = 값.부속[m + '\t아래'];
+        if(나){ const [위, 아래] = 나눈이름(m), a = 부값(m + '\t위', p), b = 부값(m + '\t아래', p);
           return `<td title="${글('품목명 ' + m + ' — 누계에서 나눔')}"><div class="반 위">${글(a || 위)}</div><div class="반 아래">${글(b || 아래)}</div></td>`; }
-        const v = 값.부속[m];
+        const v = 부값(m, p);
         if(!v && z && z.자동) return `<td class="속자동" title="${글('품목명 ' + m + ' → 자동 — ' + (z.말 || ''))}">${글(z.자동)}</td>`;   /* v4 */
         return v ? `<td title="${글('품목명 ' + m + ' → 입력폼 부속명')}">${글(v)}</td>` : `<td>${글(m)}</td>`;
       },
       /* 나뉜 품목이면 [위, 아래] 수(n 정수일 때), 아니면 null */
-      나눈수(m, n){ const 나 = 값.분할[m]; if(!나 || n == null || !Number.isInteger(n) || n <= 0) return null; const 위 = 위수(나, n); return [위, n - 위]; },
+      나눈수(m, n, p){ const 나 = 나뉨(m, p); if(!나 || n == null || !Number.isInteger(n) || n <= 0) return null; const 위 = 위수(나, n); return [위, n - 위]; },
     };
   }
   /* ── v5 자동 셈(테스트서버용) ── */
