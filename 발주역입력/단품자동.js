@@ -1,4 +1,4 @@
-/* 발주역입력 / 단품자동.js v9 — 로앤·이룸 출고내역 제품명 「단품 추가」 자동 선택(한 벌, 두 쪽 같이)
+/* 발주역입력 / 단품자동.js v10 — 로앤·이룸 출고내역 제품명 「단품 추가」 자동 선택(한 벌, 두 쪽 같이)
    v1(12-13, 로앤 v1.12.0 · 이룸산업 v1.10.0): 사장님(그대로) 「업체별단품명과 연결된 테스트서버용의 품명의 부속 사이즈를 확인하여 부속명과 사이즈 일치시 로앤이룸출고명세의 제품명에 선택되게 해주세요」
      · 「유사사이즈 는 선택목록에 최상단에 나타나제품명을 선택할 수 있게 해주세요」 · 「같은 부속명·사이즈가 똑같은 제품이 여럿이면 - 네 모두 선택되게 해주세요」
      · 「사람이 이미 고른 칸은 - 제품명을 추가할 수 있습니다. 사람이 고른것을 유지하고 추가해 주세요」
@@ -42,6 +42,10 @@
      — 합판코드 칸 = <select> 대신 칸(글 끝 ▾) → 공용 고르기 창(표입력.js 표입력.창: 찾기 · 업체 체크 · 줄 옆 거래처) · 후보 = 차례(⑥ 그대로)의 짝 자재번호 중 입력폼 자재등록 완료만(shared/구매처.js v2 구매처.완료) ·
        업체 = 그 자재 입력폼 구매단가 완료 거래처(구매처.업) · 기억 = 이 기기 localStorage 표입력_업체끔:로앤이룸:합판(로앤·이룸 같이, 기본 모두 체크).
        보이는 값(손 고름·따름·미리 고름)이 완료 자재 아님 = 지우지 않고 빨강(.등록아님) · 마우스 첫 줄 = 까닭. 차례·자동 규칙·저장 꼴 그대로. 로그인 없음 = 후보 없음(빨강 안 칠함).
+   v10(12-14, 로앤 v1.20.0 · 이룸산업 v1.18.0): 사장님 「드롭 칸 하나를 고를 때마다 화면이 잠시 멈춥니다」 — 셈·값·저장 그대로, 빠르게만:
+     만듦(자동 단품 표) 한 번 동안 같은 제품명·품목명 줄판(셈용, 사이즈 안 봄)·같은 부들 결과를 기억(셈기억 — 끝나면 버림. 2.5초 → 0.4초) ·
+     만들기({…, 메아리거름:true}) = 부속명 _전체·합판 _전체 onSnapshot 값이 지금 값과 같으면(방금 이 창이 쓴 값이 되돌아옴) 바뀜 안 부름 ·
+     합판만 바뀜(판고름·합판 onSnapshot) = 보캐(보이는 부속명 — 합판 안 봄)는 그대로 · 칸다시 = 새 칸이 지금 칸과 같으면 안 바꿈.
    쓰는 법: const 자단 = 단품자동.만들기({ 부속자리, 연결자리, 줄들:()=>null|[[p, 품목명, 사이즈글, 업체문서]], 연결:()=>{p:{단품들,자동들,뺀들}}, 문이름, 다시 })
      자단.듣기(db, fb) · 자단.셈(p) → {자동:[{코드,이름,말}], 추천:[{코드,이름,말}]} | null · 자단.바뀜() (줄들·연결·업체별이 바뀌면) */
 (function(){
@@ -57,9 +61,10 @@
   /* 영림원품목등록.js 시트짝표.합판코드 사본(v2.263.0) — 자재매칭 저장 짝이 없을 때의 기본 */
   const 기본짝 = { pb_18_ld_wt:'PB18T_201', pb_18_od_wta:'pb-18-or-wto', pb_18_ld_bo:'PB18T_BO', pb_18_rd_bo:'pb-18-ra-boc', pb_18_ld_iv:'pb-18LPM-giv', pb_18_ld_no:'PB18T_NO',
     pb_12_mo_be:'pb-12-oc-beoc', pb_28_ld_wt:'PB28T_201', pb_28_ld_no:'PB28T_NO', md_27_rd_wt:'md-2.7-ra-wtc', md_27_rd_bo:'md-2.7-ra-boc', md_27_rd_iv:'md-2.7-ra-ivc', md_27_rd_be:'md-2.7-ra-bec' };
+  const 정글 = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);   /* v10 */
   const 사차 = (a, b) => Math.min(Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1])), Math.max(Math.abs(a[1]-b[0]), Math.abs(a[0]-b[1])));
   function 만들기(o){
-    let 테 = null, 부 = null, 매 = null, 합 = null, 합때 = null, db = null, fb = null, 표 = null, 예약 = 0, 쓰는중 = false, 칸예약 = 0;
+    let 테 = null, 부 = null, 매 = null, 합 = null, 합때 = null, db = null, fb = null, 표 = null, 예약 = 0, 쓰는중 = false, 칸예약 = 0, 셈기억 = null;   /* v10 셈기억 = 만듦 한 번 동안만(같은 제품명·품목명 줄판 · 같은 부들) */
     function 테셈(칸, 줄){
       const I = k => 칸.indexOf(k), 트 = (r, k) => { const i = I(k); return i < 0 ? '' : String(r.v[i] ?? '').trim(); };
       const 아래 = new Map(), 번제 = new Map(), 판수 = new Map();
@@ -79,9 +84,11 @@
         for(let k = 0; k < 조.length; k++) 끊.push(f.onSnapshot(f.doc(d, ...테자리, `품목등록업로드_${k+1}`), x => { 조[k] = (x.exists() && x.data().줄) || []; if(조.every(Boolean)) 테셈(칸, [].concat(...조)); }, () => {}));
       }, () => {});
       f.onSnapshot(f.doc(d, ...o.부속자리, '_전체'), s => { const x = (s.exists() && s.data()) || {};
-        부 = { 분할:(x.분할 && typeof x.분할 === 'object') ? x.분할 : {}, 부속:(x.부속 && typeof x.부속 === 'object') ? x.부속 : {}, 줄부속:(x.줄부속 && typeof x.줄부속 === 'object') ? x.줄부속 : {} }; 바뀜(); }, () => {});
+        const 새 = { 분할:(x.분할 && typeof x.분할 === 'object') ? x.분할 : {}, 부속:(x.부속 && typeof x.부속 === 'object') ? x.부속 : {}, 줄부속:(x.줄부속 && typeof x.줄부속 === 'object') ? x.줄부속 : {} };
+        if(o.메아리거름 && 부 && 정글(새) === 정글(부)){ 부 = 새; return; } 부 = 새; 바뀜(); }, () => {});   /* v10 같은 값 = 안 셈 */
       f.onSnapshot(f.doc(d, ...입자리, '_공통'), s => { const v = (s.exists() && s.data().값) || {}; 매 = (v['#자재매칭'] && typeof v['#자재매칭'] === 'object') ? v['#자재매칭'] : {}; 바뀜(); }, () => {});
-      if(o.합판자리) f.onSnapshot(f.doc(d, ...o.합판자리, '_전체'), s => { const x = (s.exists() && s.data().합판) || {}; 합 = typeof x === 'object' ? x : {}; 합때 = (s.exists() && s.data().합판때) || {}; 바뀜(); }, () => {});
+      if(o.합판자리) f.onSnapshot(f.doc(d, ...o.합판자리, '_전체'), s => { const x = (s.exists() && s.data().합판) || {}, 새 = typeof x === 'object' ? x : {}, 새때 = (s.exists() && s.data().합판때) || {};
+        if(o.메아리거름 && 합 && 정글([새, 새때]) === 정글([합, 합때 || {}])){ 합 = 새; 합때 = 새때; return; } const 처음 = !합; 합 = 새; 합때 = 새때; 바뀜(처음 ? undefined : '합'); }, () => {});   /* v10 */
     }
     const 색 = c => c && 매 ? String(매['색상구분@' + c] ?? '').trim() : '';
     /* ⑧ 테스트서버용 코드 → 자재번호 · 자재번호 → 테스트서버용 코드들 */
@@ -107,7 +114,8 @@
       return { 들, 번들:[...new Set(들.map(짝).filter(Boolean))], 사 }; }
     /* 줄 합판코드 — {코드, 손} | null */
     const 끝 = x => x ? Object.assign(x, { 색들:번색들(x.코드), 두:번두께(x.코드) }) : null;
-    function 줄판(p, 품, 사글, 셈용){ const k = p + '\t' + 품;
+    function 줄판(p, 품, 사글, 셈용){ if(셈용 === true && 셈기억){ const mk = p + '\t' + 품; if(셈기억.판.has(mk)) return 셈기억.판.get(mk); const x = 줄판속(p, 품, 사글, 셈용); 셈기억.판.set(mk, x); return x; } return 줄판속(p, 품, 사글, 셈용); }   /* v10 셈용 = 사이즈 안 봄 */
+    function 줄판속(p, 품, 사글, 셈용){ const k = p + '\t' + 품;
       if(합 && k in 합 && 셈용 !== '따름'){ const c = 번(합[k]); return c ? 끝({ 코드:c, 손:true }) : null; }   /* v8 '따름' = 손 고름 빼고 따를 값만(셈·확인용) */
       if(합 && (!셈용 || 셈용 === '따름')){ const bs = 보부들(품, p), 내단 = new Set(같은제품단(p)); let 따 = null;   /* v8 ⑨ 같은 제품(제품명 글자 · 고른 단품) · 같은 부속명(보이는 값) 다른 줄의 손 고름 */
         if(bs.length) for(const [kk, v] of Object.entries(합)){ const i = kk.indexOf('\t'), p2 = kk.slice(0, i), q = kk.slice(i + 1), c = 번(v); if(!c || kk === k) continue;
@@ -139,10 +147,10 @@
     function 색칸(p, 품){ const x = 줄판(p, 품, ''); return `<td class="합판색${x && !x.손 ? ' 자' : ''}" data-p="${글(p)}" data-q="${글(품)}">${글(색글(x))}</td>`; }
     function 칸다시(){ cancelAnimationFrame(칸예약); 칸예약 = requestAnimationFrame(() => {
       const 창 = document.querySelector('.표입력창'), 열 = !!창 && 창.style.display === 'block';
-      document.querySelectorAll('span.합판').forEach(el => { if(el.classList.contains('열림')){ if(열) return; el.classList.remove('열림'); } const t = document.createElement('div'); t.innerHTML = 판칸(el.dataset.p, el.dataset.q, el.dataset.s); el.replaceWith(t.firstChild); });
+      document.querySelectorAll('span.합판').forEach(el => { if(el.classList.contains('열림')){ if(열) return; el.classList.remove('열림'); } const t = document.createElement('div'); t.innerHTML = 판칸(el.dataset.p, el.dataset.q, el.dataset.s); if(!el.isEqualNode(t.firstChild)) el.replaceWith(t.firstChild); });   /* v10 같으면 그대로 */
       document.querySelectorAll('td.합판색').forEach(td => { const x = 줄판(td.dataset.p, td.dataset.q, ''); td.textContent = 색글(x); td.classList.toggle('자', !!x && !x.손); }); }); }
     async function 판고름(p, 품, c){
-      if(!db || !fb || !o.합판자리) return; const 때 = new Date().toISOString(); 합 = 합 || {}; 합[p + '\t' + 품] = c; 합때 = 합때 || {}; 합때[p + '\t' + 품] = 때; 바뀜();
+      if(!db || !fb || !o.합판자리) return; const 때 = new Date().toISOString(); 합 = 합 || {}; 합[p + '\t' + 품] = c; 합때 = 합때 || {}; 합때[p + '\t' + 품] = 때; 바뀜('합');
       try{ await fb.setDoc(fb.doc(db, ...o.합판자리, '_전체'), { 합판:{ [p + '\t' + 품]:c }, 합판때:{ [p + '\t' + 품]:때 }, 고친때:때 }, { merge:true }); if(o.띠) o.띠(''); }
       catch(e){ if(o.띠) o.띠('합판코드를 저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')); } }
     if(o.합판자리 && !window.단품자동판듣기){ window.단품자동판듣기 = 1;
@@ -156,7 +164,8 @@
     const 줄값 = (m, p, 사) => { const 단 = 단들(p), 찾 = 반 => window.부속통일 && 부속통일.줄찾기 ? 부속통일.줄찾기(부, 단, m, 사, 반, true).v : (부.부속[반 ? m + '\t' + 반 : m] || '');
       return (부.분할[m] ? [찾('위'), 찾('아래')] : [찾('')]).filter(Boolean); };
     const 사정 = s => window.부속통일 && 부속통일.사정 ? 부속통일.사정(s) : (두수(s) ? 두수(s).join('*') : '');
-    const 부들 = (m, p, 사글) => { if(!부) return []; if(p == null) return 줄값(m, '', '');
+    const 부들 = (m, p, 사글) => { if(셈기억 && 부){ const mk = m + '\t' + p + '\t' + (사글 == null ? '\u0000' : 사글); if(셈기억.부.has(mk)) return 셈기억.부.get(mk); const x = 부들속(m, p, 사글); 셈기억.부.set(mk, x); return x; } return 부들속(m, p, 사글); };   /* v10 */
+    const 부들속 = (m, p, 사글) => { if(!부) return []; if(p == null) return 줄값(m, '', '');
       if(사글 != null) return 줄값(m, p, 사정(사글));
       const 줄 = o.줄들() || [], 다 = new Set(); let 있 = false;
       for(const [pp, 품, 사글2] of 줄) if(pp === p && 품 === m){ 있 = true; 줄값(m, p, 사정(사글2)).forEach(b => 다.add(b)); }
@@ -172,7 +181,8 @@
       if(사.length) return 사; const 뺀 = new Set((e.뺀들 || []).map(소)); return (e.자동들 || []).map(d => 소(d.코드)).filter(c => !뺀.has(c)); };
     /* 표 = p → {자동, 추천} (자료가 다 왔을 때만) */
     function 만듦(){
-      if(표) return 표;
+      if(표) return 표; 셈기억 = { 판:new Map(), 부:new Map() }; try{ return 만듦속(); } finally{ 셈기억 = null; } }
+    function 만듦속(){
       const 줄 = o.줄들(), 연 = o.연결(); if(!테 || !부 || !매 || (o.합판자리 && !합) || !줄 || !연) return null;
       const 업들 = [...new Set(줄.map(x => x[3]).filter(Boolean))], 목 = {};
       for(const u of 업들){ const l = window.업체단품 && 업체단품.목록([u]); if(!l) return null; 목[u] = l; }
@@ -206,7 +216,7 @@
       return 표;
     }
     function 셈(p){ const t = 만듦(); return t ? (t.get(p) || { 자동:[], 추천:[] }) : null; }
-    function 바뀜(){ 표 = null; 보캐 = null; clearTimeout(예약); 예약 = setTimeout(맞추기, 1500); if(o.다시) o.다시(); if(o.합판자리) 칸다시(); }
+    function 바뀜(무엇){ 표 = null; if(무엇 !== '합') 보캐 = null;   /* v10 '합' = 합판만 바뀜(보캐는 합판 안 봄) */ clearTimeout(예약); 예약 = setTimeout(맞추기, 1500); if(o.다시) o.다시(); if(o.합판자리) 칸다시(); }
     /* 창고 자동단품들 = 셈 — 바뀐 문서만 한 번에 */
     async function 맞추기(){
       if(쓰는중 || !db || !fb || !fb.writeBatch) return;
