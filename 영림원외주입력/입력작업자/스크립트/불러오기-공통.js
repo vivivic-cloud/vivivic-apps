@@ -270,8 +270,13 @@
   I.del = async (coll, id) => {
     const j = await I.get(coll, id), d = Y.fs(j);
     if (!d || d.status !== '완료') return false;
-    await call('DELETE', coll + '/' + id + '?currentDocument.updateTime=' + encodeURIComponent(j.updateTime));
-    for (const k of Array.isArray(d.__parts) ? d.__parts : []) await call('DELETE', coll + '/' + encodeURIComponent(id + '~' + k));   // 나눔 저장 조각도 함께(11-26)
+    // 12-14 사장님 「조각을 먼저 지우고 머리를 맨 나중에 지우거나, 한 번에 같이」 — 나눔 저장 조각 + 머리를 한 commit 으로(머리 updateTime 전제조건이 틀리면 아무것도 안 지움).
+    //   예전엔 머리를 먼저 지운 뒤 조각을 하나씩 지워, 중간에 끊기면 주인 없는 조각이 남을 수 있었음.
+    const name = (x) => j.name.slice(0, j.name.lastIndexOf('/') + 1) + x;
+    const writes = (Array.isArray(d.__parts) ? d.__parts : []).map((k) => ({ delete: name(id + '~' + k) }));
+    writes.push({ delete: j.name, currentDocument: { updateTime: j.updateTime } });
+    const r = await fetch(BASE.replace(/\/$/, '') + ':commit', { method: 'POST', headers: { Authorization: 'Bearer ' + (await I.token()), 'Content-Type': 'application/json' }, body: JSON.stringify({ writes }) });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error('저장소 지우기 ' + coll + '/' + id + ' 실패: ' + (e.error && e.error.message)); }
     return true;
   };
   // cand = [{coll,id,key,step}] → 묶음 검사 뒤 지움. 돌려줌 {지움:[…], 남김:[{…, 까닭}]}

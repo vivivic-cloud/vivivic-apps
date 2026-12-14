@@ -118,10 +118,17 @@
       기록[흐].상태 = '완료'; delete 기록[흐].까닭; await 기록쓰기(흐, 기록[흐]); 중계(메뉴.length + '/' + 메뉴.length + ' 완료', 'ok');
     }catch(e){ console.warn('등록저장', e); 중계('중단', 'bad', String(e.message || e).slice(0, 200)); if(기록[흐]){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = String(e.message || e).slice(0, 200); try{ await 기록쓰기(흐, 기록[흐]); }catch(x){} } }
     finally{ 도는중 = ''; try{ if(window.등록대기셈 && window.등록대기셈.끝) window.등록대기셈.끝(); }catch(e){} await 상태갱신(); 등록저장칠(); } }
+  /* v2.328.0(12-14) 사장님 「조각을 먼저 지우고 머리를 맨 나중에 지우거나, 한 번에 같이 지우게」 — 나눔 저장(입력폼 SPL: 머리 + 조각 머리id~c{n}) 문서는
+     머리 __parts 조각 + 같은 머리를 가리키는 남은 조각(head == id, 외주계약)을 머리와 한 writeBatch 로 같이 지움 → 중간에 끊겨도 주인 없는 조각이 안 남음.
+     예전(12-10 해제)엔 머리만 지워 erp_contracts 조각 1개가 남았음. */
+  async function 문서지움(c, id){ const 머 = F.doc(fs, c, id), d = await F.getDoc(머), 조 = new Set();
+    if(d.exists()){ const x = d.data() || {}; if(Array.isArray(x.__parts)) x.__parts.forEach(k => 조.add(id + '~' + k)); }
+    if(c === 'erp_contracts'){ const q = await F.getDocs(F.query(F.collection(fs, c), F.where('head', '==', id))); q.forEach(p => { const y = p.data() || {}; if(y.__part) 조.add(p.id); }); }
+    if(!d.exists() && !조.size) return; const b = F.writeBatch(fs); 조.forEach(pid => b.delete(F.doc(fs, c, pid))); b.delete(머); await b.commit(); }
   async function 해제(흐){ if(!confirm('입력폼 등록대기 ' + 만든수(흐) + '건을 지우겠습니까?')) return; 도는중 = '해제 중'; 도는흐 = 흐; 등록저장칠(); window.등록중계 = null;
     try{ await 폼(); await 상태갱신(); if(Object.values(상태[흐]).some(v => ['진행중', '완료', '오류', '수정대기'].includes(v))) return;
       const 남산 = 만든수(다른(흐)) > 0;   /* v2.224.0 다른 흐름 기록이 살아 있으면 두 흐름이 같이 쓰는 문서는 남김 */
-      for(const [c, ids] of Object.entries(기록[흐].만든 || {})){ if(남산 && 공통컬.includes(c)) continue; for(const id of (ids || [])) await F.deleteDoc(F.doc(fs, 'erp_' + c, id)); }
+      for(const [c, ids] of Object.entries(기록[흐].만든 || {})){ if(남산 && 공통컬.includes(c)) continue; for(const id of (ids || [])) await 문서지움('erp_' + c, id); }
       기록[흐] = { 상태:'해제', 때:new Date().toISOString(), 만든:{} }; await 기록쓰기(흐, 기록[흐]);
     }catch(e){ console.warn('등록저장 해제', e); } finally{ 도는중 = ''; await 상태갱신(); 등록저장칠(); } }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#등록저장'); if(!b || b.disabled) return; e.stopPropagation();
