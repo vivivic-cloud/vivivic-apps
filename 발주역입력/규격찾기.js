@@ -1,0 +1,135 @@
+/* 규격찾기.js v1 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
+   사장님(그대로): 「품목등록업로드 규격칸을 버튼으로 만들어 주고 누르면 로앤 이룸 출고내역 누계에 해당 사이즈가 검색된결과들의 제품명칸과 품목명칸 사이즈칸이 작은 팝업으로 나타나게 해줘
+     이곳에서 누계와 동일한 단품추가, 품목명 분할,선택 이 동일하게 가능해야해」 · 「가로세로 각각 2mm 오차내, 가로세로 뒤바귐인정」
+     · 「팝업 잘 만들어줘 이동도되고 크기조 조절 되고 한번 크기조절하고 이동해 놓으면 그곳에 계속 나타나계 마지막 위치 사이즈 기억 품목등록업로드 입력칸의 내용과 비교해가며 작성해야 하니까」
+   · 단추 = 반제품 줄(tr[data-p] 에 td[data-반="1"] 있음, 제품줄 아님) td[data-k="규격"] 글 끝 바로 뒤 ▾(드롭끝.js 와 같은 그림·자리) — ▾ 를 누를 때만 팝업, 글 자리 누름·두 번 누름·글 치기 = 전과 같은 입력.
+   · 팝업 안 = 로앤.html · 이룸산업.html 를 ?팝업=1&규격= 로 띄운 두 틀(iframe) — 누계 그 코드(단품 추가·조립처 체크·품목명 분할·부속명 드롭·저장 자리) 그대로, 따로 만든 셈 없음.
+     맞는 줄 = 누계 줄 사이즈가 규격과 가로·세로 각각 ±2mm(뒤바뀜 포함) — 셈은 그 쪽(규맞). 칸 = 출처·제품명·품목명·사이즈. 다른 규격 = postMessage 로 그 틀 내용만 바꿈(다시 안 읽음).
+   · 창 = 모달 아님(뒤 표 그대로 씀) · 머리 끌어 옮김 · 가장자리·모서리 끌어 크기 · 닫기 × · 자리·크기 = localStorage(영림원품목등록_규격팝업) · 화면 밖이면 보이는 곳으로.
+     닫아도 두 틀은 살려 둠(다시 열면 바로). 맞는 줄 없는 쪽 틀 = 접음(둘 다 없으면 둘 다 머리만). */
+(function(){
+'use strict';
+if(window.규격찾기) return;
+const 열쇠 = '영림원품목등록_규격팝업', 최소 = [260, 160];
+const 그림 = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23767672'/%3E%3C/svg%3E\")";
+const 칸고름 = '#속 tr[data-p]:not(.제품줄):has(td[data-반="1"]) > td[data-k="규격"]';
+const st = document.createElement('style');
+st.textContent =
+  칸고름 + ':not(.편집중):not(:empty)::after{content:"";display:inline-block;width:8px;height:5px;margin-left:3px;vertical-align:middle;background:' + 그림 + ' no-repeat center/8px 5px}' +
+  칸고름 + '.규단추위{cursor:pointer}' +
+  '.규팝{position:fixed;z-index:55;display:flex;flex-direction:column;background:var(--vg-bg,#fff);border:1px solid #C7C7C3;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.12);overflow:hidden}' +
+  '.규팝[hidden]{display:none}' +
+  '.규팝 .규머{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:28px;padding:0 4px 0 10px;background:var(--vg-fill,#F4F4F2);border-bottom:1px solid #D6D6D3;cursor:move;user-select:none;-webkit-user-select:none;touch-action:none}' +
+  '.규팝 .규머 b{flex:1 1 auto;font-size:12px;font-weight:800;color:var(--vg-ink,#111110);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '.규팝 .규닫{flex:0 0 22px;height:22px;padding:0;font:inherit;font-size:14px;line-height:20px;color:var(--vg-muted,#9C9C98);background:none;border:0;border-radius:4px;cursor:pointer}' +
+  '.규팝 .규닫:hover{color:var(--vg-red,#FF3B30)}' +
+  '.규팝 .규몸{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}' +
+  '.규팝 iframe{display:block;width:100%;min-height:0;border:0;flex:1 1 0}' +
+  '.규팝 iframe+iframe{border-top:1px solid #D6D6D3}' +
+  '.규팝 iframe[hidden]{display:none}' +
+  '.규팝.끄는중 iframe{pointer-events:none}' +
+  '.규팝 .규끈{position:absolute;z-index:1;touch-action:none}' +
+  '.규팝 .규끈[data-d="n"],.규팝 .규끈[data-d="s"]{left:8px;right:8px;height:6px;cursor:ns-resize}.규팝 .규끈[data-d="n"]{top:-1px}.규팝 .규끈[data-d="s"]{bottom:-1px}' +
+  '.규팝 .규끈[data-d="e"],.규팝 .규끈[data-d="w"]{top:8px;bottom:8px;width:6px;cursor:ew-resize}.규팝 .규끈[data-d="e"]{right:-1px}.규팝 .규끈[data-d="w"]{left:-1px}' +
+  '.규팝 .규끈[data-d="ne"],.규팝 .규끈[data-d="nw"],.규팝 .규끈[data-d="se"],.규팝 .규끈[data-d="sw"]{width:12px;height:12px}' +
+  '.규팝 .규끈[data-d="nw"]{left:-1px;top:-1px;cursor:nwse-resize}.규팝 .규끈[data-d="se"]{right:-1px;bottom:-1px;cursor:nwse-resize}' +
+  '.규팝 .규끈[data-d="ne"]{right:-1px;top:-1px;cursor:nesw-resize}.규팝 .규끈[data-d="sw"]{left:-1px;bottom:-1px;cursor:nesw-resize}';
+document.head.appendChild(st);
+
+/* ── ▾ 자리 = 칸 글 끝 바로 뒤(::after 8px + 3px) ── */
+function 글끝(td){
+  const r = document.createRange(); r.selectNodeContents(td);
+  const 들 = [...r.getClientRects()].filter(x => x.width > 0); if(!들.length) return null;
+  return 들[들.length - 1].right;
+}
+function 단추위(td, x, y){
+  if(!td || td.classList.contains('편집중') || !td.textContent.trim()) return false;
+  const 끝 = 글끝(td), b = td.getBoundingClientRect(); if(끝 == null) return false;
+  return x >= 끝 - 1 && x <= 끝 + 15 && y >= b.top && y <= b.bottom;
+}
+const 칸찾기 = t => { const td = t && t.closest && t.closest('td[data-k="규격"]'); return td && td.matches(칸고름) ? td : null; };
+let 삼킴 = 0;
+function 막기(e){ e.stopImmediatePropagation(); e.stopPropagation(); if(e.cancelable && e.type !== 'touchstart') e.preventDefault(); }
+window.addEventListener('pointerdown', e => {
+  const td = 칸찾기(e.target); if(!td || !단추위(td, e.clientX, e.clientY)) return;
+  삼킴 = Date.now(); 막기(e); 열기(td.textContent.trim());
+}, true);
+for(const ev of ['mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'pointerup']) window.addEventListener(ev, e => {
+  if(Date.now() - 삼킴 > 700) return; const td = 칸찾기(e.target); if(!td) return; 막기(e);
+}, true);
+document.addEventListener('mousemove', e => {
+  const td = 칸찾기(e.target); document.querySelectorAll('td.규단추위').forEach(x => { if(x !== td) x.classList.remove('규단추위'); });
+  if(td) td.classList.toggle('규단추위', 단추위(td, e.clientX, e.clientY));
+}, { passive: true });
+
+/* ── 팝업 창 ── */
+let 창 = null, 지금규격 = '';
+const 틀들 = {};   /* 출처 → iframe */
+const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
+function 기억(){ try{ const v = JSON.parse(localStorage.getItem(열쇠) || 'null'); if(v && [v.x, v.y, v.w, v.h].every(n => typeof n === 'number' && isFinite(n))) return v; }catch(e){} return null; }
+function 기억함(){ if(!창) return; const r = 창.getBoundingClientRect(); try{ localStorage.setItem(열쇠, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) })); }catch(e){} }
+function 놓기(v){
+  const W = innerWidth, H = innerHeight, 여 = 8;
+  let w = Math.max(최소[0], Math.min(v.w, W - 여 * 2)), h = Math.max(최소[1], Math.min(v.h, H - 여 * 2));
+  let x = Math.min(Math.max(v.x, 여), Math.max(여, W - w - 여)), y = Math.min(Math.max(v.y, 여), Math.max(여, H - h - 여));
+  Object.assign(창.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+}
+function 기본자리(){ const w = Math.min(620, innerWidth - 16), h = Math.min(440, innerHeight - 16); return { x: innerWidth - w - 16, y: Math.max(8, innerHeight - h - 16), w, h }; }
+function 만들기(){
+  창 = document.createElement('div'); 창.className = '규팝'; 창.hidden = true;
+  창.innerHTML = '<div class="규머"><b></b><button type="button" class="규닫" title="닫기">×</button></div><div class="규몸"></div>' +
+    ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(d => `<div class="규끈" data-d="${d}"></div>`).join('');
+  document.body.appendChild(창);
+  창.querySelector('.규닫').addEventListener('click', 닫기);
+  창.querySelector('.규닫').addEventListener('pointerdown', e => e.stopPropagation());
+  /* 옮김 */
+  const 머 = 창.querySelector('.규머');
+  머.addEventListener('pointerdown', e => { if(e.button !== 0 || e.target.closest('.규닫')) return; e.preventDefault();
+    const r = 창.getBoundingClientRect(), 시 = [e.clientX, e.clientY];
+    끌기(e, 머, ev => 놓기({ x: r.left + ev.clientX - 시[0], y: r.top + ev.clientY - 시[1], w: r.width, h: r.height })); });
+  /* 크기 */
+  창.querySelectorAll('.규끈').forEach(끈 => 끈.addEventListener('pointerdown', e => { if(e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+    const r = 창.getBoundingClientRect(), 시 = [e.clientX, e.clientY], d = 끈.dataset.d;
+    끌기(e, 끈, ev => { const dx = ev.clientX - 시[0], dy = ev.clientY - 시[1]; let { left: x, top: y, width: w, height: h } = r;
+      if(d.includes('e')) w = r.width + dx;
+      if(d.includes('s')) h = r.height + dy;
+      if(d.includes('w')){ w = Math.max(최소[0], r.width - dx); x = r.right - w; }
+      if(d.includes('n')){ h = Math.max(최소[1], r.height - dy); y = r.bottom - h; }
+      놓기({ x, y, w, h }); }); }));
+  for(const [출, 길] of 출처들){
+    const f = document.createElement('iframe'); f.title = 출; f.dataset.출 = 출;
+    f.src = 길 + '?팝업=1&규격=' + encodeURIComponent(지금규격);
+    창.querySelector('.규몸').appendChild(f); 틀들[출] = f;
+  }
+}
+function 끌기(e, 잡, 움직임){
+  창.classList.add('끄는중'); try{ 잡.setPointerCapture(e.pointerId); }catch(x){}
+  const 이동 = ev => 움직임(ev);
+  const 끝 = () => { 창.classList.remove('끄는중'); 잡.removeEventListener('pointermove', 이동); 잡.removeEventListener('pointerup', 끝); 잡.removeEventListener('pointercancel', 끝); 기억함(); };
+  잡.addEventListener('pointermove', 이동); 잡.addEventListener('pointerup', 끝); 잡.addEventListener('pointercancel', 끝);
+}
+function 틀높이(){
+  if(!창) return;
+  const 있 = 출처들.filter(([출]) => 줄수[출] > 0).map(([출]) => 출), 모름 = 출처들.some(([출]) => 줄수[출] == null);
+  for(const [출] of 출처들){ const f = 틀들[출];
+    f.hidden = !모름 && 있.length > 0 && !(줄수[출] > 0);
+    f.style.flexGrow = String(줄수[출] > 0 ? 줄수[출] + 2 : 1); }
+}
+function 보냄(출){ const f = 틀들[출]; if(f && f.contentWindow) try{ f.contentWindow.postMessage({ 규격팝업규격: 지금규격 }, location.origin); }catch(e){} }
+window.addEventListener('message', e => {
+  if(e.origin !== location.origin || !e.data) return;
+  if(e.data.규격팝업준비 && 틀들[e.data.규격팝업준비]) 보냄(e.data.규격팝업준비);
+  else if(e.data.규격팝업 && 틀들[e.data.규격팝업] && e.data.규격 === 지금규격){ 줄수[e.data.규격팝업] = e.data.줄수; 틀높이(); }
+});
+function 열기(규){
+  지금규격 = 규;
+  const 새 = !창; if(새) 만들기();
+  창.querySelector('.규머 b').textContent = 규;
+  if(창.hidden){ 창.hidden = false; 놓기(기억() || 기본자리()); }
+  if(!새){ for(const [출] of 출처들){ delete 줄수[출]; 보냄(출); } }
+  틀높이();
+}
+function 닫기(){ if(창) 창.hidden = true; }
+window.addEventListener('resize', () => { if(창 && !창.hidden){ const v = 기억(); 놓기(v || 기본자리()); } });
+window.규격찾기 = { 열기, 닫기 };
+})();
