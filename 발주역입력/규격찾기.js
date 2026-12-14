@@ -1,4 +1,4 @@
-/* 규격찾기.js v3 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
+/* 규격찾기.js v4 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
    사장님(그대로): 「품목등록업로드 규격칸을 버튼으로 만들어 주고 누르면 로앤 이룸 출고내역 누계에 해당 사이즈가 검색된결과들의 제품명칸과 품목명칸 사이즈칸이 작은 팝업으로 나타나게 해줘
      이곳에서 누계와 동일한 단품추가, 품목명 분할,선택 이 동일하게 가능해야해」 · 「가로세로 각각 2mm 오차내, 가로세로 뒤바귐인정」
      · 「팝업 잘 만들어줘 이동도되고 크기조 조절 되고 한번 크기조절하고 이동해 놓으면 그곳에 계속 나타나계 마지막 위치 사이즈 기억 품목등록업로드 입력칸의 내용과 비교해가며 작성해야 하니까」
@@ -6,6 +6,7 @@
    · 팝업 안 = 로앤.html · 이룸산업.html 를 ?팝업=1&규격= 로 띄운 두 틀(iframe) — 누계 그 코드(단품 추가·조립처 체크·품목명 분할·부속명 드롭·저장 자리) 그대로, 따로 만든 셈 없음.
      맞는 줄 = 누계 줄 사이즈가 규격과 가로·세로 각각 ±2mm(뒤바뀜 포함) — 셈은 그 쪽(규맞). 칸 = 출처·제품명·품목명·사이즈. 다른 규격 = postMessage 로 그 틀 내용만 바꿈(다시 안 읽음).
    · 창 = 모달 아님(뒤 표 그대로 씀) · 머리 끌어 옮김 · 가장자리·모서리 끌어 크기 · 닫기 × · 자리·크기 = localStorage(영림원품목등록_규격팝업) · 화면 밖이면 보이는 곳으로.
+     v2 규격 칸 = 머리 「규격」 열 자리로 표지(칸에 data-k 없음) · v3 틀 주소 판 꼬리 · v4 손잡이 넓힘(가장자리 7px · 모서리 16px) · 기본 높이 = 화면 3/4.
      닫아도 두 틀은 살려 둠(다시 열면 바로). 맞는 줄 없는 쪽 틀 = 접음(둘 다 없으면 둘 다 머리만). */
 (function(){
 'use strict';
@@ -44,11 +45,11 @@ st.textContent =
   '.규팝 iframe[hidden]{display:none}' +
   '.규팝.끄는중 iframe{pointer-events:none}' +
   '.규팝 .규끈{position:absolute;z-index:1;touch-action:none}' +
-  '.규팝 .규끈[data-d="n"],.규팝 .규끈[data-d="s"]{left:8px;right:8px;height:6px;cursor:ns-resize}.규팝 .규끈[data-d="n"]{top:-1px}.규팝 .규끈[data-d="s"]{bottom:-1px}' +
-  '.규팝 .규끈[data-d="e"],.규팝 .규끈[data-d="w"]{top:8px;bottom:8px;width:6px;cursor:ew-resize}.규팝 .규끈[data-d="e"]{right:-1px}.규팝 .규끈[data-d="w"]{left:-1px}' +
-  '.규팝 .규끈[data-d="ne"],.규팝 .규끈[data-d="nw"],.규팝 .규끈[data-d="se"],.규팝 .규끈[data-d="sw"]{width:12px;height:12px}' +
-  '.규팝 .규끈[data-d="nw"]{left:-1px;top:-1px;cursor:nwse-resize}.규팝 .규끈[data-d="se"]{right:-1px;bottom:-1px;cursor:nwse-resize}' +
-  '.규팝 .규끈[data-d="ne"]{right:-1px;top:-1px;cursor:nesw-resize}.규팝 .규끈[data-d="sw"]{left:-1px;bottom:-1px;cursor:nesw-resize}';
+  '.규팝 .규끈[data-d="n"],.규팝 .규끈[data-d="s"]{left:14px;right:14px;height:7px;cursor:ns-resize}.규팝 .규끈[data-d="n"]{top:0}.규팝 .규끈[data-d="s"]{bottom:0}' +
+  '.규팝 .규끈[data-d="e"],.규팝 .규끈[data-d="w"]{top:14px;bottom:14px;width:7px;cursor:ew-resize}.규팝 .규끈[data-d="e"]{right:0}.규팝 .규끈[data-d="w"]{left:0}' +
+  '.규팝 .규끈[data-d="ne"],.규팝 .규끈[data-d="nw"],.규팝 .규끈[data-d="se"],.규팝 .규끈[data-d="sw"]{width:16px;height:16px}' +
+  '.규팝 .규끈[data-d="nw"]{left:0;top:0;cursor:nwse-resize}.규팝 .규끈[data-d="se"]{right:0;bottom:0;cursor:nwse-resize}' +
+  '.규팝 .규끈[data-d="ne"]{right:0;top:0;cursor:nesw-resize}.규팝 .규끈[data-d="sw"]{left:0;bottom:0;cursor:nesw-resize}';
 document.head.appendChild(st);
 
 /* ── ▾ 자리 = 칸 글 끝 바로 뒤(::after 8px + 3px) ── */
@@ -90,7 +91,7 @@ function 놓기(v){
   let x = Math.min(Math.max(v.x, 여), Math.max(여, W - w - 여)), y = Math.min(Math.max(v.y, 여), Math.max(여, H - h - 여));
   Object.assign(창.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
 }
-function 기본자리(){ const w = Math.min(620, innerWidth - 16), h = Math.min(440, innerHeight - 16); return { x: innerWidth - w - 16, y: Math.max(8, innerHeight - h - 16), w, h }; }
+function 기본자리(){ const w = Math.min(640, innerWidth - 16), h = Math.min(Math.max(480, Math.round(innerHeight * 0.75)), innerHeight - 16); return { x: innerWidth - w - 16, y: Math.max(8, innerHeight - h - 16), w, h }; }
 function 만들기(){
   창 = document.createElement('div'); 창.className = '규팝'; 창.hidden = true;
   창.innerHTML = '<div class="규머"><b></b><button type="button" class="규닫" title="닫기">×</button></div><div class="규몸"></div>' +
