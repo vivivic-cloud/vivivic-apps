@@ -1,4 +1,4 @@
-/* 규격찾기.js v4 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
+/* 규격찾기.js v5 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
    사장님(그대로): 「품목등록업로드 규격칸을 버튼으로 만들어 주고 누르면 로앤 이룸 출고내역 누계에 해당 사이즈가 검색된결과들의 제품명칸과 품목명칸 사이즈칸이 작은 팝업으로 나타나게 해줘
      이곳에서 누계와 동일한 단품추가, 품목명 분할,선택 이 동일하게 가능해야해」 · 「가로세로 각각 2mm 오차내, 가로세로 뒤바귐인정」
      · 「팝업 잘 만들어줘 이동도되고 크기조 조절 되고 한번 크기조절하고 이동해 놓으면 그곳에 계속 나타나계 마지막 위치 사이즈 기억 품목등록업로드 입력칸의 내용과 비교해가며 작성해야 하니까」
@@ -7,7 +7,10 @@
      맞는 줄 = 누계 줄 사이즈가 규격과 가로·세로 각각 ±2mm(뒤바뀜 포함) — 셈은 그 쪽(규맞). 칸 = 출처·제품명·품목명·사이즈. 다른 규격 = postMessage 로 그 틀 내용만 바꿈(다시 안 읽음).
    · 창 = 모달 아님(뒤 표 그대로 씀) · 머리 끌어 옮김 · 가장자리·모서리 끌어 크기 · 닫기 × · 자리·크기 = localStorage(영림원품목등록_규격팝업) · 화면 밖이면 보이는 곳으로.
      v2 규격 칸 = 머리 「규격」 열 자리로 표지(칸에 data-k 없음) · v3 틀 주소 판 꼬리 · v4 손잡이 넓힘(가장자리 7px · 모서리 16px) · 기본 높이 = 화면 3/4.
-     닫아도 두 틀은 살려 둠(다시 열면 바로). 맞는 줄 없는 쪽 틀 = 접음(둘 다 없으면 둘 다 머리만). */
+     닫아도 두 틀은 살려 둠(다시 열면 바로). 맞는 줄 없는 쪽 틀 = 접음(둘 다 없으면 둘 다 머리만).
+   · v5(12-15) 사장님(그대로) 「…로앤 이룸 경계에서 선택목록 가려짐등의 이유인것 같습니다. 이경계이동이 가능하여 화면에서 기능이 잘리지 않도록 해주세요」
+     — 로앤·이룸 경계(.규나눔, 경계 줄 위아래 3px 손잡이 · 꾸밈 없음)를 끌어 옮김 · 한 쪽 최소 120px · 옮긴 비율 = localStorage(영림원품목등록_규격팝업_나눔, 두 틀 다 보일 때만 씀).
+       안 옮겼을 땐 전처럼 줄 수 비율이되 한 쪽이 30% 밑으로 안 줄게. 틀 안 「단품 추가」 목록은 로앤 v1.27.0·이룸 v1.25.0 이 아래 모자라면 위로 열어 늘 틀 안(팝후보자리). */
 (function(){
 'use strict';
 if(window.규격찾기) return;
@@ -41,7 +44,9 @@ st.textContent =
   '.규팝 .규닫:hover{color:var(--vg-red,#FF3B30)}' +
   '.규팝 .규몸{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}' +
   '.규팝 iframe{display:block;width:100%;min-height:0;border:0;flex:1 1 0}' +
-  '.규팝 iframe+iframe{border-top:1px solid #D6D6D3}' +
+  '.규팝 .규나눔+iframe{border-top:1px solid #D6D6D3}' +
+  '.규팝 .규나눔{flex:0 0 7px;margin:-3px 0 -4px;position:relative;z-index:1;cursor:row-resize;touch-action:none}' +
+  '.규팝 .규나눔[hidden]{display:none}' +
   '.규팝 iframe[hidden]{display:none}' +
   '.규팝.끄는중 iframe{pointer-events:none}' +
   '.규팝 .규끈{position:absolute;z-index:1;touch-action:none}' +
@@ -81,8 +86,10 @@ document.addEventListener('mousemove', e => {
 /* ── 팝업 창 ── */
 let 창 = null, 지금규격 = '';
 const 틀들 = {};   /* 출처 → iframe */
-const 틀판 = 'l1.26.0-i1.24.0-1';
+const 틀판 = 'l1.27.0-i1.25.0-1';
 const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
+const 나눔열쇠 = 열쇠 + '_나눔', 틀최소 = 120;   /* v5 경계 = 로앤 틀 몫(0~1) */
+let 나눔 = (() => { try{ const v = +localStorage.getItem(나눔열쇠); return v > 0 && v < 1 ? v : null; }catch(e){ return null; } })(), 나눔끈 = null;
 function 기억(){ try{ const v = JSON.parse(localStorage.getItem(열쇠) || 'null'); if(v && [v.x, v.y, v.w, v.h].every(n => typeof n === 'number' && isFinite(n))) return v; }catch(e){} return null; }
 function 기억함(){ if(!창) return; const r = 창.getBoundingClientRect(); try{ localStorage.setItem(열쇠, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) })); }catch(e){} }
 function 놓기(v){
@@ -114,6 +121,7 @@ function 만들기(){
       if(d.includes('n')){ h = Math.max(최소[1], r.height - dy); y = r.bottom - h; }
       놓기({ x, y, w, h }); }); }));
   for(const [출, 길] of 출처들){
+    if(출 !== 출처들[0][0]){ 나눔끈 = document.createElement('div'); 나눔끈.className = '규나눔'; 창.querySelector('.규몸').appendChild(나눔끈); 나눔끈.addEventListener('pointerdown', 나눔끌기); }
     const f = document.createElement('iframe'); f.title = 출; f.dataset.출 = 출;
     f.src = 길 + '?팝업=1&규격=' + encodeURIComponent(지금규격) + '&판=' + 틀판;   /* 틀판 = 로앤·이룸 쪽을 고칠 때 같이 올림(옛 사본 안 씀) */
     창.querySelector('.규몸').appendChild(f); 틀들[출] = f;
@@ -131,6 +139,22 @@ function 틀높이(){
   for(const [출] of 출처들){ const f = 틀들[출];
     f.hidden = !모름 && 있.length > 0 && !(줄수[출] > 0);
     f.style.flexGrow = String(줄수[출] > 0 ? 줄수[출] + 2 : 1); }
+  const [a, b] = 출처들.map(([출]) => 틀들[출]), 둘 = !a.hidden && !b.hidden;
+  if(나눔끈) 나눔끈.hidden = !둘;
+  if(둘){   /* v5 옮긴 경계 = 그 비율 · 아니면 줄 수 비율(한 쪽 30% 아래로 안 줄임) */
+    const ga = +a.style.flexGrow, gb = +b.style.flexGrow, 몫 = 나눔 != null ? 나눔 : Math.min(0.7, Math.max(0.3, ga / (ga + gb)));
+    a.style.flexGrow = String(Math.round(몫 * 1000)); b.style.flexGrow = String(1000 - Math.round(몫 * 1000));
+  }
+}
+function 나눔끌기(e){
+  if(e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+  const [a, b] = 출처들.map(([출]) => 틀들[출]), ha = a.getBoundingClientRect().height, 합 = ha + b.getBoundingClientRect().height, 시 = e.clientY;
+  const 최 = Math.min(틀최소, 합 / 2);
+  끌기(e, 나눔끈, ev => {
+    const h = Math.min(합 - 최, Math.max(최, ha + ev.clientY - 시));
+    나눔 = h / 합; a.style.flexGrow = String(Math.round(나눔 * 1000)); b.style.flexGrow = String(1000 - Math.round(나눔 * 1000));
+    try{ localStorage.setItem(나눔열쇠, String(Math.round(나눔 * 1000) / 1000)); }catch(x){}
+  });
 }
 function 보냄(출){ const f = 틀들[출]; if(f && f.contentWindow) try{ f.contentWindow.postMessage({ 규격팝업규격: 지금규격 }, location.origin); }catch(e){} }
 window.addEventListener('message', e => {
