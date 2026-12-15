@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.104.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.105.0
+     v1.105.0(12-15): 분배 방(사장님 「진아산업 단가표에 2025 명세의 것도 중복없이 나타나게 해주세요」) — 진아산업 단가표 = 2026 명세 + 2025명세 단가 있는 줄(같은 품목+사이즈 = 한 줄 · 일자 칸에 2025 일자도 · 가장 늦은 일자 단가 먼저) · 다성·수성 그대로 · 영림원품목등록 v2.332.0 도 같은 줄로 셈.
      v1.104.0(12-15): 분배 방(사장님 「진아산업 2025 가공 명세서 '2025명세' 메뉴로 현재 거래명세 옆에 나타나게 해주세요」) — 진아산업 「거래명세」 옆 「2025명세」(같은 표 코드 · 창고 _진아거래명세2025 = 나스 2025년 진아산업(가공) 명세표 28장 · 사진 = Storage statements/2025 · 보기만 · 단가표 등 다른 곳과 안 이어짐).
      v1.103.2(12-15): 사장님 「현재 페이지에 메뉴로 있는 비빅품목등록 1213도 1214 파일로 업데이트 해줘」 — 쪽길 탭 「vivic 품목등록1213」 → 「vivic 품목등록1214」(글자만).
      v1.103.1(12-14): 사장님 「비빅품목등록 1213 이게 최신파일이야 … 이전 이파일과 관련있는곳 업데이트 빠짐없이해줘」 — 쪽길 탭 「vivic 품목등록1209」 → 「vivic 품목등록1213」(기준 엑셀 = Vivic품목등록1213), 글자만 바꿈.
@@ -620,7 +621,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.104.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.105.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1214</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -3566,11 +3567,13 @@ const 진아한크기 = g => [...g.사이즈][0] || '';   /* v1.91.0 뒤바뀐 �
 const 진아글폭 = v => Math.max(5, Math.ceil([...String(v)].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 1.5 : 1.02), 0)));   /* v1.91.0 입력칸 너비 = 글 길이 */
 function 진아단가묶음(){   /* 단가표 = 품목+사이즈 원 묶음 → 대표(묶기)별 */
   const 묶 = new Map();
-  for(const r of 진아명세){ const 키 = 진아묶키(r); if(!묶.has(키)) 묶.set(키, { 키, 품목:r.품목, 사이즈:new Set(), 단:new Map() });   /* v1.66.0 묶음 = 원열쇠 그대로(고쳐도 그 줄들 이어짐) */
+  /* v1.105.0 분배 방(사장님 「진아산업 단가표에 2025 명세의 것도 중복없이 나타나게 해주세요」) — 진아산업 단가표 = 2026 명세 + 2025명세(_진아거래명세2025) 중 단가 있는 줄 · 같은 품목+사이즈(진아묶키) = 한 줄 · 단가 = 일자별(가장 늦은 일자 먼저 — 2026 이 있으면 2026) · 창고 값은 안 옮김 */
+  const 명줄 = 진아 === 진아산업명 && 진아2025 && !진아2025.틀 ? [...진아명세, ...(진아2025.줄 || []).filter(r => 트(r.단가))] : 진아명세;
+  for(const r of 명줄){ const 키 = 진아묶키(r); if(!묶.has(키)) 묶.set(키, { 키, 품목:r.품목, 사이즈:new Set(), 단:new Map() });   /* v1.66.0 묶음 = 원열쇠 그대로(고쳐도 그 줄들 이어짐) */
     const g = 묶.get(키); g.사이즈.add(r.사이즈); const d = String(r.단가 ?? ''); if(!g.단.has(d)) g.단.set(d, []); g.단.get(d).push(r.일자); }
   for(const [키, r] of Object.entries(진아더)) if(!묶.has(키)) 묶.set(키, { 키, 품목:r.품목, 사이즈:new Set([r.사이즈]), 단:new Map([[트(r.단가), []]]), 더:true });   /* v1.90.0 명세가 들어오면 명세 줄이 이김 · v1.92.0 단가 = 더한줄.단가(사람이 정한 값) · 더 = 명세 없는 줄 */
   /* v1.96.0 사이즈 없는 명세 줄(다성 「갤러리 도어」 — 명세에 사이즈 칸 빈칸) = 같은 품목의 사이즈 있는 단가표 줄 모두의 단가·일자(명세 원본 그대로) · 진아 명세는 모두 사이즈 있음 = 안 바뀜 */
-  const 무 = 진아명세.filter(r => !트(r.사이즈));
+  const 무 = 명줄.filter(r => !트(r.사이즈));
   for(const g of 묶.values()){ if(![...g.사이즈].some(t => 트(t))) continue; const 같 = 무.filter(r => 트(r.품목) === 트(g.품목)); if(!같.length) continue;
     if(g.더){ g.단 = new Map(); g.더 = false; } for(const r of 같){ const d = String(r.단가 ?? ''); if(!g.단.has(d)) g.단.set(d, []); g.단.get(d).push(r.일자); } }
   const 보 = g => { const x = 진아고침[g.키] || {}; return { 품목:트(x.품목) || g.품목, 사이즈:트(x.사이즈) || [...g.사이즈].join(' · '), 고품:!!트(x.품목), 고사:!!트(x.사이즈) }; };
@@ -3759,7 +3762,7 @@ async function 진아고름(){   /* v1.71.0 사장님 「진아의 현재 구매
   el.innerHTML = [['단가표', '단가표'], ['거래명세', '거래명세'], ...(진아 === 진아산업명 ? [['2025명세', '2025명세']] : [])].map(([k, t]) => `<button class="chip${k===볼것 ? ' on' : ''}" data-k="${k}">${글(t)}</button>`).join('');   /* v1.104.0 2025명세 = 진아산업만 */
   el.querySelectorAll('.chip').forEach(b => b.onclick = () => { 볼것 = b.dataset.k; el.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x===b)); 진아명세그리기(); });
   const 속 = document.getElementById('속'); 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>';
-  const 처 = 진아; try{ await 진아명세받기().then(() => { if(!진아명세) throw new Error('단가표'); }); await 남단가처받기(); }catch(e){ if(고른===진아) 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; return; }
+  const 처 = 진아; try{ await 진아명세받기().then(() => { if(!진아명세) throw new Error('단가표'); }); await 남단가처받기(); if(진아 === 진아산업명 && !진아2025) await 진아2025받기(); }   /* v1.105.0 단가표에 2025명세 */catch(e){ if(고른===진아) 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; return; }
   if(고른===진아) 진아명세그리기();
 }
 

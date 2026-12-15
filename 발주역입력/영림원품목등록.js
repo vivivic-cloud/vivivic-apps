@@ -904,11 +904,15 @@ function 진아묶음셈(x, 처 = 단가처들[0]){
 /* v2.310.0 분배 방(사장님 「다성씨엔씨도 이렇게 만들어야해」) — 단가표 거래처 = 진아산업(_진아거래명세) + 다성씨엔씨산업(_다성거래명세) · 같은 셈(진아묶음셈) · id = 진아@… / 다성@… · 한 부속 = 한 줄(진아 먼저) */
 const 단가처들 = [{ 접:'진아', 처:'진아산업', 문서:'_진아거래명세' }, { 접:'다성', 처:'다성씨엔씨산업', 문서:'_다성거래명세' }, { 접:'수성', 처:'수성래핑', 문서:'_수성거래명세' }];   /* v2.313.0 수성래핑 단가표(같은 셈) */
 const 단가처자료 = {}, 단가처읽음 = new Set();
+/* v2.332.0 분배 방(사장님 「진아산업 단가표에 2025 명세의 것도 중복없이 나타나게 해주세요」) — 진아 셈 줄 = 2026 명세 + _진아거래명세2025 단가 있는 줄(보드매입현황 v1.105.0 단가표와 같음 · 가장 늦은 일자 = 2026 먼저) */
+const 진아2025문서 = '_진아거래명세2025';
+const 단가처셈자료 = 처 => { const x = 단가처자료[처.문서] || {}; if(처.접 !== '진아') return x; const y = (단가처자료[진아2025문서] || {}).줄 || []; return y.length ? Object.assign({}, x, { 줄:[...(x.줄 || []), ...y.filter(r => String(r.단가 ?? '').trim())] }) : x; };
 function 진아묶음합침(){ const 쓴 = new Set(), 목 = [];
-  for(const 처 of 단가처들) for(const g of 진아묶음셈(단가처자료[처.문서] || {}, 처)){ const 줄 = g.줄.filter(p => !쓴.has(p)); if(!줄.length) continue; 줄.forEach(p => 쓴.add(p)); 목.push(Object.assign(g, { 줄 })); }
+  for(const 처 of 단가처들) for(const g of 진아묶음셈(단가처셈자료(처), 처)){ const 줄 = g.줄.filter(p => !쓴.has(p)); if(!줄.length) continue; 줄.forEach(p => 쓴.add(p)); 목.push(Object.assign(g, { 줄 })); }
   return 목; }
 function 진아명세구독(){ const { doc, onSnapshot } = window.fbRead; if(!onSnapshot) return;
-  for(const 처 of 단가처들){ const 다 = () => { 단가처읽음.add(처.문서); if(단가처읽음.size === 단가처들.length) 진아읽음 = true; };
+  const 모두 = 단가처들.length + 1;   /* v2.332.0 + _진아거래명세2025 */
+  for(const 처 of [...단가처들, { 접:'진아2025', 문서:진아2025문서 }]){ const 다 = () => { 단가처읽음.add(처.문서); if(단가처읽음.size === 모두) 진아읽음 = true; };
     onSnapshot(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_영림원폼',처.문서), d => {
       단가처자료[처.문서] = d.exists() ? d.data() : {}; 다(); 진아묶음들 = 진아묶음합침(); 캐시비움(); try{ 공통확인(); }catch(e){ console.warn('단가표 공통', e); } try{ BOM다시(); }catch(e){} try{ 연동칠(); }catch(e){} }, () => { 다(); }); } }
 /* v2.229.0 분배 방(사장님 「필름 소요 = 2.5M당 생산량을 적고」 · 모든 필름 2.5M 고정) — 단가표 필름 = 가공 소요자재 중 원장(대분류 md·pb · 이은 부속의 합판코드) 아닌 것.
