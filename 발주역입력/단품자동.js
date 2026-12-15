@@ -1,4 +1,4 @@
-/* 발주역입력 / 단품자동.js v19 — 로앤·이룸 출고내역 제품명 「단품 추가」 자동 선택(한 벌, 두 쪽 같이)
+/* 발주역입력 / 단품자동.js v20 — 로앤·이룸 출고내역 제품명 「단품 추가」 자동 선택(한 벌, 두 쪽 같이)
    v1(12-13, 로앤 v1.12.0 · 이룸산업 v1.10.0): 사장님(그대로) 「업체별단품명과 연결된 테스트서버용의 품명의 부속 사이즈를 확인하여 부속명과 사이즈 일치시 로앤이룸출고명세의 제품명에 선택되게 해주세요」
      · 「유사사이즈 는 선택목록에 최상단에 나타나제품명을 선택할 수 있게 해주세요」 · 「같은 부속명·사이즈가 똑같은 제품이 여럿이면 - 네 모두 선택되게 해주세요」
      · 「사람이 이미 고른 칸은 - 제품명을 추가할 수 있습니다. 사람이 고른것을 유지하고 추가해 주세요」
@@ -76,6 +76,7 @@
    v19(12-15, 로앤 v1.32.0 · 이룸산업 v1.30.0): 사장님 「현재 단품명 선택시 선택된 제품명이 다시 사라집니다」 — 원칙: 목록에 나와 고를 수 있는 단품은 검사로 안 빠짐.
      ① 맞음(목록 거름 = 사람 단품 검사)이 두 쪽(로앤+이룸) 줄을 같이 봄 — 만들기({…, 짝달자리:[다른 쪽 달 창고]}) · 다른 쪽 줄을 다 읽기 전엔 null(목록 「읽는 중」·검사 안 함). 전엔 쪽마다 줄이 달라 한 쪽 목록에 나온 단품을 다른 쪽 창이 빼고 연동으로 같이 지움.
      ② 페이지: 목록 맨 위 추천 줄도 맞음으로 거름(전엔 안 거쳐 추천에서 고른 단품이 바로 빠짐).
+   v20(12-15, 로앤 v1.33.0 · 이룸산업 v1.31.0): v19 에 더해 다른 쪽 줄의 손 확정 부속명은 다른 쪽 _전체(짝부속자리) 값으로 셈 — 두 쪽 맞음이 같은 답(한 쪽 부속 값만 있던 줄 때문에 갈리던 것).
    쓰는 법: const 자단 = 단품자동.만들기({ 부속자리, 연결자리, 줄들:()=>null|[[p, 품목명, 사이즈글, 업체문서]], 연결:()=>{p:{단품들,자동들,뺀들}}, 문이름, 다시 })
      자단.듣기(db, fb) · 자단.셈(p) → {자동:[{코드,이름,말}], 추천:[{코드,이름,말}]} | null · 자단.바뀜() (줄들·연결·업체별이 바뀌면 · v11 연결만 바뀐 제품 = 자단.바뀜('연결', [p…])) */
 (function(){
@@ -94,7 +95,7 @@
   const 정글 = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);   /* v10 */
   const 사차 = (a, b) => Math.min(Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1])), Math.max(Math.abs(a[1]-b[0]), Math.abs(a[0]-b[1])));
   function 만들기(o){
-    let 짝줄 = null, 맞기억 = new Map(), 테 = null, 부 = null, 매 = null, 합 = null, 합때 = null, db = null, fb = null, 표 = null, 예약 = 0, 쓰는중 = false, 칸예약 = 0, 셈기억 = null, 판기억 = new Map(), 다시셀 = null;   /* v10 셈기억 = 만듦 한 번 동안만(같은 제품명·품목명 줄판 · 같은 부들) */
+    let 짝줄 = null, 건너부 = null, 맞기억 = new Map(), 테 = null, 부 = null, 매 = null, 합 = null, 합때 = null, db = null, fb = null, 표 = null, 예약 = 0, 쓰는중 = false, 칸예약 = 0, 셈기억 = null, 판기억 = new Map(), 다시셀 = null;   /* v10 셈기억 = 만듦 한 번 동안만(같은 제품명·품목명 줄판 · 같은 부들) */
     function 테셈(칸, 줄){
       const I = k => 칸.indexOf(k), 트 = (r, k) => { const i = I(k); return i < 0 ? '' : String(r.v[i] ?? '').trim(); };
       const 아래 = new Map(), 번제 = new Map(), 판수 = new Map();
@@ -112,6 +113,9 @@
         q.docs.forEach(x => { if(x.id.startsWith('_')) return; const v = x.data() || {}, 칸 = v.칸 || [], pi = 칸.indexOf('제품명'), qi = 칸.indexOf('품목'); if(pi < 0 || qi < 0) return;
           for(const r of v.줄 || []) 새.push([String(r.v[pi] ?? '').trim(), 품(r.v[qi]), String(r.v[qi] ?? '')]); });
         짝줄 = 새; 맞기억 = new Map(); clearTimeout(예약); 예약 = setTimeout(맞추기, 1500); if(o.다시) o.다시(); }, () => {});
+      if(o.짝달자리 && o.짝부속자리) f.onSnapshot(f.doc(d, ...o.짝부속자리, '_전체'), s => { const x = (s.exists() && s.data()) || {}, 판 = k => (x[k] && typeof x[k] === 'object') ? x[k] : {};   /* v19 다른 쪽 줄의 손 확정 부속명은 그 쪽 값으로 */
+        const 새 = { 분할:판('분할'), 부속:판('부속'), 줄부속:판('줄부속'), 제분할:판('제분할'), 제부속:판('제부속'), 줄분할:판('줄분할') };
+        if(건너부 && 정글(새) === 정글(건너부)) return; 건너부 = 새; 맞기억 = new Map(); clearTimeout(예약); 예약 = setTimeout(맞추기, 1500); if(o.다시) o.다시(); }, () => {});
       f.onSnapshot(f.doc(d, ...테자리, '_시트목록'), m => {
         const s = ((m.exists() && m.data().시트들) || []).find(x => x.이름 === '품목등록업로드');
         끊.forEach(g => g()); 끊 = []; if(!s) return;
@@ -259,10 +263,12 @@
     function 셈(p){ const t = 만듦(); return t ? (t.get(p) || { 자동:[], 추천:[] }) : null; }
     /* v12 「단품 추가」 목록 거름 — 손 확정 부속명 + 사이즈 ±2mm(돌림 포함) 짝이 하나라도 맞는 단품코드(소문자) */
     function 맞음상세(p){
-      if(!테 || !부) return null; const 줄0 = o.줄들(); if(!줄0 || !o.연결() || (o.짝달자리 && !짝줄)) return null;
+      if(!테 || !부) return null; const 줄0 = o.줄들(); if(!줄0 || !o.연결() || (o.짝달자리 && (!짝줄 || (o.짝부속자리 && !건너부)))) return null;
       if(맞기억.has(p)) return 맞기억.get(p);
-      const 짝들 = [], 줄 = o.짝달자리 ? 줄0.concat(짝줄) : 줄0;   /* v19 두 쪽 줄 — 목록 거름·사람 단품 검사가 두 쪽에서 같은 답 */
-      for(const [pp, 품, 사글] of 줄){ if(pp !== p) continue; const 사 = 두수(사글); if(!사) continue; for(const b of 부들(품, p, 사글)) 짝들.push([b, 사]); }
+      const 짝들 = [];   /* v19 두 쪽 줄 — 이 쪽 줄 = 이 쪽 부속 값 · 다른 쪽 줄 = 다른 쪽 부속 값 → 목록 거름·사람 단품 검사가 두 쪽에서 같은 답 */
+      for(const [pp, 품, 사글] of 줄0){ if(pp !== p) continue; const 사 = 두수(사글); if(!사) continue; for(const b of 부들(품, p, 사글)) 짝들.push([b, 사]); }
+      if(o.짝달자리){ const 원부 = 부; if(건너부) 부 = 건너부;
+        try{ for(const [pp, 품, 사글] of 짝줄){ if(pp !== p) continue; const 사 = 두수(사글); if(!사) continue; for(const b of 부들속(품, p, 사글)) 짝들.push([b, 사]); } } finally { 부 = 원부; } }
       const r = new Set(), 틀들 = new Map(), 짝부 = [...new Set(짝들.map(([b]) => b))];
       if(짝들.length) for(const [c, 하] of 테.아래){
         if(!하.some(y => 짝들.some(([b, 사]) => y.부 === b && 사차(y.규, 사) <= 2))) continue;   /* 맞는 짝 하나 이상(v12 그대로) */
