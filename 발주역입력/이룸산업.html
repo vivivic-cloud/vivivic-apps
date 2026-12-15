@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 이룸산업 — 이룸산업 「N월 이룸 엣지 출고 총내역」(PDF, 월별)을 달마다 표로 본다.
      사장님 11-18: 「폴더에 이룸산업 파일도 월별로 목록이 나타나게 해줘. 기능 넣지 말고 목록만 일단 나타나게 해줘.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.34.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.35.0
+     v1.35.0(12-15): 사장님(그대로) 「이건 잘못된논리 입니다. 같은부속명을 사용하면 부속의 사이즈확인후 맞으면 목록에 나타나야 합니다.」 — 「단품 추가」 목록 = 그 줄(누계·월·규격 팝업) 보이는 부속명과 같은 부속명 + 그 줄 사이즈 ±2mm 인 단품(단품자동 v24 줄맞음) · v18 「다른 부속 어긋나면 뺌」 되돌림.
      v1.34.0(12-15): 단품자동 v23 — 「골랐다고 치고」 셈에 분할(줄분할)도.
      v1.33.0(12-15): 단품자동 v22 — 고르면 손 확정 부속명이 바뀌는 단품은 「골랐다고 치고」 다시 셈해 맞을 때만 목록(고른 뒤 안 빠짐).
      v1.32.0(12-15): 단품자동 v21 — 다른 쪽 줄은 그 쪽 단품 차례로(두 쪽 맞음 같게).
@@ -244,7 +245,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.34.0</div>
+  <div class="badge">v1.35.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html" class="on">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1214</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>이룸산업 출고내역</h1>
@@ -257,7 +258,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <script src="../shared/viggle.js"></script>
 <script src="부속명통일.js?v=11"></script>
 <script src="표입력.js?v=18"></script><script src="../shared/구매처.js?v=2"></script>   <!-- 12-14 합판코드 고르기 창 · 등록완료 자재 + 거래처 -->
-<script src="단품자동.js?v=23"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
+<script src="단품자동.js?v=24"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.5 품목명 분할·부속명 드롭 공용(조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=5"></script>
 <script src="단품찾기.js?v=3"></script><script src="보이는줄.js?v=1"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
@@ -362,7 +363,7 @@ function 그리기(d){
       if(k==='색상구분') return 품자리 >= 0 && (제자리 >= 0 ? String(r.v[제자리]??'').trim() : '') ? 자단.색칸((제자리 >= 0 ? String(r.v[제자리]??'').trim() : ''), 품목명(r.v[품자리])) : '<td></td>';   /* v1.13.0 */
       if(k==='합판코드') return 품자리 >= 0 && (제자리 >= 0 ? String(r.v[제자리]??'').trim() : '') ? `<td>${자단.판칸((제자리 >= 0 ? String(r.v[제자리]??'').trim() : ''), 품목명(r.v[품자리]))}</td>` : '<td></td>';   /* v1.11.0 */
       if(k==='품목명' && 품자리 >= 0){ const 제 = 제자리 >= 0 ? String(r.v[제자리]??'').trim() : ''; return 부통.월품목칸(품목명(r.v[품자리]), 자동(제, 품목명(r.v[품자리])), 제 ? { 단들:단들(제), 사:부속통일.사정(r.v[품자리]) } : null, 제); }   /* v1.14.0 줄 열쇠 */   /* v1.6.0 부속명 통일·분할 */
-      return `<td${cls.trim()?` class="${cls.trim()}"`:''}>${글(자리[i] < 0 ? '' : r.v[자리[i]])}${이름?단품칸(이름, 업?[업.문서]:[]):''}</td>`;
+      return `<td${cls.trim()?` class="${cls.trim()}"`:''}>${글(자리[i] < 0 ? '' : r.v[자리[i]])}${이름?단품칸(이름, 업?[업.문서]:[], 품자리 >= 0 ? { m:품목명(r.v[품자리]), 사들:[부속통일.사정(r.v[품자리])] } : null):''}</td>`;
     }).join('') + '</tr>';
   }
   /* 「총 합 계」 — PDF 처럼 칸을 합친 그대로(첫 칸이 남은 칸을 다 차지 → 금액·필름 칸이 제자리에 온다) */
@@ -443,7 +444,7 @@ function 누계그리기(){
     const 업글 = 업들.map(([원,x]) => x ? x.이름 : 원).join(' · ');
     const 업td = 없.length ? `<td class="업체없음" title="${글('업체별 단품명 거래처 없음 — 출고업체명 '+없.join(', '))}">${글(업글)}</td>`
                           : `<td title="${글('출고업체명 '+업들.map(([원]) => 원).join(', '))}">${글(업글)}</td>`;
-    h += `<tr><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서)}</td>${메모.칸('누계제품', g.p + '\t' + g.품)}<td>${자단.판칸(g.p, g.품)}</td>${자단.색칸(g.p, g.품)}${부통.품목칸(g.품, '', 자동(g.p, g.품), { 단들:단들(g.p), 사들:누사들(g) }, g.p)}${메모.칸('누계품목', g.p + '\t' + g.품)}${사이즈칸(g.사)}${업td}${명세칸(g.규)}${부통.수량칸(g.품, g.합[0], 수글, g.p, { 단들:단들(g.p), 사들:누사들(g) })}${명세칸(g.단, 1)}` + g.합.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
+    h += `<tr><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서, { m:g.품, 사들:누사들(g) })}</td>${메모.칸('누계제품', g.p + '\t' + g.품)}<td>${자단.판칸(g.p, g.품)}</td>${자단.색칸(g.p, g.품)}${부통.품목칸(g.품, '', 자동(g.p, g.품), { 단들:단들(g.p), 사들:누사들(g) }, g.p)}${메모.칸('누계품목', g.p + '\t' + g.품)}${사이즈칸(g.사)}${업td}${명세칸(g.규)}${부통.수량칸(g.품, g.합[0], 수글, g.p, { 단들:단들(g.p), 사들:누사들(g) })}${명세칸(g.단, 1)}` + g.합.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
   }
   h += '<tr class="합"><td class="dpr-k" colspan="9">총 합 계</td><td class="num">' + 수글(총[0]) + '</td><td></td>' + 총.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
   h += '</tbody></table>';
@@ -462,7 +463,7 @@ function 팝그리기(줄들){
   let h = '<table class="dpr-t"><thead><tr><th>출처</th><th>제품명</th><th>품목명</th><th>사이즈</th></tr></thead><tbody>';
   for(const [g, m] of 맞은){
     const 문서 = [...new Set([...g.업.values()].filter(Boolean).map(x => x.문서))];
-    h += `<tr><td>${글(팝출처)}</td><td class="pc">${글(g.p)}${단품칸(g.p, 문서)}</td>${부통.품목칸(g.품, '', 자동(g.p, g.품), { 단들:단들(g.p), 사들:누사들(g) }, g.p)}${사이즈칸(m)}</tr>`;
+    h += `<tr><td>${글(팝출처)}</td><td class="pc">${글(g.p)}${단품칸(g.p, 문서, { m:g.품, 사들:[...m.keys()].map(v => 부속통일.사정(v)) })}</td>${부통.품목칸(g.품, '', 자동(g.p, g.품), { 단들:단들(g.p), 사들:누사들(g) }, g.p)}${사이즈칸(m)}</tr>`;
   }
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
@@ -611,7 +612,7 @@ function 자동줄(p){
   const 셈 = 자단.셈(p), 말 = c => { const x = 셈 && 셈.추천.find(y => 소(y.코드) === 소(c)); return x ? x.말 : '부속명·사이즈 같음'; };
   return 자동보임(p).map(d => `<div class="dp"><button type="button" class="dn 자동" data-c="${글(d.코드)}" title="${글('자동 — ' + 말(d.코드))}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button><button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`).join('');
 }
-function 단품칸(p, 업들){ return `<div class="vk" data-p="${글(p)}" data-u="${글((업들||[]).join('|'))}"><div class="dl">${단품줄(p)}</div><div class="더">${추가단추}</div></div>`; }
+function 단품칸(p, 업들, 줄){ return `<div class="vk" data-p="${글(p)}" data-u="${글((업들||[]).join('|'))}"${줄 ? ` data-m="${글(줄.m)}" data-s="${글(줄.사들.join('|'))}"` : ''}><div class="dl">${단품줄(p)}</div><div class="더">${추가단추}</div></div>`; }
 
 let 후보 = null, 후보칸 = null, 후보들 = [];
 function 후보닫기(){
@@ -658,7 +659,7 @@ function 후보그리기(input){
   후보들 = [];
   if(!업들.length){ 후보.innerHTML = '<div class="msg bad">업체별 단품명 거래처 없음</div>'; return; }
   const 전목 = 업체단품.목록(업들);
-  const 맞 = 자단.맞음(p);   /* v12(단품자동) 업체별 단품명 중 손 확정 부속명·사이즈 ±2mm 짝이 맞는 단품만 */
+  const 맞 = vk.dataset.m != null ? 자단.줄맞음(p, vk.dataset.m, (vk.dataset.s || '').split('|'), ((자동(p, vk.dataset.m) || {}).자동) || '') : 자단.맞음(p);   /* v1.37 그 줄 = 줄맞음(단품자동 v24) · v12(단품자동) 업체별 단품명 중 손 확정 부속명·사이즈 ±2mm 짝이 맞는 단품만 */
   if(!전목 || !맞){ 후보.innerHTML = '<div class="msg">업체별 단품명을 읽는 중…</div>'; return; }
   const 목 = 전목.filter(d => 맞.has(소(d.코드)));
   const 찾글 = d => (d.이름+' '+d.코드).toLowerCase().replace(/\s+/g,'');
