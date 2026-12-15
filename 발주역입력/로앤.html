@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.27.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.28.0
+     v1.28.0(12-15): 사장님(그대로) 「로앤/이룸 양쪽이 제품명 /부속명이 동일한 부분은 선택이 동일하게 연동되게 해주세요」 — 손 선택을 저장할 때 다른 쪽(이룸) 창고에도 같은 값을 씀: 제품명 단품(단품들·뺀단품들 · 사람 단품 논리 고침 포함 — 문서 = 같은 제품명) · 분할·부속명(제분할·제부속 = 같은 제품명+품목명 · 줄부속) · 합판코드(같은 제품명+품목명). 자동 값(자동단품들·줄자동)은 쪽마다 셈. 12-15 지금 다른 값 합침(단품 = 나중 고친때 · 한쪽만 = 복사 · 제분할·제부속 둘 다 옛 값 다름 = 로앤 값 · 합판 = 나중 합판때). 부속명통일.js v10 짝자리 · 단품자동.js v15 짝자리 · 팝업 같은 코드.
      v1.27.0(12-15): 사장님(그대로) 「사이즈클릭으로 나타나는 로앤이룸출고내역 선택팝업이 목록의 길이에 따라 제품선택이 안되고 있습니다 로앤 이룸 경계에서 선택목록 가려짐등의 이유인것 같습니다. 이경계이동이 가능하여 화면에서 기능이 잘리지 않도록 해주세요」 — 규격 팝업 틀 안에서만: 「단품 추가」 목록을 글 채운 뒤 다시 자리 잡음(팝후보자리) — 아래에 안 들면 더 넓은 위로 열고, 늘 틀 안(넘치면 목록 안 스크롤). 경계 옮기기 = 규격찾기.js v5. 팝업 아닌 본 화면 = 전과 같음.
      v1.26.0(12-15): 사장님(그대로) 「사람이 선택한 부분도 논리에 맞지 않으면 자동으로 변경되게 해주세요.」 — 사람이 고른 단품(단품들) 중 「단품 추가」 목록 거름(v1.24.0 자단.맞음)과 같은 기준에 하나도 안 맞는 것(이 제품명 손 확정 부속명+사이즈 짝 중 테스트서버용 그 단품 부속과 부속명 같음+±2mm 짝이 없음)을 자동으로 뺌 → 자동 단품이 채움(단품자동.js v14 자동고침 · 되돌릴 기록 = 같은 문서 논리뺀단품들). 손 확정 짝이 없는 제품명·테스트서버용에 없는 단품 = 그대로. 그 단품 열쇠로 고른 사람 부속명(줄부속)은 「제품:제품명」 열쇠로 같이 옮겨 보이던 값 그대로. 팝업(규격찾기.js) 같은 코드.
      v1.25.1(12-15): 사장님 「현재 페이지에 메뉴로 있는 비빅품목등록 1213도 1214 파일로 업데이트 해줘」 — 쪽길 탭 「vivic 품목등록1213」 → 「vivic 품목등록1214」(글자만).
@@ -238,7 +239,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.27.0</div>
+  <div class="badge">v1.28.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1214</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -249,9 +250,9 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
-<script src="부속명통일.js?v=9"></script>
+<script src="부속명통일.js?v=10"></script>
 <script src="표입력.js?v=18"></script><script src="../shared/구매처.js?v=2"></script>   <!-- 12-14 합판코드 고르기 창 · 등록완료 자재 + 거래처 -->
-<script src="단품자동.js?v=14"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
+<script src="단품자동.js?v=15"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.0 품목명 분할·부속명 드롭 공용(이룸산업·조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=5"></script>
 <script src="단품찾기.js?v=3"></script><script src="보이는줄.js?v=1"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
@@ -468,7 +469,7 @@ function 팝그리기(줄들){
 /* v1.6.0 사장님 「로앤출고내역의 품목명도 이룸산업의 그것과 동일하게 만들어줘」 — 공용 부속명통일.js(이룸산업 v1.6.5 와 같은 코드): 누계 품목명 분할·부속명 드롭·수량 나눔 · 월별 명세 품목명·수량·보링 가공비 따라감.
    저장 = 창고 `발주역입력_로앤_품목명/_전체`(이룸과 따로, 같은 꼴) · 같은 품목명 = 모든 제품. 원본·PDF 그대로. */
 const 부통자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_품목명'];
-const 부통 = 부속통일.만들기({ 자리:부통자리, 다시그림: () => 다시그림(), 띠: 말 => 띠(말), 메아리거름:true, 제품별:true });   /* v9 분할·옛 부속 = 제품명⇥품목명 */   /* v8 같은 값 되돌아옴 = 안 그림 */
+const 부통 = 부속통일.만들기({ 자리:부통자리, 다시그림: () => 다시그림(), 띠: 말 => 띠(말), 메아리거름:true, 제품별:true, 짝자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_품목명'] });   /* v1.28.0 로앤↔이룸 연동 */   /* v9 분할·옛 부속 = 제품명⇥품목명 */   /* v8 같은 값 되돌아옴 = 안 그림 */
 const 메모 = 메모칸.만들기({ 자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_메모'], 띠: 말 => 띠(말) });   /* v1.7.0 */
 /* v1.10.0 · v1.11.0 자동 확정(테스트서버용 제품 + 사이즈) — 셈은 공용 부속명통일.js v5 자동만들기(이룸산업·재단과 같은 코드). 머리 기록 v1.10.0. */
 const 자셈 = 부속통일.자동만들기({ 단품: p => [...((연결[p] && 연결[p].단품들) || []), ...자동보임(p)], 다시: () => 다시그림(),   /* 단품자동 v1 자동 단품도 */
@@ -478,7 +479,7 @@ const 자셈 = 부속통일.자동만들기({ 단품: p => [...((연결[p] && �
     return o; } });
 const 자동 = (p, 품) => 자셈.셈(p, 품);
 /* 단품자동 v1 — 제품명 「단품 추가」 자동 선택(공용 단품자동.js, 로앤·이룸 같은 코드) · 손 확정 부속명 = 이 쪽 품목명 창고 _전체 */
-const 자단 = 단품자동.만들기({ 메아리거름:true, 자동고침:true, 부속자리:부통자리, 합판자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_합판'], 연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_단품'], 문이름: p => 문이름(p), 연결: () => 연결읽음 ? 연결 : null, 띠: 말 => 띠(말), 다시: () => { if(!(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input'))) document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); },
+const 자단 = 단품자동.만들기({ 메아리거름:true, 자동고침:true, 짝연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_단품'], 짝부속자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_품목명'], 짝합판자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_합판'], 부속자리:부통자리, 합판자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_합판'], 연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_단품'], 문이름: p => 문이름(p), 연결: () => 연결읽음 ? 연결 : null, 띠: 말 => 띠(말), 다시: () => { if(!(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input'))) document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); },
   줄들: () => { if(!달들.length || !달들.every(m => 받은[m])) return null; const o = [];
     for(const m of 달들){ const d = 받은[m], 칸 = d.칸 || [], pi = 칸.indexOf('제품명'), qi = 칸.indexOf('품목'), ui = 칸.indexOf('출고업체명'); if(pi < 0 || qi < 0) continue;
       for(const r of d.줄 || []){ const 업 = ui >= 0 ? 업체단품.맞춤(r.v[ui]) : null; o.push([String(r.v[pi] ?? '').trim(), 품목명(r.v[qi]), String(r.v[qi] ?? ''), 업 ? 업.문서 : '']); } }
@@ -523,6 +524,7 @@ function 다시그림속(){
      {제품명, 단품들:[{단품코드,단품명}], 단품코드, 단품명(= 첫 단품), 고친때}. 같은 제품명이면 어느 달이든 같은 단품.
    저장 = 바뀐 것만 setDoc merge, onSnapshot 으로 받아 다른 창·기기에서 바꾼 것도 바로. 실패 = 맨 위 빨간 띠. */
 const 연결자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_단품'];
+const 짝연결자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_단품'];   /* v1.28.0 다른 쪽 — 손 선택 같이 씀 */
 let 연결 = {}, 연결읽음 = false;
 const 문이름 = p => p.replace(/\//g,'／') || '_빈이름';
 function 문해석(x){
@@ -569,7 +571,9 @@ function 바꾸기(p, 고침){
               단품코드: 새.단품들[0] ? 새.단품들[0].코드 : deleteField(), 단품명: 새.단품들[0] ? 새.단품들[0].이름 : deleteField(),
               뺀단품들: (새.뺀들||[]).length ? 새.뺀들 : deleteField() };   /* 단품자동 v1 사람이 뺀 단품 = 자동으로 다시 안 붙음 */
   연결[p] = 새; 제품다시(p); 자단.바뀜('연결', [p]);   /* 단품자동 v1 뺀·고른 것 바로 셈 */
-  setDoc(doc(window.db, ...연결자리, 문이름(p)), {제품명:p, ...w, 고친때:new Date().toISOString()}, {merge:true})
+  const 때 = new Date().toISOString();
+  setDoc(doc(window.db, ...짝연결자리, 문이름(p)), {제품명:p, ...w, 고친때:때}, {merge:true}).catch(e => 띠('이룸 쪽에 같이 저장하지 못했습니다 ' + ((e&&(e.code||e.message))||'')));   /* v1.28.0 로앤↔이룸 연동 — 같은 제품명 문서 */
+  setDoc(doc(window.db, ...연결자리, 문이름(p)), {제품명:p, ...w, 고친때:때}, {merge:true})
     .then(() => 띠(''), e => 띠('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((e&&(e.code||e.message))||'')));
 }
 function 띠(말){ const el = document.getElementById('띠'); if(!el) return; el.textContent = 말; el.hidden = !말; }
