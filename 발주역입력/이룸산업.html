@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 이룸산업 — 이룸산업 「N월 이룸 엣지 출고 총내역」(PDF, 월별)을 달마다 표로 본다.
      사장님 11-18: 「폴더에 이룸산업 파일도 월별로 목록이 나타나게 해줘. 기능 넣지 말고 목록만 일단 나타나게 해줘.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.37.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.38.0
+     v1.38.0(12-15): 사장님 「선택품 없이 검색시 거래처 선택이 안됩니다.」 — 이룸 「단품 추가」 목록에 거래처 체크 줄이 아예 없었음(로앤만 v1.9.1) → 로앤과 같은 체크 줄을 늘 목록 맨 위에(결과 없음·고른 단품 없음·검색어 안 맞아도) · 켠 거래처 단품도 같은 거름(줄맞음).
      v1.37.0(12-15): 단품자동 v26 — 사람 단품 검사는 손 확정 부속명 있는 제품명만.
      v1.36.0(12-15): 단품자동 v25 — 목록 셈이 화면의 회색 부속명(줄자동)까지 같은 글자로.
      v1.35.0(12-15): 사장님(그대로) 「이건 잘못된논리 입니다. 같은부속명을 사용하면 부속의 사이즈확인후 맞으면 목록에 나타나야 합니다.」 — 「단품 추가」 목록 = 그 줄(누계·월·규격 팝업) 보이는 부속명과 같은 부속명 + 그 줄 사이즈 ±2mm 인 단품(단품자동 v24 줄맞음) · v18 「다른 부속 어긋나면 뺌」 되돌림.
@@ -224,6 +225,7 @@ html,body{height:100%;overflow:hidden}
 .vk .dp .dx:hover{color:var(--vg-red);border-color:var(--vg-red)}
 .vk .더{margin-top:2px}
 .vk .추가{font-weight:600;color:var(--vg-muted);background:var(--vg-fill);border-color:var(--vg-edge)}
+.vpd div.조립처{white-space:normal;cursor:default}.vpd div.조립처:hover{background:none}.vpd .조립처 label{display:inline-block;margin-right:8px;cursor:pointer;white-space:nowrap}.vpd .조립처 input{margin:0 3px 0 0;vertical-align:-2px;pointer-events:none}   /* v1.9.0 */
 .vpd div.got{color:var(--vg-muted)}
 /* 출고업체명이 업체별 단품명 거래처와 짝이 없음 — 까닭은 마우스 */
 .dpr-t td.업체없음{background:#FFF1E0}
@@ -247,7 +249,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.37.0</div>
+  <div class="badge">v1.38.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html" class="on">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1214</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>이룸산업 출고내역</h1>
@@ -617,6 +619,10 @@ function 자동줄(p){
 function 단품칸(p, 업들, 줄){ return `<div class="vk" data-p="${글(p)}" data-u="${글((업들||[]).join('|'))}"${줄 ? ` data-m="${글(줄.m)}" data-s="${글(줄.사들.join('|'))}"` : ''}><div class="dl">${단품줄(p)}</div><div class="더">${추가단추}</div></div>`; }
 
 let 후보 = null, 후보칸 = null, 후보들 = [];
+/* v1.38.0 조립거래처 체크(로앤 v1.9.1 과 같음) = 업체별 단품명 업체(문서) · 켬 = (그 줄 출고업체 ∪ 더켬) − 끔 · 이 기기 기억 */
+const 기억셋 = k => new Set((() => { try{ return JSON.parse(localStorage.getItem(k) || '[]'); }catch(e){ return []; } })());
+const 조립처끔 = 기억셋('이룸_조립처끔v2'), 조립처더켬 = 기억셋('이룸_조립처더켬');
+function 조립처기억(){ try{ localStorage.setItem('이룸_조립처끔v2', JSON.stringify([...조립처끔])); localStorage.setItem('이룸_조립처더켬', JSON.stringify([...조립처더켬])); }catch(e){} }
 function 후보닫기(){
   if(후보){ 후보.remove(); 후보=null; }
   const 더 = 후보칸 && 후보칸.closest('.더'); 후보칸 = null;
@@ -656,17 +662,24 @@ function 후보그리기(input){
   const vk = input.closest('.vk'), p = vk.dataset.p, 업들 = (vk.dataset.u||'').split('|').filter(Boolean);
   if(!후보){ 후보 = document.createElement('div'); 후보.className='vpd'; document.body.appendChild(후보);
     후보.addEventListener('pointerdown', e => e.preventDefault());
-    후보.addEventListener('click', e => { const d = e.target.closest('div[data-i]'); if(d && 후보칸) 고르기(후보칸, d.dataset.i); }); }
+    후보.addEventListener('click', e => { const j = e.target.closest('label[data-j]');
+      if(j){ e.preventDefault(); const n = j.dataset.j, 기본 = j.dataset.b === '1', 켜짐 = j.querySelector('input').checked;   /* v1.9.1 */
+        if(기본){ if(켜짐) 조립처끔.add(n); else 조립처끔.delete(n); } else { if(켜짐) 조립처더켬.delete(n); else { 조립처더켬.add(n); 조립처끔.delete(n); } }
+        조립처기억(); if(후보칸) 후보그리기(후보칸); return; }
+      const d = e.target.closest('div[data-i]'); if(d && 후보칸) 고르기(후보칸, d.dataset.i); }); }
   const 새로 = 후보칸 !== input; 후보칸 = input; 후보자리(input, 새로);
   후보들 = [];
-  if(!업들.length){ 후보.innerHTML = '<div class="msg bad">업체별 단품명 거래처 없음</div>'; return; }
-  const 전목 = 업체단품.목록(업들);
+  /* 이룸 v1.38.0 = 로앤 v1.9.1 같은 거래처 체크 줄(늘 맨 위 — 결과 없음·고른 단품 없음·검색어 안 맞아도) · v1.9.1 후보 = 업체별 단품명 단품만 · 처음 켬 = 그 줄 출고업체(짝 없으면 모든 조립거래처) */
+  const 모든 = 업체단품.문서들(), 기본 = 업들.length ? 업들 : 모든;
+  const 켬 = 모든.filter(u => (기본.includes(u) || 조립처더켬.has(u)) && !조립처끔.has(u));
+  const 조체크 = '<div class="조립처">' + 모든.map(u => `<label data-j="${글(u)}" data-b="${기본.includes(u) ? 1 : 0}"><input type="checkbox"${켬.includes(u) ? ' checked' : ''} tabindex="-1">${글(업체단품.별명(u))}</label>`).join('') + '</div>';
+  const 전목 = 업체단품.목록(켬);
   const 맞 = vk.dataset.m != null ? 자단.줄맞음(p, vk.dataset.m, (vk.dataset.s || '').split('|'), ((자동(p, vk.dataset.m) || {}).자동) || '') : 자단.맞음(p);   /* v1.37 그 줄 = 줄맞음(단품자동 v24) · v12(단품자동) 업체별 단품명 중 손 확정 부속명·사이즈 ±2mm 짝이 맞는 단품만 */
-  if(!전목 || !맞){ 후보.innerHTML = '<div class="msg">업체별 단품명을 읽는 중…</div>'; return; }
+  if(!전목 || !맞){ 후보.innerHTML = 조체크 + '<div class="msg">업체별 단품명을 읽는 중…</div>'; return; }
   const 목 = 전목.filter(d => 맞.has(소(d.코드)));
   const 찾글 = d => (d.이름+' '+d.코드).toLowerCase().replace(/\s+/g,'');
   const 낱 = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-  let t = '', 비슷 = false;
+  let t = 조체크, 비슷 = false;
   if(!낱.length) 후보들 = 목.slice();
   else 후보들 = 목.filter(d => 낱.every(w => 찾글(d).includes(w)));
   if(낱.length && !후보들.length){   /* 다 맞는 것 없음 — 비슷한 순(전과 같은 셈) */
@@ -680,7 +693,7 @@ function 후보그리기(input){
   { const 추 = (자단.셈(p) || { 추천:[] }).추천.filter(x => 맞.has(소(x.코드))); if(추.length){ const 추코 = new Set(추.map(x => 소(x.코드))); 후보들 = [...추, ...후보들.filter(d => !추코.has(소(d.코드)))]; } }   /* 단품자동 v1 같음·비슷 사이즈 단품 = 맨 위(까닭 = 마우스) */
   if(비슷) t += '<div class="msg">다 맞는 단품 없음 — 비슷한 순</div>';
   if(!후보들.length) t += '<div class="msg">맞는 단품 없음</div>';
-  t += 후보들.map((d,i) => `<div data-i="${i}" class="${i===0?'on':''}${단품있나(p,d.코드)||자동있나(p,d.코드)?' got':''}"${d.말?` title="${글(d.말)}"`:''}>${단품있나(p,d.코드)||자동있나(p,d.코드)?'✓ ':''}${글(d.이름)}<span class="cd">${글(d.코드)}${업들.length>1?' · '+글(d.업체):''}</span></div>`).join('');
+  t += 후보들.map((d,i) => `<div data-i="${i}" class="${i===0?'on':''}${단품있나(p,d.코드)||자동있나(p,d.코드)?' got':''}"${d.말?` title="${글(d.말)}"`:''}>${단품있나(p,d.코드)||자동있나(p,d.코드)?'✓ ':''}${글(d.이름)}<span class="cd">${글(d.코드)}${켬.length>1?' · '+글(d.업체):''}</span></div>`).join('');
   후보.innerHTML = t;
 }
 function 고르기(input, i){
