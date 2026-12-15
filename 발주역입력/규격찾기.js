@@ -86,7 +86,7 @@ document.addEventListener('mousemove', e => {
 /* ── 팝업 창 ── */
 let 창 = null, 지금규격 = '';
 const 틀들 = {};   /* 출처 → iframe */
-const 틀판 = 'l1.40.0-i1.39.0-1';
+const 틀판 = 'l1.41.0-i1.40.0-1';
 const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
 const 나눔열쇠 = 열쇠 + '_나눔', 틀최소 = 120;   /* v5 경계 = 로앤 틀 몫(0~1) */
 let 나눔 = (() => { try{ const v = +localStorage.getItem(나눔열쇠); return v > 0 && v < 1 ? v : null; }catch(e){ return null; } })(), 나눔끈 = null;

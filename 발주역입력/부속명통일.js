@@ -46,6 +46,10 @@
        누계 칸(사이즈 여럿) = 그 사이즈 중 하나라도 나뉘면 나뉨 · 분할 = 사이즈마다 있던 열쇠 그대로, 없으면 단들[0] 열쇠에 씀 · ⋈ = 그 칸 단들×사이즈 열쇠 모두 지움.
        월 줄 = 그 줄 사이즈 하나. 제분할(제품명⇥품목명) = 12-15 줄분할로 옮김 뒤 안 봄(지우지 않음 · 줄을 안 넘긴 칸만 전처럼).
        API: 수량칸(m, 합, 표글, p, 줄) · 나눈수(m, n, p, 줄) · 부속통일.분찾기(문서값, 단들, 품목명, 사들) → {v, k}|null. 짝자리 연동에 줄분할 더함. */
+/* v12(12-15, 로앤 v1.41.0 · 이룸산업 v1.40.0): 사장님(분배 방) 「밀키/킨포700-화이트_중측판」이 「중측판(하)」로 잡히던 것 「네 작업해 주세요」
+     — 보임 차례 = 줄부속(사람) → 줄자동 → 단품셈(고른 단품의 테스트서버용 부속 중 사이즈 ±2mm 부속명이 하나일 때) → 옛 제부속 → 화면 자동. 저장 안 함.
+       단품셈(단들, 사, 부속) = 부속(코드) → [{부, 규:[a,b], 규글}] · 맞는 이름이 둘 이상(단품끼리 다름도) = null. 나뉜 줄(위·아래)은 안 봄.
+       만들기({…, 단품부속: 코드 => 자셈.부속(코드)}) 를 켠 쪽(로앤·이룸)만 · 줄찾기 끝 인자 부속 = 같은 길(자뺌이면 안 봄 — 돌고 돎 막음). 안 넘기면(재단·조혼가구부속명) 전과 같음. */
 (function(){
   const 정글 = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);   /* v8 칸 차례 상관없이 견줌 */
   if(window.부속통일) return;
@@ -57,12 +61,19 @@
   /* v6 줄 열쇠 */
   const 사정 = s => { const m = String(s ?? '').match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/); return m ? (+m[1]) + '*' + (+m[2]) : ''; };
   const 줄열 = (c, m, 사, 반) => [c, m, 사].join('\t') + (반 ? '\t' + 반 : '');
-  function 줄찾기(x, 단들, m, 사, 반, 자뺌, p){   /* → { v, 새, k } — 새 = 줄 값 · 아니면 옛 부속[품목명] · v9 p 있으면 제부속[p⇥품목명] */
+  function 줄찾기(x, 단들, m, 사, 반, 자뺌, p, 부속){   /* → { v, 새, k } — 새 = 줄 값 · 아니면 옛 부속[품목명] · v9 p 있으면 제부속[p⇥품목명] */
     const 줄 = (x && x.줄부속) || {}, 부 = (x && x.부속) || {};
     for(const c of 단들 || []){ const k = 줄열(c, m, 사, 반); if(줄[k] != null) return { v:String(줄[k]), 새:true, k }; }
     if(!자뺌){ const 자 = (x && x.줄자동) || {}; for(const c of 단들 || []){ const z = 자[줄열(c, m, 사, 반)]; if(z && z.v) return { v:String(z.v), 새:false, 자:true, 말:String(z.말 || ''), k:null }; } }   /* v7 */
+    if(!자뺌 && !반 && 부속){ const z = 단품셈(단들, 사, 부속); if(z) return { v:z.v, 새:false, 자:true, 말:z.말, k:null }; }   /* v12 */
     if(p != null) return { v:((x && x.제부속) || {})[p + '\t' + (반 ? m + '\t' + 반 : m)] || '', 새:false, k:null };   /* v9 */
     return { v:부[반 ? m + '\t' + 반 : m] || '', 새:false, k:null };
+  }
+  function 단품셈(단들, 사, 부속){   /* v12 → { v, 말 } | null */
+    const s = 두수(사); if(!s) return null; let z = null;
+    for(const c of 단들 || []) for(const x of 부속(c) || []){ if(!x.규 || 사차(s, x.규) > 2) continue;
+      if(z && z.v !== x.부) return null; if(!z) z = { v:x.부, 말:'테스트서버용 ' + c + ' · ' + x.부 + ' ' + x.규글 }; }
+    return z;
   }
   function 분찾기(x, 단들, m, 사들){   /* v11 → { v:{방식,…}, k } | null */
     const 분 = (x && x.줄분할) || {}, 사 = 사들 && 사들.length ? 사들 : [''];
@@ -156,7 +167,7 @@
     const 제 = !!o.제품별, 분칸 = 제 ? '제분할' : '분할', 부칸 = 제 ? '제부속' : '부속';
     const 열 = (k, p) => 제 ? String(p ?? '') + '\t' + k : k;
     const 부값 = (k, p) => (값[부칸] || {})[열(k, p)] || '';
-    const 찾기 = (단들, m, 사, 반, p) => 줄찾기(값, 단들, m, 사, 반, false, 제 ? String(p ?? '') : undefined);
+    const 찾기 = (단들, m, 사, 반, p) => 줄찾기(값, 단들, m, 사, 반, false, 제 ? String(p ?? '') : undefined, o.단품부속);
     const 피 = p => 제 ? ` data-p="${글(p ?? '')}"` : '';
     const 줄표 = new Map();   /* v4 줄 열쇠 → z(그 줄 드롭 목록) */
     const 단표 = new Map();   /* v6 단추 → { m, 단들, 사, 반, z } */
@@ -324,12 +335,12 @@
     const 테자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록'];
     function 테셈(칸, 줄){
       const I = k => 칸.indexOf(k), 트 = (r, k) => { const i = I(k); return i < 0 ? '' : String(r.v[i] ?? '').trim(); };
-      const 번제 = new Map(), 명제 = new Map(), 아래 = new Map(), 모든 = new Set();
+      const 번제 = new Map(), 명제 = new Map(), 아래 = new Map(), 소아래 = new Map(), 모든 = new Set();
       for(const r of 줄) if(트(r, '품목자산분류') === '제품'){ const b = 트(r, '품번'), n = 트(r, '품명'); if(!b) continue; 번제.set(b, n); (명제.get(n) || 명제.set(n, []).get(n)).push(b); }
       for(const r of 줄){ if(트(r, '품목자산분류') !== '반제품' || !트(r, '품번')) continue;   /* 확정 = 품번 있음 */
         const 부 = 꼬리(트(r, '품명')); if(!부) continue; 모든.add(부);
-        const m = 트(r, '모품목(상위 품번)'); (아래.get(m) || 아래.set(m, []).get(m)).push({ 부, 규:두수(트(r, '규격')), 규글:트(r, '규격') }); }
-      테 = { 번제, 명제, 아래, 모든:[...모든].sort((a,b) => a.localeCompare(b, 'ko')) };
+        const m = 트(r, '모품목(상위 품번)'); const x = { 부, 규:두수(트(r, '규격')), 규글:트(r, '규격') }, l = m.toLowerCase(); (아래.get(m) || 아래.set(m, []).get(m)).push(x); (소아래.get(l) || 소아래.set(l, []).get(l)).push(x); }
+      테 = { 번제, 명제, 아래, 소아래, 모든:[...모든].sort((a,b) => a.localeCompare(b, 'ko')) };
       표.clear(); o.다시();
     }
     function 듣기(db, fb){ let 끊 = [];
@@ -359,7 +370,7 @@
       const z = { g:열, 부들:하, 자동: 하나 ? 하나[0] : null, 목록:목, 종: 하나 ? '자동' : '애매', 말: 하나 ? '테스트서버용 ' + [...번].map(b => 테.번제.get(b)).join(' · ') + ' · ' + 하나[0] + ' ' + 하나[1] : '' };
       if(사들) 표.set(열, z); return z;
     }
-    return { 듣기, 셈, 비움(사도, 제품들){ if(제품들 && !사도){ const 앞 = new Set(제품들); for(const k of [...표.keys()]) if(앞.has(k.slice(0, k.indexOf('\t')))) 표.delete(k); return; } 표.clear(); if(사도) 사표 = null; }, 읽음:() => !!테 };   /* v8 제품들 = 그 제품만 */
+    return { 듣기, 셈, 부속:c => 테 && 테.소아래.get(String(c).toLowerCase()), 비움(사도, 제품들){ if(제품들 && !사도){ const 앞 = new Set(제품들); for(const k of [...표.keys()]) if(앞.has(k.slice(0, k.indexOf('\t')))) 표.delete(k); return; } 표.clear(); if(사도) 사표 = null; }, 읽음:() => !!테 };   /* v8 제품들 = 그 제품만 */
   }
-  window.부속통일 = { 만들기, 위수, 나눈이름, 자동만들기, 사정, 줄찾기, 줄열, 분찾기 };
+  window.부속통일 = { 만들기, 위수, 나눈이름, 자동만들기, 사정, 줄찾기, 줄열, 분찾기, 단품셈 };
 })();
