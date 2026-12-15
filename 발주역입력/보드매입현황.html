@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.103.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.103.2
+     v1.103.2(12-15): 사장님 「현재 페이지에 메뉴로 있는 비빅품목등록 1213도 1214 파일로 업데이트 해줘」 — 쪽길 탭 「vivic 품목등록1213」 → 「vivic 품목등록1214」(글자만).
      v1.103.1(12-14): 사장님 「비빅품목등록 1213 이게 최신파일이야 … 이전 이파일과 관련있는곳 업데이트 빠짐없이해줘」 — 쪽길 탭 「vivic 품목등록1209」 → 「vivic 품목등록1213」(기준 엑셀 = Vivic품목등록1213), 글자만 바꿈.
      v1.103.0(12-14): 사장님 「보드매입현황 품목·자재 필요할 때만 받기」 — 입력폼 erp_items = 열 때 안 받고, 쓰는 화면(「N월 명세서」 품명 고르기·진아·다성·수성 단가표)이 처음 찾을 때 듣기 시작 · erp_materials = 모든 거래처 첫 화면(전체 — 자재명·자재번호 칸·등록완료)이 써서 그대로 열 때 받음.
      v1.102.0(12-14): 사장님 「가볍게 하기 2단계 … 이 화면이 실제로 쓰는 상태와 칸만 받도록 줄여 주세요」 — 입력폼 erp_processes·erp_flows·erp_workcenters = status 완료만 받음(이 쪽은 완료만 씀) · erp_warehouses 안 받음(이 쪽에서 안 씀) · erp_materials·erp_purprices·erp_items 는 상태 글(대기·진행중·오류)도 써서 그대로.
@@ -618,9 +619,9 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.103.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.103.2</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
-<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1213</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1214</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
 <div class="months" id="거래처"></div>
 <div class="months" id="볼것"></div>
