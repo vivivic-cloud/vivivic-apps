@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.28.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.28.1
+     v1.28.1(12-15): 규격 팝업 틀을 경계로 작게 줄였을 때 「단품 추가」를 열면 옛 「아래 160px 확보」 밀기가 칸을 틀 위로 밀어 목록이 위로 잘림 → 팝업에선 그 밀기 안 함 · 열 때 칸이 안 보이면 보이게(머리 밑), 위·아래 둘 다 모자라면 칸을 머리 밑으로 올려 아래 자리 넓힘(팝후보자리). 본 화면 그대로.
      v1.28.0(12-15): 사장님(그대로) 「로앤/이룸 양쪽이 제품명 /부속명이 동일한 부분은 선택이 동일하게 연동되게 해주세요」 — 손 선택을 저장할 때 다른 쪽(이룸) 창고에도 같은 값을 씀: 제품명 단품(단품들·뺀단품들 · 사람 단품 논리 고침 포함 — 문서 = 같은 제품명) · 분할·부속명(제분할·제부속 = 같은 제품명+품목명 · 줄부속) · 합판코드(같은 제품명+품목명). 자동 값(자동단품들·줄자동)은 쪽마다 셈. 12-15 지금 다른 값 합침(단품 = 나중 고친때 · 한쪽만 = 복사 · 제분할·제부속 둘 다 옛 값 다름 = 로앤 값 · 합판 = 나중 합판때). 부속명통일.js v10 짝자리 · 단품자동.js v15 짝자리 · 팝업 같은 코드.
      v1.27.0(12-15): 사장님(그대로) 「사이즈클릭으로 나타나는 로앤이룸출고내역 선택팝업이 목록의 길이에 따라 제품선택이 안되고 있습니다 로앤 이룸 경계에서 선택목록 가려짐등의 이유인것 같습니다. 이경계이동이 가능하여 화면에서 기능이 잘리지 않도록 해주세요」 — 규격 팝업 틀 안에서만: 「단품 추가」 목록을 글 채운 뒤 다시 자리 잡음(팝후보자리) — 아래에 안 들면 더 넓은 위로 열고, 늘 틀 안(넘치면 목록 안 스크롤). 경계 옮기기 = 규격찾기.js v5. 팝업 아닌 본 화면 = 전과 같음.
      v1.26.0(12-15): 사장님(그대로) 「사람이 선택한 부분도 논리에 맞지 않으면 자동으로 변경되게 해주세요.」 — 사람이 고른 단품(단품들) 중 「단품 추가」 목록 거름(v1.24.0 자단.맞음)과 같은 기준에 하나도 안 맞는 것(이 제품명 손 확정 부속명+사이즈 짝 중 테스트서버용 그 단품 부속과 부속명 같음+±2mm 짝이 없음)을 자동으로 뺌 → 자동 단품이 채움(단품자동.js v14 자동고침 · 되돌릴 기록 = 같은 문서 논리뺀단품들). 손 확정 짝이 없는 제품명·테스트서버용에 없는 단품 = 그대로. 그 단품 열쇠로 고른 사람 부속명(줄부속)은 「제품:제품명」 열쇠로 같이 옮겨 보이던 값 그대로. 팝업(규격찾기.js) 같은 코드.
@@ -239,7 +240,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.28.0</div>
+  <div class="badge">v1.28.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1214</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -615,7 +616,7 @@ const 화면끝 = () => window.visualViewport ? visualViewport.offsetTop + visua
 function 후보자리(input, 맞추기){
   const 폭 = Math.min(380, innerWidth-16), 바랄 = 280, 최소 = 160;
   let r = input.getBoundingClientRect();
-  if(맞추기) for(const 통 of [input.closest('.표통'), document.querySelector('.wrap')]){
+  if(맞추기 && !팝업) for(const 통 of [input.closest('.표통'), document.querySelector('.wrap')]){   /* 규격 팝업 = 팝후보자리가 함 */
     const 모자람 = r.bottom + 10 + 최소 - (화면끝() - 8);
     if(모자람 <= 0 || !통) break;
     통.scrollTop += Math.ceil(모자람); r = input.getBoundingClientRect();
@@ -623,16 +624,21 @@ function 후보자리(input, 맞추기){
   const 왼 = Math.max(8, Math.min(r.left, innerWidth-폭-8)), 위 = r.bottom + 10;
   const 높 = Math.max(60, Math.min(바랄, 화면끝() - 8 - 위));
   Object.assign(후보.style,{left:왼+'px',top:위+'px',width:폭+'px',maxHeight:높+'px'});
-  if(팝업) queueMicrotask(() => 팝후보자리(input));   /* 규격 팝업: 글 채운 뒤 틀 안에 다 들게(아래 모자라면 위로) */
+  if(팝업) queueMicrotask(() => 팝후보자리(input, 맞추기));   /* 규격 팝업: 글 채운 뒤 틀 안에 다 들게(아래 모자라면 위로) */
 }
 /* 규격 팝업 틀은 높이가 작아 아래로만 열면 로앤·이룸 경계에서 목록이 잘림 → 목록 높이(최대 280)가 아래에 안 들면 더 넓은 쪽(위)으로 · 늘 틀 안 · 넘치면 목록 안 스크롤 */
-function 팝후보자리(input){
+function 팝후보자리(input, 맞추기){
   if(!후보 || 후보칸 !== input) return;
-  const 끝 = 화면끝(), r = input.getBoundingClientRect();
+  const 끝 = 화면끝(), 통 = input.closest('.표통');
   후보.style.maxHeight = 'none'; const 바람 = Math.min(280, 후보.scrollHeight);
-  const 아래 = 끝 - 8 - (r.bottom + 10), 윗칸 = r.top - 10 - 8;
+  let r = input.getBoundingClientRect(), 아래 = 끝 - 8 - (r.bottom + 10), 윗칸 = r.top - 10 - 8;
+  if(맞추기 && 통){   /* 열 때만: 칸이 안 보이면 보이게 · 위·아래 둘 다 모자라면 칸을 머리 밑으로 올려 아래 자리 넓힘(표 밀림 한도 안) */
+    const 머 = 통.querySelector('thead tr:last-child th'), 머끝 = Math.max(8, 머 ? 머.getBoundingClientRect().bottom + 2 : 8);
+    const 둘다 = 아래 < 바람 && 윗칸 < 바람, 목표 = 둘다 ? 머끝 : Math.min(Math.max(r.top, 머끝), 끝 - 8 - r.height);
+    if(둘다 || r.top < 머끝 || r.bottom > 끝 - 8){ 통.scrollTop += r.top - 목표; r = input.getBoundingClientRect(); 아래 = 끝 - 8 - (r.bottom + 10); 윗칸 = r.top - 10 - 8; }
+  }
   let 위, 높;
-  if(아래 >= 바람 || 아래 >= 윗칸){ 높 = Math.max(40, Math.min(바람, 아래)); 위 = Math.min(r.bottom + 10, 끝 - 8 - 높); }
+  if(아래 >= 바람 || 아래 >= 윗칸){ 높 = Math.max(40, Math.min(바람, 아래)); 위 = Math.max(0, Math.min(r.bottom + 10, 끝 - 8 - 높)); }
   else { 높 = Math.max(40, Math.min(바람, 윗칸)); 위 = Math.max(8, r.top - 10 - 높); }
   Object.assign(후보.style, { top:위+'px', maxHeight:높+'px' });
 }
