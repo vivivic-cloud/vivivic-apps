@@ -108,3 +108,34 @@
   setInterval(판재기, 한도.재기분 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') 판재기(); });
 })();
+
+/* 창로그인 (12-16) 사장님 「창이 꺼지면 다시 로그인 해야 되게 해줘 (새로고침은 제외)」 — 입력폼 구글 로그인('erp-input', 여러 쪽이 같이 씀).
+   우리 프로그램 창이 하나도 없다가 새로 열리면 저장된 로그인을 지운다. 여기 둔 까닭 = 모든 쪽이 파이어베이스보다 먼저 부르는 파일.
+   · 열린 창 = 자물쇠(navigator.locks, 같이 쥠) — 창이 닫히거나 크롬이 죽어도 저절로 풀림. 새로고침·같은 탭 이동 = sessionStorage 표로 앎.
+   · 다른 창이 아직 열려 있으면 로그인 그대로(새 탭으로 여는 쪽·등록저장이 안 끊기게). 벤더피아 로그인·에이엠티 이메일 계정은 안 건드림.
+   · 창로그인 = 끝나면 풀리는 약속(입력폼.js 가 기다림). 다른 쪽은 파이어베이스가 지워진 것을 1초 안에 알아채 로그아웃됨. */
+(function(){
+  if(window.창로그인) return;
+  const 이름 = 'vivivic-창', 끝 = ':erp-input';
+  function 지움(옛){ return new Promise(ok => {   /* 옛 = 전에 지운 lastLoginAt — 그것과 같은 것만 지움(새로 한 로그인은 둠) */
+    const q = indexedDB.open('firebaseLocalStorageDb'); let 새것 = false;
+    q.onupgradeneeded = () => { 새것 = true; q.transaction.abort(); };   /* 없던 창고는 안 만듦 */
+    q.onerror = e => { if(새것) e.preventDefault(); ok(null); };
+    q.onsuccess = () => { const d = q.result; let 값 = null;
+      if(!d.objectStoreNames.contains('firebaseLocalStorage')){ d.close(); return ok(null); }
+      const t = d.transaction('firebaseLocalStorage', 'readwrite'), c = t.objectStore('firebaseLocalStorage').openCursor();
+      c.onsuccess = () => { const r = c.result; if(!r) return;
+        if(String(r.key).startsWith('firebase:authUser:') && String(r.key).endsWith(끝)){ const l = String((r.value && r.value.value || {}).lastLoginAt || ''); if(옛 == null || l === 옛){ 값 = l; r.delete(); } }
+        r.continue(); };
+      t.oncomplete = () => { d.close(); ok(값); }; t.onabort = t.onerror = () => { d.close(); ok(null); }; }; }); }
+  window.창로그인 = (async () => {
+    if(!navigator.locks || !window.indexedDB) return;   /* 아주 옛 브라우저 = 전처럼 */
+    let 이어짐 = false, 처음 = false;
+    try{ 이어짐 = !!sessionStorage.getItem(이름); sessionStorage.setItem(이름, '1'); 처음 = !localStorage.getItem(이름); localStorage.setItem(이름, '1'); }catch(e){ return; }
+    const 열림 = !이어짐 && (await navigator.locks.query()).held.some(l => l.name === 이름);
+    navigator.locks.request(이름, { mode: 'shared' }, () => new Promise(() => {}));
+    if(이어짐 || 열림 || 처음) return;   /* 처음 = 이 기능이 처음 온 크롬(옛 창이 열려 일하는 중일 수 있음) — 한 번만 봐줌 */
+    const 옛 = await 지움(null);
+    if(옛 != null) [1000, 3000].forEach(ms => setTimeout(() => 지움(옛), ms));   /* 파이어베이스가 먼저 읽어 되살려 쓴 경우 */
+  })().catch(e => console.warn('창로그인', e));
+})();

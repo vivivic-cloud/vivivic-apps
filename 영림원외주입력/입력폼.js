@@ -159,7 +159,7 @@ function spWrap(api,F,fs,pingQ){
 }
 function connectDb(){
   var V='https://www.gstatic.com/firebasejs/11.2.0/';
-  return Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]).then(function(m){
+  return Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js'),window.창로그인]).then(function(m){   /* v574 창로그인 = 창이 모두 닫혔다 열렸으면 저장된 로그인을 지운 뒤 시작(쓰기지킴.js) */
     var app=m[0].getApps().filter(function(a){return a.name==='erp-input';})[0]||m[0].initializeApp(FB_CONFIG,'erp-input'),auth=m[1].getAuth(app),F=(window.쓰기지킴?window.쓰기지킴.덮개(Object.assign({},m[2])):m[2]),fs=F.getFirestore(app);   /* v327 쓰기지킴 — 쓰기 함수 감쌈 */
     window.ERP_APP=app;   /* v434 거래명세서 스캔(Storage) 읽기 — 폼 로그인 그대로 */
     return erpSignIn(m[1],auth,F,fs).then(function(user){if(!user)throw new Error('입력폼 로그인 없음');   /* v552 머리없음 = 로그인 화면 안 띄움 */
