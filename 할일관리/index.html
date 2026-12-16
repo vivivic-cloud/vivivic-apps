@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 할일관리 — 작업자 방이 사장님 답을 기다리는 일 한 줄 = 사장님 답 한 칸.
-     올린다: v1.2.0
+     올린다: v1.3.0
+     v1.3.0(12-16): 사장님 「텍스트 1/2 작게 … 한국어 문단에 맞게 시안성좋게」·「입력칸 … 여러줄 … 상하 여백 비율맞춰 높이조절」 — 질문·답 문단 글자 절반(15→7.5px, 메모 13→6.5px) · keep-all · 줄간격 1.7 · 답칸 여러 줄(여백 em 비율, 내용 따라 높이).
      v1.2.0(12-16): 나갈 길 없음 → 머리 「← 돌아가기」(들어온 화면 = 같은 사이트 referrer, 없으면 입력폼).
      v1.1.0(12-16): 입력폼 「할일관리」 1~8 — 상태 흐름 대기 → 답 저장 = 확인대기 → 「답변확인」(확인때·확인메모) → 「처리완료」(처리한때) → 처리완료 3일 뒤 지움(로그인한 화면이 열릴 때) ·
        남은 일 20줄씩 쪽 나눔 · 줄마다 × 삭제(큰 줄 = 리플까지) · 재질문·재답변 = 같은 줄 안 리플(문서 칸 부모 = 큰 줄 번호, 상태·삭제 같음) ·
@@ -46,11 +47,13 @@ h2 span,summary span{color:var(--vg-muted);font-weight:600;margin-left:4px}
 .곳 a{display:inline-block;margin-left:4px;font-weight:600;color:#1a73e8;text-decoration:none}
 .곳 small{display:block;font-size:11.5px;font-weight:500;color:var(--vg-muted)}
 .줄.리플 .곳{font-weight:500;color:var(--vg-muted)}
-.글,.답글,.메모,.확글{white-space:pre-wrap;overflow-wrap:anywhere}
-.메모,.확글{font-size:13px;color:var(--vg-muted)}
+.글,.답글,.메모,.확글{font-size:7.5px;line-height:1.7;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.메모,.확글{font-size:6.5px;color:var(--vg-muted)}
 .답{display:flex;flex-direction:column;gap:6px;min-width:0}
 .칸줄{display:flex;gap:6px;align-items:flex-start;min-width:0}
-.답 textarea,.확 input{flex:1 1 auto;min-width:0;min-height:42px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #C7C7C3;border-radius:8px;background:#fff;color:inherit;resize:none;overflow:hidden}
+.답 textarea,.확 input{flex:1 1 auto;min-width:0;font:inherit;border:1px solid #C7C7C3;border-radius:8px;background:#fff;color:inherit;resize:none;overflow:hidden}
+.답 textarea{font-size:7.5px;line-height:1.7;padding:.8em 1em;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.확 input{min-height:42px;font-size:16px;padding:8px 10px}
 .답 textarea:focus,.확 input:focus{outline:2px solid #1a73e8;outline-offset:-1px}
 .답 textarea:disabled{background:var(--vg-fill)}
 .답 button,.상 button{flex:none;min-height:36px;font:inherit;font-size:13px;font-weight:700;padding:0 12px;border-radius:8px;border:1px solid var(--vg-ink);background:var(--vg-ink);color:#fff;cursor:pointer}
@@ -98,7 +101,7 @@ onAuthStateChanged(auth, u => {
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — Apps</div>
-  <div class="badge">v1.2.0</div>
+  <div class="badge">v1.3.0</div>
   <a id="돌아감" href="../영림원외주입력/영림원외주입력.html">← 돌아가기</a>
   <script>(r => { const u = r && new URL(r); if(u && u.origin === location.origin && !decodeURI(u.pathname).includes('/할일관리/')) document.getElementById('돌아감').href = r; })(document.referrer);</script>
   <script>document.currentScript.replaceWith(질문.벤더표());</script>   <!-- 12-16 「○○님 로그인됨」 -->
