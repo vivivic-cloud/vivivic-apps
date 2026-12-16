@@ -1,6 +1,7 @@
 /* 10-26 [새 지시 새창] 사장님 말씀 (한 글자도 안 고침):
    「현재 페이지에서 어떤방식으로든 단품관리 상품관리등 링크를 타고 넘어갈때 화면 전환이 아닌 새페이지로 나타나게 해줘」
-   보는 것: 메뉴 단추 열(배송관리·단품관리·상품관리·재고조회·구매입고·구매발주목록·CS등록·CS정산·하우저·MD팀) + 「지난작업보기」 안 비요크선불비변경(11-25 옮김)을 누르면 **새 탭**이 뜨고 메뉴 화면은 그대로인가.
+   12-16 뒤집음: 「벤더피아연동 내부메뉴 누를 때마다 새창이 열리는 문제도 같이 해결해 주세요」
+   보는 것: 메뉴 단추 아홉 + 「지난작업보기」 안 비요크선불비변경을 누르면 **새 창 없이 지금 창**이 그 화면으로 가는가.
             goods.js 팝업의 「…로 가기」(.vp-goto) 가 새 탭으로 열리는 꼴인가.
    ⚠ 진짜 vendorpia.com 은 못 닿는다. 흉내로 세운다. */
 const { chromium } = require('playwright');
@@ -22,14 +23,17 @@ window.VP저장 = { get: async function(){return {};}, set: async function(){}, 
   await ctx.route('**://vendorpia.com/**', (r) =>
     r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: 메인쪽 }));
   const 쪽 = await ctx.newPage();
+  const 메뉴열기 = async () => {
   await 쪽.goto('https://vendorpia.com/index.aspx');
   await 쪽.addScriptTag({ content:
     'window.chrome=window.chrome||{};chrome.runtime={getManifest:()=>({version:"잰것"}),getURL:f=>"/"+f};' });
   await 쪽.addStyleTag({ content: fs.readFileSync(path.join(확장, 'menu.css'), 'utf8') });
   await 쪽.addScriptTag({ content: VP흉내 });
   await 쪽.addScriptTag({ content: fs.readFileSync(path.join(확장, 'menu.js'), 'utf8') });
+  };
+  await 메뉴열기();
   const 이름들 = await 쪽.$$eval('#vp-root .vp-btn', (a) => a.map((x) => x.textContent.trim()));
-  console.log('\n■ 새창 — 메뉴 단추 ' + 이름들.length + '개 ' + 못(이름들.length === 10 && 이름들[5] === '구매발주목록' && 이름들[9] === 'MD팀') + ' · 비요크 메인에 없음 ' + 못(!이름들.includes('비요크선불비변경')));
+  console.log('\n■ 새창 — 메뉴 단추 ' + 이름들.length + '개 ' + 못(이름들.join() === '배송관리,단품관리,상품관리,재고조회,CS등록,CS정산,하우저,MD팀,생산입고') + ' · 비요크 메인에 없음 ' + 못(!이름들.includes('비요크선불비변경')));
   /* 11-25 [새 지시 지난작업보기] 작은 「지난작업보기」 — 닫혀 있다가 누르면 비요크선불비변경 */
   const 지난 = await 쪽.evaluate(() => {
     const d = document.querySelector('#vp-root details.vp-지난'), s = d && d.querySelector('summary');
@@ -42,13 +46,13 @@ window.VP저장 = { get: async function(){return {};}, set: async function(){}, 
   const 지난들 = await 쪽.$$eval('#vp-root .vp-지난btn', (a) => a.filter((x) => x.checkVisibility()).map((x) => x.textContent.trim() + '=' + x.getAttribute('href')));
   console.log('  ★ 펼침 ' + JSON.stringify(지난들) + ' ' + 못(JSON.stringify(지난들) === '["비요크선불비변경=/System/Sales/orderMst.aspx#vgByk"]'));
   for (const [이름, 고름] of 이름들.map((x) => [x, '.vp-btn']).concat([['비요크선불비변경', '.vp-지난btn']])) {
-    const [새] = await Promise.all([ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null),
-      쪽.click(`#vp-root ${고름}:text-is("${이름}")`)]);
-    if (새) await 새.waitForLoadState().catch(() => {});
-    const 그대로 = new URL(쪽.url()).pathname === '/index.aspx' && await 쪽.$('#vp-root') !== null;
-    console.log('  ★ ' + 이름 + ' → 새 탭 ' + (새 ? new URL(새.url()).pathname + new URL(새.url()).hash : '없음') + ' ' + 못(!!새)
-      + ' · 메뉴 화면 그대로 ' + 못(그대로));
-    if (새) await 새.close();
+    await 메뉴열기();
+    if (고름 === '.vp-지난btn') await 쪽.click('#vp-root details.vp-지난 > summary');
+    const 갈곳 = await 쪽.getAttribute(`#vp-root ${고름}:text-is("${이름}")`, 'href');
+    await 쪽.click(`#vp-root ${고름}:text-is("${이름}")`);
+    await 쪽.waitForTimeout(400);
+    const u = new URL(쪽.url());
+    console.log('  ★ ' + 이름 + ' → 지금 창 ' + u.pathname + u.hash + ' ' + 못(u.pathname + u.hash === 갈곳) + ' · 새 창 없음 ' + 못(ctx.pages().length === 1));
   }
   /* goods.js 팝업 「…로 가기」 — 틀 글에 target 이 박혀 있나 */
   const g = fs.readFileSync(path.join(확장, 'goods.js'), 'utf8');
