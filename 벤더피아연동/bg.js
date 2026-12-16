@@ -136,6 +136,28 @@ chrome.runtime.onMessage.addListener((m, 보낸이, 답) => {
   return true;
 });
 
+/* ── 창이 모두 닫히면 벤더피아 로그아웃 (12-16, 0.35.49) ──────────
+   사장님: 「창이 꺼지면 다시 로그인 해야 되게 해줘 (새로고침은 제외)」 · 「이거 벤더피아는 계속 살아 있네?」.
+   · 우리 프로그램·서류관리·벤더피아 탭이 하나도 안 남으면 벤더피아 `LogOut.aspx` 를 한 번 연다. 하나라도 남으면 그대로
+     (벤더피아 창만 닫고 발주역입력에서 단품 검색·단가 보기가 이어지게). 새로고침·이동은 탭이 안 없어져 해당 없음.
+   · 크롬을 통째로 끄면 닫힘 신호가 안 올 수 있어 다음에 켤 때 한다.
+   · `vpWho`(우리 로그인 칸으로 로그인함)가 있을 때만 → 끊으면 지움. 못 닿으면 남겨 두어 다음 탭 닫힘 때 다시. */
+const 우리창 = ["https://vendorpia.com/*", "https://www.vendorpia.com/*", 집 + "*", 서류집 + "*"];
+const 벤더피아끊기 = async () => {
+  if (!(await chrome.storage.local.get("vpWho")).vpWho) return;
+  const r = await 벤더피아받기(벤더피아집 + "/LogOut.aspx");
+  if (!r.ok) return;
+  await chrome.storage.local.remove("vpWho");
+  누구답 = null;
+};
+chrome.tabs.onRemoved.addListener(async (닫힌) => {
+  try {
+    if ((await chrome.tabs.query({ url: 우리창 })).some((t) => t.id !== 닫힌)) return;
+    await 벤더피아끊기();
+  } catch (e) {}
+});
+chrome.runtime.onStartup.addListener(() => { 벤더피아끊기().catch(() => {}); });
+
 /* ── 발주역입력 재단에 「벤더피아연동 단품관리 목록」 건네기 (11-16 [단품다리], 0.35.0) ──────────
    사장님: 「벤더피아 아이디로 로그인하게 하고, 벤더피아연동의 단품관리 페이지에 따라서 연동되어 검색되도록 해 주세요.」
    · 묻는 쪽 = `단품다리.js`(github.io `/vivivic-apps/발주역입력/` 의 content script)뿐. sender 가 이 확장 + 그 주소일 때만 답한다.
