@@ -10644,27 +10644,29 @@ function loginShow(uid,id){
   var draw=function(){var v=+sel.value;box.replaceChildren(h('p',{class:'msg'},'불러오는 중'));
     db.range('erp_logins/'+uid+'/log','at',new Date(v,0,1),new Date(v+1,0,1)).then(function(l){if(+sel.value!==v)return;
       l.sort(function(a,b){return b.at.toMillis()-a.at.toMillis();});
-      box.replaceChildren(h('h3',{},'로그인 '+l.length+'번'),l.length?h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},h('th',{},'로그인'),h('th',{},'프로그램'))),
-        h('tbody',{},l.map(function(x){return h('tr',{},h('td',{},v+'-'+staffTime(x.at.toDate())),h('td',{},x.src));})))):'');
+      /* v573 old = 기록 시작(12-16 규칙 배포) 전에 서버·자료에 실제로 남아 있던 시각(로그인 횟수 아님) — 로그인 셈에 안 넣고 따로 보임 */
+      var tbl=function(r,t2){return r.length?h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},h('th',{},'시각'),h('th',{},t2))),
+        h('tbody',{},r.map(function(x){return h('tr',{},h('td',{},v+'-'+staffTime(x.at.toDate())),h('td',{},x.src));})))):'';};
+      var nw=l.filter(function(x){return !x.old;}),od=l.filter(function(x){return x.old;});
+      box.replaceChildren(h('h3',{},'로그인 '+nw.length+'번'),tbl(nw,'프로그램'));if(od.length)box.append(h('h3',{},'기록 시작 전 흔적 '+od.length+'건'),tbl(od,'남은 곳'));
     },function(e){if(+sel.value===v)box.replaceChildren(h('p',{class:'msg bad'},'로그인 기록을 읽지 못했습니다. '+errText(e)));});};
   dlg.addEventListener('close',function(){dlg.remove();});document.body.append(dlg);dlg.showModal();draw();
 }
 function renderIds(){
   erpClear();staffDraw=null;
   if(!ME||ME.admin!==true){if(!ME)erpWait();else renderNoPerm();return;}
-  var box=h('div',{class:'staffbox'}),logs=[];   /* logs = 입력폼을 안 쓰고 벤더피아연동만 쓰는 아이디도 줄로 보이게 */
+  var box=h('div',{class:'staffbox'});
   idsDraw=function(){if(cur!=='ids')return;
-    var list=(STAFF||[]).concat(STAFF?logs.filter(function(x){return !STAFF.some(function(s){return s.uid===x.id;});}).map(function(x){return {uid:x.id,vpId:/^vp-/.test(x.mail)?erpIdOf(x.mail):'',email:x.mail,lastAt:x.at.toDate().toISOString(),logOnly:true};}):[]).sort(function(a,b){return String(a.firstAt||'').localeCompare(String(b.firstAt||''));});
+    var list=(STAFF||[]).slice().sort(function(a,b){return String(a.firstAt||'').localeCompare(String(b.firstAt||''));});
     var me=h('div',{class:'staffbar'},h('span',{},'내 아이디 '+(ERP_USER&&ERP_USER.id||'')),h('button',{type:'button',class:'btn small',on:{click:function(){if(window.erpOut)window.erpOut();}}},'로그아웃'));
     box.replaceChildren(me,h('h3',{},'아이디 '+list.length+'개'),!STAFF?h('p',{class:'msg'+(STAFF_ERR?' bad':'')},STAFF_ERR?'아이디 목록을 읽지 못했습니다.':'불러오는 중'):
       h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},['아이디','이름','구분','관리자','보기 메뉴','첫 로그인','마지막 로그인'].map(function(t,i){return h('th',{class:i===3||i===4?'c':null},t);}))),
         h('tbody',{},list.map(function(x){var nr=MENUS.filter(function(m){return (permOf(x.perms,m.k)||{}).r;}).length;
-          return h('tr',{class:ERP_USER&&x.uid===ERP_USER.uid?'sel':null},h('td',{},x.agent===true?'uid 끝 '+String(x.uid).slice(-4):h('button',{type:'button',class:'btn small',on:{click:function(){loginShow(x.uid,x.vpId||x.email||'—');}}},x.vpId||x.email||'—')),h('td',{},x.name||'—'),h('td',{},x.agent===true?'입력 작업자':x.logOnly?'벤더피아연동':x.vpId?'담당자(벤더피아 아이디)':'담당자'),
+          return h('tr',{class:ERP_USER&&x.uid===ERP_USER.uid?'sel':null},h('td',{},x.agent===true?'uid 끝 '+String(x.uid).slice(-4):h('button',{type:'button',class:'btn small',on:{click:function(){loginShow(x.uid,x.vpId||x.email||'—');}}},x.vpId||x.email||'—')),h('td',{},x.name||'—'),h('td',{},x.agent===true?'입력 작업자':x.vpId?'담당자(벤더피아 아이디)':'담당자'),
             h('td',{class:'c'},x.admin===true?'관리자':'—'),h('td',{class:'c'},x.admin===true?'전체':nr+' / '+MENUS.length),h('td',{},staffTime(x.firstAt)),h('td',{},staffTime(x.lastAt)));})))));};
   var gbox=h('div',{class:'staffbox'});
   mainEl.replaceChildren(h('section',{class:'card'},h('div',{class:'stephead'},h('h2',{},BYKEY.ids.title)),box,gbox));
   idsDraw();
-  db.readCol('erp_logins').then(function(l){logs=l;if(idsDraw)idsDraw();},function(e){console.warn('로그인 기록 못 읽음',e);});
   gokView(gbox);
 }
 /* v259 구글 계정 승인 명단 — erp_gok/<이메일 소문자> {on,name,at,by}. 명단에 있고 「사용」 인 구글 계정만 로그인 뒤 쓸 수 있다(저장소 규칙이 막음).
