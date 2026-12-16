@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.41.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.42.0
+     v1.42.0(12-16): 사장님 「현재 업체별단품명에 금액정보 벤더피아 로그인 안되면 블러처리 했는데 이 거 이룸출고내역 부터 에이엠티 출고조사박스에 묶인것들 보드엣지 매입현황등에 금액정보까지 블러처리 되게 해줘」 — 보링단가·보링 가공비·총합계 금액 = 벤더피아 로그인 전 흐림(공용 단가막.js · 확장 없는 컴퓨터·폰·공유 주소는 늘 흐림). 셈·저장은 그대로.
      v1.41.0(12-15): 사장님 「네 작업해 주세요」(밀키/킨포700-화이트 속가와 = 중측판) — 부속명 보임 차례에 「고른 단품의 테스트서버용 부속 중 사이즈 ±2mm 부속명이 하나」를 옛 공유 값보다 먼저(부속명통일 v12 · 저장 안 함). 단품 목록·빠짐·자동 단품 셈은 전 그대로.
      v1.40.0(12-15): 사장님(그대로) 「거래처에 의한 선택목록 필터링을 없애 주세요」 — 「단품 추가」 목록 = 업체별 단품명 모든 거래처 단품 + 부속명·사이즈 ±2mm 거름만 · 거래처 체크 줄·기억값(조립처끔·조립처더켬) 없앰 · 단품자동 v27(자동·추천도 모든 거래처).
      v1.39.0(12-15): 단품자동 v26 — 사람 단품 검사는 손 확정 부속명 있는 제품명만.
@@ -246,13 +247,14 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 .state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
 </style>
+<script src="단가막.js?v=1"></script>   <!-- v1.42.0 금액 칸 흐림 -->
 </head>
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.41.0</div>
+  <div class="badge">v1.42.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1214</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -285,6 +287,7 @@ if(팝업){
 }
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤'];
 const 숫자칸 = new Set(['보링규격','수량','보링단가','보링 가공비']);
+const 금액칸 = new Set(['보링단가','보링 가공비']);   /* v1.42.0 */
 let 달들 = [], 받은 = {}, 고른 = '', 답했나 = false;
 
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -355,26 +358,27 @@ function 그리기(d){
     const 업원 = 업자리 >= 0 ? String(r.v[업자리]??'').trim() : '', 업 = 업체단품.맞춤(업원);
     /* v1.6.0 이룸산업 v1.6.4 와 같게 — 누계에서 나눈 품목명이면 수량 n = 위수/나머지 · 보링 가공비 = 원래 × 위/n(원 단위 반올림)/나머지 — 합 = 원래. 표시만. */
     const 나수 = 품자리 >= 0 && 수i >= 0 ? (제 => 부통.나눈수(품목명(r.v[품자리]), 수(r.v[수i]), 제, 제 ? { 단들:단들(제), 사:부속통일.사정(r.v[품자리]) } : null))(String(r.v[원칸.indexOf('제품명')]??'').trim()) : null, n = 나수 ? 나수[0] + 나수[1] : null, 나눔 = 나수 ? 나수[0] : null;
-    const 반칸 = (위, 아래, t) => `<td class="num"${t?` title="${글(t)}"`:''}><div class="반 위">${글(위)}</div><div class="반 아래">${글(아래)}</div></td>`;
+    const 반칸 = (위, 아래, t, 막) => `<td class="num${막?' 단가막':''}"${t?` title="${글(t)}"`:''}><div class="반 위">${글(위)}</div><div class="반 아래">${글(아래)}</div></td>`;
     h += '<tr>' + 칸.map((k,i) => {
       if(메모열[k]){ const 제 = String(r.v[원칸.indexOf('제품명')]??'').trim(); return 메모.칸(k==='제품명 메모' ? '월제품' : '월품목', 제 ? d.달 + '\t' + 줄번 + '\t' + 제 : ''); }   /* v1.7.0 메모 · v1.8.3 그 줄 하나 */
       if(나눔 != null && k==='수량') return 반칸(나눔.toLocaleString('ko-KR'), (n-나눔).toLocaleString('ko-KR'), '원래 ' + r.v[수i]);
-      if(나눔 != null && k==='보링 가공비' && 금i >= 0 && 수(r.v[금i]) != null){ const 금 = 수(r.v[금i]), 위금 = Math.round(금 * 나눔 / n); return 반칸(위금.toLocaleString('ko-KR'), (금-위금).toLocaleString('ko-KR'), '원래 ' + r.v[금i]); }
+      if(나눔 != null && k==='보링 가공비' && 금i >= 0 && 수(r.v[금i]) != null){ const 금 = 수(r.v[금i]), 위금 = Math.round(금 * 나눔 / n); return 반칸(위금.toLocaleString('ko-KR'), (금-위금).toLocaleString('ko-KR'), '원래 ' + r.v[금i], 1); }
       if(k==='색상구분') return 품자리 >= 0 && String(r.v[원칸.indexOf('제품명')]??'').trim() ? 자단.색칸(String(r.v[원칸.indexOf('제품명')]??'').trim(), 품목명(r.v[품자리])) : '<td></td>';   /* v1.15.0 */
       if(k==='합판코드') return 품자리 >= 0 && String(r.v[원칸.indexOf('제품명')]??'').trim() ? `<td>${자단.판칸(String(r.v[원칸.indexOf('제품명')]??'').trim(), 품목명(r.v[품자리]))}</td>` : '<td></td>';   /* v1.13.0 */
       if(k==='품목명' && 품자리 >= 0) { const 제 = String(r.v[원칸.indexOf('제품명')]??'').trim(); return 부통.월품목칸(품목명(r.v[품자리]), 자동(제, 품목명(r.v[품자리])), 제 ? { 단들:단들(제), 사:부속통일.사정(r.v[품자리]) } : null, 제); }   /* v1.16.0 줄 열쇠 */   /* v1.10.0 자동 */   /* v1.6.0 부속명 통일·분할 */
       if(k==='출고업체명') return 업 ? `<td title="${글('출고업체명 '+업원)}">${글(업.이름)}</td>` : `<td class="업체없음" title="${글('업체별 단품명 거래처 없음 — 출고업체명 '+업원)}">${글(업원)}</td>`;
       const 이름 = k==='제품명' && 자리[i] >= 0 ? String(r.v[자리[i]]??'').trim() : '';
-      const cls = (i===0?'dpr-k':'') + (숫자칸.has(제목[i])?' num':'') + (이름?' pc':'');
+      const cls = (i===0?'dpr-k':'') + (숫자칸.has(제목[i])?' num':'') + (금액칸.has(k)?' 단가막':'') + (이름?' pc':'');
       return `<td${cls.trim()?` class="${cls.trim()}"`:''}>${글(k==='품목명' && 품자리 >= 0 ? 품목명(r.v[품자리]) : 자리[i] < 0 ? '' : r.v[자리[i]])}${이름?단품칸(이름, 업?[업.문서]:[], 품자리 >= 0 ? { m:품목명(r.v[품자리]), 사들:[부속통일.사정(r.v[품자리])] } : null):''}</td>`;
     }).join('') + '</tr>';
   }
   /* 「총 합 계」 — PDF 처럼 칸을 합친 그대로(첫 칸이 남은 칸을 다 차지 → 금액이 보링단가+보링 가공비 자리에 온다) */
   if(합계.length){
     const 뒤 = 합계.slice(1).reduce((a,c) => a + (c.n||1), 0);
+    let 열 = 0;
     h += '<tr class="합">' + 합계.map((c,j) => {
-      const n = j===0 ? 칸.length - 뒤 : (c.n||1);
-      return `<td class="${j===0?'dpr-k':'num'}"${n>1?` colspan="${n}"`:''}>${글(c.v)}</td>`;
+      const n = j===0 ? 칸.length - 뒤 : (c.n||1), 막 = j > 0 && 칸.slice(열, 열 + n).some(k => 금액칸.has(k)); 열 += n;
+      return `<td class="${j===0?'dpr-k':'num'}${막?' 단가막':''}"${n>1?` colspan="${n}"`:''}>${글(c.v)}</td>`;
     }).join('') + '</tr>';
   }
   h += '</tbody></table>';
@@ -416,7 +420,7 @@ function 사이즈칸(m){
 }
 /* 보링규격·보링단가 = 명세 칸 값 그대로 — 하나면 그 값 · 다르면 주황(td.여럿) + 가장 많이 나온 값, 마우스 = 모두 「값 ×횟수」 */
 function 명세칸(m, 수칸){
-  const 들 = [...m.entries()].sort((a,b) => b[1]-a[1]), c = 수칸 ? 'num' : '';
+  const 들 = [...m.entries()].sort((a,b) => b[1]-a[1]), c = 수칸 ? 'num 단가막' : '';   /* 수칸 = 단가 칸 */
   if(!들.length) return `<td${c?` class="${c}"`:''}></td>`;
   if(들.length===1) return `<td${c?` class="${c}"`:''}>${글(들[0][0])}</td>`;
   return `<td class="${(c+' 여럿').trim()}" title="${글(들.map(([v,n]) => v+' ×'+n).join('\n'))}">${글(들[0][0])}</td>`;
@@ -449,9 +453,9 @@ function 누계그리기(){
     const 업글 = 업들.map(([원,x]) => x ? x.이름 : 원).join(' · ');
     const 업td = 없.length ? `<td class="업체없음" title="${글('업체별 단품명 거래처 없음 — 출고업체명 '+없.join(', '))}">${글(업글)}</td>`
                           : `<td title="${글('출고업체명 '+업들.map(([원]) => 원).join(', '))}">${글(업글)}</td>`;
-    h += `<tr><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서, { m:g.품, 사들:누사들(g) })}</td>${메모.칸('누계제품', g.p + '\t' + g.품)}<td>${자단.판칸(g.p, g.품)}</td>${자단.색칸(g.p, g.품)}${부통.품목칸(g.품, '', 자동(g.p, g.품), { 단들:단들(g.p), 사들:누사들(g) }, g.p)}${메모.칸('누계품목', g.p + '\t' + g.품)}${사이즈칸(g.사)}${업td}${명세칸(g.규)}${부통.수량칸(g.품, g.합[0], 수글, g.p, { 단들:단들(g.p), 사들:누사들(g) })}${명세칸(g.단, 1)}` + g.합.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
+    h += `<tr><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서, { m:g.품, 사들:누사들(g) })}</td>${메모.칸('누계제품', g.p + '\t' + g.품)}<td>${자단.판칸(g.p, g.품)}</td>${자단.색칸(g.p, g.품)}${부통.품목칸(g.품, '', 자동(g.p, g.품), { 단들:단들(g.p), 사들:누사들(g) }, g.p)}${메모.칸('누계품목', g.p + '\t' + g.품)}${사이즈칸(g.사)}${업td}${명세칸(g.규)}${부통.수량칸(g.품, g.합[0], 수글, g.p, { 단들:단들(g.p), 사들:누사들(g) })}${명세칸(g.단, 1)}` + g.합.slice(1).map(x => `<td class="num 단가막">${수글(x)}</td>`).join('') + '</tr>';
   }
-  h += '<tr class="합"><td class="dpr-k" colspan="9">총 합 계</td><td class="num">' + 수글(총[0]) + '</td><td></td>' + 총.slice(1).map(x => `<td class="num">${수글(x)}</td>`).join('') + '</tr>';
+  h += '<tr class="합"><td class="dpr-k" colspan="9">총 합 계</td><td class="num">' + 수글(총[0]) + '</td><td></td>' + 총.slice(1).map(x => `<td class="num 단가막">${수글(x)}</td>`).join('') + '</tr>';
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
   { const 넣음 = 보이는줄.넣기(속, h, { 본:고른, 고침:다시중, 살림:줄살림 });   /* v1.23.0 보이는 줄만 그림 — 다시그림 = 바뀐 줄만(전 줄만고침) */

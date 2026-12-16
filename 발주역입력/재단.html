@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 재단 — 에이엠티 「재단 세부내역」(상세내역서 PDF, 월별)을 달마다 표로 본다.
      사장님 11-16: 「월별 재단내역이 목록으로 보이는 페이지를 만들어라.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.11.4
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.12.0
+     v1.12.0(12-16): 사장님 「현재 업체별단품명에 금액정보 벤더피아 로그인 안되면 블러처리 했는데 이 거 이룸출고내역 부터 에이엠티 출고조사박스에 묶인것들 보드엣지 매입현황등에 금액정보까지 블러처리 되게 해줘」 — 재단금액 = 벤더피아 로그인 전 흐림(공용 단가막.js · 확장 없는 컴퓨터·폰·공유 주소는 늘 흐림). 셈·저장은 그대로.
      v1.11.4(12-15): 사장님 「현재 페이지에 메뉴로 있는 비빅품목등록 1213도 1214 파일로 업데이트 해줘」 — 쪽길 탭 「vivic 품목등록1213」 → 「vivic 품목등록1214」(글자만).
      v1.11.3(12-14): 사장님 「비빅품목등록 1213 이게 최신파일이야 … 이전 이파일과 관련있는곳 업데이트 빠짐없이해줘」 — 쪽길 탭 「vivic 품목등록1209」 → 「vivic 품목등록1213」(기준 엑셀 = Vivic품목등록1213), 글자만 바꿈.
      v1.11.2(12-14): 사장님 「재단 세부내역 검색창 검색방식이 로앤 이룸과 다릅니다 로앤이룸과 동일하게 해주세요」 — 로앤 v1.8.4·v1.9.4 · 이룸산업 v1.8.4·v1.8.16 과 같게: 공용 단품찾기.js 달기(속, {전체:true}) = 고른 단품 단추 + 표 모든 칸 글자(메모 칸 값 포함) · 누계에 더해 모든 달 월별 명세 표 위에도 같은 찾기 줄 · 검색어는 누계·달 오가도 그대로 · 단품찾기.js?v=2(로앤·이룸과 같은 판). 공용 파일은 안 고침.
@@ -270,13 +271,14 @@ body.칸끄는중{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
 </style>
+<script src="단가막.js?v=1"></script>   <!-- v1.12.0 금액 칸 흐림 -->
 </head>
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.11.4</div>
+  <div class="badge">v1.12.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html" class="on">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1214</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>재단 세부내역</h1>
@@ -398,7 +400,7 @@ function 그리기(d){
       if(i===mi && 줄P[n] && 줄M[n]){   /* v1.8.0 품목 칸(연결) · v1.10.0 이름 = 누계 분할·부속명 */
         h += `<td class="pm${i===0?' dpr-k':''}"${rs} data-p="${글(줄P[n])}" data-m="${글(줄M[n])}" data-k="${글(줄M[n]+'\t'+줄S[n])}">${품목속(줄P[n], 줄M[n], 줄M[n]+'\t'+줄S[n])}</td>`; continue; }
       if(i===qi && 줄M[n]){ h += 수량td(줄Q[n], 줄M[n], rs); continue; }   /* v1.10.0 누계에서 나눈 품목명이면 위·아래 수(보기만) */
-      const cls = (i===0?'dpr-k':'') + (숫자칸.has(칸[i])?' num':'') + (이름?' pc':'');
+      const cls = (i===0?'dpr-k':'') + (숫자칸.has(칸[i])?' num':'') + (칸[i]==='재단금액'?' 단가막':'') + (이름?' pc':'');
       h += `<td${cls.trim()?` class="${cls.trim()}"`:''}${rs}>${글(값(r,i))}${이름?단품칸(이름, 업들):''}</td>`;
     }
     h += '</tr>';
