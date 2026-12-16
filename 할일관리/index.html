@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- 할일관리 — 작업자 방이 사장님 답을 기다리는 일 한 줄 = 사장님 답 한 칸.
-     올린다: v1.0.0
+     올린다: v1.1.0
+     v1.1.0(12-16): 입력폼 「할일관리」 1~8 — 상태 흐름 대기 → 답 저장 = 확인대기 → 「답변확인」(확인때·확인메모) → 「처리완료」(처리한때) → 처리완료 3일 뒤 지움(로그인한 화면이 열릴 때) ·
+       남은 일 20줄씩 쪽 나눔 · 줄마다 × 삭제(큰 줄 = 리플까지) · 재질문·재답변 = 같은 줄 안 리플(문서 칸 부모 = 큰 줄 번호, 상태·삭제 같음) ·
+       계정 칸(A 맥미니 · P 맥북프로) + 계정 거름 · 질문한 곳(방) 칸 + 방주소(claude://code/continue?session=local_…) 「열기」. 옛 상태 답함 = 확인대기 · 처리됨 = 처리완료 로 읽음.
      v1.0.0(12-11): 첫 판. 창고 = artifacts/vivivic-4b7ef/public/data/할일관리/{id} — 할 일 하나 = 문서 하나(칸 설명·작업자 쓰는 법 = 이 폴더 CLAUDE.md).
        답 = 칸에서 나오거나 「저장」 → 상태 답함 · 지우면 대기 · 작업자가 할일.py 로 처리됨 → 맨 아래 「처리됨」 에 접힘.
        로그인 = 입력폼 로그인('erp-input') 공유 · 없으면 보기만(쓰기지킴 로그인필요).
@@ -14,7 +17,7 @@
 :root{--vg-bg:#fff;--vg-ink:#111110;--vg-body:#1A1A19;--vg-muted:#767672;--vg-edge:#E2E2DF;--vg-fill:#F4F4F2;--vg-red:#D92D20}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--vg-bg);color:var(--vg-body);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-.wrap{max-width:1100px;margin:0 auto;padding:0 16px 48px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 48px}
 header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .logo{font-size:13px;color:var(--vg-muted)}
 .logo b{font-size:15px;font-weight:800;letter-spacing:3.2px;color:var(--vg-ink);margin-right:4px}
@@ -25,32 +28,49 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:va
 h2,summary{font-size:14px;font-weight:800;color:var(--vg-ink);padding:20px 0 6px}
 summary{cursor:pointer}
 h2 span,summary span{color:var(--vg-muted);font-weight:600;margin-left:4px}
-.줄{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:4px 14px;align-items:start;border:1px solid var(--vg-edge);border-bottom:0;padding:10px 12px}
-.줄:last-child{border-bottom:1px solid var(--vg-edge)}
-.줄.대기{background:#FFFBE3}.줄.답함{background:#E8F1FB}.줄.처리됨{background:var(--vg-fill)}
-.방{font-size:12.5px;font-weight:700;color:var(--vg-ink)}
-.방 small{font-size:11.5px;font-weight:500;color:var(--vg-muted);margin-left:6px}
-.글,.답글,.메모{white-space:pre-wrap;overflow-wrap:anywhere}
-.메모{font-size:13px;color:var(--vg-muted)}
-.답{display:flex;gap:6px;align-items:flex-start;min-width:0}
-.답 textarea{flex:1 1 auto;min-width:0;min-height:42px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #C7C7C3;border-radius:8px;background:#fff;color:inherit;resize:none;overflow:hidden}
-.답 textarea:focus{outline:2px solid #1a73e8;outline-offset:-1px}
+.거름,.쪽{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 0 0}
+.거름 button,.쪽 button{font:inherit;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;border:1px solid var(--vg-edge);background:#fff;color:var(--vg-ink);cursor:pointer}
+.거름 button.on{background:var(--vg-ink);color:#fff;border-color:var(--vg-ink)}
+.거름 button span{font-weight:500;margin-left:3px;opacity:.75}
+.쪽 button:disabled{opacity:.35;cursor:default}
+.쪽 b{font-size:13px;color:var(--vg-muted);font-weight:600}
+.묶{border:1px solid var(--vg-edge);border-bottom:0}
+.묶:last-child{border-bottom:1px solid var(--vg-edge)}
+.줄{display:grid;grid-template-columns:28px 130px minmax(0,1fr) minmax(0,1fr) 92px 28px;gap:4px 12px;align-items:start;padding:10px 12px}
+.줄.리플{border-top:1px dashed var(--vg-edge)}
+.줄.대기{background:#FFFBE3}.줄.확인대기{background:#E8F1FB}.줄.답변확인{background:#EAF6EC}.줄.처리완료{background:var(--vg-fill)}
+.계{font-size:12px;font-weight:800;color:var(--vg-ink);text-align:center;padding-top:2px}
+.곳{font-size:12.5px;font-weight:700;color:var(--vg-ink);overflow-wrap:anywhere}
+.곳 a{display:inline-block;margin-left:4px;font-weight:600;color:#1a73e8;text-decoration:none}
+.곳 small{display:block;font-size:11.5px;font-weight:500;color:var(--vg-muted)}
+.줄.리플 .곳{font-weight:500;color:var(--vg-muted)}
+.글,.답글,.메모,.확글{white-space:pre-wrap;overflow-wrap:anywhere}
+.메모,.확글{font-size:13px;color:var(--vg-muted)}
+.답{display:flex;flex-direction:column;gap:6px;min-width:0}
+.칸줄{display:flex;gap:6px;align-items:flex-start;min-width:0}
+.답 textarea,.확 input{flex:1 1 auto;min-width:0;min-height:42px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #C7C7C3;border-radius:8px;background:#fff;color:inherit;resize:none;overflow:hidden}
+.답 textarea:focus,.확 input:focus{outline:2px solid #1a73e8;outline-offset:-1px}
 .답 textarea:disabled{background:var(--vg-fill)}
-.답 button{flex:none;min-height:42px;font:inherit;font-size:14px;font-weight:700;padding:0 14px;border-radius:8px;border:1px solid var(--vg-ink);background:var(--vg-ink);color:#fff;cursor:pointer}
-.답 button[hidden]{display:none}
-.상{font-size:12.5px;font-weight:700;text-align:right;padding-top:2px}
+.답 button,.상 button{flex:none;min-height:36px;font:inherit;font-size:13px;font-weight:700;padding:0 12px;border-radius:8px;border:1px solid var(--vg-ink);background:var(--vg-ink);color:#fff;cursor:pointer}
+.답 button[hidden],.상 button[hidden],.확[hidden]{display:none}
+.확{display:flex;gap:6px;align-items:center}
+.상{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12.5px;font-weight:700;text-align:right;padding-top:2px}
+.지{width:28px;height:28px;border:0;background:none;color:var(--vg-muted);font-size:18px;line-height:1;cursor:pointer;border-radius:6px}
+.지:hover{background:#FDE7E5;color:var(--vg-red)}
+.지:disabled{visibility:hidden}
 .못{grid-column:1/-1;color:var(--vg-red);font-size:13px;font-weight:600}
 .못:empty{display:none}
-@media(max-width:700px){
-  .줄{grid-template-columns:minmax(0,1fr) auto}
-  .줄>.앞{grid-column:1;grid-row:1}.줄>.상{grid-column:2;grid-row:1}.줄>.답,.줄>.뒤{grid-column:1/-1}
+@media(max-width:760px){
+  .줄{grid-template-columns:24px minmax(0,1fr) auto 28px}
+  .줄>.계{grid-column:1;grid-row:1}.줄>.곳{grid-column:2;grid-row:1}.줄>.상{grid-column:3;grid-row:1}.줄>.지{grid-column:4;grid-row:1}
+  .줄>.앞,.줄>.답{grid-column:1/-1}
 }
 </style>
-<script src="../shared/쓰기지킴.js?v=11-28"></script><script>쓰기지킴.상태.로그인필요 = true;</script><script src="../shared/질문.js?v=10"></script>
+<script src="../shared/쓰기지킴.js?v=11-28"></script><script>쓰기지킴.상태.로그인필요 = true;</script><script src="../shared/질문.js?v=11"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-import { getFirestore, doc, collection, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+import { getFirestore, doc, collection, updateDoc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
 const 설정 = {
   apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
   authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -64,7 +84,7 @@ const app = initializeApp(설정), auth = getAuth(app);
 try{ onAuthStateChanged(getAuth(initializeApp(설정, 'erp-input')), u => 할일.로그인(!!(u && !u.isAnonymous))); }
 catch(e){ 할일.로그인(false); }
 window.db = getFirestore(app);
-window.fbRead = { doc, collection, updateDoc, onSnapshot };
+window.fbRead = { doc, collection, updateDoc, onSnapshot, writeBatch };
 let 들음 = false;
 onAuthStateChanged(auth, u => {
   if(!u){ signInAnonymously(auth).catch(e => 할일.읽기못함(e)); return; }
@@ -76,7 +96,7 @@ onAuthStateChanged(auth, u => {
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — Apps</div>
-  <div class="badge">v1.0.0</div>
+  <div class="badge">v1.1.0</div>
   <script>document.currentScript.replaceWith(질문.벤더표());</script>   <!-- 12-16 「○○님 로그인됨」 -->
 </header>
 <h1>할일관리</h1>
@@ -85,89 +105,167 @@ onAuthStateChanged(auth, u => {
 </div>
 <script>
 (function(){
-  const 몸 = document.getElementById('몸'), 종류들 = ['답 필요', '결과 확인', '화면 확인'];
+  const 몸 = document.getElementById('몸'), 종류들 = ['답 필요', '결과 확인', '화면 확인'], 쪽크기 = 20, 지울날 = 3;
   const 줄들 = new Map();   /* id → 화면 줄. 다시 그려도 같은 줄을 써서 치던 글·자판이 안 없어짐 */
-  let 목록 = null, 씀 = false, 접 = null;
+  let 목록 = null, 씀 = false, 접 = null, 거름 = '전체', 쪽 = 0;
   const 길 = () => ['artifacts', 'vivivic-4b7ef', 'public', 'data', '할일관리'];
   const 만듦 = (t, c, 글) => { const e = document.createElement(t); if(c) e.className = c; if(글 != null) e.textContent = 글; return e; };
-  const 상태 = q => q.상태 || '대기';
-  const 때 = s => { const d = new Date(s); return isNaN(d) ? '' : (d.getMonth() + 1) + '-' + String(d.getDate()).padStart(2, '0'); };
+  /* v1.1.0 상태 흐름 = 대기 → (답 저장) 확인대기 → 답변확인 → 처리완료 → 3일 뒤 지움. 옛 이름(답함·처리됨)은 새 이름으로 읽음 */
+  const 상태 = q => ({ 답함: '확인대기', 처리됨: '처리완료' })[q.상태] || q.상태 || '대기';
+  const 끝남 = q => 상태(q) === '처리완료';
+  const 때 = s => { const d = new Date(s); return isNaN(d) ? '' : (d.getMonth() + 1) + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const 지금 = () => new Date().toISOString();
+  const 단추만듦 = (c, 글) => { const b = 만듦('button', c, 글); b.type = 'button'; return b; };
+  const 리플들 = id => 목록.filter(q => q.부모 === id).sort((a, b) => (+a.차례 || 0) - (+b.차례 || 0));
+  const 큰줄 = () => 목록.filter(q => !q.부모 || !목록.some(x => x.id === q.부모));   /* 부모가 없어진 리플은 큰 줄로 */
+  const 다끝남 = q => 끝남(q) && 리플들(q.id).every(끝남);   /* 리플이 남아 있으면 안 접음 */
 
   function 새줄(id){
     const o = { id, el: 만듦('div', '줄'), 저장중: false, 본: '' };
-    const 앞 = 만듦('div', '앞');
-    o.방 = 만듦('div', '방'); o.글 = 만듦('div', '글'); 앞.append(o.방, o.글);
-    o.답 = 만듦('div', '답'); o.칸 = 만듦('textarea'); o.칸.rows = 1; o.단 = 만듦('button', '', '저장'); o.단.type = 'button'; o.단.hidden = true;
-    o.답.append(o.칸, o.단);
-    o.뒤 = 만듦('div', '뒤'); o.답글 = 만듦('div', '답글'); o.메모 = 만듦('div', '메모'); o.뒤.append(o.답글, o.메모);
-    o.상 = 만듦('div', '상'); o.못 = 만듦('div', '못'); o.못.setAttribute('role', 'alert');
-    o.el.append(앞, o.답, o.뒤, o.상, o.못);
+    o.계 = 만듦('div', '계'); o.곳 = 만듦('div', '곳');
+    const 앞 = 만듦('div', '앞'); o.글 = 만듦('div', '글'); o.메모 = 만듦('div', '메모'); 앞.append(o.글, o.메모);
+    o.답 = 만듦('div', '답'); const 칸줄 = 만듦('div', '칸줄');
+    o.칸 = 만듦('textarea'); o.칸.rows = 1; o.단 = 단추만듦('', '저장'); o.단.hidden = true; 칸줄.append(o.칸, o.단);
+    o.답글 = 만듦('div', '답글');
+    o.확 = 만듦('div', '확'); o.확.hidden = true; o.확칸 = 만듦('input'); o.확칸.placeholder = '확인 메모'; o.확칸.maxLength = 200; o.확단 = 단추만듦('', '확인'); o.확.append(o.확칸, o.확단);
+    o.확글 = 만듦('div', '확글');
+    o.답.append(칸줄, o.답글, o.확, o.확글);
+    o.상 = 만듦('div', '상'); o.상글 = 만듦('span'); o.다음 = 단추만듦('', ''); o.상.append(o.상글, o.다음);
+    o.지 = 단추만듦('지', '×'); o.지.title = '삭제'; o.지.setAttribute('aria-label', '삭제');
+    o.못 = 만듦('div', '못'); o.못.setAttribute('role', 'alert');
+    o.el.append(o.계, o.곳, 앞, o.답, o.상, o.지, o.못);
     o.칸.addEventListener('input', () => { 높이(o); 단추(o); });
     o.칸.addEventListener('blur', () => 저장(o));
     o.단.addEventListener('click', () => 저장(o));
+    o.다음.addEventListener('click', () => 다음(o));
+    o.확단.addEventListener('click', () => 확인(o));
+    o.확칸.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); 확인(o); } else if(e.key === 'Escape'){ o.확.hidden = true; } });
+    o.지.addEventListener('click', () => 지움(o));
     줄들.set(id, o); return o;
   }
   const 바뀜 = o => o.칸.value.trim() !== o.본.trim();
   function 높이(o){ o.칸.style.height = 'auto'; if(o.칸.scrollHeight) o.칸.style.height = (o.칸.scrollHeight + 2) + 'px'; }
   function 단추(o){ o.단.hidden = !바뀜(o) && !o.저장중; o.단.disabled = o.저장중; o.단.textContent = o.저장중 ? '저장 중' : '저장'; }
+  const 못함 = (o, e) => { o.못.textContent = '저장 못 함 — ' + ((e && (e.message || e.code)) || e); };
+  const 문서 = id => fbRead.doc(db, ...길(), id);
 
   async function 저장(o){
-    if(o.저장중 || !씀 || !바뀜(o)) return;
+    if(o.저장중 || !씀 || !바뀜(o) || o.칸.disabled) return;
     const 글 = o.칸.value.trim();
     o.저장중 = true; o.못.textContent = ''; 단추(o);
     try{
-      await fbRead.updateDoc(fbRead.doc(db, ...길(), o.id), { 답: 글, 상태: 글 ? '답함' : '대기', 답한때: 글 ? new Date().toISOString() : '' });
+      await fbRead.updateDoc(문서(o.id), { 답: 글, 상태: 글 ? '확인대기' : '대기', 답한때: 글 ? 지금() : '' });
       o.본 = 글;
-    }catch(e){ o.못.textContent = '저장 못 함 — ' + ((e && (e.message || e.code)) || e); o.저장중 = false; 단추(o); return; }
+    }catch(e){ 못함(o, e); o.저장중 = false; 단추(o); return; }
     o.저장중 = false; 단추(o);
     if(바뀜(o) && document.activeElement !== o.칸) 저장(o);   /* 저장하는 사이 더 친 글 */
   }
+  /* 확인대기 → 「답변확인」(메모 칸 열림) · 답변확인 → 「처리완료」 */
+  async function 다음(o){
+    const q = 목록.find(x => x.id === o.id); if(!q || !씀) return;
+    if(상태(q) === '확인대기'){ o.확.hidden = false; o.확칸.focus(); return; }
+    if(상태(q) !== '답변확인') return;
+    o.다음.disabled = true; o.못.textContent = '';
+    try{ await fbRead.updateDoc(문서(o.id), { 상태: '처리완료', 처리한때: 지금() }); }catch(e){ 못함(o, e); }
+    o.다음.disabled = false;
+  }
+  async function 확인(o){   /* v1.1.0 (8) 확인 기록 = 확인때 · 확인메모 */
+    if(!씀 || o.확단.disabled) return;
+    o.확단.disabled = true; o.못.textContent = '';
+    try{ await fbRead.updateDoc(문서(o.id), { 상태: '답변확인', 확인때: 지금(), 확인메모: o.확칸.value.trim() }); o.확칸.value = ''; o.확.hidden = true; }
+    catch(e){ 못함(o, e); }
+    o.확단.disabled = false;
+  }
+  /* (4) 줄 삭제 — 큰 줄이면 딸린 리플까지 한 번에 */
+  async function 지움(o){
+    const q = 목록.find(x => x.id === o.id); if(!q || !씀) return;
+    const 딸 = q.부모 ? [] : 리플들(q.id);
+    if(!confirm('이 줄' + (딸.length ? '과 리플 ' + 딸.length + '개' : '') + '을 지울까요?')) return;
+    o.지.disabled = true;
+    try{ const b = fbRead.writeBatch(db); [q].concat(딸).forEach(x => b.delete(문서(x.id))); await b.commit(); }
+    catch(e){ o.지.disabled = false; o.못.textContent = '지우지 못 함 — ' + ((e && (e.message || e.code)) || e); }
+  }
+  /* (3) 처리완료 3일 지난 줄 지움 — 입력폼 로그인한 화면이 열릴 때. 큰 줄은 리플이 모두 3일 지났을 때 함께 */
+  const 지남 = q => 끝남(q) && q.처리한때 && Date.now() - new Date(q.처리한때) >= 지울날 * 864e5;
+  const 지우는중 = new Set();
+  function 오래된것지움(){
+    if(!씀 || !목록) return;
+    const 갈 = [];
+    큰줄().forEach(q => { const 딸 = 리플들(q.id); if(지남(q) && 딸.every(지남)) 갈.push(q, ...딸); else 딸.filter(지남).forEach(x => 갈.push(x)); });
+    const 새 = 갈.filter(q => !지우는중.has(q.id)); if(!새.length) return;
+    새.forEach(q => 지우는중.add(q.id));
+    const b = fbRead.writeBatch(db); 새.forEach(q => b.delete(문서(q.id))); b.commit().catch(() => 새.forEach(q => 지우는중.delete(q.id)));
+  }
 
-  function 채움(o, q){
-    const 끝 = 상태(q) === '처리됨', 안저장 = 바뀜(o) || o.저장중;   /* 저장 중 = 못 하면 창고 값이 되돌아와도 친 글은 남김 */
-    o.el.className = '줄 ' + 상태(q); o.el.dataset.id = q.id;
-    o.방.textContent = q.방 || ''; if(q.재확인 && !끝) o.방.append(만듦('small', '', '방에서 재확인 필요'));
-    o.글.textContent = q.할일 || '';
-    o.상.textContent = 상태(q); o.상.title = 끝 ? 때(q.처리한때) : 때(q.답한때);
-    o.답.hidden = 끝; o.답.style.display = 끝 ? 'none' : ''; o.뒤.style.display = 끝 ? '' : 'none';
-    o.답글.textContent = q.답 || ''; o.메모.textContent = q.메모 || '';
-    o.칸.disabled = !씀; o.칸.setAttribute('aria-label', (q.방 || '') + ' 답');
+  function 채움(o, q, 리플){
+    const s = 상태(q), 끝 = s === '처리완료', 열림 = s === '대기' || s === '확인대기', 안저장 = 바뀜(o) || o.저장중;   /* 저장 중 = 못 하면 창고 값이 되돌아와도 친 글은 남김 */
+    o.el.className = '줄 ' + s + (리플 ? ' 리플' : ''); o.el.dataset.id = q.id;
+    o.계.textContent = q.계정 || ''; o.계.title = ({ A: '맥미니', P: '맥북프로' })[q.계정] || '';
+    o.곳.replaceChildren(리플 ? '↳ ' + (q.부모 ? '리플' : '') : (q.방 || ''));
+    if(q.방주소 && /^claude:\/\//.test(q.방주소)){ const a = 만듦('a', '', '열기'); a.href = q.방주소; a.title = '질문한 방 열기'; o.곳.append(a); }
+    if(리플 && q.방) o.곳.append(만듦('small', '', q.방));
+    if(q.재확인 && !끝) o.곳.append(만듦('small', '', '방에서 재확인 필요'));
+    o.글.textContent = q.할일 || ''; o.메모.textContent = q.메모 || '';
+    o.상글.textContent = s; o.상글.title = 끝 ? 때(q.처리한때) : s === '답변확인' ? 때(q.확인때) : 때(q.답한때);
+    o.다음.hidden = !(s === '확인대기' || s === '답변확인') || !씀; o.다음.textContent = s === '확인대기' ? '답변확인' : '처리완료';
+    if(s !== '확인대기') o.확.hidden = true;
+    o.확글.textContent = q.확인때 ? '확인 ' + 때(q.확인때) + (q.확인메모 ? ' · ' + q.확인메모 : '') : '';
+    o.칸.parentNode.style.display = 열림 ? '' : 'none'; o.답글.style.display = 열림 ? 'none' : ''; o.답글.textContent = q.답 || '';
+    o.칸.disabled = !씀 || !열림; o.칸.setAttribute('aria-label', (q.방 || '') + ' 답');
+    o.지.disabled = !씀;
     o.본 = q.답 || '';
     if(!안저장 && document.activeElement !== o.칸) o.칸.value = o.본;   /* 안 저장된 글은 안 덮음 */
     단추(o);
   }
+  const 줄얻음 = (q, 리플) => { const o = 줄들.get(q.id) || 새줄(q.id); 채움(o, q, 리플); return o.el; };
+  const 덩이 = q => { const d = 만듦('div', '묶'); d.append(줄얻음(q, false), ...리플들(q.id).map(x => 줄얻음(x, true))); return d; };
 
   function 그림(){
     if(!목록) return;
     const 열 = 접 ? 접.open : false, 치던 = document.activeElement;
-    const 산것 = 목록.filter(q => 상태(q) !== '처리됨'), 끝난것 = 목록.filter(q => 상태(q) === '처리됨').sort((a, b) => String(b.처리한때 || '').localeCompare(String(a.처리한때 || '')));
+    const 큰 = 큰줄(), 걸린 = 큰.filter(q => 거름 === '전체' || q.계정 === 거름);
+    const 산것 = 걸린.filter(q => !다끝남(q)).sort((a, b) => (종류들.indexOf(a.종류 || 종류들[0]) + 1 || 9) - (종류들.indexOf(b.종류 || 종류들[0]) + 1 || 9) || (+a.차례 || 0) - (+b.차례 || 0));
+    const 끝난것 = 걸린.filter(다끝남).sort((a, b) => String(b.처리한때 || '').localeCompare(String(a.처리한때 || '')));
     const 조각 = [];
-    const 묶음 = (머, 이름, 줄) => { const s = 만듦('span', '', String(줄.length)); 머.textContent = 이름; 머.append(s); const 통 = 만듦('div'); 줄.forEach(q => { const o = 줄들.get(q.id) || 새줄(q.id); 채움(o, q); 통.append(o.el); }); return 통; };
+    /* (6) 계정 거름 */
+    const 거 = 만듦('div', '거름');
+    ['전체', 'A', 'P'].forEach(k => { const b = 단추만듦(거름 === k ? 'on' : '', k === 'A' ? 'A 맥미니' : k === 'P' ? 'P 맥북프로' : '전체'); b.append(만듦('span', '', String(k === '전체' ? 큰.length : 큰.filter(q => q.계정 === k).length))); b.addEventListener('click', () => { 거름 = k; 쪽 = 0; 틀 = ''; 그림(); }); 거.append(b); });
+    조각.push(거);
+    /* (2) 쪽 나눔 — 남은 일 20줄씩(종류 머리는 그 쪽에 든 줄만) */
+    const 쪽수 = Math.max(1, Math.ceil(산것.length / 쪽크기)); if(쪽 >= 쪽수) 쪽 = 쪽수 - 1;
+    const 이쪽 = 산것.slice(쪽 * 쪽크기, (쪽 + 1) * 쪽크기);
     종류들.concat([...new Set(산것.map(q => q.종류 || 종류들[0]))].filter(k => !종류들.includes(k))).forEach(k => {
-      const 줄 = 산것.filter(q => (q.종류 || 종류들[0]) === k); if(!줄.length) return;
-      const h = 만듦('h2'); const 통 = 묶음(h, k, 줄); 조각.push(h, 통);
+      const 줄 = 이쪽.filter(q => (q.종류 || 종류들[0]) === k); if(!줄.length) return;
+      const h = 만듦('h2', '', k); h.append(만듦('span', '', String(산것.filter(q => (q.종류 || 종류들[0]) === k).length)));
+      const 통 = 만듦('div'); 줄.forEach(q => 통.append(덩이(q))); 조각.push(h, 통);
     });
+    if(쪽수 > 1){
+      const n = 만듦('div', '쪽'), 앞 = 단추만듦('', '‹'), 뒤 = 단추만듦('', '›');
+      앞.disabled = 쪽 === 0; 뒤.disabled = 쪽 >= 쪽수 - 1;
+      앞.addEventListener('click', () => { 쪽--; 틀 = ''; 그림(); scrollTo(0, 0); }); 뒤.addEventListener('click', () => { 쪽++; 틀 = ''; 그림(); scrollTo(0, 0); });
+      n.append(앞, 만듦('b', '', (쪽 + 1) + ' / ' + 쪽수), 뒤); 조각.push(n);
+    }
     접 = null;
-    if(끝난것.length){ 접 = 만듦('details'); 접.open = 열; const s = 만듦('summary'); const 통 = 묶음(s, '처리됨', 끝난것); 접.append(s, 통); 조각.push(접); }
+    if(끝난것.length){ 접 = 만듦('details'); 접.open = 열; const s = 만듦('summary', '', '처리완료'); s.append(만듦('span', '', String(끝난것.length))); const 통 = 만듦('div'); 끝난것.forEach(q => 통.append(덩이(q))); 접.append(s, 통); 조각.push(접); }
     몸.replaceChildren(...조각);
-    if(치던 && 치던.tagName === 'TEXTAREA' && 치던.isConnected && document.activeElement !== 치던) 치던.focus({ preventScroll: true });
+    if(치던 && /^(TEXTAREA|INPUT)$/.test(치던.tagName) && 치던.isConnected && document.activeElement !== 치던) 치던.focus({ preventScroll: true });
     줄들.forEach(o => { if(o.el.isConnected) 높이(o); });
   }
   /* 자료가 왔을 때 — 줄 묶음이 그대로면 그 자리 글만 고침(치는 중에 칸을 옮기지 않음) */
   let 틀 = '';
   function 받음(새){
-    목록 = 새;
-    const 지금틀 = JSON.stringify(새.map(q => [q.id, q.종류, 상태(q) === '처리됨', q.처리한때 || '']));
-    if(지금틀 === 틀){ 새.forEach(q => 채움(줄들.get(q.id), q)); 줄들.forEach(o => { if(o.el.isConnected) 높이(o); }); return; }
+    목록 = 새; 오래된것지움();
+    const 지금틀 = JSON.stringify(새.map(q => [q.id, q.종류, q.부모 || '', q.계정 || '', 다끝남(q), 끝남(q), q.처리한때 || '']));
+    if(지금틀 === 틀){ 새.forEach(q => { const o = 줄들.get(q.id); if(o) 채움(o, q, !!q.부모 && 새.some(x => x.id === q.부모)); }); 줄들.forEach(o => { if(o.el.isConnected) 높이(o); }); return; }
     const a = document.activeElement;
-    if(a && a.tagName === 'TEXTAREA' && 몸.contains(a)){ a.addEventListener('blur', () => setTimeout(() => 받음(목록), 0), { once: true }); return; }
+    if(a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && 몸.contains(a)){ a.addEventListener('blur', () => setTimeout(() => 받음(목록), 0), { once: true }); return; }
     틀 = 지금틀; 그림();
   }
   addEventListener('resize', () => 줄들.forEach(o => { if(o.el.isConnected) 높이(o); }));
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') 줄들.forEach(저장); });
 
   window.할일 = {
-    로그인(v){ 씀 = v; window.폼로그인 = v; document.getElementById('로그인').hidden = v; 줄들.forEach(o => o.칸.disabled = !v); },
+    로그인(v){ 씀 = v; window.폼로그인 = v; document.getElementById('로그인').hidden = v; if(목록){ 틀 = ''; 받음(목록); } },
     읽기못함(e){ if(!목록) 몸.replaceChildren(만듦('p', '못', '읽기 못 함 — ' + ((e && (e.message || e.code)) || e))); },
     시작(){
       fbRead.onSnapshot(fbRead.collection(db, ...길()), s => 받음(s.docs.map(d => Object.assign({}, d.data(), { id: d.id })).sort((a, b) => (+a.차례 || 0) - (+b.차례 || 0))), 할일.읽기못함);
