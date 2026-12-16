@@ -29,7 +29,7 @@
      이 고침은 **새로고침만으로** 먹어야 한다. 그게 핵심이다. */
 /* ⚠⚠ 화면글 판은 **여기 한 군데서만** 적는다. `manifest.json` 의 version 과 **늘 같이** 올려라
    (배포 차례에 적어 두었다). 두 군데서 적으면 반드시 어긋난다. */
-const VP_화면글판 = "0.35.45";   // ⚠ manifest.json 의 version 과 **같은 값**
+const VP_화면글판 = "0.35.46";   // ⚠ manifest.json 의 version 과 **같은 값**
 
 /* ⚠⚠ 10-22 「벤더피아」 단추가 여는 **새 창 오리지널**의 표식을 보는 물음. 새 창(`window.name === "vp원본"`)과 그 안 모든 frame 에서는
    우리 글이 **하나도 돌지 않아야** 한다. 1차로 `불러오기.js`·`짚개.js`(확장 안)가 막고, 이 물음은 login.js 가 한 번 더 막는 안전망이다.
@@ -336,6 +336,23 @@ const ERP계정 = (() => {
   if (!r || !r.status) { try { const f = await fetch(주소, { ...옵션, credentials: "omit" }); r = { ok: f.ok, status: f.status, 글: await f.text() }; } catch (e) {} }
   const 말 = !r ? "못 닿음" : r.ok ? "만듦" : /EMAIL_EXISTS/.test(r.글 || "") ? "있음" : "안 됨 " + r.status;
   try { window.VP말?.("ERP계정:" + 말); } catch (e) {}
+  /* 12-16 사장님 「누가 몇시에 로그인했는지 기록해줘 … 벤더피아 연동 로그인 포함」 — 로그인기록: 입력폼 `loginLog` 와 같은 꼴(erp_logins/<uid> + log 한 건), 시각 = 서버.
+     다리(VP밖에)는 이 두 셈을 막으므로 바로 보낸다(goods.js `:commit` 과 같은 길, 덮어쓰기 없음). 실패해도 화면은 그대로. 벤더피아 비밀번호를 바꾼 사람은 옛 계정 열쇠와 달라 못 적는다. */
+  const 보냄 = async (url, 몸, 표) => {
+    const f = await fetch(url, { method: "POST", credentials: "omit", headers: { "Content-Type": "application/json", ...(표 ? { Authorization: "Bearer " + 표 } : {}) }, body: JSON.stringify(몸) });
+    if (!f.ok) throw new Error(f.status);
+    return f.json();
+  };
+  try {
+    const 나 = await 보냄(주소.replace("accounts:signUp", "accounts:signInWithPassword"), { email: 대기.메일, password: 대기.열쇠, returnSecureToken: true });
+    const 뿌리 = "projects/vivivic-4b7ef/databases/(default)/documents", 줄 = `${뿌리}/erp_logins/${나.localId}`, src = { stringValue: "벤더피아연동" };
+    const updateTransforms = [{ fieldPath: "at", setToServerValue: "REQUEST_TIME" }];
+    await 보냄(`https://firestore.googleapis.com/v1/${뿌리}:commit`, { writes: [
+      { update: { name: 줄, fields: { mail: { stringValue: 대기.메일 }, src } }, updateTransforms },
+      { update: { name: `${줄}/log/${crypto.randomUUID()}`, fields: { src } }, updateTransforms },
+    ] }, 나.idToken);
+    window.VP말?.("로그인기록:적음");
+  } catch (e) { try { window.VP말?.("로그인기록:못적음 " + (e && e.message || e)); } catch (e2) {} }
 })();
 
 (() => {

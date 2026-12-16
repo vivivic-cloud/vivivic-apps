@@ -67,7 +67,7 @@ function erpGokCheck(F,fs,u){var em=String(u.email||'').toLowerCase(),ref=F.doc(
 function erpSignIn(A,auth,F,fs){return new Promise(function(res){var done=false,busy=false;
   var gGo=function(){var pv=new A.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});return A.signInWithPopup(auth,pv);};
   var oldGo=function(id,pw){return erpKey(id,pw).then(function(p){return A.signInWithEmailAndPassword(auth,erpMail(id),p);});};
-  var note='',ui=function(t){if(t!=null)note=t;erpLoginUI(gGo,oldGo,note);};   /* 끊은 뒤 다시 불려도 안내 글이 남게 */
+  var note='',ui=function(t){try{sessionStorage.removeItem('erp.login');}catch(e){}if(t!=null)note=t;erpLoginUI(gGo,oldGo,note);};   /* 끊은 뒤 다시 불려도 안내 글이 남게 */
   var pass=function(u,st){done=true;var b=document.getElementById('erp-login');if(b)b.hidden=true;u.erpGok=st;res(u);};
   A.onAuthStateChanged(auth,function(u){
     if(done||busy)return;
@@ -209,6 +209,11 @@ function connectDb(){
       staffSet:function(uid,o){return F.setDoc(staffRef(uid),o,{merge:true});},
       staffSeen:function(){var r=staffRef(user.uid),now=new Date().toISOString();
         return F.getDoc(r).then(function(d){return d.exists()?F.updateDoc(r,{lastAt:now}):F.setDoc(r,ERP_USER.google?{email:ERP_USER.mail,name:ERP_USER.name,firstAt:now,lastAt:now}:{vpId:ERP_USER.id,email:ERP_USER.mail,firstAt:now,lastAt:now});});},   /* v259 구글 계정 줄 = email·name */
+      /* v572 로그인 기록 — erp_logins/<uid>{mail,src,at} + 그 아래 log/<한 건>{src,at}. 추가만 됨(규칙) · 시각 = 서버 · 새로고침은 안 셈(창마다 한 번). 벤더피아연동 login.js 「로그인기록」 과 같은 꼴 */
+      loginLog:function(){try{if(sessionStorage.getItem('erp.login')===user.uid)return Promise.resolve();}catch(e){}
+        var r=F.doc(fs,'erp_logins',user.uid),b=F.writeBatch(fs),at=F.serverTimestamp();
+        b.set(r,{mail:ERP_USER.mail.toLowerCase(),src:'입력폼',at:at});b.set(F.doc(F.collection(r,'log')),{src:'입력폼',at:at});
+        return b.commit().then(function(){try{sessionStorage.setItem('erp.login',user.uid);}catch(e){}});},
       gokAll:function(next,err){return F.onSnapshot(F.collection(fs,'erp_gok'),function(s){next(s.docs.map(function(d){return Object.assign({email:d.id},d.data());}));},err);},   /* v259 구글 계정 승인 명단(관리자만 읽힘) */
       gokSet:function(em,o){return F.setDoc(F.doc(fs,'erp_gok',em),o,{merge:true});},
       updateAll:function(list,decide){for(var gi=0;gi<list.length;gi++){var g=erpGuard(list[gi].c,'w');if(g)return g;}var refs=list.map(function(x){return F.doc(fs,x.c,x.id);}),sig=null;return F.runTransaction(fs,function(t){
@@ -10631,21 +10636,35 @@ function renderVperm(){
 /* 관리자 › 아이디관리 — 폼에 있는 아이디 기능을 모음: 로그인한 아이디 목록(erp_staff vpId·입력 작업자 uid 끝 4자리 · 첫/마지막 로그인 · 관리자 · 보기 메뉴)과 내 아이디 로그아웃.
    아이디 만들기 = 벤더피아연동 확장(벤더피아 로그인 때 만듦) · 아이디 지우기·비밀번호 바꾸기·멈추기 = 폼에 없음(만들지 않음). 비밀번호는 보이지도 저장하지도 않는다. */
 var idsDraw=null;
+/* v572 사장님 「누가 몇시에 로그인했는지 기록해줘 로그인 기록은 다년간 아이디 클릭시 나타나게 해줘 -벤더피아 연동 로그인 포함」 — 아이디 누름 = 그 아이디 기록(해마다 읽음). 기록 시작 = 2026 */
+function loginShow(uid,id){
+  var box=h('div',{class:'staffbox'}),now=new Date().getFullYear(),ys=[],y;for(y=now;y>=2026;y--)ys.push(y);
+  var sel=h('select',{'aria-label':'연도',style:'width:auto',on:{change:function(){draw();}}},ys.map(function(v){return h('option',{value:String(v)},v+'년');}));
+  var dlg=h('dialog',{class:'stepdlg','aria-label':'로그인 기록'},h('div',{class:'stephead'},h('h2',{},id)),h('div',{class:'staffbar'},sel,h('button',{type:'button',class:'btn small',on:{click:function(){dlg.close();}}},'닫기')),box);
+  var draw=function(){var v=+sel.value;box.replaceChildren(h('p',{class:'msg'},'불러오는 중'));
+    db.range('erp_logins/'+uid+'/log','at',new Date(v,0,1),new Date(v+1,0,1)).then(function(l){if(+sel.value!==v)return;
+      l.sort(function(a,b){return b.at.toMillis()-a.at.toMillis();});
+      box.replaceChildren(h('h3',{},'로그인 '+l.length+'번'),l.length?h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},h('th',{},'로그인'),h('th',{},'프로그램'))),
+        h('tbody',{},l.map(function(x){return h('tr',{},h('td',{},v+'-'+staffTime(x.at.toDate())),h('td',{},x.src));})))):'');
+    },function(e){if(+sel.value===v)box.replaceChildren(h('p',{class:'msg bad'},'로그인 기록을 읽지 못했습니다. '+errText(e)));});};
+  dlg.addEventListener('close',function(){dlg.remove();});document.body.append(dlg);dlg.showModal();draw();
+}
 function renderIds(){
   erpClear();staffDraw=null;
   if(!ME||ME.admin!==true){if(!ME)erpWait();else renderNoPerm();return;}
-  var box=h('div',{class:'staffbox'});
+  var box=h('div',{class:'staffbox'}),logs=[];   /* logs = 입력폼을 안 쓰고 벤더피아연동만 쓰는 아이디도 줄로 보이게 */
   idsDraw=function(){if(cur!=='ids')return;
-    var list=(STAFF||[]).slice().sort(function(a,b){return String(a.firstAt||'').localeCompare(String(b.firstAt||''));});
+    var list=(STAFF||[]).concat(STAFF?logs.filter(function(x){return !STAFF.some(function(s){return s.uid===x.id;});}).map(function(x){return {uid:x.id,vpId:/^vp-/.test(x.mail)?erpIdOf(x.mail):'',email:x.mail,lastAt:x.at.toDate().toISOString(),logOnly:true};}):[]).sort(function(a,b){return String(a.firstAt||'').localeCompare(String(b.firstAt||''));});
     var me=h('div',{class:'staffbar'},h('span',{},'내 아이디 '+(ERP_USER&&ERP_USER.id||'')),h('button',{type:'button',class:'btn small',on:{click:function(){if(window.erpOut)window.erpOut();}}},'로그아웃'));
     box.replaceChildren(me,h('h3',{},'아이디 '+list.length+'개'),!STAFF?h('p',{class:'msg'+(STAFF_ERR?' bad':'')},STAFF_ERR?'아이디 목록을 읽지 못했습니다.':'불러오는 중'):
       h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},['아이디','이름','구분','관리자','보기 메뉴','첫 로그인','마지막 로그인'].map(function(t,i){return h('th',{class:i===3||i===4?'c':null},t);}))),
         h('tbody',{},list.map(function(x){var nr=MENUS.filter(function(m){return (permOf(x.perms,m.k)||{}).r;}).length;
-          return h('tr',{class:ERP_USER&&x.uid===ERP_USER.uid?'sel':null},h('td',{},x.agent===true?'uid 끝 '+String(x.uid).slice(-4):(x.vpId||x.email||'—')),h('td',{},x.name||'—'),h('td',{},x.agent===true?'입력 작업자':x.vpId?'담당자(벤더피아 아이디)':'담당자'),
+          return h('tr',{class:ERP_USER&&x.uid===ERP_USER.uid?'sel':null},h('td',{},x.agent===true?'uid 끝 '+String(x.uid).slice(-4):h('button',{type:'button',class:'btn small',on:{click:function(){loginShow(x.uid,x.vpId||x.email||'—');}}},x.vpId||x.email||'—')),h('td',{},x.name||'—'),h('td',{},x.agent===true?'입력 작업자':x.logOnly?'벤더피아연동':x.vpId?'담당자(벤더피아 아이디)':'담당자'),
             h('td',{class:'c'},x.admin===true?'관리자':'—'),h('td',{class:'c'},x.admin===true?'전체':nr+' / '+MENUS.length),h('td',{},staffTime(x.firstAt)),h('td',{},staffTime(x.lastAt)));})))));};
   var gbox=h('div',{class:'staffbox'});
   mainEl.replaceChildren(h('section',{class:'card'},h('div',{class:'stephead'},h('h2',{},BYKEY.ids.title)),box,gbox));
   idsDraw();
+  db.readCol('erp_logins').then(function(l){logs=l;if(idsDraw)idsDraw();},function(e){console.warn('로그인 기록 못 읽음',e);});
   gokView(gbox);
 }
 /* v259 구글 계정 승인 명단 — erp_gok/<이메일 소문자> {on,name,at,by}. 명단에 있고 「사용」 인 구글 계정만 로그인 뒤 쓸 수 있다(저장소 규칙이 막음).
@@ -10855,6 +10874,7 @@ dbP.then(function(d){
   db=d;
   if(db){   /* v115 내 권한 → 화면, 담당자 목록(관리자·첫 관리자 지정) */
     db.staffSeen().then(function(){if(ERP_USER&&ERP_USER.boss)return db.staffSet(ERP_USER.uid,{admin:true});}).catch(function(e){console.warn('담당자 기록 못 함',e);});   /* v259 첫 관리자(규칙의 사장님 이메일) = 관리자 */
+    db.loginLog().catch(function(e){console.warn('로그인 기록 못 함',e);});   /* v572 */
     db.staffMe(function(me){var was=ME?JSON.stringify([ME.admin,ME.perms,ME.regBlock]):null;ME=me||{};erpTop();
       if(was!==JSON.stringify([ME.admin,ME.perms,ME.regBlock])){erpFixCur();renderNav();renderSum();renderStep();}},function(e){console.warn('내 권한 못 읽음',e);ME={};erpTop();renderNav();renderStep();});
     db.staffAll(function(list){STAFF=list;renderNav();if(cur==='staff'&&staffDraw)staffDraw();else if(cur==='ids'&&idsDraw)idsDraw();else if(ME&&!canMenu(menuOf(cur),'r'))renderStep();},function(){STAFF=null;STAFF_ERR=true;});

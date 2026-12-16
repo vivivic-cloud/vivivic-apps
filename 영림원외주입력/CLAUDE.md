@@ -77,9 +77,10 @@
 - 문서마다 `status`(대기 → 진행중 → 완료 | 오류 · 수정 = 완료 → 수정대기 → 진행중 → 완료 | 오류 · 본사 발주 = **발주대기** `poWait:true` → 업체 발주확인 → 대기) · `agentNote` · `createdAt` · `route`. 행 단계는 `rows`. 칸 키에 이 이름들을 쓰지 않는다(v25 버그). 입력 작업자는 `발주대기` 를 집지 않는다.
 - ⚠ **새 `erp_` 컬렉션**을 만들면 메뉴(`erpMenus` cols)에 넣고, 입력 작업자 계정·담당자 권한을 「다시 저장」해야 쓸 수 있다(규칙 배포 불필요). 보기는 규칙으로 안 막는다.
 - **로그인(v259)**: 구글 계정 + 승인 명단(`erp_gok`, 서버 규칙 `gOk`) — 지금도 전환 기간(`ERP_GOOGLE_ONLY=false`). `erp_staff/<uid>` = {email,name,…}+ 권한(`admin`·`perms`·`cols`·`regBlock`). 옛 벤더피아 아이디 계정(v115, 폼 `erpMail`·`erpKey` = `벤더피아연동/login.js` `ERP계정` 글자까지 같은 식)과 uid 가 달라 권한을 다시 줘야 한다. 승인 명단(누가)과 권한(무엇)은 따로.
-  - 구글만으로 바꾸는 차례: ① 사장님 구글 로그인 → 관리자 확인 ② 담당자 명단·권한 ③ 폼 `ERP_GOOGLE_ONLY=true` · `login.js` `VG_구글문켬 = true` ④ `bash 규칙배포.sh firestore-rules-제안-v259-구글만.rules`.
+  - 구글만으로 바꾸는 차례: ① 사장님 구글 로그인 → 관리자 확인 ② 담당자 명단·권한 ③ 폼 `ERP_GOOGLE_ONLY=true` · `login.js` `VG_구글문켬 = true` ④ `bash 규칙배포.sh firestore-rules-제안-v572-구글만.rules`(v572 배포 뒤 — v259-구글만 을 쓰면 로그인 기록이 막힘).
   - ⚠ 규칙 배포는 반드시 `규칙배포.sh <파일>`(이 맥 `~/.config/vivivic/boss-email` 을 `__BOSS_EMAIL__` 자리에 넣음). 그냥 `firebase deploy` 면 첫 관리자가 사라진다. 되돌리기 = 빈 폴더에 되돌리기 파일을 `firestore.rules` + `firebase.json` → `firebase deploy --only firestore:rules --project vivivic-4b7ef`, 폼 `ERP_RULES_ON=false`. `firestore-rules-제안.rules` 는 배포본과 같게 유지.
   - ⚠ ok 담당자는 모든 erp_ 를 읽는다. 거래처 계정 발주 = erp_gok 승인 → 로그인 → 담당자 관리에서 erp_prods·erp_purchases 쓰기(d 는 안 줌).
+- **로그인 기록(v572, 12-16)**: `erp_logins/<uid>`{mail,src,at} + `log/<한 건>`{src,at} — 입력폼 `loginLog`(창마다 한 번, 새로고침은 안 셈 · 머리없음은 안 적음) · 벤더피아연동 `login.js`(로그인 성공 때). 관리자 › 아이디관리에서 아이디 누름 = `loginShow`(해마다 읽음, 지우는 코드 없음). 규칙 = 본인만 더함 · 서버 시각 · 고치기/지우기는 아무도 못 함 · 읽기 관리자. ⚠ **`firestore-rules-제안-v572.rules` 는 배포 전**(사장님 「배포하세요」 뒤 `규칙배포.sh`) — 그 전엔 기록이 안 쌓인다. 배포 직전 원격 규칙이 v259 판과 같은지 먼저 대조.
 - **등록 버튼 막음 권한**(v397): `erp_staff.regBlock`·`regBlocked()` — 「등록대기」 단추와 영림원품목등록 「등록저장」을 막음. 관리자만 끔.
 - ⚠ **쓰기 안전장치 `../shared/쓰기지킴.js`** 를 `<head>` 첫 줄(파이어베이스보다 먼저): 옛 판 창이면 저장 멈춤(판 = 머리 주석 「올린다: vX」 — 판을 올리면 꼭 같이) · 같은 문서 10초 50번 넘게 쓰면 멈춤 · 같은 내용 10초 안 다시 쓰기 건너뜀. 쓰기는 `window.fbRead/fbFirestore/fb/FirebaseSDK` 함수로. 자세히 = `발주역입력/CLAUDE.md`.
 - 깨우미 신호 `pingQ`(`erp_agentq/ping`)는 여러 건을 한 번에 저장해도 0.3초 묶음으로 한 번만 쓴다(건마다 쓰면 쓰기지킴이 51번째에 멈춤). 깨우미 = `입력작업자/스크립트/깨우미/깨우미.py`.
