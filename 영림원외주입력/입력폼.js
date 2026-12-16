@@ -10648,7 +10648,7 @@ function loginShow(uid,id){
       var tbl=function(r,t2){return r.length?h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},h('th',{},'시각'),h('th',{},t2))),
         h('tbody',{},r.map(function(x){return h('tr',{},h('td',{},v+'-'+staffTime(x.at.toDate())),h('td',{},x.src));})))):'';};
       var nw=l.filter(function(x){return !x.old;}),od=l.filter(function(x){return x.old;});
-      box.replaceChildren(h('h3',{},'로그인 '+nw.length+'번'),tbl(nw,'프로그램'));if(od.length)box.append(h('h3',{},'기록 시작 전 흔적 '+od.length+'건'),tbl(od,'남은 곳'));
+      box.replaceChildren(h('h3',{},'로그인 '+nw.length+'번'),tbl(nw,'프로그램'));if(od.length)box.append(h('h3',{},'방문기록'),tbl(od,'남은 곳'));
     },function(e){if(+sel.value===v)box.replaceChildren(h('p',{class:'msg bad'},'로그인 기록을 읽지 못했습니다. '+errText(e)));});};
   dlg.addEventListener('close',function(){dlg.remove();});document.body.append(dlg);dlg.showModal();draw();
 }
