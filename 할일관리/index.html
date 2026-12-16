@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 할일관리 — 작업자 방이 사장님 답을 기다리는 일 한 줄 = 사장님 답 한 칸.
-     올린다: v1.1.0
+     올린다: v1.2.0
+     v1.2.0(12-16): 나갈 길 없음 → 머리 「← 돌아가기」(들어온 화면 = 같은 사이트 referrer, 없으면 입력폼).
      v1.1.0(12-16): 입력폼 「할일관리」 1~8 — 상태 흐름 대기 → 답 저장 = 확인대기 → 「답변확인」(확인때·확인메모) → 「처리완료」(처리한때) → 처리완료 3일 뒤 지움(로그인한 화면이 열릴 때) ·
        남은 일 20줄씩 쪽 나눔 · 줄마다 × 삭제(큰 줄 = 리플까지) · 재질문·재답변 = 같은 줄 안 리플(문서 칸 부모 = 큰 줄 번호, 상태·삭제 같음) ·
        계정 칸(A 맥미니 · P 맥북프로) + 계정 거름 · 질문한 곳(방) 칸 + 방주소(claude://code/continue?session=local_…) 「열기」. 옛 상태 답함 = 확인대기 · 처리됨 = 처리완료 로 읽음.
@@ -23,6 +24,7 @@ header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wra
 .logo b{font-size:15px;font-weight:800;letter-spacing:3.2px;color:var(--vg-ink);margin-right:4px}
 .badge{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--vg-ink);border:1px solid var(--vg-ink);border-radius:999px;padding:3px 9px}
 h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:var(--vg-ink);padding:12px 0 4px}
+#돌아감{color:#1a73e8;font-weight:600;text-decoration:none}
 #로그인{display:inline-block;margin:8px 0 0;color:#1a73e8;font-weight:600}
 #로그인[hidden]{display:none}
 h2,summary{font-size:14px;font-weight:800;color:var(--vg-ink);padding:20px 0 6px}
@@ -96,7 +98,9 @@ onAuthStateChanged(auth, u => {
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — Apps</div>
-  <div class="badge">v1.1.0</div>
+  <div class="badge">v1.2.0</div>
+  <a id="돌아감" href="../영림원외주입력/영림원외주입력.html">← 돌아가기</a>
+  <script>(r => { const u = r && new URL(r); if(u && u.origin === location.origin && !decodeURI(u.pathname).includes('/할일관리/')) document.getElementById('돌아감').href = r; })(document.referrer);</script>
   <script>document.currentScript.replaceWith(질문.벤더표());</script>   <!-- 12-16 「○○님 로그인됨」 -->
 </header>
 <h1>할일관리</h1>
