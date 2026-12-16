@@ -1,5 +1,5 @@
 rules_version = '2';
-// v239 안(= v236 안 + erp_purship) · v114 영림원외주입력 담당자 권한 — 제안(배포 안 함). 배포는 사장님 허락 뒤에만.
+// v572 안(= v259 + 로그인 기록 erp_logins) · v259 안(= v239 + 구글 계정 로그인·승인 명단 erp_gok) · v239 안(= v236 안 + erp_purship) · v114 영림원외주입력 담당자 권한 — 제안(배포 안 함). 배포는 사장님 허락 뒤에만.
 // 지금 배포된 규칙(2026-10-06)과 다른 곳: ① 맨 아래 「그 밖」 에서 erp_ 를 뺐다 ② erp_staff · erp_ 두 덩어리를 더했다.
 // artifacts(벤더피아 자료) 덩어리와 erp_ 밖 컬렉션은 글자 그대로 — 다른 앱(익명 로그인)은 그대로 돈다.
 // 배포 전 할 일 = 영림원외주입력/CLAUDE.md 「담당자 로그인·권한 (v114)」.
@@ -20,9 +20,18 @@ service cloud.firestore {
 
     // ---- 영림원외주입력 ----
     function staffPath() { return /databases/$(database)/documents/erp_staff/$(request.auth.uid); }
-    function hasMe() { return request.auth != null && exists(staffPath()); }
+    // v259 구글 계정 로그인 — 승인 명단 erp_gok/<이메일 소문자>.on == true 인 구글 계정만. 첫 관리자(사장님) 이메일은 배포 때 넣는다(저장소엔 __BOSS_EMAIL__).
+    function isG() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com' && request.auth.token.email_verified == true; }
+    function gmail() { return request.auth.token.email.lower(); }
+    function boss() { return isG() && gmail() == '__BOSS_EMAIL__'; }
+    function gokPath() { return /databases/$(database)/documents/erp_gok/$(gmail()); }
+    function gOk() { return isG() && (boss() || (exists(gokPath()) && get(gokPath()).data.get('on', false) == true)); }
+    // 전환 기간: 옛 벤더피아 아이디 계정(password). 구글만 판(firestore-rules-제안-v259-구글만.rules)에서는 false.
+    function oldOk() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password'; }
+    function whoOk() { return request.auth != null && (gOk() || request.auth.token.firebase.sign_in_provider == 'anonymous' || oldOk()); }
+    function hasMe() { return whoOk() && exists(staffPath()); }
     function me() { return get(staffPath()).data; }
-    function isAdmin() { return hasMe() && me().get('admin', false) == true; }
+    function isAdmin() { return boss() || (hasMe() && me().get('admin', false) == true); }
     function isStaff() { return hasMe() && (me().get('admin', false) == true || me().get('ok', false) == true); }
     function can(col, op) {
       return isAdmin() || (hasMe() && me().get('cols', {}).get(col, {}).get(op, false) == true);
@@ -32,7 +41,8 @@ service cloud.firestore {
     match /erp_staff/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow create: if request.auth != null && request.auth.uid == uid
-        && ((request.auth.token.firebase.sign_in_provider == 'password'
+        && ((gOk() && request.resource.data.keys().hasOnly(['email', 'name', 'firstAt', 'lastAt']))   // v259 구글 계정(승인 명단)
+          || (oldOk()
              && request.resource.data.keys().hasOnly(['vpId', 'email', 'firstAt', 'lastAt']))
           // v127 입력 작업자(AI) — 붙박은 익명 계정이 「입력 작업자」 줄만 만든다. 권한은 관리자가 담당자 관리에서 준다.
           || (request.auth.token.firebase.sign_in_provider == 'anonymous'
@@ -42,6 +52,30 @@ service cloud.firestore {
         || (request.auth != null && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt']));
       allow delete: if isAdmin();
+    }
+
+    // v259 구글 계정 승인 명단 — 내 이메일 줄 한 장은 내가 읽음(승인 확인) · 목록·추가·사용중지 = 관리자(첫 관리자는 제 줄을 처음 만듦)
+    match /erp_gok/{em} {
+      allow get: if isG() && gmail() == em;
+      allow read, write: if isAdmin();
+    }
+
+    // v572 로그인 기록 — erp_logins/<uid>{mail,src,at} + log/<한 건>{src,at}. 본인만 더하고(시각 = 서버 시각) 고치기·지우기는 아무도 못 함(관리자도) · 읽기 = 관리자.
+    // 벤더피아연동 로그인(password 계정)은 구글만 판에서도 적는다.
+    match /erp_logins/{uid} {
+      function mine() {
+        return request.auth != null && request.auth.uid == uid
+          && (gOk() || request.auth.token.firebase.sign_in_provider == 'password')
+          && request.resource.data.at == request.time
+          && request.resource.data.src in ['입력폼', '벤더피아연동'];
+      }
+      allow read: if isAdmin();
+      allow create, update: if mine() && request.resource.data.keys().hasOnly(['mail', 'src', 'at'])
+        && request.resource.data.mail == request.auth.token.email.lower();
+      match /log/{id} {
+        allow read: if isAdmin();
+        allow create: if mine() && request.resource.data.keys().hasOnly(['src', 'at']);
+      }
     }
 
     // v128 발주서 공개 페이지(발주서.html#열쇠) — 무작위 32자 열쇠를 아는 사람만 한 장 읽음(get). 목록(list)·쓰기는 아래 덩어리 그대로.
@@ -227,9 +261,9 @@ service cloud.firestore {
 
     // erp_ 업무 자료: 보기 = 권한 받은 담당자 모두(드롭다운이 다른 메뉴 자료를 읽음) · 저장·삭제 = 컬렉션마다
     match /{col}/{id} {
-      allow read: if col.matches('^erp_.*') && col != 'erp_staff' && isStaff();
-      allow create, update: if col.matches('^erp_.*') && col != 'erp_staff' && can(col, 'w');
-      allow delete: if col.matches('^erp_.*') && col != 'erp_staff' && can(col, 'd');
+      allow read: if col.matches('^erp_.*') && col != 'erp_staff' && col != 'erp_gok' && col != 'erp_logins' && isStaff();
+      allow create, update: if col.matches('^erp_.*') && col != 'erp_staff' && col != 'erp_gok' && col != 'erp_logins' && can(col, 'w');
+      allow delete: if col.matches('^erp_.*') && col != 'erp_staff' && col != 'erp_gok' && col != 'erp_logins' && can(col, 'd');
     }
   }
 }
