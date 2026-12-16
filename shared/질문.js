@@ -7,6 +7,7 @@
       질문 화면·수(대기·답함·실행함)·「답 없는 질문」 수는 지시를 빼고 셈(전과 같음) · 지시는 따로: 페이지 위 칸 「지시」 · 모음 「새 지시」 · 머리 단추 「· 지시 N」(끝남 아닌 것).
    화면: 각 메뉴·페이지 위 = 그 자리 질문만(대기 = 답 칸 · 답함/실행함 = 접힌 「지난 질문」).
    v7(12-12) 사장님 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 머리 「답 없는 질문」·「질문 트리」 단추와 모음 지움 → 머리 「할일관리」(../할일관리/).
+   v8(12-16) 사장님 「벤더피아연동 로그인시 해당아이디 로그인한 시점의 구글로그인정보의 이름 표기와 함께 ....님 로그인됨 이라고 … 전메메뉴헤더상단우측 할일관리 앞쪽에 계속 보이게 해줘」 — 「○○님 로그인됨」(벤더표, 아래).
    로그인 = 입력폼 로그인(파이어베이스 앱 이름 'erp-input') 그대로 — 따로 로그인·익명 로그인 안 함. 쓰기는 쓰기지킴 거침.
    쓰는 법
      입력폼: 질문.붙임({F, fs, who}) (F = 감싼 firestore 함수 모음) → 질문.달기(칸, 자리, 자리이름)
@@ -51,7 +52,11 @@
       + '.qtree .qtn.대기{background:#FFF7C2;color:#8a6d00}.qtree .qtn.답함{background:#E8F1FB;color:#1b5fa8}.qtree .qtn.실행함{background:#E6F4EA;color:#2e7d32}.qtree .qtn.영{color:#b4b4b0}'
       + '.qtree .qc{margin:4px 0 8px 14px}'
       + '.qna-btn{font:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid #d6d6d2;background:#fff;color:#1A1A19;cursor:pointer;margin-left:auto;white-space:nowrap}'
-      + '.qna-btn.qna-todo{text-decoration:none;display:inline-block}';
+      + '.qna-btn.qna-todo{text-decoration:none;display:inline-block}'
+      + '.vpwho{display:inline-flex;align-items:center;font-size:11px;font-weight:600;line-height:1;color:#2e7d32;background:#EEF7F0;border-radius:999px;padding:5px 9px;white-space:nowrap}'
+      + '.vpwho[hidden]{display:none}.vpwho::before{content:"";width:6px;height:6px;border-radius:50%;background:#34a853;margin-right:5px}'
+      + '.vpwho b{font-weight:700;max-width:140px;overflow:hidden;text-overflow:ellipsis;line-height:1.3}'
+      + 'header>.vpwho{margin-left:auto}header>.vpwho:not([hidden])+.qna-btn{margin-left:0}';
     document.head.append(st); }
   function 알림(){ 듣는이.forEach(function(f){ try{ f(); }catch(e){ console.warn('질문 그리기', e); } }); }
   function 붙임(c){
@@ -194,9 +199,33 @@
       var auth = m[1].getAuth(app), F = window.쓰기지킴 ? window.쓰기지킴.덮개(Object.assign({}, m[2])) : m[2], fs = F.getFirestore(app);
       m[1].onAuthStateChanged(auth, function(u){
         if(!u || u.isAnonymous){ if(끄기){ try{ 끄기(); }catch(e){} 끄기 = null; } 목록 = null; C = null; 알림(); cb(null); return; }
-        붙임({ F:F, fs:fs, who:u.displayName || u.email || '' }); cb(u); });
+        붙임({ F:F, fs:fs, who:u.displayName || u.email || '' }); 벤이름받기(u, F, fs); cb(u); });
     }).catch(function(e){ console.warn('질문 불러오기', e); cb(null); });
   }
+  /* v8 벤더피아 로그인 표 「○○님 로그인됨」 — 로그인 여부 = 벤더피아연동 확장 답(단품다리.js, 발주역입력/ 쪽에서만 물을 수 있음) → 이 크롬 localStorage 「벤더로그인」 {이름, 때(로그인 본 때), 본(마지막 확인)}.
+     이름 = 로그인을 처음 본 때의 입력폼 구글 로그인 이름(구글 로그인이 아니면 담당자 명단 이름) · 로그아웃을 볼 때까지 그대로. 다른 쪽(입력폼·할일관리)은 적어 둔 것만 보임(12시간). */
+  var 벤열쇠 = '벤더로그인', 벤이름 = '', 벤표들 = [], 벤물음때 = 0;
+  function 벤읽기(){ try{ var v = JSON.parse(localStorage.getItem(벤열쇠)); return v && Date.now() - v.본 < 12 * 3600e3 ? v : null; }catch(e){ return null; } }
+  function 벤적기(v){ try{ if(v) localStorage.setItem(벤열쇠, JSON.stringify(v)); else localStorage.removeItem(벤열쇠); }catch(e){} 벤칠(); }
+  function 벤칠(){ var v = 벤읽기();
+    벤표들.forEach(function(e){ e.hidden = !v; if(!v) return;
+      e.replaceChildren.apply(e, v.이름 ? [h('b', {}, v.이름), '님 로그인됨'] : ['벤더피아 로그인됨']);
+      e.title = '벤더피아연동 로그인 · 마지막 확인 ' + 때(new Date(v.본).toISOString()); }); }
+  function 벤더표(){ 꾸밈(); var e = h('span', { class:'vpwho', hidden:true }); 벤표들.push(e); 벤칠(); 벤묻기(); return e; }
+  function 벤묻기(){ if(!document.documentElement.hasAttribute('data-벤더피아단품') || Date.now() - 벤물음때 < 60e3) return;
+    벤물음때 = Date.now(); window.postMessage({ __vp:'단품목록', 표:'로그인표' }, location.origin); }
+  function 벤이름받기(u, F, fs){
+    var 구 = (u.providerData || []).filter(function(p){ return p.providerId === 'google.com'; })[0];
+    var 받 = function(n){ 벤이름 = 트(n); var v = 벤읽기(); if(벤이름 && v && !v.이름){ v.이름 = 벤이름; 벤적기(v); } };
+    if(구) 받(구.displayName || u.displayName); else F.getDoc(F.doc(fs, 'erp_staff', u.uid)).then(function(d){ 받(d.exists() && d.data().name); }, function(){}); }
+  window.addEventListener('message', function(e){
+    if(e.source !== window || !e.data || e.data.__vp !== '단품목록답' || !e.data.답) return;
+    var 됨 = e.data.답.로그인, v = 벤읽기();
+    if(됨 === true) 벤적기({ 이름:(v && v.이름) || 벤이름, 때:(v && v.때) || Date.now(), 본:Date.now() });
+    else if(됨 === false){ 벤물음때 = 0; 벤적기(null); } });   /* 모름(null) = 그대로 · 로그인 안 됨 = 돌아올 때마다 다시 물음 */
+  window.addEventListener('focus', function(){ if(벤표들.length){ 벤칠(); 벤묻기(); } });
+  window.addEventListener('storage', function(e){ if(e.key === 벤열쇠) 벤칠(); });
+  document.addEventListener('DOMContentLoaded', function(){ var b = document.getElementById('todobtn'); if(b) b.before(벤더표()); });   /* 입력폼 머리 */
   /* 발주역입력 쪽 — 페이지가 다 뜬 뒤(페이지 모듈이 'erp-input' 앱을 먼저 만들게) 입력폼 로그인으로 붙음 */
   function 스스로(자리, 자리이름){
     var 칸 = h('div', { class:'qna-slot', hidden:true });
@@ -206,12 +235,12 @@
     function 놓을곳(){ var hd = document.querySelector('body > header, header.top, .topbar, header');
       if(hd && hd.parentNode) hd.parentNode.insertBefore(칸, hd.nextSibling); else document.body.prepend(칸);
       칸.style.margin = '12px 16px 0';
-      var 머 = document.querySelector('body > header, header'); if(머){ 꾸밈(); 머.append(할); } }
+      var 머 = document.querySelector('body > header, header'); if(머){ 꾸밈(); 머.append(벤더표(), 할); } }
     function 시작(){
       놓을곳();
       로그인(function(u){ if(!u){ 놓기(칸); return; } 그칸(); });
     }
     if(document.readyState === 'complete') setTimeout(시작, 0); else window.addEventListener('load', function(){ setTimeout(시작, 0); });
   }
-  window.질문 = { 로그인:로그인, 카드:function(q){ return 카드(q, true); }, 링크:링크, 꾸밈:꾸밈, 붙임:붙임, 달기:달기, 나무:나무, 놓기:놓기, 대기수:대기수, 지시수:지시수, 지시올리기:지시올리기, 지시냐:지시냐, 듣기:듣기, 올리기:올리기, 지움:지움, 스스로:스스로, 목록:function(){ return 목록; } };
+  window.질문 = { 벤더표:벤더표, 로그인:로그인, 카드:function(q){ return 카드(q, true); }, 링크:링크, 꾸밈:꾸밈, 붙임:붙임, 달기:달기, 나무:나무, 놓기:놓기, 대기수:대기수, 지시수:지시수, 지시올리기:지시올리기, 지시냐:지시냐, 듣기:듣기, 올리기:올리기, 지움:지움, 스스로:스스로, 목록:function(){ return 목록; } };
 })();

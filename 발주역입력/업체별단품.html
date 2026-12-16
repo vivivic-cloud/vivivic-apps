@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.19.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.20.0
+     v1.20.0(12-16): 사장님 「벤더피아연동 로그인시 해당아이디 로그인한 시점의 구글로그인정보의 이름 표기와 함께  ....님 로그인됨 이라고 벤더피아연동 옆에 나타나게해줘 작고 예쁘게」 — 「벤더피아연동 ↗」 옆 「○○님 로그인됨」(공용 ../shared/질문.js v8 벤더표) · 모든 메뉴 머리 「할일관리」 앞에도 같은 표.
      v1.19.0(12-16): 사장님 「업체별 단품명 에 조립비 철물비 합계등 단가 관련은 벤더피아 로그인이 되어야 볼 수 있게 블러처리해줘」 — 조립비·철물비·합계 세 칸 = 벤더피아 로그인 전 흐림(가짜 글자 — 로그인 전엔 단가를 창고에서 받지도 않음). 로그인 여부 = 벤더피아연동 확장 단품다리.js 답(로그인 true 만 엶) · 쪽 열 때 + 로그인하고 이 창으로 돌아올 때 다시 물음 · 확장 없는 컴퓨터·폰 = 늘 흐림 · 공유 주소도 같음.
      v1.18.0(12-16): 사장님 「업체별 단품명 메뉴안에 벤더피아연동 메뉴만들어 해당 프로그램 들어가게 해줘」 — 업체 단추 줄 끝에 「벤더피아연동」 단추(.벤길, 새 탭 ../벤더피아연동/ = 설치 안내 쪽: 확장이 깔린 크롬이면 2초 뒤 벤더피아 로그인 화면으로 감 · 안 깔린 컴퓨터·폰은 설치 안내 + 「벤더피아 열기」). 업체 단추(.chip)가 아니라 자리주소·업체 고름에 안 걸림 · 공유 주소(?공유=업체별단품)에선 안 보임.
      v1.17.1(12-15): 사장님 「현재 페이지에 메뉴로 있는 비빅품목등록 1213도 1214 파일로 업데이트 해줘」 — 쪽길 탭 「vivic 품목등록1213」 → 「vivic 품목등록1214」(글자만).
@@ -215,7 +216,7 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.19.0</div>
+  <div class="badge">v1.20.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1214</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
@@ -257,6 +258,7 @@ window.목록읽기 = async function(){
     document.getElementById('목상태').style.display='none';
     document.getElementById('고름').innerHTML = 업체들.map(u => `<button class="chip" data-u="${글(u)}">${글(별명(u))}</button>`).join('')
       + (window.단품공유 ? '' : '<a class="벤길" href="../벤더피아연동/" target="_blank" rel="noopener" title="벤더피아연동을 새 탭으로 엽니다 — 확장이 깔린 크롬이면 벤더피아 로그인 화면으로 바로 갑니다">벤더피아연동 ↗</a>');   /* v1.18.0 */
+    { const 벤 = document.querySelector('#고름 .벤길'); if(벤 && window.질문) 벤.after(질문.벤더표()); }   /* v1.20.0 */
     document.querySelectorAll('#고름 .chip').forEach(b => b.onclick = () => 업체고름(b.dataset.u));
     업체고름(업체들[0]);
     영림원구독();
@@ -740,6 +742,6 @@ document.addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리
 <script src="칸넓이.js?v=4"></script>   <!-- v1.6.6 모든 표 칸 넓이 조절 -->
 <script src="칸말.js?v=1"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_업체별단품_칸넓이' });</script>
-<script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#고름 .chip']);</script><script src="../shared/질문.js?v=7"></script><script>if(!window.단품공유) 질문.스스로('발주역입력/업체별단품','발주역입력 › 업체별 단품명');</script>   <!-- 질문(입력폼 v369, 11-28) -->
+<script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#고름 .chip']);</script><script src="../shared/질문.js?v=8"></script><script>if(!window.단품공유) 질문.스스로('발주역입력/업체별단품','발주역입력 › 업체별 단품명');</script>   <!-- 질문(입력폼 v369, 11-28) -->
 </body>
 </html>
