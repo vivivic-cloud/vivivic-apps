@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 할일관리 — 작업자 방이 사장님 답을 기다리는 일 한 줄 = 사장님 답 한 칸.
-     올린다: v1.4.0
+     올린다: v1.5.0
+     v1.5.0(12-16): 사장님 「그럼내가 못누르게 만들어야지」 — 화면 「답변확인」 단추 없앰(확인대기 줄 단추 없음). 답변확인은 질문한 Claude 가 할일.py 확인 으로만. 「처리완료」 단추는 그대로.
      v1.4.0(12-16): 「글자가 너무 작습니다」 — 질문·답 문단·답칸 7.5→11px · 메모 6.5→9.5px(여백 em 비율 그대로).
      v1.3.0(12-16): 사장님 「텍스트 1/2 작게 … 한국어 문단에 맞게 시안성좋게」·「입력칸 … 여러줄 … 상하 여백 비율맞춰 높이조절」 — 질문·답 문단 글자 절반(15→7.5px, 메모 13→6.5px) · keep-all · 줄간격 1.7 · 답칸 여러 줄(여백 em 비율, 내용 따라 높이).
      v1.2.0(12-16): 나갈 길 없음 → 머리 「← 돌아가기」(들어온 화면 = 같은 사이트 referrer, 없으면 입력폼).
@@ -102,7 +103,7 @@ onAuthStateChanged(auth, u => {
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — Apps</div>
-  <div class="badge">v1.4.0</div>
+  <div class="badge">v1.5.0</div>
   <a id="돌아감" href="../영림원외주입력/영림원외주입력.html">← 돌아가기</a>
   <script>(r => { const u = r && new URL(r); if(u && u.origin === location.origin && !decodeURI(u.pathname).includes('/할일관리/')) document.getElementById('돌아감').href = r; })(document.referrer);</script>
   <script>document.currentScript.replaceWith(질문.벤더표());</script>   <!-- 12-16 「○○님 로그인됨」 -->
@@ -171,7 +172,6 @@ onAuthStateChanged(auth, u => {
   /* 확인대기 → 「답변확인」(메모 칸 열림) · 답변확인 → 「처리완료」 */
   async function 다음(o){
     const q = 목록.find(x => x.id === o.id); if(!q || !씀) return;
-    if(상태(q) === '확인대기'){ o.확.hidden = false; o.확칸.focus(); return; }
     if(상태(q) !== '답변확인') return;
     o.다음.disabled = true; o.못.textContent = '';
     try{ await fbRead.updateDoc(문서(o.id), { 상태: '처리완료', 처리한때: 지금() }); }catch(e){ 못함(o, e); }
@@ -215,7 +215,7 @@ onAuthStateChanged(auth, u => {
     if(q.재확인 && !끝) o.곳.append(만듦('small', '', '방에서 재확인 필요'));
     o.글.textContent = q.할일 || ''; o.메모.textContent = q.메모 || '';
     o.상글.textContent = s; o.상글.title = 끝 ? 때(q.처리한때) : s === '답변확인' ? 때(q.확인때) : 때(q.답한때);
-    o.다음.hidden = !(s === '확인대기' || s === '답변확인') || !씀; o.다음.textContent = s === '확인대기' ? '답변확인' : '처리완료';
+    o.다음.hidden = s !== '답변확인' || !씀; o.다음.textContent = '처리완료';   /* v1.5.0 답변확인 단추 없음 = 할일.py 확인 으로만 */
     if(s !== '확인대기') o.확.hidden = true;
     o.확글.textContent = q.확인때 ? '확인 ' + 때(q.확인때) + (q.확인메모 ? ' · ' + q.확인메모 : '') : '';
     o.칸.parentNode.style.display = 열림 ? '' : 'none'; o.답글.style.display = 열림 ? 'none' : ''; o.답글.textContent = q.답 || '';
