@@ -8,6 +8,7 @@
    화면: 각 메뉴·페이지 위 = 그 자리 질문만(대기 = 답 칸 · 답함/실행함 = 접힌 「지난 질문」).
    v7(12-12) 사장님 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 머리 「답 없는 질문」·「질문 트리」 단추와 모음 지움 → 머리 「할일관리」(../할일관리/).
    v9(12-16) 사장님 「로그인된 사람표기시 이름과 아이디 모두 표기해 주세요. 벤더피아 아이디로」 — 「○○님(벤더피아 아이디) 로그인됨」. 아이디 = 확장 답(벤더피아연동 0.35.48~, 옛 확장이면 이름만).
+   v10(12-16) 「할일 관리 버튼 답필요 수량을 버튼에 빨간글씨로 계속 깜박이게 해주세요」 — 할일관리 단추 안 빨간 숫자 깜박임(할일수, 아래). 수 = 할일관리 화면 「답 필요」 옆 수와 같음(처리됨 뺌).
    v8(12-16) 사장님 「벤더피아연동 로그인시 해당아이디 로그인한 시점의 구글로그인정보의 이름 표기와 함께 ....님 로그인됨 이라고 … 전메메뉴헤더상단우측 할일관리 앞쪽에 계속 보이게 해줘」 — 「○○님 로그인됨」(벤더표, 아래).
    로그인 = 입력폼 로그인(파이어베이스 앱 이름 'erp-input') 그대로 — 따로 로그인·익명 로그인 안 함. 쓰기는 쓰기지킴 거침.
    쓰는 법
@@ -57,7 +58,9 @@
       + '.vpwho{display:inline-flex;align-items:center;font-size:11px;font-weight:600;line-height:1;color:#2e7d32;background:#EEF7F0;border-radius:999px;padding:5px 9px;white-space:nowrap}'
       + '.vpwho[hidden]{display:none}.vpwho::before{content:"";width:6px;height:6px;border-radius:50%;background:#34a853;margin-right:5px}'
       + '.vpwho b{font-weight:700;max-width:140px;overflow:hidden;text-overflow:ellipsis;line-height:1.3}'
-      + 'header>.vpwho{margin-left:auto}header>.vpwho:not([hidden])+.qna-btn{margin-left:0}';
+      + 'header>.vpwho{margin-left:auto}header>.vpwho:not([hidden])+.qna-btn{margin-left:0}'
+      + '.qna-todo-n{color:#D92D20;font-weight:800;margin-left:5px;animation:qnablink 1s steps(1,end) infinite!important}.qna-todo-n[hidden]{display:none}'
+      + '@keyframes qnablink{50%{opacity:0}}';
     document.head.append(st); }
   function 알림(){ 듣는이.forEach(function(f){ try{ f(); }catch(e){ console.warn('질문 그리기', e); } }); }
   function 붙임(c){
@@ -227,7 +230,26 @@
     else if(됨 === false){ 벤물음때 = 0; 벤적기(null); } });   /* 모름(null) = 그대로 · 로그인 안 됨 = 돌아올 때마다 다시 물음 */
   window.addEventListener('focus', function(){ if(벤표들.length){ 벤칠(); 벤묻기(); } });
   window.addEventListener('storage', function(e){ if(e.key === 벤열쇠) 벤칠(); });
-  document.addEventListener('DOMContentLoaded', function(){ var b = document.getElementById('todobtn'); if(b) b.before(벤더표()); });   /* 입력폼 머리 */
+  /* v10 할일관리 단추 「답 필요」 수 — 창고 artifacts/vivivic-4b7ef/public/data/할일관리 를 읽기만(따로 앱 'todo-count' 익명 로그인 → 입력폼 로그인은 안 건드림). 0 이거나 못 읽으면 안 보임 */
+  var 할수표들 = [], 할수시작 = false;
+  function 할수칠(n){ 할수표들.forEach(function(e){ e.hidden = !(n > 0); e.textContent = n > 0 ? String(n) : ''; }); }
+  function 할일수(단){ 꾸밈(); var e = h('span', { class:'qna-todo-n', hidden:true, 'aria-label':'답 필요' }); 단.append(e); 할수표들.push(e);
+    if(할수시작) return; 할수시작 = true;
+    Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]).then(function(m){
+      var 설정 = { apiKey:'AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs', authDomain:'vivivic-4b7ef.firebaseapp.com', projectId:'vivivic-4b7ef',
+        storageBucket:'vivivic-4b7ef.firebasestorage.app', messagingSenderId:'830175660542', appId:'1:830175660542:web:9054030480c8280af8d8af' };
+      var app = m[0].getApps().filter(function(a){ return a.name === 'todo-count'; })[0] || m[0].initializeApp(설정, 'todo-count');
+      var auth = m[1].getAuth(app), fs = m[2].getFirestore(app), 들음 = null;
+      m[1].onAuthStateChanged(auth, function(u){
+        if(!u){ if(들음){ 들음(); 들음 = null; } 할수칠(0); m[1].signInAnonymously(auth).catch(function(){ 할수칠(0); }); return; }
+        if(들음) return;
+        들음 = m[2].onSnapshot(m[2].collection(fs, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '할일관리'), function(s){
+          할수칠(s.docs.filter(function(d){ var q = d.data(); return (q.종류 || '답 필요') === '답 필요' && (q.상태 || '대기') !== '처리됨'; }).length);
+        }, function(){ 할수칠(0); });
+      });
+    }).catch(function(){ 할수칠(0); });
+  }
+  document.addEventListener('DOMContentLoaded', function(){ var b = document.getElementById('todobtn'); if(b){ b.before(벤더표()); 할일수(b); } });   /* 입력폼 머리 */
   /* 발주역입력 쪽 — 페이지가 다 뜬 뒤(페이지 모듈이 'erp-input' 앱을 먼저 만들게) 입력폼 로그인으로 붙음 */
   function 스스로(자리, 자리이름){
     var 칸 = h('div', { class:'qna-slot', hidden:true });
@@ -237,7 +259,7 @@
     function 놓을곳(){ var hd = document.querySelector('body > header, header.top, .topbar, header');
       if(hd && hd.parentNode) hd.parentNode.insertBefore(칸, hd.nextSibling); else document.body.prepend(칸);
       칸.style.margin = '12px 16px 0';
-      var 머 = document.querySelector('body > header, header'); if(머){ 꾸밈(); 머.append(벤더표(), 할); } }
+      var 머 = document.querySelector('body > header, header'); if(머){ 꾸밈(); 머.append(벤더표(), 할); 할일수(할); } }
     function 시작(){
       놓을곳();
       로그인(function(u){ if(!u){ 놓기(칸); return; } 그칸(); });
