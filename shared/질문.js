@@ -7,6 +7,7 @@
       질문 화면·수(대기·답함·실행함)·「답 없는 질문」 수는 지시를 빼고 셈(전과 같음) · 지시는 따로: 페이지 위 칸 「지시」 · 모음 「새 지시」 · 머리 단추 「· 지시 N」(끝남 아닌 것).
    화면: 각 메뉴·페이지 위 = 그 자리 질문만(대기 = 답 칸 · 답함/실행함 = 접힌 「지난 질문」).
    v7(12-12) 사장님 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 머리 「답 없는 질문」·「질문 트리」 단추와 모음 지움 → 머리 「할일관리」(../할일관리/).
+   v9(12-16) 사장님 「로그인된 사람표기시 이름과 아이디 모두 표기해 주세요. 벤더피아 아이디로」 — 「○○님(벤더피아 아이디) 로그인됨」. 아이디 = 확장 답(벤더피아연동 0.35.48~, 옛 확장이면 이름만).
    v8(12-16) 사장님 「벤더피아연동 로그인시 해당아이디 로그인한 시점의 구글로그인정보의 이름 표기와 함께 ....님 로그인됨 이라고 … 전메메뉴헤더상단우측 할일관리 앞쪽에 계속 보이게 해줘」 — 「○○님 로그인됨」(벤더표, 아래).
    로그인 = 입력폼 로그인(파이어베이스 앱 이름 'erp-input') 그대로 — 따로 로그인·익명 로그인 안 함. 쓰기는 쓰기지킴 거침.
    쓰는 법
@@ -209,7 +210,7 @@
   function 벤적기(v){ try{ if(v) localStorage.setItem(벤열쇠, JSON.stringify(v)); else localStorage.removeItem(벤열쇠); }catch(e){} 벤칠(); }
   function 벤칠(){ var v = 벤읽기();
     벤표들.forEach(function(e){ e.hidden = !v; if(!v) return;
-      e.replaceChildren.apply(e, v.이름 ? [h('b', {}, v.이름), '님 로그인됨'] : ['벤더피아 로그인됨']);
+      e.replaceChildren.apply(e, v.이름 ? [h('b', {}, v.이름), '님' + (v.아이디 ? '(' + v.아이디 + ')' : '') + ' 로그인됨'] : [(v.아이디 || '벤더피아') + ' 로그인됨']);
       e.title = '벤더피아연동 로그인 · 마지막 확인 ' + 때(new Date(v.본).toISOString()); }); }
   function 벤더표(){ 꾸밈(); var e = h('span', { class:'vpwho', hidden:true }); 벤표들.push(e); 벤칠(); 벤묻기(); return e; }
   function 벤묻기(){ if(!document.documentElement.hasAttribute('data-벤더피아단품') || Date.now() - 벤물음때 < 60e3) return;
@@ -221,7 +222,8 @@
   window.addEventListener('message', function(e){
     if(e.source !== window || !e.data || e.data.__vp !== '단품목록답' || !e.data.답) return;
     var 됨 = e.data.답.로그인, v = 벤읽기();
-    if(됨 === true) 벤적기({ 이름:(v && v.이름) || 벤이름, 때:(v && v.때) || Date.now(), 본:Date.now() });
+    var 아 = 트(e.data.답.아이디); if(아 && v && v.아이디 && v.아이디 !== 아) v = null;   /* 다른 아이디로 다시 로그인 = 이름도 새로 */
+    if(됨 === true) 벤적기({ 이름:(v && v.이름) || 벤이름, 아이디:아 || (v && v.아이디) || '', 때:(v && v.때) || Date.now(), 본:Date.now() });
     else if(됨 === false){ 벤물음때 = 0; 벤적기(null); } });   /* 모름(null) = 그대로 · 로그인 안 됨 = 돌아올 때마다 다시 물음 */
   window.addEventListener('focus', function(){ if(벤표들.length){ 벤칠(); 벤묻기(); } });
   window.addEventListener('storage', function(e){ if(e.key === 벤열쇠) 벤칠(); });

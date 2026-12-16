@@ -196,8 +196,8 @@ async function 단품목록주기(다시) {
     hit = (await chrome.storage.local.get(열쇠))[열쇠];
   }
   const 줄 = hit ? 단품세칸(hit) : null;
-  if (!줄) return { 로그인: true, 까닭: 까닭 || "단품관리 목록이 비었습니다", 판 };
-  return { 로그인: true, 까닭: "", 판, 받은때: hit.at || null, 줄 };
+  if (!줄) return { 로그인: true, 아이디: 누구.아이디, 까닭: 까닭 || "단품관리 목록이 비었습니다", 판 };
+  return { 로그인: true, 아이디: 누구.아이디, 까닭: "", 판, 받은때: hit.at || null, 줄 };   // 아이디 = 12-16 머리 「○○님(아이디) 로그인됨」(shared/질문.js)
 }
 
 chrome.runtime.onMessage.addListener((m, 보낸이, 답) => {
