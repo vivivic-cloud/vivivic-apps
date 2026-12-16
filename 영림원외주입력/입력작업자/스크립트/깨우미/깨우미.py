@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""깨우미 v1 — 폼 「대기」 건을 입력 PC 가 알아서 영림원에 넣게 깨운다. 설계 = ../../자동입력-설계.md
+"""깨우미 v1.1 — 폼 「대기」 건을 입력 PC 가 알아서 영림원에 넣게 깨운다. 설계 = ../../자동입력-설계.md
 
 돌리는 법:  python3 깨우미.py            (계속 돌며 지켜봄)        python3 깨우미.py once   (한 번 훑고 처리)
             python3 깨우미.py scan       (훑기만, 아무것도 안 바꿈)   python3 깨우미.py resume (멈춤 풀기)
@@ -101,13 +101,14 @@ def pending(col):
 
 
 def patch_if(path, fields, ut):
-    """조건부 쓰기 — 문서 updateTime 이 ut 와 같을 때만. 성공 True, 이미 바뀌었으면 False."""
+    """조건부 쓰기 — 문서 updateTime 이 ut 와 같을 때만. 성공 True, 이미 바뀌었으면 False, 저장 거절(400)이면 None."""
     q = urllib.parse.urlencode([('updateMask.fieldPaths', k) for k in fields] + [('currentDocument.updateTime', ut)])
     try:
         _req('PATCH', DB + path + '?' + q, {'fields': {k: enc(v) for k, v in fields.items()}})
         return True
     except urllib.error.HTTPError as e:
-        if e.code in (400, 404, 409, 412): return False
+        if e.code in (404, 409, 412): return False
+        if e.code == 400: log('저장 거절(400) — 건너뜀 아님', path); return None   # v1.1 400 = 요청이 틀림(이미 바뀐 것 아님)
         raise
 
 
@@ -205,7 +206,9 @@ def process(col, d):
     now = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
     claim = {'status': '진행중', 'claimedBy': {'by': NAME, 'host': HOST, 'at': now}}
     if DRY: log('(시험) 집을 건', key); return 'ok'
-    if not patch_if(col + '/' + d['id'], claim, d['ut']):
+    ok = patch_if(col + '/' + d['id'], claim, d['ut'])
+    if ok is None: return 'fail'   # 집기 못 함(400) = 실패로 셈 → 연속 2번이면 멈추고 알림
+    if not ok:
         log('이미 바뀐 건 — 건너뜀', key); return 'defer'
     log('집음', key)
     put_state(running=key)

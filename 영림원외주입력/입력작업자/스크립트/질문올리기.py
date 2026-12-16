@@ -104,7 +104,7 @@ if __name__ == '__main__':
                 if q.get('답'):
                     print('  답: %s (%s %s)' % (q['답'], q.get('답한이') or '', q.get('답한때') or ''))
         elif a[0] == '실행함' and len(a) == 2:
-            요청('PATCH', A.DB + COL + '/' + a[1] + '?updateMask.fieldPaths=%EC%83%81%ED%83%9C&updateMask.fieldPaths=%EC%8B%A4%ED%96%89%ED%95%9C%EB%95%8C'
+            요청('PATCH', A.DB + COL + '/' + a[1] + '?updateMask.fieldPaths=' + urllib.parse.quote('`상태`') + '&updateMask.fieldPaths=' + urllib.parse.quote('`실행한때`')   # 한글 칸 이름 = `` 로 감싸야 함(안 감싸면 400)
                  + '&currentDocument.exists=true', {'fields': {'상태': 값('실행함'), '실행한때': 값(지금())}})
             print('실행함', a[1])
         else:
