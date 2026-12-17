@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.6.0
+     v1.6.0(12-17): 사장님 「공용만, 단품 버튼에도」 — v1.5.0 이 쪽에만 넣은 점 판단(johon.js·카탈로그·docs_단품수량 읽기·칠하기) 걷어 냄 → 공용 shared/벤더피아단품단추.js 가 칠함(노랑도 단품 단추에) · 표 위 점 셈 = 공용 셈()(「vp단품칠함」 알림 때).
      v1.5.1(12-17): 사장님 「TalkFile_품목등록_해외영업부_20261015.xlsx · 영림원_해외영업 이런파일명삭제해」 — 표 위 원본 파일명·시트명 글자 뺌(맞음 수·점 셈만 남김).
      v1.5.0(12-17): 사장님 「세 점도 연결해」(품목에 외부자료 연결을 알리는 빨강·파랑·노랑 점) — 단품 단추 밑 점 = 벤더피아연동 goods.js 와 같은 뜻·같은 색:
        빨강 #DD1C1A = 조혼가구 단품코드(../벤더피아연동/johon.js VP_JOHON_PARTS, codeKey) · 노랑 #F0C808 = inghome 카탈로그 이름(../inghome카탈로그/data/p0~3.json, 그대로 또는 바짝 줄여 하나만)
@@ -107,9 +108,6 @@ html,body{height:100%;overflow:hidden}
 .표자리{font-size:11.5px;font-weight:700;color:var(--vg-muted);padding:14px 0 4px}
 .표자리:first-child{padding-top:0}
 #속>.표자리{flex-shrink:0}
-.vp-goods-list button.vp-johon .vp-점 i.r{display:block;background:#DD1C1A}
-.vp-goods-list button.vp-ing .vp-점 i.o{display:block;background:#F0C808}
-.vp-goods-list button.vp-서류 .vp-점 i.b{display:block;background:#086788}
 .업뎃줄{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #벤상태{font-size:11.5px;font-weight:600;color:var(--vg-muted)}
 #벤상태.틀{color:var(--vg-red)}
@@ -130,7 +128,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.5.1</div>
+  <div class="badge">v1.6.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
@@ -140,8 +138,7 @@ html,body{height:100%;overflow:hidden}
 </div>
 
 <script src="../shared/viggle.js"></script>
-<script src="../shared/벤더피아단품단추.js?v=12-14"></script>
-<script src="../벤더피아연동/johon.js?v=12-17"></script>
+<script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
 <script src="칸넓이.js?v=5"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
 <script>
@@ -178,48 +175,15 @@ window.목록읽기 = async function(){
     VP단품단추.읽기({ db: window.db, ...window.fbRead }).then(() => {
       맵짓기(VP단품단추.단품목록().map(d => [d.코드, d.이름]), '사본');
       document.getElementById('벤업').disabled = false;
-      점받기();
     }, () => 벤상태('벤더피아 단품 사본을 읽지 못했습니다', true));
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e&&(e.code||e.message))||''); }
 };
 
 /* 시트 탭 = 전체 + 구매사(영림원 등록 구매사명)마다 하나 · 누르면 그 구매사 줄만 */
 document.getElementById('속').addEventListener('click', e => { const b = e.target.closest('.시트탭 button'); if(b) 그리기(b.dataset.k); });
-/* v1.5.0 세 점 — 벤더피아연동 goods.js 판단 그대로(markJohon · ing한이름 · 서류연결) */
-const 점자료 = { 조혼: null, ing: null, 서류: null, 서류헐: null };
-const 엄열쇠 = v => String(v ?? '').trim().replace(/[\u005F\u2581\uFF3F\u2017]/g, '_');
-const 맞대기열쇠 = v => String(v ?? '').trim().replace(/[\u005F\u2581\uFF3F\u2017\u002D]/g, '_').toLowerCase();
-const 맞춤 = t => String(t || '').trim().toLowerCase();
-const 바짝 = t => String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^0-9a-z가-힣]/g, '');
-const 갈라 = c => String(c ?? '').split('+').map(x => x.trim()).filter(Boolean);
-try{ 점자료.조혼 = new Set(VP_JOHON_PARTS.map(([, , c]) => String(c).trim().toLowerCase())); }catch(e){}
-function 점받기(){
-  Promise.all([0,1,2,3].map(i => fetch(`../inghome카탈로그/data/p${i}.json`, { cache:'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []))).then(쪽 => {
-    const 목 = 쪽.flat(); if(!목.length) return;
-    const 그대로 = new Set(), 줄인 = new Set(), 겹침 = new Set();
-    for(const o of 목){ const a = 맞춤(o.t), b = 바짝(o.t); if(a) 그대로.add(a); if(b){ if(줄인.has(b)) 겹침.add(b); else 줄인.add(b); } }
-    점자료.ing = { 그대로, 줄인, 겹침 }; 점칠하기();
-  });
-  const { collection, getDocs } = window.fbRead;
-  getDocs(collection(window.db, ...창고자리.slice(0, -1), 'docs_단품수량')).then(눈 => {
-    const 칸 = new Set(), 헐 = new Map();
-    눈.forEach(d => { const f = d.data() || {}; const 엄 = 엄열쇠(f.code); if(!엄 || !(f['차수들'] || []).length) return; 칸.add(엄); const h = 맞대기열쇠(f.code); 헐.set(h, (헐.get(h) || new Set()).add(엄)); });
-    점자료.서류 = 칸; 점자료.서류헐 = 헐; 점칠하기();
-  }, () => {});
-}
-function 점칠하기(){
-  const 셈 = { 조혼:0, 카탈로그:0, 서류:0 };
-  document.querySelectorAll('#속 button[data-vpc]').forEach(b => {
-    const 코드들 = 갈라(b.dataset.vpc), n = b.dataset.vpn;
-    const 조 = !!점자료.조혼 && 코드들.some(c => 점자료.조혼.has(c.toLowerCase()));
-    const g = 점자료.ing, a = 맞춤(n), z = 바짝(n);
-    const 잉 = !!g && (g.그대로.has(a) || (g.줄인.has(z) && !g.겹침.has(z)));
-    const 서 = !!점자료.서류 && 코드들.some(c => 점자료.서류.has(엄열쇠(c)) || ((점자료.서류헐.get(맞대기열쇠(c)) || new Set()).size === 1));
-    b.classList.toggle('vp-johon', 조); b.classList.toggle('vp-ing', 잉); b.classList.toggle('vp-서류', 서);
-    셈.조혼 += 조; 셈.카탈로그 += 잉; 셈.서류 += 서;
-  });
-  const el = document.getElementById('점셈'); if(el) el.textContent = ` · 점 조혼 ${셈.조혼} · 카탈로그 ${셈.카탈로그} · 서류 ${셈.서류}`;
-}
+/* v1.6.0 점 셈 — 공용 단추 파일이 칠한 뒤(점 자료가 늦게 와도) 표 위에 */
+function 점셈보임(){ const el = document.getElementById('점셈'), c = VP단품단추.셈(); if(el && c.조혼 !== undefined) el.textContent = ` · 점 조혼 ${c.조혼} · 카탈로그 ${c.카탈로그} · 서류 ${c.서류}`; }
+addEventListener('vp단품칠함', 점셈보임);
 /* 단품명 → 단품코드들. 출처 = 사본(납품내역_단품목록) 또는 실시간(벤더피아 업데이트) */
 function 맵짓기(줄, 출처, 받은때){
   단품명맵 = new Map();
@@ -272,7 +236,7 @@ function 그리기(k){
   }
   document.getElementById('속').innerHTML = h + '</tbody></table></div>';
   document.querySelector('#속 .시트탭').scrollLeft = 밀;
-  if(단품명맵){ VP단품단추.칠하기(document.getElementById('속')); 점칠하기(); }
+  if(단품명맵) VP단품단추.칠하기(document.getElementById('속'));
 }
 </script>
 </body>

@@ -21,7 +21,9 @@
      VP단품단추.셈() → { 단품, 붙음, 없음 } (뿌리 안 단추 기준이 아니라 마지막 칠하기 기준)
    12-17 점 넷 다 — 사장님 「색 점(외부자료 연결 표시)이 작동 안 함」 → 확장 goods.js 와 같은 판단·같은 색:
      초록 = 재고(양품 칸) · 빨강 = 조혼가구 단품코드(벤더피아연동/johon.js 목록) · 파랑 = 서류관리 연결(창고 docs_단품수량)
-     · 주황 = 관련 상품 이름이 inghome 카탈로그(inghome카탈로그/data)와 맞음(goods.js 처럼 상품 단추에만). 읽기만. */
+     · 주황 = 관련 상품 이름이 inghome 카탈로그(inghome카탈로그/data)와 맞음(goods.js 처럼 상품 단추에만). 읽기만.
+   12-17 사장님 「공용만, 단품 버튼에도」 — 노랑(카탈로그) 점 = 단품 단추에도(단품 이름 data-vpn 이 카탈로그와 맞으면 · 같은 ing맞음)
+     · 셈() 에 점 수(조혼·카탈로그·서류)도 · 칠한 뒤 window 에 「vp단품칠함」 알림(수입관리 표 위 점 셈). */
 (() => {
   if (window.VP단품단추) return;
   const 내주소 = (document.currentScript && document.currentScript.src) || location.href;
@@ -158,6 +160,7 @@
       b.classList.toggle('vp-instock', 양 !== undefined);
       b.classList.toggle('vp-johon', 조혼.has(k));
       b.classList.toggle('vp-서류', 서류연결(b.dataset.vpc));
+      b.classList.toggle('vp-ing', ing맞음(b.dataset.vpn));
       let q = b.querySelector('.vp-qty');
       if (양 !== undefined) {
         if (!q) { q = document.createElement('small'); q.className = 'vp-qty'; b.insertBefore(q, b.querySelector('.vp-점')); }
@@ -169,7 +172,9 @@
       else b.title = !k ? '단품코드 없음' : !d ? '벤더피아 단품관리에 이 단품코드 없음'
         : 중지수 ? `이 단품이 든 판매중 상품 없음 — 판매중지 상품 ${중지수}개뿐` : '이 단품이 든 판매중 상품 없음(벤더피아 상품관리)';
     });
-    셈값 = { 단품: 본.size, 붙음: 붙.size, 없음: 본.size - 붙.size };
+    const 점수 = (c) => 뿌리.querySelectorAll('button[data-vpc].' + c).length;
+    셈값 = { 단품: 본.size, 붙음: 붙.size, 없음: 본.size - 붙.size, 조혼: 점수('vp-johon'), 카탈로그: 점수('vp-ing'), 서류: 점수('vp-서류') };
+    window.dispatchEvent(new Event('vp단품칠함'));
   }
 
   /* ── 창 ── */
