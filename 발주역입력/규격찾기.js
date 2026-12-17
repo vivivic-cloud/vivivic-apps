@@ -1,4 +1,4 @@
-/* 규격찾기.js v5 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
+/* 규격찾기.js v8(머리 ⧉ = 외부 창 · 아래 「v8」) · v5 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
    사장님(그대로): 「품목등록업로드 규격칸을 버튼으로 만들어 주고 누르면 로앤 이룸 출고내역 누계에 해당 사이즈가 검색된결과들의 제품명칸과 품목명칸 사이즈칸이 작은 팝업으로 나타나게 해줘
      이곳에서 누계와 동일한 단품추가, 품목명 분할,선택 이 동일하게 가능해야해」 · 「가로세로 각각 2mm 오차내, 가로세로 뒤바귐인정」
      · 「팝업 잘 만들어줘 이동도되고 크기조 조절 되고 한번 크기조절하고 이동해 놓으면 그곳에 계속 나타나계 마지막 위치 사이즈 기억 품목등록업로드 입력칸의 내용과 비교해가며 작성해야 하니까」
@@ -85,7 +85,8 @@ document.addEventListener('mousemove', e => {
 
 /* ── 팝업 창 ── */
 let 창 = null, 지금규격 = '', 지금줄 = '';   /* v6 지금줄 = 팝업을 연 줄 품번(로앤 틀 보링규격 누름 → 그 줄 보링수량) */
-const 틀들 = {};   /* 출처 → iframe */
+let 틀들 = {};   /* 출처 → iframe(지금 쓰는 쪽 — 화면 안 또는 외부 창) */
+let 안틀 = 틀들, 밖 = null;   /* v8 외부 창 */
 const 틀판 = 'l1.48.0-i1.46.0-1';
 const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
 const 나눔열쇠 = 열쇠 + '_나눔', 틀최소 = 120;   /* v5 경계 = 로앤 틀 몫(0~1) */
@@ -101,11 +102,12 @@ function 놓기(v){
 function 기본자리(){ const w = Math.min(640, innerWidth - 16), h = Math.min(Math.max(480, Math.round(innerHeight * 0.75)), innerHeight - 16); return { x: innerWidth - w - 16, y: Math.max(8, innerHeight - h - 16), w, h }; }
 function 만들기(){
   창 = document.createElement('div'); 창.className = '규팝'; 창.hidden = true;
-  창.innerHTML = '<div class="규머"><b></b><button type="button" class="규닫" title="닫기">×</button></div><div class="규몸"></div>' +
+  창.innerHTML = '<div class="규머"><b></b><button type="button" class="규닫 규밖" title="외부 창">⧉</button><button type="button" class="규닫" title="닫기">×</button></div><div class="규몸"></div>' +
     ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(d => `<div class="규끈" data-d="${d}"></div>`).join('');
   document.body.appendChild(창);
-  창.querySelector('.규닫').addEventListener('click', 닫기);
-  창.querySelector('.규닫').addEventListener('pointerdown', e => e.stopPropagation());
+  창.querySelector('.규닫:not(.규밖)').addEventListener('click', 닫기);
+  창.querySelector('.규밖').addEventListener('click', 밖열기);
+  창.querySelectorAll('.규닫').forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
   /* 옮김 */
   const 머 = 창.querySelector('.규머');
   머.addEventListener('pointerdown', e => { if(e.button !== 0 || e.target.closest('.규닫')) return; e.preventDefault();
@@ -157,16 +159,39 @@ function 나눔끌기(e){
   });
 }
 function 보냄(출){ const f = 틀들[출]; if(f && f.contentWindow) try{ f.contentWindow.postMessage({ 규격팝업규격: 지금규격 }, location.origin); }catch(e){} }
-window.addEventListener('message', e => {
+function 받기(e){
   if(e.origin !== location.origin || !e.data) return;
   if(e.data.규격팝업준비 && 틀들[e.data.규격팝업준비]) 보냄(e.data.규격팝업준비);
   else if(e.data.엣지팝고름 != null && e.data.규격 === 지금규격){ if(지금줄 && window.엣지팝고름) window.엣지팝고름(지금줄, e.data.엣지팝고름); }   /* v7 (12-17) 영림원품목등록 v2.344.0 이룸 엣지규격 */
   else if(e.data.보링팝고름 != null && e.data.규격 === 지금규격){ if(지금줄 && window.보링팝고름) window.보링팝고름(지금줄, e.data.보링팝고름); }   /* v6 (12-17) 영림원품목등록 v2.341.0 */
   else if(e.data.규격팝업 && 틀들[e.data.규격팝업] && e.data.규격 === 지금규격){ 줄수[e.data.규격팝업] = e.data.줄수; 틀높이(); }
-});
+}
+window.addEventListener('message', 받기);
+/* v8 (12-18) 사장님 「로앤이룸 팝업 외부팝업 되냐」 → 「되게 해줘」 — 머리 ⧉ = 같은 두 틀(로앤·이룸)을 브라우저 밖 창 하나에(이름 고정 = 다시 열면 같은 창)
+   · 틀 메시지는 그 창으로 옴 → 이 창이 그 창에 같은 받기를 붙임(보링·엣지규격 누름 → 지금줄 · 같은 막음) · 열려 있는 동안 ▾ = 그 창 내용만 바꿈
+   · 그 창을 닫으면 화면 안 팝업으로 돌아감 · 자리·크기 = localStorage(영림원품목등록_규격팝업_밖) · 이 쪽을 떠나면 그 창도 닫음 */
+const 밖열쇠 = 열쇠 + '_밖';
+function 밖기억함(){ if(!밖 || 밖.closed) return; try{ localStorage.setItem(밖열쇠, JSON.stringify({ x: 밖.screenX, y: 밖.screenY, w: 밖.innerWidth, h: 밖.innerHeight })); }catch(e){} }
+function 밖열기(){
+  let v = null; try{ v = JSON.parse(localStorage.getItem(밖열쇠) || 'null'); }catch(e){}
+  if(!v || ![v.x, v.y, v.w, v.h].every(n => typeof n === 'number' && isFinite(n))) v = { x: screenX + 40, y: screenY + 40, w: 640, h: 720 };
+  const w = window.open('', '영림원품목등록_규격밖', `popup=1,left=${v.x},top=${v.y},width=${Math.max(최소[0], v.w)},height=${Math.max(최소[1], v.h)}`); if(!w) return;
+  if(밖 !== w || !w.document.body || !w.document.body.dataset.규밖){   /* 새 창 또는 이 쪽을 다시 읽기 전에 쓴 창 = 다시 채움 */
+    const d = w.document; d.open(); d.write('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title></title><style>html,body{margin:0;height:100%}body{display:flex;flex-direction:column}iframe{display:block;width:100%;min-height:0;border:0;flex:1 1 0}iframe+iframe{border-top:1px solid #D6D6D3}iframe[hidden]{display:none}</style></head><body data-규밖="1"></body></html>'); d.close();
+    const 새 = {};
+    for(const [출, 길] of 출처들){ const f = d.createElement('iframe'); f.title = 출; f.src = new URL(길 + '?팝업=1&규격=' + encodeURIComponent(지금규격) + '&판=' + 틀판, location.href).href; d.body.appendChild(f); 새[출] = f; }
+    밖 = w; 틀들 = 새; for(const [출] of 출처들) delete 줄수[출];
+    w.addEventListener('message', 받기); w.addEventListener('resize', 밖기억함);
+    w.addEventListener('pagehide', () => { if(밖 !== w) return; 밖기억함(); 밖 = null; 틀들 = 안틀; for(const [출] of 출처들) delete 줄수[출]; });
+  } else { for(const [출] of 출처들){ delete 줄수[출]; 보냄(출); } }
+  w.document.title = 지금규격; 틀높이(); if(창) 창.hidden = true; try{ w.focus(); }catch(e){}
+}
+window.addEventListener('pagehide', () => { if(밖 && !밖.closed){ 밖기억함(); try{ 밖.close(); }catch(e){} } });
 function 열기(규){
   지금규격 = 규;
-  const 새 = !창; if(새) 만들기();
+  if(밖 && 밖.closed){ 밖 = null; 틀들 = 안틀; }
+  if(밖){ 밖.document.title = 규; for(const [출] of 출처들){ delete 줄수[출]; 보냄(출); } 틀높이(); try{ 밖.focus(); }catch(e){} return; }   /* v8 외부 창이 열려 있으면 그 창만 */
+  const 새 = !창; if(새){ 만들기(); 안틀 = 틀들; }
   창.querySelector('.규머 b').textContent = 규;
   if(창.hidden){ 창.hidden = false; 놓기(기억() || 기본자리()); }
   if(!새){ for(const [출] of 출처들){ delete 줄수[출]; 보냄(출); } }
