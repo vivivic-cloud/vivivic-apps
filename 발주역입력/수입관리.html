@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.3.0
+     v1.3.0(12-17): 사장님 「여기 품명이 벤더피아 단품명인데 벤더피아 단품관리의 모든 단품을 확인해서 매칭이 된 품목은 파란색 텍스트의 단품버튼으로 … 벤더피아연동 프로그램에 있고 이곳의 단품코드와 동일하게 … 기능도 동일하고」
+       — 품명 칸 = 벤더피아연동 공개 사본 `납품내역_단품목록` 전체 단품명과 같으면(앞뒤 빈칸·겹 빈칸만 무시) 공용 단품 단추(shared/벤더피아단품단추.js — 업체별단품과 같은 것: 파란 글자 · 단품코드 · 양품 · 점 · 누르면 단품 상세 + 관련 상품). 같은 이름 단품이 여럿이면 단추 여럿. 표 위 = 맞은 줄 수.
      v1.2.0(12-17): 사장님 「시트 탭의 거래처명을 영림원에 등록된 구매사명 열의 값으로」 — 원본 1줄 「영림원 등록 구매사명」 = R열(2줄 머리 「구매사(해외팀)」) → 탭·묶음 = R열 값(v1.1.0 은 Q열 「구매사」) · 묶음 머리 줄 옆 = Q열 구매사 · 제조사.
      v1.1.0(12-17): 사장님 「거래처 이름을 영림원에 등록된 구매사명으로 바꾸고, 구매사명 단추를 엑셀 시트 탭처럼 목록 바로 위에 붙여 시트처럼 보이게」 — 단추 = 표 바로 위 시트 탭 한 줄(넘치면 가로 밀기) · 이름 = 구매사명.
      v1.0.0(12-17): 사장님 「영림원품목등로업로드에 수입관리 메뉴 만들어서 이파일 거래처별로 청리해서 목록으로 만들어」 · 「개인정보읽지마」
@@ -16,7 +18,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -28,7 +30,7 @@
     const app = initializeApp(설정);
     const auth = getAuth(app);
     window.db = getFirestore(app);
-    window.fbRead = { doc, getDoc };
+    window.fbRead = { doc, getDoc, collection, getDocs };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -115,7 +117,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.2.0</div>
+  <div class="badge">v1.3.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
@@ -124,11 +126,13 @@ html,body{height:100%;overflow:hidden}
 </div>
 
 <script src="../shared/viggle.js"></script>
+<script src="../shared/벤더피아단품단추.js?v=12-14"></script>
 <script src="칸넓이.js?v=5"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_수입관리'];
-let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false;
+let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단품명맵 = null;
+const 이름키 = v => String(v ?? '').trim().replace(/\s+/g, ' ');
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function 목상태(큰,까닭){
   const el=document.getElementById('목상태'); el.style.display='block';
@@ -155,28 +159,37 @@ window.목록읽기 = async function(){
       .sort((a,b) => b.줄.length - a.줄.length || a.이름.localeCompare(b.이름, 'ko'));
     document.getElementById('목상태').style.display='none';
     그리기('');
+    /* v1.3.0 벤더피아 단품관리 사본(납품내역_단품목록) 단품명 → 단품코드들 — 받으면 다시 그림 */
+    VP단품단추.읽기({ db: window.db, ...window.fbRead }).then(() => {
+      단품명맵 = new Map();
+      for(const d of VP단품단추.단품목록()){ const k = 이름키(d.이름); if(!k) continue; if(!단품명맵.has(k)) 단품명맵.set(k, []); 단품명맵.get(k).push(d.코드); }
+      그리기(지금);
+    }, () => {});
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e&&(e.code||e.message))||''); }
 };
 
 /* 시트 탭 = 전체 + 구매사(영림원 등록 구매사명)마다 하나 · 누르면 그 구매사 줄만 */
 document.getElementById('속').addEventListener('click', e => { const b = e.target.closest('.시트탭 button'); if(b) 그리기(b.dataset.k); });
 function 그리기(k){
+  지금 = k;
+  const 품 = 목.열.indexOf('품명'), 맞음 = x => 단품명맵 && 단품명맵.get(이름키(x.값[품])), 보인줄 = 묶음.filter(g => !k || g.이름 === k).flatMap(g => g.줄);
   const 넓 = 보일열.length + 1, 앞탭 = document.querySelector('#속 .시트탭'), 밀 = 앞탭 ? 앞탭.scrollLeft : 0;
   const 탭 = [['', '전체', 목.줄.length], ...묶음.map(g => [g.이름, g.이름 || '(영림원 등록 구매사명 없음)', g.줄.length])]
     .map(([키, 이름, n]) => `<button data-k="${글(키)}"${키 === k ? ' class="on"' : ''}>${글(이름)}<small>${n}</small></button>`).join('');
-  let h = `<div class="표자리">${글(목.출처)} · ${글(목.시트)}</div><div class="시트탭">${탭}</div><div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k">행</th>`;
+  let h = `<div class="표자리">${글(목.출처)} · ${글(목.시트)}${단품명맵 ? ` · 벤더피아 단품 맞음 ${보인줄.filter(맞음).length} / ${보인줄.length}줄` : ''}</div><div class="시트탭">${탭}</div><div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k">행</th>`;
   for(const i of 보일열) h += `<th>${글(목.열[i].split('\n')[0])}</th>`;
   h += '</tr></thead><tbody>';
   for(const g of 묶음.filter(g => !k || g.이름 === k)){
     h += `<tr class="묶머리"><td colspan="${넓}">${글(g.이름 || '(영림원 등록 구매사명 없음)')} · ${g.줄.length}줄<span>${글(g.구)}</span><span>${글(g.제)}</span></td></tr>`;
     for(const x of g.줄){
       h += `<tr><td class="dpr-k">${x.r}</td>`;
-      for(const i of 보일열) h += `<td class="원">${글(x.값[i])}</td>`;
+      for(const i of 보일열){ const 코 = i === 품 && 맞음(x); h += 코 ? `<td>${코.map(c => VP단품단추.단추글(c, x.값[i])).join('')}</td>` : `<td class="원">${글(x.값[i])}</td>`; }
       h += '</tr>';
     }
   }
   document.getElementById('속').innerHTML = h + '</tbody></table></div>';
   document.querySelector('#속 .시트탭').scrollLeft = 밀;
+  if(단품명맵) VP단품단추.칠하기(document.getElementById('속'));
 }
 </script>
 </body>
