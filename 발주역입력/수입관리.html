@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.11.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.12.0
+     v1.12.0(12-18): 사장님 「25년 이면 25년 이라고 표기해줘」 — 월 칩을 「25년 12월」 꼴로(서류 날짜의 해를 보이게) · 제헤우드 서류관리 원본표 없는 21개 = 드라이브 차수 폴더 파일을 직접 읽음 · 날짜는 납기·선적일 칸 말고 서류 날짜.
      v1.11.1(12-18): 내용읽기가 getDoc 을 window.fbRead 에서 가져오게(v1.11.0 은 표가 비었음).
      v1.11.0(12-18): 사장님 「해줘 오래걸리면 거래처별로 작업자세워」 — 서류내용을 예시에서 전체로: 창고 `_서류내용_<거래처>`(거래처마다 따로, 큰 건 `~2` 조각) · PDF·xls 도 읽음 · 운송비·运费 가림.
      v1.10.1(12-18): 사장님 「수입관리 화면 거래터 시트 이렇게 잘린다」 — 시트 탭 가로 스크롤바가 탭 글자를 덮음 → 스크롤바를 탭 위로
@@ -160,7 +161,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.11.1</div>
+  <div class="badge">v1.12.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
@@ -280,7 +281,7 @@ function 내용표(k){
   const 보 = 줄.filter(x => (!월필 || (x.날짜 || '').startsWith(월필)) && (!서필 || x.서류 === 서필)), 열 = [];
   for(const x of 보) for(const h of x.열) if(!열.includes(h)) 열.push(h);
   const 칩 = (키, 값, 이름, 지금값) => `<button type="button" class="chip${값 === 지금값 ? ' on' : ''}" data-${키}="${글(값)}">${글(이름)}</button>`;
-  let h = `<div class="거르기">${칩('월', '', '전체 월', 월필)}${월들.map(m => 칩('월', m, m, 월필)).join('')}</div>`
+  let h = `<div class="거르기">${칩('월', '', '전체 월', 월필)}${월들.map(m => 칩('월', m, `${m.slice(2, 4)}년 ${+m.slice(5)}월`, 월필)).join('')}</div>`
     + `<div class="거르기">${칩('서', '', '전체 서류', 서필)}${갈래들.map(g => 칩('서', g, g, 서필)).join('')}</div>`
     + '<div class="표통"><table class="dpr-t"><thead><tr><th>거래처</th><th>차수</th><th>서류</th><th>서류 날짜</th><th>파일</th><th>시트</th>' + 열.map(c => `<th>${글(c)}</th>`).join('') + '</tr></thead><tbody>';
   for(const x of 보){

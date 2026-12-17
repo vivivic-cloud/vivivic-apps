@@ -9,7 +9,7 @@
 - 가상환경 ~/.vivivic/venv(저장소 밖) = pdfplumber · xlrd · openpyxl.
 - 나스 거래처(연결.json 「연결」): 수입서류읽기.모으기 로 거래처 보기와 같은 PO·CIPL·BL·CO 파일을 골라, 작업용 임시 폴더에 받아 읽고 끝나면 폴더째 지움.
   「연결」 약칭이 같은 거래처(사이공 PTP_1·PTP_2)는 한 번 읽어 둘 다 씀. 파일 이름이 두 갈래(BLCIPL)면 갈래마다 한 벌.
-- 드라이브 거래처(연결.json 「드라이브」, 제헤우드): 내려받지 않음 — 서류관리 창고 docs_files 의 서버 원본표(cipl.sheets)를 읽기만.
+- 드라이브 거래처(연결.json 「드라이브」, 제헤우드): 서류관리 창고 docs_files 의 서버 원본표(cipl.sheets)를 읽기만 · 원본표가 없으면 드라이브 동기 폴더(차수 폴더)의 파일을 그 자리에서 읽기만.
 - 엑셀(xlsx·xlsm = openpyxl, xls = xlrd): 보이는 시트 중 CI(이름에 invoice/CI) 시트 먼저, 머리를 찾은 첫 시트 하나.
   PDF(pdfplumber): 쪽마다 표(선 → 안 되면 글자 줄 맞춤)를 이어 한 표로. 글자가 하나도 안 나오면 「스캔」(셈만, 지어 넣지 않음).
   머리줄 = 위 15줄 안에서 머리 낱말이 3개 넘는 첫 줄(바로 밑 줄이 숫자 없는 머리면 칸마다 이어 붙임 — 「제품명 品名」).
@@ -162,7 +162,7 @@ def 엑셀(경로):
     ss.sort(key=lambda x: 0 if re.search(r'invoice|(^|[^A-Z])CI([^A-Z]|$)', x[0], re.I) else 1)
     for 이름, rows in ss:
         t = 표뜨기(rows)
-        if t: return 이름, *t
+        if t: return 이름, t[0], t[1], t[2] + rows[len(t[2]):]   # 날짜 = 머리 위 먼저, 없으면 서류 전체(PDF 는 DATE 줄이 표 밑에도)
     return '표 못 찾음'
 
 
@@ -187,7 +187,7 @@ def 위날짜(위):
     for j, r in enumerate(위):
         for i, v in enumerate(r):
             m = re.search(r'\bdate\b\s*[:：]?\s*(.*)', v or '', re.I)
-            if not m: continue
+            if not m or re.search(r'deliver|due|eta\b|etd\b|arriv|ship|departure|납기|선적|交货|交期', v, re.I): continue   # 납기·선적일 말고 서류 날짜
             밑 = 위[j + 1][i:] if j + 1 < len(위) else []
             for w in [m[1]] + r[i + 1:] + 밑:
                 d = 날짜(w)
@@ -253,8 +253,13 @@ def 드라이브읽기(설정, 거):
                 except Exception: d = {}
                 f = {k: 값풀기(v) for k, v in d.get('fields', {}).items()}; ci = f.get('cipl') or {}
                 ss = sorted(ci.get('sheets') or [], key=lambda q: 0 if re.fullmatch(r'CI|발주서', q.get('name', '')) else 1)
-                if not ss:
-                    k = '원본표 없음'; 모음['못읽음'][k] = 모음['못읽음'].get(k, 0) + 1; continue
+                if not ss:   # 서류관리 원본표 없음 → 드라이브 동기 폴더 파일을 그 자리에서 읽기만
+                    try: tt = 엑셀(os.path.join(s[0]['폴더'], c['차수'], x['이름']))
+                    except Exception as e: tt = f'오류 {type(e).__name__}'
+                    if isinstance(tt, str):
+                        print('  못읽음', tt, g, x['이름']); 모음['못읽음'][tt] = 모음['못읽음'].get(tt, 0) + 1; continue
+                    시트, 머리, 줄, 위 = tt; 날 = 위날짜(위)
+                    담기({'차수': c['차수'], '서류': g, '파일': x['이름']}, 시트, 머리, 줄, 날 or 날짜(x['이름']), '서류' if 날 else '파일이름', 모음); continue
                 q = ss[0]; rows = [[글(v) for v in (r.get('c') if isinstance(r, dict) else r)] for r in q['rows']]
                 h, ff = q.get('h', 1), q.get('f', len(rows))
                 b = ci.get('brief') or {}
