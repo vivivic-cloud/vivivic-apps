@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.6.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.7.0
+     v1.7.0(12-17): 사장님 「일단 거래처별 박스 만들고 해당거래처 관련서류들 차수 별로 다 모아봐 박스는 수입관리안에 거래처 보기」
+       — 제목 밑 「거래처 보기」 칩 = 표 대신 거래처(영림원 등록 구매사명)마다 박스 · 박스 안 = 나스 2026 차수 폴더 → 그 안 서류 파일 이름(하위 폴더 경로 포함).
+         자료 = 창고 `_서류2026`(tools/수입서류읽기.py 가 나스 공유 링크 목록만 읽어 씀 · 사진·영상·압축 뺌). 나스와 이어진 거래처만 차수가 있고 나머지 박스는 빈 채. 시트 탭 = 그 거래처 박스만.
      v1.6.0(12-17): 사장님 「공용만, 단품 버튼에도」 — v1.5.0 이 쪽에만 넣은 점 판단(johon.js·카탈로그·docs_단품수량 읽기·칠하기) 걷어 냄 → 공용 shared/벤더피아단품단추.js 가 칠함(노랑도 단품 단추에) · 표 위 점 셈 = 공용 셈()(「vp단품칠함」 알림 때).
      v1.5.1(12-17): 사장님 「TalkFile_품목등록_해외영업부_20261015.xlsx · 영림원_해외영업 이런파일명삭제해」 — 표 위 원본 파일명·시트명 글자 뺌(맞음 수·점 셈만 남김).
      v1.5.0(12-17): 사장님 「세 점도 연결해」(품목에 외부자료 연결을 알리는 빨강·파랑·노랑 점) — 단품 단추 밑 점 = 벤더피아연동 goods.js 와 같은 뜻·같은 색:
@@ -121,6 +124,14 @@ html,body{height:100%;overflow:hidden}
 .state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
 .dpr-t tr.묶머리 td{background:#FFF8E1;font-weight:800;color:var(--vg-ink);position:sticky;left:0}
+/* v1.7.0 거래처 보기 — 박스 = .state 와 같은 바탕·둥글기 */
+.거박들{display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+.거박{background:var(--vg-fill);border-radius:14px;padding:12px 16px}
+.거박>b{font-size:14px;font-weight:800;color:var(--vg-ink)}
+.거박>b small{font-size:11px;font-weight:600;color:var(--vg-muted);margin-left:6px}
+.거박 .차{font-size:12px;font-weight:800;color:var(--vg-ink);padding:8px 0 2px}
+.거박 .차 small{font-size:10.5px;font-weight:600;color:var(--vg-muted);margin-left:6px}
+.거박 .파{font-size:11.5px;line-height:1.5;color:var(--vg-body);padding-left:12px;white-space:pre-wrap;word-break:break-all}
 .dpr-t tr.묶머리 td span{font-weight:600;color:var(--vg-muted);margin-left:8px}
 </style>
 </head>
@@ -128,11 +139,11 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.6.0</div>
+  <div class="badge">v1.7.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
-<div class="업뎃줄"><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button><span id="벤상태"></span></div>
+<div class="업뎃줄"><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button><button type="button" class="chip" id="거보">거래처 보기</button><span id="벤상태"></span></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
 <div id="속"></div>
 </div>
@@ -143,7 +154,7 @@ html,body{height:100%;overflow:hidden}
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_수입관리'];
-let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단품명맵 = null;
+let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단품명맵 = null, 서류 = null, 거보 = false;
 const 이름키 = v => String(v ?? '').trim().replace(/\s+/g, ' ');
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function 목상태(큰,까닭){
@@ -171,6 +182,8 @@ window.목록읽기 = async function(){
       .sort((a,b) => b.줄.length - a.줄.length || a.이름.localeCompare(b.이름, 'ko'));
     document.getElementById('목상태').style.display='none';
     그리기('');
+    /* v1.7.0 나스 2026 서류 목록(거래처 → 차수 → 파일) — 없으면 박스가 빈 채 */
+    getDoc(doc(window.db, ...창고자리, '_서류2026')).then(d => { 서류 = d.exists() ? (d.data().거래처 || {}) : {}; if(거보) 그리기(지금); }, () => { 서류 = {}; });
     /* v1.3.0 벤더피아 단품관리 사본(납품내역_단품목록) 단품명 → 단품코드들 — 받으면 다시 그림 */
     VP단품단추.읽기({ db: window.db, ...window.fbRead }).then(() => {
       맵짓기(VP단품단추.단품목록().map(d => [d.코드, d.이름]), '사본');
@@ -217,12 +230,24 @@ document.getElementById('벤업').onclick = async () => {
     }
   } finally { 단.disabled = false; }
 };
+document.getElementById('거보').onclick = () => { 거보 = !거보; document.getElementById('거보').classList.toggle('on', 거보); 그리기(지금); };
+function 박스들(k){
+  return '<div class="표통"><div class="거박들">' + 묶음.filter(g => !k || g.이름 === k).map(g => {
+    const 차 = (서류 || {})[g.이름] || [];
+    return `<div class="거박"><b>${글(g.이름 || '(영림원 등록 구매사명 없음)')}<small>${차.length}</small></b>`
+      + 차.map(c => `<div class="차">${글(c.차수)}<small>${c.파일.length}</small></div>` + c.파일.map(f => `<div class="파">${글(f)}</div>`).join('')).join('') + '</div>';
+  }).join('') + '</div></div>';
+}
 function 그리기(k){
   지금 = k;
   const 품 = 목.열.indexOf('품명'), 맞음 = x => 단품명맵 && 단품명맵.get(이름키(x.값[품])), 보인줄 = 묶음.filter(g => !k || g.이름 === k).flatMap(g => g.줄);
   const 넓 = 보일열.length + 1, 앞탭 = document.querySelector('#속 .시트탭'), 밀 = 앞탭 ? 앞탭.scrollLeft : 0;
   const 탭 = [['', '전체', 목.줄.length], ...묶음.map(g => [g.이름, g.이름 || '(영림원 등록 구매사명 없음)', g.줄.length])]
     .map(([키, 이름, n]) => `<button data-k="${글(키)}"${키 === k ? ' class="on"' : ''}>${글(이름)}<small>${n}</small></button>`).join('');
+  if(거보){
+    document.getElementById('속').innerHTML = `<div class="표자리"></div><div class="시트탭">${탭}</div>` + 박스들(k);
+    document.querySelector('#속 .시트탭').scrollLeft = 밀; return;
+  }
   let h = `<div class="표자리">${단품명맵 ? `벤더피아 단품 맞음 ${보인줄.filter(맞음).length} / ${보인줄.length}줄<span id="점셈"></span>` : ''}</div><div class="시트탭">${탭}</div><div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k">행</th>`;
   for(const i of 보일열) h += `<th>${글(목.열[i].split('\n')[0])}</th>`;
   h += '</tr></thead><tbody>';
