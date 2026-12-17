@@ -18,9 +18,13 @@
      VP단품단추.읽기({ db, collection, getDocs }) → Promise   (한 번만 받음)
      VP단품단추.단추글(코드, 이름) → HTML 글(통째) — 표 칸 안에 넣는다
      VP단품단추.칠하기(뿌리) — 자료가 오면(또는 표를 다시 그린 뒤) 양품·점·관련없음 색을 입힌다
-     VP단품단추.셈() → { 단품, 붙음, 없음 } (뿌리 안 단추 기준이 아니라 마지막 칠하기 기준) */
+     VP단품단추.셈() → { 단품, 붙음, 없음 } (뿌리 안 단추 기준이 아니라 마지막 칠하기 기준)
+   12-17 점 넷 다 — 사장님 「색 점(외부자료 연결 표시)이 작동 안 함」 → 확장 goods.js 와 같은 판단·같은 색:
+     초록 = 재고(양품 칸) · 빨강 = 조혼가구 단품코드(벤더피아연동/johon.js 목록) · 파랑 = 서류관리 연결(창고 docs_단품수량)
+     · 주황 = 관련 상품 이름이 inghome 카탈로그(inghome카탈로그/data)와 맞음(goods.js 처럼 상품 단추에만). 읽기만. */
 (() => {
   if (window.VP단품단추) return;
+  const 내주소 = (document.currentScript && document.currentScript.src) || location.href;
   const 자리 = ['artifacts', 'vivivic-4b7ef', 'public', 'data'];
   const 키 = (c) => String(c == null ? '' : c).trim().toLowerCase();
   const 글 = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -42,6 +46,9 @@
 .vp-goods-list .vp-점,.vp단품뿌리 .vp-chips .vp-점{display:flex;gap:3px;min-height:6px;margin-top:2px;line-height:0}
 .vp-점 i{display:none;width:6px;height:6px;border-radius:50%}
 .vp-instock .vp-점 i.g{display:block;background:#06AED5}
+.vp-johon .vp-점 i.r{display:block;background:#DD1C1A}
+.vp-ing .vp-점 i.o{display:block;background:#F0C808}
+.vp-서류 .vp-점 i.b{display:block;background:#086788}
 .vp단품뿌리 .vp-chips button.vp-중지,.vp단품뿌리 .vp-chips button.vp-중지:hover{color:#9C9C98;opacity:.55}
 .vp단품뿌리 .vp-chips button.vp-중지 .vp-code{color:#9C9C98}
 .vp-goods-list button.vp-관련없음,.vp-goods-list button.vp-관련없음:hover{color:#FF3B30}
@@ -75,8 +82,46 @@
     문들.sort((a, b) => a[0] - b[0]);
     return [].concat(...문들.map((x) => x[1]));
   }
+  /* 12-17 점 자료(빨강·파랑·주황) — goods.js markJohon·서류연결·ing한이름 과 같은 열쇠. 못 받으면 그 점만 안 켜짐 */
+  let 조혼 = new Set(), 서류엄 = new Set(), 서류헐 = new Map(), ing표 = null, 점받기 = null;
+  const 엄열쇠 = (v) => String(v == null ? '' : v).trim().replace(/[_▁＿‗]/g, '_');
+  const 헐열쇠 = (v) => 엄열쇠(v).replace(/-/g, '_').toLowerCase();
+  const 맞춤 = (t) => String(t || '').trim().toLowerCase();
+  const 바짝 = (t) => String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^0-9a-z가-힣]/g, '');
+  function 서류연결(c) {
+    for (const x of String(c == null ? '' : c).split('+')) {
+      if (!x.trim()) continue;
+      if (서류엄.has(엄열쇠(x))) return true;
+      const 짝 = 서류헐.get(헐열쇠(x)); if (짝 && 짝.size === 1) return true;
+    }
+    return false;
+  }
+  function ing맞음(n) {
+    if (!ing표) return false;
+    return ing표.그대로.has(맞춤(n)) || (ing표.줄인.has(바짝(n)) && !ing표.겹침.has(바짝(n)));
+  }
+  function 점자료(fb) {
+    if (점받기) return 점받기;
+    /* shortcut: 조혼가구 = johon.js 예비 목록(확장은 조혼가구 화면이 넘긴 새 목록 vpJohon 을 먼저 씀 — 확장 밖에선 못 읽음), 엑셀이 바뀌면 johon.js 를 새로 */
+    const 조혼받기 = fetch(new URL('../벤더피아연동/johon.js', 내주소), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
+      const 글 = t.slice(t.indexOf('[', t.indexOf('VP_JOHON_PARTS')), t.lastIndexOf(']') + 1).replace(/,\s*\]/g, ']');
+      조혼 = new Set(JSON.parse(글).map((p) => 키(p[2])).filter(Boolean));
+    });
+    const 서류받기 = fb.getDocs(fb.collection(fb.db, ...자리, 'docs_단품수량')).then((눈) => {
+      서류엄 = new Set(); 서류헐 = new Map();
+      눈.forEach((d) => { const f = d.data() || {}; const 엄 = 엄열쇠(f.code); if (!엄 || !(f.차수들 || []).length) return;
+        서류엄.add(엄); const h = 헐열쇠(f.code); if (!서류헐.has(h)) 서류헐.set(h, new Set()); 서류헐.get(h).add(엄); });
+    });
+    const ing받기 = Promise.all([0, 1, 2, 3].map((i) => fetch(new URL(`../inghome카탈로그/data/p${i}.json`, 내주소), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : []))))
+      .then((쪽) => { const 그대로 = new Set(), 줄인 = new Set(), 겹침 = new Set();
+        for (const o of 쪽.flat()) { const a = 맞춤(o.t), b = 바짝(o.t); if (a) 그대로.add(a); if (b) { if (줄인.has(b)) 겹침.add(b); else 줄인.add(b); } }
+        ing표 = { 그대로, 줄인, 겹침 }; });
+    점받기 = Promise.allSettled([조혼받기, 서류받기, ing받기]).then(() => { 칠할곳.forEach((r) => 칠하기(r)); });
+    return 점받기;
+  }
   /* 11-30 읽기(fb, 다시) — 다시 = 받아 둔 것을 버리고 창고에서 새로 읽음(업체별단품 「새로고침」). 다 받기 전까지는 옛 값으로 그대로 보임(다받음 유지). */
   function 읽기(fb, 다시) {
+    점자료(fb);
     if (받기 && !다시) return 받기;
     받기 = Promise.all([문서줄(fb, '납품내역_단품목록', '단품'), 문서줄(fb, '납품내역_상품목록', '상품')]).then(([단줄, 상줄]) => {
       단품 = new Map(); 상품 = new Map();
@@ -111,6 +156,8 @@
       const 관련 = 다관련.filter((x) => x.상태 !== '중지').length, 중지수 = 다관련.length - 관련;
       const 양 = d && String(d.양품).trim() !== '' && !isNaN(Number(d.양품)) ? Number(d.양품) : undefined;
       b.classList.toggle('vp-instock', 양 !== undefined);
+      b.classList.toggle('vp-johon', 조혼.has(k));
+      b.classList.toggle('vp-서류', 서류연결(b.dataset.vpc));
       let q = b.querySelector('.vp-qty');
       if (양 !== undefined) {
         if (!q) { q = document.createElement('small'); q.className = 'vp-qty'; b.insertBefore(q, b.querySelector('.vp-점')); }
@@ -160,6 +207,7 @@
     const 죽음 = (줄들) => 줄들.every((x) => x.상태 === '중지');
     for (const [이름, 줄들] of [...byName].sort((a, z) => 죽음(a[1]) - 죽음(z[1]))) {
       const b = box.appendChild(document.createElement('button')); b.type = 'button';
+      if (ing맞음(이름)) b.classList.add('vp-ing');
       if (죽음(줄들)) { b.classList.add('vp-중지'); b.title = '판매중지 상품(벤더피아 상품관리 판매상태 중지)'; }
       b.innerHTML = `${글(이름)}${[...new Set(줄들.map((x) => x.코드))].map((c, k) => `<small class="vp-code${k ? ' vp-코드줄' : ''}">${글(c)}</small>`).join('')}${점}`;   // 11-19 다른 코드는 새 줄(goods.js labelButton 과 같음)
       b.addEventListener('click', () => 상품창(이름, 줄들));
