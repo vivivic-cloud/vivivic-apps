@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.10.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.11.0
+     v1.11.0(12-18): 사장님 「해줘 오래걸리면 거래처별로 작업자세워」 — 서류내용을 예시에서 전체로: 창고 `_서류내용_<거래처>`(거래처마다 따로, 큰 건 `~2` 조각) · PDF·xls 도 읽음 · 운송비·运费 가림.
      v1.10.1(12-18): 사장님 「수입관리 화면 거래터 시트 이렇게 잘린다」 — 시트 탭 가로 스크롤바가 탭 글자를 덮음 → 스크롤바를 탭 위로
      v1.10.0(12-18): 사장님 「야 수입관리 거래처 서류내용을  목록화 해달라니까 뭐한거야」 · 「이거 월별 / 서류별 필터링 해야 하니까 일단 어떻게 할껀지 예시파일 몇개 넣어서 구조 먼저 보야줘」
        — 「서류내용」 칩 = 표 한 줄 = 서류 한 품목 줄(창고 `_서류내용`, tools/수입서류내용.py · 지금은 예시 6서류) · 열 = 거래처·차수·서류·서류 날짜·파일·시트 + 서류 머리 그대로
@@ -158,7 +159,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.10.1</div>
+  <div class="badge">v1.11.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
@@ -204,10 +205,9 @@ window.목록읽기 = async function(){
     document.getElementById('목상태').style.display='none';
     그리기('');
     /* v1.7.0 나스 2026 서류 목록(거래처 → 차수 → 파일) — 없으면 박스가 빈 채 */
-    getDoc(doc(window.db, ...창고자리, '_서류내용')).then(d => { 내용 = d.exists() ? (d.data().줄 || []) : []; if(내보) 그리기(지금); }, () => { 내용 = []; });
     /* v1.9.0 드라이브(서류관리 원본) 서류를 같은 거래처 아래 차수로 더함 */
     Promise.all(['_서류2026', '_서류2026드라이브'].map(n => getDoc(doc(window.db, ...창고자리, n)).then(d => d.exists() ? (d.data().거래처 || {}) : {}, () => ({}))))
-      .then(([나, 드]) => { 서류 = { ...나 }; for(const [거, 줄] of Object.entries(드)) 서류[거] = [...(서류[거] || []), ...줄]; if(거보) 그리기(지금); });
+      .then(([나, 드]) => { 서류 = { ...나 }; for(const [거, 줄] of Object.entries(드)) 서류[거] = [...(서류[거] || []), ...줄]; if(거보) 그리기(지금); 내용읽기(); });
     /* v1.3.0 벤더피아 단품관리 사본(납품내역_단품목록) 단품명 → 단품코드들 — 받으면 다시 그림 */
     VP단품단추.읽기({ db: window.db, ...window.fbRead }).then(() => {
       맵짓기(VP단품단추.단품목록().map(d => [d.코드, d.이름]), '사본');
@@ -263,6 +263,16 @@ function 보기칩(){ document.getElementById('거보').classList.toggle('on', �
 document.getElementById('거보').onclick = () => { 거보 = !거보; 내보 = false; 보기칩(); 그리기(지금); };
 document.getElementById('내보').onclick = () => { 내보 = !내보; 거보 = false; 보기칩(); 그리기(지금); };
 document.getElementById('속').addEventListener('click', e => { const b = e.target.closest('.거르기 button'); if(!b) return; if(b.dataset.월 !== undefined) 월필 = b.dataset.월; else 서필 = b.dataset.서; 그리기(지금); });
+/* v1.11.0 서류내용 = 거래처마다 `_서류내용_<거래처>`(+ `~2` … 조각) — 파일들[f] 을 줄마다 펼침 */
+function 내용읽기(){
+  const 한 = 거 => getDoc(doc(window.db, ...창고자리, '_서류내용_' + 거)).then(async d => {
+    if(!d.exists()) return [];
+    const v = d.data(), 줄 = [...(v.줄 || [])];
+    for(let i = 2; i <= (v.조각 || 1); i++){ const e = await getDoc(doc(window.db, ...창고자리, `_서류내용_${거}~${i}`)); 줄.push(...(e.exists() ? e.data().줄 || [] : [])); }
+    return 줄.map(x => ({ 거래처: 거, ...(v.파일들 || [])[x.f], 값: x.값, 가림: x.가림 }));
+  }, () => []);
+  Promise.all(Object.keys(서류 || {}).map(한)).then(r => { 내용 = r.flat(); if(내보) 그리기(지금); });
+}
 /* v1.10.0 서류내용 표 — 거래처(시트 탭) · 월 · 서류로 거름. 열 = 공통 여섯 + 보이는 줄의 서류 머리(나온 차례) */
 function 내용표(k){
   const 줄 = (내용 || []).filter(x => !k || x.거래처 === k), 월들 = [...new Set(줄.map(x => (x.날짜 || '').slice(0, 7)).filter(Boolean))].sort();
