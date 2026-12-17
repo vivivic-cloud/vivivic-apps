@@ -73,7 +73,7 @@ let 삼킴 = 0;
 function 막기(e){ e.stopImmediatePropagation(); e.stopPropagation(); if(e.cancelable && e.type !== 'touchstart') e.preventDefault(); }
 window.addEventListener('pointerdown', e => {
   const td = 칸찾기(e.target); if(!td || !단추위(td, e.clientX, e.clientY)) return;
-  삼킴 = Date.now(); 막기(e); 열기(td.textContent.trim());
+  삼킴 = Date.now(); 막기(e); 지금줄 = td.closest('tr') ? td.closest('tr').dataset.p || '' : ''; 열기(td.textContent.trim());
 }, true);
 for(const ev of ['mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'pointerup']) window.addEventListener(ev, e => {
   if(Date.now() - 삼킴 > 700) return; const td = 칸찾기(e.target); if(!td) return; 막기(e);
@@ -84,9 +84,9 @@ document.addEventListener('mousemove', e => {
 }, { passive: true });
 
 /* ── 팝업 창 ── */
-let 창 = null, 지금규격 = '';
+let 창 = null, 지금규격 = '', 지금줄 = '';   /* v6 지금줄 = 팝업을 연 줄 품번(로앤 틀 보링규격 누름 → 그 줄 보링수량) */
 const 틀들 = {};   /* 출처 → iframe */
-const 틀판 = 'l1.47.1-i1.45.0-1';
+const 틀판 = 'l1.48.0-i1.45.0-1';
 const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
 const 나눔열쇠 = 열쇠 + '_나눔', 틀최소 = 120;   /* v5 경계 = 로앤 틀 몫(0~1) */
 let 나눔 = (() => { try{ const v = +localStorage.getItem(나눔열쇠); return v > 0 && v < 1 ? v : null; }catch(e){ return null; } })(), 나눔끈 = null;
@@ -160,6 +160,7 @@ function 보냄(출){ const f = 틀들[출]; if(f && f.contentWindow) try{ f.con
 window.addEventListener('message', e => {
   if(e.origin !== location.origin || !e.data) return;
   if(e.data.규격팝업준비 && 틀들[e.data.규격팝업준비]) 보냄(e.data.규격팝업준비);
+  else if(e.data.보링팝고름 != null && e.data.규격 === 지금규격){ if(지금줄 && window.보링팝고름) window.보링팝고름(지금줄, e.data.보링팝고름); }   /* v6 (12-17) 영림원품목등록 v2.341.0 */
   else if(e.data.규격팝업 && 틀들[e.data.규격팝업] && e.data.규격 === 지금규격){ 줄수[e.data.규격팝업] = e.data.줄수; 틀높이(); }
 });
 function 열기(규){

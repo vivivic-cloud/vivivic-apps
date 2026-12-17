@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.47.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.48.0
+     v1.48.0(12-17): 사장님 「로앤이룸 명세서 팝업 보링 수량 클릭하면 현재 연결되어 팝업열린칸의 보링 수량이 이걸로 입력되고 이 값이 최 우선이 되게 해줘」 — 규격 팝업 보링규격 칸 누름 = 팝업을 연 줄 보링수량(영림원품목등록 v2.341.0 `보링팝`).
      v1.47.1(12-17): 사장님 「네」 — ☆ 옆 숫자·함께 쓴 제품명 마우스 설명 뺌(시키지 않은 덧붙임) · 모든 단품 단추에 ☆만.
      v1.47.0(12-17): 출고줄.js v3(사이즈 맞춤 똑같음 → 돌림 → ±2mm · 여럿이면 명세 글자로 좁힘 — 사장님 「그럼이때 해당부속으로 자동세팅되어야지」) · ☆ = 모든 단품 단추(사람·자동, 사장님 「자동 선택된것도 별표 선택하게 해줘」) · 숫자 = 함께 고른 다른 제품명 수(0 이면 안 씀).
      v1.46.0(12-17): 출고줄.js v2 — 고른 단품에 같은 사이즈 부속명이 여럿이어도 명세 품목명과 똑같은 이름이 있으면 부속 칸에 그 이름(자동 회색) · 사장님 「자동선택된 제품명은 그렇게 선택된 부속을 근거로 부속도 변경되어야」.
@@ -236,6 +237,7 @@ html,body{height:100%;overflow:hidden}
 .vk .dp .dn.자동{border-style:dashed;border-color:#C7C7C3;color:var(--vg-muted);font-weight:500}   /* 단품자동 v1 = 부속명통일 자동 단추 모양 */
 .vk .dp .dx{flex:0 0 20px;width:20px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
 .vk .dp .dx:hover{color:var(--vg-red);border-color:var(--vg-red)}
+.팝업쪽 td[data-보팝]{cursor:pointer}
 .vk .dp .대표{flex:0 0 22px;width:22px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
 .vk .dp .대표.on{color:#E65100;border-color:#E65100;font-weight:700}   /* v1.45.0 대표 제품명 */
 .vk .더{margin-top:2px}
@@ -263,7 +265,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.47.1</div>
+  <div class="badge">v1.48.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -288,6 +290,8 @@ const 팝업 = document.documentElement.classList.contains('팝업쪽'), 팝출�
 let 팝규격 = (() => { try{ return new URLSearchParams(location.search).get('규격') || ''; }catch(e){ return ''; } })();
 const 규두 = s => (String(s ?? '').match(/(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number);
 const 규맞 = (s, 규) => { const [a, b] = 규두(s), [c, d] = 규두(규); if(a == null || c == null) return false; const 안 = (x, y) => Math.abs(x - y) <= 2 + 1e-9; return (안(a, c) && 안(b, d)) || (안(a, d) && 안(b, c)); };
+if(팝업) document.addEventListener('click', e => { const td = e.target.closest && e.target.closest('td[data-보팝]'); if(!td) return; const v = td.textContent.trim(); if(!/^\d+(\.\d+)?$/.test(v)) return;
+  try{ parent.postMessage({ 보링팝고름: v, 규격: 팝규격 }, location.origin); }catch(x){} });   /* v1.48.0 (12-17) 사장님 「로앤이룸 명세서 팝업 보링 수량 클릭하면 현재 연결되어 팝업열린칸의 보링 수량이 이걸로 입력되고 이 값이 최 우선」 — 값 여럿 = 보이는 값(가장 많은 값) */
 function 팝알림(n){ if(팝업 && window.parent !== window) try{ parent.postMessage({ 규격팝업: 팝출처, 줄수: n, 규격: 팝규격 }, location.origin); }catch(e){} }
 if(팝업){
   window.addEventListener('message', e => { if(e.origin !== location.origin || !e.data || typeof e.data.규격팝업규격 !== 'string') return;
@@ -485,7 +489,7 @@ function 팝그리기(줄들){
   let h = '<table class="dpr-t"><thead><tr><th>출처</th><th>제품명</th><th>품목명</th><th>사이즈</th><th>보링규격</th></tr></thead><tbody>';
   for(const [g, m] of 맞은){
     const 문서 = [...new Set([...g.업.values()].filter(Boolean).map(x => x.문서))];
-    h += `<tr><td>${글(팝출처)}</td><td class="pc">${글(g.p)}${단품칸(g.p, 문서, { 사들:[...m.keys()].map(v => 출고줄.사정(v)) })}</td>${부통.품목칸(g.품, '', null, { p:g.p, 사들:누사들(g) })}${사이즈칸(m)}${명세칸(팝규(g, m))}</tr>`;
+    h += `<tr><td>${글(팝출처)}</td><td class="pc">${글(g.p)}${단품칸(g.p, 문서, { 사들:[...m.keys()].map(v => 출고줄.사정(v)) })}</td>${부통.품목칸(g.품, '', null, { p:g.p, 사들:누사들(g) })}${사이즈칸(m)}${명세칸(팝규(g, m)).replace(/^<td/, '<td data-보팝="1"')}</tr>`;   /* v1.48.0 보링규격 누름 = 팝업을 연 줄 보링수량 */
   }
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
