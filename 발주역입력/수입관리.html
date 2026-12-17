@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.10.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.10.1
+     v1.10.1(12-18): 사장님 「수입관리 화면 거래터 시트 이렇게 잘린다」 — 시트 탭 가로 스크롤바가 탭 글자를 덮음 → 스크롤바를 탭 위로
      v1.10.0(12-18): 사장님 「야 수입관리 거래처 서류내용을  목록화 해달라니까 뭐한거야」 · 「이거 월별 / 서류별 필터링 해야 하니까 일단 어떻게 할껀지 예시파일 몇개 넣어서 구조 먼저 보야줘」
        — 「서류내용」 칩 = 표 한 줄 = 서류 한 품목 줄(창고 `_서류내용`, tools/수입서류내용.py · 지금은 예시 6서류) · 열 = 거래처·차수·서류·서류 날짜·파일·시트 + 서류 머리 그대로
          · 위 칩 = 월(서류 날짜의 연-월) · 서류(PO·CIPL·BL·CO) · 시트 탭 = 거래처 · 가격 칸 = 서류관리 가격 가림 규칙(값은 창고에도 없음, 000,000 흐림).
@@ -125,7 +126,9 @@ html,body{height:100%;overflow:hidden}
 .업뎃줄{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #벤상태{font-size:11.5px;font-weight:600;color:var(--vg-muted)}
 #벤상태.틀{color:var(--vg-red)}
-.시트탭{flex-shrink:0;display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;margin-bottom:-1px;position:relative;z-index:4}
+.시트탭{flex-shrink:0;display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;margin-bottom:-1px;position:relative;z-index:4;
+  padding-bottom:8px;transform:scaleY(-1)}  /* v1.10.1 위아래 뒤집어 가로 스크롤바를 탭 위로 — 탭 글자 안 덮고 표와 붙음 그대로 */
+.시트탭>button{transform:scaleY(-1)}
 .시트탭 button{flex:0 0 auto;font:inherit;font-size:12px;font-weight:600;line-height:1.3;padding:5px 12px;cursor:pointer;white-space:nowrap;
   background:#E9E9E6;color:var(--vg-muted);border:1px solid #C7C7C3;border-bottom-color:#C7C7C3;border-radius:6px 6px 0 0;font-variant-numeric:tabular-nums}
 .시트탭 button:hover{color:var(--vg-ink);background:var(--vg-fill)}
@@ -155,7 +158,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.10.0</div>
+  <div class="badge">v1.10.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
