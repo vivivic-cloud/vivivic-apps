@@ -28,7 +28,7 @@
   function 목록(문서들){
     const 나옴 = [], 본 = new Set();
     for(const u of 문서들){
-      const d = 받은[u]; if(!d) return null;
+      const d = 받은[u]; if(!d || !교체[u]) return null;   /* 12-16 교체도 온 뒤(옛 코드로 자동 단품이 들어가지 않게) */
       const 칸 = d.칸 || [], ci = 칸.indexOf('단품코드'), ni = 칸.indexOf('단품명'), mi = 칸.indexOf('매입처');   /* 12-09 조립처 = 매입처 칸(로앤 v1.9.0 조립처 체크) */
       if(ci < 0) continue;
       const 바뀜 = 교체[u] || {};
