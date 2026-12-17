@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.44.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.45.0
+     v1.45.0(12-17): 사장님 「로앤명세에 자동으로 온 제품명을 하나 선택하여 대표로 만들고 그 값이 오게 해야겠어요」 — 같은 단품을 둘 이상 로앤 제품명이 고르면 단품 단추 옆 ★ = 그 단품의 대표 제품명(대표단품들 · 단품 하나에 대표 하나) → 영림원품목등록 v2.338.0 보링수량이 대표 제품명 값을 씀.
      v1.44.0(12-17): 사장님 「품목등록업로드에 사이즈누르면 나타나는 로앤이룸 출고명세 내용에 로앤의 보링규격 이룸의 엣지규격이 나타나게 해줘」 — 규격 팝업(팝그리기) 표 사이즈 뒤에 「보링규격」 칸(맞는 사이즈 줄의 명세 값 그대로 · 여럿 = 주황 + 가장 많은 값, 마우스 = 모두 「값 ×횟수」). 본 화면 그대로.
      v1.43.0(12-16): 사장님(그대로) 「다시 처음부터 모든 논리를 정한다는 생각으로 바꿔야 할것 같습니다」 · 「모두 비움」 · 「넣기.」 · 「작업 시작」 — 단품·부속명·분할·합판 규칙을 새로: 방향 = 명세 줄 → 단품 → 부속명 하나. 단품 자동 = 같은 거래처·사이즈가 모두 똑같은 단품이 하나일 때 한 번만(고정, 안 맞게 되면 주황) · 사람 값은 프로그램이 안 건드림 · 부속명 자동 = 고른 단품의 똑같은 사이즈 부속 하나 · 자동분할 = 그 부속이 좌우 짝(또는 「상지판」) · 부속명·분할·합판 = 제품명+품목명+사이즈 줄만(다른 제품명·다른 쪽으로 안 번짐) · 선택목록 = 테스트서버용에 사이즈 있는 단품(조혼생산제품 뺌). 규칙 = 단품자동.js v29 · 출고줄.js · 부속명통일.js v13, CLAUDE.md 13절.
      v1.42.0(12-16): 사장님 「현재 업체별단품명에 금액정보 벤더피아 로그인 안되면 블러처리 했는데 이 거 이룸출고내역 부터 에이엠티 출고조사박스에 묶인것들 보드엣지 매입현황등에 금액정보까지 블러처리 되게 해줘」 — 보링단가·보링 가공비·총합계 금액 = 벤더피아 로그인 전 흐림(공용 단가막.js · 확장 없는 컴퓨터·폰·공유 주소는 늘 흐림). 셈·저장은 그대로.
@@ -231,6 +232,8 @@ html,body{height:100%;overflow:hidden}
 .vk .dp .dn.자동{border-style:dashed;border-color:#C7C7C3;color:var(--vg-muted);font-weight:500}   /* 단품자동 v1 = 부속명통일 자동 단추 모양 */
 .vk .dp .dx{flex:0 0 20px;width:20px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
 .vk .dp .dx:hover{color:var(--vg-red);border-color:var(--vg-red)}
+.vk .dp .대표{flex:0 0 22px;width:22px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
+.vk .dp .대표.on{color:#E65100;border-color:#E65100;font-weight:700}   /* v1.45.0 대표 제품명 */
 .vk .더{margin-top:2px}
 .vk .추가{font-weight:600;color:var(--vg-muted);background:var(--vg-fill);border-color:var(--vg-edge)}
 .vpd div.got{color:var(--vg-muted)}
@@ -256,7 +259,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.44.0</div>
+  <div class="badge">v1.45.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -548,7 +551,8 @@ function 문해석(x){
   const 들 = l => Array.isArray(l) ? l.filter(d => d && d.단품코드).map(d => ({코드:String(d.단품코드), 이름:String(d.단품명||'')})) : [];
   return {단품들: Array.isArray(x.단품들) ? 들(x.단품들)
           : x.단품코드 ? [{코드:String(x.단품코드), 이름:String(x.단품명||'')}] : [],
-          자동들: 들(x.자동단품 ? [x.자동단품] : []), 뺀들: Array.isArray(x.뺀단품들) ? x.뺀단품들.map(String) : []};   /* 자동단품·뺀단품들 = 단품자동.js */
+          자동들: 들(x.자동단품 ? [x.자동단품] : []), 뺀들: Array.isArray(x.뺀단품들) ? x.뺀단품들.map(String) : [],   /* 자동단품·뺀단품들 = 단품자동.js */
+          대표들: Array.isArray(x.대표단품들) ? x.대표단품들.map(c => String(c).toLowerCase()) : []};   /* v1.45.0 이 제품명이 대표인 단품(소문자) */
 }
 const 문제품 = {};
 function 연결듣기(){
@@ -602,6 +606,25 @@ function 제품다시그림(제품들){
   if(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input')) 자동다시 = true; else 다시그림();   /* v1.10.0 단품이 바뀌면 자동 따라감(검색 중이면 끝난 뒤) */
 }
 let 자동다시 = false;
+/* v1.45.0 (12-17) 사장님 「로앤명세에 자동으로 온 제품명을 하나 선택하여 대표로 만들고 그 값이 오게 해야겠어요」 —
+   같은 단품을 둘 이상 로앤 제품명이 고르면 단품 단추 옆 ★ = 그 단품의 대표 제품명(단품 하나에 대표 하나 · 다시 누르면 풂).
+   저장 = 이 제품명 문서 대표단품들:[단품코드 소문자] (다른 제품명 문서에서 같은 단품은 뺌 · 이룸 쪽엔 안 씀 — 보링만).
+   영림원품목등록 보링수량 로앤 찾기(v2.338.0)가 대표 제품명 줄의 값만 셈. */
+const 대표인 = (p, c) => !!(연결[p] && (연결[p].대표들 || []).includes(소(c)));
+const 같이고른수 = c => Object.keys(연결).filter(q => 단들(q).some(d => 소(d.코드) === 소(c))).length;
+function 대표단추(p, c){ const on = 대표인(p, c); if(!on && 같이고른수(c) < 2) return '';
+  return `<button type="button" class="대표${on ? ' on' : ''}" data-c="${글(c)}" title="${on ? '대표 제품명 — 영림원품목등록 보링수량이 이 제품명 값을 씀(누르면 풂)' : '이 단품을 고른 로앤 제품명이 여럿 — 누르면 이 제품명을 대표로(보링수량 값)'}">${on ? '★' : '☆'}</button>`; }
+function 대표바꾸기(p, c){
+  const k = 소(c), 켬 = !대표인(p, c), { deleteField, doc, setDoc } = window.fbRead, 때 = new Date().toISOString(), 쓸 = [];
+  for(const q of Object.keys(연결)){ const e = 연결[q], 옛 = e.대표들 || [];
+    const 새 = q === p ? (켬 ? [...옛.filter(x => x !== k), k] : 옛.filter(x => x !== k)) : 옛.filter(x => x !== k);
+    if(새.length === 옛.length && 새.every((x, i) => x === 옛[i])) continue;
+    e.대표들 = 새; 쓸.push([q, 새]); }
+  if(!연결[p] && 켬) return;
+  쓸.forEach(([q]) => 제품다시(q, true)); 제품다시그림(쓸.map(x => x[0]));
+  for(const [q, 새] of 쓸) setDoc(doc(window.db, ...연결자리, 문이름(q)), {제품명:q, 대표단품들: 새.length ? 새 : deleteField(), 고친때:때}, {merge:true})
+    .then(() => 띠(''), e => 띠('대표를 저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((e&&(e.code||e.message))||'')));
+}
 function 단품더하기(p, d){ if(단품있나(p, d.코드)) return; 바꾸기(p, s => { s.단품들.push({코드:d.코드, 이름:d.이름}); s.뺀들 = (s.뺀들||[]).filter(c => 소(c) !== 소(d.코드)); }); }
 function 단품빼기(p, 코드){ 바꾸기(p, s => { s.단품들 = s.단품들.filter(d => d.코드!==코드); s.뺀들 = [...(s.뺀들||[]).filter(c => 소(c) !== 소(코드)), 코드]; }); }   /* 단품자동 v1 뺀 단품(사람·자동) = 뺀단품들 */
 
@@ -609,11 +632,11 @@ const 추가단추 = '<button type="button" class="추가">단품 추가</button
 function 단품줄(p){
   const e = 연결[p]; if(!e) return '';
   const 전 = 업체단품.목록(업체단품.문서들()), 코들 = 전 ? new Set(전.map(x => String(x.코드).toLowerCase())) : null;   /* v1.9.1 업체별 단품명에 없는 고른 단품 = 주황(지우지 않음) */
-  return e.단품들.map(d => { const 밖 = 코들 && !코들.has(String(d.코드).toLowerCase()); return `<div class="dp"><button type="button" class="dn${밖 ? ' 밖' : ''}" data-c="${글(d.코드)}" title="${글(d.이름)} ${글(d.코드)}${밖 ? ' — 업체별 단품명에 없음' : ''}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button><button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`; }).join('') + 자동줄(p);
+  return e.단품들.map(d => { const 밖 = 코들 && !코들.has(String(d.코드).toLowerCase()); return `<div class="dp"><button type="button" class="dn${밖 ? ' 밖' : ''}" data-c="${글(d.코드)}" title="${글(d.이름)} ${글(d.코드)}${밖 ? ' — 업체별 단품명에 없음' : ''}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button>${대표단추(p, d.코드)}<button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`; }).join('') + 자동줄(p);
 }
 /* 단품자동 v1 — 자동 단품 단추 = 점선·옅은 글(부속명통일 자동과 같은 모양) · 까닭 = 마우스 · × = 뺀단품들 */
 function 자동줄(p){
-  return 자동보임(p).map(d => { const 밖 = 자단.안맞음(p, d.코드); return `<div class="dp"><button type="button" class="dn 자동${밖 ? ' 밖' : ''}" data-c="${글(d.코드)}" title="${글(밖 ? '자동 — 지금은 사이즈가 다 맞지 않음' : '자동 — 사이즈가 모두 같은 같은 거래처 단품 하나')}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button><button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`; }).join('');
+  return 자동보임(p).map(d => { const 밖 = 자단.안맞음(p, d.코드); return `<div class="dp"><button type="button" class="dn 자동${밖 ? ' 밖' : ''}" data-c="${글(d.코드)}" title="${글(밖 ? '자동 — 지금은 사이즈가 다 맞지 않음' : '자동 — 사이즈가 모두 같은 같은 거래처 단품 하나')}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button>${대표단추(p, d.코드)}<button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`; }).join('');
 }
 function 단품칸(p, 업들, 줄){ return `<div class="vk" data-p="${글(p)}" data-u="${글((업들||[]).join('|'))}"${줄 ? ` data-s="${글(줄.사들.join('|'))}"` : ''}><div class="dl">${단품줄(p)}</div><div class="더">${추가단추}</div></div>`; }
 
@@ -692,6 +715,8 @@ document.addEventListener('click', e => {
   if(추){ const 더 = 추.parentElement;
     더.innerHTML = '<input type="search" placeholder="단품 검색" autocomplete="off" enterkeyhint="search">';
     더.querySelector('input').focus(); return; }
+  const 대 = t.closest('.vk .대표');
+  if(대){ 대표바꾸기(대.closest('.vk').dataset.p, 대.dataset.c); return; }
   const x = t.closest('.vk .dx');
   if(x){ const p = x.closest('.vk').dataset.p; if(confirm('삭제하겠습니까?')) 단품빼기(p, x.dataset.c); }
 });
