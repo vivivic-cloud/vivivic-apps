@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.7.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.8.0
+     v1.8.0(12-17): 사장님 「수입관리 거래처 보기  각 거래처 PO서류, CIPL,BL,CO 를 목록화 해서 보여주고 BL,CO는 실제파일로 클릭하면 나타나게 해줘」
+       — 박스 안 차수마다 PO · CIPL · BL · CO 네 갈래 목록(갈래 = 파일 이름으로만 가림, 못 가린 파일은 안 보임) · BL·CO 이름 = 누르면 새 창에 실제 파일
+         (Storage 사본 imports/2026/… — 나스 직접 주소는 로그인 세션 없이 안 열리고 공개 저장소에 둘 수 없어 사본. 보드매입현황 명세표 사본과 같은 길).
      v1.7.0(12-17): 사장님 「일단 거래처별 박스 만들고 해당거래처 관련서류들 차수 별로 다 모아봐 박스는 수입관리안에 거래처 보기」
        — 제목 밑 「거래처 보기」 칩 = 표 대신 거래처(영림원 등록 구매사명)마다 박스 · 박스 안 = 나스 2026 차수 폴더 → 그 안 서류 파일 이름(하위 폴더 경로 포함).
          자료 = 창고 `_서류2026`(tools/수입서류읽기.py 가 나스 공유 링크 목록만 읽어 씀 · 사진·영상·압축 뺌). 나스와 이어진 거래처만 차수가 있고 나머지 박스는 빈 채. 시트 탭 = 그 거래처 박스만.
@@ -30,6 +33,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
     import { getFirestore, doc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getStorage, ref as storageRef, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-storage.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -42,6 +46,7 @@
     const auth = getAuth(app);
     window.db = getFirestore(app);
     window.fbRead = { doc, getDoc, collection, getDocs };
+    window.fbStorage = { st: getStorage(app), ref: storageRef, getDownloadURL };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -131,7 +136,9 @@ html,body{height:100%;overflow:hidden}
 .거박>b small{font-size:11px;font-weight:600;color:var(--vg-muted);margin-left:6px}
 .거박 .차{font-size:12px;font-weight:800;color:var(--vg-ink);padding:8px 0 2px}
 .거박 .차 small{font-size:10.5px;font-weight:600;color:var(--vg-muted);margin-left:6px}
-.거박 .파{font-size:11.5px;line-height:1.5;color:var(--vg-body);padding-left:12px;white-space:pre-wrap;word-break:break-all}
+.거박 .갈{font-size:11px;font-weight:800;color:var(--vg-muted);padding:4px 0 0 12px}
+.거박 .갈 small{font-weight:600;margin-left:4px}
+.거박 .파{font-size:11.5px;line-height:1.5;color:var(--vg-body);padding-left:24px;white-space:pre-wrap;word-break:break-all}
 .dpr-t tr.묶머리 td span{font-weight:600;color:var(--vg-muted);margin-left:8px}
 </style>
 </head>
@@ -139,7 +146,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.7.0</div>
+  <div class="badge">v1.8.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
@@ -155,6 +162,7 @@ html,body{height:100%;overflow:hidden}
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_수입관리'];
 let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단품명맵 = null, 서류 = null, 거보 = false;
+const 갈래들 = ['PO', 'CIPL', 'BL', 'CO'];   /* v1.8.0 tools/수입서류읽기.py 와 같은 차례 */
 const 이름키 = v => String(v ?? '').trim().replace(/\s+/g, ' ');
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function 목상태(큰,까닭){
@@ -230,12 +238,18 @@ document.getElementById('벤업').onclick = async () => {
     }
   } finally { 단.disabled = false; }
 };
+/* v1.8.0 BL·CO 이름 = Storage 사본 새 창(창 먼저 열어 팝업 막힘 피함 — 보드매입현황 명세표와 같은 길) */
+document.getElementById('속').addEventListener('click', async e => { const b = e.target.closest('a.사본'); if(!b) return; e.preventDefault();
+  const w = window.open('', '_blank');
+  try{ const { st, ref, getDownloadURL } = window.fbStorage; w.location.href = await getDownloadURL(ref(st, b.dataset.p)); }
+  catch(x){ try{ w.close(); }catch(_){} b.closest('.파').style.color = 'var(--vg-red)'; b.title = (x && (x.code || x.message)) || ''; } });
 document.getElementById('거보').onclick = () => { 거보 = !거보; document.getElementById('거보').classList.toggle('on', 거보); 그리기(지금); };
 function 박스들(k){
   return '<div class="표통"><div class="거박들">' + 묶음.filter(g => !k || g.이름 === k).map(g => {
     const 차 = (서류 || {})[g.이름] || [];
+    const 파일 = x => x.사본 ? `<div class="파"><a href="#" class="사본" data-p="${글(x.사본)}">${글(x.이름)}</a></div>` : `<div class="파">${글(x.이름)}</div>`;
     return `<div class="거박"><b>${글(g.이름 || '(영림원 등록 구매사명 없음)')}<small>${차.length}</small></b>`
-      + 차.map(c => `<div class="차">${글(c.차수)}<small>${c.파일.length}</small></div>` + c.파일.map(f => `<div class="파">${글(f)}</div>`).join('')).join('') + '</div>';
+      + 차.map(c => `<div class="차">${글(c.차수)}</div>` + 갈래들.map(갈 => `<div class="갈">${갈}<small>${(c[갈] || []).length}</small></div>` + (c[갈] || []).map(파일).join('')).join('')).join('') + '</div>';
   }).join('') + '</div></div>';
 }
 function 그리기(k){
