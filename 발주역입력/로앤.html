@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.47.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.47.1
+     v1.47.1(12-17): 사장님 「네」 — ☆ 옆 숫자·함께 쓴 제품명 마우스 설명 뺌(시키지 않은 덧붙임) · 모든 단품 단추에 ☆만.
      v1.47.0(12-17): 출고줄.js v3(사이즈 맞춤 똑같음 → 돌림 → ±2mm · 여럿이면 명세 글자로 좁힘 — 사장님 「그럼이때 해당부속으로 자동세팅되어야지」) · ☆ = 모든 단품 단추(사람·자동, 사장님 「자동 선택된것도 별표 선택하게 해줘」) · 숫자 = 함께 고른 다른 제품명 수(0 이면 안 씀).
      v1.46.0(12-17): 출고줄.js v2 — 고른 단품에 같은 사이즈 부속명이 여럿이어도 명세 품목명과 똑같은 이름이 있으면 부속 칸에 그 이름(자동 회색) · 사장님 「자동선택된 제품명은 그렇게 선택된 부속을 근거로 부속도 변경되어야」.
      v1.45.1(12-17): 사장님 「제품명이 하나 인건데 별표시가 가능한것도 있어」 — ☆ 뒤 숫자 = 이 단품을 함께 고른 다른 로앤 제품명 수 · 마우스 = 그 이름들(다른 달 포함)·지금 대표.
@@ -235,7 +236,7 @@ html,body{height:100%;overflow:hidden}
 .vk .dp .dn.자동{border-style:dashed;border-color:#C7C7C3;color:var(--vg-muted);font-weight:500}   /* 단품자동 v1 = 부속명통일 자동 단추 모양 */
 .vk .dp .dx{flex:0 0 20px;width:20px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
 .vk .dp .dx:hover{color:var(--vg-red);border-color:var(--vg-red)}
-.vk .dp .대표{flex:0 0 30px;width:30px;font-size:11px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
+.vk .dp .대표{flex:0 0 22px;width:22px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
 .vk .dp .대표.on{color:#E65100;border-color:#E65100;font-weight:700}   /* v1.45.0 대표 제품명 */
 .vk .더{margin-top:2px}
 .vk .추가{font-weight:600;color:var(--vg-muted);background:var(--vg-fill);border-color:var(--vg-edge)}
@@ -262,7 +263,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.47.0</div>
+  <div class="badge">v1.47.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -614,11 +615,8 @@ let 자동다시 = false;
    저장 = 이 제품명 문서 대표단품들:[단품코드 소문자] (다른 제품명 문서에서 같은 단품은 뺌 · 이룸 쪽엔 안 씀 — 보링만).
    영림원품목등록 보링수량 로앤 찾기(v2.338.0)가 대표 제품명 줄의 값만 셈. */
 const 대표인 = (p, c) => !!(연결[p] && (연결[p].대표들 || []).includes(소(c)));
-const 같이고른 = c => Object.keys(연결).filter(q => 단들(q).some(d => 소(d.코드) === 소(c)));
-const 같이고른수 = c => 같이고른(c).length;
-function 대표단추(p, c){ const 함께 = 같이고른(c), on = 대표인(p, c);   /* v1.47.0 사장님 「자동 선택된것도 별표 선택하게 해줘」 — 모든 단품 단추(사람·자동)에 ☆ */
-  const 남 = 함께.filter(q => q !== p), 대 = 함께.find(q => 대표인(q, c));   /* v1.45.1 다른 달·다른 줄에 있어 화면에 안 보이는 제품명도 마우스에 */
-  return `<button type="button" class="대표${on ? ' on' : ''}" data-c="${글(c)}" title="${글((on ? '대표 제품명 — 영림원품목등록 보링수량이 이 제품명 값을 씀(누르면 풂)' : '누르면 이 제품명을 이 단품의 대표로(보링수량 값)' + (대 ? ' · 지금 대표 = ' + 대 : '')) + (남.length ? '\n이 단품을 함께 고른 다른 로앤 제품명(다른 달 포함): ' + 남.join(' · ') : '\n이 단품을 고른 다른 로앤 제품명 없음'))}">${on ? '★' : '☆'}${남.length || ''}</button>`; }
+function 대표단추(p, c){ const on = 대표인(p, c);   /* v1.47.1 사장님 「네」 — 모든 단품 단추(사람·자동)에 ☆만(숫자·함께 쓴 제품명 설명 뺌) · 누르면 대표 */
+  return `<button type="button" class="대표${on ? ' on' : ''}" data-c="${글(c)}" title="${on ? '대표(누르면 풂)' : '누르면 대표'}">${on ? '★' : '☆'}</button>`; }
 function 대표바꾸기(p, c){
   const k = 소(c), 켬 = !대표인(p, c), { deleteField, doc, setDoc } = window.fbRead, 때 = new Date().toISOString(), 쓸 = [];
   for(const q of Object.keys(연결)){ const e = 연결[q], 옛 = e.대표들 || [];
