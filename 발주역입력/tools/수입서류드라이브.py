@@ -8,9 +8,10 @@
 - <연결.json> 의 "드라이브": [{"폴더": 동기 폴더 경로, "차수꼴": 정규식, "거래처": 영림원 등록 구매사명}] — 저장소 밖(~/.vivivic/수입서류연결.json).
 - 드라이브는 **읽기만**(파일 이름 + 드라이브 앱이 붙인 파일 id 속성). 서류관리 원본·화면은 안 건드림.
 - 갈래 = 서류관리 sync.gs `이름갈래_` 와 같은 낱말(⚠ 저쪽이 바뀌면 같이): order → PO · cipl → CIPL. 다른 갈래는 안 실음.
+- 차수 폴더 밖 「분류전」 폴더의 PO·CIPL 도 이름 속 차수 번호로 그 차수에 붙임(분류전() 참고).
 - 열기 = 서류관리와 같은 드라이브 보기 주소(drive.google.com/file/d/<id>/view) — 드라이브 권한 있는 계정만 열림.
 """
-import sys, os, re, json, datetime, subprocess, urllib.parse
+import sys, os, re, json, datetime, subprocess, hashlib, urllib.parse
 from 비빅품목등록읽기 import 부름, 토큰, 값싸기, 값풀기, 뿌리
 
 창고 = 'artifacts/vivivic-4b7ef/public/data/발주역입력_수입관리'
@@ -39,6 +40,32 @@ def 드라이브id(경로):
     return r.stdout.strip() if r.returncode == 0 else ''
 
 
+번호꼴 = re.compile(r'(?:\(ZH\)\s*26-|AMT_ZH_26-|ING\s*26\s*-\s*|26-\d{3}-AMT-ZH-|ZH-26-)(\d{1,2})(?=20\d\d|\D|$)', re.I)   # 「ING26 -102026.06.18」 = 10차
+md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()
+
+
+def 분류전(s, 차수들):
+    """12-18 사장님 「서류관리에 파일명 보고 중국폴더에서 찾아봐 있을거야」 — 차수 폴더 밖 「분류전」 폴더의 2026 PO·CIPL 을
+    이름 속 차수 번호(AMT(ZH)26-1st · ZEHE-ING26 -1 · 26-0xx-AMT-ZH-NN …)로 그 차수에 붙임(폴더 없는 차수는 Zh-26-NN 로 만듦).
+    같은 차수·갈래에 내용(md5)이 같은 파일이 이미 있으면 안 붙임(카톡 사본 (1) · _pdf 같은 겹침)."""
+    뿌 = os.path.join(s['폴더'], '분류전')
+    if not os.path.isdir(뿌): return
+    번 = lambda 차: int(re.search(r'26-(\d+)', 차).group(1))
+    본 = {}
+    for f in sorted(os.listdir(뿌)):
+        p = os.path.join(뿌, f); g = 갈래표.get(이름갈래(f)); m = 번호꼴.search(f)
+        if not g or not m or not os.path.isfile(p): continue
+        n = int(next(x for x in m.groups() if x))
+        c = next((c for c in 차수들 if 번(c['차수']) == n), None)
+        if not c: c = {'차수': f'Zh-26-{n:02d}', 'PO': [], 'CIPL': []}; 차수들.append(c)
+        키 = (n, g)
+        if 키 not in 본: 본[키] = {md5(os.path.join(s['폴더'], x['경로'])) for x in c[g]}
+        h = md5(p)
+        if h in 본[키]: continue
+        본[키].add(h)
+        c[g].append({'이름': '분류전/' + f, '경로': os.path.relpath(p, s['폴더']), '드라이브': 드라이브id(p)})
+
+
 def 모으기(설정):
     거래처 = {}
     for s in 설정['드라이브']:
@@ -52,8 +79,9 @@ def 모으기(설정):
                     g = 갈래표.get(이름갈래(f))
                     if not g: continue
                     p = os.path.join(뿌, f)
-                    c[g].append({'이름': os.path.relpath(p, 위), '드라이브': 드라이브id(p)})
+                    c[g].append({'이름': os.path.relpath(p, 위), '경로': os.path.relpath(p, s['폴더']), '드라이브': 드라이브id(p)})
             차수들.append(c)
+        분류전(s, 차수들)
         번호 = lambda c: int(re.search(r'26-(\d+)', c['차수']).group(1))
         거래처[s['거래처']] = sorted(차수들, key=번호)
     return 거래처

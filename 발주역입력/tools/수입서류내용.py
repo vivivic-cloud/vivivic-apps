@@ -248,13 +248,14 @@ def 드라이브읽기(설정, 거):
     for c in 차수들:
         for g in ('PO', 'CIPL'):
             for x in c[g]:
-                id = '~'.join([뿌리이름, c['차수'], *x['이름'].split(os.sep)])
+                경 = x.get('경로') or os.path.join(c['차수'], x['이름'])
+                id = '~'.join([뿌리이름, *경.split(os.sep)])
                 try: d = 부름(f'https://firestore.googleapis.com/v1/{뿌리}/' + urllib.parse.quote(서류관리 + id), None, t)
                 except Exception: d = {}
                 f = {k: 값풀기(v) for k, v in d.get('fields', {}).items()}; ci = f.get('cipl') or {}
                 ss = sorted(ci.get('sheets') or [], key=lambda q: 0 if re.fullmatch(r'CI|발주서', q.get('name', '')) else 1)
                 if not ss:   # 서류관리 원본표 없음 → 드라이브 동기 폴더 파일을 그 자리에서 읽기만
-                    try: tt = 엑셀(os.path.join(s[0]['폴더'], c['차수'], x['이름']))
+                    try: tt = 엑셀(os.path.join(s[0]['폴더'], 경))
                     except Exception as e: tt = f'오류 {type(e).__name__}'
                     if isinstance(tt, str):
                         print('  못읽음', tt, g, x['이름']); 모음['못읽음'][tt] = 모음['못읽음'].get(tt, 0) + 1; continue
