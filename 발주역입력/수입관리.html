@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.3.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.4.0
+     v1.4.0(12-17): 사장님 「그럼 여기에 벤더피아 업데이트 버튼 만들어서 지금 설명한거 작동되게 해」(사본은 벤더피아 단품관리를 열 때만 새로 올라감)
+       — 제목 옆 「벤더피아 업데이트」 = 벤더피아연동 다리(단품다리.js)에 `{__vp:'단품목록', 다시:true}` → 확장이 벤더피아 로그인으로 단품관리 목록을 새로 받음 → 그 단품명으로 다시 대조 · 양품·관련 상품 색 = 사본 다시 읽음.
+         확장 없음·로그인 전·답 없음 = 사본만 다시 읽고 까닭 표시. 이 쪽은 창고에 안 씀.
      v1.3.0(12-17): 사장님 「여기 품명이 벤더피아 단품명인데 벤더피아 단품관리의 모든 단품을 확인해서 매칭이 된 품목은 파란색 텍스트의 단품버튼으로 … 벤더피아연동 프로그램에 있고 이곳의 단품코드와 동일하게 … 기능도 동일하고」
        — 품명 칸 = 벤더피아연동 공개 사본 `납품내역_단품목록` 전체 단품명과 같으면(앞뒤 빈칸·겹 빈칸만 무시) 공용 단품 단추(shared/벤더피아단품단추.js — 업체별단품과 같은 것: 파란 글자 · 단품코드 · 양품 · 점 · 누르면 단품 상세 + 관련 상품). 같은 이름 단품이 여럿이면 단추 여럿. 표 위 = 맞은 줄 수.
      v1.2.0(12-17): 사장님 「시트 탭의 거래처명을 영림원에 등록된 구매사명 열의 값으로」 — 원본 1줄 「영림원 등록 구매사명」 = R열(2줄 머리 「구매사(해외팀)」) → 탭·묶음 = R열 값(v1.1.0 은 Q열 「구매사」) · 묶음 머리 줄 옆 = Q열 구매사 · 제조사.
@@ -100,6 +103,9 @@ html,body{height:100%;overflow:hidden}
 .표자리{font-size:11.5px;font-weight:700;color:var(--vg-muted);padding:14px 0 4px}
 .표자리:first-child{padding-top:0}
 #속>.표자리{flex-shrink:0}
+.업뎃줄{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#벤상태{font-size:11.5px;font-weight:600;color:var(--vg-muted)}
+#벤상태.틀{color:var(--vg-red)}
 .시트탭{flex-shrink:0;display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;margin-bottom:-1px;position:relative;z-index:4}
 .시트탭 button{flex:0 0 auto;font:inherit;font-size:12px;font-weight:600;line-height:1.3;padding:5px 12px;cursor:pointer;white-space:nowrap;
   background:#E9E9E6;color:var(--vg-muted);border:1px solid #C7C7C3;border-bottom-color:#C7C7C3;border-radius:6px 6px 0 0;font-variant-numeric:tabular-nums}
@@ -117,10 +123,11 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.3.0</div>
+  <div class="badge">v1.4.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
+<div class="업뎃줄"><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button><span id="벤상태"></span></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
 <div id="속"></div>
 </div>
@@ -161,15 +168,47 @@ window.목록읽기 = async function(){
     그리기('');
     /* v1.3.0 벤더피아 단품관리 사본(납품내역_단품목록) 단품명 → 단품코드들 — 받으면 다시 그림 */
     VP단품단추.읽기({ db: window.db, ...window.fbRead }).then(() => {
-      단품명맵 = new Map();
-      for(const d of VP단품단추.단품목록()){ const k = 이름키(d.이름); if(!k) continue; if(!단품명맵.has(k)) 단품명맵.set(k, []); 단품명맵.get(k).push(d.코드); }
-      그리기(지금);
-    }, () => {});
+      맵짓기(VP단품단추.단품목록().map(d => [d.코드, d.이름]), '사본');
+      document.getElementById('벤업').disabled = false;
+    }, () => 벤상태('벤더피아 단품 사본을 읽지 못했습니다', true));
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e&&(e.code||e.message))||''); }
 };
 
 /* 시트 탭 = 전체 + 구매사(영림원 등록 구매사명)마다 하나 · 누르면 그 구매사 줄만 */
 document.getElementById('속').addEventListener('click', e => { const b = e.target.closest('.시트탭 button'); if(b) 그리기(b.dataset.k); });
+/* 단품명 → 단품코드들. 출처 = 사본(납품내역_단품목록) 또는 실시간(벤더피아 업데이트) */
+function 맵짓기(줄, 출처, 받은때){
+  단품명맵 = new Map();
+  for(const [코드, 이름] of 줄){ const k = 이름키(이름); if(!k || !String(코드 ?? '').trim()) continue; if(!단품명맵.has(k)) 단품명맵.set(k, []); if(!단품명맵.get(k).includes(코드)) 단품명맵.get(k).push(코드); }
+  const 올린때 = 출처 === '사본' ? (((VP단품단추.정보() || {})['납품내역_단품목록'] || {}).올린때 || '') : (받은때 || '');
+  const 때 = 올린때 ? new Date(typeof 올린때 === 'object' && 올린때.toDate ? 올린때.toDate() : 올린때) : null;
+  벤상태(`벤더피아 단품 ${줄.length.toLocaleString()}개 · ${출처 === '사본' ? '사본' : '방금 벤더피아에서 받음'}${때 && !isNaN(때) ? ' · ' + 때.toLocaleString('ko-KR') : ''}`);
+  그리기(지금);
+}
+function 벤상태(말, 틀){ const el = document.getElementById('벤상태'); el.textContent = 말; el.classList.toggle('틀', !!틀); }
+/* 벤더피아 업데이트 — 확장 다리에 「다시」(캐시 버리고 단품관리 새로 받음). 답이 늦으면(화면 없는 받기) 120초까지 기다림 */
+function 다리묻기(){
+  return new Promise(풀 => {
+    if(!document.documentElement.hasAttribute('data-벤더피아단품')) return 풀({ 로그인:null, 까닭:'벤더피아연동 확장이 없는 브라우저' });
+    const 표 = '수입관리' + Date.now();
+    const 끝 = setTimeout(() => { removeEventListener('message', 듣기); 풀({ 로그인:null, 까닭:'확장 답 없음(120초)' }); }, 120000);
+    function 듣기(e){ if(e.source !== window || !e.data || e.data.__vp !== '단품목록답' || e.data.표 !== 표) return; clearTimeout(끝); removeEventListener('message', 듣기); 풀(e.data.답 || { 로그인:null, 까닭:'답 빔' }); }
+    addEventListener('message', 듣기);
+    window.postMessage({ __vp:'단품목록', 표, 다시:true }, location.origin);
+  });
+}
+document.getElementById('벤업').onclick = async () => {
+  const 단 = document.getElementById('벤업'); 단.disabled = true; 벤상태('벤더피아에서 단품관리를 새로 받는 중…');
+  try{
+    const [답] = await Promise.all([다리묻기(), VP단품단추.읽기({ db: window.db, ...window.fbRead }, true).catch(() => {})]);
+    if(답 && 답.로그인 === true && Array.isArray(답.줄) && 답.줄.length) 맵짓기(답.줄, '실시간', 답.받은때);
+    else {
+      맵짓기(VP단품단추.단품목록().map(d => [d.코드, d.이름]), '사본');
+      const 왜 = 답 && 답.로그인 === false ? '벤더피아 로그인 필요' : (답 && 답.까닭) || '답 없음';
+      벤상태(document.getElementById('벤상태').textContent + ` — 실시간 못 받음: ${왜} (사본만 다시 읽음)`, true);
+    }
+  } finally { 단.disabled = false; }
+};
 function 그리기(k){
   지금 = k;
   const 품 = 목.열.indexOf('품명'), 맞음 = x => 단품명맵 && 단품명맵.get(이름키(x.값[품])), 보인줄 = 묶음.filter(g => !k || g.이름 === k).flatMap(g => g.줄);
