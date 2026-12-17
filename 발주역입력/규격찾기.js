@@ -86,7 +86,7 @@ document.addEventListener('mousemove', e => {
 /* ── 팝업 창 ── */
 let 창 = null, 지금규격 = '', 지금줄 = '';   /* v6 지금줄 = 팝업을 연 줄 품번(로앤 틀 보링규격 누름 → 그 줄 보링수량) */
 const 틀들 = {};   /* 출처 → iframe */
-const 틀판 = 'l1.48.0-i1.45.0-1';
+const 틀판 = 'l1.48.0-i1.46.0-1';
 const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
 const 나눔열쇠 = 열쇠 + '_나눔', 틀최소 = 120;   /* v5 경계 = 로앤 틀 몫(0~1) */
 let 나눔 = (() => { try{ const v = +localStorage.getItem(나눔열쇠); return v > 0 && v < 1 ? v : null; }catch(e){ return null; } })(), 나눔끈 = null;
@@ -160,6 +160,7 @@ function 보냄(출){ const f = 틀들[출]; if(f && f.contentWindow) try{ f.con
 window.addEventListener('message', e => {
   if(e.origin !== location.origin || !e.data) return;
   if(e.data.규격팝업준비 && 틀들[e.data.규격팝업준비]) 보냄(e.data.규격팝업준비);
+  else if(e.data.엣지팝고름 != null && e.data.규격 === 지금규격){ if(지금줄 && window.엣지팝고름) window.엣지팝고름(지금줄, e.data.엣지팝고름); }   /* v7 (12-17) 영림원품목등록 v2.344.0 이룸 엣지규격 */
   else if(e.data.보링팝고름 != null && e.data.규격 === 지금규격){ if(지금줄 && window.보링팝고름) window.보링팝고름(지금줄, e.data.보링팝고름); }   /* v6 (12-17) 영림원품목등록 v2.341.0 */
   else if(e.data.규격팝업 && 틀들[e.data.규격팝업] && e.data.규격 === 지금규격){ 줄수[e.data.규격팝업] = e.data.줄수; 틀높이(); }
 });

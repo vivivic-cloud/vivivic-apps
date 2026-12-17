@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 이룸산업 — 이룸산업 「N월 이룸 엣지 출고 총내역」(PDF, 월별)을 달마다 표로 본다.
      사장님 11-18: 「폴더에 이룸산업 파일도 월별로 목록이 나타나게 해줘. 기능 넣지 말고 목록만 일단 나타나게 해줘.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.45.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.46.0
+     v1.46.0(12-17): 사장님 「품목등록업로드 사이즈 누르면 나타나는 이룸로앤명세서 팝업에서 이룸 엣지규격값을 누르면 연결된 엣지W 엣지D 값을 채워줘 1면은 1,0 /2면은 2,0 / 3면은 1,2 /4면은 2,2」 — 규격 팝업 엣지규격 칸(1~4면) 누름 = 영림원품목등록 팝업을 연 줄 엣지W·D(1면 1·0 · 2면 2·0 · 3면 1·2 · 4면 2·2).
      v1.45.0(12-17): 출고줄.js v3(로앤 v1.47.0 과 같음 — 사이즈 맞춤 넓힘 · 명세 글자로 좁힘).
      v1.44.0(12-17): 출고줄.js v2(로앤 v1.46.0 과 같음 — 같은 사이즈 부속명 여럿 중 명세 품목명과 똑같은 이름 = 자동).
      v1.43.0(12-17): 사장님 「품목등록업로드에 사이즈누르면 나타나는 로앤이룸 출고명세 내용에 로앤의 보링규격 이룸의 엣지규격이 나타나게 해줘」 — 규격 팝업(팝그리기) 표 사이즈 뒤에 「엣지규격」 칸(맞는 사이즈 줄의 명세 값 그대로 · 여럿 = 주황 + 가장 많은 값, 마우스 = 모두 「값 ×횟수」). 본 화면 그대로.
@@ -245,6 +246,7 @@ html.팝업쪽 header,html.팝업쪽 .쪽길,html.팝업쪽 h1,html.팝업쪽 #�
 html.팝업쪽 .wrap{max-width:none;padding:0}
 html.팝업쪽 .wrap>#속{flex:1 1 0;margin-top:0}
 html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
+.팝업쪽 td[data-엣팝]{cursor:pointer}
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
 .state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
 .state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
@@ -257,7 +259,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.45.0</div>
+  <div class="badge">v1.46.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html" class="on">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>이룸산업 출고내역</h1>
@@ -282,6 +284,8 @@ const 팝업 = document.documentElement.classList.contains('팝업쪽'), 팝출�
 let 팝규격 = (() => { try{ return new URLSearchParams(location.search).get('규격') || ''; }catch(e){ return ''; } })();
 const 규두 = s => (String(s ?? '').match(/(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number);
 const 규맞 = (s, 규) => { const [a, b] = 규두(s), [c, d] = 규두(규); if(a == null || c == null) return false; const 안 = (x, y) => Math.abs(x - y) <= 2 + 1e-9; return (안(a, c) && 안(b, d)) || (안(a, d) && 안(b, c)); };
+if(팝업) document.addEventListener('click', e => { const td = e.target.closest && e.target.closest('td[data-엣팝]'); if(!td) return; const v = td.textContent.trim(); if(!/^[1-4]면$/.test(v)) return;
+  try{ parent.postMessage({ 엣지팝고름: v, 규격: 팝규격 }, location.origin); }catch(x){} });   /* v1.46.0 (12-17) 사장님 「품목등록업로드 사이즈 누르면 나타나는 이룸로앤명세서 팝업에서 이룸 엣지규격값을 누르면 연결된 엣지W 엣지D 값을 채워줘 1면은 1,0 /2면은 2,0 / 3면은 1,2 /4면은 2,2」 — 1~4면만 · 값 여럿 = 보이는 값(가장 많은 값) */
 function 팝알림(n){ if(팝업 && window.parent !== window) try{ parent.postMessage({ 규격팝업: 팝출처, 줄수: n, 규격: 팝규격 }, location.origin); }catch(e){} }
 if(팝업){
   window.addEventListener('message', e => { if(e.origin !== location.origin || !e.data || typeof e.data.규격팝업규격 !== 'string') return;
@@ -481,7 +485,7 @@ function 팝그리기(줄들){
   let h = '<table class="dpr-t"><thead><tr><th>출처</th><th>제품명</th><th>품목명</th><th>사이즈</th><th>엣지규격</th></tr></thead><tbody>';
   for(const [g, m] of 맞은){
     const 문서 = [...new Set([...g.업.values()].filter(Boolean).map(x => x.문서))];
-    h += `<tr><td>${글(팝출처)}</td><td class="pc">${글(g.p)}${단품칸(g.p, 문서, { 사들:[...m.keys()].map(v => 출고줄.사정(v)) })}</td>${부통.품목칸(g.품, '', null, { p:g.p, 사들:누사들(g) })}${사이즈칸(m)}${명세칸(팝규(g, m))}</tr>`;
+    h += `<tr><td>${글(팝출처)}</td><td class="pc">${글(g.p)}${단품칸(g.p, 문서, { 사들:[...m.keys()].map(v => 출고줄.사정(v)) })}</td>${부통.품목칸(g.품, '', null, { p:g.p, 사들:누사들(g) })}${사이즈칸(m)}${명세칸(팝규(g, m)).replace(/^<td/, '<td data-엣팝="1"')}</tr>`;   /* v1.46.0 엣지규격 누름 = 팝업을 연 줄 엣지W·D */
   }
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
