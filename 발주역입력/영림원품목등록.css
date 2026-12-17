@@ -206,3 +206,5 @@ td.색자동{color:#6a1b9a !important}   /* v2.218.0 색상 자동 값 */
 td.고정다름{color:#e65100 !important}   /* v2.241.0 서랍재·속고 고정값과 다른 손 값(까닭 마우스) */
 td.손자동다름{color:#e65100 !important}   /* v2.335.0 손 값 ≠ 자동 셈(마우스 = 자동 값) · 표시만 */
 .dpr-t td .고드롭{font:inherit;font-size:10.5px;width:18px;height:16px;padding:0;margin:0 0 0 4px;border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-bg);color:var(--vg-muted);cursor:pointer;vertical-align:middle}.dpr-t td .고드롭::before{content:'▾'}.dpr-t td .고드롭:hover{color:var(--vg-ink);border-color:#C7C7C3}@media (max-width:600px){.dpr-t td .고드롭{width:24px;height:22px}}   /* v2.262.0 품번 없는 줄 부속명·합판코드 ▾ = 품목등록test서버용과 같은 꼴 */
+#메뉴접기{display:none}
+@media (max-width:768px){#메뉴접기{display:block;align-self:flex-start;margin-top:6px} body:not(.메뉴펼침) .wrap>:is(header,.쪽길,.머리줄,#고름){display:none}}   /* v2.342.0 사장님 「모바일환경 … 상부의 메뉴들을 모두 가리고 펼칠 수 있게」 */
