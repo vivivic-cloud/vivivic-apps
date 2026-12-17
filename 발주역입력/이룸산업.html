@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 이룸산업 — 이룸산업 「N월 이룸 엣지 출고 총내역」(PDF, 월별)을 달마다 표로 본다.
      사장님 11-18: 「폴더에 이룸산업 파일도 월별로 목록이 나타나게 해줘. 기능 넣지 말고 목록만 일단 나타나게 해줘.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.46.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.47.0
+     v1.47.0(12-18): 사장님 「로앤 이룸팝업에 보링단가 엣지단가 나오게 해줘」 — 규격 팝업 엣지규격 뒤 「엣지단가」 칸(맞는 사이즈 줄의 명세 값 그대로 · 여럿 = 주황 + 많은 값 · 단가막 흐림 = 누계와 같음).
      v1.46.0(12-17): 사장님 「품목등록업로드 사이즈 누르면 나타나는 이룸로앤명세서 팝업에서 이룸 엣지규격값을 누르면 연결된 엣지W 엣지D 값을 채워줘 1면은 1,0 /2면은 2,0 / 3면은 1,2 /4면은 2,2」 — 규격 팝업 엣지규격 칸(1~4면) 누름 = 영림원품목등록 팝업을 연 줄 엣지W·D(1면 1·0 · 2면 2·0 · 3면 1·2 · 4면 2·2).
      v1.45.0(12-17): 출고줄.js v3(로앤 v1.47.0 과 같음 — 사이즈 맞춤 넓힘 · 명세 글자로 좁힘).
      v1.44.0(12-17): 출고줄.js v2(로앤 v1.46.0 과 같음 — 같은 사이즈 부속명 여럿 중 명세 품목명과 똑같은 이름 = 자동).
@@ -259,7 +260,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.46.0</div>
+  <div class="badge">v1.47.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html" class="on">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>이룸산업 출고내역</h1>
@@ -446,7 +447,8 @@ function 누계그리기(){
       const 품 = qi >= 0 ? 품목명(r.v[qi]) : '', 열 = p + '\t' + 품;
       let g = 묶.get(열); if(!g){ g = {p, 품, 사:new Map(), 업:new Map(), 규:new Map(), 단:new Map(), 합:누계숫자.map(() => 0)}; 묶.set(열, g); }
       const 사 = qi >= 0 ? 사이즈(r.v[qi]) : ''; if(사) g.사.set(사, (g.사.get(사)||0) + 1); else g.무 = true;
-      if(사 && 규i >= 0){ const v = String(r.v[규i]??'').trim(); if(v){ g.사규 = g.사규 || new Map(); const mm = g.사규.get(사) || new Map(); mm.set(v, (mm.get(v)||0) + 1); g.사규.set(사, mm); } }   /* 12-17 규격 팝업 엣지규격 = 맞는 사이즈 줄만 */
+      if(사 && 규i >= 0){ const v = String(r.v[규i]??'').trim(); if(v){ g.사규 = g.사규 || new Map(); const mm = g.사규.get(사) || new Map(); mm.set(v, (mm.get(v)||0) + 1); g.사규.set(사, mm); } }
+      if(사 && 단i >= 0){ const v = String(r.v[단i]??'').trim(); if(v){ g.사단 = g.사단 || new Map(); const mm = g.사단.get(사) || new Map(); mm.set(v, (mm.get(v)||0) + 1); g.사단.set(사, mm); } }   /* v1.47.0 규격 팝업 엣지단가 = 맞는 사이즈 줄 명세 값 */   /* 12-17 규격 팝업 엣지규격 = 맞는 사이즈 줄만 */
       const 원 = ui >= 0 ? String(r.v[ui]??'').trim() : '';
       if(원 && !g.업.has(원)) g.업.set(원, 업체단품.맞춤(원));
       for(const [i, mm] of [[규i, g.규], [단i, g.단]]){ const v = i >= 0 ? String(r.v[i]??'').trim() : ''; if(v) mm.set(v, (mm.get(v)||0) + 1); }   /* 명세 칸 값 그대로 */
@@ -478,14 +480,14 @@ function 누계그리기(){
 }
 /* 규격 팝업 표 — 누계 줄(같은 묶음·차례) 중 사이즈가 규격에 맞는 것 · 제품명 = 누계 단품칸 · 품목명 = 누계 부통.품목칸 · 사이즈 = 맞는 사이즈만(여럿이면 마우스) */
 /* 12-17 사장님 「품목등록업로드에 사이즈누르면 나타나는 로앤이룸 출고명세 내용에 로앤의 보링규격 이룸의 엣지규격이 나타나게 해줘」 — 맞는 사이즈 줄의 엣지규격(명세 값 그대로 · 여럿 = 주황 + 많은 값, 마우스 = 모두) */
-const 팝규 = (g, m) => { const o = new Map(); for(const v of m.keys()) for(const [x, n] of ((g.사규 && g.사규.get(v)) || [])) o.set(x, (o.get(x)||0) + n); return o; };
+const 팝규 = (g, m, 키 = '사규') => { const o = new Map(); for(const v of m.keys()) for(const [x, n] of ((g[키] && g[키].get(v)) || [])) o.set(x, (o.get(x)||0) + n); return o; };
 function 팝그리기(줄들){
   const 맞은 = [];
   for(const g of 줄들){ const m = new Map([...g.사.entries()].filter(([v]) => 규맞(v, 팝규격))); if(m.size) 맞은.push([g, m]); }
-  let h = '<table class="dpr-t"><thead><tr><th>출처</th><th>제품명</th><th>품목명</th><th>사이즈</th><th>엣지규격</th></tr></thead><tbody>';
+  let h = '<table class="dpr-t"><thead><tr><th>출처</th><th>제품명</th><th>품목명</th><th>사이즈</th><th>엣지규격</th><th>엣지단가</th></tr></thead><tbody>';
   for(const [g, m] of 맞은){
     const 문서 = [...new Set([...g.업.values()].filter(Boolean).map(x => x.문서))];
-    h += `<tr><td>${글(팝출처)}</td><td class="pc">${글(g.p)}${단품칸(g.p, 문서, { 사들:[...m.keys()].map(v => 출고줄.사정(v)) })}</td>${부통.품목칸(g.품, '', null, { p:g.p, 사들:누사들(g) })}${사이즈칸(m)}${명세칸(팝규(g, m)).replace(/^<td/, '<td data-엣팝="1"')}</tr>`;   /* v1.46.0 엣지규격 누름 = 팝업을 연 줄 엣지W·D */
+    h += `<tr><td>${글(팝출처)}</td><td class="pc">${글(g.p)}${단품칸(g.p, 문서, { 사들:[...m.keys()].map(v => 출고줄.사정(v)) })}</td>${부통.품목칸(g.품, '', null, { p:g.p, 사들:누사들(g) })}${사이즈칸(m)}${명세칸(팝규(g, m)).replace(/^<td/, '<td data-엣팝="1"')}${명세칸(팝규(g, m, '사단'), 1)}</tr>`;   /* v1.46.0 엣지규격 누름 = 팝업을 연 줄 엣지W·D */
   }
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
