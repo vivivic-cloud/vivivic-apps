@@ -39,7 +39,7 @@
       const r = rows.find((x) => S(x.WorkCenterName) === v.wc); if (!r) { bad.push(v.wc + ' 없음'); return; }
       if (!(+r.WorkCenterSeq > 0)) bad.push(v.wc + ' 코드 안 잡힘');
       if (S(r.TimeUnitName) !== '분' || +r.StdWorkTime !== 1 || +r.Ranking !== +v.rank) bad.push(v.wc + ': 폼 ' + v.tunit + '/' + v.time + '/' + v.rank + ' · 화면 ' + r.TimeUnitName + '/' + r.StdWorkTime + '/' + r.Ranking);
-      if (!S(r.CustName) || !S(r.SMWorkCenterTypeName)) bad.push(v.wc + ' 외주거래처·구분 빈칸');
+      if (!S(r.SMWorkCenterTypeName) || (!S(r.CustName) && S(r.SMWorkCenterTypeName) !== '자체생산')) bad.push(v.wc + ' 외주거래처·구분 빈칸');
     });
     return bad;
   };
