@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.1
+     v1.5.1(12-17): 사장님 「TalkFile_품목등록_해외영업부_20261015.xlsx · 영림원_해외영업 이런파일명삭제해」 — 표 위 원본 파일명·시트명 글자 뺌(맞음 수·점 셈만 남김).
      v1.5.0(12-17): 사장님 「세 점도 연결해」(품목에 외부자료 연결을 알리는 빨강·파랑·노랑 점) — 단품 단추 밑 점 = 벤더피아연동 goods.js 와 같은 뜻·같은 색:
        빨강 #DD1C1A = 조혼가구 단품코드(../벤더피아연동/johon.js VP_JOHON_PARTS, codeKey) · 노랑 #F0C808 = inghome 카탈로그 이름(../inghome카탈로그/data/p0~3.json, 그대로 또는 바짝 줄여 하나만)
        · 진파랑 #086788 = 서류관리 docs_단품수량 단품코드(엄한 열쇠 먼저, 헐거운 열쇠는 하나일 때만 · `+` 갈라 봄). 공용 단추 파일은 안 고침(업체별단품 그대로) · 이 쪽만 칠함 · 창고에 안 씀.
@@ -129,7 +130,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.5.0</div>
+  <div class="badge">v1.5.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
@@ -258,7 +259,7 @@ function 그리기(k){
   const 넓 = 보일열.length + 1, 앞탭 = document.querySelector('#속 .시트탭'), 밀 = 앞탭 ? 앞탭.scrollLeft : 0;
   const 탭 = [['', '전체', 목.줄.length], ...묶음.map(g => [g.이름, g.이름 || '(영림원 등록 구매사명 없음)', g.줄.length])]
     .map(([키, 이름, n]) => `<button data-k="${글(키)}"${키 === k ? ' class="on"' : ''}>${글(이름)}<small>${n}</small></button>`).join('');
-  let h = `<div class="표자리">${글(목.출처)} · ${글(목.시트)}${단품명맵 ? ` · 벤더피아 단품 맞음 ${보인줄.filter(맞음).length} / ${보인줄.length}줄<span id="점셈"></span>` : ''}</div><div class="시트탭">${탭}</div><div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k">행</th>`;
+  let h = `<div class="표자리">${단품명맵 ? `벤더피아 단품 맞음 ${보인줄.filter(맞음).length} / ${보인줄.length}줄<span id="점셈"></span>` : ''}</div><div class="시트탭">${탭}</div><div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k">행</th>`;
   for(const i of 보일열) h += `<th>${글(목.열[i].split('\n')[0])}</th>`;
   h += '</tr></thead><tbody>';
   for(const g of 묶음.filter(g => !k || g.이름 === k)){
