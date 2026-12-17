@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.0
+     v1.2.0(12-17): 사장님 「시트 탭의 거래처명을 영림원에 등록된 구매사명 열의 값으로」 — 원본 1줄 「영림원 등록 구매사명」 = R열(2줄 머리 「구매사(해외팀)」) → 탭·묶음 = R열 값(v1.1.0 은 Q열 「구매사」) · 묶음 머리 줄 옆 = Q열 구매사 · 제조사.
      v1.1.0(12-17): 사장님 「거래처 이름을 영림원에 등록된 구매사명으로 바꾸고, 구매사명 단추를 엑셀 시트 탭처럼 목록 바로 위에 붙여 시트처럼 보이게」 — 단추 = 표 바로 위 시트 탭 한 줄(넘치면 가로 밀기) · 이름 = 구매사명.
      v1.0.0(12-17): 사장님 「영림원품목등로업로드에 수입관리 메뉴 만들어서 이파일 거래처별로 청리해서 목록으로 만들어」 · 「개인정보읽지마」
        — 위 단추 = 거래처(구매사, 줄 수 많은 차례) + 전체 · 표 = 거래처마다 묶음 머리 줄(구매사 · 해외팀 이름 · 제조사) 아래 그 품목 줄 · 첫 칸 = 원본 행 번호 · 값이 하나도 없는 열은 안 보임.
@@ -114,7 +115,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.1.0</div>
+  <div class="badge">v1.2.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
@@ -144,12 +145,13 @@ window.목록읽기 = async function(){
     답했나 = true;
     if(!s.exists() || !(s.data().줄 || []).length){ 목상태('창고에 자료가 없습니다'); return; }
     목 = s.data();
-    const 구 = 목.열.indexOf('구매사'), 팀 = 목.열.findIndex(h => h.startsWith('구매사(해외팀)')), 제 = 목.열.indexOf('제조사');
+    /* 영림원 등록 구매사명 = 원본 R열(1줄 「영림원 등록 구매사명」 · 2줄 머리 「구매사(해외팀)」) — 탭·묶음 열쇠. Q열 「구매사」는 묶음 머리 옆 글 */
+    const 구 = 목.열.indexOf('구매사'), 영 = 목.열.findIndex(h => h.startsWith('구매사(해외팀)')), 제 = 목.열.indexOf('제조사');
     보일열 = 목.열.map((h,i) => i).filter(i => 목.줄.some(x => String(x.값[i]).trim()));
     const 맵 = new Map();
-    for(const x of 목.줄){ const k = String(x.값[구]).trim(); if(!맵.has(k)) 맵.set(k, []); 맵.get(k).push(x); }
+    for(const x of 목.줄){ const k = String(x.값[영]).trim(); if(!맵.has(k)) 맵.set(k, []); 맵.get(k).push(x); }
     const 모음 = (줄, i) => [...new Set(줄.map(x => String(x.값[i]).trim()).filter(Boolean))].join(' · ');
-    묶음 = [...맵].map(([이름, 줄]) => ({ 이름, 줄, 팀: 모음(줄, 팀), 제: 모음(줄, 제) }))
+    묶음 = [...맵].map(([이름, 줄]) => ({ 이름, 줄, 구: 모음(줄, 구), 제: 모음(줄, 제) }))
       .sort((a,b) => b.줄.length - a.줄.length || a.이름.localeCompare(b.이름, 'ko'));
     document.getElementById('목상태').style.display='none';
     그리기('');
@@ -160,13 +162,13 @@ window.목록읽기 = async function(){
 document.getElementById('속').addEventListener('click', e => { const b = e.target.closest('.시트탭 button'); if(b) 그리기(b.dataset.k); });
 function 그리기(k){
   const 넓 = 보일열.length + 1, 앞탭 = document.querySelector('#속 .시트탭'), 밀 = 앞탭 ? 앞탭.scrollLeft : 0;
-  const 탭 = [['', '전체', 목.줄.length], ...묶음.map(g => [g.이름, g.이름 || '(구매사 없음)', g.줄.length])]
+  const 탭 = [['', '전체', 목.줄.length], ...묶음.map(g => [g.이름, g.이름 || '(영림원 등록 구매사명 없음)', g.줄.length])]
     .map(([키, 이름, n]) => `<button data-k="${글(키)}"${키 === k ? ' class="on"' : ''}>${글(이름)}<small>${n}</small></button>`).join('');
   let h = `<div class="표자리">${글(목.출처)} · ${글(목.시트)}</div><div class="시트탭">${탭}</div><div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k">행</th>`;
   for(const i of 보일열) h += `<th>${글(목.열[i].split('\n')[0])}</th>`;
   h += '</tr></thead><tbody>';
   for(const g of 묶음.filter(g => !k || g.이름 === k)){
-    h += `<tr class="묶머리"><td colspan="${넓}">${글(g.이름 || '(구매사 없음)')} · ${g.줄.length}줄<span>${글(g.팀)}</span><span>${글(g.제)}</span></td></tr>`;
+    h += `<tr class="묶머리"><td colspan="${넓}">${글(g.이름 || '(영림원 등록 구매사명 없음)')} · ${g.줄.length}줄<span>${글(g.구)}</span><span>${글(g.제)}</span></td></tr>`;
     for(const x of g.줄){
       h += `<tr><td class="dpr-k">${x.r}</td>`;
       for(const i of 보일열) h += `<td class="원">${글(x.값[i])}</td>`;
