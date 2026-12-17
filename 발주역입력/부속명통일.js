@@ -24,7 +24,10 @@
        사람 값 = 제 창고 _전체 `출고분할`·`출고부속`(제품명⇥품목명⇥사이즈) — 단품을 바꿔도 그대로 · 다른 제품명·다른 쪽으로 안 번짐. 자동 = 화면 셈만(저장 안 함).
        누계 칸에 나뉜 사이즈와 안 나뉜 사이즈가 섞이면 안 나뉜 사이즈 단추는 위 칸에 · 수량은 합으로만.
      v6~v12 의 줄부속·줄자동·줄분할·제부속·제분할·단품셈·짝자리 연동은 없앰(깃 기록). 줄을 안 넘기는 쪽(재단·조혼가구부속명) = 전과 같음. */
-/* v8(12-14) 메아리거름:true = _전체 onSnapshot 값이 지금 값과 같으면(방금 이 창이 쓴 값) 다시그림 안 부름. */
+/* v14(12-18, 로앤 v1.50.0 · 이룸산업 v1.48.0): 사장님 「선택된 값이 같고 최초 부속명이 같고 사이즈가 동일 또는 유사 2MM 면 한쪽 부속명 구성을 따르도록 해줘」
+     만들기({…, 따름:{짝자리, 짝연결자리, 내줄:()=>[[제품명,품목명,품목글]]|null, 짝줄:()=>…|null, 단:p=>고른 단품들}}) — 사람이 출고분할·출고부속을 쓰면 짝 줄(고른 단품 묶음 같음 · 품목명 같음 · 사이즈 ±2mm 돌림)도
+     그 줄 구성 통째(출고분할 · 부속 하나·위·아래, 없는 칸 = 지움)를 같이 씀 — 이 쪽 다른 제품명 = 제 창고 · 다른 쪽 = 짝자리 _전체. 나중에 넣은 쪽이 이김. 자동 값·단품·합판은 안 건드림.
+   v8(12-14) 메아리거름:true = _전체 onSnapshot 값이 지금 값과 같으면(방금 이 창이 쓴 값) 다시그림 안 부름. */
 (function(){
   const 정글 = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);   /* v8 칸 차례 상관없이 견줌 */
   if(window.부속통일) return;
@@ -149,13 +152,40 @@
     }
     const 쓰기 = (칸, k, v) => 쓰기들([[칸, k, v]]);
     function 쓰기들(들){   /* [[칸, 열쇠, 값|null(지움)]…] 한 번에 */
-      const 새 = JSON.parse(JSON.stringify(값)), 쓸 = {};
-      for(const [칸, k, v] of 들){ if(JSON.stringify(v ?? null) === JSON.stringify((새[칸] || {})[k] ?? null)) continue;
-        새[칸] = 새[칸] || {}; if(v == null) delete 새[칸][k]; else 새[칸][k] = v; (쓸[칸] = 쓸[칸] || {})[k] = v == null ? fb.deleteField() : v; }
+      const 새 = JSON.parse(JSON.stringify(값)), 쓸 = {}, 바닥 = new Set(), 짝쓸 = {};
+      const 놓기 = (칸, k, v) => { if(JSON.stringify(v ?? null) === JSON.stringify((새[칸] || {})[k] ?? null)) return;
+        새[칸] = 새[칸] || {}; if(v == null) delete 새[칸][k]; else 새[칸][k] = v; (쓸[칸] = 쓸[칸] || {})[k] = v == null ? fb.deleteField() : v; };
+      for(const [칸, k, v] of 들){ 놓기(칸, k, v); if(o.따름 && 칸.startsWith('출고')) 바닥.add(k.split('\t').slice(0, 3).join('\t')); }
+      for(const b of 바닥){ const [p, m, 사] = b.split('\t');   /* v14 짝 줄 = 이 줄 구성(분할·위·아래·하나) 통째로 */
+        for(const z of 짝들(p, m, 사)){ const nb = 출고줄.열(z.p, m, z.사);
+          for(const [칸, 끝] of [['출고분할', ''], ['출고부속', ''], ['출고부속', '\t위'], ['출고부속', '\t아래']]){ const v = (새[칸] || {})[b + 끝] ?? null;
+            if(z.짝) (짝쓸[칸] = 짝쓸[칸] || {})[nb + 끝] = v == null ? fb.deleteField() : v; else 놓기(칸, nb + 끝, v); } } }
+      const 때 = new Date().toISOString(), 못 = e => o.띠 && o.띠('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((e&&(e.code||e.message))||''));
+      if(Object.keys(짝쓸).length) fb.setDoc(fb.doc(db, ...o.따름.짝자리, '_전체'), {...짝쓸, 고친때:때}, {merge:true}).catch(못);
       if(!Object.keys(쓸).length) return;
       값 = 새; 다시();
-      fb.setDoc(fb.doc(db, ...o.자리, '_전체'), {...쓸, 고친때:new Date().toISOString()}, {merge:true})
-        .then(() => o.띠 && o.띠(''), e => o.띠 && o.띠('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((e&&(e.code||e.message))||'')));
+      fb.setDoc(fb.doc(db, ...o.자리, '_전체'), {...쓸, 고친때:때}, {merge:true}).then(() => o.띠 && o.띠(''), 못);
+    }
+    /* v14(12-18) 사장님 「선택된 값이 같고 최초 부속명이 같고 사이즈가 동일 또는 유사 2MM 면 한쪽 부속명 구성을 따르도록 해줘」
+       짝 줄 = 고른 단품(사람 + 보이는 자동) 묶음이 똑같고 · 품목명(명세 첫 사이즈 앞 글자)이 같고 · 사이즈 ±2mm(돌림) 인 다른 줄(이 쪽 다른 제품명 · 다른 쪽 모든 제품명) */
+    const 품목명 = s => { s = String(s ?? ''); const m = s.match(/\d+(?:\.\d+)?\s*\*\s*\d/); return (m ? s.slice(0, m.index) : s).trim(); };
+    const 단열 = 들 => [...new Set((들 || []).map(d => String(d.코드).toLowerCase()))].sort().join('|');
+    let 짝단 = null;   /* 다른 쪽 제품명 → 단열 */
+    function 짝들(p, m, 사){
+      const 따 = o.따름, a = 두수(사), d = 단열(따.단(p)); if(!a || !d) return [];
+      const 본 = new Set(), 나 = [], 줄 = [[false, 따.내줄()], [true, 짝단 && 따.짝줄()]];
+      for(const [짝, 들] of 줄) for(const r of 들 || []){ const q = r[0], 글자 = r[2], s = 출고줄.사정(글자), b = 두수(s);
+        if(!q || !b || (!짝 && q === p) || 품목명(글자) !== m || 사차(a, b) > 2) continue;
+        const k = (짝 ? '짝' : '나') + '\t' + q + '\t' + s; if(본.has(k)) continue; 본.add(k);
+        if((짝 ? 짝단[q] || '' : 단열(따.단(q))) === d) 나.push({ 짝, p:q, 사:s }); }
+      return 나;
+    }
+    function 짝단듣기(d, f){
+      const 해석 = x => { const 들 = l => Array.isArray(l) ? l.filter(y => y && y.단품코드).map(y => ({ 코드:y.단품코드 })) : [];
+        const 사 = Array.isArray(x.단품들) ? 들(x.단품들) : x.단품코드 ? [{ 코드:x.단품코드 }] : [], 뺀 = new Set((x.뺀단품들 || []).map(c => String(c).toLowerCase()));
+        const 자 = 들(x.자동단품 ? [x.자동단품] : []).filter(y => !뺀.has(String(y.코드).toLowerCase()));
+        return 단열([...사, ...자]); };
+      f.onSnapshot(f.collection(d, ...o.따름.짝연결자리), q => { const n = {}; q.docs.forEach(x => { const v = x.data() || {}; if(v.제품명) n[String(v.제품명).trim()] = 해석(v); }); 짝단 = n; }, () => {});
     }
     function 분할바꾸기(k, 나, f, 안나뉜것만){
       if(f){ const 쓸 = [], { m, 줄 } = f;   /* v13 사이즈마다 */
@@ -209,7 +239,7 @@
     document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target.matches('#속 td.qy input.수')){ e.preventDefault(); 수량고침(e.target, true); } });
 
     return {
-      시작(d, f){ db = d; fb = f; 받기듣기(d, f);
+      시작(d, f){ db = d; fb = f; 받기듣기(d, f); if(o.따름) 짝단듣기(d, f);
         f.onSnapshot(f.doc(d, ...o.자리, '_전체'), s => {
           const x = (s.exists() && s.data()) || {}, 판 = k => (x[k] && typeof x[k]==='object') ? x[k] : {};
           const 새값 = {분할:판('분할'), 부속:판('부속'), 출고분할:판('출고분할'), 출고부속:판('출고부속')};

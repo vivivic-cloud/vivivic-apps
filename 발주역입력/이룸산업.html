@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 이룸산업 — 이룸산업 「N월 이룸 엣지 출고 총내역」(PDF, 월별)을 달마다 표로 본다.
      사장님 11-18: 「폴더에 이룸산업 파일도 월별로 목록이 나타나게 해줘. 기능 넣지 말고 목록만 일단 나타나게 해줘.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.47.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.48.0
+     v1.48.0(12-18): 사장님 「선택된 값이 같고 최초 부속명이 같고 사이즈가 동일 또는 유사 2MM 면 한쪽 부속명 구성을 따르도록 해줘」 — 부속명통일.js v14 따름: 사람이 분할·부속명을 넣으면 고른 단품 묶음·품목명이 같고 사이즈 ±2mm(돌림)인 짝 줄(이 쪽 다른 제품명 · 다른 쪽)도 같은 구성(출고분할·출고부속 통째, 나중 입력이 이김). 단품자동.js v30(짝줄들).
      v1.47.0(12-18): 사장님 「로앤 이룸팝업에 보링단가 엣지단가 나오게 해줘」 — 규격 팝업 엣지규격 뒤 「엣지단가」 칸(맞는 사이즈 줄의 명세 값 그대로 · 여럿 = 주황 + 많은 값 · 단가막 흐림 = 누계와 같음).
      v1.46.0(12-17): 사장님 「품목등록업로드 사이즈 누르면 나타나는 이룸로앤명세서 팝업에서 이룸 엣지규격값을 누르면 연결된 엣지W 엣지D 값을 채워줘 1면은 1,0 /2면은 2,0 / 3면은 1,2 /4면은 2,2」 — 규격 팝업 엣지규격 칸(1~4면) 누름 = 영림원품목등록 팝업을 연 줄 엣지W·D(1면 1·0 · 2면 2·0 · 3면 1·2 · 4면 2·2).
      v1.45.0(12-17): 출고줄.js v3(로앤 v1.47.0 과 같음 — 사이즈 맞춤 넓힘 · 명세 글자로 좁힘).
@@ -260,7 +261,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.47.0</div>
+  <div class="badge">v1.48.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html" class="on">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>이룸산업 출고내역</h1>
@@ -272,9 +273,9 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
 <script src="출고줄.js?v=3"></script>   <!-- 줄의 분할·부속명 규칙(영림원품목등록과 같은 파일) -->
-<script src="부속명통일.js?v=13"></script>
+<script src="부속명통일.js?v=14"></script>
 <script src="표입력.js?v=18"></script><script src="../shared/구매처.js?v=2"></script>   <!-- 12-14 합판코드 고르기 창 · 등록완료 자재 + 거래처 -->
-<script src="단품자동.js?v=29"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
+<script src="단품자동.js?v=30"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.5 품목명 분할·부속명 드롭 공용(조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=5"></script>
 <script src="단품찾기.js?v=3"></script><script src="보이는줄.js?v=1"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
@@ -507,15 +508,17 @@ function 팝그리기(줄들){
    월별 명세 「품목명」 = 같은 제품명·품목명 이면: 나뉘었으면 위·아래 두 이름(고른 부속명 또는 나눈이름) · 아니면 고른 부속명 · 없으면 그대로. 원본·PDF 그대로. ════ */
 /* v1.6.5 공용 `부속명통일.js` 로 옮김(조혼가구부속명과 같은 코드) — 목록 출처·분할·드롭·저장 꼴 그대로. 저장 = 창고 `발주역입력_이룸_품목명/_전체`. */
 const 부통자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_품목명'];
-const 부통 = 부속통일.만들기({ 자리:부통자리, 다시그림: () => 다시그림(), 띠: 말 => 띠(말), 메아리거름:true, 출고: p => 자단.부속들(단들(p)) });   /* 부속명통일 v13 줄 규칙 = 출고줄.js */
+const 부통 = 부속통일.만들기({ 자리:부통자리, 다시그림: () => 다시그림(), 띠: 말 => 띠(말), 메아리거름:true, 출고: p => 자단.부속들(단들(p)),
+  따름:{ 짝자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_품목명'], 짝연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_단품'], 내줄: () => 자단줄들(), 짝줄: () => 자단.짝줄들(), 단: p => 단들(p) } });   /* v1.48.0 짝 줄 부속 구성 따름(부속명통일 v14) */   /* 부속명통일 v13 줄 규칙 = 출고줄.js */
 const 메모 = 메모칸.만들기({ 자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_메모'], 띠: 말 => 띠(말) });   /* v1.7.0 */
 /* 단품 자동·선택목록·합판코드 칸 — 공용 단품자동.js v29(로앤·이룸 같은 코드). 단품만 두 쪽이 같이 쓰고 부속명·분할·합판은 쪽마다 따로 */
 const 자단 = 단품자동.만들기({ 짝달자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤'], 연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_단품'], 짝연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_단품'], 합판자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_합판'], 문이름: p => 문이름(p), 연결: () => 연결읽음 ? 연결 : null, 띠: 말 => 띠(말), 다시그림: () => 다시그림(),
   다시: () => { if(!(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input'))) document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); },
-  줄들: () => { if(!달들.length || !달들.every(m => 받은[m])) return null; const o = [];
+  줄들: () => 자단줄들() });
+function 자단줄들(){ { if(!달들.length || !달들.every(m => 받은[m])) return null; const o = [];
     for(const m of 달들){ const d = 받은[m], 칸 = d.칸 || [], pi = 칸.indexOf('제품명'), qi = 칸.indexOf('품목'), ui = 칸.indexOf('출고업체명'); if(pi < 0 || qi < 0) continue;
       for(const r of d.줄 || []){ const 업 = ui >= 0 ? 업체단품.맞춤(r.v[ui]) : null; o.push([String(r.v[pi] ?? '').trim(), 품목명(r.v[qi]), String(r.v[qi] ?? ''), 업 ? 업.이름 : '']); } }
-    return o; } });
+    return o; } }
 async function 다달읽기(){   /* 자동은 9달 사이즈를 다 봄 — 달 표만 열어도 나머지 달을 뒤에서 읽음 */
   const 없음 = 달들.filter(m => !받은[m]);
   if(없음.length){ try{ const { doc, getDoc } = window.fbRead;
