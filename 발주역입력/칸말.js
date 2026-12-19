@@ -7,7 +7,8 @@
      칸이 다시 그려져 갈렸으면 같은 자리의 새 칸으로 이어감.
    폰·태블릿: 칸을 0.5초 누르고 있으면(10px 안 움직임) 같은 글 · 다음 누름에 숨김. 누름 막지 않음 → 고르기·목록·복사 띠 그대로.
    쓰는 법: <script src="칸말.js?v=2"></script> 한 줄(한 쪽에 한 번).
-   v2 (12-19) 덧말: 쪽이 window.칸말덧 = { 곳:'CSS 고르개', 글:el => 글 } 를 두면 그 칸(title 없어도)에 마우스 = title 글 밑에 덧 글을 더 띄움(title 값·쪽 셈은 그대로). 안 두면 v1 그대로. */
+   v2 (12-19) 덧말: 쪽이 window.칸말덧 = { 곳:'CSS 고르개', 글:el => 글 } 를 두면 그 칸(title 없어도)에 마우스 = title 글 밑에 덧 글을 더 띄움(title 값·쪽 셈은 그대로). 안 두면 v1 그대로.
+   v3 (12-19) 칸말덧.만 = true 면 그 칸 말풍선 = 덧 글만(title 글은 안 띄움 · title 값·쪽 셈은 그대로). */
 (function(){
   if(window.칸말) return; window.칸말 = 1;
   const 꼴 = document.createElement('style');
@@ -21,7 +22,7 @@
   let 지금 = null, 값 = null, 틀 = 0, 지킴 = 0, x = 0, y = 0, 눌림 = false;
   const 덧곳 = t => { const h = window.칸말덧; return h && h.곳 && t && t.closest ? t.closest(h.곳) : null; };
   const 덧 = el => { const h = window.칸말덧, c = h && h.곳 && el && el.closest ? el.closest(h.곳) : null; if(!c) return ''; try{ return String(h.글(c) ?? '').trim(); }catch(e){ return ''; } };
-  const 합글 = (el, n) => { const a = String(n ?? '').trim(), b = 덧(el); return a && b ? n + '\n\n' + b : a ? n : b; };
+  const 합글 = (el, n) => { const h = window.칸말덧, b = 덧(el); if(h && h.만 && el && el.closest && h.곳 && el.closest(h.곳)) return b; const a = String(n ?? '').trim(); return a && b ? n + '\n\n' + b : a ? n : b; };
   const 대상 = t => { if(지금 && t && 지금.contains(t)) return 지금; const a = t && t.closest ? t.closest('[title]') : null, b = 덧곳(t), el = a && (!b || b.contains(a)) ? a : b; return el && el !== 풍 && el.closest('table') ? el : null; };
   const 놓기 = (el, n) => { n = 합글(el, n); const tx = String(n ?? '').trim(); if(!tx){ 숨김(); return; }
     붙임(); 풍.textContent = n; 풍.style.display = 'block';
