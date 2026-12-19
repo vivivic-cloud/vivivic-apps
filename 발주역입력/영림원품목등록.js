@@ -4418,7 +4418,7 @@ function 링크줄찾기(표, o){ const 머리 = [...표.tHead.rows[0].cells].ma
 function 링크칸찾기(표, tr, 칸){ const 머리 = [...표.tHead.rows[0].cells], 글들 = 머리.map(c => c.textContent.trim());
   let j = 글들.indexOf(칸); if(j < 0) j = 글들.findIndex(t => t.startsWith(칸)); if(j < 0) j = 글들.findIndex(t => t.includes(칸));
   return j < 0 ? null : (tr ? tr.cells[j] : 머리[j]); }
-async function 링크가기(){ const o = 링크읽기(); if(!o) return; const 차 = ++링크틀.차;
+async function 링크가기(받은o){ const o = 받은o || 링크읽기(); if(!o) return; const 차 = ++링크틀.차;
   const 탭 = o.탭 || 품목시트; if(고른 !== 탭){ if(!시트들.some(t => t.이름 === 탭) && !계산시트[탭] && 탭 !== 구매자재){ 링크알림('바로가기: 「' + 탭 + '」 탭이 없어요'); return; } 시트고름(탭); }
   let 칸 = null, 줄 = null, 몇 = 0, 끝 = Date.now() + 120000, 표때 = 0;   /* v2.355.3 표가 늦게 오면(창고 읽기 20초 넘음) 못 찾던 것 — 표 기다림 2분 · 줄은 표가 온 뒤 10초 */
   while(Date.now() < 끝){ if(차 !== 링크틀.차) return;
@@ -4445,3 +4445,21 @@ async function 링크가기(){ const o = 링크읽기(); if(!o) return; const �
     줄 = 새줄; 칸 = 새칸; if(줄) 줄.classList.add('링크강조줄'); 칸.classList.add('링크강조'); 칸.scrollIntoView({ block: 'center', inline: 'center' }); }, 400); }
 window.addEventListener('hashchange', () => { try{ 링크가기(); }catch(e){ console.warn('바로가기', e); } });
 window.바로가기주소 = (o) => location.origin + location.pathname + '#' + Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');   /* 작업자용: 바로가기주소({제품, 부속, 칸}) */
+
+/* v2.356.0 사장님 「링크를 열면 다시 프로그램이 시작되서 읽어오는 시간이 오래 걸리니 현재 열린 페이지에서 찾게」
+   바로가기 주소로 새 탭이 열리면 → 같은 브라우저에 이미 다 읽은 영림원품목등록(또는 등록중) 탭이 있는지 묻고(BroadcastChannel, 0.7초)
+   있으면 그 탭이 그 칸으로 가고 제목이 깜빡임 · 새 탭은 창고를 읽지 않고(목록읽기 막음 · 쓰기 멈춤) 안내 한 줄 띄운 뒤 스스로 닫음. 없으면 전처럼 이 탭에서 읽고 감. */
+(() => { if(!window.BroadcastChannel) return; const 통 = new BroadcastChannel('영림원품목등록_바로가기'), 나 = Math.random().toString(36).slice(2);
+  통.onmessage = e => { const m = e.data || {};
+    if(m.묻기 && m.나 !== 나 && 받은[품목시트] && 고른){ 통.postMessage({ 답: m.나, 나 }); }
+    else if(m.가라 === 나 && m.o){ 링크가기(m.o); try{ window.focus(); }catch(_){}
+      const 원 = document.title; let n = 0; clearInterval(링크틀.제목); 링크틀.제목 = setInterval(() => { document.title = (n++ % 2) ? 원 : '▶ 여기 바로가기'; if(n > 12){ clearInterval(링크틀.제목); document.title = 원; } }, 600); } };
+  const o = 링크읽기(); if(!o) return;
+  const 원래읽기 = window.목록읽기; let 넘김 = false, 기다림 = true;
+  window.목록읽기 = async function(){ while(기다림) await new Promise(r => setTimeout(r, 100)); if(넘김) return; return 원래읽기.apply(this, arguments); };
+  const 받기 = e => { const m = e.data || {}; if(m.답 !== 나 || 넘김) return; 넘김 = true; 통.postMessage({ 가라: m.나, o });
+    try{ if(window.쓰기지킴) 쓰기지킴.상태.멈춤 = '바로가기 넘김'; }catch(_){}
+    const 보 = () => { document.body.innerHTML = '<div style="font:16px/1.6 sans-serif;padding:40px;text-align:center">이미 열려 있는 영림원품목등록 탭에서 그 칸을 열었어요.<br>그 탭으로 가 보세요. 이 탭은 곧 닫혀요.</div>'; setTimeout(() => { try{ window.close(); }catch(_){} }, 1500); };
+    if(document.body) 보(); else document.addEventListener('DOMContentLoaded', 보); };
+  통.addEventListener('message', 받기); 통.postMessage({ 묻기: true, 나 });
+  setTimeout(() => { 기다림 = false; }, 700); })();
