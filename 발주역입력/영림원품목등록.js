@@ -4420,13 +4420,14 @@ function 링크칸찾기(표, tr, 칸){ const 머리 = [...표.tHead.rows[0].cel
   return j < 0 ? null : (tr ? tr.cells[j] : 머리[j]); }
 async function 링크가기(){ const o = 링크읽기(); if(!o) return; const 차 = ++링크틀.차;
   const 탭 = o.탭 || 품목시트; if(고른 !== 탭){ if(!시트들.some(t => t.이름 === 탭) && !계산시트[탭] && 탭 !== 구매자재){ 링크알림('바로가기: 「' + 탭 + '」 탭이 없어요'); return; } 시트고름(탭); }
-  let 칸 = null, 줄 = null, 몇 = 0, 끝 = Date.now() + 20000;
+  let 칸 = null, 줄 = null, 몇 = 0, 끝 = Date.now() + 120000, 표때 = 0;   /* v2.355.3 표가 늦게 오면(창고 읽기 20초 넘음) 못 찾던 것 — 표 기다림 2분 · 줄은 표가 온 뒤 10초 */
   while(Date.now() < 끝){ if(차 !== 링크틀.차) return;
     const 표 = 고른 === 탭 && document.querySelector('#속 .표통 table');
-    if(표 && 표.tBodies[0] && 표.tBodies[0].rows.length){ const 후 = (o.품번 || o.품명 || o.제품) ? 링크줄찾기(표, o) : []; 몇 = 후.length; 줄 = 후[0] || null;
-      if((o.품번 || o.품명 || o.제품) && !줄){ await new Promise(r => setTimeout(r, 500)); if(Date.now() > 끝 - 15000) break; continue; }
+    if(표 && 표.tBodies[0] && 표.tBodies[0].rows.length){ if(!표때) 표때 = Date.now(); const 후 = (o.품번 || o.품명 || o.제품) ? 링크줄찾기(표, o) : []; 몇 = 후.length; 줄 = 후[0] || null;
+      if((o.품번 || o.품명 || o.제품) && !줄){ await new Promise(r => setTimeout(r, 500)); if(Date.now() > 표때 + 10000) break; continue; }
       칸 = o.칸 ? 링크칸찾기(표, 줄, o.칸) : (줄 ? 줄.cells[0] : null); break; }
     await new Promise(r => setTimeout(r, 300)); }
+  console.info('바로가기', { 줄: !!줄, 칸: !!칸, 몇, 걸림: Date.now() - (끝 - 120000) });
   const 이름 = o.제품 ? o.제품 + (o.부속 ? ' - ' + o.부속 : '') : (o.품명 || o.품번 || '');
   if((o.품번 || o.품명 || o.제품) && !줄){ 링크알림('바로가기: 「' + 이름 + '」 줄을 「' + 탭 + '」에서 못 찾았어요'); return; }
   if(!칸){ 링크알림('바로가기: 「' + (o.칸 || '') + '」 칸을 못 찾았어요'); if(!줄) return; 칸 = 줄.cells[0]; }
