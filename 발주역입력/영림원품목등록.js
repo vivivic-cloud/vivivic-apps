@@ -4435,7 +4435,12 @@ async function 링크가기(){ const o = 링크읽기(); if(!o) return; const �
   document.querySelectorAll('.링크강조').forEach(x => x.classList.remove('링크강조')); document.querySelectorAll('.링크강조줄').forEach(x => x.classList.remove('링크강조줄'));
   if(줄) 줄.classList.add('링크강조줄'); 칸.classList.add('링크강조');
   칸.scrollIntoView({ block: 'center', inline: 'center' }); setTimeout(() => { if(차 === 링크틀.차 && 칸.isConnected) 칸.scrollIntoView({ block: 'center', inline: 'center' }); }, 800);
-  const 끔 = e => { if(e && 칸.contains(e.target)) return; 칸.classList.remove('링크강조'); if(줄) 줄.classList.remove('링크강조줄'); document.removeEventListener('pointerdown', 끔, true); };
-  setTimeout(() => document.addEventListener('pointerdown', 끔, true), 300); }
+  let 꺼짐 = false; const 끔 = e => { if(e && 칸.contains(e.target)) return; 꺼짐 = true; document.querySelectorAll('.링크강조').forEach(x => x.classList.remove('링크강조')); document.querySelectorAll('.링크강조줄').forEach(x => x.classList.remove('링크강조줄')); document.removeEventListener('pointerdown', 끔, true); };
+  setTimeout(() => document.addEventListener('pointerdown', 끔, true), 300);
+  /* v2.355.2 열 때 표를 다시 그리면(입력폼·창고 읽기 뒤) 강조가 지워짐 → 20초 동안 지워지면 다시 찾아 칠하고 밂 */
+  const 끝2 = Date.now() + 20000, 지킴 = setInterval(() => { if(꺼짐 || 차 !== 링크틀.차 || Date.now() > 끝2){ clearInterval(지킴); return; }
+    if(칸.isConnected && 칸.classList.contains('링크강조')) return; const 표 = 고른 === 탭 && document.querySelector('#속 .표통 table'); if(!표 || !표.tBodies[0]) return;
+    const 새줄 = (o.품번 || o.품명 || o.제품) ? 링크줄찾기(표, o)[0] : null; const 새칸 = o.칸 ? 링크칸찾기(표, 새줄, o.칸) : (새줄 ? 새줄.cells[0] : null); if(!새칸) return;
+    줄 = 새줄; 칸 = 새칸; if(줄) 줄.classList.add('링크강조줄'); 칸.classList.add('링크강조'); 칸.scrollIntoView({ block: 'center', inline: 'center' }); }, 400); }
 window.addEventListener('hashchange', () => { try{ 링크가기(); }catch(e){ console.warn('바로가기', e); } });
 window.바로가기주소 = (o) => location.origin + location.pathname + '#' + Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');   /* 작업자용: 바로가기주소({제품, 부속, 칸}) */
