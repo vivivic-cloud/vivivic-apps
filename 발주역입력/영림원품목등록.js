@@ -4397,7 +4397,7 @@ window.등록새로막힘 = () => 작업쪽 ? (새로필요 || (폼바뀜() ? '�
    제품 찾기: 품명 「제품명_부속명」 같음 먼저 → 없으면 제품명 낱말 모두 들어 있고 부속명 같거나 들어 있는 줄. 같은 주소로 다시 누르면(hashchange) 다시 감. */
 const 링크틀 = { 차: 0 };
 function 링크읽기(){ let h = location.hash.slice(1); try{ h = decodeURIComponent(h); }catch(e){}
-  if(!h.includes('=')){ const q = new URLSearchParams(location.search), o = {}; ['탭','품번','품명','제품','부속','칸'].forEach(k => { const v = q.get(k); if(v) o[k] = v.trim(); }); return Object.keys(o).length ? o : null; }   /* v2.354.1 ?제품=…&부속=…&칸=… 도 받음(채팅 앱이 # 뒤를 버릴 때) */
+  if(!h.includes('=')){ const q = new URLSearchParams(location.search), o = {}; ['탭','품번','품명','제품','부속','칸'].forEach(k => { const v = q.get(k); if(v) o[k] = v.trim(); }); return Object.keys(o).length ? o : null; }   /* v2.355.1 ?제품=…&부속=…&칸=… 도 받음(채팅 앱이 # 뒤를 버릴 때) */
   const o = {}; h.split('&').forEach(s => { const i = s.indexOf('='); if(i > 0) o[s.slice(0, i).trim()] = s.slice(i + 1).replace(/\+/g, ' ').trim(); }); return o; }
 function 링크알림(m){ let d = document.getElementById('링크알림'); if(!d){ d = document.createElement('div'); d.id = '링크알림'; d.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#fff3cd;border:1px solid #e0b100;border-radius:8px;padding:6px 12px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer'; d.onclick = () => d.remove(); document.body.appendChild(d); }
   d.textContent = m; clearTimeout(d.__끔); d.__끔 = setTimeout(() => d.remove(), 8000); }
