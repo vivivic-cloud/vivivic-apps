@@ -6,7 +6,8 @@
      올린 동안 기본 말풍선이 겹치지 않게 title 속성을 잠깐 떼어 두고, 그 칸의 title 읽기·쓰기(td.title · get/set/has/removeAttribute)는 맡아 둔 값으로 그대로 됨 → 떠나면 되돌림(쪽 코드 셈 그대로).
      칸이 다시 그려져 갈렸으면 같은 자리의 새 칸으로 이어감.
    폰·태블릿: 칸을 0.5초 누르고 있으면(10px 안 움직임) 같은 글 · 다음 누름에 숨김. 누름 막지 않음 → 고르기·목록·복사 띠 그대로.
-   쓰는 법: <script src="칸말.js?v=1"></script> 한 줄(한 쪽에 한 번). */
+   쓰는 법: <script src="칸말.js?v=2"></script> 한 줄(한 쪽에 한 번).
+   v2 (12-19) 덧말: 쪽이 window.칸말덧 = { 곳:'CSS 고르개', 글:el => 글 } 를 두면 그 칸(title 없어도)에 마우스 = title 글 밑에 덧 글을 더 띄움(title 값·쪽 셈은 그대로). 안 두면 v1 그대로. */
 (function(){
   if(window.칸말) return; window.칸말 = 1;
   const 꼴 = document.createElement('style');
@@ -18,8 +19,11 @@
 
   const 원 = { get:Element.prototype.getAttribute, set:Element.prototype.setAttribute, rm:Element.prototype.removeAttribute, has:Element.prototype.hasAttribute };
   let 지금 = null, 값 = null, 틀 = 0, 지킴 = 0, x = 0, y = 0, 눌림 = false;
-  const 대상 = t => { if(지금 && t && 지금.contains(t)) return 지금; const el = t && t.closest ? t.closest('[title]') : null; return el && el !== 풍 && el.closest('table') ? el : null; };
-  const 놓기 = (el, n) => { const tx = String(n ?? '').trim(); if(!tx){ 숨김(); return; }
+  const 덧곳 = t => { const h = window.칸말덧; return h && h.곳 && t && t.closest ? t.closest(h.곳) : null; };
+  const 덧 = el => { const h = window.칸말덧, c = h && h.곳 && el && el.closest ? el.closest(h.곳) : null; if(!c) return ''; try{ return String(h.글(c) ?? '').trim(); }catch(e){ return ''; } };
+  const 합글 = (el, n) => { const a = String(n ?? '').trim(), b = 덧(el); return a && b ? n + '\n\n' + b : a ? n : b; };
+  const 대상 = t => { if(지금 && t && 지금.contains(t)) return 지금; const a = t && t.closest ? t.closest('[title]') : null, b = 덧곳(t), el = a && (!b || b.contains(a)) ? a : b; return el && el !== 풍 && el.closest('table') ? el : null; };
+  const 놓기 = (el, n) => { n = 합글(el, n); const tx = String(n ?? '').trim(); if(!tx){ 숨김(); return; }
     붙임(); 풍.textContent = n; 풍.style.display = 'block';
     const w = 풍.offsetWidth, h = 풍.offsetHeight, W = innerWidth, H = innerHeight;
     let l = x + 12, t = y + 18; if(l + w > W - 4) l = Math.max(4, W - w - 4); if(t + h > H - 4) t = Math.max(4, y - h - 10);
@@ -36,7 +40,7 @@
   function 풀기(){ const el = 지금; if(!el) return; 지금 = null; clearInterval(지킴);
     delete el.title; delete el.getAttribute; delete el.setAttribute; delete el.removeAttribute; delete el.hasAttribute;
     if(값 != null) 원.set.call(el, 'title', 값); 값 = null; 숨김(); }
-  function 새글(){ if(풍.style.display === 'block'){ if(값 == null || !String(값).trim()) 숨김(); else 풍.textContent = 값; } }
+  function 새글(){ if(풍.style.display === 'block'){ const n = 합글(지금, 값); if(!String(n).trim()) 숨김(); else 풍.textContent = n; } }
   function 보이기예약(){ clearTimeout(틀); 틀 = setTimeout(() => { if(지금 && !눌림) 놓기(지금, 값); }, 150); }
   function 들어감(el){ if(el === 지금) return; 풀기(); if(!el) return; 잡기(el); 보이기예약(); }
   function 갈림(){   /* 칸이 다시 그려져 갈렸으면 같은 자리 새 칸으로 */
