@@ -4454,12 +4454,14 @@ window.바로가기주소 = (o) => location.origin + location.pathname + '#' + O
     if(m.묻기 && m.나 !== 나 && 받은[품목시트] && 고른){ 통.postMessage({ 답: m.나, 나 }); }
     else if(m.가라 === 나 && m.o){ 링크가기(m.o); try{ window.focus(); }catch(_){}
       const 원 = document.title; let n = 0; clearInterval(링크틀.제목); 링크틀.제목 = setInterval(() => { document.title = (n++ % 2) ? 원 : '▶ 여기 바로가기'; if(n > 12){ clearInterval(링크틀.제목); document.title = 원; } }, 600); } };
-  const o = 링크읽기(); if(!o) return;
+  const o = 링크읽기(); if(!o || new URLSearchParams(location.search).get('여기') === '1') return;
   const 원래읽기 = window.목록읽기; let 넘김 = false, 기다림 = true;
   window.목록읽기 = async function(){ while(기다림) await new Promise(r => setTimeout(r, 100)); if(넘김) return; return 원래읽기.apply(this, arguments); };
   const 받기 = e => { const m = e.data || {}; if(m.답 !== 나 || 넘김) return; 넘김 = true; 통.postMessage({ 가라: m.나, o });
     try{ if(window.쓰기지킴) 쓰기지킴.상태.멈춤 = '바로가기 넘김'; }catch(_){}
-    const 보 = () => { document.body.innerHTML = '<div style="font:16px/1.6 sans-serif;padding:40px;text-align:center">이미 열려 있는 영림원품목등록 탭에서 그 칸을 열었어요.<br>그 탭으로 가 보세요. 이 탭은 곧 닫혀요.</div>'; setTimeout(() => { try{ window.close(); }catch(_){} }, 1500); };
+    /* v2.356.1 사장님 「뭔가 창이 새로열리는거 같은데 안열려있어」 — 브라우저는 다른 탭을 앞으로 못 가져옴 → 이 탭을 닫지 않고 안내 + 「이 탭에서 열기」 단추 */
+    const 보 = () => { document.body.innerHTML = '<div style="font:16px/1.7 sans-serif;padding:40px;text-align:center">이미 열려 있는 영림원품목등록 탭에서 그 칸을 열어 두었어요.<br>탭 제목이 <b>「▶ 여기 바로가기」</b>로 깜빡이는 탭을 눌러 보세요.<br><br><button id="여기열기" style="font-size:16px;padding:8px 18px;border-radius:8px;border:1px solid #e0b100;background:#fff3cd;cursor:pointer">이 탭에서 열기</button></div>';
+      document.getElementById('여기열기').onclick = () => { const u = new URL(location.href); u.searchParams.set('여기', '1'); location.replace(u.toString()); }; };
     if(document.body) 보(); else document.addEventListener('DOMContentLoaded', 보); };
   통.addEventListener('message', 받기); 통.postMessage({ 묻기: true, 나 });
   setTimeout(() => { 기다림 = false; }, 700); })();
