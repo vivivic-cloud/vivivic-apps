@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.29.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.30.0
+     v1.30.0(12-20): 사장님 「테스트 서버용 부속선택 목록에 나타나는 부속명 옆에 품번에 자동으로 세팅되는 해당 영문표기가 나타나게 해줘」 — 부속명 ▾ 목록 글 = 「부속명 · 약자」. 약자 = 업체단품고름 등약()(품번 셈이 쓰는 값 그대로) · 약자 없는 부속명은 이름만. 고르는 값(data-v)·저장·품번 그대로 — 화면 글만.
      v1.29.0(12-16): 「테스트서버용 자리에 이답이 체크하면 들어올 수 있게 칸하나 만들고 거기에 작성해」 — 반제품 줄 규격 옆 「공정흐름」 칸. 누름 → 목록(입력폼 공정흐름 완료 이름)에서 고름 · × = 지움. 저장 자리 = 영림원품목등록 손 값 그대로(_입력/{제품}.값[반제품 품번].공정흐름) → 체크하면 품목등록업로드 공정흐름에 손 값(자동값보다 먼저)으로 보임. 체크 안 한 제품도 적음. 잠김 = 규격과 같은 근거 + 공통반자재·품번 바꾼 줄·품번 빈칸.
      v1.28.0(12-16): 사장님 「테스트서버용 표상단에 표안의 내용 검색창 만들어줘」 — 표 위 찾기 줄 = 공용 단품찾기.js {전체:true}(로앤·이룸·재단·비빅과 같음: n/전체 · ‹ › · Enter). 접힌 반제품·입력완료 안쪽도 찾고, 옮겨 갈 때 그 자리를 펼침(`찾기달기` — 단품찾기 v3 의 __보이는줄 자리로 이음, 공용 파일 안 고침). 표 상자는 다시 그려도 그대로(치던 글 안 끊김). 화면만.
      v1.27.0(12-16): 사장님 「품목등록 테스트서버용 메뉴의 투입수량칸을 변경 또는 입력 가능하게 코드수정」 — 투입수량 칸도 규격 손 고침(v1.26.0)과 같은 길: 누름 → 글칸 · Enter 저장(빈칸에 새로 넣기도) · 「원래 「…」」 되돌림 · 줄 v[투입수량] 바로 바꿈(숫자면 숫자로) + 기록 _투입수량손.줄[행] · 잠김 같은 근거. 영림원품목등록 투입수량@ 시트투입이 같이 봄.
@@ -177,7 +178,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.29.0</div>
+  <div class="badge">v1.30.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1215</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -428,7 +429,8 @@ function 창놓기(d, bt){ const q = bt.getBoundingClientRect(), w = d.offsetWid
 function 고열기(bt){
   동일닫기(); const 행 = bt.dataset.행, k = bt.dataset.k, 지금 = 고.지금(행, k), 들 = 고.목록(행, k);
   const d = document.createElement('div'); d.className = 'vpd'; d.dataset.p = 'g' + 행 + k;
-  d.innerHTML = 들.map(([v, t]) => `<div data-v="${글(v)}"${v===지금?' class="on"':''}>${글(t)}</div>`).join('');
+  const 약 = k === '부' ? 고.등약() : new Map();   /* v1.30.0 부속명 옆 = 품번 약자(품번 셈이 쓰는 등약 그대로 · 없으면 안 붙임) */
+  d.innerHTML = 들.map(([v, t]) => `<div data-v="${글(v)}"${v===지금?' class="on"':''}>${글(약.get(v) ? t + ' · ' + 약.get(v) : t)}</div>`).join('');
   document.body.appendChild(d); 동일창 = d;
   const q = bt.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
   let x = q.right + 10; if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
