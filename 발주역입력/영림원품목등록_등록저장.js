@@ -1,4 +1,5 @@
-/* v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없앰: 입력폼 코드 한 벌 ../영림원외주입력/입력폼.js 를 이 쪽에 머리없이(window.입력폼머리없음) 불러 받기 상자 자료만 읽고 셈 → writeBatch · 끝나면 등록대기셈.끝() = 지켜보기 끔.
+/* v2.357.0 사장님(12-21) 「완료된문서 통째로 읽을필요 없잖아」 → 등록저장 느림 줄임: 입력폼.js v577 — 끝() 뒤에도 입력폼 자료 15가지를 창 닫을 때까지 지켜봄(두 번째 누름부터 바뀐 문서만 받음) · 보내기 자료만 새로 읽음. 완료 문서는 같은 품번·이름·폐기 검사에 그대로 씀.
+   v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없앰: 입력폼 코드 한 벌 ../영림원외주입력/입력폼.js 를 이 쪽에 머리없이(window.입력폼머리없음) 불러 받기 상자 자료만 읽고 셈 → writeBatch · 끝나면 등록대기셈.끝() = 지켜보기 끔.
    v2.259.0 사장님(분배 방 전달) 「등록저장을 누르면 입력폼까지 가는 데 너무 오래 걸린다」 — 숨은 창을 메뉴마다 열어 받기 상자 단추를 누르던 것(창 18번 · 0.5초 들여다보기 · 2초마다 컬렉션 11개 조회)을 버리고
    숨은 창 한 번(#items) → 입력폼 window.등록대기셈(받기 상자 「등록대기」 와 같은 셈·문서) 으로 메뉴 차례대로 셈 · writeBatch 묶음(500 나눔)으로 바로 씀 · 묶음마다 새 문서 id 를 바로 기록.만든 에 씀 · 상태 = documentId in 묶어 읽기. 단추 표시·해제·기록 꼴 그대로.
    숨은 창이 한 번 남은 까닭 = 받기 상자 규칙(yinPlan·mixPlan·iwInPlan·bdDocs)이 입력폼 1만 줄 코드·자료에 엮여 있어 따로 떼면 두 벌이 됨 — 입력폼 코드를 그대로 불러 씀.
@@ -74,7 +75,7 @@
   async function 엔진(){ const t0 = Date.now();   /* v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없음 · 입력폼 코드 한 벌(../영림원외주입력/입력폼.js)을 이 쪽에 머리없이 불러 입력폼 로그인('erp-input')으로 받기 상자 자료만 읽고 셈 → writeBatch */
     const 알림 = (y, ms) => { const 글 = '입력폼 자료 읽는 중 ' + Math.round(ms / 1000) + '초 — ' + y; 중계(글, '못'); const b = document.getElementById('등록저장'); if(b) b.title = 글; };
     if(!window.등록대기셈){ window.입력폼머리없음 = true;
-      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=574'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=577'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
     if(!window.등록대기셈 || !window.등록대기셈.끝) throw new Error('입력폼.js 판 다름 — 새로고침');
     await window.등록대기셈.준비(60000, (y, ms) => { if(ms > 2000) 알림(y, ms); }); return window.등록대기셈; }
   function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); }catch(e){} }

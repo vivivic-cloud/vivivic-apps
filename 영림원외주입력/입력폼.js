@@ -1,7 +1,7 @@
 /* 입력폼 코드 한 벌(v552) — 입력폼 화면(영림원외주입력.html)과 영림원품목등록 등록저장(머리없음: window.입력폼머리없음)이 같이 부름.
    사장님(12-09) 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 → 받기 상자 규칙·문서 모양 = 이 파일 하나.
    머리없음 = 화면·메뉴·결과 다시 그림 없음 · 로그인 화면 안 띄움(로그아웃 안 함) · 자료는 등록대기셈.준비() 때 받기 상자 자료만 지켜봄 · 끝() = 지켜보기 끔. */
-(function(){var 머리없음=!!window.입력폼머리없음,머리켬=false,머리연결끝=false,머리없음오류='';
+(function(){var 머리없음=!!window.입력폼머리없음,머리켬=false,머리쉼=false,머리연결끝=false,머리없음오류='';
 
 /* 저장소: 이 저장소의 다른 앱들과 같은 파이어베이스 프로젝트(vivivic-4b7ef), 익명 로그인.
    컬렉션은 erp_ 로 시작하는 7개만 쓴다. 기존 업무 기록 컬렉션은 건드리지 않는다.
@@ -5038,7 +5038,7 @@ function rcvWrite(key,fl,cb){
   });
 }
 var RCV_KEYS=['vendors','warehouses','workcenters','classes','depts','items','materials','boms','itemflows','itemmats','itemwcs','contracts','processes','flows','purprices'];   /* v552 받기 상자 셈이 읽는 자료 */
-function 머리쓸(c){return c===BD_PATH||c===NW_PATH||c.indexOf(NW_PATH+'/')===0||RCV_KEYS.some(function(k){return c==='erp_'+k;});}
+function 머리쓸(c){if(c===BD_PATH||c===NW_PATH||c.indexOf(NW_PATH+'/')===0)return !머리쉼;return RCV_KEYS.some(function(k){return c==='erp_'+k;});}
 function rcvWhy(){   /* v551 기다리는 까닭(빈 글 = 다 읽음) */
   if(!db)return 머리연결끝?'입력폼 로그인 없음'+(머리없음오류?' — '+머리없음오류:''):'입력폼 로그인·연결 기다림';if(!ME)return '내 권한 읽는 중';if(BD.err)return BD.err;if(!BD.docs)return '보내기 자료 읽는 중';if(NW.main==null)return '영림원품목등록 보내기 읽는 중';
   var n=NW_NAMES.filter(function(n){return NW.parts[n]==null;});if(n.length)return '보내기 조각 읽는 중: '+n.join('·');
@@ -5047,10 +5047,10 @@ function rcvWhy(){   /* v551 기다리는 까닭(빈 글 = 다 읽음) */
 }
 window.등록대기셈={
   왜:rcvWhy,
-  준비:function(ms,tick){var t0=Date.now();if(머리없음&&!머리켬){머리켬=true;wSync();}return new Promise(function(ok,no){(function w(){var y=rcvWhy();if(!y)return ok(true);if(머리연결끝&&!db)return no(new Error(y));if(tick)try{tick(y,Date.now()-t0);}catch(e){}if(Date.now()-t0>(ms||60000))return no(new Error('입력폼 여는 중 멈춤 — '+y));setTimeout(w,200);})();});},
+  준비:function(ms,tick){var t0=Date.now();if(머리없음&&(!머리켬||머리쉼)){var 이어=머리켬;머리켬=true;머리쉼=false;wSync();if(이어)refreshLists();}return new Promise(function(ok,no){(function w(){var y=rcvWhy();if(!y)return ok(true);if(머리연결끝&&!db)return no(new Error(y));if(tick)try{tick(y,Date.now()-t0);}catch(e){}if(Date.now()-t0>(ms||60000))return no(new Error('입력폼 여는 중 멈춤 — '+y));setTimeout(w,200);})();});},
   셈:function(key,fl){var Y=rcvGo(key,fl);return Y?{넘:Y.넘,못:Y.못,막:Y.막||'',셈:key!=='materials'||Y.셈}:null;},
   쓰기:rcvWrite,
-  끝:function(){if(!머리없음)return;머리켬=false;wSync();NW.main=null;NW.parts={};BD.docs=null;BD.base=null;},   /* v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) */
+  끝:function(){if(!머리없음)return;머리쉼=true;wSync();NW.main=null;NW.parts={};BD.docs=null;BD.base=null;},   /* v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) · v577 사장님(12-21) 등록저장 느림 → 입력폼 자료 15가지는 창을 닫을 때까지 계속 지켜봄(다음 누름 = 바뀐 문서만 받음) · 보내기(BD·NW)만 끊고 다음 준비 때 새로 읽음 */
   문서:function(key,fl){var Y=rcvGo(key,fl);if(!Y)return null;Y.pre();var B=bdDocs(Y.V,Y.G);return B.items.map(function(it,i){return {k:it.k,id:it.id,nw:it.nw,doc:B.docs[i]};});}};   /* 문서 = 쓰지 않고 셈만(비교 확인용) */
 /* 묶음 발주 칸 — 요청일(오늘) · 원장 수량 · 가공 수량 · 반제품 품번 · 재단업체 창고 → erp_purchases 대기 한 장 + mix */
 function mixRedo(){if(MIX.redraw)MIX.redraw();else if(mixDraw)mixDraw();}   /* v319 묶음 발주 칸을 그린 화면(구매+가공품목 · 구매발주납품 관리 구매+가공) */
@@ -10858,7 +10858,7 @@ function staffRepoTable(){
     ['자료 보호','늘지 않음 — 파이어베이스 키는 원래 공개 값, 자료는 저장소 규칙이 지킴','저장소 규칙 배포(위)']]);
 }
 function go(k){if(BYKEY[k]&&BYKEY[k].shownIn)k=BYKEY[k].shownIn;cur=k;wSync();navOpen=NARROW()?'':null;try{history.replaceState(null,'','#'+k);}catch(e){location.hash=k;}renderNav();renderSum();renderStep();}
-function refreshAll(){if(머리없음){refreshLists();return;}   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();podModSync();}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
+function refreshAll(){if(머리없음){if(!머리쉼)refreshLists();return;}   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();podModSync();}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
 
 /* ---------- boot ---------- */
 
