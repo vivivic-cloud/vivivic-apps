@@ -25,14 +25,17 @@
       품번이 빈칸으로 셈되는 줄(같은 제품 같은 부속명 · 이미 쓰는 품번) = 고르지 않고 빨강 그대로. 기록 = _업체별단품고름.자동[행] {부, 번, 때} (사람 고름과 따로)
    자료: 발주역입력_영림원품목등록 / 품목등록업로드_n 줄 v[품번] · v[합판코드](시트 코드 — 영림원 자재 코드 아님) · _업체별단품고름 { 원:{행:{…, 명(원래 품명)}}, 신규:{부속명:{약, 때}}, 고름:{행:{부, 합, 번(빈칸이 되기 전 품번), 손(그때 손 값)}} }
    쓰는 법: const 고 = 업체단품고름.만들기({ 칸:()=>칸, 조각:()=>창고 줄 그대로의 조각들, 잠김:제품=>까닭, 분할:true(▾ 에 분할), 확정:true(품번 있는 줄도 ▾), 앞:async()=>{}, 바뀜:()=>{}, 알림:글=>{}, 새번:제품=>바뀐 제품 품번 }); 고.구독();
-   v10(12-22): 쓰기 목 {홑:true} = 엑셀 올리기 — 그 줄만(같은 원래 부속명의 다른 줄로 안 번짐) */
+   v10(12-22): 쓰기 목 {홑:true} = 엑셀 올리기 — 그 줄만(같은 원래 부속명의 다른 줄로 안 번짐)
+   v11(12-22): 사장님 「테스트서버용 부속검색에 품목삭제 선택이 가능하게 해서 선택시 해당 품목 삭제 되게 해주고 삭제된 부속은 비활성 줄 삭제된줄로 표기해줘」 — 부속명 ▾ 「품목삭제」(쪽.확정 = 품목등록test서버용만) · `지운다`
+      지운 줄 = 품목등록업로드 조각에서 빼고(그 조각을 읽는 모든 곳에서 저절로 빠짐) `삭제`[행] {줄, 앞(같은 제품의 바로 윗줄 행 · 0 = 맨 위), 때} 로 옮김. 되돌리기 = 그 자리로. 원·고름·손 값·공통반자재 줄@ 은 그대로 둠(되돌리면 이어짐 · 다른 제품 안 바뀜)
+      막음 = 제품 잠김 · 그 품번에 입력폼 문서(재공품 포함) · 진아 구매+가공 보내기 · 반제품 아닌 줄 */
 (function(){
   const 자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록'], 손자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록_입력'], 폼자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원폼'];
   const 파 = 'https://www.gstatic.com/firebasejs/11.2.0/';
   const 시트 = '품목등록업로드', 이름꼴 = s => String(s).replace(/\//g, '／'), 글 = v => String(v ?? '').trim();
-  const 꼬리 = n => { const t = 글(n), j = t.lastIndexOf('_'); return j < 0 ? '' : t.slice(j + 1).trim(); }, 붙임 = s => String(s ?? '').replace(/\s+/g, ''), 신규글 = '\u0001신규등록', 분할글 = '\u0001분할', 취소글 = '\u0001분할취소', 조각한도 = 500000;   /* 조각한도 = tools/영림원품목등록읽기.py 와 같음 */
+  const 꼬리 = n => { const t = 글(n), j = t.lastIndexOf('_'); return j < 0 ? '' : t.slice(j + 1).trim(); }, 붙임 = s => String(s ?? '').replace(/\s+/g, ''), 신규글 = '\u0001신규등록', 분할글 = '\u0001분할', 취소글 = '\u0001분할취소', 삭제글 = '\u0001품목삭제', 조각한도 = 500000;   /* 조각한도 = tools/영림원품목등록읽기.py 와 같음 */
   function 만들기(쪽){
-    const 상 = { 원:{}, 고름:{}, 신규:{}, 바꿈:{}, 원부:[], 공:null, 진:null, 가:null }; let 줄서기 = Promise.resolve();
+    const 상 = { 원:{}, 고름:{}, 신규:{}, 바꿈:{}, 삭제:{}, 원부:[], 공:null, 진:null, 가:null }; let 줄서기 = Promise.resolve();
     const I = k => 쪽.칸().indexOf(k), 트 = (r, k) => { const i = I(k); return i < 0 ? '' : 글(r.v[i]); }, 줄들 = () => [].concat(...쪽.조각().filter(Boolean)), 모 = r => 트(r, '모품목(상위 품번)');
     const 지금것 = () => ({ 줄:줄들(), 원:상.원, 신규:상.신규 });   /* 저장할 땐 창고에서 방금 읽은 것으로 바꿔 씀 */
     const 원래 = (r, 원) => 꼬리((원[r.행] || {}).명 || 트(r, '품명'));   /* 원래 부속명 = 바뀌기 전 품명 마지막 _ 뒤 */
@@ -40,7 +43,7 @@
       onSnapshot(doc(window.db, ...자리, '_시트목록'), m => { 끊기.forEach(f => f()); 끊기 = [];
         const s = ((m.exists() && m.data().시트들) || []).find(x => x.이름 === '원부자재'), 조 = new Array((s && s.조각) || 0).fill(null);
         for(let k = 0; k < 조.length; k++) 끊기.push(onSnapshot(doc(window.db, ...자리, `원부자재_${k+1}`), d => { 조[k] = (d.exists() && d.data().줄) || []; if(조.every(Boolean)) 상.원부 = [].concat(...조).map(r => ({ 번:글(r.v[1]), 명:글(r.v[0]) })).filter(x => /^(pb|md)_/.test(x.번)); }, () => {})); }, () => {});
-      onSnapshot(doc(window.db, ...자리, '_업체별단품고름'), d => { const x = d.exists() ? d.data() : {}; 상.원 = x.원 || {}; 상.고름 = x.고름 || {}; 상.신규 = x.신규 || {}; 상.바꿈 = x.바꿈 || {}; 쪽.바뀜(); }, () => {});
+      onSnapshot(doc(window.db, ...자리, '_업체별단품고름'), d => { const x = d.exists() ? d.data() : {}; 상.원 = x.원 || {}; 상.고름 = x.고름 || {}; 상.신규 = x.신규 || {}; 상.바꿈 = x.바꿈 || {}; 상.삭제 = x.삭제 || {}; 쪽.바뀜(); }, () => {});
       if(!쪽.확정) return; let 앞글 = '';   /* v8 막힘 까닭에 쓰는 자료 */
       const 다시 = () => { const 글 = JSON.stringify([[...잠근번()], !!window.폼로그인, !!(window.폼결과 && 폼결과.다()), 상.공 && [상.공['#공통'], 상.공['#품번바꿈']], 상.진 && 상.진.묶음, !!상.가]); if(글 === 앞글) return; 앞글 = 글; 쪽.바뀜(); };
       onSnapshot(doc(window.db, ...손자리, '_공통'), d => { 상.공 = (d.exists() && d.data().값) || {}; 다시(); }, () => {});
@@ -90,19 +93,21 @@
         if(n === '외주계약'){ for(const v of Object.keys(o)) for(const [k, st] of Object.entries((폼결과.계약줄 && 폼결과.계약줄(v)) || {})) 넣(k.split('\t')[0], n, st); continue; }
         for(const [k, x] of Object.entries(o)){ const q = k.split('\t')[0], st = typeof x.상태 === 'string' ? x.상태 : ((Object.values(x)[0] || {}).상태 || ''); 넣(q, n, st); if(n === '재공품') 넣(q.replace(/_[A-Za-z]+$/, ''), n, st); } }
       잠판 = 다; return 잠번 = m; }
-    function 막힘(r, 공 = 상.공, 진 = 상.진, 가 = 상.가){ const 번 = 트(r, '품번'); if(!window.폼로그인) return '입력폼 로그인 필요'; if(!window.폼결과 || !폼결과.다()) return '입력폼 상태 읽는 중'; if(!공 || !진 || !가) return '자료 읽는 중';
-      const 잠 = 쪽.잠김(모(r)); if(잠) return 잠; if(!모(r)) return '모품목 없음'; if(꼬리(r.v[I('품명')]) === '') return '품명에 부속명 자리 없음'; if(!/-[A-Za-z0-9]+(_[A-Za-z0-9]+)?$/.test(번)) return '품번에 약자 자리 없음 — ' + 번;
-      const g = 걸린(번, 공, 진), m = 잠근번(), q = g.번들.find(x => m.has(x)); if(q) return m.get(q); if(g.유 && !g.유.startsWith(번)) return '폐기 품번 바꾸기로 다른 품번을 씀 — ' + g.유;
+    function 막힘(r, 공 = 상.공, 진 = 상.진, 가 = 상.가, 지움 = false){ const 번 = 트(r, '품번'); if(!window.폼로그인) return '입력폼 로그인 필요'; if(!window.폼결과 || !폼결과.다()) return '입력폼 상태 읽는 중'; if(!공 || !진 || !가) return '자료 읽는 중';
+      const 잠 = 쪽.잠김(모(r)); if(잠) return 잠; if(지움 && !번) return ''; if(!지움){ if(!모(r)) return '모품목 없음'; if(꼬리(r.v[I('품명')]) === '') return '품명에 부속명 자리 없음'; if(!/-[A-Za-z0-9]+(_[A-Za-z0-9]+)?$/.test(번)) return '품번에 약자 자리 없음 — ' + 번; }
+      const g = 걸린(번, 공, 진), m = 잠근번(), q = (지움 ? [번, g.유] : g.번들).find(x => m.has(x)); if(q) return m.get(q); if(!지움 && g.유 && !g.유.startsWith(번)) return '폐기 품번 바꾸기로 다른 품번을 씀 — ' + g.유;
       const z = ((가.보내기 || {}).줄 || []).find(z => [z.열쇠].concat(z.부속 || []).some(x => x === 번 || (g.유 && x === g.유))); return z ? '진아산업 구매+가공 보내기에 든 품번 — ' + 번 : ''; }
+    /* v11 삭제 — 공통 품번의 입력폼 문서는 안 봄(다른 제품 것, 이 줄만 빠짐) */
+    const 지움막힘 = (r, 공, 진, 가) => 트(r, '품목자산분류') !== '반제품' ? '반제품 줄만 삭제할 수 있음' : 막힘(r, 공, 진, 가, true), 지울수 = r => !!쪽.확정 && !!r && !지움막힘(r);
     const 고를수 = (r, k, 원 = 상.원) => 쪽.확정 && k === '부' && 확정(r) ? !막힘(r) : 첫고를수(r, k, 원);
     const 드롭말 = r => 쪽.확정 && 확정(r) ? 막힘(r) : '';   /* ▾ 마우스 까닭 */
     const 나눌수 = (r, 원 = 상.원) => !!원[r.행] && 트(r, '품목자산분류') === '반제품' && !쪽.잠김(모(r));
-    const 드롭 = (r, k) => (k === '부' && !!쪽.확정 && 확정(r) ? !쪽.잠김(모(r)) : 고를수(r, k)) || (k === '부' && !!쪽.분할 && 나눌수(r));   /* ▾ 있는 줄 */
+    const 드롭 = (r, k) => (k === '부' && !!쪽.확정 && 확정(r) ? !쪽.잠김(모(r)) : 고를수(r, k)) || (k === '부' && ((!!쪽.분할 && 나눌수(r)) || 지울수(r)));   /* ▾ 있는 줄 */
     const 지금 = (행, k) => { const r = k === '부' && 쪽.확정 && 줄들().find(x => x.행 === +행); return r && 확정(r) ? 꼬리(r.v[I('품명')]) : (상.고름[행] || {})[k] || ''; }, 원명 = 행 => (상.원[행] || {}).명 || '';
     function 목록(행, k){ if(k === '부'){ const r = 줄들().find(x => x.행 === +행), 고 = !!r && 고를수(r, '부'), 나 = !!r && !!쪽.분할 && 나눌수(r);
-        return [...(고 ? [[신규글, '신규등록']] : []), ...(나 ? [[분할글, '분할']] : []), ...(되돌수(r) ? [[취소글, '되돌리기']] : []), ...(고 ? [...등약().keys()].sort((a, c) => a.localeCompare(c, 'ko')).map(v => [v, v]) : [])]; }
+        return [...(고 ? [[신규글, '신규등록']] : []), ...(나 ? [[분할글, '분할']] : []), ...(되돌수(r) ? [[취소글, '되돌리기']] : []), ...(지울수(r) ? [[삭제글, '품목삭제']] : []), ...(고 ? [...등약().keys()].sort((a, c) => a.localeCompare(c, 'ko')).map(v => [v, v]) : [])]; }
       const o = 상.원[행] || {}, 같 = o.판 ? 상.원부.filter(x => x.번.startsWith(o.판 + '_')) : []; return (같.length ? 같 : 상.원부).map(x => [x.번, x.명 + ' · ' + x.번]); }
-    const 할것 = r => 고를수(r, '부') || (!!쪽.분할 && 나눌수(r)) || 되돌수(r);   /* v8 ▾ 에 나올 것이 하나라도 있나 */
+    const 할것 = r => 고를수(r, '부') || (!!쪽.분할 && 나눌수(r)) || 되돌수(r) || 지울수(r);   /* v8 ▾ 에 나올 것이 하나라도 있나 */
     /* 부속명을 고른 줄 → 함께 바뀌는 줄들(원래 부속명이 같은 다른 제품 새 줄). 누른 제품에 같은 원래 이름이 둘 이상 = 누른 줄만 */
     function 함께(r, 것 = 지금것()){ const n = 원래(r, 것.원); if(!n) return [r]; const 제별 = new Map();
       for(const x of 것.줄){ if(!것.원[x.행] || 트(x, '품목자산분류') === '제품' || 원래(x, 것.원) !== n) continue; const m = 모(x); 제별.set(m, (제별.get(m) || []).concat(x)); }
@@ -170,7 +175,7 @@
     function 되돌대상(행, 원, 바꿈){ 행 = +행; const 식 = new Set([행]), 나 = Object.entries(원).filter(([, o]) => o && o.나눔).map(([h, o]) => [+h, +o.나눔.행, o.나눔.때 || '']); for(let n = 0; n !== 식.size;){ n = 식.size; for(const [a, b] of 나) if(식.has(a) || 식.has(b)){ 식.add(a); 식.add(b); } }
       const 이 = [...식].map(h => [h, 끝기록(h, 바꿈)]).filter(x => x[1]).sort((a, b) => a[1][0] < b[1][0] ? 1 : -1)[0]; if(!이){ const h = 되돌줄(행, 원); return h ? { 행:h } : null; }
       const 분 = 나.filter(x => 식.has(x[0])).sort((a, b) => a[2] < b[2] ? 1 : a[2] > b[2] ? -1 : b[0] - a[0])[0]; return 분 && 분[2] > 이[1][0] ? { 행:분[0] } : { 행:이[0], 이름:이[1][0] }; }
-    function 되돌수(r){ if(!r || !쪽.분할 || 쪽.잠김(모(r))) return false; const t = 되돌대상(r.행, 상.원, 상.바꿈); if(!t) return false; if(!t.이름) return 나눌수(r); const x = 줄들().find(y => y.행 === t.행); return !!x && !막힘(x); }
+    function 되돌수(r){ if(!r || !쪽.분할 || 쪽.잠김(모(r))) return false; const t = 되돌대상(r.행, 상.원, 상.바꿈); if(!t) return false; if(!t.이름) return 나눌수(r) && [t.행, +상.원[t.행].나눔.행].every(h => 줄들().some(y => y.행 === h));   /* v11 짝 줄이 삭제됨 = 못 되돌림 */ const x = 줄들().find(y => y.행 === t.행); return !!x && !막힘(x); }
     async function 이름되돌림(한, { 문, 것, 고옛, 바꿈, 대상, 등록목, 때, 손들 }){ const { doc, deleteField } = window.fbRead, 고곳 = doc(window.db, ...자리, '_업체별단품고름'), r = 것.줄.find(x => x.행 === 대상.행), 기 = (바꿈[대상.행] || {})[대상.이름]; if(!r || !기) throw new Error('되돌릴 기록이 없음');
       if(트(r, '품번') !== 기.후.품번 || r.v[I('품명')] !== 기.후.품명) throw new Error('그 뒤 품명·품번이 또 바뀜 — ' + 트(r, '품번'));
       const 읽 = await 걸린읽기(한, 모(r), [기.전.품번, 기.후.품번, 기.유전, 기.유후].filter(Boolean), 손들), 막 = 막힘(r, 읽.공, 읽.진, 읽.가); if(막) throw new Error(막); 새번살핌(r, 꼬리(기.전.품명), 기.전.품번, 것, 읽, 등록목);
@@ -275,10 +280,34 @@
         if(Object.keys(쓸공).length) 한.set(공곳, { 값:쓸공, 고친때:때 }, { merge:true });
         if(Object.keys(쓸제).length) 한.set(제곳, { 값:쓸제, 고친때:때 }, { merge:true });
         한.set(고곳, Object.assign({ 고친때:때, 원:쓸원 }, Object.keys(쓸고).length ? { 고름:쓸고 } : {}), { merge:true }); }); }
+    /* v11 한 제품의 줄들에 삭제된 줄을 제자리로 끼움(화면 · 되돌릴 자리) */
+    function 끼움(들, m, 삭제 = 상.삭제){ const 다 = 들.slice(); let 남 = Object.values(삭제).filter(x => x && x.줄 && 모(x.줄) === m && !들.some(r => r.행 === x.줄.행));
+      for(let n = -1; n !== 남.length;){ n = 남.length; 남 = 남.filter(x => { const j = x.앞 ? 다.findIndex(r => r.행 === x.앞) : -1; if(x.앞 && j < 0) return true; 다.splice(j + 1, 0, x.줄); return false; }); }
+      return 다.concat(남.map(x => x.줄)); }
+    function 삭제물음(r){ const 번 = 트(r, '품번'), 줄 = 줄들(), 내 = [번, 걸린(번, 상.공, 상.진).유].filter(Boolean), 묶 = 상.공['#공통'] || {}, 함 = new Set(내), 이름 = [];
+      for(const [k, v] of Object.entries(묶)) if(k.startsWith('줄@') && 나눔글(v).some(q => 내.includes(q))){ 나눔글(v).forEach(q => 함.add(q)); 이름.push(글(묶['명@' + k.slice(2)]) || 글(묶['번@' + k.slice(2)]) || '이름 없음'); }
+      for(const z of Object.values(상.진.묶음 || {})) if(z && [].concat(z.부속 || []).some(q => 함.has(q))){ [].concat(z.부속).forEach(q => 함.add(q)); 이름.push(글(z.번)); }
+      const 제 = [...new Set(줄.filter(x => x !== r && 모(x) !== 모(r) && 함.has(트(x, '품번'))).map(모))].map(m => { const x = 줄.find(y => 트(y, '품목자산분류') === '제품' && 트(y, '품번') === m); return x ? 글(x.v[I('품명')]) : m; });
+      return [`「${글(r.v[I('품명')])}」${번 ? ' (' + 번 + ')' : ''} 품목을 삭제하겠습니까?`, 이름.length || 제.length ? `공통부속${이름.length ? ' 「' + [...new Set(이름)].join('」 「') + '」' : ''}${제.length ? '\n함께 쓰는 제품(그대로 둠): ' + 제.join(', ') : ''}` : '', 쪽.삭제말 ? 쪽.삭제말(모(r)) : ''].filter(Boolean).join('\n\n'); }
+    async function 지운다(행, 되살){ const { doc, runTransaction, deleteField } = window.fbRead; if(쪽.앞) await 쪽.앞(); const 등록목 = 되살 ? [] : await 등록번들(), 고곳 = doc(window.db, ...자리, '_업체별단품고름'), 곳들 = 쪽.조각().map((_, i) => doc(window.db, ...자리, `${시트}_${i+1}`));
+      await runTransaction(window.db, async 한 => {
+        const 문 = (await Promise.all(곳들.map(c => 한.get(c)))).map((d, i) => ({ 곳:곳들[i], 들:(d.exists() && d.data().줄) || [] })), gd = await 한.get(고곳), g = gd.exists() ? gd.data() : {}, 삭제 = g.삭제 || {}, 줄 = [].concat(...문.map(z => z.들)), 때 = new Date().toISOString();
+        const r = 되살 ? (삭제[행] || {}).줄 : 줄.find(x => x.행 === +행); if(!r){ if(되살) return; throw new Error('줄을 찾지 못함'); }
+        const m = 모(r), 번 = 트(r, '품번'), 읽 = await 걸린읽기(한, m, [], []), 막 = 지움막힘(r, 읽.공, 읽.진, 읽.가); if(막) throw new Error(막);
+        const 식 = 끼움(줄.filter(x => 모(x) === m && 트(x, '품목자산분류') !== '제품'), m, 삭제), 자 = 식.findIndex(x => x.행 === r.행), 쓸 = {};
+        if(되살){ if(줄.some(x => x.행 === r.행)) throw new Error('같은 행 번호의 줄이 있음 — ' + r.행);
+          if(번 && 줄.some(x => [트(x, '품번'), 글((읽.공['#품번바꿈'] || {})['번@' + 트(x, '품번')])].some(q => q.toLowerCase() === 번.toLowerCase()))) throw new Error('되돌릴 품번을 다른 줄이 씀 — ' + 번);
+          const 앞 = 식.slice(0, 자).reverse().find(x => 줄.includes(x)) || 줄.find(x => 트(x, '품목자산분류') === '제품' && 트(x, '품번') === m); if(!앞) throw new Error('제품 줄이 없음 — ' + m);
+          const z = 문.find(z => z.들.includes(앞)); z.들.splice(z.들.indexOf(앞) + 1, 0, r); 한.set(z.곳, { 줄:z.들 }, { merge:true }); 쓸.삭제 = { [r.행]:deleteField() }; }
+        else { if(번 && 등록목.some(q => q.toLowerCase() === 번.toLowerCase())) throw new Error('입력폼 품목에 있는 품번 — ' + 번);
+          const z = 문.find(z => z.들.includes(r)), 것 = { 줄, 원:g.원 || {} }, 명 = 꼬리(r.v[I('품명')]), 약 = 약셈(것).get(명); z.들.splice(z.들.indexOf(r), 1); 한.set(z.곳, { 줄:z.들 }, { merge:true });
+          쓸.삭제 = { [r.행]:{ 줄:r, 앞:자 > 0 ? 식[자 - 1].행 : 0, 때 } };
+          if(약 && !(g.신규 || {})[명] && !약셈({ 줄:줄.filter(x => x !== r), 원:것.원 }).has(명)) 쓸.신규 = { [명]:{ 약:[...약].sort((a, c) => c[1] - a[1])[0][0], 때 } }; }   /* 그 부속명의 마지막 줄이었으면 ▾ 목록에 남김 */
+        한.set(고곳, Object.assign({ 고친때:때 }, 쓸), { merge:true }); }); }
     const 차례로 = 일 => (줄서기 = 줄서기.then(일).then(() => 쪽.알림(''), er => 쪽.알림('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + ((er && (er.code || er.message)) || ''))));   /* 앞 고름이 끝난 뒤 다음 */
     const 쓰기 = (목, 신규) => 차례로(() => 쓴다(목, 신규)), 자동 = () => 차례로(() => 쓴다([], null, true));   /* v9 */
     /* 목록에서 고름 = 저장 · 「신규등록」 = 새 부속명 · 품번 약자 칸(쪽.창꼴 = 그 쪽 드롭 모양) */
-    function 고르기(앵커, 행, k, v){ if(v === 분할글 || v === 취소글) return 차례로(() => 나눈다(행, v === 취소글)); if(v !== 신규글) return 쓰기([{ 행, k, v }]); 신규창(앵커, (명, 약) => 쓰기([{ 행, k, v:명 }], { 명, 약 })); }
+    function 고르기(앵커, 행, k, v){ if(v === 분할글 || v === 취소글) return 차례로(() => 나눈다(행, v === 취소글)); if(v === 삭제글){ const r = 줄들().find(x => x.행 === +행); return r && 지울수(r) && confirm(삭제물음(r)) ? 차례로(() => 지운다(행)) : undefined; } if(v !== 신규글) return 쓰기([{ 행, k, v }]); 신규창(앵커, (명, 약) => 쓰기([{ 행, k, v:명 }], { 명, 약 })); }
     function 신규창(앵커, 됨){ const 꼴 = 쪽.창꼴 || {}, d = document.createElement('div'); d.className = 꼴.틀 || 'vpd'; d.style.display = 'block'; let q = 앵커.getBoundingClientRect();
       d.innerHTML = `<input type="text" class="${꼴.칸 || ''}" placeholder="부속명" autocomplete="off" spellcheck="false"><input type="text" class="${꼴.칸 || ''}" placeholder="품번 약자" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"><div class="act 지금" role="button" tabindex="0">저장</div>`;
       document.body.appendChild(d); const [명, 약] = d.querySelectorAll('input'), 단 = d.querySelector('.act'), 볼 = window.visualViewport; let 손댐 = new Set();
@@ -291,7 +320,7 @@
       d.addEventListener('keydown', e => { e.stopPropagation(); if(e.isComposing) return; if(e.key === 'Escape') 닫기(); else if(e.key === 'Enter'){ e.preventDefault(); if(e.target === 명) 약.focus(); else 저장(); } });
       document.addEventListener('pointerdown', 밖, true); addEventListener('scroll', 놓기, true); addEventListener('resize', 놓기); if(볼){ 볼.addEventListener('resize', 놓기); 볼.addEventListener('scroll', 놓기); }
       놓기(); 명.focus({ preventScroll:true }); return d; }
-    return { 상, 구독, 등약, 고름셈, 드롭, 드롭말, 할것, 지금, 원명, 목록, 함께, 신규막음, 고르기, 쓰기, 자동셈, 자동 };
+    return { 상, 구독, 등약, 고름셈, 드롭, 드롭말, 할것, 지금, 원명, 목록, 함께, 신규막음, 고르기, 쓰기, 자동셈, 자동, 끼움, 지움막힘, 되살림:행 => 차례로(() => 지운다(행, true)) };
   }
   window.업체단품고름 = { 만들기 };
 })();
