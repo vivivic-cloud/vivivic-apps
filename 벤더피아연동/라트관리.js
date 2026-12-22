@@ -24,7 +24,7 @@
 #vp-root .vp-라트탭 button[aria-selected="true"] { background: #fff; color: #37352f; box-shadow: 0 1px 3px rgba(0,0,0,.08), inset 0 0 0 1px #ededeb; }
 #vp-root .vp-라트 iframe { flex: 1; width: 100%; min-height: 0; border: 1px solid #c0c0c0; background: #fff; }
 #vp-root .vp-라트재고 { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#vp-root .vp-라트재고 > div { min-height: 0; display: flex; flex-direction: column; }
+#vp-root .vp-라트재고 > div, #vp-root .vp-현황, #vp-root .vp-상세 { min-height: 0; display: flex; flex-direction: column; }
 #vp-root .vp-라트재고 .vp-표통 { flex: 0 1 auto; min-height: 80px; max-height: none; margin-top: 4px; }
 #vp-root .vp-라트재고 h2 { margin: 8px 0 0; font-size: 14px; }
 #vp-root .vp-라트재고 button { width: auto; margin: 0; padding: 4px 12px; border-radius: 999px; background: #f1f1ef; color: #37352f; font-size: 12px; font-weight: 600; }
@@ -69,7 +69,8 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
      자료 = 재고조회 전체(창고별·상태 전체, 공용 `VP_DATA.list`) + Lot재고조회(창고별). 둘 다 조회만. */
   function 재고판() {
     const 재고주소 = "/System/Stock/StockList.aspx", Lot주소 = "/System/Stock/LotNoBarCodeStockList.aspx";
-    const 셀칸 = ["양품수", "불량품", "미확정건", "출고예정", "입고예정", "가용재고"];
+    /* 「입고예정」 은 뺐다 — 벤더피아가 단품 전체 수를 창고 줄마다 똑같이 적어(12-22 잼: 122종 모두) 창고별로 더하면 부풀려진다. 상세에는 그대로 있다. */
+    const 셀칸 = ["양품수", "불량품", "미확정건", "출고예정", "가용재고"];
     const 안보일칸 = ["", "재고번호", "창고코드", "창고", "박스코드", "이력"];   // 원래 화면이 숨긴 칸 + 이미 고른 창고 + 누르는 칸
     const 수 = (글) => Number(String(글 || "").replace(/,/g, "")) || 0;
     const 글수 = (n) => n.toLocaleString("ko-KR");
@@ -146,7 +147,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
         const 쓰는창고 = [...창고고르기(src).options].slice(1).map((o) => o.text.trim());
         const 창고들 = new Map(쓰는창고.map((w) => [w, { 줄: [], Lot: [] }]));
         for (const x of 줄들) {
-          if (!자리.some((i) => 수(x[i]))) continue;      // 여섯 수량이 모두 0 인 줄은 현황에서 뺀다
+          if (!자리.some((i) => 수(x[i]))) continue;      // 다섯 수량이 모두 0 인 줄은 현황에서 뺀다
           if (!창고들.has(x[창고자리])) 창고들.set(x[창고자리], { 줄: [], Lot: [] });
           창고들.get(x[창고자리]).줄.push(x);
         }
@@ -190,7 +191,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
         표(상세, ["단품코드", "단품명", "옵션", "수량"], v.Lot, "vp열넓이:창고Lot");
       }
       const 보일 = 머리.map((h, i) => i).filter((i) => !안보일칸.includes(머리[i])), 양품 = 머리.indexOf("양품수");
-      제목(이름 + " — 재고 " + 글수(v.줄.length) + "종 (양품수 많은 순)");
+      제목(이름 + " — 재고 " + 글수(v.줄.length) + "종 (양품수 많은 순 · 입고예정은 모든 창고를 합친 수)");
       if (v.줄.length)
         표(상세, 보일.map((i) => 머리[i]), [...v.줄].sort((a, z) => 수(z[양품]) - 수(a[양품])).map((x) => 보일.map((i) => x[i])), "vp열넓이:창고상세");
       목록칸.hidden = true;
