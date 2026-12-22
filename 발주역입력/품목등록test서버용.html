@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.2
+     v1.31.2(12-22): 부속명 검색 중 앞서 고른 값이 저장돼 표가 다시 그려지며 밀려도 목록이 안 닫힘(사람이 표를 밀면 닫힘 — 그대로).
      v1.31.1(12-22): 부속명 ▾ 목록이 누른 자리에서 멀리 화면 맨 위에 뜨던 것 → 누른 ▾ 옆(긴 목록 높이를 줄인 뒤 자리를 잼).
      v1.31.0(12-22): 사장님 「테스트서버용 부속명 선택목록 상단에 부속명 검색으로 관련 부속명 나타나게 해」 — 부속명 ▾ 목록 맨 위 검색칸. 찾기 = 다른 검색창과 같음(띄어 쓴 낱말이 모두 든 것 · 없으면 비슷한 순) + 붙임표·괄호·점·띄어쓰기·대소문자 무시 · 약자로도 찾음. 열면 지금 부속명과 비슷한 이름이 먼저. 「신규등록」·「분할」·「되돌리기」 는 늘 검색칸 바로 아래. 고르기·저장 그대로.
      v1.30.0(12-20): 사장님 「테스트 서버용 부속선택 목록에 나타나는 부속명 옆에 품번에 자동으로 세팅되는 해당 영문표기가 나타나게 해줘」 — 부속명 ▾ 목록 글 = 「부속명 · 약자」. 약자 = 업체단품고름 등약()(품번 셈이 쓰는 값 그대로) · 약자 없는 부속명은 이름만. 고르는 값(data-v)·저장·품번 그대로 — 화면 글만.
@@ -181,7 +182,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.31.1</div>
+  <div class="badge">v1.31.2</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -200,6 +201,7 @@ let 고메 = {}, 고름 = {};   /* v1.12.0 */
 const 고 = 업체단품고름.만들기({ 분할:true, 확정:true, 칸:() => 칸 || [], 조각:() => 조각, 잠김:m => 제품잠김(m), 새번:m => 보번(m), 앞:async () => { if(window.폼로그인 && (잠김이름.some(n => !잠조[n]) || (window.폼결과 && !폼결과.다()))) throw new Error('입력폼 상태 읽는 중'); },   /* v1.15.0 함께 바뀌는 제품의 잠김을 다 읽은 뒤에만 */
   바뀜:() => { 고메 = 고.상.원; 고름 = 고.상.고름; 그리기(); }, 알림:t => 띠(t) });   /* v1.14.0 */
 let 흐손 = {}, 흐목 = [];   /* v1.29.0 공정흐름 손 값 {품번: 값} · 고를 이름 */
+let 그린때 = -1e9;   /* v1.31.2 표를 다시 그린 때 — 그 바람에 밀린 것은 사람이 민 것이 아님 */
 let 완펼 = false;   /* v1.13.0 입력완료 줄 펼침 */
 let 칸 = null, 조각 = [], 끊기 = [], 고른 = null, 열림 = new Set(), 답했나 = false, 동일 = {}, 동일창 = null, 두벌 = {};
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -303,9 +305,10 @@ function 그리기(누름){
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
   const 윗 = t => t.getBoundingClientRect().top, 보던 = !누름 && 자 && 자[1] > 0 ? [...옛.querySelectorAll('tr.제품[data-p]:not([hidden])')].filter(t => 윗(t) >= 윗(옛)).map(t => [t.dataset.p, 윗(t) - 윗(옛)]) : [];   /* v1.13.0 다시 그려도 보던 제품 자리 그대로(완료가 접혀도) */
-  const 통 = 옛 || document.createElement('div'); 통.innerHTML = h; if(!옛){ 통.className = '표통'; 속.replaceChildren(통); 통.addEventListener('scroll', 동일닫기); }   /* v1.28.0 표 상자는 그대로 — 찾기 줄·치던 글 유지 */
+  const 통 = 옛 || document.createElement('div'); 통.innerHTML = h; if(!옛){ 통.className = '표통'; 속.replaceChildren(통); 통.addEventListener('scroll', () => { if(performance.now() - 그린때 < 300 && 동일창 && 동일창.querySelector('.부찾')) return; 동일닫기(); }); }   /* v1.28.0 표 상자는 그대로 — 찾기 줄·치던 글 유지 */
   if(자){ 통.scrollLeft = 자[0]; 통.scrollTop = 자[1]; }
   if(보던.length){ const 줄 = new Map([...통.querySelectorAll('tr.제품[data-p]:not([hidden])')].map(t => [t.dataset.p, t])), 짝 = 보던.find(x => 줄.has(x[0])); if(짝) 통.scrollTop += 윗(줄.get(짝[0])) - 윗(통) - 짝[1]; }
+  그린때 = performance.now();   /* v1.31.2 */
   찾기달기(통);
 }
 /* v1.28.0 표 찾기 — 단품찾기.js v3 의 보이는줄 자리(모든줄·줄·보장)에 이 표의 줄을 이음. 보장 = 옮겨 갈 줄이 접혀 있으면 펼침 */
