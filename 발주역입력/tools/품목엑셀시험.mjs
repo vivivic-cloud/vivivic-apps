@@ -11,4 +11,6 @@ assert.equal(고친칸(표(a, a), [a, b]).못.length, 1);                       
 assert.throws(() => 고친칸([['다른 표']], [a]));
 const x = 엑셀글([{ v:a, s:a.map(() => 0), 보:['4','8'] }], { 올:['O'], 부:['상판 <R&L>'] });
 assert.ok(x['xl/worksheets/sheet1.xml'].includes('"4,8"') && x['xl/worksheets/sheet2.xml'].includes('상판 &lt;R&amp;L&gt;'));
+const y = 엑셀글([{ v:바(a, { 부속명:'자동고정 · 상판' }), s:a.map(() => 0), 보:['4'] }], { 공:['재단'], 부:['상판'] }, true);
+assert.ok(y['xl/worksheets/sheet2.xml'].includes('자동 · 재단') && !y['xl/worksheets/sheet1.xml'].includes('sqref="G4'));   // 구글 시트 = 자동 값도 목록에 · 고정 칸은 목록 뺌
 console.log('모두 맞음');

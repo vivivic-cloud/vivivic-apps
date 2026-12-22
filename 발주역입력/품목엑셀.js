@@ -1,4 +1,6 @@
-/* 품목엑셀.js v1 (12-22) — 영림원품목등록 「엑셀 내려받기 · 엑셀 올리기」
+/* 품목엑셀.js v2 (12-22) — 영림원품목등록 「엑셀 내려받기 · 엑셀 올리기 · 구글 시트」
+   v2: 사장님 「스프레드시트링크로 주면 안될까」 — 「구글 시트」 = 같은 양식을 누른 사람 구글 드라이브에 시트로 만들고(본인만 봄) 링크를 줌 · 「가져오기」 = 그 시트를 그대로 읽어 엑셀 올리기와 같은 길.
+       구글 허락 = 동영상업로드와 같은 클라이언트 · drive.file(이 프로그램이 만든 파일만) · 시트 주소는 저장 안 함(드라이브에서 표시 `appProperties` 로 찾음)
    사장님 「품목등록 업로드에 입력하는 내용을 엑셀에서 가볍게 입력하고 등록 흐름에 맞게 한품목당 한줄 입력으로 끝낼 수 … 테스트 서버용의 등록전 모든 제품을 스프레드시트로 다운받고
    동일 양식으로 업로드시 … 업로드로 품목등록업로드에 나타난 제품 테스트서버용에도 연결되어 체크표시」 · 「자동입력되는 부분은 자동 입력 상황에 맞는 표기과 각 입력별 선택목록 모두」 · 「비워두는 칸은 양식에 안나오게」
    등록 전 = 품목등록test서버용 줄 중 제품 품번에 입력폼 품목 문서(대기·진행중·완료)가 없는 제품(조혼생산제품정보 줄 뺌).
@@ -38,12 +40,15 @@
       + `<cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${f(1, 6, '<alignment horizontal="center" vertical="center"/>')}${f(0, 0)}${f(0, 2)}${f(2, 3)}${f(0, 4)}${f(3, 0)}${f(0, 0)}${f(1, 5)}${f(0, 0, '<alignment vertical="center" wrapText="1"/>')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`; }
   const 안내 = '노랑 = 넣어야 할 칸 · 흰 칸 = 넣어도 되는 칸 · 「자동 · 값」 = 그대로 두면 이 값이 저절로 들어감(다르게 하려면 덮어 쓰기) · 「자동고정 · 값」 = 여기서 못 바꿈 · 짙은 회색 = 지금 공정흐름에서는 안 쓰는 칸 · 파란 글자 = 이미 넣은 값\n'
     + '고친 칸이 있는 제품만 올라갑니다. 고칠 것이 없는 제품을 올리려면 제품 줄 「올리기」에 O. 칸을 지워도 이미 넣은 값은 지워지지 않습니다. 행(숨김)·제품 품번 칸은 고치지 마십시오.';
+  /* 못 바꾸는 칸(자동고정)은 선택목록에서 뺌 — 구글 시트가 목록 밖 값마다 빨간 세모를 다는 것 막음 */
+  function 칸범위(줄, i, 첫){ const 밖 = [], L = 열글(i); let 시 = -1; for(let m = 0; m <= 줄.length; m++){ const 됨 = m < 줄.length && !String(줄[m].v[i]).startsWith(고앞); if(됨 && 시 < 0) 시 = m; if(!됨 && 시 >= 0){ 밖.push(`${L}${첫 + 시}:${L}${첫 + m - 1}`); 시 = -1; } } return 밖; }
   /* 줄 = [{v:[글자…], s:[꼴…], 제:bool, 보:[보링 후보]}] · 목록 = {열쇠:[글자…]} */
-  function 엑셀글(줄, 목록){
+  function 엑셀글(줄, 목록, 시트){
+    if(시트) 목록 = Object.fromEntries(Object.entries(목록).map(([k, a]) => [k, a.concat([...new Set(칸들.flatMap((c, i) => c[3] === k ? 줄.map(z => z.v[i]).filter(v => v.startsWith(자앞)) : []))])]));   /* 구글 시트 = 「자동 · 값」도 목록 끝에(올릴 때는 안 씀) */
     const 첫 = 4, 끝 = 첫 + 줄.length - 1, n = 머리.length, 키 = Object.keys(목록), 길 = Math.max(1, ...키.map(k => 목록[k].length)), 검 = [];
-    칸들.forEach((c, i) => { const L = 열글(i), k = c[3]; if(!k || k === '보') return; const j = 키.indexOf(k); if(j < 0 || !목록[k].length) return;
-      검.push(`<dataValidation type="list" allowBlank="1" showErrorMessage="1"${c[4] ? ' errorStyle="warning"' : ''} errorTitle="${탈(c[1])}" error="${c[4] ? '선택목록에 없는 새 이름입니다. 그대로 넣겠습니까?' : '선택목록에서 고르십시오.'}" sqref="${L}${첫}:${L}${끝}"><formula1>'선택목록'!$${열글(j)}$2:$${열글(j)}$${목록[k].length + 1}</formula1></dataValidation>`); });
-    const bi = 칸들.findIndex(c => c[3] === '보'); 줄.forEach((z, m) => { const t = (z.보 || []).join(','); if(t && t.length < 250 && /^[\d.,]+$/.test(t)) 검.push(`<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorStyle="warning" errorTitle="보링수량" error="선택목록에 없는 값입니다. 그대로 넣겠습니까?" sqref="${열글(bi)}${첫 + m}"><formula1>"${t}"</formula1></dataValidation>`); });
+    칸들.forEach((c, i) => { const k = c[3]; if(!k || k === '보') return; const j = 키.indexOf(k); if(j < 0 || !목록[k].length) return;
+      for(let 곳 = 칸범위(줄, i, 첫); 곳.length; 곳 = 곳.slice(200)) 검.push(`<dataValidation type="list" allowBlank="1" showErrorMessage="1"${c[4] ? ' errorStyle="warning"' : ''} errorTitle="${탈(c[1])}" error="${c[4] ? '선택목록에 없는 새 이름입니다. 그대로 넣겠습니까?' : '선택목록에서 고르십시오.'}" sqref="${곳.slice(0, 200).join(' ')}"><formula1>'선택목록'!$${열글(j)}$2:$${열글(j)}$${목록[k].length + 1}</formula1></dataValidation>`); });
+    const bi = 칸들.findIndex(c => c[3] === '보'); 줄.forEach((z, m) => { let t = (z.보 || []).join(','); const 자 = z.v[bi]; if(/^[\d.,]+$/.test(t) && 시트 && 자.startsWith(자앞)) t += ',' + 자; if(/^[\d.,]+(,자동 · [\d.]+)?$/.test(t) && t.length < 250) 검.push(`<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorStyle="warning" errorTitle="보링수량" error="선택목록에 없는 값입니다. 그대로 넣겠습니까?" sqref="${열글(bi)}${첫 + m}"><formula1>"${t}"</formula1></dataValidation>`); });
     const 합 = [`A1:${열글(n - 1)}1`]; for(let i = 0, j; i < n; i = j){ for(j = i + 1; j < n && 칸들[j][0] === 칸들[i][0]; j++); if(j - i > 1) 합.push(`${열글(i)}2:${열글(j - 1)}2`); }
     const 본 = `${앞}<worksheet ${NS}><sheetViews><sheetView workbookViewId="0" tabSelected="1"><pane xSplit="4" ySplit="3" topLeftCell="E4" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${칸들.map((c, i) => `<col min="${i+1}" max="${i+1}" width="${c[2]}" customWidth="1"${i ? '' : ' hidden="1"'}/>`).join('')}</cols><sheetData>`
       + `<row r="1" ht="52" customHeight="1">${칸글(1, 0, 안내, 꼴.안)}</row>`
@@ -67,7 +72,7 @@
 
   /* ── 화면 ── */
   const 칸값 = (r, k) => { const i = 품목칸.indexOf(k); return i < 0 ? '' : 글(r.v[i]); }, 모칸 = '모품목(상위 품번)', 쉼 = ms => new Promise(f => setTimeout(f, ms));
-  const 제품인 = r => 칸값(r, '품목자산분류') === '제품', 제키 = r => 원번(칸값(r, 제품인(r) ? '품번' : 모칸));
+  const 엑꼴 = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 제품인 = r => 칸값(r, '품목자산분류') === '제품', 제키 = r => 원번(칸값(r, 제품인(r) ? '품번' : 모칸));
   const 줄들 = () => [].concat(...품목조각).filter(r => !r.조혼), 자재글 = m => m.code + (m.name ? ' · ' + m.name : '');
   const 준비안됨 = () => !window.폼로그인 ? '입력폼 로그인이 필요합니다' : !(window.폼결과 && 폼결과.다()) || !뺌정함 || 입력새 === null || !품목조각.length || 품목조각.some(x => !x) || !등록자재번 || !공정목록.length || !색설정.목록 || !폼품목분류 || !로앤읽음 ? '자료를 읽는 중입니다. 잠시 뒤 다시 눌러 주십시오' : '';
   const 등록전 = c => !!c && !등록잠긴번(c) && !제품완료(c);
@@ -80,9 +85,9 @@
       return 거름으로('기존', () => { const 통 = 받은[품목시트] = 표만들기(품목칸, 줄들(), 품목시트); 공정칠(); return new Map([...통.querySelectorAll('tr[data-줄행]')].map(tr => [tr.dataset.줄행, tr])); }); }
     finally{ 고른제품 = 옛.고; 품목조각 = 옛.조; 받은[품목시트] = 옛.통; 자동기억 = 옛.억; 캐시비움(); setTimeout(고른제품바뀜); } }
   const td찾 = (tr, k) => tr && tr.querySelector(k === '투입수량' ? 'td[data-k^="투입수량@"]' : `td[data-k="${k}"]`);
-  async function 내려받기(){
-    const 왜 = 준비안됨(); if(왜) return 알림창(왜); 등록잠금셈(); 알림창('엑셀을 만드는 중입니다…'); await 쉼(50);
-    const X = await 엑셀부품(), 들 = 줄들(), 제 = 들.filter(제품인).filter(r => 등록전(칸값(r, '품번'))), 순 = 제.map(제키); if(!순.length) return 알림창('등록 전 제품이 없습니다');
+  async function 양식(시트){
+    const 왜 = 준비안됨(); if(왜) return void 알림창(왜); 등록잠금셈(); 알림창(시트 ? '시트를 만드는 중입니다…' : '엑셀을 만드는 중입니다…'); await 쉼(50);
+    const X = await 엑셀부품(), 들 = 줄들(), 제 = 들.filter(제품인).filter(r => 등록전(칸값(r, '품번'))), 순 = 제.map(제키); if(!순.length) return void 알림창('등록 전 제품이 없습니다');
     const tr들 = 그려봄(순), 묶 = new Map(순.map(c => [c, []])), 목 = 목록들(), 합이 = new Map(자재목록.합판.concat(자재목록.필름).map(m => [m.code, 자재글(m)])), 고 = 고른제품 || new Set();
     for(const r of 들) if(묶.has(제키(r))) 제품인(r) ? 묶.get(제키(r)).unshift(r) : 묶.get(제키(r)).push(r);
     const 줄 = [].concat(...묶.values()).map(r => { const tr = tr들.get(String(r.행)), 제 = 제품인(r), 번 = 칸값(r, '품번'), z = { v:[String(r.행), 제 ? 번 : 칸값(r, 모칸), 번, 칸값(r, '품명'), 칸값(r, '규격')], s:Array(참고).fill(제 ? 꼴.제 : 꼴.참), 보:[] }, 흐td = td찾(tr, '공정흐름'), 흐빈 = !제 && !!흐td && 흐td.classList.contains('편') && !글(흐td.textContent), 놓 = (v, s) => { z.v.push(v); z.s.push(s); };
@@ -94,9 +99,11 @@
         if(k === '보링수량') z.보 = 보링목록(td).map(x => 글(x.v)).filter((x, i, a) => a.indexOf(x) === i);
         if(!v) 놓('', td.classList.contains('꼭') || td.classList.contains('보링없음') ? 꼴.꼭 : 꼴.빈); else td.classList.contains('저장값') ? 놓(v, 꼴.손) : 놓(자앞 + v, 꼴.자); }
       return z; });
-    const d = new Date(), 두 = n => String(n).padStart(2, '0'), a = document.createElement('a'), 이름 = `품목등록_등록전_${d.getFullYear()}${두(d.getMonth() + 1)}${두(d.getDate())}_${두(d.getHours())}${두(d.getMinutes())}.xlsx`;
-    a.href = URL.createObjectURL(new Blob([엑셀묶기(X, 엑셀글(줄, 목))], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = 이름; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    알림창(`등록 전 제품 ${순.length}개, 품목 ${줄.length}줄을 내려받았습니다`); return 줄; }
+    const d = new Date(), 두 = n => String(n).padStart(2, '0'), 이름 = `품목등록_등록전_${d.getFullYear()}${두(d.getMonth() + 1)}${두(d.getDate())}_${두(d.getHours())}${두(d.getMinutes())}`;
+    return { 이름, 줄, 말:`등록 전 제품 ${순.length}개, 품목 ${줄.length}줄`, 파일:new Blob([엑셀묶기(X, 엑셀글(줄, 목, 시트))], { type:엑꼴 }) }; }
+  async function 내려받기(){ const 양 = await 양식(); if(!양) return; const a = document.createElement('a');
+    a.href = URL.createObjectURL(양.파일); a.download = 양.이름 + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    알림창(양.말 + '을 내려받았습니다'); return 양.줄; }
 
   /* 엑셀 글자 → 저장 값 — {v} 또는 {왜} */
   function 값맞춤(k, v, 목){ const 키 = 칸들.find(c => c[1] === k)[3];
@@ -151,9 +158,29 @@
   function 결과창(제, 칸, 못){ const c = 알림창(칸 || 제 ? `제품 ${제}개를 품목등록업로드에 올리고 테스트서버용에 체크했습니다. 넣은 칸 ${칸}개` + (못.length ? `, 못 넣은 칸 ${못.length}개` : '') : 못.length ? `넣은 칸이 없습니다. 못 넣은 칸 ${못.length}개` : '고친 칸이 없습니다');
     if(못.length){ const t = document.createElement('table'); t.className = 'dpr-t'; t.innerHTML = '<thead><tr><th>품명</th><th>칸</th><th>엑셀 값</th><th>까닭</th></tr></thead>'; const b = t.createTBody(); for(const x of 못){ const r = b.insertRow(); for(const v of [x.품명 || x.행, x.칸, x.v, x.왜]) r.insertCell().textContent = v; } c.querySelector('.표통').appendChild(t); }
     return { 제품:제, 칸, 못 }; }
+  /* ── 구글 시트 ── */
+  const 구글글 = 'https://www.googleapis.com/', 구글손님 = '830175660542-r1fiqhs9jc5g33t6t7aeqhm0e7r4ru2p.apps.googleusercontent.com', 시트표 = '품목등록시트'; let 열쇠표 = null, 구글됨 = null;   /* 동영상업로드와 같은 클라이언트 */
+  const 구글부품 = () => 구글됨 = 구글됨 || new Promise((됨, 안) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = 됨; s.onerror = () => { 구글됨 = null; 안(new Error('구글 연결 창을 못 불러옴')); }; document.head.appendChild(s); });
+  const 허락 = () => new Promise((됨, 안) => google.accounts.oauth2.initTokenClient({ client_id:구글손님, scope:구글글 + 'auth/drive.file',
+    callback:r => r.error ? 안(new Error('구글 허락을 못 받음 ' + r.error)) : !google.accounts.oauth2.hasGrantedAllScopes(r, 구글글 + 'auth/drive.file') ? 안(new Error('구글 창에서 드라이브 칸을 체크해야 함')) : (열쇠표 = { 값:r.access_token, 끝:Date.now() + (r.expires_in - 60) * 1000 }, 됨()),
+    error_callback:e => 안(new Error(e.type === 'popup_failed_to_open' ? '팝업이 막힘. 팝업을 허용하고 다시 누르십시오' : '구글 창이 닫힘')) }).requestAccessToken());
+  async function 구글(길, 더 = {}){ const r = await fetch(구글글 + 길, Object.assign({}, 더, { headers:Object.assign({ Authorization:'Bearer ' + 열쇠표.값 }, 더.headers) })); if(r.status === 401) 열쇠표 = null; if(!r.ok) throw new Error('구글 드라이브 오류 ' + r.status); return r; }
+  const 단추 = (글자, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = 글자; b.onclick = f; return b; };
+  async function 시트창(말 = ''){
+    if(!열쇠표 || Date.now() > 열쇠표.끝){ const c = 알림창('구글 드라이브에 연결하면 시트를 만들 수 있습니다. 시트는 연결한 구글 계정만 봅니다.'); await 구글부품(); c.querySelector('.표통').append(단추('구글 연결', () => 품목엑셀.시트연결())); return; }
+    const q = `appProperties has { key='vivivic' and value='${시트표}' } and trashed=false`, 들 = (await (await 구글('drive/v3/files?pageSize=5&orderBy=createdTime%20desc&fields=files(id,name,webViewLink)&q=' + encodeURIComponent(q))).json()).files || [];
+    const c = 알림창(말 || (들.length ? '시트에 다 적은 뒤 「가져오기」를 누르면 품목등록업로드에 올라갑니다' : '아직 만든 시트가 없습니다')), 통 = c.querySelector('.표통');
+    for(const x of 들){ const d = document.createElement('div'), a = document.createElement('a'); d.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:8px'; a.href = x.webViewLink; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x.name; d.append(a, 단추('가져오기', () => 품목엑셀.시트가져오기(x.id))); 통.append(d); }
+    const d = document.createElement('div'); d.style.marginTop = '12px'; d.append(단추('새 시트 만들기', () => 품목엑셀.시트만들기())); 통.append(d); }
+  async function 시트연결(){ await 허락(); return 시트창(); }
+  async function 시트만들기(){ const 양 = await 양식(true); if(!양) return; const 금 = 'vvv' + Date.now(), 머 = { name:양.이름, mimeType:'application/vnd.google-apps.spreadsheet', appProperties:{ vivivic:시트표 } };
+    const 몸 = new Blob([`--${금}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(머)}\r\n--${금}\r\nContent-Type: ${엑꼴}\r\n\r\n`, 양.파일, `\r\n--${금}--`]);
+    await 구글('upload/drive/v3/files?uploadType=multipart&fields=id', { method:'POST', headers:{ 'Content-Type':'multipart/related; boundary=' + 금 }, body:몸 }); return 시트창(양.말 + '로 시트를 만들었습니다. 맨 위 이름을 누르면 열립니다'); }
+  async function 시트가져오기(id){ 알림창('시트를 읽는 중입니다…'); return 올리기(await (await 구글(`drive/v3/files/${id}/export?mimeType=${encodeURIComponent(엑꼴)}`)).blob()); }
   let 하는중 = false; const 한번 = f => async (...a) => { if(하는중) return; 하는중 = true; try{ return await f(...a); }catch(e){ console.warn('품목엑셀', e); 알림창('하지 못했습니다. ' + ((e && (e.message || e.code)) || '')); } finally{ 하는중 = false; } };
-  Object.assign(뿌리.품목엑셀, { 내려받기:한번(내려받기), 올리기:한번(올리기) });
+  Object.assign(뿌리.품목엑셀, { 내려받기:한번(내려받기), 올리기:한번(올리기), 시트:한번(() => 시트창()), 시트연결:한번(시트연결), 시트만들기:한번(시트만들기), 시트가져오기:한번(시트가져오기) });
   const 받 = document.getElementById('엑셀내려'), 올 = document.getElementById('엑셀올려'), 칸 = document.createElement('input'); 칸.type = 'file'; 칸.accept = '.xlsx'; 칸.hidden = true; document.body.appendChild(칸);
+  const 시 = document.getElementById('구글시트'); if(시) 시.onclick = () => 품목엑셀.시트();
   if(받) 받.onclick = () => 품목엑셀.내려받기(); if(올) 올.onclick = () => 칸.click();
   칸.onchange = () => { const f = 칸.files[0]; 칸.value = ''; if(f) 품목엑셀.올리기(f); };
 })(typeof window === 'undefined' ? globalThis : window);
