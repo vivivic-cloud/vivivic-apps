@@ -14,7 +14,7 @@ openpyxl 이 있어야 한다. 엑셀은 읽기만 한다(read_only).
   ⚠ 11-18 v1.1.0 부터 `뺄칸` 이름(코드1차등록여부~예외부속코드 두 칸, 7개)은 빼고 창고에 넣는다.
   ⚠ 매입처(D열)는 업체와 다를 수 있다(조혼가구 구간에 본사-D공장·B공장 12줄 등) — 나누는 기준은 A열뿐.
 """
-import sys, os, re, json, urllib.request, urllib.error, datetime
+import sys, os, re, json, urllib.request, urllib.error, urllib.parse, datetime
 import openpyxl
 
 창고 = 'artifacts/vivivic-4b7ef/public/data/발주역입력_업체별단품'
@@ -74,6 +74,37 @@ def 부름(url, body=None, 토큰=None):
         raise RuntimeError(f'{e.code} {e.read().decode()[:300]}')
 
 
+def 풀기(v):
+    k, x = next(iter(v.items()))
+    if k == 'mapValue': return {a: 풀기(b) for a, b in x.get('fields', {}).items()}
+    if k == 'arrayValue': return [풀기(b) for b in x.get('values', [])]
+    return int(x) if k == 'integerValue' else None if k == 'nullValue' else x
+
+
+def 손줄더하기(u, 옛):
+    """업체별단품.html v1.22.0 「벤더피아 단품 추가」 로 더한 줄(줄.새)을 새 엑셀 줄 뒤에 남긴다. 엑셀에 같은 단품코드가 들어왔으면 엑셀 줄만."""
+    옛칸, 칸 = 옛.get('칸') or [], u['칸']
+    if '단품코드' not in 옛칸 or '단품코드' not in 칸: return 0
+    키 = lambda c: str(c if c is not None else '').strip().lower()
+    있음, 수 = {키(r['v'][칸.index('단품코드')]) for r in u['줄']}, 0
+    for r in 옛.get('줄') or []:
+        if not r.get('새') or 키(r['v'][옛칸.index('단품코드')]) in 있음: continue
+        u['줄'].append({**r, 'v': [r['v'][옛칸.index(k)] if k in 옛칸 else None for k in 칸]}); 수 += 1
+    return 수
+
+
+def 옛문서(이름):
+    html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '재단.html'), encoding='utf-8').read()
+    key = re.search(r'apiKey:\s*"([^"]+)"', html).group(1)
+    토큰 = 부름(f'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={key}', {'returnSecureToken': True})['idToken']
+    try:
+        d = 부름('https://firestore.googleapis.com/v1/' + urllib.parse.quote(f'projects/vivivic-4b7ef/databases/(default)/documents/{창고}/{이름}'), None, 토큰)
+    except RuntimeError as e:
+        if str(e).startswith('404'): return {}
+        raise   # 못 읽었으면 덮지 않는다
+    return {k: 풀기(v) for k, v in d.get('fields', {}).items()}
+
+
 def 쓰기(문서들):
     html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '재단.html'), encoding='utf-8').read()
     key = re.search(r'apiKey:\s*"([^"]+)"', html).group(1)
@@ -90,6 +121,9 @@ def main():
     for u in 업체들:
         print(f"{u['업체']} 줄 {len(u['줄'])} (행 {u['줄'][0]['행']}~{u['줄'][-1]['행']}) · 칸 {u['칸'][-2:]}")
     if '--안씀' in sys.argv: return
+    for u in 업체들:
+        수 = 손줄더하기(u, 옛문서(u['업체'].replace('/', '／')))
+        if 수: print(f"{u['업체']} 화면에서 더한 줄 {수} 남김")
     문서들 = {u['업체'].replace('/', '／'): u for u in 업체들}
     문서들['_업체목록'] = {'업체들': [u['업체'] for u in 업체들], '파일': os.path.basename(sys.argv[1]),
                        '시트': 시트, '읽은날': datetime.date.today().isoformat()}

@@ -2,7 +2,11 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.21.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.22.0
+     v1.22.0(12-22): 사장님 「업체별단품명 해당 거래처 페이지에서 벤더피아의 새로운 단품명을 추가 할 수 있도록 해줘 벤더피아연동으로 실제 현재의 단품명이 검색되어야 하고 검색방식은 다른 검색창들과 동일하게 .. 이렇게 생성된 단품명 칸도 다른 단품명과 동일하게 작동해야 하고 테스트서버용 등등 모든 영림품 품목등록 기존 연결점과 동일하게 연결 되어야 함」
+       — 「단품 찾기」 옆 검색칸(#새칸) = 칸 안 단품 검색과 같은 드롭(.vpd). 목록 = 누를 때 확장 단품다리에 「다시」(벤더피아 단품관리를 지금 새로 받음, 5분 안은 그대로) · 받는 동안·확장 없음·로그인 전 = 공개 사본(드롭 맨 위에 어느 것인지 적음).
+       고르면 창고 `발주역입력_업체별단품/{업체}` 줄 끝에 엑셀 줄과 같은 꼴로 더함(runTransaction · 줄.새 = {때, 출처}) → 이 창고를 읽는 모든 쪽이 코드 변경 없이 같이 읽음. 이 업체에 이미 있으면 안 더하고 그 칸으로 감 · 다른 업체에 있으면 물음.
+       더한 줄만 「×」(전달완료면 막음). 엑셀을 다시 올려도 남김(tools/업체별단품읽기.py).
      v1.21.0(12-16): 사장님 「벤더피아연동 누르면 화면이 프로그램안의 팝업으로 나오게 해주세요」 — 새 탭 → 이 창 위 가운데 팝업 창 하나(벤더창). 이미 열려 있으면 그 창을 앞으로. 쪽 안 틀(iframe)은 벤더피아 서버가 막음(x-frame-options SAMEORIGIN). 폰·팝업 막힘 = 전처럼 새 탭.
      v1.20.0(12-16): 사장님 「벤더피아연동 로그인시 해당아이디 로그인한 시점의 구글로그인정보의 이름 표기와 함께  ....님 로그인됨 이라고 벤더피아연동 옆에 나타나게해줘 작고 예쁘게」 — 「벤더피아연동 ↗」 옆 「○○님 로그인됨」(공용 ../shared/질문.js v8 벤더표) · 모든 메뉴 머리 「할일관리」 앞에도 같은 표.
      v1.19.0(12-16): 사장님 「업체별 단품명 에 조립비 철물비 합계등 단가 관련은 벤더피아 로그인이 되어야 볼 수 있게 블러처리해줘」 — 조립비·철물비·합계 세 칸 = 벤더피아 로그인 전 흐림(가짜 글자 — 로그인 전엔 단가를 창고에서 받지도 않음). 로그인 여부 = 벤더피아연동 확장 단품다리.js 답(로그인 true 만 엶) · 쪽 열 때 + 로그인하고 이 창으로 돌아올 때 다시 물음 · 확장 없는 컴퓨터·폰 = 늘 흐림 · 공유 주소도 같음.
@@ -91,7 +95,7 @@ if(window.단품공유){ document.documentElement.classList.add('공유단품');
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, onSnapshot, collection, getDocs, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, onSnapshot, collection, getDocs, setDoc, deleteField, runTransaction } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const app = initializeApp({
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -102,7 +106,7 @@ if(window.단품공유){ document.documentElement.classList.add('공유단품');
     });
     const auth = getAuth(app);
     window.db = getFirestore(app);
-    window.fbRead = { doc, getDoc, onSnapshot, collection, getDocs, setDoc, deleteField };
+    window.fbRead = { doc, getDoc, onSnapshot, collection, getDocs, setDoc, deleteField, runTransaction };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -190,6 +194,10 @@ html,body{height:100%;overflow:hidden}
 .vk input{display:block;width:100%;min-width:180px;height:20px;padding:1px 5px;font:inherit;font-size:11.5px;line-height:16px;
   border:1px solid var(--vg-ink);border-radius:4px;background:var(--vg-bg);color:var(--vg-body);outline:none}
 .vk input::placeholder{color:var(--vg-muted)}
+.찾줄{display:flex;flex-wrap:wrap;gap:6px}.찾줄 .vk{width:260px;max-width:100%}
+.찾줄 .vk input{width:100%;min-width:0;height:28px;padding:0 10px;font-size:12.5px;line-height:normal;border:1px dashed var(--vg-ink);border-radius:999px}   /* v1.22.0 새 단품 추가 */
+html.공유단품 .찾줄 .vk{display:none}
+.vpd .벤로그인{color:var(--vg-ink);font-weight:700;text-decoration:underline;cursor:pointer}
 .vpd .cd{font-size:10.5px;font-weight:500;color:var(--vg-muted);margin-left:5px}
 .vpd{position:fixed;z-index:50;background:var(--vg-bg);border:1px solid #C7C7C3;border-radius:6px;
   box-shadow:0 4px 14px rgba(0,0,0,.12);overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -217,12 +225,12 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.21.0</div>
+  <div class="badge">v1.22.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
 <div class="months" id="고름"></div>
-<div class="찾줄"><input type="search" id="찾칸" placeholder="단품 찾기" autocomplete="off" enterkeyhint="search"></div>
+<div class="찾줄"><input type="search" id="찾칸" placeholder="단품 찾기" autocomplete="off" enterkeyhint="search"><span class="vk"><input type="search" id="새칸" data-새줄="1" placeholder="+ 벤더피아 단품 추가" autocomplete="off" enterkeyhint="search"></span></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
 <div id="속"></div>
 </div>
@@ -463,6 +471,7 @@ function 그리기(d){
       if(x && i===ci) 값 = `${글(x.새코드)}<div class="죽음"${되}>${글(옛코드)}</div>`;
       if(x && i===ni) 값 += `<div class="죽음"${되}>${글(별명(옛이름))}</div>`;
       if(i===ni && 옛코드 && 옛이름) 값 = 추가칸(값, 옛코드);   /* v1.9.0 */
+      if(i===ci && r.새 && 옛코드 && !window.단품공유) 값 += `<button type="button" class="덧빼기 새빼기" data-c="${글(옛코드)}" title="벤더피아에서 추가한 단품 — 빼기">×</button>`;   /* v1.22.0 */
       const 표 = i===ni && 옛코드 ? ` data-ok="${글(옛코드)}" data-on="${글(옛이름)}"` : i===ci && 옛코드 ? ' data-단코="1"' : '';   /* v1.7.1 단품코드 칸 표시 */
       return `<td${cls.trim()?` class="${cls.trim()}"`:''}${표}>${값}</td>`;
     }).join('') + 단가칸(옛코드) + '</tr>';
@@ -582,7 +591,7 @@ async function 명맞춤(){
       const 줄 = [];
       for(const r of (d.줄 || [])){
         const v = Array.isArray(r && r.v) ? r.v : [], c = String(v[ci] ?? '').trim(), 옛 = String(v[ni] ?? '').trim(), k = VP단품단추.키(c), 새 = 벤.get(k);
-        if(!c || !새 || 새 === 옛){ 줄.push(r); continue; }
+        if(!c || !새 || 새 === 옛 || (r.새 && String(r.새.때) > String(사본때))){   /* v1.22.0 사본보다 나중에 더한 줄 = 사본이 옛 이름일 수 있어 안 맞춤 */ 줄.push(r); continue; }
         if(!옛이력){ const t = await getDoc(doc(window.db, ...교체자리, 문서이름(u))); 옛이력 = (t.exists() && t.data().명이력) || {}; }
         const 앞 = 새이력[k] || 옛이력[k] || [], 끝 = 앞[앞.length - 1];
         if(!(끝 && 끝.전 === 옛 && 끝.후 === 새)) 새이력[k] = [...앞, { 전:옛, 후:새, 일자:'', 사본때, 감지때:지금 }];   /* 엑셀을 다시 올려 옛 이름이 돌아온 것 = 같은 전→후, 안 더함 */
@@ -590,7 +599,9 @@ async function 명맞춤(){
       }
       if(!바꾼) continue;
       if(Object.keys(새이력).length) await setDoc(doc(window.db, ...교체자리, 문서이름(u)), { 업체:u, 명이력:새이력 }, { merge:true });
-      await setDoc(doc(window.db, ...창고자리, 문서이름(u)), { 줄 }, { merge:true });
+      { const 새명 = new Map(줄.map((x, i) => [x, d.줄[i]]).filter(([x, y]) => x !== y).map(([x, y]) => [String(y.v[ci]).trim() + '\n' + String(y.v[ni] ?? '').trim(), x.v[ni]]));   /* v1.22.0 그사이 더한 줄이 안 지워지게 다시 읽고 이름만 */
+        await window.fbRead.runTransaction(window.db, async 한 => { const 곳 = doc(window.db, ...창고자리, 문서이름(u)), t = await 한.get(곳); if(!t.exists()) return;
+          한.update(곳, { 줄:(t.data().줄 || []).map(x => { const k = String((x.v || [])[ci] ?? '').trim() + '\n' + String((x.v || [])[ni] ?? '').trim(); if(!새명.has(k)) return x; const w = x.v.slice(); w[ni] = 새명.get(k); return { ...x, v:w }; }) }); }); }
       console.info('단품명 맞춤', u, 바꾼);
     }
   }catch(e){ console.warn('단품명 맞춤 못함', e); }
@@ -626,7 +637,34 @@ function 실시간묻기(input){
   }, 350);
 }
 if(window.VP실시간) VP실시간.이으면(() => { if(후보칸) 후보그리기(후보칸); });
+/* ════ v1.22.0 벤더피아 단품관리 지금 목록(확장 단품다리.js 「다시」 — 수입관리 「벤더피아 업데이트」 와 같은 길) ════
+   지금목 = {줄, 때} | null(아직·못 받음 → 공개 사본). 창고에 안 씀 — 이 창 안에서만. */
+let 지금목 = null, 지금상태 = '', 지금중 = false;
+const 지금살 = () => !!지금목 && Date.now() - 지금목.때 < 300000;
+function 지금받기(){
+  if(지금중 || 지금살()) return;
+  if(!document.documentElement.hasAttribute('data-벤더피아단품')){ 지금상태 = '확장'; return; }
+  지금중 = true; 지금상태 = '중';
+  const 표 = '새단품' + Date.now(), 끝 = setTimeout(() => 받음(null), 120000);
+  function 받음(답){
+    clearTimeout(끝); removeEventListener('message', 듣기); 지금중 = false;
+    if(답 && 답.로그인 === true && Array.isArray(답.줄) && 답.줄.length){ 지금목 = { 줄:답.줄.map(([코드, 이름 = '', 상태 = '']) => ({ 코드:String(코드), 이름:String(이름), 상태:String(상태) })), 때:Date.now() }; 지금상태 = '됨'; }
+    else { 지금목 = null; 지금상태 = 답 && 답.로그인 === false ? '로그인' : '못'; }
+    if(후보칸) 후보그리기(후보칸);
+  }
+  function 듣기(e){ if(e.source === window && e.data && e.data.__vp === '단품목록답' && e.data.표 === 표) 받음(e.data.답); }
+  addEventListener('message', 듣기);
+  window.postMessage({ __vp:'단품목록', 표, 다시:true }, location.origin);
+}
+function 지금글(){   /* 드롭 맨 위 = 지금 어느 목록에서 찾는가 */
+  if(지금살()) return `벤더피아 지금 단품 ${지금목.줄.length.toLocaleString()}개 · ${때글(지금목.때)} 받음`;
+  const 사 = '저장된 목록(' + (때글(((VP단품단추.정보() || {})['납품내역_단품목록'] || {}).올린때) || '때 모름') + ')에서 찾는 중';
+  return 지금상태 === '중' ? '벤더피아에서 지금 단품을 받는 중… 그동안 ' + 사
+    : 지금상태 === '로그인' ? '<span class="벤로그인">벤더피아 로그인</span> 이 필요합니다 · ' + 사
+    : 지금상태 === '확장' ? '벤더피아연동이 없는 브라우저 · ' + 사 : '벤더피아에서 받지 못했습니다 · ' + 사;
+}
 function 검색목록(){
+  if(후보칸 && 후보칸.dataset.새줄 && 지금살()) return 지금목.줄.filter(d => d.상태 !== '중지').map(d => ({...d, 찾글:(d.이름+' '+d.코드).toLowerCase().replace(/\s+/g,'')}));   /* v1.22.0 */
   const 본 = new Set(), 다 = [];
   for(const d of 실시간줄.values()){ 본.add(VP단품단추.키(d.코드)); 다.push(d); }
   for(const d of VP단품단추.단품목록()) if(!본.has(VP단품단추.키(d.코드))) 다.push(d);
@@ -648,15 +686,16 @@ function 후보자리(input){
 function 후보그리기(input){
   if(!후보){ 후보 = document.createElement('div'); 후보.className = 'vpd'; document.body.appendChild(후보);
     후보.addEventListener('pointerdown', e => e.preventDefault());
-    후보.addEventListener('click', e => { const d = e.target.closest('div[data-i]'); if(d && 후보칸) 고르기(후보칸, 후보들[+d.dataset.i]); }); }
+    후보.addEventListener('click', e => { if(e.target.closest('.벤로그인')){ 벤더창열기('../벤더피아연동/'); return; } const d = e.target.closest('div[data-i]'); if(d && 후보칸) 고르기(후보칸, 후보들[+d.dataset.i]); }); }
   후보칸 = input; 후보자리(input);
+  if(input.dataset.새줄 && 지금상태 === '됨') 지금받기();   /* v1.22.0 5분 지난 목록만 — 못 받은 뒤 다시 묻기는 칸을 다시 누를 때(여기서 하면 끝없이 물음) */
   const 목 = 검색목록();
-  if(!목.length){ 후보들 = []; 후보.innerHTML = '<div class="msg">단품 목록을 읽는 중…</div>'; return; }
+  if(!목.length){ 후보들 = []; 후보.innerHTML = '<div class="msg">' + (input.dataset.새줄 && 지금상태 !== '중' ? 지금글() : '단품 목록을 읽는 중…') + '</div>'; return; }
   실시간묻기(input);
   const 낱 = input.value.toLowerCase().split(/\s+/).filter(Boolean);
   후보들 = [];
   if(낱.length) for(const d of 목){ if(낱.every(w => d.찾글.includes(w))){ 후보들.push(d); if(후보들.length >= 50) break; } }
-  let t = '';
+  let t = input.dataset.새줄 ? `<div class="msg">${지금글()}</div>` : '';   /* v1.22.0 */
   if(낱.length && !후보들.length){
     const 조 = [...new Set(input.value.toLowerCase().match(/[가-힣]+|[0-9]+|[a-z]+/g)||[])].filter(w => w.length >= 2);
     const 점 = [];
@@ -667,12 +706,13 @@ function 후보그리기(input){
   }
   if(!낱.length) t += '<div class="msg">단품명 · 단품코드를 치세요</div>';
   else if(!후보들.length) t += '<div class="msg">맞는 단품 없음</div>';
-  const 있음 = input.dataset.추가 ? 칸코드들(input.closest('td')) : new Set();   /* v1.9.0 */
+  const 있음 = input.dataset.새줄 ? 업체코드들() : input.dataset.추가 ? 칸코드들(input.closest('td')) : new Set();   /* v1.9.0 */
   t += 후보들.map((d,i) => `<div data-i="${i}" class="${i===0?'on':''}${있음.has(VP단품단추.키(d.코드))?' got':''}">${있음.has(VP단품단추.키(d.코드))?'✓ ':''}${글(d.이름)}<span class="cd">${글(d.코드)}${d.상태&&d.상태!=='판매중'?' · '+글(d.상태):''}</span></div>`).join('');
   후보.innerHTML = t;
 }
 function 고르기(input, d){
   if(!d) return;
+  if(input.dataset.새줄){ 새줄더하기(input, d); return; }   /* v1.22.0 */
   if(input.dataset.추가){   /* v1.9.0 단품 추가 — 같은 칸에 겹치면 막음 */
     const td = input.closest('td'), k = input.dataset.추가;
     if(칸코드들(td).has(VP단품단추.키(d.코드))) return;
@@ -699,6 +739,60 @@ function 추가칸(값, 옛코드){
   const 추 = `<button type="button" class="단추가" data-k="${글(k)}">단품 추가</button>`;
   return 목.length ? 단추끝(h, 추) : h.replace('</button></div>', '</button>' + 추 + '</div>');
 }
+/* ════ v1.22.0 벤더피아 단품 = 이 업체의 새 줄 ════
+   줄 = 엑셀 줄과 같은 꼴 {행, v:[칸 차례]} + 새:{때, 출처} — 읽는 쪽(품목등록test서버용·영림원품목등록·로앤·이룸·재단·조혼가구부속명·보링변환·입력폼·생산입고)은 엑셀 줄과 가리지 않음.
+   채우는 칸 = no(맨 끝 번호 + 1) · 단품코드 · 단품명 · 매입처(그 업체 이름을 매입처로 쓰는 줄이 있으면 그 이름, 매입처가 하나뿐이면 그것, 아니면 빈칸). 나머지 빈칸. 행 = 900001 부터(엑셀 행과 안 겹침). */
+const 표코드칸 = k => [...document.querySelectorAll('#속 .dpr-t button[data-vpc]')].find(b => VP단품단추.키(b.dataset.vpc) === k);
+function 업체코드들(){   /* 이 업체에 이미 있는 코드 = 원래 · 교체 새 코드 · 칸 안 추가분 */
+  const d = 받은[고른] || {}, ci = (d.칸 || []).indexOf('단품코드'), 키 = VP단품단추.키, s = new Set();
+  if(ci >= 0) for(const r of d.줄 || []) if(키((r.v || [])[ci])) s.add(키(r.v[ci]));
+  for(const x of Object.values(교체[고른] || {})) s.add(키(x.새코드));
+  for(const 목 of Object.values(추가[고른] || {})) for(const x of 목 || []) if(x && x.코드) s.add(키(x.코드));
+  return s;
+}
+function 그칸으로(k){
+  const b = 표코드칸(k), tr = b ? b.closest('tr') : 표줄들().find(x => VP단품단추.키(x.dataset.wc) === k), td = tr && (tr.querySelector('td[data-ok]') || tr.children[0]);
+  if(td) 칸고름(td, true);
+}
+let 새중 = false;
+async function 새줄더하기(input, d){
+  const 키 = VP단품단추.키, k = 키(d.코드), u = 고른, 코드 = String(d.코드).trim(), 이름 = String(d.이름 ?? '').trim();
+  if(새중 || !k || !이름 || window.단품공유) return;
+  const 닫 = () => { input.value = ''; 후보칸 = null; input.blur(); 후보닫기(); };
+  if(업체코드들().has(k)){ 닫(); 그칸으로(k); return; }
+  새중 = true;
+  try{
+    const { doc, getDoc, runTransaction } = window.fbRead, 남 = [];
+    for(const w of 업체들){ if(w === u) continue;
+      const s = await getDoc(doc(window.db, ...창고자리, 문서이름(w))), x = s.exists() ? s.data() : {}, i = (x.칸 || []).indexOf('단품코드');
+      if(i >= 0 && (x.줄 || []).some(r => 키((r.v || [])[i]) === k)) 남.push(별명(w)); }
+    if(남.length && !confirm(`「${이름}」 은 ${남.join(' · ')}에 이미 있습니다. ${별명(u)}에도 추가하겠습니까?`)) return;
+    const 곳 = doc(window.db, ...창고자리, 문서이름(u));
+    await runTransaction(window.db, async 한 => {
+      const s = await 한.get(곳); if(!s.exists()) throw new Error('업체 자료가 없습니다');
+      const x = s.data(), 칸 = x.칸 || [], 줄 = x.줄 || [], I = n => 칸.indexOf(n), ci = I('단품코드'), ni = I('단품명'), mi = I('매입처'), no = I('no');
+      if(ci < 0 || ni < 0) throw new Error('단품코드·단품명 칸이 없습니다');
+      if(줄.some(r => 키((r.v || [])[ci]) === k)) return;   /* 다른 창에서 방금 더함 */
+      const v = 칸.map(() => null); v[ci] = 코드; v[ni] = 이름;
+      if(no >= 0) v[no] = Math.max(0, ...줄.map(r => +r.v[no] || 0)) + 1;
+      if(mi >= 0){ const 매 = [...new Set(줄.map(r => String(r.v[mi] ?? '').trim()).filter(Boolean))]; v[mi] = 매.includes(u) ? u : 매.length === 1 ? 매[0] : null; }
+      한.update(곳, { 줄:[...줄, { 행:Math.max(900000, ...줄.map(r => +r.행 || 0)) + 1, v, 새:{ 때:new Date().toISOString(), 출처:'벤더피아' } }] });
+    });
+    닫();
+    for(let i = 0; i < 50 && 고른 === u && !업체코드들().has(k); i++) await new Promise(풀 => setTimeout(풀, 100));   /* 창고 알림이 와서 표에 나타날 때까지 */
+    if(고른 === u) 그칸으로(k);
+  }catch(e){ alert('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')); }
+  finally{ 새중 = false; }
+}
+async function 새줄빼기(코드){
+  const k = VP단품단추.키(코드), u = 고른, { doc, runTransaction, deleteField } = window.fbRead, 곳 = doc(window.db, ...창고자리, 문서이름(u)), 교곳 = doc(window.db, ...교체자리, 문서이름(u));
+  try{ await runTransaction(window.db, async 한 => {
+    const s = await 한.get(곳), x = s.data() || {}, ci = (x.칸 || []).indexOf('단품코드'), 줄 = x.줄 || [], 남 = 줄.filter(r => !(r.새 && VP단품단추.키(r.v[ci]) === k));
+    if(남.length === 줄.length) return;
+    한.update(곳, { 줄:남 });
+    한.set(교곳, { 업체:u, 교체:{ [k]:deleteField() }, 추가:{ [k]:deleteField() } }, { merge:true });   /* 다시 더할 때 옛 교체·추가가 안 따라오게 */
+  }); }catch(e){ alert('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')); }
+}
 function 추가저장(k, 새목){
   const { doc, setDoc, deleteField } = window.fbRead, u = 고른;
   const 지킴 = window.쓰기지킴 && 쓰기지킴.상태, 풂 = window.단품공유 && 지킴 && 지킴.멈춤 === '공유';   /* v1.11.0 공유 주소 = 이 저장만 엶(옛판·잦음 멈춤은 그대로) */
@@ -719,6 +813,10 @@ document.addEventListener('click', e => {
     td.insertAdjacentHTML('beforeend', '<div class="vk"><input type="search" placeholder="단품 검색" autocomplete="off" enterkeyhint="search"></div>');
     const input = td.querySelector('.vk input'); input.dataset.추가 = a.dataset.k;
     input.focus(); 후보그리기(input); return; }
+  const 새 = e.target.closest && e.target.closest('.새빼기');   /* v1.22.0 */
+  if(새){ e.preventDefault(); e.stopPropagation();
+    if(새.closest('td.전달')){ alert('전달완료된 단품은 뺄 수 없습니다'); return; }
+    if(confirm('빼겠습니까?')) 새줄빼기(새.dataset.c); return; }
   const x = e.target.closest && e.target.closest('.덧빼기');
   if(x){ e.preventDefault(); e.stopPropagation();
     const 그것 = 추가목록(x.dataset.k).find(d => VP단품단추.키(d.코드) === VP단품단추.키(x.dataset.c));
@@ -750,6 +848,11 @@ document.addEventListener('keydown', e => {
   if(!e.target.matches('.vk input')) return;
   if(e.key === 'Escape'){ 후보칸 = null; e.target.blur(); 후보닫기(); }
   else if(e.key === 'Enter' && 후보들.length && e.target.value.trim()){ e.preventDefault(); 고르기(e.target, 후보들[0]); }
+});
+document.getElementById('새칸').addEventListener('focus', e => { 지금받기(); 후보그리기(e.target); });   /* v1.22.0 */
+addEventListener('vp단품칠함', () => {   /* v1.22.0 방금 더한 단품이 공개 사본에 아직 없음 = 까닭만 바로 */
+  const 있 = new Set(VP단품단추.단품목록().map(d => VP단품단추.키(d.코드))); if(!있.size) return;
+  document.querySelectorAll('#속 .새빼기').forEach(x => { if(있.has(VP단품단추.키(x.dataset.c))) return; const b = 표코드칸(VP단품단추.키(x.dataset.c)); if(b) b.title = '새 단품 — 벤더피아연동 단품관리를 한 번 열면 양품·관련 상품이 이어집니다'; });
 });
 window.addEventListener('resize', () => { if(후보칸) 후보칸.blur(); });
 document.addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리(후보칸); }, true);
