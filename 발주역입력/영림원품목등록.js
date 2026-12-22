@@ -658,6 +658,7 @@ const 제통합줄 = p => { const m = !본흐름중 && 색모.get(p); return !!m
 const 재단흐름 = v => 흐름공정(v).공들.some(x => x === '재단' || x === '재공품재단' || AMT통합인(x));
 const 제통합대상 = p => { const v = 본흐름(p); return v ? 재단흐름(v) : !본보기(() => 값(p, '공정흐름')).trim() && !!본보기(() => 값(p, '합판코드')).trim(); };
 const 제통합흐름 = p => 제통합줄(p) ? 원값(p, 부흐름칸).trim() || (제통합대상(p) ? AMT통합 : '') : '';
+const 통합무엣 = p => { if(!제통합줄(p)) return false; const v = 본흐름(p); return !!v && !AMT통합인(v) && !흐름공정(v).공들.some(x => x.includes('엣지')); };   /* v2.364.1 원래 흐름에 엣지가 없던 부속(백판넬 등) = 필름 줄 없음 */
 function 제흐름왜(m){   /* 제품 흐름을 못 바꾸는 까닭 = 제품이나 그 제품만 쓰는 부속이 입력폼·영림원에 이미 있음 */
   const 있 = p => { const w = 자리잠김왜(p, '공정흐름'); if(w) return w + ' — ' + p;
     for(const [n, mm] of Object.entries(메뉴칩 || {})){ if(n === '품목') continue; const c = mm && mm.get && (mm.get(p) || mm.get(바꾼원(p))), s = c && ['대기', '진행중', '완료'].find(x => c[x]); if(s) return '입력폼 ' + n + ' ' + s + ' — ' + p; } return ''; };
@@ -1596,7 +1597,7 @@ const 엣지관련칸 = ['엣지두께','엣지W','엣지D','필름코드'];   /
    부속(반제품) = 조혼가공통합과 같음(그 한 공정 밑 원장 합판 + 엣지필름 · 합판코드 꼭 · 엣지 칸 열림 · 보링수량 막음) · 외주단가만 다름 = v2.363.0 제품 단가 하나를 부속 줄에 나눔(가공단가관리 안 씀)
    단가 드롭 = 에이엠티 그외가공 명세(제품 단위, VAT포함) — 이름 닮은 줄 먼저 · 자동으로 넣지 않음 · 워크센터 처음 값 = AMT */
 function 엣지있음(p){ const f = BOM흐름(p);
-  if(통합흐름(f.v)){ const j = 조혼값.get(p); if(j && '조혼엣지' in j) return j.조혼엣지 === '있음'; if(AMT통합인(f.v)) return true; }   /* v2.159.4 조혼생산제품정보 줄 + 흐름 조혼가공통합 = 엑셀 엣지면 기준(그 메뉴가 보냄) */
+  if(통합흐름(f.v)){ const j = 조혼값.get(p); if(j && '조혼엣지' in j) return j.조혼엣지 === '있음'; if(AMT통합인(f.v)) return !통합무엣(p); }   /* v2.159.4 조혼생산제품정보 줄 + 흐름 조혼가공통합 = 엑셀 엣지면 기준(그 메뉴가 보냄) */
   return !!f.v && 흐름공정(f.v).공들.some(x => x.includes('엣지')); }
 /* v2.234.0 분배 방(사장님 「영림원품목등록 - 조혼 - 엣지W /D 정보를 입력할 수 있게 … 이곳에서 수정된정보는 조혼생산제품정보 쪽에서도 수정적용」) — 조혼 구역 반제품 줄 엣지W·D = 늘 입력(공정흐름·엣지면·부속 막음 없음)
    저장 = 조혼생산제품정보 _입력.값[줄키] (그 메뉴 손 값과 같은 자리 · 같은 묶음 모든 벌 같이) + _보내기 그 줄 값 바로 고침(그 메뉴가 안 열려 있어도 두 화면 같음) · 빈칸 = 엣지면 규칙 값
@@ -2756,7 +2757,7 @@ window.정렬모두풀기 = 정렬모두풀기;
 function 기본꼭칠(통 = 받은[품목시트]){
   if(!통 || !통.querySelector) return;
   통.querySelectorAll('tbody tr[data-p]').forEach(tr => {
-    const p = tr.dataset.p, 공들 = 흐름공정(BOM흐름(p).v).공들, 재 = 공들.some(x => x==='재단' || x==='재공품재단'), 엣 = 공들.some(x => x.includes('엣지')), 보 = 흐름공정(원흐름(p).v).공들.some(x => x.includes('보링')), 보f = BOM흐름(p), 통 = AMT통합인(보f.v), 무엣 = 통 && 값(p, '엣지W').trim() === '0' && 값(p, '엣지D').trim() === '0';   /* v2.361.1 AMT통합가공 = 재단·엣지를 안에 가짐 → 같은 빈칸 빨강(엣지W·D 둘 다 0 = 엣지 없음) */   /* v2.211.0 보링수량 필수 = 칸 값 흐름 */
+    const p = tr.dataset.p, 공들 = 흐름공정(BOM흐름(p).v).공들, 재 = 공들.some(x => x==='재단' || x==='재공품재단'), 엣 = 공들.some(x => x.includes('엣지')), 보 = 흐름공정(원흐름(p).v).공들.some(x => x.includes('보링')), 보f = BOM흐름(p), 통 = AMT통합인(보f.v), 무엣 = 통 && (통합무엣(p) || (값(p, '엣지W').trim() === '0' && 값(p, '엣지D').trim() === '0'));   /* v2.361.1 AMT통합가공 = 재단·엣지를 안에 가짐 → 같은 빈칸 빨강(엣지W·D 둘 다 0 = 엣지 없음) */   /* v2.211.0 보링수량 필수 = 칸 값 흐름 */
     let 소본 = false;
     tr.querySelectorAll('td[data-k]').forEach(td => {
       const k = td.dataset.k; let 왜 = '';
