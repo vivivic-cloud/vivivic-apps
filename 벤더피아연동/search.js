@@ -284,6 +284,15 @@
     상품단추불러오기();
     return;
   }
+  /* 12-22 [새 지시 라트관리] 메인 메뉴 「라트관리」 = `orderMst.aspx#vgLot` — 형제 `라트관리.js` 가 벤더피아 진짜 Lot 화면을 탭으로 세운다. */
+  if (CS전용 && /(^|[#&])vgLot\b/i.test(location.hash || "")) {
+    const sc = document.createElement("script");
+    sc.src = 형제("라트관리.js");
+    sc.async = false;
+    sc.addEventListener("error", () => window.VP말?.("라트관리:글 못 받음"));
+    document.head.appendChild(sc);
+    return;
+  }
   /* 11-07 [새 지시 CS정산] 메인 메뉴 「CS정산」 = `orderMst.aspx#vgCal` — 올리기·대조는 형제 파일 `cs정산.js`(확장이 search.js 를 보내는 쪽이라 덮어쓰기 없이 된다).
      [새 지시 CS정산목록] 사장님(그대로): 「일치하는 벤더피아의 주문관리 목록이 나타나야 함」
      → 일찍 돌아가지 않고 이 글을 끝까지 돌려 **CS등록과 같은 표**(`머리알기`+`addRows`)를 세운다. 맨 끝 `VP정산표` 가 그 표를 cs정산.js 에 빌려준다. */
