@@ -31,6 +31,8 @@
 #vp-root .vp-라트재고 td button { padding: 0; border-radius: 0; background: none; color: #337ea9; font: inherit; font-weight: 700; }
 #vp-root .vp-라트재고 td button:hover { text-decoration: underline; }
 #vp-root .vp-라트재고 tr.vp-합계 td { background: #f5f5f5; font-weight: 700; }
+#vp-root .vp-매입처 { margin-left: 10px; font-size: 12px; font-weight: 600; }
+#vp-root .vp-매입처 select { width: auto; max-width: 280px; margin: 0 0 0 4px; padding: 3px 6px; font-size: 12px; }
 #vp-root .vp-라트 [hidden] { display: none; }
 html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-sheet):not(.vg-hint):not(.vg-toast) { display: flex !important; }`;
   document.head.appendChild(st);
@@ -77,9 +79,9 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     const 판 = document.createElement("div");
     판.className = "vp-라트재고";
     판.innerHTML = `<div><span><button type="button" class="vp-새로">새로 받기</button> <span class="vp-때"></span></span><div class="vp-현황"></div></div>
-      <div hidden><span><button type="button" class="vp-뒤로">← 창고 목록</button></span><div class="vp-상세"></div></div>`;
+      <div hidden><span><button type="button" class="vp-뒤로">← 창고 목록</button><label class="vp-매입처">매입처 <select></select></label></span><div class="vp-상세"></div></div>`;
     const [목록칸, 상세칸] = 판.children;
-    const 새로 = 판.querySelector(".vp-새로"), 때 = 판.querySelector(".vp-때"), 현황 = 판.querySelector(".vp-현황"), 상세 = 판.querySelector(".vp-상세");
+    const 새로 = 판.querySelector(".vp-새로"), 때 = 판.querySelector(".vp-때"), 현황 = 판.querySelector(".vp-현황"), 상세 = 판.querySelector(".vp-상세"), 매입처칸 = 판.querySelector(".vp-매입처 select");
 
     function 표(칸, 머리, 줄들, 열쇠) {
       const 통 = 칸.appendChild(document.createElement("div"));
@@ -151,6 +153,8 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
           if (!창고들.has(x[창고자리])) 창고들.set(x[창고자리], { 줄: [], Lot: [] });
           창고들.get(x[창고자리]).줄.push(x);
         }
+        const 단품자리 = 머리.indexOf("단품코드"), 매입자리 = 머리.indexOf("매입처");
+        const 매입처들 = new Map(줄들.map((x) => [x[단품자리], x[매입자리]]));   // Lot 표에는 매입처가 없어 단품코드로 찾는다
         현황.textContent = "";
         const 합 = (몫) => 자리.map((i) => 글수(몫.reduce((a, x) => a + 수(x[i]), 0)));
         const 몸 = 표(현황, ["창고", "단품 종류", ...셀칸, "Lot 수량"], [
@@ -162,7 +166,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
           b.type = "button"; b.textContent = 칸.textContent;
           칸.replaceChildren(b);
           몸.rows[i].style.cursor = "pointer";
-          몸.rows[i].addEventListener("click", () => 상세보기(b.textContent, v, 머리));
+          몸.rows[i].addEventListener("click", () => 상세열기(b.textContent, v, 머리, 매입처들));
         });
         몸.lastElementChild.className = "vp-합계";
         const 시각 = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + " 기준" + (줄들.length < 총 ? " · ⚠ " + 글수(총) + "줄 가운데 " + 글수(줄들.length) + "줄만 받음" : "") + " · 판매중·중지·품절 모두 · 수량이 모두 0인 단품은 뺌";
@@ -182,6 +186,22 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
         때.textContent = "재고를 못 받았습니다: " + e.message;
       }
       새로.disabled = false;
+    }
+    /* 12-22 [새 지시 창고 매입처 고르기] 사장님(그대로): 「창고선택시 매입처별 선택해서 해당 내역 보이게 해줘」 */
+    function 상세열기(이름, v, 머리, 매입처들) {
+      const 자리 = 머리.indexOf("매입처"), 셈 = new Map();
+      const Lot매입처 = (x) => 매입처들.get(x[0]) || "";
+      for (const x of v.줄) 셈.set(x[자리], (셈.get(x[자리]) || 0) + 1);
+      for (const x of v.Lot) if (!셈.has(Lot매입처(x))) 셈.set(Lot매입처(x), 0);   // 재고는 없고 Lot 만 있는 매입처
+      const 이름들 = [...셈.keys()].sort((a, z) => a.localeCompare(z, "ko"));
+      매입처칸.replaceChildren(new Option("전체 (" + 글수(v.줄.length) + "종)", "전체"),
+        ...이름들.map((m, i) => new Option((m || "매입처 없음") + " (" + 글수(셈.get(m)) + "종)", i)));
+      매입처칸.onchange = () => {
+        const m = 이름들[매입처칸.value];
+        if (m === undefined) return 상세보기(이름, v, 머리);
+        상세보기(이름 + " · " + (m || "매입처 없음"), { 줄: v.줄.filter((x) => x[자리] === m), Lot: v.Lot.filter((x) => Lot매입처(x) === m) }, 머리);
+      };
+      상세보기(이름, v, 머리);
     }
     function 상세보기(이름, v, 머리) {
       상세.textContent = "";

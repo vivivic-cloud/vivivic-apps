@@ -22,8 +22,8 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     if (/StockList\.aspx/i.test(u.pathname) && !/Lot/.test(u.pathname)) {
       /* 가짜 재고 — 본사 둘(하나는 모두 0) · H구매확인 하나 · 고르기에 없는 창고 하나 */
       const h = ['', '재고번호', '창고코드', '창고', '분류명', '매입처', '단품코드', '단품명', '옵션', '박스코드', '적정재고30', '20일', '10일', '단가', '양품수', '금액', '불량품', '금액', '미확정건', '출고예정', '입고예정', '가용재고', '가용금액', '비고', '이력'];
-      const 한 = (n, w, q, 불) => ['', n, w, w, '분', '매', 'c' + n, '가짜' + n, '', '', '0', '0', '0', '10', q, '77', 불, '0', '0', '0', '0', q, '0', '', '보기'];
-      return html(`<body><form>${창고}<select name="c$ddlStatus"><option value="전체">전체</option></select><select name="c$ddlRowCnt"><option>700</option></select><input type="image" id="btnSearch" name="c$btnSearch"></form>총 5건<table>${줄([h], 'th')}${줄([한(1, '0.본사', '1,200', '3'), 한(2, '0.본사', '0', '0'), 한(3, 'H구매확인', '235', '0'), 한(4, '고려', '-4', '0'), 한(5, '0.본사', '5,000', '0')])}</table></body>`);
+      const 한 = (n, w, q, 불, 매 = '매') => ['', n, w, w, '분', 매, n === 2 ? 'L1' : 'c' + n, '가짜' + n, '', '', '0', '0', '0', '10', q, '77', 불, '0', '0', '0', '0', q, '0', '', '보기'];
+      return html(`<body><form>${창고}<select name="c$ddlStatus"><option value="전체">전체</option></select><select name="c$ddlRowCnt"><option>700</option></select><input type="image" id="btnSearch" name="c$btnSearch"></form>총 5건<table>${줄([h], 'th')}${줄([한(1, '0.본사', '1,200', '3'), 한(2, '0.본사', '0', '0'), 한(3, 'H구매확인', '235', '0'), 한(4, '고려', '-4', '0'), 한(5, '0.본사', '5,000', '0', '나')])}</table></body>`);
     }
     if (/LotNoBarCodeStockList/i.test(u.pathname)) {
       const 고른 = r.request().method() === 'POST' ? (r.request().postData().match(/ddlWarehouse"\r\n\r\n(\d+)/) || [])[1] : '0';
@@ -70,11 +70,21 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const 상 = await p.$$eval('.vp-상세 table', (l) => l.map((t) => [...t.rows].map((r) => [...r.cells].map((c) => c.textContent).join('|'))));
   재(상.length === 2 && 상[0][1] === 'L1|가짜Lot||2', '상세 위 = Lot 재고 따로');
   재(/^분류명\|매입처\|단품코드\|단품명/.test(상[1][0]) && /c5\|가짜5/.test(상[1][1]) && 상[1].length === 3, '상세 = 그 창고 줄만, 양품수 많은 순');
+  const 고른상세 = async (글) => {
+    await p.selectOption('.vp-매입처 select', { label: 글 });
+    return p.$$eval('.vp-상세 table', (l) => l.map((t) => [...t.tBodies[0].rows].map((r) => r.cells[t.tHead.rows[0].cells.length > 4 ? 2 : 0].textContent).join()));
+  };
+  재((await p.$$eval('.vp-매입처 option', (l) => l.map((o) => o.text).join('|'))) === '전체 (2종)|나 (1종)|매 (1종)', '매입처 고르기 = 그 창고 것만, 종류 수');
+  재((await 고른상세('나 (1종)')).join('/') === 'c5', '매입처를 고르면 그 매입처 단품만 · 남의 Lot 는 빠진다');
+  재((await 고른상세('매 (1종)')).join('/') === 'L1/c1', 'Lot 도 단품코드로 매입처를 찾아 함께 걸러진다');
+  재((await 고른상세('전체 (2종)')).join('/') === 'L1/c5,c1', '전체로 돌아온다');
   await p.evaluate(() => { const b = document.querySelectorAll('.vp-상세 tbody')[1]; for (let i = 0; i < 200; i++) b.appendChild(b.rows[0].cloneNode(true)); });
   재(await p.evaluate(() => { const t = document.querySelectorAll('.vp-상세 .vp-표통')[1]; return t.scrollHeight > t.clientHeight && t.getBoundingClientRect().bottom <= innerHeight; }), '줄이 많아도 표 통이 화면 안에서 밀린다');
   재(!(await p.isVisible('.vp-현황')), '상세가 열리면 현황은 숨는다');
   await p.click('.vp-뒤로');
   재(await p.isVisible('.vp-현황') && !(await p.isVisible('.vp-상세')), '「← 창고 목록」 = 현황으로');
+  await p.click('.vp-현황 button:text-is("외주")');
+  재((await p.$$eval('.vp-매입처 option', (l) => l.map((o) => o.text).join('|'))) === '전체 (0종)|매 (0종)' && (await p.$$('.vp-상세 table')).length === 1, '다른 창고 = 제 매입처로 새로, Lot 만 있는 창고도');
   재(!오류.length, '쪽 오류 0 ' + 오류.join(' / '));
   await b.close();
   console.log(빨강 ? `\n빨강 ${빨강}` : '\n모두 초록');
