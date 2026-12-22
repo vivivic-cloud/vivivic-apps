@@ -698,7 +698,7 @@ const 외단열 = 11, 외시작열 = 12, AMT열 = 13;
 function AMT칸막기(줄){ const 묶 = new Map();   /* 줄 = [{r, o}] */
   for(const x of 줄){ const { r, o } = x;
     if(AMT여러제품(o.p)){ r[AMT열] = ''; continue; }
-    const z = AMT나눔(o.모);
+    const z = AMT나눔(o.모); if(r[외시작열]) delete r[외시작열].살;   /* 입력은 되지만 넣을 곳처럼 보이지 않게 */
     r.forEach((c, i) => { if(i === 외시작열 || i === AMT열 || !c || !c.편) return;
       if(String(저값(c.편.p, c.편.k, '')).trim()){ if(i === 외단열) c.t = '손으로 넣은 부속 단가 — 지우면 자동으로 나뉨'; return; }
       if(i !== 외단열 && !String(c.v ?? '').trim()) return;

@@ -211,5 +211,5 @@ body:not(.메뉴펼침) .wrap>:is(header,.쪽길,.머리줄,#고름),body:not(.�
 /* v2.367.0 외주계약등록 AMT통합가공 — 넣을 곳 한 칸 · 자동 칸 표시 */
 .dpr-t td.AMT나눔칸::before,.dpr-t td.AMT자동:not(.편집중)::before,.dpr-t td.AMT넣기:not(.편집중)::before{font-size:10.5px;font-weight:500;color:var(--vg-muted);margin-right:5px}
 .dpr-t td.AMT나눔칸::before{content:'자동으로 나뉨'}.dpr-t td.AMT자동:not(.편집중)::before{content:'명세에서 자동'}
-.dpr-t td.AMT넣기:not(.편집중)::before{content:'여기에 제품 단가 입력 (부가세 포함)';font-weight:700;color:#c62828}
+.dpr-t td.AMT넣기:not(.편집중)::before{content:'여기에 제품 단가 입력 (부가세 포함)';font-weight:700;color:#c62828;margin-left:22px}   /* 왼쪽 = ▾ 자리 */
 #단가띠{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;font-size:12.5px;color:#c62828}#단가띠 .chip{border-color:#e53935;color:#c62828}
