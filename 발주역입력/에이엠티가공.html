@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 에이엠티 그외가공 — 에이엠티 거래명세표(PDF 「곡면,신제품등 그외가공」, 월별)를 한 목록으로 본다.
-     사장님 12-22: 「그럼 일단 목록으로 보이게 해줘」(목록만 — 누계·메모·단품 연결 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.0
+     사장님 12-22: 「그럼 일단 목록으로 보이게 해줘」(메모·단품 연결 없음).
+     v1.1.0(12-22): 사장님 「에이엠티명세 에 누계보여줘」 — 「누계」 버튼 = 제품명·작업 종류가 글자까지 같은 줄을 묶음(PO 는 안 봄), 총금액 큰 차례, 달별 수량.
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
      ⚠ 값은 창고(artifacts/vivivic-4b7ef/public/data/발주역입력_에이엠티가공)에서 **읽기만** 한다.
         창고에 넣는 것은 tools/에이엠티가공읽기.py. 공개 저장소라 업무 값은 이 파일에 없다.
      겉꼴은 로앤.html · 비빅품목등록.html(셀 모양 표 · 월 버튼 · 화면 높이 표 상자)과 같다. -->
@@ -106,7 +107,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.0.0</div>
+  <div class="badge">v1.1.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html" class="on">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>에이엠티 그외가공</h1>
@@ -126,6 +127,7 @@ const 칸 = ['출고일','제품명','PO NO.','작업 종류','수량','단가',
 const 숫자칸 = new Set(['수량','단가','금액']), 금액칸 = new Set(['단가','금액']), 붙박이 = '제품명';
 const 차례 = [붙박이, ...칸.filter(k => k !== 붙박이)];   /* 옆으로 밀어도 제품명이 남게 맨 앞 */
 const 찾기 = document.getElementById('찾기'), 속 = document.getElementById('속'), 상태 = document.getElementById('목상태');
+const 달글 = m => +m.slice(5) + '월', 수글 = x => x.toLocaleString('ko-KR');
 let 줄들 = [], 고른 = '전체', 답했나 = false;
 
 window.목록못읽음 = (큰, 까닭) => { 답했나 = true; 상태.hidden = false;
@@ -137,7 +139,7 @@ window.목록받음 = 달문서들 => {
   줄들 = 달문서들.flatMap(d => d.줄.map(r => { const o = { 달:d.달 }; d.칸.forEach((k, i) => o[k] = r.v[i]); return o; }));
   if(!줄들.length){ window.목록못읽음('창고에 에이엠티 그외가공 내역이 없습니다'); return; }
   답했나 = true; 상태.hidden = true; 찾기.hidden = false;
-  document.getElementById('고름').innerHTML = ['전체', ...달문서들.map(d => d.달)].map(m => `<button class="chip${m === 고른 ? ' on' : ''}" data-m="${글(m)}">${m === '전체' ? m : +m.slice(5) + '월'}</button>`).join('');
+  document.getElementById('고름').innerHTML = ['전체', ...달문서들.map(d => d.달), '누계'].map(m => `<button class="chip${m === 고른 ? ' on' : ''}" data-m="${글(m)}">${/^\d/.test(m) ? 달글(m) : m}</button>`).join('');
   그리기();
 };
 document.getElementById('고름').onclick = e => { const b = e.target.closest('.chip'); if(!b) return;
@@ -146,14 +148,36 @@ document.getElementById('고름').onclick = e => { const b = e.target.closest('.
 
 function 그리기(){
   const 낱 = 찾기.value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean);
-  const 보임 = 줄들.filter(r => { if(고른 !== '전체' && r.달 !== 고른) return false;
+  const 보임 = 줄들.filter(r => { if(고른 !== '전체' && 고른 !== '누계' && r.달 !== 고른) return false;
     const g = 칸.map(k => r[k]).join(' ').toLowerCase().replace(/\s+/g, ''); return 낱.every(w => g.includes(w)); });
   if(!보임.length){ 속.innerHTML = '<div class="state"><div class="big">맞는 줄 없음</div></div>'; return; }
+  if(고른 === '누계'){ 누계그리기(보임); return; }
   const cls = k => (k === 붙박이 ? 'dpr-k 긴' : '') + (숫자칸.has(k) ? ' num' : '') + (금액칸.has(k) ? ' 단가막' : '');
   const 합 = k => 보임.reduce((a, r) => a + (수(r[k]) || 0), 0).toLocaleString('ko-KR');
   속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr>' + 차례.map(k => `<th class="${k === 붙박이 ? 'dpr-k 긴' : ''}">${머리[k] || k}</th>`).join('') + '</tr></thead><tbody>'
     + 보임.map(r => '<tr>' + 차례.map(k => `<td class="${cls(k)}">${글(r[k])}</td>`).join('') + '</tr>').join('')
     + '<tr class="합">' + 차례.map(k => `<td class="${cls(k)}">${k === 붙박이 ? '합계 ' + 보임.length + '줄' : k === '수량' || k === '금액' ? 합(k) : ''}</td>`).join('') + '</tr></tbody></table></div>';
+}
+
+/* 누계 — 찾기에 걸린 줄만 묶어 더한다(목록 합계와 늘 같다). 금액·단가가 빈 줄은 0 으로 치지 않고 몇 줄인지 적는다(금액 없는 줄 = 가려지지 않게 따로 칸). */
+function 누계그리기(보임){
+  const 달들 = [...new Set(줄들.map(r => r.달))], 묶 = new Map();
+  const 더함 = (g, r) => { const q = 수(r['수량']), 금 = 수(r['금액']);
+    if(q !== null){ g.수 += q; g.달[r.달] = (g.달[r.달] || 0) + q; }
+    if(금 !== null) g.금 = (g.금 || 0) + 금; else g.빈금++; };
+  const 새 = r => ({ p:r['제품명'], 종:r['작업 종류'], 수:0, 금:null, 빈금:0, 빈단:0, 달:{}, 단:new Map() });
+  const 총 = 새({});
+  for(const r of 보임){
+    const 열 = r['제품명'] + '\t' + r['작업 종류']; let g = 묶.get(열); if(!g) 묶.set(열, g = 새(r));
+    더함(g, r); 더함(총, r);
+    if(수(r['단가']) === null) g.빈단++; else g.단.set(r['단가'], (g.단.get(r['단가']) || new Set()).add(r.달));
+  }
+  const 단글 = g => [...(g.단.size > 1 ? [...g.단].map(([v, 달]) => [...달].map(m => +m.slice(5)).join('·') + '월 ' + 글(v)) : [...g.단.keys()].map(글)), ...(g.빈단 ? [`단가 없음 ${g.빈단}줄`] : [])].join('<br>');
+  const 줄 = (g, 이름, 종, 단) => `<td class="dpr-k 긴">${이름}</td><td>${종}</td><td class="num">${수글(g.수)}</td><td class="num 단가막">${단}</td><td class="num 단가막">${g.금 === null ? '' : 수글(g.금)}</td><td class="num">${g.빈금 ? g.빈금 + '줄' : ''}</td>` + 달들.map(m => `<td class="num">${m in g.달 ? 수글(g.달[m]) : ''}</td>`).join('');
+  const 들 = [...묶.values()].sort((a, b) => (b.금 || 0) - (a.금 || 0) || b.수 - a.수 || a.p.localeCompare(b.p, 'ko'));
+  속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k 긴">제품명</th><th>작업 종류</th><th>총수량</th><th>단가(VAT포함)</th><th>총금액(VAT포함)</th><th>금액 없는 줄(합계에서 빠짐)</th>' + 달들.map(m => `<th>${달글(m)} 수량</th>`).join('') + '</tr></thead><tbody>'
+    + 들.map(g => '<tr>' + 줄(g, 글(g.p), 글(g.종), 단글(g)) + '</tr>').join('')
+    + '<tr class="합">' + 줄(총, `누계 ${들.length}줄`, '', '') + '</tr></tbody></table></div>';
 }
 </script>
 </body>
