@@ -24,7 +24,8 @@
       고르는 길 = 사람이 ▾ 로 고른 것과 같은 `쓴다`(runTransaction 한 번 · 고름셈 · 손값셈) — 다만 함께(v2)는 안 씀(같은 이름 줄은 모두 자동 대상에 이미 듦 · 사람이 고른 줄은 안 건드림)
       품번이 빈칸으로 셈되는 줄(같은 제품 같은 부속명 · 이미 쓰는 품번) = 고르지 않고 빨강 그대로. 기록 = _업체별단품고름.자동[행] {부, 번, 때} (사람 고름과 따로)
    자료: 발주역입력_영림원품목등록 / 품목등록업로드_n 줄 v[품번] · v[합판코드](시트 코드 — 영림원 자재 코드 아님) · _업체별단품고름 { 원:{행:{…, 명(원래 품명)}}, 신규:{부속명:{약, 때}}, 고름:{행:{부, 합, 번(빈칸이 되기 전 품번), 손(그때 손 값)}} }
-   쓰는 법: const 고 = 업체단품고름.만들기({ 칸:()=>칸, 조각:()=>창고 줄 그대로의 조각들, 잠김:제품=>까닭, 분할:true(▾ 에 분할), 확정:true(품번 있는 줄도 ▾), 앞:async()=>{}, 바뀜:()=>{}, 알림:글=>{}, 새번:제품=>바뀐 제품 품번 }); 고.구독(); */
+   쓰는 법: const 고 = 업체단품고름.만들기({ 칸:()=>칸, 조각:()=>창고 줄 그대로의 조각들, 잠김:제품=>까닭, 분할:true(▾ 에 분할), 확정:true(품번 있는 줄도 ▾), 앞:async()=>{}, 바뀜:()=>{}, 알림:글=>{}, 새번:제품=>바뀐 제품 품번 }); 고.구독();
+   v10(12-22): 쓰기 목 {홑:true} = 엑셀 올리기 — 그 줄만(같은 원래 부속명의 다른 줄로 안 번짐) */
 (function(){
   const 자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록'], 손자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록_입력'], 폼자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원폼'];
   const 파 = 'https://www.gstatic.com/firebasejs/11.2.0/';
@@ -195,10 +196,10 @@
         const 자기 = 자동 ? 자동셈(것, 고옛, 등록목).고를 : null; if(자기){ if(!자기.length) return; 목 = 자기.map(x => ({ 행:x.행, k:'부', v:x.v })); }   /* v9 창고에서 방금 읽은 것으로 다시 셈 */
         { const 들 = 목.filter(x => x.k === '부' && x.v).map(x => [것.줄.find(r => r.행 === +x.행), x.v]).filter(([r]) => r && 확정(r)); if(들.length && 쪽.확정){ if(목.length > 1) throw new Error('품번이 있는 줄은 하나씩'); return 이름바꿈(한, { 문, 것, 고옛, 바꿈:g.바꿈 || {}, r:들[0][0], v:들[0][1], 신규, 등록목, 때, 손들 }); } }   /* v8 */
         const 할 = new Set(), 셀 = new Set(), 합고 = new Map(), 고새 = Object.assign({}, 고옛), 바뀐 = new Set();
-        for(const { 행, k, v } of 목){ const r = 것.줄.find(x => x.행 === +행); if(!r || !v) continue;
+        for(const { 행, k, v, 홑 } of 목){ const r = 것.줄.find(x => x.행 === +행); if(!r || !v) continue;
           if(k === '번'){ if(것.원[r.행] && 트(r, '품목자산분류') === '반제품' && !트(r, '품번') && !쪽.잠김(모(r))){ 할.add(모(r)); 셀.add(String(r.행)); } continue; }
           if(!첫고를수(r, k, 것.원)) continue;
-          for(const x of k === '부' && !자기 ? 함께(r, 것) : [r]){ 할.add(모(x)); 고새[x.행] = Object.assign({}, 고새[x.행], { [k]:v }); 바뀐.add(String(x.행)); if(k === '부') 셀.add(String(x.행)); else 합고.set(x.행, v); } }
+          for(const x of k === '부' && !자기 && !홑 ? 함께(r, 것) : [r]){ 할.add(모(x)); 고새[x.행] = Object.assign({}, 고새[x.행], { [k]:v }); 바뀐.add(String(x.행)); if(k === '부') 셀.add(String(x.행)); else 합고.set(x.행, v); } }
         if(!할.size){ if(신규) throw new Error('이 줄은 지금 고를 수 없음'); return; }
         const ni = I('품명'), pi = I('품번'), hi = I('합판코드'), 쓸고 = {}, 쓸원 = {}, 옮 = new Map(); 바뀐.forEach(h => { 쓸고[h] = 고새[h]; });
         const 결들 = 고름셈(셀, 고새, 것, 등약(것), 등록목);
