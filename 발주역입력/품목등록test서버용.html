@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.1
+     v1.31.1(12-22): 부속명 ▾ 목록이 누른 자리에서 멀리 화면 맨 위에 뜨던 것 → 누른 ▾ 옆(긴 목록 높이를 줄인 뒤 자리를 잼).
      v1.31.0(12-22): 사장님 「테스트서버용 부속명 선택목록 상단에 부속명 검색으로 관련 부속명 나타나게 해」 — 부속명 ▾ 목록 맨 위 검색칸. 찾기 = 다른 검색창과 같음(띄어 쓴 낱말이 모두 든 것 · 없으면 비슷한 순) + 붙임표·괄호·점·띄어쓰기·대소문자 무시 · 약자로도 찾음. 열면 지금 부속명과 비슷한 이름이 먼저. 「신규등록」·「분할」·「되돌리기」 는 늘 검색칸 바로 아래. 고르기·저장 그대로.
      v1.30.0(12-20): 사장님 「테스트 서버용 부속선택 목록에 나타나는 부속명 옆에 품번에 자동으로 세팅되는 해당 영문표기가 나타나게 해줘」 — 부속명 ▾ 목록 글 = 「부속명 · 약자」. 약자 = 업체단품고름 등약()(품번 셈이 쓰는 값 그대로) · 약자 없는 부속명은 이름만. 고르는 값(data-v)·저장·품번 그대로 — 화면 글만.
      v1.29.0(12-16): 「테스트서버용 자리에 이답이 체크하면 들어올 수 있게 칸하나 만들고 거기에 작성해」 — 반제품 줄 규격 옆 「공정흐름」 칸. 누름 → 목록(입력폼 공정흐름 완료 이름)에서 고름 · × = 지움. 저장 자리 = 영림원품목등록 손 값 그대로(_입력/{제품}.값[반제품 품번].공정흐름) → 체크하면 품목등록업로드 공정흐름에 손 값(자동값보다 먼저)으로 보임. 체크 안 한 제품도 적음. 잠김 = 규격과 같은 근거 + 공통반자재·품번 바꾼 줄·품번 빈칸.
@@ -180,7 +181,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.31.0</div>
+  <div class="badge">v1.31.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -459,10 +460,11 @@ function 고열기(bt){
     inp.addEventListener('keydown', e => { if(e.isComposing) return; if(e.key === 'Escape') 동일닫기(); else if(e.key === 'Enter'){ e.preventDefault(); if(첫 !== null){ const v = 첫; 동일닫기(); 고.고르기(bt, 행, k, v); } } });   /* Enter = 맨 위(다른 검색창과 같음) · 비슷한 순일 땐 눌러서만 고름 */
     d.단추 = bt; }
   document.body.appendChild(d); 동일창 = d;
+  if(이름들.length){ d.style.maxHeight = '360px'; d.style.width = Math.max(d.offsetWidth, 210) + 'px'; }   /* v1.31.1 자리를 재기 전에 — 추려도 목록 넓이 그대로 */
   const q = bt.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
   let x = q.right + 10; if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
   d.style.left = x + 'px'; d.style.top = Math.max(4, Math.min(q.top, 끝 - h - 4)) + 'px'; d.style.maxHeight = Math.max(120, Math.min(360, 끝 - 8)) + 'px';
-  if(이름들.length){ d.style.width = Math.max(d.offsetWidth, 210) + 'px'; if(!matchMedia('(pointer:coarse)').matches) d.querySelector('input').focus({ preventScroll:true }); }   /* 추려도 목록 넓이 그대로 · 폰은 칸을 눌러야 자판 */
+  if(이름들.length && !matchMedia('(pointer:coarse)').matches) d.querySelector('input').focus({ preventScroll:true });   /* 폰은 칸을 눌러야 자판 */
   d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 동일닫기(); 고.고르기(bt, 행, k, it.dataset.v); });
 }
 document.addEventListener('click', e => {
