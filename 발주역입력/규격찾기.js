@@ -73,7 +73,7 @@ let 삼킴 = 0;
 function 막기(e){ e.stopImmediatePropagation(); e.stopPropagation(); if(e.cancelable && e.type !== 'touchstart') e.preventDefault(); }
 window.addEventListener('pointerdown', e => {
   const td = 칸찾기(e.target); if(!td || !단추위(td, e.clientX, e.clientY)) return;
-  삼킴 = Date.now(); 막기(e); 지금줄 = td.closest('tr') ? td.closest('tr').dataset.p || '' : ''; 열기(td.textContent.trim());
+  삼킴 = Date.now(); 막기(e); 지금줄 = td.closest('tr') ? td.closest('tr').dataset.p || '' : ''; 지금짝 = window.규격줄짝 ? window.규격줄짝(td.closest('tr')) : null; 열기(td.textContent.trim());
 }, true);
 for(const ev of ['mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'pointerup']) window.addEventListener(ev, e => {
   if(Date.now() - 삼킴 > 700) return; const td = 칸찾기(e.target); if(!td) return; 막기(e);
@@ -84,10 +84,10 @@ document.addEventListener('mousemove', e => {
 }, { passive: true });
 
 /* ── 팝업 창 ── */
-let 창 = null, 지금규격 = '', 지금줄 = '';   /* v6 지금줄 = 팝업을 연 줄 품번(로앤 틀 보링규격 누름 → 그 줄 보링수량) */
+let 창 = null, 지금규격 = '', 지금줄 = '', 지금짝 = null;   /* v9 (12-22) 지금짝 = 그 줄 { 모들, 부속 } — 틀이 제품명·부속명 맞는 명세를 맨 위로 */   /* v6 지금줄 = 팝업을 연 줄 품번(로앤 틀 보링규격 누름 → 그 줄 보링수량) */
 let 틀들 = {};   /* 출처 → iframe(지금 쓰는 쪽 — 화면 안 또는 외부 창) */
 let 안틀 = 틀들, 밖 = null;   /* v8 외부 창 */
-const 틀판 = 'l1.50.0-i1.48.0';
+const 틀판 = 'l1.51.0-i1.49.0';
 const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
 const 나눔열쇠 = 열쇠 + '_나눔', 틀최소 = 120;   /* v5 경계 = 로앤 틀 몫(0~1) */
 let 나눔 = (() => { try{ const v = +localStorage.getItem(나눔열쇠); return v > 0 && v < 1 ? v : null; }catch(e){ return null; } })(), 나눔끈 = null;
@@ -158,7 +158,7 @@ function 나눔끌기(e){
     try{ localStorage.setItem(나눔열쇠, String(Math.round(나눔 * 1000) / 1000)); }catch(x){}
   });
 }
-function 보냄(출){ const f = 틀들[출]; if(f && f.contentWindow) try{ f.contentWindow.postMessage({ 규격팝업규격: 지금규격 }, location.origin); }catch(e){} }
+function 보냄(출){ const f = 틀들[출]; if(f && f.contentWindow) try{ f.contentWindow.postMessage({ 규격팝업규격: 지금규격, 줄: 지금짝 }, location.origin); }catch(e){} }
 function 받기(e){
   if(e.origin !== location.origin || !e.data) return;
   if(e.data.규격팝업준비 && 틀들[e.data.규격팝업준비]) 보냄(e.data.규격팝업준비);

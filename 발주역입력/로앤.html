@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.50.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.51.0
+     v1.51.0(12-22): 사장님 「로앤 이룸 팝업 명세에 제품명과 부속명이 매칭된 명세가 각 목록의 최상단에 나타나게 해주세요」 — 규격 팝업에서 팝업을 연 줄의 제품(고른 단품)·부속명과 둘 다 맞는 줄 = 맨 위(팝맞). 나머지 줄·차례·값 그대로.
      v1.50.0(12-18): 사장님 「선택된 값이 같고 최초 부속명이 같고 사이즈가 동일 또는 유사 2MM 면 한쪽 부속명 구성을 따르도록 해줘」 — 부속명통일.js v14 따름: 사람이 분할·부속명을 넣으면 고른 단품 묶음·품목명이 같고 사이즈 ±2mm(돌림)인 짝 줄(이 쪽 다른 제품명 · 다른 쪽)도 같은 구성(출고분할·출고부속 통째, 나중 입력이 이김). 단품자동.js v30(짝줄들).
      v1.49.0(12-18): 사장님 「로앤 이룸팝업에 보링단가 엣지단가 나오게 해줘」 — 규격 팝업 보링규격 뒤 「보링단가」 칸(맞는 사이즈 줄의 명세 값 그대로 · 여럿 = 주황 + 많은 값 · 단가막 흐림 = 누계와 같음).
      v1.48.0(12-17): 사장님 「로앤이룸 명세서 팝업 보링 수량 클릭하면 현재 연결되어 팝업열린칸의 보링 수량이 이걸로 입력되고 이 값이 최 우선이 되게 해줘」 — 규격 팝업 보링규격 칸 누름 = 팝업을 연 줄 보링수량(영림원품목등록 v2.341.0 `보링팝`).
@@ -267,7 +268,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.50.0</div>
+  <div class="badge">v1.51.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -295,9 +296,10 @@ const 규맞 = (s, 규) => { const [a, b] = 규두(s), [c, d] = 규두(규); if(
 if(팝업) document.addEventListener('click', e => { const td = e.target.closest && e.target.closest('td[data-보팝]'); if(!td) return; const v = td.textContent.trim(); if(!/^\d+(\.\d+)?$/.test(v)) return;
   try{ parent.postMessage({ 보링팝고름: v, 규격: 팝규격 }, location.origin); }catch(x){} });   /* v1.48.0 (12-17) 사장님 「로앤이룸 명세서 팝업 보링 수량 클릭하면 현재 연결되어 팝업열린칸의 보링 수량이 이걸로 입력되고 이 값이 최 우선」 — 값 여럿 = 보이는 값(가장 많은 값) */
 function 팝알림(n){ if(팝업 && window.parent !== window) try{ parent.postMessage({ 규격팝업: 팝출처, 줄수: n, 규격: 팝규격 }, location.origin); }catch(e){} }
+let 팝줄 = null;   /* v1.51.0 팝업을 연 줄 { 모들:[모품목 품번(원래·지금)], 부속 } — 규격찾기.js 가 규격과 같이 보냄 */
 if(팝업){
   window.addEventListener('message', e => { if(e.origin !== location.origin || !e.data || typeof e.data.규격팝업규격 !== 'string') return;
-    const 같음 = e.data.규격팝업규격 === 팝규격; 팝규격 = e.data.규격팝업규격;
+    const 새줄 = e.data.줄 || null, 같음 = e.data.규격팝업규격 === 팝규격 && JSON.stringify(새줄) === JSON.stringify(팝줄); 팝규격 = e.data.규격팝업규격; 팝줄 = 새줄;
     if(고른 === '누계' && 달들.length && 달들.every(m => 받은[m])){ if(같음) 팝알림(document.querySelectorAll('#속 .표통 tbody tr').length); else { 누계그리기(); const 통 = document.querySelector('#속 .표통'); if(통){ 통.scrollTop = 0; 통.scrollLeft = 0; } } } });
   try{ parent.postMessage({ 규격팝업준비: 팝출처 }, location.origin); }catch(e){}
 }
@@ -486,9 +488,17 @@ function 누계그리기(){
 /* 규격 팝업 표 — 누계 줄(같은 묶음·차례) 중 사이즈가 규격에 맞는 것 · 제품명 = 누계 단품칸 · 품목명 = 누계 부통.품목칸 · 사이즈 = 맞는 사이즈만(여럿이면 마우스) */
 /* 12-17 사장님 「품목등록업로드에 사이즈누르면 나타나는 로앤이룸 출고명세 내용에 로앤의 보링규격 이룸의 엣지규격이 나타나게 해줘」 — 맞는 사이즈 줄의 보링규격(명세 값 그대로 · 여럿 = 주황 + 많은 값, 마우스 = 모두) */
 const 팝규 = (g, m, 키 = '사규') => { const o = new Map(); for(const v of m.keys()) for(const [x, n] of ((g[키] && g[키].get(v)) || [])) o.set(x, (o.get(x)||0) + n); return o; };
+/* v1.51.0 팝업을 연 줄과 맞는 명세 — 제품명 = 고른 단품(사람·자동)이 그 줄 모품목 · 부속명 = 이 표 품목명 칸에 보이는 부속명(출고줄.셈, 없으면 명세 품목명)이 그 줄 부속명 (영림원품목등록 보링찾기와 같은 짝) */
+function 팝맞(g, m){
+  if(!팝줄 || !팝줄.부속) return false;
+  const 단 = 단들(g.p), 모 = new Set((팝줄.모들 || []).map(소)); if(!단.some(d => 모.has(소(d.코드)))) return false;
+  const 부들 = 자단.부속들(단), 나눈 = g.품 === '상지판' ? ['상판','지판'] : [g.품 + 'R', g.품 + 'L'];
+  return [...m.keys()].some(v => { const x = 출고줄.셈(부통.값(), g.p, g.품, 출고줄.사정(v), 부들), 이름 = x.나 ? 나눈 : [g.품]; return x.들.some((y, i) => String(y.v || 이름[i]).trim() === 팝줄.부속); });
+}
 function 팝그리기(줄들){
   const 맞은 = [];
-  for(const g of 줄들){ const m = new Map([...g.사.entries()].filter(([v]) => 규맞(v, 팝규격))); if(m.size) 맞은.push([g, m]); }
+  for(const g of 줄들){ const m = new Map([...g.사.entries()].filter(([v]) => 규맞(v, 팝규격))); if(m.size) 맞은.push([g, m, 팝맞(g, m)]); }
+  맞은.sort((a, b) => b[2] - a[2]);   /* v1.51.0 제품명·부속명 둘 다 맞는 줄 먼저 · 나머지 = 누계 차례 그대로 */
   let h = '<table class="dpr-t"><thead><tr><th>출처</th><th>제품명</th><th>품목명</th><th>사이즈</th><th>보링규격</th><th>보링단가</th></tr></thead><tbody>';
   for(const [g, m] of 맞은){
     const 문서 = [...new Set([...g.업.values()].filter(Boolean).map(x => x.문서))];
