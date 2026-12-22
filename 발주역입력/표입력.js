@@ -1,6 +1,7 @@
 /* 발주역입력 표 입력 — 모든 입력 표가 같게 움직이는 공통 파일(11-21 — 보드매입현황 v1.41.0 · 영림원품목등록 v2.35.0 부터)
    사장님(그대로): 「그냥 입력값 플러스 버튼으로 드레그 하면 복사되게 하고 방향키로 이동시 즉시 입력가능 상황 만들어 주세요.
                   그리고 한번 입련된건 기억해서 드롭다운 목록에 나타나게 해주세요」
+   v20(12-22): 대신(td, {열기, 글쇠}) — 목록 열기(▾·Alt+↓·폰 다시 누름)와 친 글쇠를 쪽에 알려 줌(안 받으면 전과 같음) · 고르기 창 앵커가 표 칸이면 닫은 뒤 초점 = 그 칸.
    v19(12-22): 사장님 「화면에 안보이는 다른 품목 즉 제공품이 붙여넣어짐」 — 정렬로 가운데 줄만 자리를 바꾸면(첫·끝 줄 그대로) 옛 줄 차례를 써 다른 줄이 복사·채우기 되던 것 → 모든 줄을 견줌.
    v18(12-14): 목록 줄 x.다름 → 드롭 목록에도 주황 왼쪽 줄(영림원품목등록 보링수량 확인 안 된 두 장 파일 값 — 없으면 전과 같음).
    v17(12-13): 사장님 「이미등록된 동일한 자재가 왜 등록완료에서 검색이 안되었는지」 — 드롭·고르기 창 찾기 = 띄어 친 낱말 모두(차례 상관없음) · 값·글·덧 + 줄의 찾(규격·소분류 등, 안 보임).
@@ -337,12 +338,12 @@
     else { x = Math.max(4, Math.min(q.left, innerWidth - w - 4)); y = q.bottom + 10 + h <= 끝 ? q.bottom + 10 : q.top - 10 - h >= 4 ? q.top - 10 - h : Math.max(4, 끝 - h - 4); }   /* 아래 자리 없으면 위 · 위도 없으면 화면 안 끝에 붙임 */
     목록.style.left = x + 'px'; 목록.style.top = y + 'px';
   }
-  function 고치기(방식, 첫글, 열기){   /* 방식 'F2' = 지금 값(←→ 글자 사이) · '친' = 친 글로 바꿈(←→ = 넣고 옮김) */
+  function 고치기(방식, 첫글, 열기, 글쇠){   /* 방식 'F2' = 지금 값(←→ 글자 사이) · '친' = 친 글로 바꿈(←→ = 넣고 옮김) */
     if(!지금) return false;
     const td = 머칸(), 어 = 지금.어;
     if(!td) return false;
     if(!어.칸(td)){ if(어.막음 && 어.막음(td) && 어.알림) 어.알림(td); return false; }
-    if(어.대신 && 어.대신(td)){ const v = 칸.value; 칸.value = ''; if(v && 창상){ 창상.찾.value = v; 창그림(); } return 방식 === '친'; }   /* v14 쪽이 맡는 칸 — 친 글자는 쪽이 연 찾기 칸으로(글쇠 = 그대로 · 겹친 칸에 이미 들어온 글 = 옮김) */
+    if(어.대신 && 어.대신(td, { 열기:!!열기, 글쇠:글쇠 || 첫글 || '' })){ const v = 칸.value; 칸.value = ''; if(v && 창상){ 창상.찾.value = v; 창그림(); } return 방식 === '친'; }   /* v14 쪽이 맡는 칸 — 친 글자는 쪽이 연 찾기 칸으로(글쇠 = 그대로 · 겹친 칸에 이미 들어온 글 = 옮김) */
     편집 = { td, 방식, 원:어.읽기(td), 목록:목록들(td), 머리:(어.목록머리 && 어.목록머리(td)) || '', 처음글:!!열기 };
     편집.손목 = !!열기 && 거친();   /* v16 폰 = 목록만(초점 없음 → 자판 없음) · 뜬 칸을 누르면 초점 */
     칸.classList.remove('숨음'); 칸.readOnly = !!(어.목록만 && 어.목록만(td) && 거친());
@@ -408,7 +409,7 @@
     if(명 && (e.key === 'a' || e.key === 'A')){ e.preventDefault(); const 줄 = 줄들(지금.표); 지금.r0 = 0; 지금.r1 = 줄.length - 1; 그리기(); return; }
     if(명 || e.altKey) return;   /* ⌘C·⌘V·⌘X = copy/paste 이벤트로 */
     if(e.key.length === 1 || e.key === 'Process'){
-      if(!고치기('친')) e.preventDefault();   /* 입력 칸 아님 = 글자 버림 · 맞으면 글자가 그대로 칸으로 들어감(한글 조합 포함) */
+      if(!고치기('친', null, false, e.key)) e.preventDefault();   /* 입력 칸 아님 = 글자 버림 · 맞으면 글자가 그대로 칸으로 들어감(한글 조합 포함) */
     }
   });
   칸.addEventListener('compositionstart', () => { if(지금 && !편집) 고치기('친'); });
@@ -576,12 +577,13 @@
     창상 = { 앵커, 열쇠:String(열쇠 || ''), 고름, 고:-1, 줄:(줄들 || []).map(x => typeof x === 'string' ? { v:x } : x).filter(x => x && x.v !== '' && x.v != null), 찾:창.querySelector('.창찾') };
     창상.찾.addEventListener('input', () => { 창상.고 = -1; 창그림(); });
     창상.찾.addEventListener('keydown', e => { if(!창상 || e.isComposing) return;
-      if(e.key === 'Escape'){ e.preventDefault(); const a = 창상.앵커; 창닫기(); try{ a.focus(); }catch(_){} return; }
+      if(e.key === 'Escape'){ e.preventDefault(); const a = 창상.앵커; 창닫기(); 창초점(a); return; }
       if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); 창상.고 = Math.max(0, Math.min(창상.보.length - 1, 창상.고 + (e.key === 'ArrowDown' ? 1 : -1))); 창그림(); const 고 = 창.querySelector('.지금'); if(고) 고.scrollIntoView({ block:'nearest' }); return; }
       if(e.key === 'Enter'){ e.preventDefault(); const x = 창상.보[창상.고 >= 0 ? 창상.고 : 0]; if(x) 창고름(x); } });
     창그림(); 창.scrollTop = 0;
     if(!matchMedia('(pointer:coarse)').matches) 창상.찾.focus({ preventScroll:true }); }
-  function 창고름(x){ const f = 창상.고름, a = 창상.앵커; 창닫기(); if(!거친()) try{ a.focus({ preventScroll:true }); }catch(_){} if(f) f(String(x.v), x); }
+  const 창초점 = a => { if(a.tagName === 'TD'){ if(지금) 초점(); return; } try{ a.focus({ preventScroll:true }); }catch(_){} };
+  function 창고름(x){ const f = 창상.고름, a = 창상.앵커; 창닫기(); if(!거친()) 창초점(a); if(f) f(String(x.v), x); }
   창.addEventListener('click', e => { if(!창상) return;
     const u = e.target.closest('[data-업]'); if(u){ e.preventDefault(); const 끔 = 창끔(), n = u.dataset.업; if(끔.has(n)) 끔.delete(n); else 끔.add(n); try{ localStorage.setItem('표입력_업체끔:' + 창상.열쇠, JSON.stringify([...끔])); }catch(_){} 창그림(); return; }
     const d = e.target.closest('[data-i]'); if(d) 창고름(창상.보[+d.dataset.i]); });

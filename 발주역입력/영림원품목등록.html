@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 영림원품목등록 — 「품목등록test서버용」 엑셀의 시트 셋(품목등록업로드 · BOM등록업로드 · 원부자재) 목록.
      시트 단추(업체별단품.html 의 업체 단추와 같은 꼴) → 그 시트 표(머리 줄 칸 그대로, 모든 줄).
      사장님 11-18: 「이 파일 시트 모두 표기해야겠다. 영림원품목등록 이라는 메뉴를 만들어서 세 가지 시트가 모두 나오는 페이지로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.367.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.368.0
+     v2.368.0(12-22): 사장님 「이공정흐름 단가선택목록에 텍스트 검색가능하게 해줘」 — 외주계약등록 AMT 제품단가 목록에 찾기 칸.
      v2.367.1(12-22): 외주계약등록 AMT 줄 적용시작일 = 점선 바탕 뺌(입력은 됨) · 안내 글이 ▾ 에 안 가림.
      v2.367.0(12-22): 사장님 「입력이 필요없는 곳은 입력을 제한 하고 꼭 단가를 입력해야 하는 부분이 어딘지를 정확히 알려줘야해」 — 외주계약등록 AMT통합가공 = 제품단가 한 칸만 입력 · 부속 칸 막음 · 표 위 단가 넣을 곳.
      v2.366.0(12-22): 사장님 「에이엠티 제품명에 업체별단품명을 연결시킬 수 있게 로앤이룸 명세처럼」 — AMT 제품단가 자동 = 에이엠티 그외가공 쪽에서 연결한 제품명의 가장 늦은 가공 단가(이름 맞춤 걷어냄).
@@ -616,7 +617,7 @@
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="메뉴접기" onclick="this.textContent=document.body.classList.toggle('메뉴펼침')?'메뉴 ▴':'메뉴 ▾'">메뉴 ▾</button> <button class="chip" id="엑셀내려" style="margin-top:6px">엑셀 내려받기</button> <button class="chip" id="엑셀올려" style="margin-top:6px">엑셀 올리기</button> <button class="chip" id="구글시트" style="margin-top:6px">구글 시트</button></div>   <!-- v2.359.0 엑셀 = 품목엑셀.js · v2.348.0 위 메뉴 접기·펼치기(모든 폭) -->
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v2.367.1</div>
+  <div class="badge">v2.368.0</div>
   <a id="질문표링크" href="질문표.html?표=기존품목등록" target="_blank" rel="noopener" style="font-size:12px;color:#2383e2">질문표</a>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="영림원품목등록_등록중.html">영림원품목등록 등록중</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
@@ -629,7 +630,7 @@
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
 <script src="터치범위.js?v=2"></script>   <!-- v2.34.0 폰 범위·복사·붙여넣기·채우기·지우기 -->
-<script src="표입력.js?v=19"></script>   <!-- v2.37.0 모든 입력 표 공통 -->
+<script src="표입력.js?v=20"></script>   <!-- v2.37.0 모든 입력 표 공통 -->
 <script>표입력.쪽('영림원품목등록');</script>
 <script src="칸넓이.js?v=4"></script>   <!-- v2.33.0 모든 표 칸 넓이 조정(마우스·손가락) -->
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
@@ -637,7 +638,7 @@
 <script src="색상두께자재.js?v=9"></script>   <!-- v2.218.0 색상 목록(색상두께자재.목록셈) -->
 <script src="업체단품고름.js?v=11"></script>   <!-- v2.262.0 새 업체별단품 줄 부속명·합판코드 → 품번(품목등록test서버용과 같이 씀) -->
 <script src="출고줄.js?v=3"></script>
-<script src="영림원품목등록.js?v=2.367.1"></script>   <!-- 셈·화면(두 쪽 같이) -->
+<script src="영림원품목등록.js?v=2.368.0"></script>   <!-- 셈·화면(두 쪽 같이) -->
 <script src="단가막.js?v=2"></script>   <!-- v2.346.1 규격 팝업 틀 금액 칸 흐림 풀기 = 이 창 벤더피아 로그인 -->
 <script src="품목엑셀.js?v=2"></script>   <!-- v2.359.0 엑셀 내려받기 · 올리기 -->
 <script src="규격찾기.js?v=32"></script>   <!-- v2.325.0 규격 칸 ▾ → 로앤·이룸 누계 사이즈 팝업 -->
