@@ -2706,16 +2706,16 @@ window.정렬모두풀기 = 정렬모두풀기;
 function 기본꼭칠(통 = 받은[품목시트]){
   if(!통 || !통.querySelector) return;
   통.querySelectorAll('tbody tr[data-p]').forEach(tr => {
-    const p = tr.dataset.p, 공들 = 흐름공정(BOM흐름(p).v).공들, 재 = 공들.some(x => x==='재단' || x==='재공품재단'), 엣 = 공들.some(x => x.includes('엣지')), 보 = 흐름공정(원흐름(p).v).공들.some(x => x.includes('보링')), 보f = BOM흐름(p);   /* v2.211.0 보링수량 필수 = 칸 값 흐름 */
+    const p = tr.dataset.p, 공들 = 흐름공정(BOM흐름(p).v).공들, 재 = 공들.some(x => x==='재단' || x==='재공품재단'), 엣 = 공들.some(x => x.includes('엣지')), 보 = 흐름공정(원흐름(p).v).공들.some(x => x.includes('보링')), 보f = BOM흐름(p), 통 = AMT통합인(보f.v), 무엣 = 통 && 값(p, '엣지W').trim() === '0' && 값(p, '엣지D').trim() === '0';   /* v2.361.1 AMT통합가공 = 재단·엣지를 안에 가짐 → 같은 빈칸 빨강(엣지W·D 둘 다 0 = 엣지 없음) */   /* v2.211.0 보링수량 필수 = 칸 값 흐름 */
     let 소본 = false;
     tr.querySelectorAll('td[data-k]').forEach(td => {
       const k = td.dataset.k; let 왜 = '';
       if(td.classList.contains('편') && !td.classList.contains('편집중') && !td.textContent.trim()){
         if(k==='공정흐름') 왜 = '공정흐름 — BOM · 품목별공정흐름 · 소요자재 · 외주계약에 필요';
         else if(k.startsWith('투입수량@')){ if(!소본) 왜 = '소요량 — BOM 조립 줄 · 소요자재 분자'; 소본 = true; }
-        else if(k==='보드두께' && 재) 왜 = '보드두께 — 흐름에 재단(합판코드 드롭 차례)';
-        else if(k==='결보호' && 재) 왜 = '결보호 — 흐름에 재단(재단률 셈)';   /* v2.110.0 */
-        else if((k==='엣지두께' || k==='필름코드' || k==='엣지W' || k==='엣지D') && 엣) 왜 = k + ' — 흐름에 엣지(BOM 엣지 줄 · 필름 소요량)';
+        else if(k==='보드두께' && (재 || 통)) 왜 = '보드두께 — 흐름에 재단(합판코드 드롭 차례)';
+        else if(k==='결보호' && (재 || 통)) 왜 = '결보호 — 흐름에 재단(재단률 셈)';   /* v2.110.0 */
+        else if((k==='엣지두께' || k==='필름코드' || k==='엣지W' || k==='엣지D') && (엣 || (통 && !무엣))) 왜 = k + ' — 흐름에 엣지(BOM 엣지 줄 · 필름 소요량)';
         else if(k==='보링수량' && 보) 왜 = '보링수량 — 흐름에 보링(외주계약 보링 단가)';
       } else if(k.startsWith('투입수량@')) 소본 = true;
       else if(k==='재단률'){ 재단률칠(td); return; }   /* v2.109.0 */
@@ -3732,7 +3732,7 @@ document.addEventListener('click', e => {
   if(r.편 && Array.isArray(r.편.boardParts)) q.boardParts = r.편.boardParts;
   window.open('../에이엠티/에이엠티.html?재단크기=' + encodeURIComponent(JSON.stringify(q)), 'amt재단');
 });
-const 재단필요 = p => 흐름공정(BOM흐름(p).v).공들.some(x => x==='재단' || x==='재공품재단');
+const 재단필요 = p => 흐름공정(BOM흐름(p).v).공들.some(x => x==='재단' || x==='재공품재단' || AMT통합인(x));   /* v2.361.1 */
 function 재단률칠(td){   /* v2.109.0 재단편집 값만 · 없으면 빈칸 — 흐름에 재단이 있으면 빨강(꼭) */
   if(!td || td.classList.contains('편집중')) return;
   const 번 = td.dataset.번, r = 재단셈(번, td.dataset.모, td.dataset.규);
