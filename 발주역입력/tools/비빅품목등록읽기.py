@@ -26,8 +26,10 @@ from openpyxl.utils import get_column_letter as L, range_boundaries
     '진아가공': ['A1:M50', 'E53:K58', 'C60:P82', 'H86:J86'],
     '다성가공': ['A1:Q138', 'H141:H141', 'C143:P145'],
     '현진산업': ['A1:N52', 'A55:B82'],
-    '업체별단품명': ['A1:O312'],   # 1213: G열 「vivic 등록여부」 더해짐
+    '업체별단품명': ['A1:U312'],   # 1213: G열 「vivic 등록여부」 더해짐 · 1220: P~U열에 새 칸
+    'Sheet1': ['A3:H15', 'A19:H27', 'M19:U38', 'M41:U59'],   # 1220 새 시트: 옆 표와 붙은 줄이 있어 손으로 나눔
 }
+뺀칸 = {('업체별단품명', 147, 18)}   # 1220 R147 = 금액 → 창고에 안 올림(원본 엑셀은 그대로)
 머리말 = {'구성', '상품명'}   # 제품 블록의 머리 줄에 있는 낱말(원본)
 # 분류 이름 = 원본 글: 본사 A1 「>>>제품정보 나열」 · 신발장 A87 「신발장 상세정보」 · 진아가공/다성가공 머리 「명세표 파일」 ·
 #   표 제목 「진아산업 멤브레인」「다성씨앤씨 멤브레인」「멤브레인필름 소요측정 기준」 · 현진산업 머리 「납품제품명」 · 시트 이름 업체별단품명 · 관련상품
@@ -36,7 +38,7 @@ from openpyxl.utils import get_column_letter as L, range_boundaries
 
 
 def 분류(시트, r1, 범위):
-    if 시트 in ('본사', '진아', '럭스', '조혼', '아인'): return '제품정보'
+    if 시트 in ('본사', '진아', '럭스', '조혼', '아인', 'Sheet1'): return '제품정보'
     if 시트 == '신발장': return '제품정보' if r1 < 87 else '신발장 상세정보'
     if 시트 == '슈가신발장(상세)': return '신발장 상세정보'
     if 시트 in ('진아가공', '다성가공'): return '명세표' if r1 == 1 else '멤브레인'
@@ -63,12 +65,16 @@ def 보임(v, f):
     return str(v)
 
 
+뺀셈 = []
+
+
 class 시트:
     def __init__(s, ws):
         s.이름 = ws.title; s.상태 = ws.sheet_state; s.c = {}
         for row in ws.iter_rows():
             for x in row:
                 if x.value is None or x.value == '': continue
+                if (s.이름, x.row, x.column) in 뺀칸: 뺀셈.append((s.이름, x.coordinate)); continue
                 n = x.value if isinstance(x.value, (int, float)) and not isinstance(x.value, bool) else None
                 s.c[(x.row, x.column)] = {'v': 보임(x.value, x.number_format), **({'n': n} if n is not None else {})}
         s.병합 = [(m.min_row, m.min_col, m.max_row, m.max_col) for m in ws.merged_cells.ranges]
@@ -263,6 +269,7 @@ def main():
     print('── 시트별 셀 수(원본 = 내용 있는 셀 · 표에 = 표 범위에 든 셀)')
     for x in 시트셈: print(f"  {x['이름']}({x['상태']}) 원본 {x['원본']} · 표에 {x['표에']} · 표 {x['표수']}" + (' ✓' if x['원본'] == x['표에'] else ' ✗'))
     print(f"  합 원본 {sum(x['원본'] for x in 시트셈)} · 표에 {sum(x['표에'] for x in 시트셈)}")
+    print('  일부러 뺀 칸(금액):', 뺀셈)
     print('── 분류별 표 수')
     for 분 in 분류차례: print(f"  {분}: {sum(1 for t in 표들 if t['분류'] == 분)}")
     if 틀림: print('✗', *틀림, sep='\n'); sys.exit(2)

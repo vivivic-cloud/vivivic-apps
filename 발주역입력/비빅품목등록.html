@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<!-- vivic 품목등록1215 (비빅품목등록) — 드라이브 「관리프로그램/발주역입력/업체별단품/비빅품목등록」 엑셀의 모든 시트·모든 표를 정보분류별 메뉴로 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.0
+<!-- vivic 품목등록1220 (비빅품목등록) — 드라이브 「관리프로그램/발주역입력/업체별단품/비빅품목등록」 엑셀의 모든 시트·모든 표를 정보분류별 메뉴로 보기만 하는 쪽.
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.3.0
+     v1.3.0(12-22): 사장님 「비빅품목등록에 1220 파일추가」 · 「테스트서버용과 vivic품목등록1215 메뉴를 수정」 — 기준 = TalkFile_vivic 품목등록1220(창고 다시 올림 · 새 시트 Sheet1 = 제품정보 · 업체별단품명 표 O → U열 · R147 한 칸은 안 올림 · 표 457→500) · 제목·배지·쪽길 탭 「vivic 품목등록1220」.
      v1.2.0(12-16): 입력폼발주역입력관리자 채널 「vivic 품목등록1214 를 폴더 안 1215 파일 원본으로 업데이트하되 본사/신발장/진아/럭스/조혼/아인 6시트만」 — 원본 = 드라이브 비빅품목등록/TalkFile_vivic 품목등록1215.xlsx(6시트 정규화 해시가 올린 파일과 같음 확인) · 창고 다시 올림(다른 8시트는 1214 와 셀 하나까지 같아 표 347 그대로) · 표 436→457 · 제목·배지·쪽길 탭 「vivic 품목등록1215」.
      v1.1.1(12-15): 사장님 「현재 페이지에 메뉴로 있는 비빅품목등록 1213도 1214 파일로 업데이트 해줘」 — 기준 = TalkFile_vivic 품목등록1214(창고 다시 올림 · 시트 14 그대로 · 표 427→436) · 제목·배지·쪽길 탭 「vivic 품목등록1214」.
      v1.1.0(12-14): 사장님 「비빅품목등록 1213 이게 최신파일이야 … 이전 이파일과 관련있는곳 업데이트 빠짐없이해줘」 — 기준 = Vivic품목등록1213(새 시트 재단내역·amt 재단 = 분류 메뉴 둘 더함 · 큰 표는 조각을 id 로 합침) · 쪽길 탭·제목 「vivic 품목등록1213」.
@@ -16,7 +17,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>vivic 품목등록1215 — 발주역입력</title>
+<title>vivic 품목등록1220 — 발주역입력</title>
 <script src="../shared/쓰기지킴.js?v=11-28"></script>
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
@@ -110,10 +111,10 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.2.0</div>
+  <div class="badge">v1.3.0</div>
 </header>
-<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html" class="on">vivic 품목등록1215</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
-<h1>vivic 품목등록1215</h1>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html" class="on">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<h1>vivic 품목등록1220</h1>
 <div class="months" id="고름"></div>
 <div class="months" id="시트들"></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
