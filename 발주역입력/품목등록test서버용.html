@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.30.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.0
+     v1.31.0(12-22): 사장님 「테스트서버용 부속명 선택목록 상단에 부속명 검색으로 관련 부속명 나타나게 해」 — 부속명 ▾ 목록 맨 위 검색칸. 찾기 = 다른 검색창과 같음(띄어 쓴 낱말이 모두 든 것 · 없으면 비슷한 순) + 붙임표·괄호·점·띄어쓰기·대소문자 무시 · 약자로도 찾음. 열면 지금 부속명과 비슷한 이름이 먼저. 「신규등록」·「분할」·「되돌리기」 는 늘 검색칸 바로 아래. 고르기·저장 그대로.
      v1.30.0(12-20): 사장님 「테스트 서버용 부속선택 목록에 나타나는 부속명 옆에 품번에 자동으로 세팅되는 해당 영문표기가 나타나게 해줘」 — 부속명 ▾ 목록 글 = 「부속명 · 약자」. 약자 = 업체단품고름 등약()(품번 셈이 쓰는 값 그대로) · 약자 없는 부속명은 이름만. 고르는 값(data-v)·저장·품번 그대로 — 화면 글만.
      v1.29.0(12-16): 「테스트서버용 자리에 이답이 체크하면 들어올 수 있게 칸하나 만들고 거기에 작성해」 — 반제품 줄 규격 옆 「공정흐름」 칸. 누름 → 목록(입력폼 공정흐름 완료 이름)에서 고름 · × = 지움. 저장 자리 = 영림원품목등록 손 값 그대로(_입력/{제품}.값[반제품 품번].공정흐름) → 체크하면 품목등록업로드 공정흐름에 손 값(자동값보다 먼저)으로 보임. 체크 안 한 제품도 적음. 잠김 = 규격과 같은 근거 + 공통반자재·품번 바꾼 줄·품번 빈칸.
      v1.28.0(12-16): 사장님 「테스트서버용 표상단에 표안의 내용 검색창 만들어줘」 — 표 위 찾기 줄 = 공용 단품찾기.js {전체:true}(로앤·이룸·재단·비빅과 같음: n/전체 · ‹ › · Enter). 접힌 반제품·입력완료 안쪽도 찾고, 옮겨 갈 때 그 자리를 펼침(`찾기달기` — 단품찾기 v3 의 __보이는줄 자리로 이음, 공용 파일 안 고침). 표 상자는 다시 그려도 그대로(치던 글 안 끊김). 화면만.
@@ -165,6 +166,7 @@ html,body{height:100%;overflow:hidden}
 @media (max-width:600px){.벌칩{line-height:20px;padding:0 8px}}
 .dpr-t tr.하위 td.dpr-k{padding-left:46px;font-weight:500}
 .dpr-t tr.하위[hidden]{display:none}
+.vpd input.부찾{position:sticky;top:0;z-index:1;background:var(--vg-bg)}.vpd section .msg,.vpd section .msg:hover{color:var(--vg-muted);cursor:default;background:none}   /* v1.31.0 부속명 검색 */
 .vpd:has(>.msg:only-child){display:none}   /* v1.28.0 찾기 = 표 글만(단품 드롭 없음) */
 .띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
@@ -178,7 +180,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.30.0</div>
+  <div class="badge">v1.31.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -426,15 +428,41 @@ function 벌열기(bt){
 function 창놓기(d, bt){ const q = bt.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
   let x = q.right + 10; if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
   d.style.left = x + 'px'; d.style.top = Math.max(4, Math.min(q.top, 끝 - h - 4)) + 'px'; d.style.maxHeight = Math.max(120, Math.min(360, 끝 - 8)) + 'px'; }
+/* v1.31.0 부속명 검색 — 붙임표·괄호·점·띄어쓰기·대소문자만 다른 이름은 같은 글로 봄(엑셀 「측판-L」 = 목록 「측판L」). 화면에서 찾기만 — 저절로 고르지 않음 */
+const 부찾글 = s => String(s ?? '').toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣ]+/g, '');
+function 부비슷(가, 나){   /* 0~1 = 두 글자씩 겹치는 만큼 */
+  const 둘 = t => Array.from({ length:Math.max(0, t.length - 1) }, (_, i) => t.slice(i, i + 2)); 가 = 부찾글(가); 나 = 부찾글(나); if(!가 || !나) return 0; if(가 === 나) return 1;
+  const a = 둘(가), b = 둘(나), 남 = b.slice(); let n = 0; for(const x of a){ const j = 남.indexOf(x); if(j >= 0){ n++; 남.splice(j, 1); } }
+  return a.length + b.length ? 2 * n / (a.length + b.length) * .99 : 0; }
+const 부비슷순 = (이름들, 말) => 이름들.map((v, j) => ({ v, j, n:부비슷(v, 말) })).filter(x => x.n >= .35).sort((a, b) => b.n - a.n || a.j - b.j).slice(0, 8).map(x => x.v);
+/* → { 맞 = 낱말이 모두 든 이름(똑같은 것 · 앞이 같은 것 · 이름에 든 것 · 약자에 든 것 차례), 비 = 맞는 것이 없을 때 비슷한 순 } */
+function 부찾기(이름들, 약, 말){
+  const 낱 = String(말).split(/\s+/).map(부찾글).filter(Boolean), 온 = 낱.join('');
+  const 맞 = 이름들.map((v, j) => { const 명 = 부찾글(v), 다 = 명 + ' ' + 부찾글(약.get(v)); return 낱.every(w => 다.includes(w)) ? { v, j, 차:명 === 온 ? 0 : 명.startsWith(온) ? 1 : 낱.every(w => 명.includes(w)) ? 2 : 3 } : null; })
+    .filter(Boolean).sort((a, b) => a.차 - b.차 || a.j - b.j).map(x => x.v);
+  return { 맞, 비:맞.length ? [] : 부비슷순(이름들, 온) }; }
 function 고열기(bt){
   동일닫기(); const 행 = bt.dataset.행, k = bt.dataset.k, 지금 = 고.지금(행, k), 들 = 고.목록(행, k);
   const d = document.createElement('div'); d.className = 'vpd'; d.dataset.p = 'g' + 행 + k;
   const 약 = k === '부' ? 고.등약() : new Map();   /* v1.30.0 부속명 옆 = 품번 약자(품번 셈이 쓰는 등약 그대로 · 없으면 안 붙임) */
-  d.innerHTML = 들.map(([v, t]) => `<div data-v="${글(v)}"${v===지금?' class="on"':''}>${글(약.get(v) ? t + ' · ' + 약.get(v) : t)}</div>`).join('');
+  const 줄 = ([v, t], 켬 = v === 지금) => `<div data-v="${글(v)}"${켬?' class="on"':''}>${글(약.get(v) ? t + ' · ' + 약.get(v) : t)}</div>`;
+  const 이름들 = k === '부' ? 들.filter(([v]) => !v.startsWith('\u0001')).map(([v]) => v) : [];   /* v1.31.0 \u0001 = 신규등록·분할·되돌리기 */
+  if(!이름들.length) d.innerHTML = 들.map(x => 줄(x)).join('');
+  else {
+    const b = 묶음(), r = [].concat(...조각).find(x => String(x.행) === 행), 품 = r ? b.트(r, b.ni) : '', 비 = 부비슷순(이름들, 품.slice(품.lastIndexOf('_') + 1)), 말 = t => `<div class="msg">${t}</div>`;
+    d.innerHTML = '<input type="search" class="부찾" placeholder="부속명 검색" autocomplete="off" enterkeyhint="search">' + 들.filter(([v]) => v.startsWith('\u0001')).map(x => 줄(x)).join('') + '<section></section>';
+    const inp = d.querySelector('input'), 곳 = d.querySelector('section'); let 첫 = null;
+    const 칠 = () => { if(!부찾글(inp.value)){ 첫 = null; 곳.innerHTML = (비.length ? 말('비슷한 이름') + 비.map(v => 줄([v, v])).join('') + 말('전체') : '') + 이름들.filter(v => !비.includes(v)).map(v => 줄([v, v])).join(''); return; }
+      const z = 부찾기(이름들, 약, inp.value); 첫 = z.맞.length ? z.맞[0] : null;
+      곳.innerHTML = z.맞.length ? z.맞.map((v, i) => 줄([v, v], i === 0)).join('') : z.비.length ? 말('다 맞는 부속명 없음 — 비슷한 순') + z.비.map(v => 줄([v, v], false)).join('') : 말('맞는 부속명 없음'); };
+    칠(); inp.addEventListener('input', () => { 칠(); d.scrollTop = 0; });
+    inp.addEventListener('keydown', e => { if(e.isComposing) return; if(e.key === 'Escape') 동일닫기(); else if(e.key === 'Enter'){ e.preventDefault(); if(첫 !== null){ const v = 첫; 동일닫기(); 고.고르기(bt, 행, k, v); } } });   /* Enter = 맨 위(다른 검색창과 같음) · 비슷한 순일 땐 눌러서만 고름 */
+    d.단추 = bt; }
   document.body.appendChild(d); 동일창 = d;
   const q = bt.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
   let x = q.right + 10; if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
   d.style.left = x + 'px'; d.style.top = Math.max(4, Math.min(q.top, 끝 - h - 4)) + 'px'; d.style.maxHeight = Math.max(120, Math.min(360, 끝 - 8)) + 'px';
+  if(이름들.length){ d.style.width = Math.max(d.offsetWidth, 210) + 'px'; if(!matchMedia('(pointer:coarse)').matches) d.querySelector('input').focus({ preventScroll:true }); }   /* 추려도 목록 넓이 그대로 · 폰은 칸을 눌러야 자판 */
   d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 동일닫기(); 고.고르기(bt, 행, k, it.dataset.v); });
 }
 document.addEventListener('click', e => {
