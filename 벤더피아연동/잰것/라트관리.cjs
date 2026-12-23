@@ -9,12 +9,16 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const 재 = (참, 말) => { console.log((참 ? '  ✓ ' : '  ✗ ') + 말); if (!참) 빨강++; };
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   const 연쪽 = [], 오류 = [], Lot물음 = [], 매입처들 = [['54', '기타', 'ing-ship']], 보냄 = [];
-  let 거절 = false;
+  let 거절 = false, Lot거절 = false;
+  /* 가짜 Lot — 단품 L1 에 Lot 하나(둘 다 입고 전), 만들면 는다 */
+  const Lot들 = { AAAAAAA: { 메모: 'P-1', 줄: [['001', '생성', '', ''], ['002', '생성', '', '']] } }, 입고들 = [], 출력들 = [];
+  let 다음Lot = 1;
   p.on('pageerror', (e) => 오류.push(String(e)));
   await p.route('**/*', (r) => {
     const u = new URL(r.request().url()), html = (body) => r.fulfill({ contentType: 'text/html; charset=utf-8', body });
     if (u.hostname === 'vivivic-cloud.github.io' && decodeURIComponent(u.pathname).endsWith('/라트관리.js')) return r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: 글('라트관리.js') });
     if (u.hostname === 'vivivic-cloud.github.io' && u.pathname.endsWith('/menu.css')) return r.fulfill({ contentType: 'text/css; charset=utf-8', body: 글('menu.css') });
+    if (u.pathname === '/zzprint') { 출력들.push(u.searchParams.get('q')); return r.fulfill({ body: '' }); }
     if (u.hostname !== 'vendorpia.com') return r.abort();
     연쪽.push(u.pathname);
     if (/index/i.test(u.pathname)) return html('<body><a>배송관리</a></body>');
@@ -25,7 +29,7 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
       /* 가짜 재고 — 본사 둘(하나는 모두 0) · H구매확인 하나 · 고르기에 없는 창고 하나 */
       const h = ['', '재고번호', '창고코드', '창고', '분류명', '매입처', '단품코드', '단품명', '옵션', '박스코드', '적정재고30', '20일', '10일', '단가', '양품수', '금액', '불량품', '금액', '미확정건', '출고예정', '입고예정', '가용재고', '가용금액', '비고', '이력'];
       const 한 = (n, w, q, 불, 매 = '매') => ['', n, w, w, '분', 매, n === 2 ? 'L1' : 'c' + n, '가짜' + n, '', '', '0', '0', '0', '10', q, '77', 불, '0', '0', '0', '0', q, '0', '', '보기'];
-      return html(`<body><form>${창고}<select name="c$ddlStatus"><option value="전체">전체</option></select><select name="c$ddlRowCnt"><option>700</option></select><input type="image" id="btnSearch" name="c$btnSearch"></form>총 6건<table>${줄([h], 'th')}${줄([한(1, '0.본사', '1,200', '3'), 한(2, '0.본사', '0', '0'), 한(3, 'H구매확인', '235', '0'), 한(1, 'H구매확인', '10', '0'), 한(4, '고려', '-4', '0'), 한(5, '0.본사', '5,000', '0', '나')])}</table></body>`);
+      return html(`<body><form>${창고}<select id="ddlSupplier"><option value="전체">전체</option><option value="9">매</option><option value="200">매입처1</option></select><select name="c$ddlStatus"><option value="전체">전체</option></select><select name="c$ddlRowCnt"><option>700</option></select><input type="image" id="btnSearch" name="c$btnSearch"></form>총 6건<table>${줄([h], 'th')}${줄([한(1, '0.본사', '1,200', '3'), 한(2, '0.본사', '0', '0'), 한(3, 'H구매확인', '235', '0'), 한(1, 'H구매확인', '10', '0'), 한(4, '고려', '-4', '0'), 한(5, '0.본사', '5,000', '0', '나')])}</table></body>`);
     }
     /* 가짜 매입처관리 — 진짜 쪽(12-23 잼)의 칸 이름·머리 그대로 */
     const 몸 = () => new URLSearchParams(r.request().postData() || '');
@@ -42,6 +46,35 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
         매입처들.push([String(200 + 매입처들.length), g('tbSupplierNm'), g('tbId')]);
       }
       return html(`<body><form method="post"><input type="hidden" name="__VIEWSTATE" value="vs">${['tbSupplierNm', 'tbId', 'tbPwd', 'tbPresident', 'tbTel', 'tbBizNo', 'tbFax'].map((n) => `<input id="${n}" name="ctl00$Contents$${n}">`).join('')}<select name="ctl00$Contents$ddlSupplierGb"><option value="0">제조</option><option value="4">외주생산</option></select><input type="hidden" name="ctl00$Contents$bIDChecked"><input type="image" id="btnSave" name="ctl00$Contents$btnSave"></form><script>function f(){alert('매입처명을 입력해주세요.')}</script></body>`);
+    }
+    const 머 = (표, l) => '<tr>' + l.map(([k, t], i) => `<th id="${표}_columnheader_${i}" data-ig="x:1.2:adr:${i}:key:${k}:hdr:1">${t}</th>`).join('') + '</tr>';
+    const 몸줄 = (l) => l.map((x) => '<tr role="row" data-rowkey="k">' + x.map((v) => `<td>${v}</td>`).join('') + '</tr>').join('');
+    if (/goodsLot\.aspx/i.test(u.pathname) && r.request().resourceType() !== 'document')
+      return html(`<body><script>window.VP_PAGE_ACCOUNT='177|x|1';</script><form><select id="ddlSupplier"></select></form><table id="oGrid">${머('oGrid', [['supplierNm', '매입처명'], ['goodsNo', '단품No'], ['goodscd', '단품코드'], ['goodsnm', '단품명'], ['optionvalue', '옵션값'], ['lotQty', 'Lot 수']])}${몸줄([['매', '11', 'L1', '가짜Lot', '', '1'], ['나', '55', 'c5', '가짜5', '', '']])}</table></body>`);
+    if (/goodsLotAddPopup/i.test(u.pathname)) {
+      const g = (k) => 몸().get('ctl00$Contents$' + k);
+      if (r.request().method() === 'POST') {
+        보냄.push(몸());
+        if (Lot거절) return html("<body><script>alert('송장번호를 입력해주세요.');</script></body>");
+        Lot들[g('tbLotNo')] = { 메모: g('tbMemo'), 줄: Array.from({ length: +g('tbSeq') }, (_, i) => [String(i + 1).padStart(3, '0'), '생성', '', '']) };
+      }
+      return html(`<body><form method="post"><input type="hidden" name="ctl00$Contents$hdMODE" value="NEW"><input id="tbLotNo" name="ctl00$Contents$tbLotNo" value="NEW000${다음Lot++}"><input id="tbSeq" name="ctl00$Contents$tbSeq"><input id="dcStartDt" name="ctl00$Contents$dcStartDt" value="2026-12-23"><input id="tbMemo" name="ctl00$Contents$tbMemo"><input type="image" id="btnSave" name="ctl00$Contents$btnSave"></form></body>`);
+    }
+    if (/goodsLotPopup/i.test(u.pathname)) {
+      const m = 몸(), g = (k) => m.get('ctl00$Contents$' + k) || '', 번호 = g('hdLotNo');
+      if (m.has('ctl00$Contents$btnInComeAll_Lot.x')) {
+        const 몫 = g('고른').split(','), w = g('ddlWarehouse2');
+        입고들.push([번호, 몫.join(), w]);
+        for (const x of Lot들[번호].줄) if (몫.includes(x[0])) x.splice(1, 3, '입고', w === '131' ? '테스트창고' : '?', w);
+      }
+      const 열림 = 번호 && Lot들[번호] ? Lot들[번호].줄 : [];
+      return html(`<body><form method="post"><input type="hidden" id="hdLotNo" name="ctl00$Contents$hdLotNo" value="${번호}"><input type="hidden" id="고른" name="ctl00$Contents$고른"><select id="ddlWarehouse2" name="ctl00$Contents$ddlWarehouse2"><option value="-1">선택하세요</option><option value="100">0.본사</option><option value="131">테스트창고</option></select><input type="submit" id="btnLotDetailSearch" name="ctl00$Contents$btnLotDetailSearch" value="Button"><input type="image" id="btnInComeAll_Lot" name="ctl00$Contents$btnInComeAll_Lot"><button type="button" id="btnPrint" onclick="fetch('/zzprint?q=' + document.getElementById('hdLotNo').value + ':' + 체크.join())">p</button></form>
+        <table id="oGrid">${머('oGrid', [['CHK', ''], ['RNUM', 'NO'], ['lotNo', 'Lot 번호'], ['qty', '생성'], ['InCnt', '입고'], ['OutCnt', '출고'], ['regDt', '생성일'], ['memo', '송장번호']])}${몸줄(Object.entries(Lot들).map(([n, v], i) => ['', i + 1, n, v.줄.length, v.줄.filter((x) => x[3]).length, 0, '2026-12-23', v.메모]))}</table>
+        <table id="dGrid">${머('dGrid', [['CHK', ''], ['RNUM', 'NO'], ['lotNo', 'Lot번호'], ['seqNo', '일련번호'], ['barcode', '바코드'], ['InOutTypeNm', '구분'], ['warehouseNm', '재고위치'], ['warehouseCd', '창고코드']])}${몸줄(열림.map((x, i) => ['', i + 1, 번호, x[0], '177' + 번호 + x[0], x[1], x[2], x[3]]))}</table>
+        <script>var 체크 = [], 줄 = ${JSON.stringify(열림)};
+          window.$ = (s) => document.querySelectorAll(s);
+          window.$find = () => ({ get_rows: () => ({ get_length: () => 줄.length, get_row: (i) => ({ get_cellByColumnKey: (k) => ({ get_value: () => ({ lotNo: ${JSON.stringify(번호)}, seqNo: 줄[i][0] })[k], set_value: () => { 체크.push(줄[i][0]); document.getElementById('고른').value = 체크.join(); } }) }) }) });
+        </script></body>`);
     }
     if (/LotNoBarCodeStockList/i.test(u.pathname)) {
       const 고른 = r.request().method() === 'POST' ? (r.request().postData().match(/ddlWarehouse"\r\n\r\n(\d+)/) || [])[1] : '0';
@@ -88,7 +121,7 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   await p.waitForFunction(() => /기준/.test(document.querySelector('.vp-때').textContent) && !/받는 중/.test(document.querySelector('.vp-때').textContent), null, { timeout: 20000 });
   const 매입 = await p.$$eval('.vp-라트재고 .vp-btn', (l) => l.map((b) => [b.firstElementChild.nextSibling.firstChild.data + '|' + b.querySelector('small').textContent, Math.abs(b.offsetWidth - b.offsetHeight) < 2 && b.offsetWidth > 100]));
   console.log('    ' + 매입.map((x) => x[0]).join('\n    '));
-  재(매입.map((x) => x[0]).join('/') === '매|3종 · 양품 1,441/나|1종 · 양품 5,000' && 매입.every((x) => x[1]), '재고관리 = 매입처 정사각 박스, 종류 많은 순 · 여러 창고 단품은 1종 · 0인 단품 뺌');
+  재(매입.map((x) => x[0]).join('/') === '매|3종 · 양품 1,441/나|1종 · 양품 5,000/매입처1|0종 · 양품 0' && 매입.every((x) => x[1]), '재고관리 = 매입처 정사각 박스, 종류 많은 순 · 여러 창고 단품은 1종 · 0인 단품 뺌 · 재고 없는 새 매입처도');
   재(Lot물음.join() === '100,101', 'Lot 는 전체가 다 모이면 그만 묻는다: ' + Lot물음);
   const 상세 = () => p.$$eval('.vp-상세 table', (l) => l.map((t) => [...t.rows].map((r) => [...r.cells].map((c) => c.textContent).join('|'))));
   const 줄꼴 = (l) => l.slice(1).map((x) => x.split('|')).map((x) => x[0] + ':' + (x[4] === undefined || x.length === 5 ? x[1] + '=' + x[4] : x[2])).join();
@@ -110,11 +143,60 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   await p.click('.vp-라트재고 .vp-btn:has-text("나")');
   상 = await 상세();
   재(상.length === 1 && 줄꼴(상[0]) === '0.본사:c5' && (await p.$eval('.vp-창고고르기 select', (s) => s.selectedIndex)) === 0, '다른 매입처 = 남의 Lot 없이 전체부터');
+  /* ── 바코드·입고 ── */
+  const 물음들 = []; let 허락 = false;
+  p.on('dialog', (d) => { 물음들.push(d.message()); return 허락 ? d.accept() : d.dismiss(); });
+  const 말글 = async (글) => { await p.waitForFunction((g) => document.querySelector('.vp-바코드칸 output')?.textContent.includes(g), 글, { timeout: 15000 }).catch(() => {}); return p.textContent('.vp-바코드칸 output'); };
+  const 바표 = (n) => p.$$eval('.vp-바코드칸 table', (l, n) => l[n] ? [...l[n].tBodies[0].rows].map((r) => [...r.cells].map((c) => c.querySelector('input') ? String(c.querySelector('input').checked) : c.textContent).join('|')).join('/') : '', n);
+  await p.click('.vp-뒤로');
+  await p.click('.vp-라트재고 .vp-btn:has-text("매입처1")'); await p.click('.vp-갈래 button:text-is("바코드·입고")');
+  await p.waitForSelector('.vp-바코드칸 :text("등록된 판매중 단품이 없습니다")');
+  재(true, '단품 없는 매입처 = 없다고 말한다');
+  await p.click('.vp-뒤로'); await p.click('.vp-라트재고 .vp-btn:has-text("3종")'); await p.click('.vp-갈래 button:text-is("바코드·입고")');
+  await p.waitForSelector('.vp-바코드칸 td');
+  재(await 바표(0) === 'L1|가짜Lot||1' && !(await p.isVisible('.vp-상세')), '바코드·입고 = 그 매입처 단품만');
+  await p.click('.vp-바코드칸 td button');
+  await p.waitForFunction(() => document.querySelectorAll('.vp-바코드칸 td').length);
+  재(await 바표(0) === 'AAAAAAA|2|0|0|2026-12-23|P-1', '단품 = 만든 Lot 목록');
+  await p.click('.vp-바코드폼 button'); 재(/1~999/.test(await 말글('1~999')), '수량 없이는 안 만든다');
+  const 앞보냄 = 보냄.length;
+  Lot거절 = true; await p.fill('.vp-바코드폼 [name=수량]', '3'); await p.click('.vp-바코드폼 button');
+  재(/만들어지지 않았습니다.\n벤더피아: 송장번호를/.test(await 말글('만들어지지')) && 보냄.length === 앞보냄 + 1, '벤더피아가 안 받으면 까닭을 보인다 · 다시 안 보낸다');
+  Lot거절 = false; await p.fill('.vp-바코드폼 [name=송장]', 'P-2'); await p.click('.vp-바코드폼 button');
+  재(/바코드 3개를 만들었습니다/.test(await 말글('만들었습니다')), '바코드 만들기');
+  await p.waitForFunction(() => document.querySelectorAll('.vp-바코드칸 table').length === 2);
+  const 새Lot = Object.keys(Lot들).at(-1);
+  재(/^true\|177NEW\d+001\|입고 전\|\/true/.test(await 바표(1)) && 보냄.at(-1).get('ctl00$Contents$tbSeq') === '3' && 보냄.at(-1).get('ctl00$Contents$tbMemo') === 'P-2', '만든 Lot 가 바로 열리고 입고 전인 것이 골라져 있다');
+  await p.waitForFunction(() => !document.querySelector('.vp-입고').disabled);
+  await p.click('.vp-입고'); 재(/창고를 골라/.test(await 말글('창고를')) && !물음들.length, '창고를 안 고르면 입고 안 함');
+  await p.selectOption('.vp-바코드띠 select', '131');
+  await p.click('.vp-바코드칸 table >> nth=1 >> tbody tr >> nth=2');       // 셋째 줄 빼기
+  await p.click('.vp-입고');
+  재(물음들.length === 1 && /「테스트창고」에 2개/.test(물음들[0]) && /두 번 잡힙니다/.test(물음들[0]) && !입고들.length, '입고 전에 창고·수량·두 번 잡힘을 묻고, 취소하면 아무것도 안 한다');
+  허락 = true;
+  await p.click('.vp-바코드칸 button:text-is("라벨 출력")'); await 말글('보냈습니다');
+  await p.waitForTimeout(300); 재(출력들.join() === 새Lot + ':001,002', '라벨 = 고른 바코드만: ' + 출력들);
+  await p.waitForFunction(() => !document.querySelector('.vp-입고').disabled);
+  await p.click('.vp-입고');
+  재(/「테스트창고」에 2개 입고했습니다/.test(await 말글('입고했습니다')) && JSON.stringify(입고들) === JSON.stringify([[새Lot, '001,002', '131']]), '입고 = 고른 두 개만 한 번: ' + JSON.stringify(입고들));
+  재(await 바표(1) === `false|177${새Lot}001|입고|테스트창고/false|177${새Lot}002|입고|테스트창고/true|177${새Lot}003|입고 전|`, '입고 뒤 상태를 다시 읽어 보인다');
+  await p.waitForFunction(() => !document.querySelector('.vp-입고').disabled);
+  await p.selectOption('.vp-바코드띠 select', '131'); await p.click('.vp-바코드띠 input');
+  await p.click('.vp-입고'); 재(/이미 입고한 바코드/.test(await 말글('이미')) && 입고들.length === 1, '이미 입고한 것은 막는다');
+  Lot들[새Lot].줄[2] = ['003', '입고', '외주', '101'];              // 그사이 딴 데서 입고됨
+  await p.click('.vp-바코드칸 table >> nth=1 >> tbody tr >> nth=0'); await p.click('.vp-바코드칸 table >> nth=1 >> tbody tr >> nth=1'); await p.click('.vp-입고');
+  재(/그사이 바뀐/.test(await 말글('그사이')) && 입고들.length === 1, '그사이 바뀐 바코드면 안 한다');
+  if (process.env.VP_PIC3) await p.screenshot({ path: process.env.VP_PIC3 });
+  await p.waitForFunction(() => !document.querySelector('.vp-뒤로').disabled);
+  const 재고물음 = 연쪽.filter((x) => /\/StockList/.test(x)).length;
+  await p.click('.vp-뒤로'); await p.waitForFunction(() => !document.querySelector('.vp-새로').disabled);
+  재(연쪽.filter((x) => /\/StockList/.test(x)).length > 재고물음, '입고한 뒤 매입처로 나오면 재고를 새로 받는다');
   await p.click('.vp-메뉴로'); await 메뉴('매입처등록');
   const 결과 = async (글) => { await p.waitForFunction((g) => document.querySelector('.vp-매입처등록 output').textContent.includes(g), 글, { timeout: 15000 }).catch(() => {}); return p.textContent('.vp-매입처등록 output'); };
   const 적기 = async (이름, 아이디, 비번) => { for (const [k, v] of [['tbSupplierNm', 이름], ['tbId', 아이디], ['tbPwd', 비번]]) await p.fill(`.vp-매입처등록 [name=${k}]`, v); await p.click('.vp-매입처등록 button'); };
   재((await p.$$eval('.vp-매입처등록 input', (l) => l.filter((x) => x.checkVisibility()).map((x) => x.name))).join() === 'tbSupplierNm,tbId,tbPwd', '매입처등록 = 꼭 필요한 세 칸만 보인다');
   if (process.env.VP_PIC2) await p.screenshot({ path: process.env.VP_PIC2 });
+  보냄.length = 0;
   await 적기('', 'a', 'secret1'); 재(/매입처명을 적어/.test(await 결과('적어')), '빈 이름은 막는다');
   await 적기('새곳', 'a', '123'); 재(/6자 이상/.test(await 결과('6자')), '짧은 비밀번호는 막는다');
   await 적기('기타', 'new1', 'secret1'); 재(/이미 있는 매입처명/.test(await 결과('이미 있는')), '이미 있는 이름은 막는다');
