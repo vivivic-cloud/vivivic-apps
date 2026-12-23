@@ -496,6 +496,7 @@
   · 단품 = `goodsLot.aspx` GET 한 번(판매중 2,563줄 · 7.6MB · 0.7초). 표 칸은 `th` 의 `data-ig` 안 `key:` 로 읽는다. 매입처 박스는 재고조회 쪽 `#ddlSupplier` 이름까지 — 재고 없는 새 매입처도 0종으로 맨 뒤에 나온다.
   · 만들기 = `goodsLotAddPopup.aspx` 폼 POST(`tbLotNo` 는 그 쪽이 정한 것 · `tbSeq` 수량 1~999 · `tbMemo` 송장번호). 바코드 목록 = `goodsLotPopup.aspx` 에 `hdLotNo`+`btnLotDetailSearch` POST(조회).
   · 입고·라벨은 그 쪽을 숨은 틀로 열어 `$find("dGrid")` 줄의 `CHK` 에 `set_value(true)` 뒤 진짜 단추(`btnInComeAll_Lot`·`btnPrint`). 표 체크 상태(`dGrid_clientState`)를 글로 흉내 내지 마라.
+  · 실제 시험(12-23, 라트테스트단품 22111011): 바코드 2개 만들기(Lot ABC9333) · 001 을 테스트창고(131)에 입고 → 상태 「입고」, 재고조회 1→2 확인. 002 는 입고 전으로 남아 있다. 라벨 출력은 아직 실제로 못 봤다.
   · ⚠ 라벨은 OZ 출력 프로그램(윈도우 설치형)이 띄운다 — 맥에서는 못 본다. ⚠ 「초기화」(Lot 통째 삭제)·「삭제」 단추는 일부러 안 넣었다. 입고 기록을 지워도 재고는 안 준다.
 - 12-23 **[새 지시 매입처등록] 라트관리 「매입처등록」 = 간단한 우리 등록 화면** (0.35.58, **덮어쓰기 필요 없음** — `라트관리.js` `매입처판`·판 번호·zip). 사장님(그대로) 「매입처등록 메뉴를 라트재고 박스안에 만들어줘」 「벤더피아 실제 입력처럼 복잡하게 하지 말고 구성 잘해줘」
   · 길: `supplier.aspx` 조회(같은 이름 막기) → `/System/WebService.asmx/GetIDCheck` `{userID}`(답 `d:"true"` = 이미 씀) → `supplierDtl.aspx` 받아 폼 그대로 + 적은 값 + `bIDChecked=true` + `btnSave.x/.y` POST → `supplier.aspx` 다시 조회해 이름·아이디가 있을 때만 「등록됐습니다」. 저절로 다시 보내지 않는다.
