@@ -15,6 +15,7 @@
   머리줄 = 위 15줄 안에서 머리 낱말이 3개 넘는 첫 줄(바로 밑 줄이 숫자 없는 머리면 칸마다 이어 붙임 — 「제품명 品名」).
   품목 줄 = 머리 밑 ~ 합계 낱말(TOTAL·合计·합계) 줄 앞, 빈 줄 둘이면 끝. 열 이름 = 서류 머리 글자 그대로. 값이 하나도 없는 열은 뺌.
 - 서류 날짜 = 서류 위쪽 「DATE」 값(서류관리는 brief.orderDate·invoiceDate). 없으면 파일 이름 속 날짜(날짜출처 = 파일이름).
+- 첫 칸이 계좌 글(Beneficiary·BANK·SWIFT·开户 …)인 줄부터는 안 실음(12-22 사장님 허락으로 창고에 있던 것도 지움).
 - 연락처(TEL·FAX·메일·attn·담당 …)가 든 값은 안 실음(사람 이름·연락처 빼기).
 - 가격 가림 = 서류관리 js/match.js `가격칸` 규칙 + 운송비·运费(12-18 사장님 쪽 지시). **가릴 값은 창고에 안 씀** — `가림` 에 열 이름만.
 - 창고 꼴: {올린때, 거래처, 조각, 파일들:[{차수, 서류, 날짜, 날짜출처, 파일, 시트, 열[]}], 줄:[{f(파일들 차례), 값{머리:값}, 가림[]}],
@@ -32,6 +33,7 @@ from 비빅품목등록읽기 import 부름, 토큰, 값싸기, 값풀기, 뿌�
 합계칸말 = re.compile(r'^(sub)?total$|^합계$|^총계$|^합$|^合计$|^总计$')
 돈표 = re.compile(r'[¥￥$€£]|&yen;|(?:^|[^a-z])(?:cny|usd|rmb)(?:$|[^a-z])', re.I)
 연락말 = re.compile(r'\btel\b|\bfax\b|phone|mobile|e-?mail|@|attn|contact|담당|联系人|电话|手机|先生|小姐', re.I)
+계좌말 = re.compile(r'^\s*(?:bene|bank|swift|account|a/c|开户|收款|银行)', re.I)   # 송금 계좌 글 — 여기부터 표 끝(창고에 안 씀)
 합계말 = re.compile(r'total|合计|總計|总计|小计|합계', re.I)
 머리말 = re.compile(r'goods|marks|c/t|meas|cbm|n\.w|g\.w|unit|price|amount|fob|qty|quantity|수량|数量|pcs|product|desc|제품명|품명|品名|code|color|컬러|size|사이즈|尺寸|model|item', re.I)
 날짜꼴 = [(re.compile(r'(20\d\d)[.\-/](\d{1,2})[.\-/](\d{1,2})'), lambda m: (m[1], m[2], m[3])),
@@ -172,6 +174,7 @@ def 담기(뜻, 시트, 머리, 줄, 날, 날출, 모음):
     f = len(모음['파일들'])
     모음['파일들'].append({'차수': 뜻['차수'], '서류': 뜻['서류'], '날짜': 날, '날짜출처': 날출, '파일': 뜻['파일'], '시트': 시트, '열': [머리[c] for c in 쓸]})
     for r in 줄:
+        if 계좌말.search(next((v for v in r if v), '')): break
         값, 가림 = {}, []
         for c in 쓸:
             v = r[c] if c < len(r) else ''
