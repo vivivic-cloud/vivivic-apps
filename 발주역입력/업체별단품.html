@@ -2,7 +2,9 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.23.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.24.0
+     v1.24.0(12-23): 사장님 「업체별단품- 추가된 단품명 삭제버튼으로 삭제하게 해줘」 · 「전달완료랑 상관없이」 — 화면에서 추가한 단품(「+ 벤더피아 단품 추가」 줄 · 칸 안 「단품 추가」)의 「×」 → 「삭제」 단추, 단품명 바로 뒤. 전달완료여도 삭제됨(전엔 막음). 엑셀에서 온 단품엔 없음.
+       삭제 전에 이어진 곳(테스트서버용 제품 · 재단·로앤·이룸·에이엠티 명세 · 보링파일 · 입력폼 완료)을 읽어 물음 글에 적음 — 그쪽 자료는 안 지움.
      v1.23.0(12-23): 사장님 「업체별단품명 업체추가로 업체를 추가하게 해주세요」 — 업체 단추 뒤 「+ 업체추가」(#업추): 영림원 거래처(입력폼 거래처등록 완료)에서 찾아 고름 · 거래처에 없는 이름은 물어본 뒤 그대로.
        창고 = 업체 문서 {업체, 차례, 칸(조혼가구 칸), 줄:[], 새:{때, 출처}} + `_업체목록` 끝(한 트랜잭션) → `_업체목록` 을 읽는 쪽은 코드 변경 없이, 로앤·이룸·재단·에이엠티가공은 업체단품목록.js(12-23)가 같이 읽음.
        같은 업체(띄어쓰기·(주)·진아산업=유한가구·ING=본사 등)면 안 만들고 그 업체로 감 · 비슷한 이름이면 물음. 화면에서 추가했고 단품이 하나도 없는 업체만 「업체 빼기」.
@@ -232,7 +234,7 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.23.0</div>
+  <div class="badge">v1.24.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
@@ -483,8 +485,8 @@ function 그리기(d){
       const 되 = x ? ` data-되돌="${글(VP단품단추.키(옛코드))}" title="원래 단품으로 되돌리기 — ${글(옛코드)} ${글(별명(옛이름))}"` : '';   /* v1.6.7 */
       if(x && i===ci) 값 = `${글(x.새코드)}<div class="죽음"${되}>${글(옛코드)}</div>`;
       if(x && i===ni) 값 += `<div class="죽음"${되}>${글(별명(옛이름))}</div>`;
+      if(i===ni && r.새 && 옛코드 && 옛이름 && !window.단품공유) 값 = 값.replace('</button></div>', `</button><button type="button" class="덧빼기 새빼기" data-c="${글(옛코드)}" title="화면에서 추가한 단품 — 삭제">삭제</button></div>`);   /* v1.24.0 */
       if(i===ni && 옛코드 && 옛이름) 값 = 추가칸(값, 옛코드);   /* v1.9.0 */
-      if(i===ci && r.새 && 옛코드 && !window.단품공유) 값 += `<button type="button" class="덧빼기 새빼기" data-c="${글(옛코드)}" title="벤더피아에서 추가한 단품 — 빼기">×</button>`;   /* v1.22.0 */
       const 표 = i===ni && 옛코드 ? ` data-ok="${글(옛코드)}" data-on="${글(옛이름)}"` : i===ci && 옛코드 ? ' data-단코="1"' : '';   /* v1.7.1 단품코드 칸 표시 */
       return `<td${cls.trim()?` class="${cls.trim()}"`:''}${표}>${값}</td>`;
     }).join('') + 단가칸(옛코드) + '</tr>';
@@ -748,7 +750,7 @@ function 추가칸(값, 옛코드){
   const 목 = 추가목록(옛코드), k = VP단품단추.키(옛코드);
   let h = 값;
   for(const d of 목){ const 공 = d.출처 === '공유', 뺌 = !window.단품공유 || 공;   /* v1.11.0 공유 주소 = 공유 추가분만 빼기 */
-    h += `<div class="덧${공 && !window.단품공유 ? ' 공유덧' : ''}"${공 && !window.단품공유 ? ' title="공유 주소에서 추가"' : ''}>${단추끝(VP단품단추.단추글(d.코드, d.이름), 뺌 ? `<button type="button" class="덧빼기" data-k="${글(k)}" data-c="${글(d.코드)}" title="빼기">×</button>` : '')}</div>`; }
+    h += `<div class="덧${공 && !window.단품공유 ? ' 공유덧' : ''}"${공 && !window.단품공유 ? ' title="공유 주소에서 추가"' : ''}>${단추끝(VP단품단추.단추글(d.코드, d.이름), 뺌 ? `<button type="button" class="덧빼기" data-k="${글(k)}" data-c="${글(d.코드)}" title="이 칸에 추가한 단품 — 삭제">삭제</button>` : '')}</div>`; }
   const 추 = `<button type="button" class="단추가" data-k="${글(k)}">단품 추가</button>`;
   return 목.length ? 단추끝(h, 추) : h.replace('</button></div>', '</button>' + 추 + '</div>');
 }
@@ -907,6 +909,39 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('resize', 업자리);
 document.addEventListener('scroll', 업자리, true);
+/* ════ v1.24.0 삭제 전에 이어진 곳을 알림(전달완료여도 삭제됨) ════
+   이 업체 줄이 없어져도 각 쪽의 고른 단품 기록은 그대로 — 로앤·이룸은 주황(업체별 단품명에 없음), 테스트서버용·영림원품목등록은 조립업체·기본구매처 자동값만 빈다.
+   같은 코드가 다른 업체에도 있으면 그쪽 값으로 이어짐. */
+async function 이어진곳(코드들){
+  const { doc, getDoc, collection, getDocs } = window.fbRead, 키 = VP단품단추.키, 앞 = 창고자리.slice(0, 4), 있 = c => 코드들.has(키(c)), 곳 = [];
+  const 고름있 = x => (x.단품들 || []).some(d => d && 있(d.단품코드 ?? d.코드)) || 있(x.단품코드) || (!!x.자동단품 && 있(x.자동단품.단품코드) && !(x.뺀단품들 || []).some(있));
+  await Promise.all([['재단 세부내역','발주역입력_단품연결'], ['로앤 출고내역','발주역입력_로앤_단품'], ['이룸산업 출고내역','발주역입력_이룸_단품'], ['에이엠티 그외가공','발주역입력_에이엠티가공_단품'], ['보링파일','boring_bpp_pick']].map(async ([이름, 창]) => {
+    let n = 0; (await getDocs(collection(window.db, ...앞, 창))).forEach(d => { const x = d.data() || {}; if(창 === 'boring_bpp_pick' ? (x.단품 || []).some(z => z && z.업체 === 고른 && 있(z.코드)) : 고름있(x)) n++; });
+    if(n) 곳.push(`${이름} ${n}곳`); }));
+  const 남 = [];
+  for(const w of 업체들){ if(w === 고른) continue; const s = await getDoc(doc(window.db, ...창고자리, 문서이름(w))), x = s.exists() ? s.data() : {}, i = (x.칸 || []).indexOf('단품코드');
+    if(i >= 0 && (x.줄 || []).some(r => 있((r.v || [])[i]))) 남.push(별명(w)); }
+  return { 곳:곳.sort(), 남 };
+}
+let 삭제중 = false;
+async function 새줄삭제(코드){
+  if(삭제중 || window.단품공유) return; 삭제중 = true;
+  try{
+    const 키 = VP단품단추.키, k = 키(코드), u = 고른, d = 받은[u] || {}, 칸 = d.칸 || [], ci = 칸.indexOf('단품코드'), ni = 칸.indexOf('단품명'), 줄 = (d.줄 || []).find(r => r.새 && 키(r.v[ci]) === k); if(!줄) return;
+    const x = (교체[u] || {})[k], 이름 = String((x && x.새이름) || 줄.v[ni] || 코드), 덧 = ((추가[u] || {})[k] || []).length;
+    const tr = 표줄들().find(t => 키(t.dataset.wc) === k), 말 = [];
+    if(전달코드.has(String(줄.v[ci]).trim()) || 전달이름.has(String(줄.v[ni] ?? '').trim())) 말.push('테스트서버용 (전달완료)');
+    if(tr && 폼완료(tr)) 말.push('입력폼 품목 완료');
+    let 남 = [], 못 = false;
+    try{ const 이 = await 이어진곳(new Set([k, ...(x ? [키(x.새코드)] : [])])); 말.push(...이.곳); 남 = 이.남; }catch(e){ 못 = true; }
+    if(고른 !== u) return;
+    const 글들 = [`「${이름}」 을(를) ${별명(u)}에서 삭제하겠습니까?`];
+    if(덧) 글들.push(`이 칸에 추가한 단품 ${덧}개도 같이 삭제됩니다.`);
+    if(말.length) 글들.push('이어진 곳: ' + 말.join(' · ') + '\n그쪽 자료는 지워지지 않습니다. ' + (남.length ? `조립업체는 ${남.join(' · ')} 기준으로 이어집니다.` : '조립업체·기본구매처가 빌 수 있고, 다시 추가하면 이어집니다.'));
+    if(못) 글들.push('이어진 곳을 다 확인하지 못했습니다.');
+    if(confirm(글들.join('\n\n'))) await 새줄빼기(코드);
+  } finally { 삭제중 = false; }
+}
 async function 새줄빼기(코드){
   const k = VP단품단추.키(코드), u = 고른, { doc, runTransaction, deleteField } = window.fbRead, 곳 = doc(window.db, ...창고자리, 문서이름(u)), 교곳 = doc(window.db, ...교체자리, 문서이름(u));
   try{ await runTransaction(window.db, async 한 => {
@@ -938,12 +973,11 @@ document.addEventListener('click', e => {
     input.focus(); 후보그리기(input); return; }
   const 새 = e.target.closest && e.target.closest('.새빼기');   /* v1.22.0 */
   if(새){ e.preventDefault(); e.stopPropagation();
-    if(새.closest('td.전달')){ alert('전달완료된 단품은 뺄 수 없습니다'); return; }
-    if(confirm('빼겠습니까?')) 새줄빼기(새.dataset.c); return; }
+    새줄삭제(새.dataset.c); return; }
   const x = e.target.closest && e.target.closest('.덧빼기');
   if(x){ e.preventDefault(); e.stopPropagation();
     const 그것 = 추가목록(x.dataset.k).find(d => VP단품단추.키(d.코드) === VP단품단추.키(x.dataset.c));
-    if(!그것 || (window.단품공유 && 그것.출처 !== '공유') || !confirm('빼겠습니까?')) return;   /* v1.11.0 공유 = 공유 추가분만 */
+    if(!그것 || (window.단품공유 && 그것.출처 !== '공유') || !confirm(`「${그것.이름 || 그것.코드}」 을(를) 이 칸에서 삭제하겠습니까?`)) return;   /* v1.11.0 공유 = 공유 추가분만 */
     추가저장(x.dataset.k, 추가목록(x.dataset.k).filter(d => d !== 그것)); }
 }, true);
 document.addEventListener('click', e => {   /* v1.6.7 교체 되돌리기 = 교체 기록만 지움 */
