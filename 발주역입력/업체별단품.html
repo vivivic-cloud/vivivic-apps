@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.24.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.24.2
+     v1.24.2(12-23): 사장님 「벤더피아 로그인되고 입력폼에 승인된사람ㅁ만」 — 조립비·철물비·합계 = 담당자 전용 칸 erp_prices/조립단가(저장소 규칙 = 입력폼 승인) + 벤더피아 로그인 둘 다일 때만.
      v1.24.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
      v1.24.0(12-23): 사장님 「업체별단품- 추가된 단품명 삭제버튼으로 삭제하게 해줘」 · 「전달완료랑 상관없이」 — 화면에서 추가한 단품(「+ 벤더피아 단품 추가」 줄 · 칸 안 「단품 추가」)의 「×」 → 「삭제」 단추, 단품명 바로 뒤. 전달완료여도 삭제됨(전엔 막음). 엑셀에서 온 단품엔 없음.
        삭제 전에 이어진 곳(테스트서버용 제품 · 재단·로앤·이룸·에이엠티 명세 · 보링파일 · 입력폼 완료)을 읽어 물음 글에 적음 — 그쪽 자료는 안 지움.
@@ -235,7 +236,7 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.24.1</div>
+  <div class="badge">v1.24.2</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
@@ -359,9 +360,9 @@ function 폼구독(){
     const app = A.getApps().find(a => a.name === 'erp-input') || A.initializeApp(설정, 'erp-input'), fs = F.getFirestore(app);
     let 끄기 = [];
     U.onAuthStateChanged(U.getAuth(app), u => {
-      끄기.forEach(f => f()); 끄기 = []; 폼품목 = null; 폼메뉴 = {}; 폼창고 = null; 거래처들 = null;
+      끄기.forEach(f => f()); 끄기 = []; 폼품목 = null; 폼메뉴 = {}; 폼창고 = null; 거래처들 = null; 단가구독();
       if(!u || u.isAnonymous){ 색칠(); return; }
-      폼창고 = { F, fs }; if(업입력()) 거래처받기();   /* v1.23.0 */
+      폼창고 = { F, fs }; 단가구독(); if(업입력()) 거래처받기();   /* v1.23.0 */
       const 트 = x => String(x ?? '').trim();
       끄기.push(F.onSnapshot(F.query(F.collection(fs, 'erp_items'), F.where('asset', '==', '제품')), sn => {
         const m = new Map(); sn.forEach(d => { const x = d.data(); if(x.status === '완료' && !x.ylwGone && 트(x.code)) m.set(트(x.code), { 품번:트(x.code), 품명:트(x.name) }); });
@@ -433,31 +434,32 @@ function 조혼양식(d){
 }
 
 /* ════ v1.6.0 사장님 「합계도 보여주고 별도 조립 철물 단가도 보여줘」 — 표 끝 세 칸: 조립비(VAT포함) = 엑셀 K · 철물비(VAT포함) = L · 합계(VAT포함) = K+L(한쪽만이면 그 값).
-   자료 = 창고 `발주역입력_업체별단품단가/단가` {칸:[K 머리, L 머리], 줄:[{c 단품코드(앞뒤 빈칸 뗌), k, l}], 파일, 읽은날} — `tools/업체별단품단가읽기.py` 가 드라이브 「업체별단품명.조립」 엑셀에서 넣음.
+   자료 = 담당자 전용 칸 `erp_prices/조립단가` {칸:[K 머리, L 머리], 줄:[{c 단품코드(앞뒤 빈칸 뗌), k, l}], 파일, 읽은날} — `tools/업체별단품단가읽기.py` 가 드라이브 「업체별단품명.조립」 엑셀에서 넣음.
    짝 = 원래 단품코드(교체 전 — 엑셀 줄 그대로). 값 없으면 빈칸 · 숫자 = 원 단위 반올림 · 천 단위 쉼표. ⚠ 금액은 창고에만. ════ */
-const 단가자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_업체별단품단가'];
+const 단가자리 = ['erp_prices', '조립단가'];   /* 담당자 전용 칸(저장소 규칙 = 입력폼 승인된 사람만 읽음) */
 let 단가 = null, 단가칸이름 = ['조립비(VAT포함)', '철물비(VAT포함)'];
 /* v1.19.0 벤더피아 로그인 전 = 단가 안 받음 · 흐린 가짜 글자. 묻는 길 = 벤더피아연동/단품다리.js(확장 없으면 답 없음 → 흐림 그대로) */
-let 단가열림 = false;
+let 단가열림 = false, 단가끄기 = null;
 function 단가묻기(){ if(!단가열림 && window.fbRead) window.postMessage({ __vp:'단품목록', 표:'단가' }, location.origin); }
 addEventListener('message', e => {
   if(단가열림 || e.source !== window || !e.data || e.data.__vp !== '단품목록답' || e.data.표 !== '단가' || !e.data.답 || e.data.답.로그인 !== true) return;
-  단가열림 = true; 단가구독();
+  단가열림 = true; 단가구독();   /* 벤더피아 로그인 = 화면 조건 · 실제로 막는 것 = 저장소 규칙의 입력폼 승인 */
 });
 addEventListener('focus', 단가묻기);   /* 벤더피아에 로그인하고 돌아옴 */
-function 단가구독(){
-  const { doc, onSnapshot } = window.fbRead;
-  onSnapshot(doc(window.db, ...단가자리, '단가'), s => {
+function 단가구독(){   /* 벤더피아 로그인 + 입력폼 로그인 둘 다일 때만 · 입력폼 로그인이 바뀌면 다시 */
+  if(단가끄기){ 단가끄기(); 단가끄기 = null; }
+  if(!단가열림 || !폼창고){ if(단가){ 단가 = null; if(받은[고른] && !후보칸) 그리기(받은[고른]); } return; }
+  단가끄기 = 폼창고.F.onSnapshot(폼창고.F.doc(폼창고.fs, ...단가자리), s => {
     const x = s.exists() ? s.data() : null;
     단가 = new Map(((x && x.줄) || []).map(z => [String(z.c ?? '').trim(), z]));
     if(x && Array.isArray(x.칸) && x.칸.length === 2) 단가칸이름 = x.칸.map(String);
     if(받은[고른] && !후보칸) 그리기(받은[고른]);
-  }, () => {});
+  }, () => { 단가 = null; if(받은[고른] && !후보칸) 그리기(받은[고른]); });
 }
 const 원글 = v => v == null || v === '' || isNaN(+v) ? '' : Math.round(+v).toLocaleString('ko-KR');
 const 단가머리 = () => 단가칸이름.concat(['합계(VAT포함)']).map(k => `<th>${글(k)}</th>`).join('');
 function 단가칸(코드){
-  if(!단가) return '<td class="num 단가막" title="벤더피아에 로그인하면 보입니다"><span aria-hidden="true">00,000</span></td>'.repeat(3);   /* v1.19.0 */
+  if(!단가) return '<td class="num 단가막" title="벤더피아에 로그인하고 입력폼에 승인된 분만 보입니다"><span aria-hidden="true">00,000</span></td>'.repeat(3);   /* v1.19.0 */
   const z = 단가 && 코드 ? 단가.get(코드) : null, k = z && z.k != null && z.k !== '' ? +z.k : null, l = z && z.l != null && z.l !== '' ? +z.l : null;
   const 합 = k == null && l == null ? null : (k || 0) + (l || 0);
   return [k, l, 합].map(v => `<td class="num">${원글(v)}</td>`).join('');

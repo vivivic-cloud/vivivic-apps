@@ -43,6 +43,9 @@
             if (끄기) { 끄기(); 끄기 = null; }
             if (끄기2) { 끄기2(); 끄기2 = null; }
             if (끄기3) { 끄기3(); 끄기3 = null; } clearTimeout(흐름다시);
+            { const 받음12 = x => { window.폼조립단가대기 = [x]; if (window.폼조립단가받음) window.폼조립단가받음(x); };   /* 조립비·철물비 = 담당자 전용 칸 */
+              if (window.__끄기12) { window.__끄기12(); window.__끄기12 = null; }
+              if (!u || u.isAnonymous) 받음12(null); else window.__끄기12 = onSnapshot(doc(폼db, 'erp_prices', '조립단가'), d => 받음12(d.exists() ? d.data() : null), () => 받음12(null)); }
             const 받음 = (줄, 왜) => { window.폼자재대기 = [줄, 왜]; if (window.폼자재받음) window.폼자재받음(줄, 왜); };
             /* v2.5.0 입력폼 거래처등록(erp_vendors) status 완료 — 기본구매처(업체 이름 맞춤 · 반제품 외주가공 드롭) */
             const 받음2 = (줄, 왜) => { window.폼거래처대기 = [줄, 왜]; if (window.폼거래처받음) window.폼거래처받음(줄, 왜); };
