@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.14.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.14.2
+     v1.14.2(12-23): 파일 이름이 「_변경」 으로 끝나는 서류는 표 제목 끝에 「변경」 — 처음 발주서와 구분(제헤우드 35차).
      v1.14.1(12-23): YIJIAYI 8차 서류(드라이브 26년 수입) 더함에 맞춰 CI 안내 줄(+TERMS OF PRICE · FOB:CHINA)도 뺌.
      v1.14.0(12-23): 사장님 「벤더피아 로그인시에 그런정보가 보이게 하면 되잖아」 · 「블러처리하는 방법이 이미 이프로그램에 있어」
        — 제헤우드 CIPL 표 밑 「송금 계좌」 줄 = 가격과 같은 흐림(.가림) · 벤더피아 로그인(확장 다리)이면 드라이브 원본 열기.
@@ -173,7 +174,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.14.1</div>
+  <div class="badge">v1.14.2</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
@@ -319,7 +320,7 @@ function 내용표(k){
   let 앞 = '', 표수 = 0; const 본 = new Set();
   for(const 모두 of 문서.values()){
     const 몸 = 제품줄(모두); if(!몸.length) continue;
-    const x0 = 몸[0], 머 = [x0.거래처, x0.차수, x0.서류, x0.날짜].filter(Boolean).join(' · ');
+    const x0 = 몸[0], 머 = [x0.거래처, x0.차수, x0.서류, x0.날짜, /_변경\.\w+$/.test((x0.파일 || '').normalize('NFC')) && '변경'].filter(Boolean).join(' · ');
     const 열 = [...new Set(x0.열)].filter(c => 몸.some(x => (x.값 || {})[c] || (x.가림 || []).includes(c)));
     const 표 = '<table class="dpr-t"><thead><tr>' + 열.map(c => `<th>${글(c)}</th>`).join('') + '</tr></thead><tbody>'
       + 몸.map(x => '<tr>' + 열.map(c => (x.가림 || []).includes(c) ? '<td class="가림">000,000</td>' : `<td class="원">${글((x.값 || {})[c])}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
