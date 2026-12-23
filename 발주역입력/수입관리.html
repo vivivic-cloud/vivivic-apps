@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.13.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.14.0
+     v1.14.0(12-23): 사장님 「벤더피아 로그인시에 그런정보가 보이게 하면 되잖아」 · 「블러처리하는 방법이 이미 이프로그램에 있어」
+       — 제헤우드 CIPL 표 밑 「송금 계좌」 줄 = 가격과 같은 흐림(.가림) · 벤더피아 로그인(확장 다리)이면 드라이브 원본 열기.
+         계좌 글은 이 쪽에도 창고에도 없음(창고는 익명 로그인으로 누구나 읽힘) — 원본은 드라이브 권한이 막음.
      v1.13.0(12-22): 사장님 「수입관리 메뉴에 나타나는 월별 나타나는 목록에 제품에 대한 정보만 나타나게 해줘 서류명이나 시트 같은거 말고 실제 서류의 제품에 대한 내용 - 깃에 배포된 서류관리 프로그램 확인해봐」
        — 서류내용 = 서류관리 「내용보기」(원본표)처럼 서류마다 그 서류 머리·품목 줄 표 하나(파일·시트 열 없음) · 위에 거래처·차수·서류·날짜 한 줄 · 은행·주소 글귀부터 끊음 · BL·CO(통관 글)는 그 칩을 눌러야 보임.
      v1.12.0(12-18): 사장님 「25년 이면 25년 이라고 표기해줘」 — 월 칩을 「25년 12월」 꼴로(서류 날짜의 해를 보이게) · 제헤우드 서류관리 원본표 없는 21개 = 드라이브 차수 폴더 파일을 직접 읽음 · 날짜는 납기·선적일 칸 말고 서류 날짜.
@@ -157,7 +160,10 @@ html,body{height:100%;overflow:hidden}
 .dpr-t td.가림{filter:blur(5px);user-select:none;-webkit-user-select:none;color:var(--vg-muted)}
 .문머리{position:sticky;left:0;width:max-content;font-size:12px;font-weight:800;color:var(--vg-ink);padding:14px 0 4px}
 .문머리:first-child{padding-top:0}
-.문머리~.dpr-t+.dpr-t{margin-top:8px}
+.문머리~.dpr-t+.dpr-t,.계좌줄+.dpr-t{margin-top:8px}
+.계좌줄{position:sticky;left:0;width:max-content;font-size:11.5px;font-weight:700;color:var(--vg-ink);padding:6px 5px}
+.계좌줄 .가림{display:inline-block;filter:blur(5px);user-select:none;-webkit-user-select:none;color:var(--vg-muted)}
+.계좌줄 small{font-weight:600;color:var(--vg-muted);margin-left:6px}
 .거르기{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:8px}
 .dpr-t tr.묶머리 td span{font-weight:600;color:var(--vg-muted);margin-left:8px}
 </style>
@@ -166,7 +172,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.13.0</div>
+  <div class="badge">v1.14.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
@@ -182,7 +188,7 @@ html,body{height:100%;overflow:hidden}
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_수입관리'];
 let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단품명맵 = null, 서류 = null, 거보 = false;
-let 내용 = null, 내보 = false, 월필 = '', 서필 = '';   /* v1.10.0 _서류내용 줄 · 서류내용 보기 · 월·서류 거르기 */
+let 내용 = null, 내보 = false, 월필 = '', 서필 = '', 벤로 = false;   /* v1.10.0 _서류내용 줄 · 서류내용 보기 · 월·서류 거르기 */
 const 갈래들 = ['PO', 'CIPL', 'BL', 'CO'];   /* v1.8.0 tools/수입서류읽기.py 와 같은 차례 */
 const 이름키 = v => String(v ?? '').trim().replace(/\s+/g, ' ');
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -239,20 +245,20 @@ function 맵짓기(줄, 출처, 받은때){
 }
 function 벤상태(말, 틀){ const el = document.getElementById('벤상태'); el.textContent = 말; el.classList.toggle('틀', !!틀); }
 /* 벤더피아 업데이트 — 확장 다리에 「다시」(캐시 버리고 단품관리 새로 받음). 답이 늦으면(화면 없는 받기) 120초까지 기다림 */
-function 다리묻기(){
+function 다리묻기(다시 = true){
   return new Promise(풀 => {
     if(!document.documentElement.hasAttribute('data-벤더피아단품')) return 풀({ 로그인:null, 까닭:'벤더피아연동 확장이 없는 브라우저' });
     const 표 = '수입관리' + Date.now();
     const 끝 = setTimeout(() => { removeEventListener('message', 듣기); 풀({ 로그인:null, 까닭:'확장 답 없음(120초)' }); }, 120000);
     function 듣기(e){ if(e.source !== window || !e.data || e.data.__vp !== '단품목록답' || e.data.표 !== 표) return; clearTimeout(끝); removeEventListener('message', 듣기); 풀(e.data.답 || { 로그인:null, 까닭:'답 빔' }); }
     addEventListener('message', 듣기);
-    window.postMessage({ __vp:'단품목록', 표, 다시:true }, location.origin);
+    window.postMessage({ __vp:'단품목록', 표, 다시 }, location.origin);
   });
 }
 document.getElementById('벤업').onclick = async () => {
   const 단 = document.getElementById('벤업'); 단.disabled = true; 벤상태('벤더피아에서 단품관리를 새로 받는 중…');
   try{
-    const [답] = await Promise.all([다리묻기(), VP단품단추.읽기({ db: window.db, ...window.fbRead }, true).catch(() => {})]);
+    const [답] = await Promise.all([다리묻기().then(답 => { 로그인됨(답); return 답; }), VP단품단추.읽기({ db: window.db, ...window.fbRead }, true).catch(() => {})]);
     if(답 && 답.로그인 === true && Array.isArray(답.줄) && 답.줄.length) 맵짓기(답.줄, '실시간', 답.받은때);
     else {
       맵짓기(VP단품단추.단품목록().map(d => [d.코드, d.이름]), '사본');
@@ -268,7 +274,14 @@ document.getElementById('속').addEventListener('click', async e => { const b = 
   catch(x){ try{ w.close(); }catch(_){} b.closest('.파').style.color = 'var(--vg-red)'; b.title = (x && (x.code || x.message)) || ''; } });
 function 보기칩(){ document.getElementById('거보').classList.toggle('on', 거보); document.getElementById('내보').classList.toggle('on', 내보); }
 document.getElementById('거보').onclick = () => { 거보 = !거보; 내보 = false; 보기칩(); 그리기(지금); };
-document.getElementById('내보').onclick = () => { 내보 = !내보; 거보 = false; 보기칩(); 그리기(지금); };
+document.getElementById('내보').onclick = () => { 내보 = !내보; 거보 = false; 보기칩(); 그리기(지금); if(내보) 다리묻기(false).then(로그인됨); };
+function 로그인됨(답){ const 새 = !!답 && 답.로그인 === true; if(새 === 벤로) return; 벤로 = 새; if(내보) 그리기(지금); }
+/* v1.14.0 송금 계좌 — 드라이브 원본이 있는 CIPL 만. 계좌 글은 안 가져오고 원본으로 보냄 */
+function 계좌줄(x){
+  const 차 = ((서류 || {})[x.거래처] || []).find(c => c.차수 === x.차수), 원 = x.서류 === 'CIPL' && ((차 || {}).CIPL || []).find(p => p.이름 === x.파일 && p.드라이브);
+  if(!원) return '';
+  return '<div class="계좌줄">송금 계좌 ' + (벤로 ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(원.드라이브)}/view" target="_blank" rel="noopener">원본 서류 열기</a>` : '<span class="가림">000,000,000</span><small>벤더피아 로그인하면 열림</small>') + '</div>';
+}
 document.getElementById('속').addEventListener('click', e => { const b = e.target.closest('.거르기 button'); if(!b) return; if(b.dataset.월 !== undefined) 월필 = b.dataset.월; else 서필 = b.dataset.서; 그리기(지금); });
 /* v1.11.0 서류내용 = 거래처마다 `_서류내용_<거래처>`(+ `~2` … 조각) — 파일들[f] 을 줄마다 펼침 */
 function 내용읽기(){
@@ -310,7 +323,7 @@ function 내용표(k){
     const 표 = '<table class="dpr-t"><thead><tr>' + 열.map(c => `<th>${글(c)}</th>`).join('') + '</tr></thead><tbody>'
       + 몸.map(x => '<tr>' + 열.map(c => (x.가림 || []).includes(c) ? '<td class="가림">000,000</td>' : `<td class="원">${글((x.값 || {})[c])}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
     const 열쇠 = x0.거래처 + x0.차수 + x0.서류 + 표; if(본.has(열쇠)) continue; 본.add(열쇠);   /* 내용보기처럼 같은 차수의 똑같은 표는 하나만 */
-    h += (머 === 앞 ? '' : `<div class="문머리">${글(머)}</div>`) + 표; 앞 = 머; 표수++;
+    h += (머 === 앞 ? '' : `<div class="문머리">${글(머)}</div>`) + 표 + 계좌줄(x0); 앞 = 머; 표수++;
   }
   return h + (표수 ? '' : `<div class="state"><div class="big">${내용 ? '제품 내용이 없습니다' : '서류 내용을 읽는 중입니다…'}</div></div>`) + '</div>';
 }
