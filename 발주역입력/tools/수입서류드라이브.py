@@ -66,6 +66,23 @@ def 분류전(s, 차수들):
         if h in 본[키]: continue
         본[키].add(h)
         c[g].append({'이름': '분류전/' + f, '경로': os.path.relpath(p, s['폴더']), '드라이브': 드라이브id(p)})
+    윗분류전(s, 차수들)
+
+
+def 윗분류전(s, 차수들):
+    """12-23 사장님 「넣어줘」(제헤우드 4차 CI&PL) — 중국 폴더 바로 밑 「분류전」. 그 갈래가 아예 빈 차수만 채움 · 여럿이면 가장 나중에 고친 파일 하나."""
+    뿌 = os.path.join(os.path.dirname(s['폴더']), '분류전')
+    if not os.path.isdir(뿌): return
+    후보 = {}
+    for f in os.listdir(뿌):
+        p = os.path.join(뿌, f); g = 갈래표.get(이름갈래(f)); m = 번호꼴.search(f)
+        if g and m and os.path.isfile(p): 후보.setdefault((int(m.group(1)), g), []).append(p)
+    for c in 차수들:
+        for g in ('PO', 'CIPL'):
+            ps = 후보.get((int(re.search(r'26-(\d+)', c['차수']).group(1)), g))
+            if c[g] or not ps: continue
+            p = max(ps, key=os.path.getmtime)
+            c[g].append({'이름': '분류전/' + os.path.basename(p), '경로': os.path.relpath(p, s['폴더']), '드라이브': 드라이브id(p)})
 
 
 def 낱장(s):
