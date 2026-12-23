@@ -534,6 +534,29 @@ const VP_DATA = (() => {
       foreground--;
     }
   }
+  /* 12-23 [새 지시 수입관리 구매입고] 발주역입력 「수입관리」 가 연 이 탭에 `{__vp:"구매입고찾기", 표, 구매사들}` 을 물으면 그 구매사들의 구매입고(2026-01-01~오늘)를
+     `{__vp:"구매입고답", 표, 로그인, 줄:[[구매사명, PO번호, 입고일자, 단품코드, 단품명, 발주수량, 입고수량, 입고단가]]}` 로 건넨다. 조회만.
+     ⚠ 단가가 들었다 — 이 벤더피아 로그인으로 그때그때 받은 것만, 물은 깃 페이지의 화면에만. 확장 저장소·창고에 남기지 않는다(구매입고.js 와 같음). */
+  async function 구매입고받기(구매사들) {
+    const url = "/System/Stock/POWList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 }, from = "2026-01-01", to = ymd(new Date());
+    const 칸 = ["구매사명", "PO번호", "입고일자", "단품코드", "단품명", "발주수량", "입고수량", "입고단가"], 맨 = (t) => String(t || "").replace(/\s+/g, "");
+    처음문서들.delete(url);
+    const src = await 처음문서(url, "사람");
+    처음문서들.delete(url);
+    if (!src.getElementById("btnSearch")) return { 로그인: false, 줄: [] };
+    const 원하는 = new Set(구매사들.map(맨)), 줄들 = new Map(), 열쇠 = PREFIX + [url, cfg.nameCol, "{}", "", from, to].join("|");
+    let 총 = 0;
+    await ready;
+    if (store) await store.remove(열쇠);
+    try {
+      await list(cfg, url, "", { from, to }, (heads, rows, 받은, 전체) => {
+        if (rows.length && ["창고번호", ...칸].some((h) => !heads.includes(h))) throw new Error("구매입고 표의 칸이 바뀌었습니다.");
+        총 = 전체;
+        for (const x of rows) 줄들.set(x[heads.indexOf("창고번호")], 칸.map((h) => x[heads.indexOf(h)]));
+      }, undefined, src);
+    } finally { if (store) await store.remove(열쇠); }
+    return { 로그인: true, 줄: [...줄들.values()].filter((x) => 원하는.has(맨(x[0]))), 까닭: 줄들.size < 총 ? "구매입고 " + 총 + "건 가운데 " + 줄들.size + "건만 받음" : "" };
+  }
   if (typeof addEventListener === "function" && typeof location === "object" && /^https:\/\/(www\.)?vendorpia\.com$/.test(location.origin)) {
     const 깃집 = "https://vivivic-cloud.github.io";
     const 연쪽 = () => { try { const o = window.top.opener; return o && !o.closed ? o : null; } catch (e) { return null; } };
@@ -542,8 +565,13 @@ const VP_DATA = (() => {
     addEventListener("message", (e) => {
       if (e.origin !== 깃집 || !e.data || !e.source) return;
       if (e.data.__vp === "단품안녕") { try { e.source.postMessage({ __vp: "단품창" }, 깃집); } catch (er) {} return; }
-      if (e.data.__vp !== "단품찾기") return;
       const 표 = String(e.data.표 || "").slice(0, 40);
+      if (e.data.__vp === "구매입고찾기") {
+        const 답 = (x) => { try { e.source.postMessage({ __vp: "구매입고답", 표, ...x }, 깃집); } catch (er) {} };
+        구매입고받기((Array.isArray(e.data.구매사들) ? e.data.구매사들 : []).map(String)).then(답, (er) => 답({ 로그인: null, 줄: [], 까닭: String(er && er.message || er).slice(0, 80) }));
+        return;
+      }
+      if (e.data.__vp !== "단품찾기") return;
       const 낱말들 = (Array.isArray(e.data.낱말) ? e.data.낱말 : [e.data.낱말]).map((w) => String(w || "").trim().slice(0, 60)).filter(Boolean);
       const 답 = (x) => { try { e.source.postMessage({ __vp: "단품찾기답", 표, 낱말: 낱말들, ...x }, 깃집); } catch (er) {} };
       if (!낱말들.length) { 답({ 로그인: null, 줄: [] }); return; }

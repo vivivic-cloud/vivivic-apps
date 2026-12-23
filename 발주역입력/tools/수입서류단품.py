@@ -11,6 +11,7 @@
        '확인'  후보만(이름·크기·색·수량이 비슷 — 맞다고 치지 않음)   '없음'  제품 줄인데 못 찾음
   제품 줄이 아닌 줄(두 줄로 나뉜 글·안내)은 `단품` 없음.
   '확인'·'없음' 줄은 `열쇠` 도 — 화면에서 사람이 고른 단품은 창고 `_단품연결`.링크[열쇠] = {코드들[], 때}(이 도구는 안 건드림 → 다시 돌려도 남음).
+  모든 제품 줄에 `명`·`명키`(화면 「단품매칭」 한 줄 = 같은 명키, 고른 것은 `_단품연결`.명칭[명키]) · `색` · `홀`(색·제품군이 안 적혀 그 차수에서만 묶음) · `양`(수량) — `이름붙이기()`.
   열쇠 = 차수·서류·파일·제품 글·수량·같은 것 중 몇 째 → 서류가 바뀐 줄은 다시 골라야 함(다른 줄에 잘못 붙지 않게).
 """
 import re, sys, os, json, time, hashlib, unicodedata, collections
@@ -36,6 +37,8 @@ import re, sys, os, json, time, hashlib, unicodedata, collections
       (r'felt basket|storage basket|펠트바구니', '토리 바구니'), (r'\bhead\b', '헤드'), (r'bed base|깔판', '바닥판'), (r'large guard', '대가드'), (r'\bbed\b', '침대')]
 침대꼴 = {'ss', 'qk', 'lk'}
 품종 = {'식탁', '벤치', '의자'}   # 서로 다르면 후보도 아님(벤치 1400 ↔ 식탁 1400)
+품명말 = {'알베로', '노아', '이던', '레브', '고트', '몬드', '루키', '라온', '온담', '키노'}   # 사이공 서류는 「식탁(1400)」 처럼 어느 제품군인지 안 적힌 줄이 많음
+덤줄 = re.compile(r'a/s|spare|sample|f\.?o\.?c|무상|샘플', re.I)
 합계줄 = re.compile(r'total|합계|合计|总计', re.I)
 
 
@@ -59,6 +62,51 @@ def 설명말(s):   # CI ↔ 같은 차수 PO 설명 견주기
 
 def 칸(열, 꼴, 뺄=None):
     return [h for h in dict.fromkeys(열) if re.search(꼴, h, re.I) and not (뺄 and re.search(뺄, h, re.I))]
+
+
+def 이름붙이기(파일들, 줄들, 정, 결, 단품, 거=''):
+    """제품 줄마다 `명`(서류에 적힌 제품명·크기·색·코드) · `명키`(단품매칭에서 한 줄로 묶는 열쇠) · `색` · `홀`(1 = 명칭만으로 단품을 못 가름)
+    같은 명칭이어도 색·크기가 안 적혔거나 제품군을 모르면 그 차수·수량 안에서만 묶음 — 잘못된 연결이 다른 차수로 안 퍼지게."""
+    사 = re.sub(r'_\d\)$', ')', 거)   # 사이공(PTP_1)·(PTP_2) = 같은 서류 → 한 번만 연결
+    조 = {}
+    for i, (F, v, 양, 글, 덧, 코, 글칸, 적) in enumerate(정):
+        if not 결[i]: continue
+        갈 = {'이름': [], '크기': [], '색': [], '코드': []}
+        for h in 글칸:
+            t = ' '.join((엔(v.get(h)) or 덧.get(h, '')).split())
+            if not t or re.fullmatch(r'n/?m', t, re.I) or re.fullmatch(r'zh#', h, re.I): continue
+            k = '코드' if re.search(r'code|벤더코드', h, re.I) else '색' if re.search(r'colou?r|色|컬러', h, re.I) else '크기' if re.search(r'size|사이즈|尺寸|dimension', h, re.I) else '이름'
+            if t not in 갈[k]: 갈[k].append(t)
+        명 = ' · '.join(x for k in 갈 for x in 갈[k]); 말 = 낱말(명)
+        제색 = 말 & 색 if not 덤줄.search(명) else 낱말(' '.join(엔(v.get(h)) for h in 글칸)) & 색   # A/S·견본 줄은 윗줄 색을 잘못 물려받음
+        조[i] = [명, 제색, bool(코), 'k'.join(re.sub(r'\s+', '', 코드열쇠(unicodedata.normalize('NFKC', ' '.join(갈[k]))).casefold()) + '|' for k in 갈), 0]
+        이름글 = ' '.join(갈['이름'])
+        짝 = [c for x in 결[i]['코드'] + 결[i]['후보'] for c in x.split('+')]
+        색모름 = not 제색 and (not 짝 or any(w in 단품[코드열쇠(c)][1] for c in 짝 for w in 색))   # 색이 안 적혔는데 그 제품은 색이 갈림
+        조[i][4] = int(not 코 and (색모름 or not re.search(r'[A-Za-z가-힣]{2}', re.sub(r'\bpcs\b', '', 이름글)) or (사.startswith('사이공') and not 말 & 품명말)))
+    한표 = collections.Counter((줄들[i]['f'], x[3]) for i, x in 조.items())
+    맞 = collections.defaultdict(set)
+    for i, x in 조.items():
+        if 결[i]['상'] == '맞음': 맞[x[3]].add('+'.join(결[i]['코드']))
+    째 = collections.Counter(); 뜻 = lambda i: (파일들[줄들[i]['f']]['차수'], frozenset(낱말(조[i][0]) - 색), 정[i][2])
+    def 홀로(i):
+        명, 색들, 코, 열쇠, 홀 = 조[i]
+        return 홀 or (not 코 and not 색들 and 한표[줄들[i]['f'], 열쇠] > 1) or (len(맞[열쇠]) > 1 and 결[i]['상'] != '맞음')   # 한 표에 같은 이름이 여러 번 = 안 적힌 것이 다름
+    같은것 = collections.defaultdict(set)
+    for i, x in 조.items():
+        if not 홀로(i): 같은것[뜻(i)].add(x[3])
+    for i, x in 조.items():
+        명, 색들, 코, 열쇠, 홀 = x; f = 줄들[i]['f']; F = 파일들[f]
+        홀 = 홀로(i); 짝 = 같은것[뜻(i)] if 홀 else set()
+        if len(짝) == 1 and len(맞[min(짝)]) < 2 and not 한표[f, min(짝)]: 열쇠, 홀 = min(짝), 0   # 같은 차수의 다른 파일(엑셀 ↔ PDF)에 같은 이름·수량으로 색까지 적힌 것이 하나뿐
+        elif 홀:
+            밑 = (f, 뜻(i)); 째[밑] += 1
+            열쇠 = '|'.join([F['차수'], ' '.join(sorted(뜻(i)[1])), str(정[i][2]), str(째[밑])])
+        elif len(맞[열쇠]) > 1: 열쇠 += '=' + '+'.join(결[i]['코드'])   # 같은 명칭이 이미 서로 다른 단품으로 맞음 → 단품마다 따로
+        결[i].update({'명': 명, '명키': 'n' + hashlib.sha1(f'{사}|{열쇠}'.encode()).hexdigest()[:16]})
+        if 색들: 결[i]['색'] = sorted(색들)
+        if 홀: 결[i]['홀'] = 1
+        if 정[i][2]: 결[i]['양'] = 정[i][2]
 
 
 def 발주고름(차수, 발주들):
@@ -85,7 +133,7 @@ def 발주고름(차수, 발주들):
     return 모, 이름
 
 
-def 잇기(파일들, 줄들, 단품, 발주들, 자료끝=''):
+def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
     """줄들 [{f, 값}] → [None | {상, 코드, 까닭, 후보}] (같은 차례). 단품 = {코드열쇠: (코드, 이름)} · 발주들 = {발주명: [(코드열쇠, 수량)]}"""
     결 = [None] * len(줄들); 이름들 = collections.defaultdict(list)
     for k, (c, n) in 단품.items(): 이름들[뼈(n)].append(k)
@@ -97,7 +145,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝=''):
     def 매(k): return [단품[c][0] for c in k]
 
     앞f, 이은, 묶 = None, {}, None
-    정 = []
+    정, 이은칸 = [], []
     for i, r in enumerate(줄들):
         F = 파일들[r['f']]; v = r['값']; 열 = F['열']
         if r['f'] != 앞f: 앞f, 이은, 묶 = r['f'], {}, None
@@ -106,11 +154,11 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝=''):
         양 = next((수(v[h]) for h in 수칸 if 수(v.get(h)) is not None), None)
         글 = ' '.join(엔(v[h]) for h in 글칸 if v.get(h))
         # 엑셀은 세로로 합친 칸이 맨 윗줄에만 있음 → 아래로 이음. PDF 는 가운데 줄에 글이 와서 안 이음.
-        덧 = ''
+        덧 = ''; 덧칸 = {}
         if not str(F.get('시트', '')).startswith('PDF'):
             for h in 칸(글칸, '.', r'code'):
                 if v.get(h): 이은[h] = 엔(v[h])
-                elif 이은.get(h) and 양 is not None: 덧 += ' ' + 이은[h]
+                elif 이은.get(h) and 양 is not None: 덧 += ' ' + 이은[h]; 덧칸[h] = 이은[h]
         코 = []
         for h in 글칸:
             for t in re.split(r'[\s()/,]+', 엔(v.get(h))):
@@ -120,7 +168,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝=''):
             같 = [k for k in 코 if any(뼈(v.get(h)) == 뼈(단품[k][1]) for h in 글칸)]
             if len(같) == 1: 코 = 같
         적 = '' if 코 else next((t for h in 칸(글칸, r'code') for t in 엔(v.get(h)).split() if re.fullmatch(r'[A-Za-z]\w*[_▁\-]\w+', t)), '')
-        정.append((F, v, 양, 글, 덧, 코, 글칸, 적))
+        정.append((F, v, 양, 글, 덧, 코, 글칸, 적)); 이은칸.append(덧칸)
         if 코 and F['서류'] == 'PO':   # 같은 묶음(설명 칸이 빈 아랫줄 = 프레임/선반) 코드를 설명에 모음
             설칸 = 칸(열, r'description of goods|product name$|item name\(en\)|item no\. \(en\)')
             설 = next((엔(v[h]) for h in 설칸 if v.get(h)), '')
@@ -200,6 +248,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝=''):
         if not o or o['상'] == '맞음': continue
         F = x[0]; 밑 = '|'.join([F['차수'], F['서류'], F['파일'], ' '.join((x[3] + x[4]).split()), str(x[2])]); 몇[r['f'], 밑] += 1
         o['열쇠'] = 'k' + hashlib.sha1(unicodedata.normalize('NFC', f'{밑}|{몇[r["f"], 밑]}').encode()).hexdigest()[:16]
+    이름붙이기(파일들, 줄들, [x[:4] + (덧칸,) + x[5:] for x, 덧칸 in zip(정, 이은칸)], 결, 단품, 거)
     return 결
 
 
@@ -226,7 +275,7 @@ def 붙이기(거, 값, 자료):
     단품, 구매, 끝 = 자료; 발주 = {}
     for 사 in 발주처.get(거, []): 발주.update(구매.get(사, {}))
     셈 = collections.Counter()
-    for r, o in zip(값['줄'], 잇기(값['파일들'], 값['줄'], 단품, 발주, 끝)):
+    for r, o in zip(값['줄'], 잇기(값['파일들'], 값['줄'], 단품, 발주, 끝, 거)):
         r.pop('단품', None)
         if o: r['단품'] = o; 셈[값['파일들'][r['f']]['서류'], o['상']] += 1
     return 셈
@@ -250,6 +299,13 @@ def 시험():
     assert 상[6] is None and 상[7][0] == '없음' and r[7]['열쇠'] != r[8]['열쇠']   # 합계 줄 · 똑같은 줄 둘
     assert 상[9] == ('맞음', ['bb_S']) and 상[10] == ('확인', []) and r[10]['후보'][0] == 'bb_S'   # 이름이 비슷한 것은 맞음이 아님
     assert 상[11][0] == '없음' and '목록에 없음' in r[11]['까닭']
+    명키 = [o and o['명키'] for o in r]
+    assert 명키[4] == 명키[5] and 명키[7] != 명키[8] and r[7]['홀'] and not r[9].get('홀') and r[9]['명'] == '다라행거 (실버)'   # 색까지 적힌 같은 명칭 = 한 줄 · 색 없는 것 = 따로
+    머 = ['품명', '색상 color', 'Qty']; 두 = [{**파('PO', 머), '시트': 'PDF 1', '차수': f'26-90{n}-가짜'} for n in (1, 2, 1)]
+    r2 = 잇기(두, [{'f': f, '값': {'품명': '다라 행거', '색상 color': c, 'Qty': '3'}} for f, c in ((0, 'Silver'), (1, 'Silver'), (0, 'Black'), (0, ''), (1, ''), (2, ''))], 단품, 발주); k2 = [o['명키'] for o in r2]
+    assert k2[0] == k2[1] != k2[2] and k2[3] != k2[4] and r2[3]['홀']            # 차수가 달라도 같은 명칭은 하나 · 색이 다르면 따로 · 색이 빈 줄은 차수마다
+    assert r2[5]['홀']                                                        # 같은 차수의 다른 파일이지만 은색·검정 둘 다 수량이 같아 못 가름
+    r3 = 잇기(두, [{'f': f, '값': {'품명': '다라 행거', '색상 color': c, 'Qty': '3'}} for f, c in ((0, 'Silver'), (2, ''))], 단품, 발주); assert r3[0]['명키'] == r3[1]['명키'] and '홀' not in r3[1]
     줄[5]['값']['Qty'] = '7'; assert 잇기(파일들, 줄, 단품, 발주)[4]['상'] == '확인'    # 설명이 같아도 수량 합이 다르면 확인
     print('✓ 시험 통과')
 
