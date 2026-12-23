@@ -284,6 +284,19 @@
     상품단추불러오기();
     return;
   }
+  /* 12-23 [새 지시 구매입고박스] 메인 메뉴 「구매입고」 = `orderMst.aspx#vgPow` — 형제 `구매입고.js` 가 구매사 박스·월별 표를 세운다(읽기만). 단품 단추 = goods.js 곁다리. */
+  if (CS전용 && /(^|[#&])vgPow\b/i.test(location.hash || "")) {
+    const 꼴 = document.createElement("link");
+    꼴.rel = "stylesheet"; 꼴.href = 형제("menu.css");      // 정사각 박스 꼴 — 메인과 한 벌
+    document.head.appendChild(꼴);
+    const sc = document.createElement("script");
+    sc.src = 형제("구매입고.js");
+    sc.async = false;
+    sc.addEventListener("error", () => window.VP말?.("구매입고:글 못 받음"));
+    document.head.appendChild(sc);
+    상품단추불러오기();
+    return;
+  }
   /* 12-22 [새 지시 라트관리] 메인 메뉴 「라트관리」 = `orderMst.aspx#vgLot` — 형제 `라트관리.js` 가 벤더피아 진짜 Lot 화면을 탭으로 세운다. */
   if (CS전용 && /(^|[#&])vgLot\b/i.test(location.hash || "")) {
     const sc = document.createElement("script");

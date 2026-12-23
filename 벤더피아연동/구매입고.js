@@ -1,0 +1,141 @@
+// 구매입고 — 구매사 박스 → 월별 표. 메인 메뉴 「구매입고」 = orderMst.aspx#vgPow (search.js 가 부른다)
+/* 12-23 [새 지시 구매입고박스] 사장님(그대로): 「메인에 구매입고 박스를 만들어 벤더피아 재고관리-입고관리-구매입고 의 내용을 구매사명별 박스를 만들어 해당 내용이 월별로 보이게 만들어줘
+     보이는 정보는 단품명, 발주수량,입고수량,입고단가 (단가는 벤더피아연동 로그인된 사람만 볼 수 있어) 단품명은 벤더피아연동의 단품버튼이 되어야 해」
+   자료 = `/System/Stock/POWList.aspx` 조회만(공용 `VP_DATA.list`). 줄 = 벤더피아 입고 한 건 그대로(합치지 않는다).
+   ⚠ 단가: 벤더피아 로그인으로 그때그때 받아 이 화면에만 둔다. 창고(Firestore)·깃·브라우저 저장소에 남기지 않는다. */
+(() => {
+  if (window.__vp구매입고) return;
+  window.__vp구매입고 = true;
+  const 주소 = "/System/Stock/POWList.aspx", 첫날 = "2026-01-01";   // 첫날 = 생산입고와 같음
+  const cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 };
+  const 보일칸 = ["단품명", "발주수량", "입고수량", "입고단가"];
+  const 글수 = (n) => n.toLocaleString("ko-KR");
+
+  const st = document.createElement("style");
+  st.textContent = `
+#vp-root .vp-구매사들 { flex: 1; min-height: 0; overflow: auto; padding: 2px 2px 24px; }
+#vp-root .vp-구매사들 .vp-박스들 { max-width: 960px; }
+#vp-root .vp-구매월 { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; }
+#vp-root .vp-구매월 button { width: auto; margin: 0; padding: 6px 12px; border-radius: 999px; background: #f1f1ef; color: #37352f; font-size: 12px; font-weight: 600; }
+#vp-root .vp-구매월 button[aria-pressed="true"] { background: #37352f; color: #fff; }
+#vp-root button.vp-home { width: auto; margin: 0 0 12px 6px; }
+#vp-root .vp-table table.vp-촘촘 td.vp-수 { text-align: right; }
+#vp-root .vp-구매입고 [hidden] { display: none; }`;
+  document.head.appendChild(st);
+  const r = document.createElement("div");
+  r.id = "vp-root";
+  r.className = "vp-wide vp-촘촘쪽";
+  r.innerHTML = `
+    <div class="vp-search vp-구매입고">
+      <div><a class="vp-home" href="/index.aspx">← 메인</a><button type="button" class="vp-home vp-뒤로" hidden>← 구매사</button></div>
+      <h1>구매입고</h1>
+      <div class="vp-구매월" hidden></div>
+      <div class="vp-note" role="status">불러오는 중…</div>
+      <div class="vp-구매사들"><div class="vp-박스들"></div></div>
+      <div class="vp-table" hidden></div>
+    </div>`;
+  document.body.appendChild(r);
+  document.documentElement.classList.add("vp-clean");
+  const [뒤로, 제목, 월칸, 알림, 박스판, 통] = [".vp-뒤로", "h1", ".vp-구매월", ".vp-note", ".vp-구매사들", ".vp-table"].map((s) => r.querySelector(s));
+
+  /* ── 단품 단추 (goods.js 곁다리 — 단품관리와 같은 단추). 이름표에 없는 것은 보이는 달 것만 찾는다. 끝내 없으면 글자 그대로 ── */
+  let 단추칸 = [];
+  function 단추붙이기() {
+    if (!window.VP단품단추) return;
+    단추칸 = 단추칸.filter((c) => {
+      const b = window.VP단품단추(c.이름, c.코드);
+      if (!b) return true;
+      const 감 = document.createElement("div");
+      감.className = "vp-goods-list";
+      감.appendChild(b);
+      c.td.replaceChildren(감);
+      return false;
+    });
+    /* 못 붙은 것 찾기 — 이미 찾아본 이름은 goods.js 가 거른다. 찾으면 `vp단품단추준비` 가 다시 온다 */
+    if (단추칸.length && window.VP단품표끝()) window.VP단품찾기(단추칸.map(({ 이름, 코드 }) => ({ 이름, 코드 }))).catch(() => {});
+  }
+  addEventListener("vp단품단추준비", 단추붙이기);
+
+  function 달보기(월, 줄들) {
+    for (const b of 월칸.children) b.setAttribute("aria-pressed", String(b.dataset.월 === 월));
+    알림.textContent = 월 + " · " + 글수(줄들.length) + "건";
+    const t = document.createElement("table");
+    t.className = "vp-촘촘";
+    const 머리줄 = t.createTHead().insertRow(), 몸 = t.createTBody();
+    보일칸.forEach((h) => { 머리줄.appendChild(document.createElement("th")).textContent = h; });
+    머리줄.cells[0].className = "vp-first";
+    단추칸 = [];
+    for (const x of 줄들) {
+      const tr = 몸.insertRow();
+      보일칸.forEach((h, i) => {
+        const td = tr.insertCell();
+        td.textContent = td.title = x[h];
+        td.className = i ? "vp-수" : "vp-first vp-상품칸";
+        if (!i) 단추칸.push({ td, 이름: x.단품명, 코드: x.단품코드 });
+      });
+    }
+    통.replaceChildren(t);
+    통.scrollTop = 0;
+    window.VP표.넓이틀(t, 보일칸, "vp열넓이:구매입고").맞춤(줄들.map((x) => 보일칸.map((h) => x[h])), (i) => (i ? {} : { 끝: 420, 더함: 130 }));
+    단추붙이기();
+  }
+
+  function 구매사보기(이름, 줄들) {
+    const 월들 = Map.groupBy(줄들, (x) => x.입고일자.slice(0, 7));
+    월칸.replaceChildren(...[...월들.keys()].sort().reverse().map((월) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.월 = 월; b.textContent = 월;
+      b.addEventListener("click", () => 달보기(월, 월들.get(월)));
+      return b;
+    }));
+    제목.textContent = "구매입고 · " + 이름;
+    박스판.hidden = true;
+    뒤로.hidden = 월칸.hidden = 통.hidden = false;
+    월칸.firstChild.click();                       // 맨 최근 달
+  }
+
+  let 처음글 = "";
+  뒤로.addEventListener("click", () => {
+    단추칸 = [];
+    제목.textContent = "구매입고";
+    알림.textContent = 처음글;
+    박스판.hidden = false;
+    뒤로.hidden = 월칸.hidden = 통.hidden = true;
+  });
+
+  (async () => {
+    const 오늘 = VP_DATA.ymd(new Date());
+    const 열쇠 = "vpCache:" + [주소, cfg.nameCol, "{}", "", 첫날, 오늘].join("|");   // 열쇠 꼴 = vp-data.js list
+    const 줄들 = new Map();
+    let 총 = 0;
+    try {
+      await window.VP저장?.remove(열쇠);           // 늘 새로 받는다
+      try {
+        await VP_DATA.list(cfg, 주소, "", { from: 첫날, to: 오늘 }, (heads, rows, 받은, 전체) => {
+          if (rows.length && ["창고번호", "구매사명", "단품코드", "입고일자", ...보일칸].some((h) => !heads.includes(h))) throw new Error("구매입고 표의 칸이 바뀌었습니다.");
+          총 = 전체;
+          for (const x of rows) { const o = Object.fromEntries(heads.map((h, i) => [h, x[i]])); 줄들.set(o.창고번호, o); }
+          알림.textContent = "불러오는 중… " + 글수(줄들.size) + " / " + 글수(총) + "건";
+        });
+      } finally { await window.VP저장?.remove(열쇠); }   // 단가를 브라우저에 남기지 않는다
+    } catch (e) {
+      window.VP말?.("구매입고:탈 " + (e && e.message ? e.message : e));
+      알림.textContent = "구매입고를 읽지 못했습니다. 벤더피아에 로그인되어 있는지 확인하고 새로고침해 주세요.";
+      return;
+    }
+    const 구매사들 = [...Map.groupBy(줄들.values(), (x) => x.구매사명 || "구매사 없음")].sort((a, z) => z[1].length - a[1].length);
+    r.querySelector(".vp-박스들").replaceChildren(...구매사들.map(([이름, 몫]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "vp-btn";
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg><span></span>`;
+      const 글 = b.querySelector("span"), 작은 = document.createElement("small");
+      작은.textContent = 글수(몫.length) + "건 · 최근 " + 몫.reduce((m, x) => (x.입고일자 > m ? x.입고일자 : m), "").slice(5, 10);
+      글.append(이름, 작은);
+      b.addEventListener("click", () => 구매사보기(이름, 몫));
+      return b;
+    }));
+    처음글 = 첫날 + " ~ " + 오늘 + " · 구매사 " + 구매사들.length + "곳 · " + 글수(줄들.size) + "건"
+      + (줄들.size < 총 ? " · ⚠ " + 글수(총) + "건 가운데 일부만 받았습니다. 새로고침해 주세요." : "");
+    알림.textContent = 처음글;
+  })();
+})();

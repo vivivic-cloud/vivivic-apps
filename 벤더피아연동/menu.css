@@ -1,8 +1,16 @@
-#vp-root .vp-btn {
-  display: block; width: 100%; padding: 14px; margin-bottom: 10px; border-radius: 12px;
-  background: #37352f; color: #fff; font-size: 15px; font-weight: 800;
-  text-align: center; text-decoration: none;
+/* 12-23 [새 지시 정사각박스] 작업대(viggle) 「모든 박스」 꼴 — 값은 그 화면 `.abox`·`.allgrid` 에서. 구매입고.js 의 구매사 박스도 이 꼴을 쓴다 */
+#vp-root .box { max-width: 660px; }
+#vp-root .vp-박스들 { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+#vp-root .vp-박스들 .vp-btn {
+  display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 1; width: auto; min-width: 0; margin: 0; padding: 14px;
+  border: 1px solid #e2e2df; border-radius: 20px; background: #fff; color: #111110;
+  font: 600 15px/1.25 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
+  text-align: left; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; transition: transform .12s;
 }
+#vp-root .vp-박스들 .vp-btn:hover, #vp-root .vp-박스들 .vp-btn:focus-visible { border-color: #111110; }
+#vp-root .vp-박스들 .vp-btn:active { transform: scale(.975); }
+#vp-root .vp-박스들 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#vp-root .vp-박스들 small { display: block; margin-top: 5px; color: #9c9c98; font-size: 12px; font-weight: 400; }
 /* 11-25 [새 지시 지난작업보기] 메인 맨 아래 작은 회색 글 단추 → 펼치면 일회성 메뉴(작은 단추) */
 #vp-root .vp-지난 { margin-top: 14px; text-align: center; }
 #vp-root .vp-지난 > summary {
