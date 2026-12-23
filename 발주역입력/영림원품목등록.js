@@ -3462,7 +3462,8 @@ let 보내기허락 = false;
 async function 보내기다쓰기(흐){   /* v2.224.0 흐 = 그 흐름 줄만 · v2.199.0 등록저장 — 보내기 메뉴 모두 셈해 쓰고 끝날 때까지 기다림 · 하나라도 셈 못 함·못 씀 = 그 이름들 */
   if(!공정쓸만()) return ['입력폼 공정흐름 못 읽음'];   /* v2.276.0 */
   const 못 = []; 보내기허락 = true; 보내기흐름 = 흐 === '조혼' ? '조혼' : '기존';
-  try{ await 흐름표지쓰기(); for(const k in 보내기들){ const r = await 보내기들[k].쓰기(); if(r === '안됨' || r === '못씀' || r === '막음') 못.push(k + ' ' + r); } }
+  try{ await 흐름표지쓰기(); const 키 = Object.keys(보내기들), 결 = await Promise.all(키.map(k => 보내기들[k].쓰기()));   /* v2.370.0 9가지를 차례로 → 한꺼번에(셈은 그대로 차례, 쓰기 기다림만 겹침) */
+    키.forEach((k, i) => { const r = 결[i]; if(r === '안됨' || r === '못씀' || r === '막음') 못.push(k + ' ' + r); }); }
   finally{ 보내기허락 = false; 보내기흐름 = null; }
   return 못; }
 function 보내기준비(){ return 흐름표지 !== undefined && Object.values(보내기들).every(b => b.준비()); }

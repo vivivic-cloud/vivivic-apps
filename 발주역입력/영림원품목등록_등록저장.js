@@ -1,4 +1,5 @@
-/* v2.357.1 사장님(12-21) 「완료제품을 다시계산할 필요가 없지?」 → 등록저장 때 완료 제품 다시 셈(완료다넣기) 뺌.
+/* v2.370.0 사장님(12-23) 「영림원품목등록 등록저장시 저장 시간이 엄청오래걸린다 필요없는 코드나 절차가 없는지 확인하여 수정」 — 입력폼.js v578(줄마다 컬렉션 전체 훑기 → 찾아 둔 표 · 셈 결과를 쓰기에 그대로) · 대기 찾기 11번·끝 읽기 묶음을 한꺼번에 · 보내기 9가지 한꺼번에 · 단계별 걸린 초 = 기록 「걸린」(화면엔 안 보임).
+   v2.357.1 사장님(12-21) 「완료제품을 다시계산할 필요가 없지?」 → 등록저장 때 완료 제품 다시 셈(완료다넣기) 뺌.
    v2.357.0 사장님(12-21) 「완료된문서 통째로 읽을필요 없잖아」 → 등록저장 느림 줄임: 입력폼.js v577 — 끝() 뒤에도 입력폼 자료 15가지를 창 닫을 때까지 지켜봄(두 번째 누름부터 바뀐 문서만 받음) · 보내기 자료만 새로 읽음. 완료 문서는 같은 품번·이름·폐기 검사에 그대로 씀.
    v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없앰: 입력폼 코드 한 벌 ../영림원외주입력/입력폼.js 를 이 쪽에 머리없이(window.입력폼머리없음) 불러 받기 상자 자료만 읽고 셈 → writeBatch · 끝나면 등록대기셈.끝() = 지켜보기 끔.
    v2.259.0 사장님(분배 방 전달) 「등록저장을 누르면 입력폼까지 가는 데 너무 오래 걸린다」 — 숨은 창을 메뉴마다 열어 받기 상자 단추를 누르던 것(창 18번 · 0.5초 들여다보기 · 2초마다 컬렉션 11개 조회)을 버리고
@@ -32,16 +33,16 @@
   /* v2.248.2 사장님 「기존 다시 등록저장」 뒤 — 12-09 01:43 품목 39 · 01:45 재공품 64 가 입력폼 대기로 생겼는데 기존 기록은 「저장중 · 만든 {}」(01:43:27 · 01:50:21 새로 씀)라
      단추가 「등록저장」 으로 남고 잠금·해제·폼남은 이 그 문서를 모름. 새로 저장할 때 = 입력폼에 이미 있는 이 출처 대기 문서(다른 흐름 기록 것 빼고)를 만든에 넣고 시작 → 단추 「저장 중단」(이어서·해제) · 다시 넣지 않음(받기 상자 넘길 = 문서 없는 줄만) */
   async function 남은대기(흐){ await 폼(); const 남 = (기록[다른(흐)] || {}).만든 || {}, o = {};
-    for(const c of 컬){ const q = await F.getDocs(F.query(F.collection(fs, 'erp_' + c), F.where('bd.출처', '==', '영림원품목등록'), F.where('status', '==', '대기')));
-      const ids = q.docs.map(d => d.id).filter(id => !(남[c] || []).includes(id)); if(ids.length) o[c] = ids; } return o; }
+    const 읽 = await Promise.all(컬.map(c => F.getDocs(F.query(F.collection(fs, 'erp_' + c), F.where('bd.출처', '==', '영림원품목등록'), F.where('status', '==', '대기')))));   /* v2.370.0 11번 차례로 → 한꺼번에 */
+    컬.forEach((c, i) => { const ids = 읽[i].docs.map(d => d.id).filter(id => !(남[c] || []).includes(id)); if(ids.length) o[c] = ids; }); return o; }
   const 만든수 = 흐 => 기록[흐] && 기록[흐].만든 ? Object.values(기록[흐].만든).reduce((a, x) => a + (x || []).length, 0) : 0;
   let 로그인읽음 = false;   /* v2.217.2 기록이 로그인보다 먼저 오면 상태를 안 읽던 것 — 로그인 뒤 한 번 읽음 */
   async function 상태갱신(){ if(!흐름들.some(h => 기록[h] && 기록[h].만든) || !window.폼로그인) return; 로그인읽음 = true; try{ await 폼();
-      for(const 흐 of 흐름들){ if(!기록[흐] || !기록[흐].만든) continue; const n = {};
-        for(const [c, ids] of Object.entries(기록[흐].만든)) for(let i = 0; i < (ids || []).length; i += 30){ const 묶 = ids.slice(i, i + 30), 읽 = {};   /* v2.259.0 하나씩 읽기 → 30개씩 묶어 읽기 */
-          (await F.getDocs(F.query(F.collection(fs, 'erp_' + c), F.where(F.documentId(), 'in', 묶)))).docs.forEach(d => { 읽[d.id] = d.data(); });
-          묶.forEach(id => { const x = 읽[id]; n[c + '/' + id] = x ? (x.__part ? '조각' : (x.status || '대기')) : '없음'; }); }
-        상태[흐] = n; await 끝닫기(흐, n); } }catch(e){ console.warn('등록저장 상태', e); } window.등록저장칠(); }
+      for(const 흐 of 흐름들){ if(!기록[흐] || !기록[흐].만든) continue; const n = {}, 일 = [];
+        for(const [c, ids] of Object.entries(기록[흐].만든)) for(let i = 0; i < (ids || []).length; i += 30){ const 묶 = ids.slice(i, i + 30);   /* v2.259.0 하나씩 읽기 → 30개씩 묶어 읽기 · v2.370.0 묶음들을 차례로 → 한꺼번에 */
+          일.push(F.getDocs(F.query(F.collection(fs, 'erp_' + c), F.where(F.documentId(), 'in', 묶))).then(q => { const 읽 = {}; q.docs.forEach(d => { 읽[d.id] = d.data(); });
+            묶.forEach(id => { const x = 읽[id]; n[c + '/' + id] = x ? (x.__part ? '조각' : (x.status || '대기')) : '없음'; }); })); }
+        await Promise.all(일); 상태[흐] = n; await 끝닫기(흐, n); } }catch(e){ console.warn('등록저장 상태', e); } window.등록저장칠(); }
   /* v2.217.0 분배 방(사장님 「입력폼저장완료 단추가 다음 제품을 위해 다시 등록저장으로 돌아오게」) — 완료 기록의 만든 문서가 모두 입력폼 「완료」(조각 = 머리 따름 · 없음 = 지워진 문서, 막지 않음 — 되돌릴 것이 없음)면 기록을 「끝남」 으로 닫음(만든 = {}) → 단추 「등록저장」
      하나라도 대기·진행중·오류·수정대기 = 그대로 잠금 · 쓰기 직전 기록 문서를 다시 읽어 같은 기록(때)일 때만 씀 */
   async function 끝닫기(흐, n){ if(!기록[흐] || 기록[흐].상태 !== '완료' || !만든수(흐)) return; const 값 = Object.values(n).filter(v => v !== '조각');
@@ -76,7 +77,7 @@
   async function 엔진(){ const t0 = Date.now();   /* v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없음 · 입력폼 코드 한 벌(../영림원외주입력/입력폼.js)을 이 쪽에 머리없이 불러 입력폼 로그인('erp-input')으로 받기 상자 자료만 읽고 셈 → writeBatch */
     const 알림 = (y, ms) => { const 글 = '입력폼 자료 읽는 중 ' + Math.round(ms / 1000) + '초 — ' + y; 중계(글, '못'); const b = document.getElementById('등록저장'); if(b) b.title = 글; };
     if(!window.등록대기셈){ window.입력폼머리없음 = true;
-      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=577'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=578'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
     if(!window.등록대기셈 || !window.등록대기셈.끝) throw new Error('입력폼.js 판 다름 — 새로고침');
     await window.등록대기셈.준비(60000, (y, ms) => { if(ms > 2000) 알림(y, ms); }); return window.등록대기셈; }
   function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); }catch(e){} }
@@ -102,22 +103,23 @@
     if(!(window.등록계산끝 && 등록계산끝())) return;
     if(!이어 && !confirm('입력폼 등록대기로 저장하겠습니까?')) return;
     중계줄 = []; 도는중 = '보내기 셈'; 등록저장칠(); 보내기못[흐] = ''; 중계('보내기', '못');
+    const 잰 = {}, 잼0 = Date.now(); let 잼 = 잼0; const 재 = 이름 => { const t = Date.now(); 잰[이름] = Math.round((t - 잼) / 100) / 10; 잼 = t; };   /* v2.370.0 단계마다 걸린 초 — 기록 문서 「걸린」 · 콘솔(화면엔 안 보임) */
     try{
       { const 못 = await 보내기다쓰기(흐); if(못.length){ 보내기못[흐] = 못.join(' · '); 중계('보내기 못 함', 'bad', 보내기못[흐]); return; } }   /* v2.199.0 보내기 = 이때 셈해 씀(입력마다 안 씀) — 입력폼 받기 상자는 이것을 읽음 */
-      도는중 = '확인 중'; 등록저장칠(); 중계('입력폼 자료 읽는 중', '못');
-      const E = await 엔진(), 셈 = k => { const y = E.셈(k, 흐); if(!y || !y.셈) throw new Error('입력폼 ' + k + ' 받기 상자 못 읽음'); return y; };
+      재('보내기'); 도는중 = '확인 중'; 등록저장칠(); 중계('입력폼 자료 읽는 중', '못');
+      const E = await 엔진(); 재('입력폼자료'); const 셈 = k => { const y = E.셈(k, 흐); if(!y || !y.셈) throw new Error('입력폼 ' + k + ' 받기 상자 못 읽음'); return y; };
       for(const [u, k] of 메뉴){ const i = 메뉴.findIndex(m => m[1] === k) + 1; 중계('확인 ' + i + '/' + 메뉴.length + ' ' + 짧[k], '못');
         const y = 셈(k); if(!y.못 && y.넘 && y.막) throw new Error(짧[k] + ' — ' + y.막); if(y.못){ 중계(짧[k] + ' 못 넘길 ' + y.못, 'bad', 짧[k] + ' 못 넘길 ' + y.못); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; } }
-      const 록 = 기록[흐] = { 상태:'저장중', 때:new Date().toISOString(), 만든:이어 && 기록[흐] && 기록[흐].만든 ? 기록[흐].만든 : await 남은대기(흐) }; await 기록쓰기(흐, 록);
+      재('확인'); const 록 = 기록[흐] = { 상태:'저장중', 때:new Date().toISOString(), 만든:이어 && 기록[흐] && 기록[흐].만든 ? 기록[흐].만든 : await 남은대기(흐) }; await 기록쓰기(흐, 록); 재('대기찾기');
       for(const [u, k] of 메뉴){ const i = 메뉴.findIndex(m => m[1] === k) + 1; 도는중 = '저장 중 ' + i + '/' + 메뉴.length; 등록저장칠(); 중계(i + '/' + 메뉴.length + ' ' + 짧[k], '주황');
         const y = 셈(k); if(y.못){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = u + ' 못 넘길 ' + y.못; await 기록쓰기(흐, 기록[흐]); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' 못 넘길 ' + y.못, 'bad', 기록[흐].까닭); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; }
-        if(!y.넘){ 중계줄.push(짧[k] + ' 넘김 0'); continue; }
+        if(!y.넘){ 중계줄.push(짧[k] + ' 넘김 0'); 재(짧[k]); continue; }
         중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' · ' + y.넘, '주황'); let 생김 = 0, r = null;
         try{ r = await E.쓰기(k, 흐, async m => { 생김 += await 만든더함(흐, m); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' · ' + y.넘 + (생김 ? ' · 생김 ' + 생김 : ''), '주황'); }); }
         catch(e){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = u + ' — ' + String(e.message || e).slice(0, 200); await 기록쓰기(흐, 기록[흐]); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' 중단', 'bad', 기록[흐].까닭 + ' · 생김 ' + 생김); 막음(u, '등록저장 중단 — ' + 기록[흐].까닭); return; }
         if(r.못){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = u + ' 못 넘길 ' + r.못; await 기록쓰기(흐, 기록[흐]); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' 못 넘길 ' + r.못, 'bad', 기록[흐].까닭); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + r.못); return; }
-        중계줄.push(짧[k] + ' 넘김 ' + y.넘 + ' · 생김 ' + 생김 + ' · ' + r.n + '건 등록대기'); await 기록쓰기(흐, 기록[흐]); }
-      기록[흐].상태 = '완료'; delete 기록[흐].까닭; await 기록쓰기(흐, 기록[흐]); 중계(메뉴.length + '/' + 메뉴.length + ' 완료', 'ok');
+        중계줄.push(짧[k] + ' 넘김 ' + y.넘 + ' · 생김 ' + 생김 + ' · ' + r.n + '건 등록대기'); await 기록쓰기(흐, 기록[흐]); 재(짧[k]); }
+      기록[흐].상태 = '완료'; delete 기록[흐].까닭; 잰.모두 = Math.round((Date.now() - 잼0) / 100) / 10; 기록[흐].걸린 = 잰; console.log('등록저장 걸린 초', 잰); await 기록쓰기(흐, 기록[흐]); 중계(메뉴.length + '/' + 메뉴.length + ' 완료', 'ok');
     }catch(e){ console.warn('등록저장', e); 중계('중단', 'bad', String(e.message || e).slice(0, 200)); if(기록[흐]){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = String(e.message || e).slice(0, 200); try{ await 기록쓰기(흐, 기록[흐]); }catch(x){} } }
     finally{ 도는중 = ''; try{ if(window.등록대기셈 && window.등록대기셈.끝) window.등록대기셈.끝(); }catch(e){} await 상태갱신(); 등록저장칠(); } }
   /* v2.328.0(12-14) 사장님 「조각을 먼저 지우고 머리를 맨 나중에 지우거나, 한 번에 같이 지우게」 — 나눔 저장(입력폼 SPL: 머리 + 조각 머리id~c{n}) 문서는

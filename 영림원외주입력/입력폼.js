@@ -4723,12 +4723,12 @@ function scrapHit(key,v,S){if(SCRAP_KEYS.indexOf(key)<0)return null;var cs=[];
   else cs.push(v.code);
   for(var i=0;i<cs.length;i++){var c=ygT(cs[i]);if(c&&S[c])return {code:c,doc:S[c]};}return null;}
 var YIN=[
- {id:'_창고_영림원품목등록',key:'warehouses',grp:'창고등록',same:function(v){var n=ygT(v.name);return (data.warehouses||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&ygT(x.name)===n;})[0];}},   /* v332 2 창고등록 ← 영림원품목등록 v2.69.0 본사창고관리 — 같은 창고명(완료·대기·진행중) = 안 넣음 */
- {id:'_워크센터등록_영림원품목등록',key:'workcenters',grp:'워크센터등록',same:function(v){var n=ygT(v.name);return (data.workcenters||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&ygT(x.name)===n;})[0];}},   /* v350 4 워크센터등록 ← 영림원품목등록 v2.148.0 본사창고관리 워크센터 지정(자체생산) — 같은 워크센터 이름 = 안 넣음 */
- {id:'_품목_영림원품목등록',key:'items',grp:'품목등록',same:function(v){return (data.items||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&ygT(x.code)===ygT(v.code);})[0];}},
- {id:'_BOM_영림원품목등록',key:'boms',grp:'BOM등록업로드',rows:'하위',same:function(v){var k=BYKEY.boms.dupKey(v);return (data.boms||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&BYKEY.boms.dupKey(x)===k;})[0];}},
- {id:'_품목별공정흐름_영림원품목등록',key:'itemflows',grp:'품목별공정흐름유형등록',same:function(v){return (data.itemflows||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&ifKey(x)===ifKey(v);})[0];}},
- {id:'_소요자재_영림원품목등록',key:'itemmats',grp:'제품별공정별소요자재등록',mats:'소요자재',same:function(v){return (data.itemmats||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&imKey(x)===imKey(v);})[0];}},
+ {id:'_창고_영림원품목등록',key:'warehouses',grp:'창고등록',sk:function(x){return ygT(x.name);},same:function(v){var n=ygT(v.name);return (data.warehouses||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&ygT(x.name)===n;})[0];}},   /* v332 2 창고등록 ← 영림원품목등록 v2.69.0 본사창고관리 — 같은 창고명(완료·대기·진행중) = 안 넣음 */
+ {id:'_워크센터등록_영림원품목등록',key:'workcenters',grp:'워크센터등록',sk:function(x){return ygT(x.name);},same:function(v){var n=ygT(v.name);return (data.workcenters||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&ygT(x.name)===n;})[0];}},   /* v350 4 워크센터등록 ← 영림원품목등록 v2.148.0 본사창고관리 워크센터 지정(자체생산) — 같은 워크센터 이름 = 안 넣음 */
+ {id:'_품목_영림원품목등록',key:'items',grp:'품목등록',sk:function(x){return ygT(x.code);},same:function(v){return (data.items||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&ygT(x.code)===ygT(v.code);})[0];}},
+ {id:'_BOM_영림원품목등록',key:'boms',grp:'BOM등록업로드',rows:'하위',sk:function(x){return BYKEY.boms.dupKey(x);},same:function(v){var k=BYKEY.boms.dupKey(v);return (data.boms||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&BYKEY.boms.dupKey(x)===k;})[0];}},
+ {id:'_품목별공정흐름_영림원품목등록',key:'itemflows',grp:'품목별공정흐름유형등록',sk:ifKey,same:function(v){return (data.itemflows||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&ifKey(x)===ifKey(v);})[0];}},
+ {id:'_소요자재_영림원품목등록',key:'itemmats',grp:'제품별공정별소요자재등록',mats:'소요자재',sk:imKey,same:function(v){return (data.itemmats||[]).filter(function(x){return x.status!=='오류'&&!ylwGone(x)&&imKey(x)===imKey(v);})[0];}},
  {id:'_외주계약_영림원품목등록',key:'contracts',grp:'외주계약등록',rows:'공정별계약',same:function(){return null;}}];
 var YIN_SRC='영림원품목등록',YIN_ST={};
 function yinCfg(key){return YIN.filter(function(c){return c.key===key;})[0]||null;}
@@ -4781,20 +4781,30 @@ function yinPlan(c,fl){
   var s=BYKEY[c.key],out={c:c,D:D,go:[],skip:[],have:0,rows:[],scrap:[]},S=scrapCodes();
   var F=fl&&c.key==='contracts'?nwFlow():null,inF=function(x){return x&&nwIn(F,fl,x.pcode);};
   var someF=F?function(d){return (d.rows||[]).some(inF);}:null,allF=F?function(d){return (d.rows||[]).length>0&&(d.rows||[]).every(inF);}:null;   /* v398 고칠 수 있는 문서 = 줄 모두 이 흐름 · 추가 판단 = 이 흐름 줄이 든 문서만 */
+  /* v578 사장님(12-23) 「등록저장시 저장 시간이 엄청오래걸린다」 — 줄마다 컬렉션 전체를 훑던 것(yinMine·same·imDup·ifDup·itemScrap)을 이 셈 한 번에 찾아 둔 표로(같은 차례·같은 조건 · 결과 같음). 셈 도중 data 는 안 바뀜(동기) */
+  var DL=data[c.key]||[],MI=null,SI=null,DI=null;
+  var mine=function(k,ok){if(!MI){MI=new Map();DL.forEach(function(x){var b=x.bd;if(b&&b['출처']===YIN_SRC){var a=MI.get(b['열쇠']);if(!a)MI.set(b['열쇠'],a=[]);a.push(x);}});}return (MI.get(k)||[]).filter(function(x){return !ok||ok(x);}).sort(bdOld)[0]||null;};
+  var sameOf=function(v){if(!c.sk)return c.same(v);if(!SI){SI=new Map();DL.forEach(function(x){if(x.status!=='오류'&&!ylwGone(x)){var k=c.sk(x);if(!SI.has(k))SI.set(k,x);}});}return SI.get(c.sk(v));};
+  var dupIds=function(kf,okf){if(!DI){DI=new Map();DL.forEach(function(x){if(okf(x)){var k=kf(x),a=DI.get(k);if(!a)DI.set(k,a=[]);a.push(x);}});}return DI;};
+  var saveOf=function(v,id){
+    if(c.key==='itemflows'){var a=dupIds(ifKey,function(){return true;}).get(ifKey(v))||[];return a.some(function(r){return r.id!==id;})?ifDup(v,id):'';}   /* ifDup 과 같은 조건 · 글은 ifDup 그대로 */
+    if(c.key==='items'){var cc=ygT(v.code);if(!cc)return '';var a2=dupIds(function(x){return ygT(x.code);},function(x){return x.status==='완료'&&!ylwGone(x)&&ygT(x.state)==='폐기';}).get(cc)||[];return a2.some(function(x){return x.id!==id;})?scrapMsg(v.code):'';}   /* items saveCheck(itemScrap) 와 같음 */
+    return s.saveCheck?s.saveCheck(v,id):'';};
+  var imDupOf=function(v,id){var a=dupIds(imKey,function(r){return r.status!=='오류';}).get(imKey(v))||[];return a.some(function(r){return r.id!==id;})?imDup(v,id):'';};   /* imDup 과 같은 조건 · 글은 imDup 그대로 */
   yinFlowRows(c,D,fl).forEach(function(r){
-    var R=yinRowVals(c,r),o={r:r,v:R.v,tmp:R.tmp,cur:yinMine(c,r['열쇠'],allF)},cur=o.cur;
+    var R=yinRowVals(c,r),o={r:r,v:R.v,tmp:R.tmp,cur:mine(r['열쇠'],allF)},cur=o.cur;
     if(F&&cur&&cur.bd['지문']!==r['지문']&&yinSameRows(s,o.v.rows,cur.rows)){o.st=cur.status||'대기';if(cur.status==='완료')out.have++;out.rows.push(o);return;}
     if(c.key==='contracts'&&!(cur&&cur.bd['지문']===r['지문'])){var ad=yinAddRows(o.v,cur,(R.src[c.rows]||[]).map(function(x){return x&&x['추가']===true;}),someF);   /* v392·v394 이미 있는 거래처 계약 = 없는 줄만 추가 */
       if(ad){if(!ad.rows.length){o.st=(cur||ad.base).status||'대기';if(o.st==='완료')out.have++;out.rows.push(o);return;}o.v=Object.assign({},o.v,{rows:ad.rows});o.add=ad.rows.length;}}
     if(cur&&!o.add&&(cur.bd['지문']===r['지문']||!(cur.status==='대기'||cur.status==='오류'))){o.st=cur.status||'대기';if(cur.status==='완료')out.have++;out.rows.push(o);return;}
     var sh=scrapHit(c.key,o.v,S);if(sh){o.why=[scrapMsg(sh.code)];o.scrap=sh.doc;o.scode=sh.code;out.scrap.push(o);return;}   /* v340 폐기 품번 = 못 넘김 · v390 후보에서 뺌 */
-    var other=cur?null:c.same(o.v);
+    var other=cur?null:sameOf(o.v);
     if(other){o.st=other.status||'대기';if(other.status==='완료')out.have++;out.rows.push(o);return;}
     var why=[],miss=recNeedMiss(s,o.v).map(function(f){return f.label;});if(miss.length)why.push('필수 빠짐: '+miss.join('·'));
     if(s.rowFields&&c.rows){var rm=[];(o.v.rows||[]).forEach(function(x){s.rowFields.forEach(function(f){if(f.req&&isEmpty(x[f.k])&&rm.indexOf(f.label)<0)rm.push(f.label);});});if(!(o.v.rows||[]).length)why.push((s.rowTitle||'줄')+' 없음');else if(rm.length)why.push('필수 빠짐: '+rm.join('·'));}
     if(c.key==='items'){var fi=clsFormErrP('제상품',ygT(o.v.small));if(fi)why.push('품목소분류 '+fi);}   /* v366 */
     var im=c.key==='itemmats',ck=im?imGotErr(o.v):(s.check?s.check(o.v):'');if(ck)why.push(ck);   /* v345 소요자재 = 받은 표로 검사(BOM 차례 안 봄) */
-    var sc=im?imDup(o.v,cur?cur.id:null):(s.saveCheck?s.saveCheck(o.v,cur?cur.id:null):'');if(sc&&sc!==ck)why.push(sc);
+    var sc=im?imDupOf(o.v,cur?cur.id:null):saveOf(o.v,cur?cur.id:null);if(sc&&sc!==ck)why.push(sc);
     o.why=why;out.rows.push(o);
     if(why.length){out.skip.push(o);return;}
     var curEd=cur&&(!o.add||cur.status==='대기'||cur.status==='오류');   /* v392 추가 = 완료 문서는 그대로, 새 문서(대기·오류 추가 문서만 고침) */
@@ -5022,7 +5032,7 @@ function wipGo(fl){
 function rcvGo(key,fl){var cm=key==='warehouses'||key==='workcenters';return key==='materials'?wipGo(fl):key==='itemwcs'?iwGo(fl):yinGo(key,cm?null:fl);}
 /* 쓰기 = 받기 상자 「등록대기」 와 같은 문서(bdDocs · 쓰기 직전 확인 bdCurWhy) · db.batchPut(writeBatch, 500쓰기 한도로 나눔) · 묶음마다 cb({컬렉션:[새 문서 id]}) */
 function rcvWrite(key,fl,cb){
-  var Y=rcvGo(key,fl);
+  var L=RCV_LAST;RCV_LAST=null;var Y=L&&L.key===key&&L.fl===fl?L.Y:rcvGo(key,fl);   /* v578 바로 앞(같은 동기 차례) 셈 결과 = 그대로(셈 두 번 안 함) */
   if(!Y||(key==='materials'&&!Y.셈))return Promise.reject(new Error('입력폼 '+key+' 받기 상자 못 읽음'));
   if(Y.못)return Promise.resolve({n:0,못:Y.못});
   if(!Y.넘)return Promise.resolve({n:0});
@@ -5037,6 +5047,7 @@ function rcvWrite(key,fl,cb){
     }).then(function(){refreshAll();Y.after();return {n:items.length};});
   });
 }
+var RCV_LAST=null;   /* v578 셈 → 같은 차례 쓰기 (다음 차례면 지움) */
 var RCV_KEYS=['vendors','warehouses','workcenters','classes','depts','items','materials','boms','itemflows','itemmats','itemwcs','contracts','processes','flows','purprices'];   /* v552 받기 상자 셈이 읽는 자료 */
 function 머리쓸(c){if(c===BD_PATH||c===NW_PATH||c.indexOf(NW_PATH+'/')===0)return !머리쉼;return RCV_KEYS.some(function(k){return c==='erp_'+k;});}
 function rcvWhy(){   /* v551 기다리는 까닭(빈 글 = 다 읽음) */
@@ -5048,7 +5059,7 @@ function rcvWhy(){   /* v551 기다리는 까닭(빈 글 = 다 읽음) */
 window.등록대기셈={
   왜:rcvWhy,
   준비:function(ms,tick){var t0=Date.now();if(머리없음&&(!머리켬||머리쉼)){var 이어=머리켬;머리켬=true;머리쉼=false;wSync();if(이어)refreshLists();}return new Promise(function(ok,no){(function w(){var y=rcvWhy();if(!y)return ok(true);if(머리연결끝&&!db)return no(new Error(y));if(tick)try{tick(y,Date.now()-t0);}catch(e){}if(Date.now()-t0>(ms||60000))return no(new Error('입력폼 여는 중 멈춤 — '+y));setTimeout(w,200);})();});},
-  셈:function(key,fl){var Y=rcvGo(key,fl);return Y?{넘:Y.넘,못:Y.못,막:Y.막||'',셈:key!=='materials'||Y.셈}:null;},
+  셈:function(key,fl){var Y=rcvGo(key,fl);RCV_LAST={key:key,fl:fl,Y:Y};Promise.resolve().then(function(){RCV_LAST=null;});return Y?{넘:Y.넘,못:Y.못,막:Y.막||'',셈:key!=='materials'||Y.셈}:null;},
   쓰기:rcvWrite,
   끝:function(){if(!머리없음)return;머리쉼=true;wSync();NW.main=null;NW.parts={};BD.docs=null;BD.base=null;},   /* v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) · v577 사장님(12-21) 등록저장 느림 → 입력폼 자료 15가지는 창을 닫을 때까지 계속 지켜봄(다음 누름 = 바뀐 문서만 받음) · 보내기(BD·NW)만 끊고 다음 준비 때 새로 읽음 */
   문서:function(key,fl){var Y=rcvGo(key,fl);if(!Y)return null;Y.pre();var B=bdDocs(Y.V,Y.G);return B.items.map(function(it,i){return {k:it.k,id:it.id,nw:it.nw,doc:B.docs[i]};});}};   /* 문서 = 쓰지 않고 셈만(비교 확인용) */
