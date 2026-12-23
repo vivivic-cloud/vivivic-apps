@@ -1,4 +1,5 @@
-/* v32(12-23): 사장님 「이룸 명세서 합판코드가 같은 속성에 전염이 안되는데?」 · 「로앤/이룸/에이엠티 다그래」 — 빈 합판코드 = 같은 제품·같은 부속 줄에서 사람이 고른 값을 회색으로 따름(판따름 · 화면만, 창고 안 씀 · 이 쪽 값만).
+/* v33(12-23): 부속이름들() = 테스트서버용 반제품(품번 있는 줄) 부속명 — 부속명통일 v15 목록이 씀. 셈 그대로.
+   v32(12-23): 사장님 「이룸 명세서 합판코드가 같은 속성에 전염이 안되는데?」 · 「로앤/이룸/에이엠티 다그래」 — 빈 합판코드 = 같은 제품·같은 부속 줄에서 사람이 고른 값을 회색으로 따름(판따름 · 화면만, 창고 안 씀 · 이 쪽 값만).
    v31(12-23): 모두(p, 사들) = 목록 + 나머지 업체별 단품명 단품 — 「단품 추가」 칸에 글을 쳤을 때만(목록 셈은 그대로).
    v30(12-18): 짝줄들() 내보냄(부속명통일 v14 짝 줄 찾기) — 셈 그대로.
    발주역입력 / 단품자동.js v29 (12-16) — 로앤·이룸 출고내역의 단품 자동·선택목록·합판코드 칸(두 쪽 같은 코드). 지난 규칙(v1~v28) = 깃 기록.
@@ -40,14 +41,14 @@
     function 바뀜(){ 기억 = {}; clearTimeout(예약); 예약 = setTimeout(맞추기, 1500); if(o.다시) o.다시(); 칸다시(); }
     function 테셈(칸, 줄){
       const I = k => 칸.indexOf(k), 트 = (r, k) => { const i = I(k); return i < 0 ? '' : String(r.v[i] ?? '').trim(); };
-      const 아래 = new Map(), 번제 = new Map(), 판수 = new Map();
+      const 아래 = new Map(), 번제 = new Map(), 판수 = new Map(), 이름 = new Set();
       for(const r of 줄) if(트(r, '품목자산분류') === '제품' && 트(r, '품번')) 번제.set(소(트(r, '품번')), 트(r, '품명'));
       for(const r of 줄){ if(트(r, '품목자산분류') !== '반제품') continue;
         const 판 = 트(r, '합판코드'); if(판 && !r.조혼) 판수.set(판, (판수.get(판) || 0) + 1);   /* 자재매칭 목록과 같은 줄 */
         if(!트(r, '품번')) continue;
-        const b = 꼬리(트(r, '품명')), 규 = 두수(트(r, '규격')); if(!b || !규) continue;
+        const b = 꼬리(트(r, '품명')), 규 = 두수(트(r, '규격')); if(b) 이름.add(b); if(!b || !규) continue;
         const m = 소(트(r, '모품목(상위 품번)')); (아래.get(m) || 아래.set(m, []).get(m)).push({ 부:b, 규, 규글:트(r, '규격'), 판 }); }
-      테 = { 아래, 번제, 판들:[...판수].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(x => x[0]) }; 바뀜(); if(o.다시그림) o.다시그림();
+      테 = { 아래, 번제, 이름들:[...이름].sort((a, b) => a.localeCompare(b, 'ko')), 판들:[...판수].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(x => x[0]) }; 바뀜(); if(o.다시그림) o.다시그림();
     }
     function 듣기(d, f){ db = d; fb = f; let 끊 = [];
       f.onSnapshot(f.collection(d, ...o.짝달자리), q => {   /* 다른 쪽(로앤↔이룸) 9달 줄 — 단품은 두 쪽이 같이 씀 */
@@ -151,7 +152,7 @@
     document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('span.합판'); if(el) 판열기(el); });
     document.addEventListener('keydown', e => { const el = e.target.closest && e.target.closest('span.합판'); if(!el || !(e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown'))) return; e.preventDefault(); 판열기(el); });
     if(window.구매처) 구매처.듣기(칸다시);
-    return { 듣기, 바뀜, 부속들, 목록, 모두, 정하기, 안맞음, 맞추기, 판칸, 색칸, 칸다시, 짝줄들: () => 짝줄 };   /* v30 짝줄들 = 부속명통일 v14 따름 */
+    return { 듣기, 바뀜, 부속들, 부속이름들: () => 테 ? 테.이름들 : [], 목록, 모두, 정하기, 안맞음, 맞추기, 판칸, 색칸, 칸다시, 짝줄들: () => 짝줄 };   /* v30 짝줄들 = 부속명통일 v14 따름 */
   }
   window.단품자동 = { 만들기, 판따름 };
 })();
