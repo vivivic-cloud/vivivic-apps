@@ -158,10 +158,10 @@ def 시트들(경로):
     return f'꼴 {확}'
 
 
-def 엑셀(경로):
+def 엑셀(경로, 갈래=''):
     ss = 시트들(경로)
     if isinstance(ss, str): return ss
-    ss.sort(key=lambda x: 0 if re.search(r'invoice|(^|[^A-Z])CI([^A-Z]|$)', x[0], re.I) else 1)
+    ss.sort(key=lambda x: -1 if 갈래 == 'PO' and x[0].strip() == 'PO' else 0 if re.search(r'invoice|(^|[^A-Z])CI([^A-Z]|$)', x[0], re.I) else 1)
     for 이름, rows in ss:
         t = 표뜨기(rows)
         if t: return 이름, t[0], t[1], t[2] + rows[len(t[2]):]   # 날짜 = 머리 위 먼저, 없으면 서류 전체(PDF 는 DATE 줄이 표 밑에도)
@@ -258,7 +258,7 @@ def 드라이브읽기(설정, 거):
                 f = {k: 값풀기(v) for k, v in d.get('fields', {}).items()}; ci = f.get('cipl') or {}
                 ss = sorted(ci.get('sheets') or [], key=lambda q: 0 if re.fullmatch(r'CI|발주서', q.get('name', '')) else 1)
                 if not ss:   # 서류관리 원본표 없음 → 드라이브 동기 폴더 파일을 그 자리에서 읽기만
-                    try: tt = 엑셀(os.path.join(s[0]['폴더'], 경))
+                    try: tt = 엑셀(os.path.join(s[0]['폴더'], 경), g)   # PO·CI·PL 이 한 파일이면 PO = 「PO」 시트
                     except Exception as e: tt = f'오류 {type(e).__name__}'
                     if isinstance(tt, str):
                         print('  못읽음', tt, g, x['이름']); 모음['못읽음'][tt] = 모음['못읽음'].get(tt, 0) + 1; continue

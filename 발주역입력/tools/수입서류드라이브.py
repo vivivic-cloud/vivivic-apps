@@ -6,6 +6,7 @@
   python3 수입서류드라이브.py <연결.json>          # 창고에 씀 → 다시 읽어 대조
 
 - <연결.json> 의 "드라이브": [{"폴더": 동기 폴더 경로, "차수꼴": 정규식, "거래처": 영림원 등록 구매사명}] — 저장소 밖(~/.vivivic/수입서류연결.json).
+- 「낱장꼴」(차수꼴 대신, 괄호 하나 = 차수 이름): 차수 폴더 없이 파일만 있는 폴더(YIJIAYI 「26년 수입」) — 파일 이름에서 차수·갈래(나스와 같은 PO·CIPL 낱말, 한 파일이 둘이면 둘 다).
 - 드라이브는 **읽기만**(파일 이름 + 드라이브 앱이 붙인 파일 id 속성). 서류관리 원본·화면은 안 건드림.
 - 갈래 = 서류관리 sync.gs `이름갈래_` 와 같은 낱말(⚠ 저쪽이 바뀌면 같이): order → PO · cipl → CIPL. 다른 갈래는 안 실음.
 - 차수 폴더 밖 「분류전」 폴더의 PO·CIPL 도 이름 속 차수 번호로 그 차수에 붙임(분류전() 참고).
@@ -13,6 +14,7 @@
 """
 import sys, os, re, json, datetime, subprocess, hashlib, urllib.parse
 from 비빅품목등록읽기 import 부름, 토큰, 값싸기, 값풀기, 뿌리
+from 수입서류읽기 import 갈래
 
 창고 = 'artifacts/vivivic-4b7ef/public/data/발주역입력_수입관리'
 문서 = '_서류2026드라이브'
@@ -66,9 +68,20 @@ def 분류전(s, 차수들):
         c[g].append({'이름': '분류전/' + f, '경로': os.path.relpath(p, s['폴더']), '드라이브': 드라이브id(p)})
 
 
+def 낱장(s):
+    차 = {}
+    for f in sorted(os.listdir(s['폴더'])):
+        p = os.path.join(s['폴더'], f); m = re.search(s['낱장꼴'], f, re.I)
+        if not m or f.startswith('~$') or not os.path.isfile(p): continue
+        c = 차.setdefault(m.group(1), {'차수': m.group(1), 'PO': [], 'CIPL': []})
+        for g in set(갈래(f)) & {'PO', 'CIPL'}: c[g].append({'이름': f, '경로': f, '드라이브': 드라이브id(p)})
+    return [차[k] for k in sorted(차)]
+
+
 def 모으기(설정):
     거래처 = {}
     for s in 설정['드라이브']:
+        if s.get('낱장꼴'): 거래처[s['거래처']] = 낱장(s); continue
         꼴 = re.compile(s['차수꼴'], re.I); 차수들 = []
         for d in sorted(os.listdir(s['폴더'])):
             위 = os.path.join(s['폴더'], d)
