@@ -168,7 +168,19 @@ def 엑셀(경로, 갈래=''):
     return '표 못 찾음'
 
 
+def 번호칸펴기(머리, 줄):
+    """머리 하나가 「번호 | 제품 글」 두 칸을 덮는 표(사이공 CI·PL) — 제품 글을 그 머리 밑으로(안 하면 머리 없는 칸이라 빠짐)"""
+    줄 = [list(r) for r in 줄]
+    for c in range(len(머리) - 1):
+        두 = [(r[c], r[c + 1]) for r in 줄 if len(r) > c + 1]
+        if not 머리[c] or 머리[c + 1] or not any(re.search(r'[A-Za-z가-힣]{2}', b) for _, b in 두) or not all(re.fullmatch(r'(?:\d{1,3}(?:-\d{1,2})?)?', a) for a, _ in 두): continue
+        for r in 줄:
+            if len(r) > c + 1 and r[c + 1]: r[c], r[c + 1] = r[c + 1], ''
+    return 줄
+
+
 def 담기(뜻, 시트, 머리, 줄, 날, 날출, 모음):
+    줄 = 번호칸펴기(머리, 줄)
     가림칸 = 가격칸(머리)
     쓸 = [c for c in range(len(머리)) if 머리[c] and any(c < len(r) and r[c] for r in 줄)]
     f = len(모음['파일들'])
@@ -273,6 +285,10 @@ def 드라이브읽기(설정, 거):
 
 
 def main():
+    if '--시험' in sys.argv:
+        assert 번호칸펴기(['품명', '', 'Qty'], [['1', 'Gana TABLE', '5'], ['1-1', 'Dara', '6']]) == [['Gana TABLE', '', '5'], ['Dara', '', '6']]
+        assert 번호칸펴기(['품명', '', 'Qty'], [['가나', '설명 글', '5']]) == [['가나', '설명 글', '5']]   # 번호 칸이 아니면 그대로
+        print('✓ 시험 통과'); return
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     if '--거래처' not in sys.argv or not a: print(__doc__); sys.exit(1)
     고른 = sys.argv[sys.argv.index('--거래처') + 1]; a = [x for x in a if x != 고른]

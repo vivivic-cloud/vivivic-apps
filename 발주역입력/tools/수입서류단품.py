@@ -25,16 +25,17 @@ import re, sys, os, json, time, hashlib, unicodedata, collections
 }
 색 = {'내추럴오크', '내추럴', '블랙', '화이트', '올화이트', '크림버치', '토피브라운', '베이지', '오트베이지', '웜그레이', '샌드그레이', '플레인우드', '크림아이보리',
      '머스타드', '브라운', '그린', '오렌지', '마젠타핑크', '실버', '빈티지내추럴'}
-옮김 = [(r'natural oak', '내추럴오크'), (r'natur?al|natual|\bna\b', '내추럴'), (r'toffee ?brown', '토피브라운'), (r'cream ivory', '크림아이보리'), (r'plain wood', '플레인우드'),
+옮김 = [(r'natural oak', '내추럴오크'), (r'natur?al|natual|\bna\b', '내추럴'), (r'toffee ?brown', '토피브라운'), (r'cream ivory', '크림아이보리'), (r'plain ?woo+d', '플레인우드'),
       (r'cream(?=\s*/|$|\s)', '크림버치'), (r'oat beige', '오트베이지'), (r'soft mustard', '머스타드'), (r'sand ?gr[ae]y', '샌드그레이'), (r'\bgr[ae]y', '웜그레이'),
       (r'\bbeige', '베이지'), (r'\bblack', '블랙'), (r'\bwhite', '화이트'), (r'\bsilver', '실버'),
       (r'albero', '알베로'), (r'\bnoah', '노아'), (r'\beden', '이던'), (r'\breve?\b', '레브'), (r'\bgoat', '고트'), (r'\bmond\w*', '몬드'), (r'rooky', '루키'), (r'\braon', '라온'),
       (r'\bondam', '온담'), (r'\bkino', '키노'), (r'\bmori\b', '모리'), (r'day ?bed', '원목 침대'), (r'\bround', '원형'), (r'ceramic', '세라믹'), (r'\bchair', '의자'), (r'\bbench', '벤치'),
-      (r'bjork', '비요크'), (r'\bgrove', '그로브'), (r'side drawer', '서랍 협탁'), (r'side frame', '측면 프레임'), (r'drawer', '서랍'), (r'hanger', '행거'), (r'side table', '선반 협탁'), (r'head panel', '헤드 확장 패널'), (r'growingfit', '그로잉핏'),
+      (r'bjork', '비요크'), (r'\bgrove', '그로브'), (r'big door', '안전가드 중'), (r'small door', '안전가드 소'), (r'\bfoot\b', '풋'), (r'side drawer', '서랍 협탁'), (r'side frame', '측면 프레임'), (r'drawer', '서랍'), (r'hanger', '행거'), (r'side table', '선반 협탁'), (r'head panel', '헤드 확장 패널'), (r'growingfit', '그로잉핏'),
       (r'\btori\b', '토리'), (r'mybook', '마이북'), (r'mytoy', '마이토이'), (r'kids book cart', '어린이 북카트'), (r'bookshelf', '책장'), (r'\bq/k\b', 'qk'), (r'extension', '확장'),
       (r'dining table', '식탁'), (r'table leg|\blegs?\b', '다리'), (r'\bframe', '프레임'), (r'table top', '세라믹 상판'), (r'\bstair', '계단'), (r'\(pw\)', '우드'), (r'\(pvc\)', '레더'),
       (r'felt basket|storage basket|펠트바구니', '토리 바구니'), (r'\bhead\b', '헤드'), (r'bed base|깔판', '바닥판'), (r'large guard', '대가드'), (r'\bbed\b', '침대')]
 침대꼴 = {'ss', 'qk', 'lk'}
+품종 = {'식탁', '벤치', '의자'}   # 서로 다르면 후보도 아님(벤치 1400 ↔ 식탁 1400)
 합계줄 = re.compile(r'total|합계|合计|总计', re.I)
 
 
@@ -171,7 +172,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝=''):
         for k in ([k for k in 산것 if k in 단품] or 산):
             n = 낱(k); 수줄, 수단 = ({w for w in x if w.isdigit() and len(w) > 2} for x in (줄낱, n))
             if 수줄 and 수단 and not 수줄 & 수단: continue
-            if any(줄낱 & 갈 and n & 갈 and not 줄낱 & n & 갈 for 갈 in (색, 침대꼴)): continue
+            if any(줄낱 & 갈 and n & 갈 and not 줄낱 & n & 갈 for 갈 in (색, 침대꼴, 품종)): continue
             맞 = {w for w in n if w in 줄낱 or (len(w) > 1 and re.match('[가-힣]', w) and any(len(r) > 1 and (r in w or w in r) for r in 줄낱 - 색))}
             설닮 = max((len(말 & set(m)) / len(말) for m, ks2 in 설명[차].items() if k in ks2), default=0) if len(말) > 2 else 0   # 같은 차수 발주서 영어 설명과 겹침
             if not {w for w in 맞 - 색 if not w.isdigit()} and 설닮 < .6: continue
