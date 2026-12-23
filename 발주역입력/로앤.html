@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.53.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.54.0
+     v1.54.0(12-23): 사장님 「이룸 명세서 합판코드가 같은 속성에 전염이 안되는데?」 · 「로앤/이룸/에이엠티 다그래」 — 빈 합판코드·색상구분 = 같은 제품(제품명 또는 고른 단품)·같은 부속명 줄에서 사람이 고른 값을 회색으로 따름(단품자동.js v32 · 화면만, 창고 안 씀 · 사람 값 먼저 · 값이 갈리면 비워 두고 마우스에 까닭).
      v1.53.2(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
      v1.53.1(12-23): 업체별단품 v1.23.0 「+ 업체추가」 로 더한 업체도 단품 목록에 같이 읽음(업체단품목록.js 12-23).
      v1.53.0(12-23): 사장님 「에이엠티명세/로앤/이룸명세서 단품검색에 입력한 문구와 관련없는 제품이 나타납니다」 · 「업체별단품명과 연결된 단품은 해당 검색어로 안나와요」 — 공용 단품검색.js v1: 친 낱말이 모두 든 단품만(없으면 「맞는 단품 없음」, 비슷한 순·전체 목록 안 나옴) · 친 글은 업체별 단품명 모든 단품에서 찾음(전 = 테스트서버용 사이즈가 이 줄과 맞는 단품만 — 그 밖은 뒤에 「이 줄 사이즈와 다름」·「부속 사이즈 없음」). 칸을 열 때 목록은 그대로.
@@ -272,7 +273,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.53.2</div>
+  <div class="badge">v1.54.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -286,7 +287,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <script src="출고줄.js?v=3"></script>   <!-- 줄의 분할·부속명 규칙(영림원품목등록과 같은 파일) -->
 <script src="부속명통일.js?v=14"></script>
 <script src="표입력.js?v=19"></script><script src="../shared/구매처.js?v=2"></script>   <!-- 12-14 합판코드 고르기 창 · 등록완료 자재 + 거래처 -->
-<script src="단품자동.js?v=31"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
+<script src="단품자동.js?v=32"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.0 품목명 분할·부속명 드롭 공용(이룸산업·조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=5"></script>
 <script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=4"></script><script src="보이는줄.js?v=1"></script><script src="계산확인.js?v=1"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
@@ -532,7 +533,7 @@ const 메모 = 메모칸.만들기({ 자리:['artifacts','vivivic-4b7ef','public
 /* 단품 자동·선택목록·합판코드 칸 — 공용 단품자동.js v29(로앤·이룸 같은 코드). 단품만 두 쪽이 같이 쓰고 부속명·분할·합판은 쪽마다 따로 */
 const 자단 = 단품자동.만들기({ 짝달자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸'], 연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_단품'], 짝연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_단품'], 합판자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_합판'], 문이름: p => 문이름(p), 연결: () => 연결읽음 ? 연결 : null, 띠: 말 => 띠(말), 다시그림: () => 다시그림(),
   다시: () => { if(!(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input'))) document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); },
-  줄들: () => 자단줄들() });
+  줄들: () => 자단줄들(), 단: p => 단들(p), 부속값: () => 부통.값() });
 function 자단줄들(){ { if(!달들.length || !달들.every(m => 받은[m])) return null; const o = [];
     for(const m of 달들){ const d = 받은[m], 칸 = d.칸 || [], pi = 칸.indexOf('제품명'), qi = 칸.indexOf('품목'), ui = 칸.indexOf('출고업체명'); if(pi < 0 || qi < 0) continue;
       for(const r of d.줄 || []){ const 업 = ui >= 0 ? 업체단품.맞춤(r.v[ui]) : null; o.push([String(r.v[pi] ?? '').trim(), 품목명(r.v[qi]), String(r.v[qi] ?? ''), 업 ? 업.이름 : '']); } }

@@ -1,4 +1,5 @@
-/* v31(12-23): 모두(p, 사들) = 목록 + 나머지 업체별 단품명 단품 — 「단품 추가」 칸에 글을 쳤을 때만(목록 셈은 그대로).
+/* v32(12-23): 사장님 「이룸 명세서 합판코드가 같은 속성에 전염이 안되는데?」 · 「로앤/이룸/에이엠티 다그래」 — 빈 합판코드 = 같은 제품·같은 부속 줄에서 사람이 고른 값을 회색으로 따름(판따름 · 화면만, 창고 안 씀 · 이 쪽 값만).
+   v31(12-23): 모두(p, 사들) = 목록 + 나머지 업체별 단품명 단품 — 「단품 추가」 칸에 글을 쳤을 때만(목록 셈은 그대로).
    v30(12-18): 짝줄들() 내보냄(부속명통일 v14 짝 줄 찾기) — 셈 그대로.
    발주역입력 / 단품자동.js v29 (12-16) — 로앤·이룸 출고내역의 단품 자동·선택목록·합판코드 칸(두 쪽 같은 코드). 지난 규칙(v1~v28) = 깃 기록.
    사장님 12-15 「다시 처음부터 모든 논리를 정한다는 생각으로」 — 방향은 명세 줄 → 단품 → 부속명 하나. 여기서는 부속명·분할·합판을 보지 않는다(보면 단품 ↔ 부속명이 서로를 바꾸며 돈다).
@@ -7,8 +8,9 @@
      저장 = 두 쪽 {제품명} 문서 `자동단품:{단품코드,단품명}` · 한 번 넣으면 고정(자료가 바뀌어도 안 바꿈 — 안 맞게 되면 쪽이 주황) · 사람이 뺀 것(뺀단품들)은 다시 안 넣음.
    · 선택목록 = 업체별 단품명 중 품목등록test서버용에 품번·부속 사이즈가 있는 단품 − 조혼생산제품정보 제품 · 그 줄 사이즈 ±2mm(돌림) 부속이 있는 것만 · 그 제품명 사이즈가 많이 맞는 차례.
      조혼생산제품 = `_입력.단품` 에 고른 코드 + 그 시트 이름 앞 낱말(그로잉핏·카비·뮤트·비르케 …)이 단품명에 든 것.
-   · 합판코드 = 사람이 고른 값만(자동 없음) · 열쇠 = 제품명⇥품목명⇥사이즈(출고합판) · 다른 쪽으로 안 감. 고르기 창 차례만 고른 단품 색을 봄.
-   쓰는 법: 자단 = 단품자동.만들기({ 짝달자리, 연결자리, 짝연결자리, 합판자리, 문이름, 연결:() => 제품명→{단품들,자동들,뺀들}|null, 줄들:() => [[제품명, 품목명, 사이즈 글, 거래처 이름]]|null, 띠, 다시, 다시그림 })
+   · 합판코드 = 사람 값(열쇠 = 제품명⇥품목명⇥사이즈 · 출고합판 · 빈 글자 = 사람이 비움) → 없으면 따름(판따름, 저장 안 함) · 다른 쪽으로 안 감. 고르기 창 차례만 고른 단품 색을 봄.
+     따름은 단품·부속명을 읽기만 한다 — 합판을 단품·부속명 셈에 넣지 마라(돌고 돎).
+   쓰는 법: 자단 = 단품자동.만들기({ 짝달자리, 연결자리, 짝연결자리, 합판자리, 문이름, 연결:() => 제품명→{단품들,자동들,뺀들}|null, 줄들:() => [[제품명, 품목명, 사이즈 글, 거래처 이름]]|null, 띠, 다시, 다시그림, 단:제품명→보이는 단품들, 부속값:() => 부통.값() })
      자단.듣기(db, fb) · 자단.바뀜() · 자단.부속들([단품…]) → [{부,규,규글,판}] · 자단.목록(p, 사들) → [{코드,이름,업체,말}]|null · 자단.안맞음(p, 코드) · 자단.판칸(p, 품, 사들) · 자단.색칸(p, 품, 사들) */
 (function(){
   const 자료 = ['artifacts','vivivic-4b7ef','public','data'], 테자리 = [...자료, '발주역입력_영림원품목등록'], 입자리 = [...자료, '발주역입력_영림원품목등록_입력'], 조자리 = [...자료, '발주역입력_조혼생산제품정보'];
@@ -17,13 +19,22 @@
   const 두께 = c => { const m = String(c || '').match(/^(?:pb|md)_(\d+)_/i); return m ? (m[1] === '27' ? '2.7' : m[1]) : ''; };
   const 글 = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
   if(!document.getElementById('단품자동합판')){ const st = document.createElement('style'); st.id = '단품자동합판';
-    st.textContent = 'span.합판{display:block;box-sizing:border-box;min-width:90px;height:18px;margin:2px 0 1px;padding:0 5px;font:inherit;font-size:11px;line-height:16px;border:1px dashed #C7C7C3;border-radius:4px;background-color:var(--vg-bg);color:var(--vg-muted);cursor:pointer;white-space:nowrap}span.합판.on{border-style:solid;color:#1565c0;font-weight:700}span.합판.없음{background-color:#FFF1E0}span.합판 i{font-style:normal;font-weight:400;font-size:9px;margin-left:3px;color:var(--vg-muted)}';
+    st.textContent = 'span.합판{display:block;box-sizing:border-box;min-width:90px;height:18px;margin:2px 0 1px;padding:0 5px;font:inherit;font-size:11px;line-height:16px;border:1px dashed #C7C7C3;border-radius:4px;background-color:var(--vg-bg);color:var(--vg-muted);cursor:pointer;white-space:nowrap}span.합판.on{border-style:solid;color:#1565c0;font-weight:700}span.합판.없음{background-color:#FFF1E0}td.합판색.따름{color:var(--vg-muted)}span.합판 i{font-style:normal;font-weight:400;font-size:9px;margin-left:3px;color:var(--vg-muted)}';
     document.head.appendChild(st); }
   /* 영림원품목등록.js 시트짝표.합판코드 사본(v2.263.0) — 자재매칭 저장 짝이 없을 때의 기본 */
   const 기본짝 = { pb_18_ld_wt:'PB18T_201', pb_18_od_wta:'pb-18-or-wto', pb_18_ld_bo:'PB18T_BO', pb_18_rd_bo:'pb-18-ra-boc', pb_18_ld_iv:'pb-18LPM-giv', pb_18_ld_no:'PB18T_NO',
     pb_12_mo_be:'pb-12-oc-beoc', pb_28_ld_wt:'PB28T_201', pb_28_ld_no:'PB28T_NO', md_27_rd_wt:'md-2.7-ra-wtc', md_27_rd_bo:'md-2.7-ra-boc', md_27_rd_iv:'md-2.7-ra-ivc', md_27_rd_be:'md-2.7-ra-bec' };
   const 같음 = (a, b) => a[0] === b[0] && a[1] === b[1];
   const 비슷 = (a, b) => Math.min(Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1])), Math.max(Math.abs(a[1]-b[0]), Math.abs(a[0]-b[1]))) <= 2;
+  /* v32 합판코드 따름 — 합 = {열쇠:값}, 정(p, 품, 사) → {단:[코드], 이름:[보이는 부속명], 빈:부속명 없음} → 열쇠마다 { v, 손 } | { v, 근:[따른 열쇠] } | { 갈:[[값, 열쇠]] } | {}
+     같은 제품 = 제품명 글자 같음 또는 단품 겹침 · 같은 부속 = 보이는 부속명 겹침(한쪽이라도 부속명이 없으면 품목명 같음도). 사람이 고른 줄만 따르고(따른 줄을 또 따르지 않음), 값이 갈리면 비워 둠. */
+  function 판따름(합, 정){
+    const 봄 = k => { const [p, 품, 사] = k.split('\t'); return { p, 품, ...정(p, 품, 사) }; }, 기 = new Map();
+    const 원 = Object.keys(합).filter(k => 합[k]).map(k => ({ k, ...봄(k) }));
+    return k => { if(합[k] != null) return { v:합[k], 손:true }; if(!원.length) return {}; if(기.has(k)) return 기.get(k);
+      const x = 봄(k), 맞 = 원.filter(y => (y.p === x.p || y.단.some(c => x.단.includes(c))) && (y.이름.some(n => x.이름.includes(n)) || ((x.빈 || y.빈) && y.품 === x.품))), 값 = new Set(맞.map(y => 합[y.k]));
+      const r = !값.size ? {} : 값.size > 1 ? { 갈:맞.map(y => [합[y.k], y.k]) } : { v:합[맞[0].k], 근:맞.map(y => y.k) }; 기.set(k, r); return r; };
+  }
   function 만들기(o){
     let 짝줄 = null, 테 = null, 매 = null, 합 = null, 조시 = null, 조입 = null, 기억 = {}, db = null, fb = null, 예약 = 0, 쓰는중 = false, 칸예약 = 0;
     function 바뀜(){ 기억 = {}; clearTimeout(예약); 예약 = setTimeout(맞추기, 1500); if(o.다시) o.다시(); 칸다시(); }
@@ -53,7 +64,7 @@
       f.onSnapshot(f.doc(d, ...조자리, '_시트목록'), s => { 조시 = ((s.exists() && s.data().시트들) || []).flatMap(t => String(t).split(',')).map(t => t.trim().split(/\s+/)[0]).filter(Boolean); 바뀜(); }, () => {});
       f.onSnapshot(f.doc(d, ...조자리, '_입력'), s => { 조입 = new Set(Object.values((s.exists() && s.data().단품) || {}).flat().map(x => 소((x && x.코드) || ''))); 바뀜(); }, () => {});
       f.onSnapshot(f.doc(d, ...입자리, '_공통'), s => { const v = (s.exists() && s.data().값) || {}; 매 = (v['#자재매칭'] && typeof v['#자재매칭'] === 'object') ? v['#자재매칭'] : {}; 칸다시(); }, () => {});
-      f.onSnapshot(f.doc(d, ...o.합판자리, '_전체'), s => { 합 = (s.exists() && s.data().출고합판) || {}; 칸다시(); }, () => {});
+      f.onSnapshot(f.doc(d, ...o.합판자리, '_전체'), s => { 합 = (s.exists() && s.data().출고합판) || {}; 따 = null; 칸다시(); }, () => {});
     }
     /* ── 단품 ── */
     const 부속들 = 단품들 => 테 ? 단품들.flatMap(d => 테.아래.get(소(d.코드)) || []) : [];
@@ -104,14 +115,22 @@
     const 색 = c => c && 매 ? String(매['색상구분@' + c] ?? '').trim() : '';
     const 짝 = c => { if(!c) return ''; if(매 && ('합판코드@' + c) in 매) return String(매['합판코드@' + c] ?? '').trim(); return 기본짝[c] || ''; };   /* 테스트서버용 코드 → 자재번호 */
     const 시코들 = n => 테 ? 테.판들.filter(c => 짝(c) === n) : [];
-    const 줄판 = (p, 품, 사들) => [...new Set((사들 && 사들.length ? 사들 : ['']).map(s => (합 || {})[출고줄.열(p, 품, s)] || ''))].filter(Boolean);   /* 누계 한 줄에 사이즈가 여럿이면 값도 여럿일 수 있음 */
+    let 따 = null;   /* 한 번 그리는 동안만 기억 — 단품·부속명이 바뀌면 다음 그림에서 새로 셈 */
+    const 판정 = (p, 품, 사) => { const 단 = o.단(p), x = 출고줄.셈(o.부속값(), p, 품, 사, 부속들(단)), 나눈 = x.나 ? 부속통일.나눈이름(품) : [품];
+      return { 단:단.map(d => 소(d.코드)), 이름:x.들.map((y, i) => String(y.v || 나눈[i]).trim()), 빈:x.들.every(y => !y.v) }; };
+    const 줄판들 = (p, 품, 사들) => { if(!따){ 따 = 판따름(합 || {}, 판정); setTimeout(() => { 따 = null; }, 0); }
+      return (사들 && 사들.length ? 사들 : ['']).map(s => 따(출고줄.열(p, 품, s))); };   /* 누계 한 줄에 사이즈가 여럿이면 값도 여럿일 수 있음 */
+    const 값들 = 들 => [...new Set(들.map(x => x.v))].filter(Boolean), 따른 = 들 => !들.some(x => x.손 && x.v) && 들.some(x => x.근);
+    const 줄말 = k => k.split('\t').filter(Boolean).join(' · '), 몇줄 = 말 => [...new Set(말)].slice(0, 5).concat(new Set(말).size > 5 ? ['외 ' + (new Set(말).size - 5) + '줄'] : []);
+    const 따말 = 들 => { const 근 = 들.flatMap(x => x.근 || []), 갈 = 들.flatMap(x => x.갈 || []);
+      return [...(근.length ? ['같은 제품·부속 줄을 따름(저장 안 함)', ...몇줄(근.map(줄말))] : []), ...(갈.length ? ['따를 값이 서로 달라 비워 둠', ...몇줄(갈.map(([v, k]) => v + ' ← ' + 줄말(k)))] : [])]; };
     const 색글 = 들 => [...new Set(들.flatMap(v => { const l = 시코들(v); return (l.length ? l : [v]).map(색); }).filter(Boolean))].join(' · ');
     const 판말 = v => { const 시 = 시코들(v); return v + (시.length ? '\n테스트서버용 ' + 시.join(', ') : '\n자재매칭 짝 없음') + '\n색상구분 ' + (색글([v]) || '빈칸') + ' · 자재두께 ' + (두께(시[0] || v) || '빈칸'); };
     const 속성 = (p, 품, 사들) => `data-p="${글(p)}" data-q="${글(품)}" data-s="${글((사들 || []).join('|'))}"`;
     function 판칸(p, 품, 사들){
-      const 들 = 줄판(p, 품, 사들), 왜 = window.구매처 ? 들.map(v => 구매처.왜(v)).filter(Boolean) : [];   /* 완료 자재 아님 = 빨강 */
-      return `<span class="합판${들.length ? ' on' : ''}${테 && 들.some(v => !시코들(v).length) ? ' 없음' : ''}${왜.length ? ' 등록아님' : ''}" tabindex="0" ${속성(p, 품, 사들)} title="${글([...왜, ...들.map(판말)].join('\n'))}">${글(들.join(' · '))}<i>▾</i></span>`; }
-    const 색칸 = (p, 품, 사들) => `<td class="합판색" ${속성(p, 품, 사들)}>${글(색글(줄판(p, 품, 사들)))}</td>`;
+      const 셈 = 줄판들(p, 품, 사들), 들 = 값들(셈), 왜 = window.구매처 ? 들.map(v => 구매처.왜(v)).filter(Boolean) : [];   /* 완료 자재 아님 = 빨강 */
+      return `<span class="합판${들.length ? (따른(셈) ? ' 따름' : ' on') : ''}${테 && 들.some(v => !시코들(v).length) ? ' 없음' : ''}${왜.length ? ' 등록아님' : ''}" tabindex="0" ${속성(p, 품, 사들)} title="${글([...왜, ...들.map(판말), ...따말(셈)].join('\n'))}">${글(들.join(' · '))}<i>▾</i></span>`; }
+    const 색칸 = (p, 품, 사들) => { const 셈 = 줄판들(p, 품, 사들); return `<td class="합판색${따른(셈) ? ' 따름' : ''}" ${속성(p, 품, 사들)}>${글(색글(값들(셈)))}</td>`; };
     const 칸값 = el => [el.dataset.p, el.dataset.q, el.dataset.s.split('|')];
     const 빈표 = '\u0000빈';
     function 판줄들(p, 사들){   /* 차례 = 고른 단품의 같은 사이즈 부속 합판 → 같은 색 18 → 같은 색 → 화이트 → 나머지 · 입력폼 자재등록 완료만(구매처) */
@@ -122,17 +141,17 @@
     function 판열기(el){ if(!window.표입력 || !표입력.창) return; el.classList.add('열림'); const [p, 품, 사들] = 칸값(el);
       표입력.창(el, 판줄들(p, 사들), '로앤이룸:합판', v => { el.classList.remove('열림'); 판고름(p, 품, 사들, v === 빈표 ? '' : v); }); }
     async function 판고름(p, 품, 사들, c){
-      if(!db || !fb) return; const 값 = Object.fromEntries(사들.map(s => [출고줄.열(p, 품, s), c])); 합 = { ...합, ...값 }; 칸다시();
+      if(!db || !fb) return; const 값 = Object.fromEntries(사들.map(s => [출고줄.열(p, 품, s), c])); 합 = { ...합, ...값 }; 따 = null; 칸다시();
       try{ await fb.setDoc(fb.doc(db, ...o.합판자리, '_전체'), { 출고합판:값, 고친때:new Date().toISOString() }, { merge:true }); if(o.띠) o.띠(''); }
       catch(e){ if(o.띠) o.띠('합판코드를 저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')); } }
     function 칸다시(){ cancelAnimationFrame(칸예약); 칸예약 = requestAnimationFrame(() => {
       const 창 = document.querySelector('.표입력창'), 열 = !!창 && 창.style.display === 'block';
       document.querySelectorAll('span.합판').forEach(el => { if(el.classList.contains('열림')){ if(열) return; el.classList.remove('열림'); } const t = document.createElement('div'); t.innerHTML = 판칸(...칸값(el)); if(!el.isEqualNode(t.firstChild)) el.replaceWith(t.firstChild); });
-      document.querySelectorAll('td.합판색').forEach(td => { td.textContent = 색글(줄판(...칸값(td))); }); }); }
+      document.querySelectorAll('td.합판색').forEach(td => { const 셈 = 줄판들(...칸값(td)); td.textContent = 색글(값들(셈)); td.classList.toggle('따름', 따른(셈)); }); }); }
     document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('span.합판'); if(el) 판열기(el); });
     document.addEventListener('keydown', e => { const el = e.target.closest && e.target.closest('span.합판'); if(!el || !(e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown'))) return; e.preventDefault(); 판열기(el); });
     if(window.구매처) 구매처.듣기(칸다시);
     return { 듣기, 바뀜, 부속들, 목록, 모두, 정하기, 안맞음, 맞추기, 판칸, 색칸, 칸다시, 짝줄들: () => 짝줄 };   /* v30 짝줄들 = 부속명통일 v14 따름 */
   }
-  window.단품자동 = { 만들기 };
+  window.단품자동 = { 만들기, 판따름 };
 })();
