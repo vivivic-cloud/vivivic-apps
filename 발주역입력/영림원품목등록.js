@@ -669,8 +669,8 @@ function AMT여러제품(p){ const pi = 품목칸.indexOf('품번'), mi = 품목
   return new Set([].concat(...품목조각).filter(r => String(r.v[pi] ?? '').trim() === p).map(r => String(r.v[mi] ?? '').trim())).size > 1; }
 let AMT명세 = [];   /* [{명, 단, 종, 날, 차}] 늦은 것 먼저 — 읽기만 */
 function AMT명세구독(){ const { collection, onSnapshot } = window.fbRead;
-  onSnapshot(collection(window.db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '발주역입력_에이엠티가공'), q => { const 목 = [];
-    q.docs.forEach(d => { if(d.id.startsWith('_')) return; const x = d.data() || {}, I = k => (x.칸 || []).indexOf(k), 트 = (v, k) => String(v[I(k)] ?? '').trim();
+  onSnapshot(collection(window.db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '발주역입력_에이엠티가공'), async q => { const 온 = await 담당자자료.모음('에이엠티가공'), 목 = [];   /* 금액 = 담당자 전용 칸 */
+    q.docs.forEach(d => { if(d.id.startsWith('_')) return; const x = 온.get(d.id) || d.data() || {}, I = k => (x.칸 || []).indexOf(k), 트 = (v, k) => String(v[I(k)] ?? '').trim();
       (x.줄 || []).forEach((r, i) => { const v = r.v || [], 단 = 트(v, '단가').replace(/,/g, ''); if(!(+단 > 0)) return; const 날 = 트(v, '출고일'), m = 날.match(/(\d+)월\s*(\d+)일/);
         목.push({ 명:트(v, '제품명'), 단, 종:트(v, '작업 종류'), 날:d.id.slice(0, 4) + '년 ' + 날, 차:d.id + '-' + (m ? m[2].padStart(2, '0') : '00') + '-' + String(i).padStart(4, '0') }); }); });
     AMT명세 = 목.sort((a, b) => b.차.localeCompare(a.차)); 다시칠예약(); }, () => {}); }

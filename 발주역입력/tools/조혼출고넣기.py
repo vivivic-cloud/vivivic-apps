@@ -10,6 +10,7 @@
 import sys, os, re, json
 from urllib.parse import quote
 import 로앤출고읽기 as 로앤
+import 담당자칸
 
 칸 = ['출고일', '제품명', '수량', '단가', '금액', '비고', '원본 파일']
 뿌리 = 'projects/vivivic-4b7ef/databases/(default)/documents'
@@ -32,13 +33,10 @@ def main():
     for 달, d in sorted(달들.items()):
         print(달, '줄', len(d['줄']), f"· 금액 합 {sum(로앤.수(r['v'][4]) or 0 for r in d['줄']):,.0f}")
     if '--씀' not in sys.argv: return
-    html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '재단.html'), encoding='utf-8').read()
-    key = re.search(r'apiKey:\s*"([^"]+)"', html).group(1)
-    토큰 = 로앤.부름(f'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={key}', {'returnSecureToken': True})['idToken']
-    로앤.부름(api + quote(뿌리, safe='/()') + ':commit', {'writes': [{'update': {'name': f'{길}/{m}', 'fields': {k: 로앤.값싸기(v) for k, v in d.items()}},
-                                                 'currentDocument': {'exists': False}} for m, d in 달들.items()]}, 토큰)
+    토큰 = 담당자칸.토큰()
+    로앤.부름(api + quote(뿌리, safe='/()') + ':commit', {'writes': [w for m, d in 달들.items() for w in 담당자칸.쓸것('조혼출고', m, d, 로앤.값싸기, True)]}, 토큰)
     for 달, d in 달들.items():
-        읽 = 로앤.부름(api + quote(f'{길}/{달}', safe='/()'), None, 토큰)
+        읽 = 로앤.부름(api + quote(f'{뿌리}/erp_prices/조혼출고_{달}', safe='/()'), None, 토큰)
         assert 읽['fields'] == {k: 로앤.값싸기(v) for k, v in d.items()}, f'다시 읽은 값이 다름: {달}'
     print('창고에 더하고 다시 읽어 같음:', sorted(달들))
 

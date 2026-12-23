@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 이룸산업 — 이룸산업 「N월 이룸 엣지 출고 총내역」(PDF, 월별)을 달마다 표로 본다.
      사장님 11-18: 「폴더에 이룸산업 파일도 월별로 목록이 나타나게 해줘. 기능 넣지 말고 목록만 일단 나타나게 해줘.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.53.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.53.1
+     v1.53.1(12-23): 사장님 「벤더피아 로그인되고 입력폼에 승인된사람ㅁ만」 · 「다 닫아요」 — 금액 칸 = 담당자 전용 칸(erp_prices, shared/담당자자료.js) · 열린 자리는 금액 빈칸 · 수량·규격은 전과 같음.
      v1.53.0(12-23): 사장님 「단품명 부속 연결 안된줄 붉게 나타나게 해줘」 — 단품이 없거나 부속명이 하나라도 빈 줄 = 줄 전체 옅은 붉은색 + 왼쪽 붉은 띠, 빈 자리(「단품 추가」·부속명 ▾) 붉은 테(월별·누계 · 자동 이름도 연결된 것 · 규격 팝업은 전 그대로 · 화면만, 창고 안 씀 · 부속명통일.js v16).
      v1.52.1(12-23): 사장님 「여기는 테스트서버용에서 사용한 부속명만 선택목록에 있는건데」 — 품목명 아래 부속명 ▾ 목록 = 고른 단품 부속 + 테스트서버용 부속명만(전 = 입력폼 품목등록 부속명이 아래에 붙음). 고른 값·자동 이름·저장 그대로(부속명통일.js v15 · 단품자동.js v33).
      v1.52.0(12-23): 사장님 「이룸 명세서 합판코드가 같은 속성에 전염이 안되는데?」 · 「로앤/이룸/에이엠티 다그래」 — 빈 합판코드·색상구분 = 같은 제품(제품명 또는 고른 단품)·같은 부속명 줄에서 사람이 고른 값을 회색으로 따름(단품자동.js v32 · 화면만, 창고 안 씀 · 사람 값 먼저 · 값이 갈리면 비워 두고 마우스에 까닭).
@@ -262,14 +263,14 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 .state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
 </style>
-<script src="단가막.js?v=2"></script>   <!-- v1.41.0 금액 칸 흐림 -->
+<script src="../shared/담당자자료.js?v=1"></script><script src="단가막.js?v=2"></script>   <!-- v1.41.0 금액 칸 흐림 -->
 </head>
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.53.0</div>
+  <div class="badge">v1.53.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html" class="on">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>이룸산업 출고내역</h1>
@@ -350,7 +351,7 @@ async function 달고름(m, 만 = false){
     속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>';
     try{
       const { doc, getDoc } = window.fbRead;
-      const s = await getDoc(doc(window.db, ...창고자리, m));
+      const s = await 담당자자료.문서('이룸', m, () => getDoc(doc(window.db, ...창고자리, m)));
       받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] };
     }catch(e){ 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; return; }
   }
@@ -437,7 +438,7 @@ async function 누계고름(){
     속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>';
     try{
       const { doc, getDoc } = window.fbRead;
-      await Promise.all(없음.map(async m => { const s = await getDoc(doc(window.db, ...창고자리, m)); 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; }));
+      await Promise.all(없음.map(async m => { const s = await 담당자자료.문서('이룸', m, () => getDoc(doc(window.db, ...창고자리, m))); 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; }));
     }catch(e){ if(고른==='누계') 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; return; }
   }
   if(고른 !== '누계') return;
@@ -551,7 +552,7 @@ function 자단줄들(){ { if(!달들.length || !달들.every(m => 받은[m])) r
 async function 다달읽기(){   /* 자동은 9달 사이즈를 다 봄 — 달 표만 열어도 나머지 달을 뒤에서 읽음 */
   const 없음 = 달들.filter(m => !받은[m]);
   if(없음.length){ try{ const { doc, getDoc } = window.fbRead;
-    await Promise.all(없음.map(async m => { const s = await getDoc(doc(window.db, ...창고자리, m)); if(!받은[m]) 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; })); }catch(e){ return; } }
+    await Promise.all(없음.map(async m => { const s = await 담당자자료.문서('이룸', m, () => getDoc(doc(window.db, ...창고자리, m))); if(!받은[m]) 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; })); }catch(e){ return; } }
   계산확인.단추(틀린수(달들)); 자단.바뀜(); 다시그림();
 }
 /* 드롭 하나 고를 때 멈춤 줄이기(로앤 v1.20.0 · 이룸산업 v1.18.0) — 다시그림 = 같은 셈으로 표 글을 만들고, 지금 표(같은 달·누계)와 머리·줄 수가 같으면 다른 줄만 바꿔 끼움(같은 줄은 그대로 · 스크롤·찾기 줄 그대로).

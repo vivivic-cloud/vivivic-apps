@@ -153,14 +153,12 @@ def 부름(url, body=None, 토큰=None):
         raise RuntimeError(f'{e.code} {e.read().decode()[:300]}')
 
 
-def 쓰기(문서들):
-    html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '재단.html'), encoding='utf-8').read()
-    key = re.search(r'apiKey:\s*"([^"]+)"', html).group(1)
-    토큰 = 부름(f'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={key}', {'returnSecureToken': True})['idToken']
-    뿌리 = 'projects/vivivic-4b7ef/databases/(default)/documents'
-    ws = [{'update': {'name': f'{뿌리}/{창고}/{n}', 'fields': {k: 값싸기(v) for k, v in d.items()}}} for n, d in 문서들.items()]
-    for i in range(0, len(ws), 5):
-        부름(f'https://firestore.googleapis.com/v1/{뿌리}:commit', {'writes': ws[i:i + 5]}, 토큰)
+def 쓰기(문서들):   # 금액 = 담당자 전용 칸, 열린 자리는 금액 칸 빈칸(담당자칸.py)
+    import 담당자칸
+    토큰, 이름 = 담당자칸.토큰(), 창고.split('발주역입력_')[1]
+    ws = [w for n, d in 문서들.items() for w in 담당자칸.쓸것(이름, n, d, 값싸기)]
+    for i in range(0, len(ws), 4):
+        부름(f'https://firestore.googleapis.com/v1/{담당자칸.뿌리}:commit', {'writes': ws[i:i + 4]}, 토큰)
 
 
 def main():

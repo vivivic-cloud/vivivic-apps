@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 재단 — 에이엠티 「재단 세부내역」(상세내역서 PDF, 월별)을 달마다 표로 본다.
      사장님 11-16: 「월별 재단내역이 목록으로 보이는 페이지를 만들어라.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.13.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.13.2
+     v1.13.2(12-23): 사장님 「벤더피아 로그인되고 입력폼에 승인된사람ㅁ만」 · 「다 닫아요」 — 금액 칸 = 담당자 전용 칸(erp_prices, shared/담당자자료.js) · 열린 자리는 금액 빈칸 · 수량·규격은 전과 같음.
      v1.13.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
      v1.13.0(12-23): 사장님 「에이엠티 단품 선택시 동일한 제품명의 재단에 적용되는지」 · 「또는 재단에서 상호적용」 → 「확인 (서로 적용)」 — 공용 단품서로.js: 이 쪽에서 고른 적 없는 제품명은 에이엠티 그외가공에서 같은 제품명(띄어쓰기 무시)에 고른 단품을 따름(점선 단추, 창고에 안 씀). 이 쪽에서 고른 것은 그대로.
      v1.12.2(12-23): 업체별단품 v1.23.0 「+ 업체추가」 로 더한 업체도 단품 목록에 같이 읽음(업체단품목록.js 12-23).
@@ -276,14 +277,14 @@ body.칸끄는중{cursor:col-resize;user-select:none;-webkit-user-select:none}
 .state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
 </style>
-<script src="단가막.js?v=2"></script>   <!-- v1.12.0 금액 칸 흐림 -->
+<script src="../shared/담당자자료.js?v=1"></script><script src="단가막.js?v=2"></script>   <!-- v1.12.0 금액 칸 흐림 -->
 </head>
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.13.1</div>
+  <div class="badge">v1.13.2</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html" class="on">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>재단 세부내역</h1>
@@ -341,7 +342,7 @@ async function 달고름(m){
     속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>';
     try{
       const { doc, getDoc } = window.fbRead;
-      const s = await getDoc(doc(window.db, ...창고자리, m));
+      const s = await 담당자자료.문서('재단', m, () => getDoc(doc(window.db, ...창고자리, m)));
       받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] };
     }catch(e){ 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; return; }
   }
@@ -433,7 +434,7 @@ async function 누계고름(){
     속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>';
     try{
       const { doc, getDoc } = window.fbRead;
-      await Promise.all(없음.map(async m => { const s = await getDoc(doc(window.db, ...창고자리, m)); 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; }));
+      await Promise.all(없음.map(async m => { const s = await 담당자자료.문서('재단', m, () => getDoc(doc(window.db, ...창고자리, m))); 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; }));
     }catch(e){ if(고른==='누계') 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; return; }
   }
   if(고른 !== '누계') return;
@@ -491,7 +492,7 @@ const 자동 = (p, 품) => 자셈.셈(p, 품);
 async function 다달읽기(){   /* 자동은 9달 사이즈를 다 봄 — 달 표만 열어도 나머지 달을 뒤에서 읽음 */
   const 없음 = 달들.filter(m => !받은[m]);
   if(없음.length){ try{ const { doc, getDoc } = window.fbRead;
-    await Promise.all(없음.map(async m => { const s = await getDoc(doc(window.db, ...창고자리, m)); if(!받은[m]) 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; })); }catch(e){ return; } }
+    await Promise.all(없음.map(async m => { const s = await 담당자자료.문서('재단', m, () => getDoc(doc(window.db, ...창고자리, m))); if(!받은[m]) 받은[m] = s.exists() ? s.data() : { 칸:[], 줄:[] }; })); }catch(e){ return; } }
   자셈.비움(true); 다시그림();
 }
 const 단품글 = {};   /* 제품명 → 단품코드들(바뀌었을 때만 자동 다시) */
