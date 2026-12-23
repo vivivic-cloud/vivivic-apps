@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.33.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.34.0
+     v1.34.0(12-23): 사장님 「테스트서버용에 업체별단품명과 연결안된제품들 업체별 단품명의 업체를 선택하여 연결하게 해주고 이렇게 연결되면 업체별단품명에도 표기되어야 하고」 — 업체별 단품명에 단품코드가 없는 제품 줄: 조립업체 칸 「업체 연결 ▾」 · 빨간 기본구매처 칸 ▾ → 업체 목록(찾기) → 고르면 업체별 단품명 그 업체 줄 끝에 {단품코드 = 품번, 단품명 = 품명} 줄을 더함(업체별단품 「+ 벤더피아 단품 추가」 와 같은 꼴 · 출처 「테스트서버용」 — 그 쪽 「삭제」 로 되돌림). 이미 어느 업체에든 같은 단품코드가 있으면 안 더함.
      v1.33.2(12-23): 사장님 「서랍재 속고는 모든 다 X」 — 분할 뒤 서랍재·속고로 바꾸면 옛 부속 결보호·엣지가 안 따라옴(업체단품고름.js v12).
      v1.33.1(12-23): 사장님 「테스트서버용 합판 필름 선택시 기존 선택된것이 삭제되지않고 남는다」 — 고른 칸 = 고른 코드만 보임(원래 시트 코드는 마우스 글 「원래 「…」」 · 창고 시트 코드는 자재매칭 열쇠라 그대로).
      v1.33.0(12-23): 사장님 「테스트서버용 합판코드 /필름코드 선택목록이 없다면 만들고 거래처별필터링된 다른 부분을 참고해서 동일하게 만들어 주세요 이부분은 등록완료된 모든 합판과 모든 필름이 나타나야 합니다」 — 반제품 줄 합판코드·필름코드 칸 누름 = 로앤·이룸 합판코드와 같은 고르기 창(표입력.창 — 찾기 + 거래처 체크). 후보 = 입력폼 자재등록 완료(shared/구매처.js) 전부(필름 = 엣지필름 + 시트지), 두께로 안 거름. 저장 = 공정흐름(v1.29.0)과 같은 영림원품목등록 손 값 자리(_입력/{제품}.값[반제품 품번].합판코드·필름코드) — 원래 시트 코드(자재매칭 열쇠)는 안 바꾸고 옆에 고른 영림원 코드를 보임. 옛 합판코드 ▾(원부자재 옛 코드)는 이 창으로 바꿈.
@@ -177,6 +178,7 @@ html,body{height:100%;overflow:hidden}
 .vpd input.부찾{position:sticky;top:0;z-index:1;background:var(--vg-bg)}.vpd section .msg,.vpd section .msg:hover{color:var(--vg-muted);cursor:default;background:none}   /* v1.31.0 부속명 검색 */
 .vpd div.까닭,.vpd div.까닭:hover{white-space:normal;max-width:240px;color:var(--vg-red);cursor:default;background:none}.vpd a.로그인길{display:block;padding:8px;font-size:12px;font-weight:700;color:var(--vg-ink)}   /* v1.32.1 */
 .dpr-t td[data-자행]:not([data-자잠]){cursor:pointer}.dpr-t td .자손{color:#1565c0;font-weight:700}   /* v1.33.0 고른 영림원 자재 = 파랑 */
+.dpr-t td .업연결{font:inherit;font-size:10.5px;font-weight:700;height:18px;padding:0 6px;border:1px dashed #e53935;border-radius:4px;background:var(--vg-bg);color:#e53935;cursor:pointer;vertical-align:middle}.dpr-t td .업연결:hover{background:#FFF1F1}@media (max-width:600px){.dpr-t td .업연결{height:24px}}   /* v1.34.0 업체 연결 */
 .vpd:has(>.msg:only-child){display:none}   /* v1.28.0 찾기 = 표 글만(단품 드롭 없음) */
 .띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
@@ -190,7 +192,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.33.2</div>
+  <div class="badge">v1.34.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -297,9 +299,10 @@ function 그리기(누름){
   const bi = 칸.indexOf('기본구매처'), 구칸 = (r, i) => i === bi && bi >= 0 && 단품업체 && 확인칸[i](r);   /* v1.24.0 제품 기본구매처 = 업체별 단품명 업체(품목등록업로드와 같은 값) */
   const 보값 = (r, i) => 구칸(r, i) ? 제품구매처(b.트(r, b.pi)) : r.v[i];
   const 빨 = (r, i) => !!확인칸[i] && 확인칸[i](r) && (구칸(r, i) ? !단품업체.has(b.트(r, b.pi)) : !b.트(r, i)), 고칠 = (p, 하) => !제품잠김(p) && !제품완료(p) && 하.some(x => 고메[x.행]) && 하.some(x => 칸.some((k, i) => i && 빨(x, i)));   /* v1.16.0 제품 줄 하이라이트 = 아래 빨강 칸과 같은 셈 */
+  const 못연 = p => !!p && !!단품업체 && !단품업체.has(p);   /* v1.34.0 업체별 단품명에 단품코드가 없는 제품 */
   const 규칸 = (r, 열) => { const 잠 = 규잠(r, b), 원 = 규원(r, 열), 말 = [원 !== null ? '원래 「' + 원 + '」' : '', 잠].filter(Boolean).join('\n'); return ` data-규행="${글(r.행)}" data-규열="${글(열)}"${잠 ? ' data-규잠="1"' : ''}${말 ? ` title="${글(말)}"` : ''}`; };   /* v1.26.0 규격 · v1.27.0 투입수량 손 고침 */
   const 흐칸 = r => { if(b.트(r, 칸.indexOf('품목자산분류')) === '제품') return '<td></td>'; const 잠 = 흐잠(r, b); return `<td data-흐행="${글(r.행)}"${잠 ? ` data-흐잠="1" title="${글(잠)}"` : ''}>${글(흐지금(b.트(r, b.pi)))}</td>`; };   /* v1.29.0 */
-  const 칸들 = (r, 첫, 번칸) => 칸.map((k, i) => i === 0 ? 첫 : i === b.pi && 번칸 ? 번칸 : (() => { const c = [typeof r.v[i]==='number'?'num':'', 빨(r, i) ? '꼭' : ''].filter(Boolean).join(' '); return `<td${c ? ` class="${c}"` : ''}${손열.includes(칸[i]) ? 규칸(r, 칸[i]) : ''}${자재칸[칸[i]] && b.트(r, 칸.indexOf('품목자산분류')) === '반제품' ? 자칸(r, 칸[i], b) : `>${글(보값(r, i))}`}</td>${칸[i] === '규격' ? 흐칸(r) : ''}`; })()).join('');
+  const 칸들 = (r, 첫, 번칸) => 칸.map((k, i) => i === 0 ? 첫 : i === b.pi && 번칸 ? 번칸 : (() => { const c = [typeof r.v[i]==='number'?'num':'', 빨(r, i) ? '꼭' : ''].filter(Boolean).join(' '); return `<td${c ? ` class="${c}"` : ''}${손열.includes(칸[i]) ? 규칸(r, 칸[i]) : ''}${자재칸[칸[i]] && b.트(r, 칸.indexOf('품목자산분류')) === '반제품' ? 자칸(r, 칸[i], b) : `>${글(보값(r, i))}${구칸(r, i) && 못연(b.트(r, b.pi)) ? `<button type="button" class="고드롭" data-업연="${글(b.트(r, b.pi))}" title="업체별 단품명의 업체에 연결">▾</button>` : ''}`}</td>${칸[i] === '규격' ? 흐칸(r) : ''}`; })()).join('');
   const 삭줄 = (r, p, 숨) => { const 막 = 고.지움막힘(r); return `<tr class="하위 삭제줄" data-m="${글(p)}" aria-disabled="true"${숨 ? ' hidden' : ''}><td></td>` + 칸.map((k, i) => i === 0 ? `<td class="dpr-k"><span class="등칩 삭칩">삭제된 줄</span><s>${글(r.v[0])}</s><button type="button" class="되살" data-행="${글(r.행)}"${막 ? ` disabled title="${글(막)}"` : ''}>되돌리기</button></td>` : `<td${typeof r.v[i] === 'number' ? ' class="num"' : ''}><s>${글(r.v[i])}</s></td>${k === '규격' ? '<td></td>' : ''}`).join('') + '</tr>'; };   /* v1.32.0 */
   const 차례 = [], 본묶 = new Set();   /* v1.3.0 묶음 = 첫 제품 자리에 모음(화면만) */
   for(const r of b.제){ const g = 동일[b.트(r, b.pi)]; if(!g){ 차례.push(r); continue; } if(본묶.has(g)) continue; 본묶.add(g); for(const x of b.제) if(동일[b.트(x, b.pi)] === g) 차례.push(x); }
@@ -311,7 +314,7 @@ function 그리기(누름){
     const 번칸 = `<td${번짝 ? ` class="맞음" title="${글('업체별 단품명 단품코드 — ' + 짝글(번짝.map(x => ({ 업체:x.업체, 이름:x.이름 }))))}"` : ''}>${글(r.v[b.pi])}</td>`;
     const 조 = [...new Set((번짝 || []).concat(명짝 || []).map(x => 별명(x.업체)))], 조말 = 조.length ? '업체별 단품명 — ' + [번짝 ? '단품코드 ' + p : '', 명짝 ? '단품명 ' + b.트(r, b.ni) : ''].filter(Boolean).join(' · ') : '업체별 단품명에 이 제품 없음';   /* v1.5.0 조립업체 */
     const 칩 = 제품칩(p, 체);   /* v1.7.0 */
-    h += `<tr class="제품${체?' 켬':''}${고칠(p, 하)?' 고칠':''}" data-p="${글(p)}"${접?' hidden':''}><td title="${글(조말)}">${칩 ? `<span class="등칩" data-등상="${글(칩[0])}" title="${글(칩[1])}">${글(칩[0])}</span>` : ''}${글(조.join(' · '))}</td>` + 칸들(r, `<td class="dpr-k 고름칸${명짝?' 맞음':''}"${명짝 ? ` title="${글('업체별 단품명 단품명 — ' + 짝글(명짝))}"` : ''}><button type="button" class="동일${동일[p]?' on':''}" data-p="${글(p)}"${동일잠김(p) || 제품완료(p) ? ' disabled' : ''} title="${글(제품완료(p) ? '입력폼 완료' : 동일잠김(p) || (동일[p] ? '동일속성 ' + 동일[p] : '동일속성'))}">${동일[p] ? 글(동일[p]) : '▾'}</button><input type="checkbox" value="" data-p="${글(p)}"${체?' checked':''}${제품완료(p) ? ' disabled title="입력폼 완료"' : ''}>${다.length ? `<button type="button" class="토글" data-p="${글(p)}" title="반제품 ${하.length}">${열?'▾':'▸'}</button>` : ''}${글(r.v[0])}${벌칩(p, 하, b)}</td>`, 번칸) + '</tr>';
+    h += `<tr class="제품${체?' 켬':''}${고칠(p, 하)?' 고칠':''}" data-p="${글(p)}"${접?' hidden':''}><td title="${글(조말)}">${칩 ? `<span class="등칩" data-등상="${글(칩[0])}" title="${글(칩[1])}">${글(칩[0])}</span>` : ''}${글(조.join(' · '))}${못연(p) ? `${조.length ? ' ' : ''}<button type="button" class="업연결" data-업연="${글(p)}" title="업체별 단품명의 업체를 골라 연결합니다">업체 연결 ▾</button>` : ''}</td>` + 칸들(r, `<td class="dpr-k 고름칸${명짝?' 맞음':''}"${명짝 ? ` title="${글('업체별 단품명 단품명 — ' + 짝글(명짝))}"` : ''}><button type="button" class="동일${동일[p]?' on':''}" data-p="${글(p)}"${동일잠김(p) || 제품완료(p) ? ' disabled' : ''} title="${글(제품완료(p) ? '입력폼 완료' : 동일잠김(p) || (동일[p] ? '동일속성 ' + 동일[p] : '동일속성'))}">${동일[p] ? 글(동일[p]) : '▾'}</button><input type="checkbox" value="" data-p="${글(p)}"${체?' checked':''}${제품완료(p) ? ' disabled title="입력폼 완료"' : ''}>${다.length ? `<button type="button" class="토글" data-p="${글(p)}" title="반제품 ${하.length}">${열?'▾':'▸'}</button>` : ''}${글(r.v[0])}${벌칩(p, 하, b)}</td>`, 번칸) + '</tr>';
     for(const x of 다) h += !하.includes(x) ? 삭줄(x, p, !열 || 접) : `<tr class="하위" data-m="${글(p)}"${열 && !접?'':' hidden'}><td></td>` + 칸들(x, `<td class="dpr-k"${고.원명(x.행) ? ` title="${글('원래 「' + 고.원명(x.행) + '」')}"` : ''}>${글(x.v[0])}${드(x, '부')}</td>`) + '</tr>';
   }
   for(const x of b.남) h += '<tr class="하위"><td></td>' + 칸들(x, `<td class="dpr-k">${글(x.v[0])}</td>`) + '</tr>';
@@ -487,9 +490,60 @@ function 고열기(bt){
   if(!못 && 이름들.length && !matchMedia('(pointer:coarse)').matches) d.querySelector('input').focus({ preventScroll:true });   /* 폰은 칸을 눌러야 자판 */
   d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 동일닫기(); 고.고르기(bt, 행, k, it.dataset.v); });
 }
+/* ════ v1.34.0 업체별 단품명에 없는 제품 → 업체를 골라 연결 ════
+   연결 = 업체별 단품명 창고 `발주역입력_업체별단품/{업체}` 줄 끝에 한 줄 더함 — 업체별단품.html `새줄더하기`(v1.22.1) 와 같은 줄 꼴·같은 채움(그쪽을 고치면 여기도). 단품코드 = 제품 품번 글자 그대로(이 쪽·영림원품목등록이 그 글자로 견줌) · 단품명 = 품명.
+   겹침 = 트랜잭션 안에서 모든 업체를 다시 읽어 봄: 같은 단품코드가 어디든 있으면 안 더함(창이 둘이어도 두 줄 안 생김) · 대소문자만 다르면 막고 알림. 교체·칸 안 추가로 이미 든 것, 이름만 같은 단품은 물음. */
+let 업연중 = false;
+const 업열쇠 = c => String(c ?? '').trim().toLowerCase();
+function 업연열기(bt){
+  동일닫기(); const p = bt.dataset.업연, d = document.createElement('div'); d.className = 'vpd'; d.dataset.p = '업' + p; d.단추 = bt;
+  if(!window.폼로그인) d.innerHTML = 로그인말();
+  else {
+    d.innerHTML = '<input type="search" class="부찾" placeholder="업체 찾기" autocomplete="off" enterkeyhint="search"><section></section>';
+    const inp = d.querySelector('input'), 곳 = d.querySelector('section'), 목 = 업순.map(u => ({ 이름:별명(u), 코드:u, u })); let 맞 = [];
+    const 칠 = () => { 맞 = 단품검색.찾기(목, inp.value); 곳.innerHTML = 맞.length ? 맞.map((x, i) => `<div data-u="${글(x.u)}"${i === 0 && inp.value.trim() ? ' class="on"' : ''}>${글(x.이름)}</div>`).join('') : '<div class="msg">맞는 업체 없음 — 업체별 단품명 「+ 업체추가」</div>'; };
+    칠(); inp.addEventListener('input', () => { 칠(); d.scrollTop = 0; });
+    inp.addEventListener('keydown', e => { if(e.isComposing) return; if(e.key === 'Escape') 동일닫기(); else if(e.key === 'Enter'){ e.preventDefault(); if(inp.value.trim() && 맞.length){ const u = 맞[0].u; 동일닫기(); 업연쓰기(p, u); } } });
+    d.addEventListener('click', e => { const it = e.target.closest('[data-u]'); if(!it) return; 동일닫기(); 업연쓰기(p, it.dataset.u); });
+  }
+  document.body.appendChild(d); 동일창 = d; d.style.width = Math.max(d.offsetWidth, 180) + 'px'; 창놓기(d, bt);
+  if(window.폼로그인 && !matchMedia('(pointer:coarse)').matches) d.querySelector('input').focus({ preventScroll:true });
+}
+async function 업연쓰기(p, u){
+  if(업연중) return; const b = 묶음(), r = b.제.find(x => b.트(x, b.pi) === p), 이름 = r ? b.트(r, b.ni) : '', k = 업열쇠(p);
+  if(!r || !이름){ 띠('품명이 없는 제품은 연결할 수 없습니다'); return; }
+  업연중 = true;
+  try{
+    const { doc, getDoc, runTransaction } = window.fbRead;
+    const 교 = await getDoc(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_업체별단품교체', 문서이름(u))), 교값 = (교.exists() && 교.data()) || {};
+    const 든 = Object.values(교값.교체 || {}).some(x => x && 업열쇠(x.새코드) === k) || Object.values(교값.추가 || {}).some(들 => (들 || []).some(x => x && 업열쇠(x.코드) === k));
+    const 줄맞 = (d, f) => { const i = ((d || {}).칸 || []).indexOf('단품코드'), n = ((d || {}).칸 || []).indexOf('단품명'); return i < 0 ? [] : (d.줄 || []).filter(x => f(String((x.v || [])[i] ?? '').trim(), n < 0 ? '' : String((x.v || [])[n] ?? '').trim())).map(x => String(x.v[i] ?? '').trim()); };
+    const 같명 = 줄맞(업값[u], (c, n) => n === 이름);
+    if(든 && !confirm(`「${이름}」 은 ${별명(u)}의 다른 단품 칸에 이미 들어 있습니다. 따로 한 줄 더 만들어 연결하겠습니까?`)) return;
+    if(!든 && 같명.length && !confirm(`${별명(u)}에 같은 이름의 단품이 다른 단품코드(${같명.join(' · ')})로 이미 있습니다. 이 제품(${p})을 따로 한 줄 더 만들어 연결하겠습니까?`)) return;
+    let 이미 = '';
+    await runTransaction(window.db, async 한 => {
+      이미 = ''; const m = await 한.get(doc(window.db, ...업자리, '_업체목록')), 들 = (m.exists() && m.data().업체들) || []; if(!들.includes(u)) throw new Error('업체별 단품명에 없는 업체 — 새로고침해 주세요');
+      const 값 = {}; await Promise.all(들.map(async w => { const s = await 한.get(doc(window.db, ...업자리, 문서이름(w))); 값[w] = s.exists() ? s.data() : null; }));
+      for(const w of 들){ if(줄맞(값[w], c => c === p).length){ 이미 = w; return; }
+        const 다 = 줄맞(값[w], c => 업열쇠(c) === k); if(다.length) throw new Error(`${별명(w)}에 대소문자만 다른 단품코드 「${다[0]}」 가 이미 있습니다`); }
+      const x = 값[u]; if(!x) throw new Error('업체 자료가 없습니다');
+      const 업칸 = x.칸 || [], 줄 = x.줄 || [], I = n => 업칸.indexOf(n), ci = I('단품코드'), ni = I('단품명'), mi = I('매입처'), no = I('no');
+      if(ci < 0 || ni < 0) throw new Error('단품코드·단품명 칸이 없습니다');
+      const v = 업칸.map(() => null); v[ci] = p; v[ni] = 이름;
+      if(no >= 0) v[no] = Math.max(0, ...줄.map(z => +z.v[no] || 0)) + 1;
+      업칸.forEach((n, i) => { if(n === ''){ const 들값 = [...new Set(줄.map(z => z.v[i]))]; if(들값.length === 1) v[i] = 들값[0]; else if(!줄.length && x.새) v[i] = '제품'; } });
+      if(mi >= 0){ const 매 = [...new Set(줄.map(z => String(z.v[mi] ?? '').trim()).filter(Boolean))]; v[mi] = 매.includes(u) || (!줄.length && x.새) ? u : 매.length === 1 ? 매[0] : null; }
+      한.update(doc(window.db, ...업자리, 문서이름(u)), { 줄:[...줄, { 행:Math.max(900000, ...줄.map(z => +z.행 || 0)) + 1, v, 새:{ 때:new Date().toISOString(), 출처:'테스트서버용' } }] });
+    });
+    띠(이미 && 이미 !== u ? `이미 ${별명(이미)}에 연결된 제품입니다` : '');
+  }catch(er){ 띠('연결하지 못했습니다 — ' + ((er && (er.message || er.code)) || '')); }
+  finally{ 업연중 = false; }
+}
 document.addEventListener('click', e => {
   const 고 = e.target.closest('#속 .고드롭[data-행]');
   if(고){ if(동일창 && 동일창.dataset.p === 'g' + 고.dataset.행 + 고.dataset.k) 동일닫기(); else 고열기(고); return; }
+  const 업 = e.target.closest('#속 [data-업연]'); if(업){ if(동일창 && 동일창.dataset.p === '업' + 업.dataset.업연) 동일닫기(); else 업연열기(업); return; }   /* v1.34.0 */
   const 되 = e.target.closest('#속 .되살'); if(되){ 되살리기(되.dataset.행); return; }   /* v1.32.0 */
   const 벌 = e.target.closest('#속 .벌칩');
   if(벌){ if(동일창 && 동일창.dataset.p === '벌' + 벌.dataset.p + 벌.dataset.벌) 동일닫기(); else 벌열기(벌); return; }   /* v1.18.0 */
