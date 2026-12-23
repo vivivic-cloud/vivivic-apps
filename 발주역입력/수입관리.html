@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.16.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.17.0
+     v1.17.0(12-23): 사장님 「서류파일은 필요없어」 — 「서류파일」(옛 거래처 보기) 뺌, 보기 = 서류내용 · 품목목록. 거기서만 되던 원본 열기는 서류내용 표 제목 옆 「원본 열기」(드라이브 원본·Storage 사본이 있는 서류만). 서류 목록 자료는 그대로.
      v1.16.0(12-23): 사장님 「수입관리 보기 옵션좀 잘좀 정리해줘」 — 보기 = 「서류내용 · 서류파일(옛 거래처 보기) · 품목목록(옛 첫 화면)」 중 늘 하나 켜짐, 처음 = 서류내용.
        서류내용 거르기 = 월·서류 고르는 칸 + 단품 상태 칩 한 줄, 업체 탭은 표 바로 위 그대로. 월 칸에 서류 수와 「날짜 없는 서류」 · 탭 숫자 = 그 보기에서 보이는 것(서류 수 · 차수 수 · 품목 줄 수). 서류 보기에서는 서류 있는 업체 탭이 앞. 「벤더피아 업데이트」 는 제목 옆.
      v1.15.2(12-23): 사장님 「270개 연결해줘」 — 사이공 CI 수량까지 같은 줄을 한꺼번에 연결(tools/수입단품묶음연결.py). 손으로 고른 「사람이 고름」 과 나눠 「한꺼번에 연결 · 발주 수량 같음」 으로 보임 · 「취소」 는 같음.
@@ -154,19 +155,10 @@ html,body{height:100%;overflow:hidden}
 .state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
 .dpr-t tr.묶머리 td{background:#FFF8E1;font-weight:800;color:var(--vg-ink);position:sticky;left:0}
-/* v1.7.0 거래처 보기 — 박스 = .state 와 같은 바탕·둥글기 */
-.거박들{display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
-.거박{background:var(--vg-fill);border-radius:14px;padding:12px 16px}
-.거박>b{font-size:14px;font-weight:800;color:var(--vg-ink)}
-.거박>b small{font-size:11px;font-weight:600;color:var(--vg-muted);margin-left:6px}
-.거박 .차{font-size:12px;font-weight:800;color:var(--vg-ink);padding:8px 0 2px}
-.거박 .차 small{font-size:10.5px;font-weight:600;color:var(--vg-muted);margin-left:6px}
-.거박 .갈{font-size:11px;font-weight:800;color:var(--vg-muted);padding:4px 0 0 12px}
-.거박 .갈 small{font-weight:600;margin-left:4px}
-.거박 .파{font-size:11.5px;line-height:1.5;color:var(--vg-body);padding-left:24px;white-space:pre-wrap;word-break:break-all}
 /* v1.10.0 서류내용 — 가격 칸(서류관리 .vv-blur 와 같은 흐림) */
 .dpr-t td.가림{filter:blur(5px);user-select:none;-webkit-user-select:none;color:var(--vg-muted)}
 .문머리{position:sticky;left:0;width:max-content;font-size:12px;font-weight:800;color:var(--vg-ink);padding:14px 0 4px}
+.문머리{max-width:calc(100vw - 42px)}.문머리 a{margin-left:8px;color:var(--vg-body);white-space:nowrap}
 .문머리:first-child{padding-top:0}
 .문머리~.dpr-t+.dpr-t,.계좌줄+.dpr-t{margin-top:8px}
 .계좌줄{position:sticky;left:0;width:max-content;font-size:11.5px;font-weight:700;color:var(--vg-ink);padding:6px 5px}
@@ -196,11 +188,11 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.16.0</div>
+  <div class="badge">v1.17.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="제목줄"><h1>수입관리</h1><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button></div>
-<div class="업뎃줄"><div class="보기" role="group" aria-label="보기"><button type="button" id="내보">서류내용</button><button type="button" id="거보">서류파일</button><button type="button" id="품보">품목목록</button></div><span id="벤상태"></span></div>
+<div class="업뎃줄"><div class="보기" role="group" aria-label="보기"><button type="button" id="내보">서류내용</button><button type="button" id="품보">품목목록</button></div><span id="벤상태"></span></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
 <div id="속"></div>
 <datalist id="단목록"></datalist>
@@ -212,7 +204,7 @@ html,body{height:100%;overflow:hidden}
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_수입관리'];
-let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단품명맵 = null, 서류 = null, 거보 = false;
+let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단품명맵 = null, 서류 = null;
 let 내용 = null, 내보 = true, 월필 = '', 서필 = '', 단필 = '', 벤로 = false;   /* v1.10.0 _서류내용 줄 · 서류내용 보기 · 월·서류 거르기 */
 let 단연결 = {}, 코드명 = new Map();   /* v1.15.0 사람이 고른 단품 {줄 열쇠: {코드들, 때}} · 단품코드 → 단품명 */
 const 갈래들 = ['PO', 'CIPL', 'BL', 'CO'];   /* v1.8.0 tools/수입서류읽기.py 와 같은 차례 */
@@ -246,7 +238,7 @@ window.목록읽기 = async function(){
     /* v1.7.0 나스 2026 서류 목록(거래처 → 차수 → 파일) — 없으면 박스가 빈 채 */
     /* v1.9.0 드라이브(서류관리 원본) 서류를 같은 거래처 아래 차수로 더함 */
     Promise.all(['_서류2026', '_서류2026드라이브'].map(n => getDoc(doc(window.db, ...창고자리, n)).then(d => d.exists() ? (d.data().거래처 || {}) : {}, () => ({}))))
-      .then(([나, 드]) => { 서류 = { ...나 }; for(const [거, 줄] of Object.entries(드)) 서류[거] = [...(서류[거] || []), ...줄]; if(거보) 그리기(지금); 내용읽기(); });
+      .then(([나, 드]) => { 서류 = { ...나 }; for(const [거, 줄] of Object.entries(드)) 서류[거] = [...(서류[거] || []), ...줄]; 내용읽기(); });
     /* v1.3.0 벤더피아 단품관리 사본(납품내역_단품목록) 단품명 → 단품코드들 — 받으면 다시 그림 */
     VP단품단추.읽기({ db: window.db, ...window.fbRead }).then(() => {
       맵짓기(VP단품단추.단품목록().map(d => [d.코드, d.이름]), '사본');
@@ -298,17 +290,19 @@ document.getElementById('벤업').onclick = async () => {
 document.getElementById('속').addEventListener('click', async e => { const b = e.target.closest('a.사본'); if(!b) return; e.preventDefault();
   const w = window.open('', '_blank');
   try{ const { st, ref, getDownloadURL } = window.fbStorage; w.location.href = await getDownloadURL(ref(st, b.dataset.p)); }
-  catch(x){ try{ w.close(); }catch(_){} b.closest('.파').style.color = 'var(--vg-red)'; b.title = (x && (x.code || x.message)) || ''; } });
-/* v1.16.0 보기 셋 중 늘 하나. 품목목록에 없는 업체(제헤우드)를 보다가 넘어가면 전체로 */
-function 보기칩(){ for(const [i, 켬] of [['내보', 내보], ['거보', 거보], ['품보', !내보 && !거보]]){ const b = document.getElementById(i); b.classList.toggle('on', 켬); b.setAttribute('aria-pressed', 켬); } }
-function 보기바꿈(i){ 내보 = i === '내보'; 거보 = i === '거보'; 보기칩(); if(!목) return; 그리기(내보 || 거보 || 묶음.some(g => g.이름 === 지금) ? 지금 : ''); if(내보) 다리묻기(false).then(로그인됨); }
-for(const i of ['내보', '거보', '품보']) document.getElementById(i).onclick = () => 보기바꿈(i);
+  catch(x){ try{ w.close(); }catch(_){} b.style.color = 'var(--vg-red)'; b.title = (x && (x.code || x.message)) || ''; } });
+/* v1.16.0 보기 둘 중 늘 하나. 품목목록에 없는 업체(제헤우드)를 보다가 넘어가면 전체로 */
+function 보기칩(){ for(const [i, 켬] of [['내보', 내보], ['품보', !내보]]){ const b = document.getElementById(i); b.classList.toggle('on', 켬); b.setAttribute('aria-pressed', 켬); } }
+function 보기바꿈(i){ 내보 = i === '내보'; 보기칩(); if(!목) return; 그리기(내보 || 묶음.some(g => g.이름 === 지금) ? 지금 : ''); if(내보) 다리묻기(false).then(로그인됨); }
+for(const i of ['내보', '품보']) document.getElementById(i).onclick = () => 보기바꿈(i);
 보기칩();
 function 로그인됨(답){ const 새 = !!답 && 답.로그인 === true; if(새 === 벤로) return; 벤로 = 새; if(내보) 그리기(지금); }
+/* 이 서류의 원본 파일(드라이브·Storage 사본) — 서류 목록 `_서류2026`·`_서류2026드라이브` 에서 */
+const 원본 = x => ((((서류 || {})[x.거래처] || []).find(c => c.차수 === x.차수) || {})[x.서류] || []).find(p => p.이름 === x.파일 && (p.드라이브 || p.사본));
+const 원본길 = x => { const p = 원본(x); return !p ? '' : p.드라이브 ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.드라이브)}/view" target="_blank" rel="noopener">원본 열기</a>` : `<a href="#" class="사본" data-p="${글(p.사본)}">원본 열기</a>`; };
 /* v1.14.0 송금 계좌 — 드라이브 원본이 있는 CIPL 만. 계좌 글은 안 가져오고 원본으로 보냄 */
 function 계좌줄(x){
-  const 차 = ((서류 || {})[x.거래처] || []).find(c => c.차수 === x.차수), 원 = x.서류 === 'CIPL' && ((차 || {}).CIPL || []).find(p => p.이름 === x.파일 && p.드라이브);
-  if(!원) return '';
+  const 원 = x.서류 === 'CIPL' && 원본(x); if(!원 || !원.드라이브) return '';
   return '<div class="계좌줄">송금 계좌 ' + (벤로 ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(원.드라이브)}/view" target="_blank" rel="noopener">원본 서류 열기</a>` : '<span class="가림">000,000,000</span><small>벤더피아 로그인하면 열림</small>') + '</div>';
 }
 document.getElementById('속').addEventListener('click', e => { const b = e.target.closest('.거르기 button'); if(!b) return; if(b.dataset.월 !== undefined) 월필 = b.dataset.월; else 단필 = b.dataset.단; 그리기(지금); });
@@ -401,33 +395,25 @@ function 거르기줄(k){
 function 내용표(k){
   const 단쓸 = 통관임() ? '' : 단필; let h = '', 앞 = '', 표수 = 0;
   for(const { x0, 몸, 열, 칸들 } of 보일서류(k, 월필)){
-    const 머 = [x0.거래처, x0.차수, x0.서류, x0.날짜 || '날짜 없음', /_변경\.\w+$/.test((x0.파일 || '').normalize('NFC')) && '변경'].filter(Boolean).join(' · '), 단 = 몸.some(x => x.단품);
+    const 머 = [x0.거래처, x0.차수, x0.서류, x0.날짜 || '날짜 없음', /_변경\.\w+$/.test((x0.파일 || '').normalize('NFC')) && '변경'].filter(Boolean).join(' · '), 제목 = 글(머) + 원본길(x0), 단 = 몸.some(x => x.단품);
     const 줄들 = 몸.map((x, i) => 단쓸 && 단상(x) !== 단쓸 ? '' : '<tr>' + (단 ? 단품칸(x) : '') + 칸들[i] + '</tr>').join(''); if(!줄들) continue;
-    h += (머 === 앞 ? '' : `<div class="문머리">${글(머)}</div>`) + '<table class="dpr-t"><thead><tr>' + (단 ? '<th>벤더피아 단품</th>' : '') + 열.map(c => `<th>${글(c)}</th>`).join('') + '</tr></thead><tbody>' + 줄들 + '</tbody></table>' + 계좌줄(x0); 앞 = 머; 표수++;
+    h += (제목 === 앞 ? '' : `<div class="문머리">${제목}</div>`) + '<table class="dpr-t"><thead><tr>' + (단 ? '<th>벤더피아 단품</th>' : '') + 열.map(c => `<th>${글(c)}</th>`).join('') + '</tr></thead><tbody>' + 줄들 + '</tbody></table>' + 계좌줄(x0); 앞 = 제목; 표수++;
   }
   return '<div class="표통">' + h + (표수 ? '' : `<div class="state"><div class="big">${내용 ? '제품 내용이 없습니다' : '서류 내용을 읽는 중입니다…'}</div></div>`) + '</div>';
 }
-/* v1.9.0 수입관리 원본에 없는 서류 거래처(드라이브 제헤우드 = E공장1-AMT (수입)) — 거래처 보기에만 뒤에 붙임 */
+/* v1.9.0 수입관리 원본에 없는 서류 거래처(드라이브 제헤우드 = E공장1-AMT (수입)) — 서류내용에만 뒤에 붙임 */
 const 박스묶음 = () => [...묶음, ...Object.keys(서류 || {}).filter(n => !묶음.some(g => g.이름 === n)).map(n => ({ 이름: n, 줄: [] }))];
-function 박스들(k){
-  return '<div class="표통"><div class="거박들">' + 박스묶음().filter(g => !k || g.이름 === k).map(g => {
-    const 차 = (서류 || {})[g.이름] || [];
-    const 파일 = x => x.드라이브 ? `<div class="파"><a href="https://drive.google.com/file/d/${encodeURIComponent(x.드라이브)}/view" target="_blank" rel="noopener">${글(x.이름)}</a></div>` : x.사본 ? `<div class="파"><a href="#" class="사본" data-p="${글(x.사본)}">${글(x.이름)}</a></div>` : `<div class="파">${글(x.이름)}</div>`;
-    return `<div class="거박"><b>${글(g.이름 || '(영림원 등록 구매사명 없음)')}<small>${차.length}</small></b>`
-      + 차.map(c => `<div class="차">${글(c.차수)}</div>` + 갈래들.filter(갈 => c[갈]).map(갈 => `<div class="갈">${갈}<small>${(c[갈] || []).length}</small></div>` + (c[갈] || []).map(파일).join('')).join('')).join('') + '</div>';
-  }).join('') + '</div></div>';
-}
 function 그리기(k){
   지금 = k;
   const 품 = 목.열.indexOf('품명'), 맞음 = x => 단품명맵 && 단품명맵.get(이름키(x.값[품])), 보인줄 = 묶음.filter(g => !k || g.이름 === k).flatMap(g => g.줄);
   const 넓 = 보일열.length + 1, 앞탭 = document.querySelector('#속 .시트탭'), 밀 = 앞탭 ? 앞탭.scrollLeft : 0;
-  const 있 = g => ((서류 || {})[g.이름] || []).length > 0, 들 = 거보 || 내보 ? 박스묶음().sort((a, b) => 있(b) - 있(a)) : 묶음, 서류셈 = {}; if(내보) for(const d of 보일서류('', 월필)) 서류셈[d.x0.거래처] = (서류셈[d.x0.거래처] || 0) + 1;
-  const 수 = g => 내보 ? (내용 ? 서류셈[g.이름] || 0 : '') : 거보 ? ((서류 || {})[g.이름] || []).length : g.줄.length;   /* 탭 숫자 = 이 보기에서 보이는 것 */
+  const 있 = g => ((서류 || {})[g.이름] || []).length > 0, 들 = 내보 ? 박스묶음().sort((a, b) => 있(b) - 있(a)) : 묶음, 서류셈 = {}; if(내보) for(const d of 보일서류('', 월필)) 서류셈[d.x0.거래처] = (서류셈[d.x0.거래처] || 0) + 1;
+  const 수 = g => 내보 ? (내용 ? 서류셈[g.이름] || 0 : '') : g.줄.length;   /* 탭 숫자 = 이 보기에서 보이는 것 */
   const 탭 = [['', '전체', 내보 && !내용 ? '' : 들.reduce((a, g) => a + 수(g), 0)], ...들.map(g => [g.이름, g.이름 || '(영림원 등록 구매사명 없음)', 수(g)])]
     .map(([키, 이름, n]) => `<button data-k="${글(키)}"${키 === k ? ' class="on"' : ''}>${글(이름)}<small>${n}</small></button>`).join('');
-  if(거보 || 내보){
-    document.getElementById('속').innerHTML = (내보 ? 거르기줄(k) : '') + `<div class="표자리">업체 · 숫자는 ${내보 ? '서류' : '차수'} 수</div><div class="시트탭">${탭}</div>` + (내보 ? 내용표(k) : 박스들(k));
-    if(내보 && 단품명맵) VP단품단추.칠하기(document.getElementById('속'));
+  if(내보){
+    document.getElementById('속').innerHTML = 거르기줄(k) + `<div class="표자리">업체 · 숫자는 서류 수</div><div class="시트탭">${탭}</div>` + 내용표(k);
+    if(단품명맵) VP단품단추.칠하기(document.getElementById('속'));
     document.querySelector('#속 .시트탭').scrollLeft = 밀; return;
   }
   let h = `<div class="표자리">${단품명맵 ? `벤더피아 단품 맞음 ${보인줄.filter(맞음).length} / ${보인줄.length}줄<span id="점셈"></span>` : ''}</div><div class="시트탭">${탭}</div><div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k">행</th>`;
