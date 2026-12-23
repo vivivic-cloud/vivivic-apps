@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.15.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.15.1
+     v1.15.1(12-23): 폰에서 단품 단추가 옆 칸 글과 겹치던 것 — 단추 글을 칸 안에서 줄바꿈.
      v1.15.0(12-23): 사장님 「핵심은 실제 발주서와 ci 의목록을 벤더피아 단품과 연결시키는거야」 — 서류내용 표 첫 칸 「벤더피아 단품」:
        맞음 = 단품 단추 · 확인 필요 = 후보와 까닭(누르면 연결, 「취소」로 되돌림) · 못 찾음 = 단품 고르기. 셈·판단 = tools/수입서류단품.py · 사람이 고른 것 = 창고 `_단품연결`. 벤더피아는 안 건드림.
      v1.14.2(12-23): 파일 이름이 「_변경」 으로 끝나는 서류는 표 제목 끝에 「변경」 — 처음 발주서와 구분(제헤우드 35차).
@@ -170,6 +171,7 @@ html,body{height:100%;overflow:hidden}
 .계좌줄 small{font-weight:600;color:var(--vg-muted);margin-left:6px}
 .dpr-t td.단칸{min-width:220px;max-width:340px;white-space:normal;vertical-align:top}
 @media (max-width:600px){.dpr-t td.단칸{min-width:150px;max-width:190px}}
+.dpr-t td.단칸 .vp-goods-list button{white-space:normal;max-width:100%;text-align:left;overflow-wrap:anywhere}
 .단칸 .왜{font-size:10.5px;line-height:1.4;color:var(--vg-muted);padding-top:3px;overflow-wrap:anywhere}
 .단칸 b.상{font-size:11px;color:var(--vg-ink)}
 .단칸 b.상.없음{color:var(--vg-red)}
@@ -184,7 +186,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.15.0</div>
+  <div class="badge">v1.15.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>수입관리</h1>
