@@ -1,0 +1,113 @@
+<!--
+     디엠디자인 / index.html — 디엠디자인 거래 기록 (차수마다 수량·단가·비용·마진·재고)
+     올린다: v1.0.0 (2026-12-23)
+     창고: artifacts/vivivic-4b7ef/public/data/vp_디엠디자인/{차수 id} — vp_ 자리라 사장님 계정만 읽고 쓴다.
+     ⚠ 공개 저장소다. 단가·금액·마진을 이 파일이나 커밋에 적지 않는다.
+-->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치 — 파이어베이스보다 먼저 -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>디엠디자인</title>
+<script src="../벤더피아상품정리/잠금.js"></script>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut }
+        from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+    import { getFirestore, collection, doc, onSnapshot, runTransaction }
+        from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+
+    // 앱 이름 'vp' = 벤더피아상품정리와 같은 로그인 자리(그쪽에 들어와 있으면 여기도 들어와 있다).
+    // 이름 없이 부르면 익명으로 도는 다른 쪽과 로그인이 서로 밀어낸다.
+    const app = initializeApp({
+        apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
+        authDomain: "vivivic-4b7ef.firebaseapp.com",
+        projectId: "vivivic-4b7ef",
+        storageBucket: "vivivic-4b7ef.firebasestorage.app",
+        messagingSenderId: "830175660542",
+        appId: "1:830175660542:web:9054030480c8280af8d8af"
+    }, 'vp');
+    const auth = getAuth(app);
+    window.db = getFirestore(app);
+    window.fb = { collection, doc, onSnapshot, runTransaction };
+
+    onAuthStateChanged(auth, (user) => {
+        if (!user) {
+            window.나옴();
+            window.잠금.열기((메일, 비번) => signInWithEmailAndPassword(auth, 메일, 비번));
+            document.querySelector('#잠금바탕 h2').textContent = '디엠디자인';
+            return;
+        }
+        if (user.isAnonymous) { signOut(auth); return; }
+        window.잠금.닫기(user, () => signOut(auth));
+        window.들어옴();
+    });
+</script>
+<style>
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; background:#fbfbfa; color:#37352f; font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+    .틀 { max-width:980px; margin:0 auto; padding:20px 16px 60px; }
+    header { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+    h1 { flex:1; min-width:0; margin:0; font-size:22px; font-weight:800; letter-spacing:-.02em; }
+    h2 { margin:0 0 10px; font-size:15px; font-weight:800; }
+    button { font:inherit; font-weight:700; min-height:44px; padding:0 16px; border:1px solid #e2e2df; border-radius:10px; background:#fff; color:#37352f; cursor:pointer; }
+    button.진 { background:#37352f; border-color:#37352f; color:#fff; }
+    button.작 { min-width:44px; padding:0 10px; color:#787774; }
+    button.빨 { color:#b3261e; }
+    button:disabled { opacity:.4; cursor:default; }
+    :is(button, input, textarea, a):focus-visible { outline:2px solid #2f6fdb; outline-offset:1px; }
+    .판 { background:#fff; border:1px solid #ededeb; border-radius:14px; padding:16px; margin-bottom:12px; }
+    .수 { font-variant-numeric:tabular-nums; text-align:right; }
+    .흐 { color:#787774; }
+    .빼 { color:#b3261e; }
+    .재고 { display:flex; flex-wrap:wrap; gap:6px 18px; }
+    .재고 b { font-variant-numeric:tabular-nums; }
+    .차수 { display:block; width:100%; min-height:0; text-align:left; padding:14px 16px; margin-bottom:10px; border-radius:14px; font-weight:400; }
+    .차수 .위 { display:flex; justify-content:space-between; gap:10px; font-size:16px; font-weight:800; }
+    .차수 dl { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0 0; }
+    dt { font-size:12px; color:#787774; } dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums; }
+    input, textarea { width:100%; min-width:0; min-height:44px; font:inherit; font-size:16px; color:inherit; padding:8px 10px; border:1px solid #e2e2df; border-radius:8px; background:#fff; }
+    input.수 { text-align:right; }
+    input.틀림 { border-color:#b3261e; background:#fdecea; }
+    label { display:block; font-size:12px; color:#787774; } label input, label textarea { margin-top:3px; color:#37352f; }
+    .둘 { display:grid; grid-template-columns:2fr 1fr; gap:10px; }
+    table { width:100%; border-collapse:collapse; }
+    th { font-size:12px; font-weight:700; color:#787774; text-align:right; padding:4px 5px; white-space:nowrap; } th:first-child { text-align:left; }
+    td { padding:4px 5px; } td.셈 { font-weight:700; white-space:nowrap; }
+    tfoot td { font-weight:800; border-top:2px solid #37352f; padding-top:10px; }
+    .줄 { display:grid; grid-template-columns:1fr 130px 44px; gap:8px; align-items:center; margin-bottom:8px; }
+    .합 { display:flex; justify-content:space-between; padding:10px 0; border-top:1px solid #ededeb; font-weight:700; }
+    .합.끝 { border-top:2px solid #37352f; font-size:18px; font-weight:800; }
+    .밑 { position:sticky; bottom:0; display:flex; gap:8px; padding:10px 0; background:#fbfbfa; }
+    .밑 .진 { flex:1; }
+    #말 { min-height:20px; font-size:13px; font-weight:700; margin:0 0 8px; }
+    @media (max-width:719px) {
+        .차수 dl { grid-template-columns:repeat(2,1fr); }
+        #품목표 thead { display:none; }
+        #품목표 tbody tr { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:12px 0; border-top:1px solid #ededeb; }
+        #품목표 tbody tr:first-child { border-top:0; padding-top:0; }
+        #품목표 td { display:block; padding:0; }
+        #품목표 tbody td::before { content:attr(data-n); display:block; font-size:12px; font-weight:400; color:#787774; margin-bottom:3px; }
+        #품목표 td.이름 { grid-column:1 / 3; }
+        #품목표 td.지움 { text-align:right; }
+        #품목표 td.셈 { text-align:left; }
+        #품목표 tfoot tr { display:flex; justify-content:space-between; padding-top:10px; border-top:2px solid #37352f; }
+        #품목표 tfoot td { border:0; padding:0; } #품목표 tfoot td:empty { display:none; }
+    }
+</style>
+</head>
+<body>
+<div class="틀" id="앱" hidden>
+    <header><button id="뒤로" class="작" hidden>←</button><h1 id="제목">디엠디자인</h1><button id="새차수" class="진">＋ 새 차수</button></header>
+    <p id="말" role="status"></p>
+    <main id="판"></main>
+</div>
+<footer class="틀" style="padding-top:0"></footer>
+<script src="셈.js?v=1.0.0"></script>
+<script src="화면.js?v=1.0.0"></script>
+</body>
+</html>
