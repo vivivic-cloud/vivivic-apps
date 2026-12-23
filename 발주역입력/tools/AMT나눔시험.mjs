@@ -28,4 +28,11 @@ for(let P = 1000; P < 3000; P += 7) for(const d of [하나, 줄(['a', 135261, 1]
 { const u = fs.readFileSync(new URL('../업체단품고름.js', import.meta.url), 'utf8'), a = u.indexOf('const 서속 = '), 뺄 = new Function('글', u.slice(a, u.indexOf('\n', a)) + '\nreturn 뺄칸;')(x => String(x ?? '').trim());   // 분할 뒤 이름 바꿈 = 옛 결보호 안 옮김
   assert.deepEqual(뺄('마이다', '서랍재W'), ['결보호', '엣지W', '엣지D']); assert.deepEqual(뺄('마이다', '속고'), ['결보호']);
   for(const [x, y] of [['마이다', '마이다L'], ['서랍재W', '서랍재D'], ['속고', '속고L'], ['서랍재', '마이다']]) assert.deepEqual(뺄(x, y), []); }
+{ const u = fs.readFileSync(new URL('../영림원품목등록.js', import.meta.url), 'utf8'), a = u.indexOf('function 계약폼맞춤('), b = u.indexOf('/* v2.320.0', a), 꼴 = u.match(/^const 외행꼴 = .*$/m)[0];   // 외주계약 줄 = 입력폼 계약 문서 값
+  const 돌 = (상태, 품완, 단, 손값 = '', 공 = '재단') => { const r = ['', 'p', '', { v:'AMT' }, '00', 공, '', '', 'KRW', '수량', '', { v:단, 편:{ p:'p', k:'단가@' + 공 }, 꼭:1, 모:'x' }, '20250101'];
+    new Function('window', '폼결과', '외계약행', '외행키', '칸글', '저값', '외단열', '완료잠긴번', '일순위', 'r', 꼴 + u.slice(a, b) + ';계약폼맞춤([r]);')({ 폼결과:1 }, { 결과:() => ({ 경기산업:1 }) }, () => [{ r:{ pcode:'p', proc:공, seq:'00', cur:'KRW', basis:'수량', price:7, from:'20250101' }, 상태 }], x => x.pcode + '\t' + x.proc, c => String((c && typeof c === 'object' ? c.v : c) ?? '').trim(), () => 손값, 11, () => 품완, () => null, r);
+    return [r[3].v, r[11].v, r[11].꼭]; };
+  assert.deepEqual(돌('완료', true, ''), ['경기산업', '7', undefined]); assert.deepEqual(돌('완료', true, '9', '9'), ['경기산업', '7', undefined]);
+  assert.deepEqual(돌('대기', true, ''), ['경기산업', '7', undefined]); assert.deepEqual(돌('대기', false, '9'), ['AMT', '9', 1]);
+  assert.equal(돌('대기', true, '9', '9')[1], '9'); assert.equal(돌('대기', true, '9', '', '조립')[1], '9'); }
 console.log('모두 맞음');
