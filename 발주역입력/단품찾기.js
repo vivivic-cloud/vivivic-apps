@@ -5,7 +5,8 @@
    v2(11-26 로앤·이룸 — 달기(속, {전체:true})): 사장님 「로앤/이룸 출고내역 검색창 현재 검색조건 + 누계 목록 안에 나타나는 모든 텍스트 검색 가능하게 해줘」 — 위 단품 단추에 더해 누계 표 모든 칸 글자(입력·메모 칸 값 포함)로도 찾음(단품 단추가 든 칸은 단추로 한 번만). 재단도 v2(재단 v1.11.2, 12-14 — 누계·월별 모두 {전체:true}, 로앤·이룸과 같음).
    v3(12-14): 로앤·이룸 표가 보이는 줄만 그릴 때(보이는줄.js — 표통.__보이는줄) 찾기·n/전체·‹ › 는 표 전체 줄(그려지지 않은 줄 = 글자 사본)에서 같은 셈 · 옮길 땐 그 줄을 그려 보임.
      보이는줄이 없는 표(재단·조혼가구부속명·비빅품목등록)는 전과 같음.
-   Enter = 다음 · Shift+Enter = 이전 · 이동 = 표 상자 안에서 그 칸으로 밀고 굵은 테. 검색 칸 드롭 = 표에 나온 거래처들의 업체별 단품명(업체단품목록.js — 같은 검색·비슷한 순, 칸 10px 아래). */
+   v4(12-23): 드롭 = 단품검색.js(친 낱말이 모두 든 단품만 · 비슷한 순 없앰) — 쓰는 쪽은 단품검색.js 를 먼저 싣는다.
+   Enter = 다음 · Shift+Enter = 이전 · 이동 = 표 상자 안에서 그 칸으로 밀고 굵은 테. 검색 칸 드롭 = 표에 나온 거래처들의 업체별 단품명(업체단품목록.js — 단품검색.js 로 거름, 칸 10px 아래). */
 (function(){
   if(window.단품찾기) return;
   const 글 = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -62,12 +63,8 @@
     const r = input.getBoundingClientRect(), 폭 = Math.min(380, innerWidth - 16);
     Object.assign(드.style, { left:Math.max(8, Math.min(r.left, innerWidth - 폭 - 8)) + 'px', top:(r.bottom + 10) + 'px', width:폭 + 'px', maxHeight:Math.max(60, Math.min(280, innerHeight - r.bottom - 18)) + 'px' });
     if(!목){ 드목 = []; 드.innerHTML = '<div class="msg">업체별 단품명을 읽는 중…</div>'; return; }
-    const 낱 = input.value.toLowerCase().split(/\s+/).filter(Boolean), 찾 = d => 찾글(d.이름 + ' ' + d.코드);
-    let 비슷 = false; 드목 = 낱.length ? 목.filter(d => 낱.every(w => 찾(d).includes(w))) : 목.slice();
-    if(낱.length && !드목.length){ const 조 = [...new Set(input.value.toLowerCase().match(/[가-힣]+|[0-9]+|[a-z]+/g) || [])].filter(w => w.length >= 2), 점 = [];
-      목.forEach((d, j) => { const g = 찾(d); let n = 0, k = ''; for(const w of 조){ const y = g.includes(w); if(y) n++; k += y ? '1' : '0'; } if(n) 점.push({ d, n, k, j }); });
-      점.sort((a, b) => b.n - a.n || (a.k < b.k ? 1 : a.k > b.k ? -1 : 0) || a.j - b.j); 드목 = 점.map(x => x.d); 비슷 = 드목.length > 0; }
-    드.innerHTML = (비슷 ? '<div class="msg">다 맞는 단품 없음 — 비슷한 순</div>' : '') + (드목.length ? '' : '<div class="msg">맞는 단품 없음</div>')
+    드목 = 단품검색.찾기(목, input.value);   /* v4 */
+    드.innerHTML = (드목.length ? '' : '<div class="msg">맞는 단품 없음</div>')
       + 드목.slice(0, 200).map((d, i) => `<div data-i="${i}">${글(d.이름)}<span class="cd">${글(d.코드)}${업들.length > 1 ? ' · ' + 글(d.업체 || '') : ''}</span></div>`).join('');
   }
   function 달기(속, 옵){ 전체 = !!(옵 && 옵.전체);

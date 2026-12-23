@@ -1,4 +1,5 @@
-/* v30(12-18): 짝줄들() 내보냄(부속명통일 v14 짝 줄 찾기) — 셈 그대로.
+/* v31(12-23): 모두(p, 사들) = 목록 + 나머지 업체별 단품명 단품 — 「단품 추가」 칸에 글을 쳤을 때만(목록 셈은 그대로).
+   v30(12-18): 짝줄들() 내보냄(부속명통일 v14 짝 줄 찾기) — 셈 그대로.
    발주역입력 / 단품자동.js v29 (12-16) — 로앤·이룸 출고내역의 단품 자동·선택목록·합판코드 칸(두 쪽 같은 코드). 지난 규칙(v1~v28) = 깃 기록.
    사장님 12-15 「다시 처음부터 모든 논리를 정한다는 생각으로」 — 방향은 명세 줄 → 단품 → 부속명 하나. 여기서는 부속명·분할·합판을 보지 않는다(보면 단품 ↔ 부속명이 서로를 바꾸며 돈다).
    · 사람 단품(단품들) = 이 파일이 절대 안 건드림(빼거나 옮기는 검사 없음).
@@ -79,6 +80,12 @@
         return { ...d, 같, 비, 말:`사이즈 같음 ${같} · 2mm 안 ${비} / ${모사.size}` }; }).filter(Boolean)
         .sort((a, b) => (b.같 + b.비) - (a.같 + a.비) || b.같 - a.같 || a.이름.localeCompare(b.이름, 'ko'));
     }
+    function 모두(p, 사들){   /* v31 검색 글을 쳤을 때 = 목록 + 나머지 업체별 단품명 단품 모두(까닭을 덧에) | null */
+      const 목 = 목록(p, 사들); if(!목) return null;
+      const 본 = new Set(목.map(d => 소(d.코드))), 줄사 = (사들 || []).map(두수).filter(Boolean);
+      return 목.concat(업체단품.목록(업체단품.문서들()).filter(d => !본.has(소(d.코드))).map(d => { const 하 = 부속들([d]);
+        return { ...d, 덧: !하.length ? '부속 사이즈 없음' : 줄사.length && !하.some(y => 줄사.some(s => 비슷(y.규, s))) ? '이 줄 사이즈와 다름' : '' }; }));
+    }
     async function 맞추기(){   /* 비어 있는 제품명만 한 번 채움 — 있는 값은 고치지도 지우지도 않음 */
       const 연 = o.연결(); if(쓰는중 || !db || !fb || !fb.writeBatch || !연 || !고를것() || !제품줄()) return;
       const 쓸 = [];
@@ -125,7 +132,7 @@
     document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('span.합판'); if(el) 판열기(el); });
     document.addEventListener('keydown', e => { const el = e.target.closest && e.target.closest('span.합판'); if(!el || !(e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown'))) return; e.preventDefault(); 판열기(el); });
     if(window.구매처) 구매처.듣기(칸다시);
-    return { 듣기, 바뀜, 부속들, 목록, 정하기, 안맞음, 맞추기, 판칸, 색칸, 칸다시, 짝줄들: () => 짝줄 };   /* v30 짝줄들 = 부속명통일 v14 따름 */
+    return { 듣기, 바뀜, 부속들, 목록, 모두, 정하기, 안맞음, 맞추기, 판칸, 색칸, 칸다시, 짝줄들: () => 짝줄 };   /* v30 짝줄들 = 부속명통일 v14 따름 */
   }
   window.단품자동 = { 만들기 };
 })();

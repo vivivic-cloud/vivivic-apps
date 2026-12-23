@@ -3,7 +3,8 @@
      사장님 12-22: 「그럼 일단 목록으로 보이게 해줘」(메모·단품 연결 없음).
      v1.1.0(12-22): 사장님 「에이엠티명세 에 누계보여줘」 — 「누계」 버튼 = 제품명·작업 종류가 글자까지 같은 줄을 묶음(PO 는 안 봄), 총금액 큰 차례, 달별 수량.
      v1.2.0(12-22): 사장님 「계산이 틀린 줄은 틀린 금액에 붉게 표기해주고 , 틀린 명세원에도 …」 — 공용 계산확인.js(로앤·이룸산업과 같은 표시).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.3.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.4.0
+     v1.4.0(12-23): 사장님 「에이엠티명세/로앤/이룸명세서 단품검색에 입력한 문구와 관련없는 제품이 나타납니다」 · 「업체별단품명과 연결된 단품은 해당 검색어로 안나와요」 — 공용 단품검색.js v1: 친 낱말이 모두 든 단품만(없으면 「맞는 단품 없음」, 비슷한 순·전체 목록 안 나옴). 칸을 열 때 목록은 그대로.
      v1.3.0(12-22): 사장님 「단가자동연결을 위해 에이엠티 제품명에 업체별단품명을 연결시킬 수 있게 로앤이룸 명세처럼 해줘」 — 제품명 칸 「단품 추가」·× = 로앤·이룸과 같은 모양·조작(목록 = 모든 거래처 업체별 단품명).
        저장 = 창고 `발주역입력_에이엠티가공_단품`(로앤·이룸과 따로), 문서 하나 = 띄어쓰기 뺀 제품명 {제품명, 단품들:[{단품코드,단품명}], 고친때} — 달이 바뀌어도 같은 이름이면 그대로. 영림원품목등록 「AMT 제품단가」 가 읽음.
      ⚠ 값은 창고(artifacts/vivivic-4b7ef/public/data/발주역입력_에이엠티가공)에서 **읽기만** 한다(단품 연결만 씀 — 위 자리).
@@ -15,7 +16,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>에이엠티 그외가공 — 발주역입력</title>
 <script src="공유.js?v=1"></script>
-<script src="업체단품목록.js?v=12-16"></script>
+<script src="업체단품목록.js?v=12-16"></script><script src="단품검색.js?v=1"></script>
 <script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치 — 모듈보다 먼저 -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
@@ -139,7 +140,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.3.0</div>
+  <div class="badge">v1.4.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html" class="on">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>에이엠티 그외가공</h1>
@@ -249,9 +250,9 @@ function 후보그리기(input){ const k = 열쇠(input.closest('.vk').dataset.p
     후보.addEventListener('click', e => { const d = e.target.closest('div[data-i]'); if(d && 후보칸) 고르기(후보칸, d.dataset.i); }); }
   const 새로 = 후보칸 !== input; 후보칸 = input; 후보자리(input, 새로); 후보들 = [];
   const 목 = 업체단품.목록(업체단품.문서들()); if(!목){ 후보.innerHTML = '<div class="msg">업체별 단품명을 읽는 중…</div>'; return; }
-  const 찾글 = d => (d.이름 + ' ' + d.코드).toLowerCase().replace(/\s+/g, ''), 낱 = input.value.toLowerCase().split(/\s+/).filter(Boolean); let 비슷 = false;
-  후보들 = 목.filter(d => 낱.every(w => 찾글(d).includes(w)));
-  if(!후보들.length){   /* 다 맞는 것 없음 — 비슷한 순(이룸산업과 같은 셈) */
+  const 찾글 = d => (d.이름 + ' ' + d.코드).toLowerCase().replace(/\s+/g, ''); let 비슷 = false;
+  후보들 = 단품검색.찾기(목, input.value);
+  if(!후보들.length && !input.dataset.친){   /* 다 맞는 것 없음 — 비슷한 순(이룸산업과 같은 셈) */
     const 조 = [...new Set(input.value.toLowerCase().match(/[가-힣]+|[0-9]+|[a-z]+/g) || [])].filter(w => w.length >= 2), 점 = [];
     목.forEach((d, j) => { const g = 찾글(d); let n = 0, y = ''; for(const w of 조){ const 듦 = g.includes(w); if(듦) n++; y += 듦 ? '1' : '0'; } if(n) 점.push({ d, n, y, j }); });
     후보들 = 점.sort((a, b) => b.n - a.n || (a.y < b.y ? 1 : a.y > b.y ? -1 : 0) || a.j - b.j).map(x => x.d); 비슷 = 후보들.length > 0; if(!비슷) 후보들 = 목.slice(); }
@@ -265,7 +266,7 @@ document.addEventListener('click', e => { const 추 = e.target.closest('.vk .추
 document.addEventListener('focusin', e => { const input = e.target; if(!input.matches('.vk input')) return;
   if(!input.value){ const p = input.closest('.vk').dataset.p, 첫 = (연결[열쇠(p)] || [])[0]; input.value = 첫 ? 첫.이름 : p.replace(/\s+/g, ' ').trim(); input.select(); }
   후보그리기(input); });
-document.addEventListener('input', e => { if(e.target.matches('.vk input')) 후보그리기(e.target); });
+document.addEventListener('input', e => { if(e.target.matches('.vk input')){ e.target.dataset.친 = '1'; 후보그리기(e.target); } });
 document.addEventListener('focusout', e => { if(e.target.matches('.vk input')) setTimeout(() => { if(후보칸 === e.target && document.activeElement !== e.target) 후보닫기(); }, 0); });
 document.addEventListener('keydown', e => { if(!e.target.matches('.vk input')) return;
   if(e.key === 'Escape') e.target.blur(); else if(e.key === 'Enter' && !e.isComposing && 후보들.length && e.target.value.trim()){ e.preventDefault(); 고르기(e.target, 0); } });
