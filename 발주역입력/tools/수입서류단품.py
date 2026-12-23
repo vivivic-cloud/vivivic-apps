@@ -66,6 +66,7 @@ def 칸(열, 꼴, 뺄=None):
 
 def 이름붙이기(파일들, 줄들, 정, 결, 단품, 거=''):
     """제품 줄마다 `명`(서류에 적힌 제품명·크기·색·코드) · `명키`(단품매칭에서 한 줄로 묶는 열쇠) · `색` · `홀`(1 = 명칭만으로 단품을 못 가름)
+    코드가 적혀 있으면 명키 = 코드(이름·크기·색은 안 봄 — 12-23 사장님 「이미 발주서와 ci 안에 벤더코드가 있는데 왜이렇게 어렵게 연결하지?」).
     같은 명칭이어도 색·크기가 안 적혔거나 제품군을 모르면 그 차수·수량 안에서만 묶음 — 잘못된 연결이 다른 차수로 안 퍼지게."""
     사 = re.sub(r'_\d\)$', ')', 거)   # 사이공(PTP_1)·(PTP_2) = 같은 서류 → 한 번만 연결
     조 = {}
@@ -77,9 +78,11 @@ def 이름붙이기(파일들, 줄들, 정, 결, 단품, 거=''):
             if not t or re.fullmatch(r'n/?m', t, re.I) or re.fullmatch(r'zh#', h, re.I): continue
             k = '코드' if re.search(r'code|벤더코드', h, re.I) else '색' if re.search(r'colou?r|色|컬러', h, re.I) else '크기' if re.search(r'size|사이즈|尺寸|dimension', h, re.I) else '이름'
             if t not in 갈[k]: 갈[k].append(t)
-        명 = ' · '.join(x for k in 갈 for x in 갈[k]); 말 = 낱말(명)
+        적힌 = 코드열쇠(갈['코드'][0]) if len(갈['코드']) == 1 and (코 or re.fullmatch(r'[A-Za-z]\w*[_\-]\w+', 코드열쇠(갈['코드'][0]))) and not re.search(r'\s', 갈['코드'][0]) else ''
+        명 = ' · '.join(x for k in (('코드', '이름', '크기', '색') if 적힌 else 갈) for x in 갈[k]); 말 = 낱말(명)
         제색 = 말 & 색 if not 덤줄.search(명) else 낱말(' '.join(엔(v.get(h)) for h in 글칸)) & 색   # A/S·견본 줄은 윗줄 색을 잘못 물려받음
-        조[i] = [명, 제색, bool(코), 'k'.join(re.sub(r'\s+', '', 코드열쇠(unicodedata.normalize('NFKC', ' '.join(갈[k]))).casefold()) + '|' for k in 갈), 0]
+        조[i] = [명, 제색, bool(코), '코드|' + 적힌.replace('-', '_') if 적힌 else 'k'.join(re.sub(r'\s+', '', 코드열쇠(unicodedata.normalize('NFKC', ' '.join(갈[k]))).casefold()) + '|' for k in 갈), 0]
+        if 적힌: continue   # 코드가 적힌 줄 = 서류마다 이름이 달라도 코드 하나로 묶음(한 번 연결 = 그 코드가 나온 모든 서류)
         이름글 = ' '.join(갈['이름'])
         짝 = [c for x in 결[i]['코드'] + 결[i]['후보'] for c in x.split('+')]
         색모름 = not 제색 and (not 짝 or any(w in 단품[코드열쇠(c)][1] for c in 짝 for w in 색))   # 색이 안 적혔는데 그 제품은 색이 갈림
@@ -91,6 +94,7 @@ def 이름붙이기(파일들, 줄들, 정, 결, 단품, 거=''):
     째 = collections.Counter(); 뜻 = lambda i: (파일들[줄들[i]['f']]['차수'], frozenset(낱말(조[i][0]) - 색), 정[i][2])
     def 홀로(i):
         명, 색들, 코, 열쇠, 홀 = 조[i]
+        if 열쇠.startswith('코드|'): return False
         return 홀 or (not 코 and not 색들 and 한표[줄들[i]['f'], 열쇠] > 1) or (len(맞[열쇠]) > 1 and 결[i]['상'] != '맞음')   # 한 표에 같은 이름이 여러 번 = 안 적힌 것이 다름
     같은것 = collections.defaultdict(set)
     for i, x in 조.items():
@@ -307,6 +311,9 @@ def 시험():
     assert r2[5]['홀']                                                        # 같은 차수의 다른 파일이지만 은색·검정 둘 다 수량이 같아 못 가름
     r3 = 잇기(두, [{'f': f, '값': {'품명': '다라 행거', '색상 color': c, 'Qty': '3'}} for f, c in ((0, 'Silver'), (2, ''))], 단품, 발주); assert r3[0]['명키'] == r3[1]['명키'] and '홀' not in r3[1]
     줄[5]['값']['Qty'] = '7'; assert 잇기(파일들, 줄, 단품, 발주)[4]['상'] == '확인'    # 설명이 같아도 수량 합이 다르면 확인
+    코머 = {**파('PO', ['품명', 'code#', 'Qty']), '시트': '표 PDF'}
+    r4 = 잇기([코머, {**코머, '차수': '26-901-가짜'}], [{'f': f, '값': {'품명': n, 'code#': c, 'Qty': '3'}} for f, n, c in ((0, '다라 행거', 'zz_1'), (1, 'Dara hanger', 'zz▁1'), (0, '다라 행거', 'zz_2'), (0, '다라 행거', 'bb_S'), (1, '행거', 'zz-1'))], 단품, 발주); k4 = [o['명키'] for o in r4]
+    assert k4[0] == k4[1] == k4[4] != k4[2] and '홀' not in r4[0] and r4[3]['상'] == '맞음'   # 이름이 달라도 코드가 같으면 한 줄
     print('✓ 시험 통과')
 
 
