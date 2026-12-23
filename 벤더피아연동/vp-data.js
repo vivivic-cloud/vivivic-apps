@@ -534,11 +534,11 @@ const VP_DATA = (() => {
       foreground--;
     }
   }
-  /* 12-23 [새 지시 수입관리 구매입고] 발주역입력 「수입관리」 가 연 이 탭에 `{__vp:"구매입고찾기", 표, 구매사들}` 을 물으면 그 구매사들의 구매입고(2026-01-01~오늘)를
+  /* 12-23 [새 지시 수입관리 구매입고] 발주역입력 「수입관리」 가 연 이 탭에 `{__vp:"구매입고찾기", 표, 구매사들}` 을 물으면 그 구매사들의 구매입고(작년 같은 달 1일~오늘 · 0.35.55 「최근 1년」)를
      `{__vp:"구매입고답", 표, 로그인, 줄:[[구매사명, PO번호, 입고일자, 단품코드, 단품명, 발주수량, 입고수량, 입고단가]]}` 로 건넨다. 조회만.
      ⚠ 단가가 들었다 — 이 벤더피아 로그인으로 그때그때 받은 것만, 물은 깃 페이지의 화면에만. 확장 저장소·창고에 남기지 않는다(구매입고.js 와 같음). */
   async function 구매입고받기(구매사들) {
-    const url = "/System/Stock/POWList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 }, from = "2026-01-01", to = ymd(new Date());
+    const url = "/System/Stock/POWList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 }, 오늘 = new Date(), from = ymd(new Date(오늘.getFullYear() - 1, 오늘.getMonth(), 1)), to = ymd(오늘);
     const 칸 = ["구매사명", "PO번호", "입고일자", "단품코드", "단품명", "발주수량", "입고수량", "입고단가"], 맨 = (t) => String(t || "").replace(/\s+/g, "");
     처음문서들.delete(url);
     const src = await 처음문서(url, "사람");
