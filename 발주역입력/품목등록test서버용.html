@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.33.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.33.1
+     v1.33.1(12-23): 사장님 「테스트서버용 합판 필름 선택시 기존 선택된것이 삭제되지않고 남는다」 — 고른 칸 = 고른 코드만 보임(원래 시트 코드는 마우스 글 「원래 「…」」 · 창고 시트 코드는 자재매칭 열쇠라 그대로).
      v1.33.0(12-23): 사장님 「테스트서버용 합판코드 /필름코드 선택목록이 없다면 만들고 거래처별필터링된 다른 부분을 참고해서 동일하게 만들어 주세요 이부분은 등록완료된 모든 합판과 모든 필름이 나타나야 합니다」 — 반제품 줄 합판코드·필름코드 칸 누름 = 로앤·이룸 합판코드와 같은 고르기 창(표입력.창 — 찾기 + 거래처 체크). 후보 = 입력폼 자재등록 완료(shared/구매처.js) 전부(필름 = 엣지필름 + 시트지), 두께로 안 거름. 저장 = 공정흐름(v1.29.0)과 같은 영림원품목등록 손 값 자리(_입력/{제품}.값[반제품 품번].합판코드·필름코드) — 원래 시트 코드(자재매칭 열쇠)는 안 바꾸고 옆에 고른 영림원 코드를 보임. 옛 합판코드 ▾(원부자재 옛 코드)는 이 창으로 바꿈.
      v1.32.1(12-23): 사장님 「일부사용자에게 테스트서버용의 부속명 선택목록에 기존 부속목록이 안나타나고 분할만 목록에 나타나고 있어요」 — 까닭 = 입력폼 로그인이 없는 창(벤더피아 로그인과 다른 것). 로그인이 없으면 ▾ = 「입력폼 로그인이 필요합니다」 + 로그인하러 가기 · 로그인했는데 못 바꾸는 줄 = 목록 맨 위에 까닭(전엔 마우스 글만).
      v1.32.0(12-22): 사장님 「테스트서버용 부속검색에 품목삭제 선택이 가능하게 해서 선택시 해당 품목 삭제 되게 해주고 삭제된 부속은 비활성 줄 삭제된줄로 표기해줘」 — 부속명 ▾ 목록에 「품목삭제」(확인창) → 그 줄은 제자리에 회색 취소선 「삭제된 줄」 · 「되돌리기」. 셈·저장 = 업체단품고름.js v11.
@@ -174,7 +175,7 @@ html,body{height:100%;overflow:hidden}
 .dpr-t tr.삭제줄 td{background:#EFEFEC;color:#9A9A95}.삭칩{background:#fff;color:#6b6b68;border-color:#C7C7C3}.dpr-t .되살{font:inherit;font-size:10.5px;height:18px;padding:0 6px;margin-left:6px;border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-bg);color:var(--vg-ink);cursor:pointer}.dpr-t .되살:disabled{color:#9A9A95;cursor:not-allowed}@media (max-width:600px){.dpr-t .되살{height:24px}}   /* v1.32.0 */
 .vpd input.부찾{position:sticky;top:0;z-index:1;background:var(--vg-bg)}.vpd section .msg,.vpd section .msg:hover{color:var(--vg-muted);cursor:default;background:none}   /* v1.31.0 부속명 검색 */
 .vpd div.까닭,.vpd div.까닭:hover{white-space:normal;max-width:240px;color:var(--vg-red);cursor:default;background:none}.vpd a.로그인길{display:block;padding:8px;font-size:12px;font-weight:700;color:var(--vg-ink)}   /* v1.32.1 */
-.dpr-t td[data-자행]:not([data-자잠]){cursor:pointer}.dpr-t td .자손{color:#1565c0;font-weight:700}.dpr-t td .자원{color:var(--vg-muted);margin-right:5px}   /* v1.33.0 고른 영림원 자재 = 파랑 · 원래 시트 코드 = 회색 */
+.dpr-t td[data-자행]:not([data-자잠]){cursor:pointer}.dpr-t td .자손{color:#1565c0;font-weight:700}   /* v1.33.0 고른 영림원 자재 = 파랑 */
 .vpd:has(>.msg:only-child){display:none}   /* v1.28.0 찾기 = 표 글만(단품 드롭 없음) */
 .띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
@@ -188,7 +189,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.33.0</div>
+  <div class="badge">v1.33.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -604,7 +605,7 @@ function 자잠(r, k, b){ const 잠 = 흐잠(r, b); if(잠) return 잠; const p 
   return 흐지금(p) === 'NC멤브레인' ? '공정흐름 NC멤브레인 — 합판·필름을 안 씀' : ''; }
 function 자칸(r, k, b){ const p = b.트(r, b.pi), 시 = b.트(r, 칸.indexOf(k)), 손 = p ? 자지금(p, k) : '', 잠 = 자잠(r, k, b), 막 = 잠 && window.폼로그인, m = 손 && window.구매처 ? 구매처.자재(손) : null, 왜 = 손 && window.구매처 ? 구매처.왜(손) : '';
   const 말 = [왜, m ? m.name : '', 손 && 시 ? '원래 「' + 시 + '」' : '', 잠].filter(Boolean).join('\n');
-  return ` data-자행="${글(r.행)}" data-자열="${k}"${왜 ? ' class="등록아님"' : ''}${막 ? ' data-자잠="1"' : ''}${말 ? ` title="${글(말)}"` : ''}>${시 ? (손 ? `<span class="자원">${글(시)}</span>` : 글(시)) : ''}${손 ? `<span class="자손">${글(손)}</span>` : ''}${막 ? '' : '<button type="button" class="고드롭">▾</button>'}`; }
+  return ` data-자행="${글(r.행)}" data-자열="${k}"${왜 ? ' class="등록아님"' : ''}${막 ? ' data-자잠="1"' : ''}${말 ? ` title="${글(말)}"` : ''}>${손 ? `<span class="자손">${글(손)}</span>` : 글(시)}${막 ? '' : '<button type="button" class="고드롭">▾</button>'}`; }
 function 자알림(td, 속){ const d = document.createElement('div'); d.className = 'vpd'; d.dataset.p = '자' + td.dataset.자열 + td.dataset.자행; d.innerHTML = 속; document.body.appendChild(d); 동일창 = d; 창놓기(d, td); }
 function 자열기(td){
   동일닫기(); 표입력.창닫기(); const 행 = td.dataset.자행, k = td.dataset.자열, r = [].concat(...조각).find(x => String(x.행) === 행); if(!r) return;
