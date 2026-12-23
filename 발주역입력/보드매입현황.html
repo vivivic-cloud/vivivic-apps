@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.107.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.107.1
+     v1.107.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
      v1.107.0(12-16): 사장님 「현재 업체별단품명에 금액정보 벤더피아 로그인 안되면 블러처리 했는데 이 거 이룸출고내역 부터 에이엠티 출고조사박스에 묶인것들 보드엣지 매입현황등에 금액정보까지 블러처리 되게 해줘」 — 모든 거래처·메뉴의 단가·금액·공급가액·부가세·세액·합계 칸(총괄요약 달마다 금액 · 영림원보내기 단가 칸 · 단가이력 · 명세서 비교 포함) = 벤더피아 로그인 전 흐림(공용 단가막.js · 확장 없는 컴퓨터·폰·공유 주소는 늘 흐림). 셈·저장은 그대로.
      v1.106.0(12-15): 분배 방(사장님 「진아산업 단가표 묶여서 완료된건 완료목록보기 토글로 닫아줘」) — 진아산업 단가표 완료 묶음(상태 「완료」 = 묶음 자재번호 입력폼 품목 완료) 기본 숨김 · 「완료 보기」 단추로 보임 · 보이기만 · 다성·수성 그대로.
      v1.105.0(12-15): 분배 방(사장님 「진아산업 단가표에 2025 명세의 것도 중복없이 나타나게 해주세요」) — 진아산업 단가표 = 2026 명세 + 2025명세 단가 있는 줄(같은 품목+사이즈 = 한 줄 · 일자 칸에 2025 일자도 · 가장 늦은 일자 단가 먼저) · 다성·수성 그대로 · 영림원품목등록 v2.332.0 도 같은 줄로 셈.
@@ -624,9 +625,9 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.107.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.107.1</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
-<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
 <div class="months" id="거래처"></div>
 <div class="months" id="볼것"></div>

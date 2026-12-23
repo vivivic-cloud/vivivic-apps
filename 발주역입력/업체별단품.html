@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.24.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.24.1
+     v1.24.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
      v1.24.0(12-23): 사장님 「업체별단품- 추가된 단품명 삭제버튼으로 삭제하게 해줘」 · 「전달완료랑 상관없이」 — 화면에서 추가한 단품(「+ 벤더피아 단품 추가」 줄 · 칸 안 「단품 추가」)의 「×」 → 「삭제」 단추, 단품명 바로 뒤. 전달완료여도 삭제됨(전엔 막음). 엑셀에서 온 단품엔 없음.
        삭제 전에 이어진 곳(테스트서버용 제품 · 재단·로앤·이룸·에이엠티 명세 · 보링파일 · 입력폼 완료)을 읽어 물음 글에 적음 — 그쪽 자료는 안 지움.
      v1.23.0(12-23): 사장님 「업체별단품명 업체추가로 업체를 추가하게 해주세요」 — 업체 단추 뒤 「+ 업체추가」(#업추): 영림원 거래처(입력폼 거래처등록 완료)에서 찾아 고름 · 거래처에 없는 이름은 물어본 뒤 그대로.
@@ -234,9 +235,9 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.24.0</div>
+  <div class="badge">v1.24.1</div>
 </header>
-<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
 <div class="months" id="고름"></div>
 <div class="찾줄"><input type="search" id="찾칸" placeholder="단품 찾기" autocomplete="off" enterkeyhint="search"><span class="vk"><input type="search" id="새칸" data-새줄="1" placeholder="+ 벤더피아 단품 추가" autocomplete="off" enterkeyhint="search"></span></div>
