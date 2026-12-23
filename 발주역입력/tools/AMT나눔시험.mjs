@@ -25,4 +25,7 @@ for(let P = 1000; P < 3000; P += 7) for(const d of [하나, 줄(['a', 135261, 1]
   const 서 = new Function('공꼬리', '조혼값', '완료잠긴번', 'NC흐름', '엣지있음', '원값', t.slice(a, b) + '\nreturn 서랍엣;')(꼬, new Map(), p => p === '완', () => false, () => true, (p, k) => p === '두' && k === '엣지D' ? '2' : '');
   for(const p of ['w', 'd']) assert.deepEqual(['엣지W', '엣지D'].map(k => 서(p, k).v), ['1', '0']);
   for(const p of ['완', '속', '마']) assert.equal(서(p, '엣지W'), null); assert.equal(서('두', '엣지W'), null); assert.equal(서('w', '결보호'), null); }
+{ const u = fs.readFileSync(new URL('../업체단품고름.js', import.meta.url), 'utf8'), a = u.indexOf('const 서속 = '), 뺄 = new Function('글', u.slice(a, u.indexOf('\n', a)) + '\nreturn 뺄칸;')(x => String(x ?? '').trim());   // 분할 뒤 이름 바꿈 = 옛 결보호 안 옮김
+  assert.deepEqual(뺄('마이다', '서랍재W'), ['결보호', '엣지W', '엣지D']); assert.deepEqual(뺄('마이다', '속고'), ['결보호']);
+  for(const [x, y] of [['마이다', '마이다L'], ['서랍재W', '서랍재D'], ['속고', '속고L'], ['서랍재', '마이다']]) assert.deepEqual(뺄(x, y), []); }
 console.log('모두 맞음');

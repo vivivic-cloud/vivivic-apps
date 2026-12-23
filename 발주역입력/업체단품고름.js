@@ -24,6 +24,7 @@
       고르는 길 = 사람이 ▾ 로 고른 것과 같은 `쓴다`(runTransaction 한 번 · 고름셈 · 손값셈) — 다만 함께(v2)는 안 씀(같은 이름 줄은 모두 자동 대상에 이미 듦 · 사람이 고른 줄은 안 건드림)
       품번이 빈칸으로 셈되는 줄(같은 제품 같은 부속명 · 이미 쓰는 품번) = 고르지 않고 빨강 그대로. 기록 = _업체별단품고름.자동[행] {부, 번, 때} (사람 고름과 따로)
    자료: 발주역입력_영림원품목등록 / 품목등록업로드_n 줄 v[품번] · v[합판코드](시트 코드 — 영림원 자재 코드 아님) · _업체별단품고름 { 원:{행:{…, 명(원래 품명)}}, 신규:{부속명:{약, 때}}, 고름:{행:{부, 합, 번(빈칸이 되기 전 품번), 손(그때 손 값)}} }
+   v12(12-23): 사장님 「서랍재 속고는 모든 다 X」 · 「서랍재는 모두 w1  1면 이어야 함」 — 다른 부속(마이다 등)이 서랍재·속고로 바뀔 때 옛 부속의 손 결보호(서랍재W·D 는 엣지W·D 도)는 안 옮김 → 영림원품목등록 규칙(X · W1·D0). 옛 품번 값은 그대로 둠(되돌리기)
    쓰는 법: const 고 = 업체단품고름.만들기({ 칸:()=>칸, 조각:()=>창고 줄 그대로의 조각들, 잠김:제품=>까닭, 분할:true(▾ 에 분할), 확정:true(품번 있는 줄도 ▾), 앞:async()=>{}, 바뀜:()=>{}, 알림:글=>{}, 새번:제품=>바뀐 제품 품번 }); 고.구독();
    v10(12-22): 쓰기 목 {홑:true} = 엑셀 올리기 — 그 줄만(같은 원래 부속명의 다른 줄로 안 번짐)
    v11(12-22): 사장님 「테스트서버용 부속검색에 품목삭제 선택이 가능하게 해서 선택시 해당 품목 삭제 되게 해주고 삭제된 부속은 비활성 줄 삭제된줄로 표기해줘」 — 부속명 ▾ 「품목삭제」(쪽.확정 = 품목등록test서버용만) · `지운다`
@@ -116,7 +117,8 @@
     /* 품번이 바뀐 줄의 영림원품목등록 손 값(_입력/{제품} · _공통)을 새 품번으로 — 옛 품번 값은 안 지움 · 남의 값은 안 따라옴. 여러 제품을 한 번에 셈(옮 = Map 제품 → [{행, 전, 후, 빔}]) */
     function 손값셈(옮, 공, 제값, 고옛, 쓸고){ const 짝 = new Map(), 나짝 = [], 새제들 = new Map(), 새공 = {};
       for(const [m, 목] of 옮){ const 제 = 제값.get(m) || {}, 새제 = {};
-        for(const { 행, 전, 후, 빔, 본 } of 목){ if(전 && 후 && 전 !== 후) 짝.set(전, 후); if(!전 && 본 && 후 && 본 !== 후) 나짝.push([본, 후]); const 값 = 빔 ? (고옛[행] || {}).손 || {} : Object.assign({}, 공[전], 제[전]);
+        for(const { 행, 전, 후, 빔, 본, 뺄 = [] } of 목){ if(전 && 후 && 전 !== 후) 짝.set(전, 후); if(!전 && 본 && 후 && 본 !== 후) 나짝.push([본, 후]); const 값 = 빔 ? Object.assign({}, (고옛[행] || {}).손) : Object.assign({}, 공[전], 제[전]);
+          if(후 && 뺄.length){ for(const k of 뺄) delete 값[k]; }   /* v12 */
           if(!후){ 쓸고[행] = Object.assign({}, 쓸고[행], { 번:전, 손:값 }); continue; }   /* 품번이 빈칸이 됨 = 손 값을 고름에 맡겨 둠(다른 줄이 그 품번을 써도 안 잃음) */
           const 줄 = {}; for(const k of Object.keys(제[후] || {})) 줄[k] = '';   /* 그 품번에 남은 다른 줄 값은 안 따라옴 */
           Object.assign(줄, 값); if(Object.keys(줄).length) 새제[후] = 줄; }
@@ -140,11 +142,12 @@
       for(const x of 것.줄) if(x !== r) 넣(트(x, '품번'), '다른 줄'); for(const [k, v] of Object.entries(읽.공['#품번바꿈'] || {})) if(k.startsWith('번@') && 글(v) && k.slice(2) !== 나[0]){ 넣(k.slice(2), '폐기 품번'); 넣(v, '다른 줄'); }
       for(const [k, v] of Object.entries(묶)) if(k.startsWith('줄@') && 글(v)){ 넣(묶['번@' + k.slice(2)], '공통반자재'); if(!나눔글(v).some(q => 나.includes(q))) 넣(k.slice(2), '공통반자재'); } for(const z of Object.values(읽.진.묶음 || {})) 넣(z && z.번, '진아 단가표');
       for(const q of 잠근번().keys()) 넣(q, '입력폼'); for(const q of 등록목) 넣(q, '입력폼'); return s; };
+    const 서속 = t => (글(t).match(/^(서랍재|속고)/) || [''])[0], 뺄칸 = (옛, 새) => !서속(새) || 서속(옛) === 서속(새) ? [] : /^서랍재[WD]$/.test(글(새)) ? ['결보호', '엣지W', '엣지D'] : ['결보호'];   /* v12 */
     /* 품번 가 → 나 로 걸린 것을 모두 옮김. 되 = 되돌릴 기록(없으면 새로 옮기며 기록을 만듦) */
-    function 옮긴다(한, 읽, 가, 나, 때, 되){ const { deleteField } = window.fbRead, 쓸 = {}, 공 = 읽.공, 유 = 걸린(가, 공, 읽.진).유, 나유 = 되 ? 되.유전 || '' : 유 ? 나 + 유.slice(가.length) : '', 쌍 = [], 기록 = [];
+    function 옮긴다(한, 읽, 가, 나, 때, 되, 뺄 = []){ const { deleteField } = window.fbRead, 쓸 = {}, 공 = 읽.공, 유 = 걸린(가, 공, 읽.진).유, 나유 = 되 ? 되.유전 || '' : 유 ? 나 + 유.slice(가.length) : '', 쌍 = [], 기록 = [];
       const 씀 = (n, k, v) => { if(v !== undefined) (쓸[n] ||= {})[k] = v; }, 든 = (q, n) => (읽.값[n] || {})[q];
       if(가 !== 나){ 쌍.push([가, 나, 읽.제이름]); if(유) 쌍.push([유, 나유, 읽.제이름]); for(const [a, b] of 쌍.slice()) 쌍.push(['#품목기본번@' + a, '#품목기본번@' + b, '_공통']); }
-      for(const [a, b, 둘] of 쌍){ const 모은 = q => { const 들 = 읽.이름들.map(n => 든(q, n)).filter(Boolean); return 들.length ? 사본(Object.assign({}, ...들)) : undefined; }, 지 = 모은(a);
+      for(const [a, b, 둘] of 쌍){ const 모은 = q => { const 들 = 읽.이름들.map(n => 든(q, n)).filter(Boolean); return 들.length ? 사본(Object.assign({}, ...들)) : undefined; }, 지 = 모은(a); if(지) for(const k of 뺄) delete 지[k];   /* v12 */
         if(!되){ const 전 = {}; for(const n of 읽.이름들){ if(든(b, n) !== undefined) 전[n] = 사본(든(b, n)); 씀(n, b, 맞춤(든(b, n), n === 둘 ? 지 : undefined)); } if(지 || Object.keys(전).length) 기록.push({ 전:a, 후:b, 둘, 썼:지 || {}, 남:전 }); continue; }
         const 옛 = 되.값.find(x => x.후 === a && x.전 === b) || { 썼:{}, 남:{} }, 새 = 지 || {};
         for(const k of new Set([...Object.keys(새), ...Object.keys(옛.썼)])) if(JSON.stringify(새[k]) !== JSON.stringify(옛.썼[k])){ const 곳들 = 읽.이름들.filter(n => k in (든(b, n) || {})); for(const n of 곳들.length ? 곳들 : [둘]) 씀(n, b, Object.assign({}, (쓸[n] || {})[b], { [k]:새[k] ?? '' })); }   /* 바꾼 뒤 고친 값은 이어짐 */
@@ -165,7 +168,7 @@
       const 후 = 새약번(번, m, 약); if(꼬리(품) === v && 후 === 번) return;
       const 후들 = [번, 후, 유, 유 && 후 + 유.slice(번.length)].filter(Boolean), 읽 = await 걸린읽기(한, m, 후들, 손들), 막 = 막힘(r, 읽.공, 읽.진, 읽.가); if(막) throw new Error(막); 새번살핌(r, v, 후, 것, 읽, 등록목);
       if(걸린(번, 읽.공, 읽.진).유 !== 유) throw new Error('그사이 품번 바꾸기가 바뀜');
-      const 옮 = 옮긴다(한, 읽, 번, 후, 때), o = 것.원[r.행], 옛명 = 꼬리(품), 옛약 = 약셈(것).get(옛명); r.v[ni] = String(품).slice(0, String(품).lastIndexOf('_') + 1) + v; r.v[pi] = 후;
+      const 옮 = 옮긴다(한, 읽, 번, 후, 때, undefined, 뺄칸(꼬리(품), v)), o = 것.원[r.행], 옛명 = 꼬리(품), 옛약 = 약셈(것).get(옛명); r.v[ni] = String(품).slice(0, String(품).lastIndexOf('_') + 1) + v; r.v[pi] = 후;
       const 새규 = 신규 ? { [신규.명]:것.신규[신규.명] } : {}; let 남김 = ''; if(옛약 && !약셈(것).has(옛명) && !것.신규[옛명]){ 남김 = 옛명; 새규[옛명] = { 약:[...옛약].sort((a, c) => c[1] - a[1])[0][0], 때 }; }   /* 옛 부속명의 마지막 줄이었으면 목록에 남김 */
       const 기 = { 때, 전:{ 품명:품, 품번:번 }, 후:{ 품명:r.v[ni], 품번:후 }, 고:사본(고옛[r.행]) || {}, 명:(o || {}).명 || '', 남김, ...옮 };
       const z = 문.find(z => z.들.includes(r)); 한.set(z.곳, { 줄:z.들 }, { merge:true });
@@ -212,7 +215,7 @@
           if(부 && 것.원[r.행] && j >= 0 && 꼬리(품) !== 부 && 첫고를수(r, '부', 것.원)){ if(!것.원[r.행].명) 쓸원[r.행] = { 명:품 }; r.v[ni] = 품.slice(0, j + 1) + 부; z.바 = true; }   /* 품명 = 고른 부속명 · 전에 고른 줄도 맞춤 */
           if(합고.has(r.행) && 글(r.v[hi]) !== 합고.get(r.행)){ r.v[hi] = 합고.get(r.행); z.바 = true; }   /* 합판코드 = 그 칸만 */
           const 번 = 결들.get(r.행), 옛 = 글(r.v[pi]); if(번 === undefined || 번 === 옛) continue;
-          const m = 모(r); 옮.set(m, (옮.get(m) || []).concat({ 행:r.행, 전:옛 || (고옛[r.행] || {}).번 || '', 후:번, 빔:!옛, 본:(고옛[r.행] || {}).본 || '' })); r.v[pi] = 번 || null; z.바 = true; }
+          const m = 모(r); 옮.set(m, (옮.get(m) || []).concat({ 행:r.행, 전:옛 || (고옛[r.행] || {}).번 || '', 후:번, 빔:!옛, 본:(고옛[r.행] || {}).본 || '', 뺄:뺄칸(!옛 && !(고옛[r.행] || {}).번 ? 꼬리((것.원[r.행] || {}).명 || 품) : 꼬리(품), 부) })); r.v[pi] = 번 || null; z.바 = true; }
         const 제들 = [...옮.keys()], 제곳 = new Map(제들.map(m => [m, doc(window.db, ...손자리, 이름꼴((쪽.새번 && 쪽.새번(m)) || m))])), 제값 = new Map(); let 공 = {};
         if(제들.length){ const [a, ...b] = await Promise.all([한.get(공곳), ...제들.map(m => 한.get(제곳.get(m)))]); 공 = (a.exists() && a.data().값) || {}; b.forEach((d, i) => 제값.set(제들[i], (d.exists() && d.data().값) || {})); }
         const { 새제들, 새공 } = 손값셈(옮, 공, 제값, 고옛, 쓸고);
