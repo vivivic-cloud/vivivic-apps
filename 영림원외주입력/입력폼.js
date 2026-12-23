@@ -171,6 +171,10 @@ function connectDb(){
       /* v273 깨우미 신호 — 「대기」·「수정대기」로 저장하면 erp_agentq/ping 한 장에 n 을 1 올린다(입력 PC 깨우미가 이 한 장만 3~10초마다 읽음). 실패는 조용히(깨우미는 5분마다 전체 훑기도 함) */
       var pingT=0,pingQ=function(name,o){if(!o||(o.status!=='대기'&&o.status!=='수정대기')||!/^erp_/.test(name)||name==='erp_agentq'||(window.ERP_CAN&&!window.ERP_CAN('erp_agentq','w')))return;if(pingT)return;   /* v359 한 번에 여러 건 저장 = 신호 한 번(전: 건마다 → 51번째에 쓰기지킴이 창 저장을 멈춤) */
         pingT=setTimeout(function(){pingT=0;try{F.setDoc(F.doc(fs,'erp_agentq','ping'),{n:F.increment(1),at:new Date().toISOString()},{merge:true}).catch(function(){});}catch(e){}},300);};
+      /* 금액이 든 공개 자료 = 담당자 전용 칸 erp_prices(../shared/돈자리.js 표) — 길은 옛 이름 그대로 부르고 여기서만 자리를 바꿈 */
+      var 돈=window.돈자리,돈ref=function(p){return F.doc(fs,돈.문서길(p));},돈못=function(p,일){return 일.catch(function(e){if(돈.막혔나(e)&&돈.문서길(p)!==p){e=new Error(돈.권한글);e.돈=1;}throw e;});},
+        돈모=function(p){var m=돈.모음길(p),C=F.collection(fs,p);if(!m||m['나눔'])return [{q:C,앞:0,열:0}];var a=[{q:F.query(F.collection(fs,'erp_prices'),F.where(F.documentId(),'>=',m['앞']),F.where(F.documentId(),'<',m['앞']+'\uf8ff')),앞:m['앞'].length,열:0}];return m['열린']?[{q:C,앞:0,열:1}].concat(a):a;},
+        돈줄=function(p,x,sn){return sn.docs.filter(function(d){return !x['열']||돈.문서길(p+'/'+d.id)===p+'/'+d.id;}).map(function(d){return {id:d.id.slice(x['앞']),data:function(){return d.data();}};});};
       var pingAny=function(name,o){if(o&&o.status)pingQ(name,o);};
       /* 화면 코드가 쓰는 모양(collection/doc/add/update/delete/onSnapshot)만 맞춘 얇은 껍데기 */
       return spWrap({collection:function(name){return {
@@ -189,20 +193,20 @@ function connectDb(){
       /* v115 담당자 — 내 문서·전체 목록(관리자)·고치기. 저장소 규칙(제안)이 같은 칸만 허락한다 */
       /* v225 읽기 줄이기 — watch: spec 없으면 컬렉션 전체, 있으면 조건 질의 여럿(status in 진행 중 · 시각 칸 >= since)을 지켜보고 id 로 합쳐 한 번에 넘김(모두 한 번씩 온 뒤부터).
          질의마다 칸 하나만 거르므로 복합 색인이 필요 없다. 돌려주는 값 = 끊기 함수. countEq = count() 집계(문서는 안 읽음). range = 한 칸 기간(지난 자료 보기, 한 번 읽기). */
-      watch:function(name,spec,next,err){var C=F.collection(fs,name),qs=[];
-        if(!spec)qs=[C];else{if(spec.open)qs.push(F.query(C,F.where('status','in',spec.open)));(spec.t||[]).forEach(function(t){qs.push(F.query(C,F.where(t,'>=',spec.since)));});}
+      watch:function(name,spec,next,err){var C=F.collection(fs,name),qs=[],모=spec?null:돈모(name);
+        if(!spec)qs=모.map(function(x){return x.q;});else{if(spec.open)qs.push(F.query(C,F.where('status','in',spec.open)));(spec.t||[]).forEach(function(t){qs.push(F.query(C,F.where(t,'>=',spec.since)));});}
         var parts=qs.map(function(){return null;}),fail=false;
-        var uns=qs.map(function(q,i){return F.onSnapshot(q,function(sn){parts[i]=sn.docs;if(fail||parts.some(function(x){return x==null;}))return;
+        var uns=qs.map(function(q,i){return F.onSnapshot(q,function(sn){parts[i]=모?돈줄(name,모[i],sn):sn.docs;if(fail||parts.some(function(x){return x==null;}))return;
           var m={},out=[];parts.forEach(function(ds){ds.forEach(function(d){if(m[d.id])return;m[d.id]=1;out.push({id:d.id,data:function(){return d.data();}});});});next({docs:out});},
           function(e){if(fail)return;fail=true;if(err)err(e);});});
         return function(){uns.forEach(function(u){u();});};},
       countEq:function(name,field,v){return F.getCountFromServer(F.query(F.collection(fs,name),F.where(field,'==',v))).then(function(sn){return sn.data().count;});},
-      readCol:function(path){return F.getDocs(F.collection(fs,path)).then(function(sn){return sn.docs.map(function(d){return Object.assign({id:d.id},d.data());});});},
-      pubSet:function(path,pairs){var a=[];pairs.forEach(function(x){a.push(new (Function.prototype.bind.apply(F.FieldPath,[null].concat(x[0])))(),x[1]===undefined?F.deleteField():x[1]);});   /* v304 값 undefined = 그 칸 지움 */return F.updateDoc.apply(null,[F.doc(fs,path)].concat(a));},   /* v287 공개 창고(artifacts) 문서 — 칸 경로([칸,…])마다 값, 바뀐 칸만 · 문서 없으면 실패 */   /* v235 벤더피아 자료 읽기만(세트구성품등록) */
-      readDoc:function(path){return F.getDoc(F.doc(fs,path)).then(function(d){return d.exists()?d.data():null;});},
-      pubMerge:function(path,o){return F.setDoc(F.doc(fs,path),o,{merge:true});},   /* v434 거래명세서 결정·확정(바뀐 칸만) */
-      pubPut:function(path,o){return F.setDoc(F.doc(fs,path),o);},   /* v313 공개 창고 문서 통째 씀(없으면 만듦) — 공정흐름 사본 */
-      pubTx:function(path,make){var ref=F.doc(fs,path);return F.runTransaction(fs,function(t){return t.get(ref).then(function(d){var o=d.exists()?make(d.data()):null;if(!o)return false;t.update(ref,o);return true;});});},   /* v311 공개 창고 문서 한 장 읽고 고쳐 씀(보내기 줄 원본 맞춤) */
+      readCol:function(path){return Promise.all(돈모(path).map(function(x){return F.getDocs(x.q).then(function(sn){return 돈줄(path,x,sn).map(function(d){return Object.assign({id:d.id},d.data());});});})).then(function(a){return [].concat.apply([],a);});},
+      pubSet:function(path,pairs){var a=[];pairs.forEach(function(x){a.push(new (Function.prototype.bind.apply(F.FieldPath,[null].concat(x[0])))(),x[1]===undefined?F.deleteField():x[1]);});   /* v304 값 undefined = 그 칸 지움 */return 돈못(path,F.updateDoc.apply(null,[돈ref(path)].concat(a)));},   /* v287 공개 창고(artifacts) 문서 — 칸 경로([칸,…])마다 값, 바뀐 칸만 · 문서 없으면 실패 */   /* v235 벤더피아 자료 읽기만(세트구성품등록) */
+      readDoc:function(path){return F.getDoc(돈ref(path)).then(function(d){return d.exists()?d.data():null;});},
+      pubMerge:function(path,o){return 돈못(path,F.setDoc(돈ref(path),o,{merge:true}));},   /* v434 거래명세서 결정·확정(바뀐 칸만) */
+      pubPut:function(path,o){return 돈못(path,F.setDoc(돈ref(path),o));},   /* v313 공개 창고 문서 통째 씀(없으면 만듦) — 공정흐름 사본 */
+      pubTx:function(path,make){var ref=돈ref(path);return 돈못(path,F.runTransaction(fs,function(t){return t.get(ref).then(function(d){var o=d.exists()?make(d.data()):null;if(!o)return false;t.update(ref,o);return true;});}));},   /* v311 공개 창고 문서 한 장 읽고 고쳐 씀(보내기 줄 원본 맞춤) */
       range:function(name,field,a,b){return F.getDocs(F.query(F.collection(fs,name),F.where(field,'>=',a),F.where(field,'<',b))).then(function(sn){return sn.docs.map(function(d){return Object.assign({id:d.id},d.data());});});},
       staffMe:function(next,err){return F.onSnapshot(staffRef(user.uid),function(d){next(d.exists()?d.data():null);},err);},
       staffAll:function(next,err){return F.onSnapshot(F.collection(fs,'erp_staff'),function(s){next(s.docs.map(function(d){return Object.assign({uid:d.id},d.data());}));},err);},
@@ -8618,6 +8622,7 @@ function delBtn(s,r){
 }
 function errText(e){
   var c=e&&e.code;
+  if(e&&e.돈)return e.message;   /* 금액 자료 저장 권한(돈자리.js) */
   if(c==='erp-perm'||c==='invalid_argument'||c==='permission-denied'||c==='unauthenticated')return '권한이 없습니다. 담당자 관리에서 이 메뉴의 권한을 받아야 합니다.';   /* v115 */
   if(c==='quota_exceeded')return '저장 한도에 도달했습니다.';
   return '잠시 뒤 다시 시도해 주세요.';

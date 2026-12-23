@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""「2026년 국내거래처 구매내역서」 엑셀(카톡 받은 것) → 창고(Firestore) 발주역입력_보드매입.
+"""「2026년 국내거래처 구매내역서」 엑셀(카톡 받은 것) → 창고(Firestore) erp_prices/보드매입_{시트}(담당자 전용 칸).
 
 쓰는 법:
   python3 발주역입력/tools/보드매입읽기.py "<드라이브 관리프로그램/발주역입력/TalkFile_2026년_국내거래처_구매내역서_6개업체_1-10월_v10.xlsx.xlsx>"   # 읽고 창고에 씀 + 대조
@@ -18,7 +18,7 @@ openpyxl 이 있어야 한다. 엑셀은 읽기만 한다(값은 data_only — �
 import sys, os, re, json, datetime, urllib.request, urllib.error
 from decimal import Decimal, ROUND_HALF_UP
 
-창고 = 'artifacts/vivivic-4b7ef/public/data/발주역입력_보드매입'
+창고 = 'erp_prices/보드매입_'   # 금액 자료 = 담당자 전용 칸(12-23 「다 닫아요」, shared/돈자리.js) — 문서 이름 앞말
 뿌리 = 'projects/vivivic-4b7ef/databases/(default)/documents'
 
 
@@ -264,15 +264,21 @@ def 토큰받기():
     return 부름(f'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={key}', {'returnSecureToken': True})['idToken']
 
 
+def 작업자토큰():   # 「입력 작업자(터미널)」 — 담당자 관리 「단가·계좌」 저장 권한
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../영림원외주입력/입력작업자/스크립트'))
+    import 작업자표
+    return 작업자표.token()
+
+
 def 쓰기(문서들, 토큰):
-    ws = [{'update': {'name': f'{뿌리}/{창고}/{n}', 'fields': {k: 값싸기(v) for k, v in d.items()}}} for n, d in 문서들.items()]
+    ws = [{'update': {'name': f'{뿌리}/{창고}{n}', 'fields': {k: 값싸기(v) for k, v in d.items()}}} for n, d in 문서들.items()]
     for i in range(0, len(ws), 3):
         부름(f'https://firestore.googleapis.com/v1/{뿌리}:commit', {'writes': ws[i:i + 3]}, 토큰)
 
 
 def 창고읽기(토큰):
     import urllib.parse
-    길 = lambda n: 'https://firestore.googleapis.com/v1/' + urllib.parse.quote(f'{뿌리}/{창고}/{n}')
+    길 = lambda n: 'https://firestore.googleapis.com/v1/' + urllib.parse.quote(f'{뿌리}/{창고}{n}')
     목 = 값풀기({'mapValue': 부름(길('_목록'), 토큰=토큰)})
     out = {}
     for n in 목['시트들']:
@@ -283,7 +289,7 @@ def 창고읽기(토큰):
 
 def main():
     if '--대조' in sys.argv:
-        목, 문서들 = 창고읽기(토큰받기())
+        목, 문서들 = 창고읽기(작업자토큰())
         print('창고 읽음:', 목.get('파일'), 목.get('읽은날'), 목['시트들'])
         sys.exit(1 if 대조(문서들) else 0)
     if len(sys.argv) < 2: print(__doc__); sys.exit(1)
@@ -295,7 +301,7 @@ def main():
         json.dump(문서들, open(sys.argv[sys.argv.index('--json') + 1], 'w'), ensure_ascii=False, indent=1)
     if '--안씀' in sys.argv:
         대조(문서들); return
-    토큰 = 토큰받기()
+    토큰 = 작업자토큰()
     목록 = {'시트들': 순서, '파일': os.path.basename(파일), '읽은날': datetime.date.today().isoformat()}
     쓰기(dict(문서들, _목록=목록), 토큰)
     print('창고에 씀:', 창고, 순서 + ['_목록'])
