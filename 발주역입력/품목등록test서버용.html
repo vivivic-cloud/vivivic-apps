@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.32.1
+     v1.32.1(12-23): 사장님 「일부사용자에게 테스트서버용의 부속명 선택목록에 기존 부속목록이 안나타나고 분할만 목록에 나타나고 있어요」 — 까닭 = 입력폼 로그인이 없는 창(벤더피아 로그인과 다른 것). 로그인이 없으면 ▾ = 「입력폼 로그인이 필요합니다」 + 로그인하러 가기 · 로그인했는데 못 바꾸는 줄 = 목록 맨 위에 까닭(전엔 마우스 글만).
      v1.32.0(12-22): 사장님 「테스트서버용 부속검색에 품목삭제 선택이 가능하게 해서 선택시 해당 품목 삭제 되게 해주고 삭제된 부속은 비활성 줄 삭제된줄로 표기해줘」 — 부속명 ▾ 목록에 「품목삭제」(확인창) → 그 줄은 제자리에 회색 취소선 「삭제된 줄」 · 「되돌리기」. 셈·저장 = 업체단품고름.js v11.
      v1.31.2(12-22): 부속명 검색 중 앞서 고른 값이 저장돼 표가 다시 그려지며 밀려도 목록이 안 닫힘(사람이 표를 밀면 닫힘 — 그대로).
      v1.31.1(12-22): 부속명 ▾ 목록이 누른 자리에서 멀리 화면 맨 위에 뜨던 것 → 누른 ▾ 옆(긴 목록 높이를 줄인 뒤 자리를 잼).
@@ -171,6 +172,7 @@ html,body{height:100%;overflow:hidden}
 .dpr-t tr.하위[hidden]{display:none}
 .dpr-t tr.삭제줄 td{background:#EFEFEC;color:#9A9A95}.삭칩{background:#fff;color:#6b6b68;border-color:#C7C7C3}.dpr-t .되살{font:inherit;font-size:10.5px;height:18px;padding:0 6px;margin-left:6px;border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-bg);color:var(--vg-ink);cursor:pointer}.dpr-t .되살:disabled{color:#9A9A95;cursor:not-allowed}@media (max-width:600px){.dpr-t .되살{height:24px}}   /* v1.32.0 */
 .vpd input.부찾{position:sticky;top:0;z-index:1;background:var(--vg-bg)}.vpd section .msg,.vpd section .msg:hover{color:var(--vg-muted);cursor:default;background:none}   /* v1.31.0 부속명 검색 */
+.vpd div.까닭,.vpd div.까닭:hover{white-space:normal;max-width:240px;color:var(--vg-red);cursor:default;background:none}.vpd a.로그인길{display:block;padding:8px;font-size:12px;font-weight:700;color:var(--vg-ink)}   /* v1.32.1 */
 .vpd:has(>.msg:only-child){display:none}   /* v1.28.0 찾기 = 표 글만(단품 드롭 없음) */
 .띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
@@ -184,7 +186,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.32.0</div>
+  <div class="badge">v1.32.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -285,7 +287,7 @@ function 그리기(누름){
   const b = 묶음(), 켠 = 고른 || 처음고른(b);
   let h = '<table class="dpr-t"><thead><tr><th>조립업체</th>' + 칸.map((k, i) => `<th class="${i===0?'dpr-k':''}">${글(k)}</th>${k === '규격' ? '<th title="적으면 체크할 때 영림원품목등록 공정흐름 값이 됨 · 빈칸 = 영림원품목등록 자동값">공정흐름</th>' : ''}`).join('') + '</tr></thead><tbody>';
   const 확인칸 = { [칸.indexOf('품번')]:() => true, [칸.indexOf('기본구매처')]:r => b.트(r, 칸.indexOf('품목자산분류')) === '제품' };   /* v1.11.0 빈칸 = 빨강(꼭) — 품번 · 제품 기본구매처 (v1.20.0 합판코드 빈칸은 빨강 아님 — 품목등록업로드에서 넣음) */
-  const hi = 칸.indexOf('합판코드'), 드 = (r, k) => { if(!고.드롭(r, k)) return ''; const 말 = k === '부' ? 고.드롭말(r) : ''; return `<button type="button" class="고드롭" data-행="${r.행}" data-k="${k}"${말 ? `${고.할것(r) ? '' : ' disabled'} title="${글(말)}"` : ''}>▾</button>`; };   /* v1.12.0 · v1.23.0 품번 있는 줄을 못 바꾸는 까닭 = 마우스 */
+  const hi = 칸.indexOf('합판코드'), 드 = (r, k) => { if(!고.드롭(r, k)) return ''; const 말 = k === '부' ? 고.드롭말(r) : ''; return `<button type="button" class="고드롭" data-행="${r.행}" data-k="${k}"${말 ? `${고.할것(r) || !window.폼로그인 ? '' : ' disabled'} title="${글(말)}"` : ''}>▾</button>`; };   /* v1.12.0 · v1.23.0 품번 있는 줄을 못 바꾸는 까닭 = 마우스 */
   const bi = 칸.indexOf('기본구매처'), 구칸 = (r, i) => i === bi && bi >= 0 && 단품업체 && 확인칸[i](r);   /* v1.24.0 제품 기본구매처 = 업체별 단품명 업체(품목등록업로드와 같은 값) */
   const 보값 = (r, i) => 구칸(r, i) ? 제품구매처(b.트(r, b.pi)) : r.v[i];
   const 빨 = (r, i) => !!확인칸[i] && 확인칸[i](r) && (구칸(r, i) ? !단품업체.has(b.트(r, b.pi)) : !b.트(r, i)), 고칠 = (p, 하) => !제품잠김(p) && !제품완료(p) && 하.some(x => 고메[x.행]) && 하.some(x => 칸.some((k, i) => i && 빨(x, i)));   /* v1.16.0 제품 줄 하이라이트 = 아래 빨강 칸과 같은 셈 */
@@ -456,7 +458,10 @@ function 고열기(bt){
   const 약 = k === '부' ? 고.등약() : new Map();   /* v1.30.0 부속명 옆 = 품번 약자(품번 셈이 쓰는 등약 그대로 · 없으면 안 붙임) */
   const 줄 = ([v, t], 켬 = v === 지금) => `<div data-v="${글(v)}"${켬?' class="on"':''}>${글(약.get(v) ? t + ' · ' + 약.get(v) : t)}</div>`;
   const 이름들 = k === '부' ? 들.filter(([v]) => !v.startsWith('\u0001')).map(([v]) => v) : [];   /* v1.31.0 \u0001 = 신규등록·분할·되돌리기 */
-  if(!이름들.length) d.innerHTML = 들.map(x => 줄(x)).join('');
+  const 못 = k === '부' && !!window.폼결과 && !window.폼로그인;   /* v1.32.1 로그인 없으면 어느 것도 저장 안 됨(쓰기지킴) → 목록 대신 까닭 */
+  if(못) d.innerHTML = window.폼로그인 === undefined ? '<div class="까닭">입력폼 로그인을 확인하는 중… 잠시 뒤 다시 눌러 주세요</div>' : '<div class="까닭 로그인말">입력폼 로그인이 필요합니다. 벤더피아 로그인과는 다릅니다.</div><a class="로그인길" href="../영림원외주입력/영림원외주입력.html" target="_blank" rel="noopener">로그인하러 가기 ↗</a>';
+  else if(!이름들.length){ const r = k === '부' && [].concat(...조각).find(x => String(x.행) === 행), 왜 = r ? 고.드롭말(r) : '';
+    d.innerHTML = (왜 ? `<div class="까닭">부속명을 바꿀 수 없는 줄 — ${글(왜)}${/읽는 중$/.test(왜) ? ' (계속 이러면 입력폼에서 승인된 계정인지 확인)' : ''}</div>` : '') + 들.map(x => 줄(x)).join(''); }
   else {
     const b = 묶음(), r = [].concat(...조각).find(x => String(x.행) === 행), 품 = r ? b.트(r, b.ni) : '', 비 = 부비슷순(이름들, 품.slice(품.lastIndexOf('_') + 1)), 말 = t => `<div class="msg">${t}</div>`;
     d.innerHTML = '<input type="search" class="부찾" placeholder="부속명 검색" autocomplete="off" enterkeyhint="search">' + 들.filter(([v]) => v.startsWith('\u0001')).map(x => 줄(x)).join('') + '<section></section>';
@@ -468,11 +473,11 @@ function 고열기(bt){
     inp.addEventListener('keydown', e => { if(e.isComposing) return; if(e.key === 'Escape') 동일닫기(); else if(e.key === 'Enter'){ e.preventDefault(); if(첫 !== null){ const v = 첫; 동일닫기(); 고.고르기(bt, 행, k, v); } } });   /* Enter = 맨 위(다른 검색창과 같음) · 비슷한 순일 땐 눌러서만 고름 */
     d.단추 = bt; }
   document.body.appendChild(d); 동일창 = d;
-  if(이름들.length){ d.style.maxHeight = '360px'; d.style.width = Math.max(d.offsetWidth, 210) + 'px'; }   /* v1.31.1 자리를 재기 전에 — 추려도 목록 넓이 그대로 */
+  if(!못 && 이름들.length){ d.style.maxHeight = '360px'; d.style.width = Math.max(d.offsetWidth, 210) + 'px'; }   /* v1.31.1 자리를 재기 전에 — 추려도 목록 넓이 그대로 */
   const q = bt.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
   let x = q.right + 10; if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
   d.style.left = x + 'px'; d.style.top = Math.max(4, Math.min(q.top, 끝 - h - 4)) + 'px'; d.style.maxHeight = Math.max(120, Math.min(360, 끝 - 8)) + 'px';
-  if(이름들.length && !matchMedia('(pointer:coarse)').matches) d.querySelector('input').focus({ preventScroll:true });   /* 폰은 칸을 눌러야 자판 */
+  if(!못 && 이름들.length && !matchMedia('(pointer:coarse)').matches) d.querySelector('input').focus({ preventScroll:true });   /* 폰은 칸을 눌러야 자판 */
   d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 동일닫기(); 고.고르기(bt, 행, k, it.dataset.v); });
 }
 document.addEventListener('click', e => {
@@ -599,7 +604,7 @@ async function 조각빼기(p){
     await deleteDoc(r); n++; }
   return n; }
 </script>
-<script src="../shared/폼결과.js?v=3"></script><script>폼결과.듣기(() => { try{ 잠셈(); }catch(e){} });</script>   <!-- v1.7.0 입력폼 지금 상태 -->
+<script src="../shared/폼결과.js?v=3"></script><script>폼결과.듣기(() => { try{ 잠셈(); if(window.폼로그인 && 동일창 && 동일창.querySelector('.로그인말')) 동일닫기(); }catch(e){} });</script>   <!-- v1.7.0 입력폼 지금 상태 -->
 <script src="칸넓이.js?v=4"></script>   <!-- v1.5.1 모든 표 칸 넓이 조절 -->
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_품목등록test서버용_칸넓이' });</script>
