@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""수입 서류(발주서 PO · CI/PL)의 제품 줄 ↔ 벤더피아 단품 — 수입관리 「서류내용」 의 「벤더피아 단품」 칸.
+
+  ~/.vivivic/venv/bin/python 수입서류단품.py [--거래처 YIJIAYI,Tongda] [--씀 --백업 <폴더>]   # 기본 = 셈만
+  python3 수입서류단품.py --시험
+
+읽기: 창고 `_서류내용_<거래처>`(줄) · `납품내역_단품목록`(벤더피아 단품 사본) · `docs_임시발주`(서류관리가 올린 벤더피아 구매발주목록 — 단가는 안 옮김).
+쓰기: 같은 줄에 `단품` = {상, 코드[], 까닭, 후보[]} 만 더함(다른 칸 그대로). 벤더피아는 안 건드림.
+  상 = '맞음'  ① 서류에 단품코드가 적힘(서류관리와 같은 코드열쇠 — 밑줄 꼴만 하나로) ② CI 설명 = 같은 차수 발주서 설명(코드 있는 줄) + 그 차수 벤더피아 구매발주에 그 단품이 있음
+               ③ 이름이 글자까지 같은 단품 하나 + 그 차수 구매발주에 있음
+       '확인'  후보만(이름·크기·색·수량이 비슷 — 맞다고 치지 않음)   '없음'  제품 줄인데 못 찾음
+  제품 줄이 아닌 줄(두 줄로 나뉜 글·안내)은 `단품` 없음.
+  '확인'·'없음' 줄은 `열쇠` 도 — 화면에서 사람이 고른 단품은 창고 `_단품연결`.링크[열쇠] = {코드들[], 때}(이 도구는 안 건드림 → 다시 돌려도 남음).
+  열쇠 = 차수·서류·파일·제품 글·수량·같은 것 중 몇 째 → 서류가 바뀐 줄은 다시 골라야 함(다른 줄에 잘못 붙지 않게).
+"""
+import re, sys, os, json, time, hashlib, unicodedata, collections
+
+# 거래처 → 벤더피아 구매사명(docs_임시발주 문서)
+발주처 = {
+    'YIJIAYI': ['E공장1-YIJIAYI'],
+    'E공장1-AMT (수입)': ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'],
+    'Sung-E': ['OK-E공장Sung'], 'Tongda': ['E공장3-Tongda'], 'Greenbell': ['E공장3-Greenbell'],
+    '청아(Hong-S)': ['OK-모리Hong-S'],
+    **{k: ['E공장3 -saigon', 'E공장3 -q-origins', 'E공장3-Songao'] for k in ('사이공(PTP_1)', '사이공(PTP_2)', '사이공(Songao)')},
+}
+색 = {'내추럴오크', '내추럴', '블랙', '화이트', '올화이트', '크림버치', '토피브라운', '베이지', '오트베이지', '웜그레이', '샌드그레이', '플레인우드', '크림아이보리',
+     '머스타드', '브라운', '그린', '오렌지', '마젠타핑크', '실버', '빈티지내추럴'}
+옮김 = [(r'natural oak', '내추럴오크'), (r'natur?al|natual|\bna\b', '내추럴'), (r'toffee ?brown', '토피브라운'), (r'cream ivory', '크림아이보리'), (r'plain wood', '플레인우드'),
+      (r'cream(?=\s*/|$|\s)', '크림버치'), (r'oat beige', '오트베이지'), (r'soft mustard', '머스타드'), (r'sand ?gr[ae]y', '샌드그레이'), (r'\bgr[ae]y', '웜그레이'),
+      (r'\bbeige', '베이지'), (r'\bblack', '블랙'), (r'\bwhite', '화이트'), (r'\bsilver', '실버'),
+      (r'albero', '알베로'), (r'\bnoah', '노아'), (r'\beden', '이던'), (r'\breve?\b', '레브'), (r'\bgoat', '고트'), (r'\bmond\w*', '몬드'), (r'rooky', '루키'), (r'\braon', '라온'),
+      (r'\bondam', '온담'), (r'\bkino', '키노'), (r'\bmori\b', '모리'), (r'day ?bed', '원목 침대'), (r'\bround', '원형'), (r'ceramic', '세라믹'), (r'\bchair', '의자'), (r'\bbench', '벤치'),
+      (r'bjork', '비요크'), (r'\bgrove', '그로브'), (r'side drawer', '서랍 협탁'), (r'side frame', '측면 프레임'), (r'drawer', '서랍'), (r'hanger', '행거'), (r'side table', '선반 협탁'), (r'head panel', '헤드 확장 패널'), (r'growingfit', '그로잉핏'),
+      (r'\btori\b', '토리'), (r'mybook', '마이북'), (r'mytoy', '마이토이'), (r'kids book cart', '어린이 북카트'), (r'bookshelf', '책장'), (r'\bq/k\b', 'qk'), (r'extension', '확장'),
+      (r'dining table', '식탁'), (r'table leg|\blegs?\b', '다리'), (r'\bframe', '프레임'), (r'table top', '세라믹 상판'), (r'\bstair', '계단'), (r'\(pw\)', '우드'), (r'\(pvc\)', '레더'),
+      (r'felt basket|storage basket|펠트바구니', '토리 바구니'), (r'\bhead\b', '헤드'), (r'bed base|깔판', '바닥판'), (r'large guard', '대가드'), (r'\bbed\b', '침대')]
+침대꼴 = {'ss', 'qk', 'lk'}
+합계줄 = re.compile(r'total|합계|合计|总计', re.I)
+
+
+def 엔(s): return unicodedata.normalize('NFC', str(s or '')).strip()
+def 코드열쇠(s): return re.sub('[_▁＿‗]', '_', 엔(s))                       # 서류관리 js/parse.js 코드열쇠 와 같은 뜻(대소문자·- 는 다르면 다른 단품)
+def 뼈(s): return re.sub(r'[\W_]', '', unicodedata.normalize('NFKC', str(s or '')).lower())
+def 수(s):
+    s = re.sub(r'[\s,]|pcs|pkgs', '', str(s or ''), flags=re.I)
+    return int(float(s)) if re.fullmatch(r'\d+(\.0+)?', s) else None
+
+
+def 낱말(s):
+    s = re.sub(r'#\s?\d+', ' ', unicodedata.normalize('NFKC', 엔(s)).lower())   # #601 = 색 번호
+    for 꼴, 한 in 옮김: s = re.sub(꼴, f' {한} ', s)
+    return {w for w in re.findall(r'[가-힣]+|\d+|[a-z]+', s) if len(w) > 1 or w in '소중대slm'}
+
+
+def 설명말(s):   # CI ↔ 같은 차수 PO 설명 견주기
+    return tuple(sorted(set(re.findall(r'[a-z]+|\d+', re.sub(r'\bn/m\b', ' ', 엔(s).lower())))))
+
+
+def 칸(열, 꼴, 뺄=None):
+    return [h for h in dict.fromkeys(열) if re.search(꼴, h, re.I) and not (뺄 and re.search(뺄, h, re.I))]
+
+
+def 발주고름(차수, 발주들):
+    """서류 차수 → 그 차수의 벤더피아 구매발주 {코드: 수량} — 26-NNN 번호 · 제헤우드 26-N차 · 괄호 안 「노아 17차」"""
+    차 = 엔(차수); 번 = re.match(r'(\d\d-\d{3})\b', 차.replace('_', '-')); 제 = re.match(r'zh-26-0*(\d+)', 차, re.I)
+    괄 = re.search(r'\((.+?)\)', 차); 괄말 = []
+    if 괄:
+        for 조 in re.split(r'[+&]', 괄[1]):
+            m = re.match(r'\s*(.*?)\s*((?:\d\d-)?\d+)차', 조)
+            if m: 괄말.append((set(re.findall(r'[가-힣]+', m[1])), m[2].split('-')[-1]))
+        if not 괄말 and 뼈(괄[1]): 괄말.append((set(re.findall(r'[가-힣]+', 괄[1])), ''))
+    모, 이름 = collections.Counter(), []
+    for 발, 줄 in 발주들.items():
+        명 = 엔(발)
+        맞 = bool(번 and re.search(rf'(?<!\d){번[1]}(?!\d)', 명))
+        if 제: 맞 = bool(re.search(rf'(?:제헤우드 ?26-|zh26-|amt-zh-)0*{제[1]}(?!\d)', 명, re.I))
+        elif not 맞 and not re.search(r'(?<!\d)26-\d{3}(?!\d)', 명):
+            차번 = re.search(r'(\d+)차|\b26-(\d+)\b', 명); 차번 = (차번[1] or 차번[2]) if 차번 else ''
+            글자 = re.sub(r'[^가-힣]', '', 명)
+            맞 = any(말 and all(w in 글자 for w in 말) and n.lstrip('0') == 차번.lstrip('0') for 말, n in 괄말)
+        if 맞:
+            이름.append(명)
+            for c, q in 줄: 모[c] += q
+    return 모, 이름
+
+
+def 잇기(파일들, 줄들, 단품, 발주들, 자료끝=''):
+    """줄들 [{f, 값}] → [None | {상, 코드, 까닭, 후보}] (같은 차례). 단품 = {코드열쇠: (코드, 이름)} · 발주들 = {발주명: [(코드열쇠, 수량)]}"""
+    결 = [None] * len(줄들); 이름들 = collections.defaultdict(list)
+    for k, (c, n) in 단품.items(): 이름들[뼈(n)].append(k)
+    단낱 = {}; 산 = {c for 줄 in 발주들.values() for c, _ in 줄 if c in 단품}
+    def 낱(k): return 단낱.setdefault(k, 낱말(단품[k][1]))
+    잦 = collections.Counter(w for k in 산 for w in 낱(k))
+    차발 = {차: 발주고름(차, 발주들) for 차 in {x['차수'] for x in 파일들}}
+    설명 = collections.defaultdict(dict)   # 차수 → {설명말: [코드]}
+    def 매(k): return [단품[c][0] for c in k]
+
+    앞f, 이은, 묶 = None, {}, None
+    정 = []
+    for i, r in enumerate(줄들):
+        F = 파일들[r['f']]; v = r['값']; 열 = F['열']
+        if r['f'] != 앞f: 앞f, 이은, 묶 = r['f'], {}, None
+        수칸 = 칸(열, r"qty|quantity|수량|数量|q'ty", r'carton|ctn|box|price|cbm|kg|weight|packages')
+        글칸 = 칸(열, r'name|desc|model|colou?r|色|컬러|size|사이즈|尺寸|type|구성|item|goods|marks|dimension|품명|code|벤더코드|c/t|옵션|zh#', r'price|box size|packing|remark|carton|/ctn|hs code|HS number|item number|^\d+[.)] ?(marks|origin)')
+        양 = next((수(v[h]) for h in 수칸 if 수(v.get(h)) is not None), None)
+        글 = ' '.join(엔(v[h]) for h in 글칸 if v.get(h))
+        # 엑셀은 세로로 합친 칸이 맨 윗줄에만 있음 → 아래로 이음. PDF 는 가운데 줄에 글이 와서 안 이음.
+        덧 = ''
+        if not str(F.get('시트', '')).startswith('PDF'):
+            for h in 칸(글칸, '.', r'code'):
+                if v.get(h): 이은[h] = 엔(v[h])
+                elif 이은.get(h) and 양 is not None: 덧 += ' ' + 이은[h]
+        코 = []
+        for h in 글칸:
+            for t in re.split(r'[\s()/,]+', 엔(v.get(h))):
+                k = 코드열쇠(t)
+                if k in 단품 and k not in 코 and (re.search(r'code|벤더코드', h, re.I) or re.search(r'[A-Za-z].*[_\-]|[_\-].*[A-Za-z]', k)): 코.append(k)
+        if len(코) > 1:   # 한 칸에 코드 둘(위아래 줄 것이 같이 적힘) — 이름이 똑같은 것 하나면 그것
+            같 = [k for k in 코 if any(뼈(v.get(h)) == 뼈(단품[k][1]) for h in 글칸)]
+            if len(같) == 1: 코 = 같
+        적 = '' if 코 else next((t for h in 칸(글칸, r'code') for t in 엔(v.get(h)).split() if re.fullmatch(r'[A-Za-z]\w*[_▁\-]\w+', t)), '')
+        정.append((F, v, 양, 글, 덧, 코, 글칸, 적))
+        if 코 and F['서류'] == 'PO':   # 같은 묶음(설명 칸이 빈 아랫줄 = 프레임/선반) 코드를 설명에 모음
+            설칸 = 칸(열, r'description of goods|product name$|item name\(en\)|item no\. \(en\)')
+            설 = next((엔(v[h]) for h in 설칸 if v.get(h)), '')
+            if 설: 묶 = 설명말(설); 설명[F['차수']][묶] = []
+            if 묶 is not None: 설명[F['차수']][묶] += [k for k in 코 if k not in 설명[F['차수']][묶]]
+
+    def 세트(산것, k):   # 상자 1/3·2/3·3/3 — 같은 차수 구매발주에 같은 수량으로 같이 있는 것
+        m = re.fullmatch(r'(.+)([1-9])', k)
+        if not m or not re.search(r'\d/\d|\(\d\)$', 단품[k][1]): return [k]
+        형 = [m[1] + str(n) for n in range(1, 10)]
+        return [x for x in 형 if x in 단품 and 산것.get(x) == 산것.get(k) and re.search(r'\d/\d|\(\d\)$', 단품[x][1])] if 산것.get(k) else [k]
+
+    def 설명찾기(차, 글):   # CI 설명 → 같은 차수 발주서 설명의 코드들
+        말, 설 = 설명말(글), 설명[차]
+        if len(말) < 3: return None
+        if 말 in 설: return 설[말]
+        품 = [k for m, k in 설.items() if set(말) <= set(m)]   # CI 에서 몇 낱말 빠진 꼴(「WHITE」 ↔ 「White / Silver Edge」) — 품는 것이 하나일 때만
+        return 품[0] if len(품) == 1 else None
+
+    설코 = [설명찾기(F['차수'], 글) if F['서류'] == 'CIPL' and not 코 else None for F, v, 양, 글, 덧, 코, 글칸, 적 in 정]
+    실은 = collections.defaultdict(collections.Counter)   # 파일 → 코드별 CI 수량 합(프레임 하나를 여러 줄이 나눠 씀)
+    for r, x, ks in zip(줄들, 정, 설코):
+        for k in ks or []: 실은[r['f']][k] += x[2] or 0
+
+    for i, (F, v, 양, 글, 덧, 코, 글칸, 적) in enumerate(정):
+        차 = F['차수']; 산것, 발이름 = 차발[차]; 발글 = '벤더피아 구매발주 「' + ' · '.join(발이름) + '」'
+        if F['서류'] not in ('PO', 'CIPL') or 합계줄.search(글): continue
+        if 코:
+            둘 = [x for k in 코 for x in 세트(산것, k)]
+            결[i] = {'상': '맞음', '코드': 매(코), '후보': ['+'.join(매(둘))] if len(코) == 1 and len(둘) > 1 else [],
+                    '까닭': '서류에 적힌 단품코드' + (f' · {발글}에도 있음' if all(산것.get(k) for k in 코) else '')
+                    + (' · 같은 세트의 다른 상자도 구매발주에 같은 수량' if len(코) == 1 and len(둘) > 1 else '')}
+            continue
+        ks = 설코[i]
+        if ks and 양 and all(산것.get(k) == 실은[줄들[i]['f']][k] for k in ks):
+            결[i] = {'상': '맞음', '코드': 매(ks), '후보': [], '까닭': f'같은 차수 발주서의 설명과 같음 · {발글}와 수량도 같음'}; continue
+        if not 양 or not re.search(r'[A-Za-z가-힣]{2}', 글): 
+            if 양 and re.search(r'\d', 글): 결[i] = {'상': '없음', '코드': [], '후보': [], '까닭': '서류의 제품 글을 읽지 못함(번호·수량만 읽힘)'}
+            continue
+        줄낱 = 낱말(글 + 덧)
+        이꼴 = {뼈(v[h]) + 뼈(c) for h in 글칸 if len(뼈(v.get(h))) > 5 for c in [''] + sorted(줄낱 & 색)}
+        같 = list(dict.fromkeys(k for x in sorted(이꼴) for k in 이름들.get(x, [])))
+        같산 = [k for k in 같 if 산것.get(k)]
+        제색 = 낱말(글) & 색   # 색이 그 줄이 아니라 윗줄(합친 칸)에서 온 것이면 수량도 같아야 맞음(A/S 줄이 윗색을 물려받음)
+        if len(같산) == 1 and (제색 or not 낱(같산[0]) & 색 or 산것[같산[0]] == 양):
+            결[i] = {'상': '맞음', '코드': 매(같산), '후보': [], '까닭': f'단품명이 글자까지 같음 · {발글}에 있음'}; continue
+        if '화이트' in 줄낱: 줄낱.add('올화이트')   # 영어 서류의 white 는 화이트·올화이트를 못 가름 — 둘 다 후보
+        못, 말 = [], set(설명말(글)) if F['서류'] == 'CIPL' else set()
+        for k in ([k for k in 산것 if k in 단품] or 산):
+            n = 낱(k); 수줄, 수단 = ({w for w in x if w.isdigit() and len(w) > 2} for x in (줄낱, n))
+            if 수줄 and 수단 and not 수줄 & 수단: continue
+            if any(줄낱 & 갈 and n & 갈 and not 줄낱 & n & 갈 for 갈 in (색, 침대꼴)): continue
+            맞 = {w for w in n if w in 줄낱 or (len(w) > 1 and re.match('[가-힣]', w) and any(len(r) > 1 and (r in w or w in r) for r in 줄낱 - 색))}
+            설닮 = max((len(말 & set(m)) / len(말) for m, ks2 in 설명[차].items() if k in ks2), default=0) if len(말) > 2 else 0   # 같은 차수 발주서 영어 설명과 겹침
+            if not {w for w in 맞 - 색 if not w.isdigit()} and 설닮 < .6: continue
+            무 = lambda ws: sum(1 / (1 + 잦[w]) ** .5 for w in ws)
+            못.append((max(무(맞) / 무(n), 설닮) + (.25 if 산것.get(k) == 양 else 0), 산것.get(k) == 양, k))
+        못.sort(key=lambda t: -t[0])
+        못 = [t for t in 못 if t[0] >= max(.4, 못[0][0] * .75)]
+        후 = 매(같); 수같 = bool(not 같 and 못 and 못[0][1])
+        for _, _, k in 못:
+            x = '+'.join(매(세트(산것, k)))
+            if x not in 후: 후.append(x)
+        if ks: 후 = ['+'.join(매(ks))] + [x for x in 후 if x != '+'.join(매(ks))]
+        한 = [k for k in 산것 if k in 단품 and 산것[k] == 양] if 양 > 9 else []
+        수만 = '+'.join(매(세트(산것, 한[0]))) if 한 and len(세트(산것, 한[0])) == len(한) else ''
+        if 수만 and (ks or 수만 not in 후): 후 = [수만] + [x for x in 후 if x != 수만] if ks else 후 + [수만]   # 발주서 설명과 수량이 어긋나면 수량이 맞는 것 먼저(모든랙 8차 측면 프레임 230)
+        말 = [f'서류 코드 {적} 는 벤더피아 단품 목록에 없음'] if 적 else []
+        if ks: 말.append(f"{'+'.join(매(ks))} = 같은 차수 발주서의 설명과 같지만 구매발주 수량과 안 맞음" if 산것 else '첫 후보 = 같은 차수 발주서의 설명과 같음')
+        elif 같: 말.append('첫 후보 = 이름이 같음')
+        elif 못: 말.append('이름·크기·색이 비슷함' + (' · 첫 후보는 구매발주 수량도 같음' if 수같 else ''))
+        if 수만 and not 수같: 말.append(f'{수만} = 구매발주에서 수량이 {양}인 것은 이것뿐')
+        말.append(발글 if 산것 else '이 차수의 구매발주 자료 없음' + (f'(벤더피아 구매발주목록 {자료끝}까지)' if 자료끝 else ''))
+        결[i] = {'상': '확인' if 후 else '없음', '코드': [], '후보': 후[:5], '까닭': ' · '.join(([] if 후 or 적 else ['비슷한 단품을 찾지 못함']) + 말)}
+    몇 = collections.Counter()
+    for r, x, o in zip(줄들, 정, 결):
+        if not o or o['상'] == '맞음': continue
+        F = x[0]; 밑 = '|'.join([F['차수'], F['서류'], F['파일'], ' '.join((x[3] + x[4]).split()), str(x[2])]); 몇[r['f'], 밑] += 1
+        o['열쇠'] = 'k' + hashlib.sha1(unicodedata.normalize('NFC', f'{밑}|{몇[r["f"], 밑]}').encode()).hexdigest()[:16]
+    return 결
+
+
+# ── 창고
+def 자료읽기(t):
+    """(단품 {코드열쇠: (코드, 이름)}, 구매사 → 발주명 → [(코드열쇠, 수량)], 구매발주목록 마지막 발주일)"""
+    from 비빅품목등록읽기 import 문서들읽기
+    자리 = 'artifacts/vivivic-4b7ef/public/data/'; 단품 = {}
+    for d in 문서들읽기(자리 + '납품내역_단품목록', t).values():
+        for s in d.get('줄') or []:
+            a = s.split('\t')
+            if a[0].strip(): 단품.setdefault(코드열쇠(a[0]), (a[0].strip(), a[1].strip() if len(a) > 1 else ''))
+    구매, 끝 = {}, ''
+    for 사, d in 문서들읽기(자리 + 'docs_임시발주', t).items():
+        구매[사] = collections.defaultdict(list)
+        for r in d.get('rows') or []:
+            c = r['c']; 구매[사][c[1]].append((코드열쇠(c[6]), 수(c[8]) or 0)); 끝 = max(끝, 엔(c[4])[:10])
+    if len(단품) < 1000 or not 끝: raise SystemExit(f'✗ 벤더피아 단품 {len(단품)}개 · 구매발주 끝 「{끝}」 — 자료가 비어 멈춤')
+    return 단품, 구매, 끝
+
+
+def 붙이기(거, 값, 자료):
+    """값['줄'] 마다 `단품` 을 새로 붙임 → 셈 {(서류, 상): 줄 수}"""
+    단품, 구매, 끝 = 자료; 발주 = {}
+    for 사 in 발주처.get(거, []): 발주.update(구매.get(사, {}))
+    셈 = collections.Counter()
+    for r, o in zip(값['줄'], 잇기(값['파일들'], 값['줄'], 단품, 발주, 끝)):
+        r.pop('단품', None)
+        if o: r['단품'] = o; 셈[값['파일들'][r['f']]['서류'], o['상']] += 1
+    return 셈
+
+
+def 시험():
+    단품 = {k: (k, n) for k, n in [('aa_1w', '가나책장 600 프레임 (화이트)'), ('aa_2w', '가나책장 600 선반 (화이트)'), ('bb_S', '다라행거 (실버)'), ('cc_Q1', '마바침대 QK (1/2)'), ('cc_Q2', '마바침대 QK (2/2)')]}
+    발주 = {'26-900-가짜-01': [('aa_1w', 10), ('aa_2w', 10), ('bb_S', 7), ('cc_Q1', 5), ('cc_Q2', 5)]}
+    파 = lambda 서, 열: {'차수': '26-900-가짜-01', '서류': 서, '파일': 서, '시트': 'S', '열': 열}
+    파일들 = [파('PO', ['Description of Goods', 'Code', 'Qty']), 파('CIPL', ['Description', 'Qty']), 파('PO', ['품명', 'Qty'])]
+    줄 = [{'f': f, '값': v} for f, v in [
+        (0, {'Description of Goods': 'Gana bookshelf 600 white', 'Code': 'aa▁1w', 'Qty': '10'}), (0, {'Code': 'aa_2w', 'Qty': '10'}),
+        (0, {'Description of Goods': 'Dara hanger', 'Code': 'bb_S', 'Qty': '7'}), (0, {'Description of Goods': 'Mabar', 'Code': 'cc_Q1', 'Qty': '5'}),
+        (1, {'Description': 'GANA BOOKSHELF 600 WHITE', 'Qty': '4'}), (1, {'Description': 'Gana bookshelf 600 white', 'Qty': '6'}),
+        (1, {'Description': 'TOTAL', 'Qty': '10'}), (1, {'Description': 'Spare part', 'Qty': '1'}), (1, {'Description': 'Spare part', 'Qty': '1'}),
+        (2, {'품명': '다라행거 (실버)', 'Qty': '7'}), (2, {'품명': '다라행거 실버형', 'Qty': '7'}), (0, {'Code': 'aa_9z', 'Qty': '3'})]]
+    r = 잇기(파일들, 줄, 단품, 발주); 상 = [o and (o['상'], o['코드']) for o in r]
+    assert 상[0] == ('맞음', ['aa_1w']) and 상[1] == ('맞음', ['aa_2w'])          # 밑줄 꼴만 다른 코드
+    assert 상[3] == ('맞음', ['cc_Q1']) and r[3]['후보'] == ['cc_Q1+cc_Q2']      # 상자 세트는 알려만 줌
+    assert 상[4] == 상[5] == ('맞음', ['aa_1w', 'aa_2w'])                       # CI 두 줄로 나뉘어도 합 10 = 발주 10
+    assert 상[6] is None and 상[7][0] == '없음' and r[7]['열쇠'] != r[8]['열쇠']   # 합계 줄 · 똑같은 줄 둘
+    assert 상[9] == ('맞음', ['bb_S']) and 상[10] == ('확인', []) and r[10]['후보'][0] == 'bb_S'   # 이름이 비슷한 것은 맞음이 아님
+    assert 상[11][0] == '없음' and '목록에 없음' in r[11]['까닭']
+    줄[5]['값']['Qty'] = '7'; assert 잇기(파일들, 줄, 단품, 발주)[4]['상'] == '확인'    # 설명이 같아도 수량 합이 다르면 확인
+    print('✓ 시험 통과')
+
+
+def main():
+    if '--시험' in sys.argv: return 시험()
+    뒤 = lambda 이름: sys.argv[sys.argv.index(이름) + 1] if 이름 in sys.argv else ''
+    씀, 백업 = '--씀' in sys.argv, 뒤('--백업')
+    if 씀 and not 백업: raise SystemExit('✗ --씀 은 --백업 <폴더> 와 같이')
+    from 비빅품목등록읽기 import 토큰, 문서들읽기
+    from 수입서류내용 import 쓰기, 창고, 문서
+    t = 토큰(); 자료 = 자료읽기(t); 고른 = [x for x in 뒤('--거래처').split(',') if x]
+    모두 = lambda: {k: v for k, v in 문서들읽기(창고, t).items() if k.startswith(문서)}
+    옛 = 모두(); 옛_원본 = json.loads(json.dumps(옛))
+    if 씀:
+        os.makedirs(백업, exist_ok=True); 길 = os.path.join(백업, f'수입서류내용_{time.strftime("%m%d_%H%M%S")}.json')
+        json.dump(옛, open(길, 'w', encoding='utf-8'), ensure_ascii=False); print('백업', 길)
+    for 이름, d in sorted(옛.items()):
+        거 = 이름[len(문서):]
+        if '파일들' not in d or (고른 and 거 not in 고른): continue
+        조각들 = [이름] + [f'{이름}~{i}' for i in range(2, (d.get('조각') or 1) + 1)]
+        값 = {**d, '줄': [r for n in 조각들 for r in 옛[n]['줄']]}
+        print(거, {'·'.join(k): n for k, n in sorted(붙이기(거, 값, 자료).items())})
+        if 씀:
+            지금 = 모두()   # 그 사이 다른 작업자가 바꿨으면 안 덮음
+            if any(지금.get(n) != 옛_원본[n] for n in 조각들): raise SystemExit(f'✗ {거}: 그 사이 창고가 바뀜 — 다시 돌리세요')
+            쓰기(거, 값, t)
+
+
+if __name__ == '__main__': main()

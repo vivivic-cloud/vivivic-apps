@@ -18,12 +18,12 @@
 - 첫 칸이 계좌 글(Beneficiary·BANK·SWIFT·开户 …)인 줄부터는 안 실음(12-22 사장님 허락으로 창고에 있던 것도 지움).
 - 연락처(TEL·FAX·메일·attn·담당 …)가 든 값은 안 실음(사람 이름·연락처 빼기).
 - 가격 가림 = 서류관리 js/match.js `가격칸` 규칙 + 운송비·运费(12-18 사장님 쪽 지시). **가릴 값은 창고에 안 씀** — `가림` 에 열 이름만.
-- 창고 꼴: {올린때, 거래처, 조각, 파일들:[{차수, 서류, 날짜, 날짜출처, 파일, 시트, 열[]}], 줄:[{f(파일들 차례), 값{머리:값}, 가림[]}],
+- 창고 꼴: {올린때, 거래처, 조각, 파일들:[{차수, 서류, 날짜, 날짜출처, 파일, 시트, 열[]}], 줄:[{f(파일들 차례), 값{머리:값}, 가림[], 단품?(수입서류단품.py)}],
   못읽음:{까닭: 개수}} — 900KB 넘으면 줄을 `_서류내용_<거래처>~2` … 로 나눔(첫 문서 조각 = 개수).
 """
 import sys, os, re, json, time, datetime, tempfile, shutil, urllib.parse
 import openpyxl, xlrd, pdfplumber
-import 수입서류읽기 as 나스도구, 수입서류드라이브 as 드도구
+import 수입서류읽기 as 나스도구, 수입서류드라이브 as 드도구, 수입서류단품 as 단품도구
 from 비빅품목등록읽기 import 부름, 토큰, 값싸기, 값풀기, 뿌리
 
 창고 = 'artifacts/vivivic-4b7ef/public/data/발주역입력_수입관리'
@@ -292,6 +292,8 @@ def main():
         print(f'{"·".join(같은)}: 읽은 서류 {len(모음["파일들"])} · 줄 {len(모음["줄"])} {셈} · 못읽음 {모음["못읽음"]} · {time.time() - 시작:.0f}초')
         if '--안씀' in sys.argv: continue
         t = 토큰()
+        자료 = 단품도구.자료읽기(t)
+        for k in 같은: print('단품', k, dict(단품도구.붙이기(k, 모음, 자료)))   # v1.15.0 줄마다 벤더피아 단품
         for k in 같은: 쓰기(k, {'올린때': datetime.datetime.now().isoformat(timespec='seconds'), '거래처': k, **모음}, t)
     print(f'걸린 시간 {time.time() - 시작:.0f}초')
 
