@@ -3224,13 +3224,18 @@ function 자리잠김왜(p, k, 메){ p = String(p ?? ''); k = String(k ?? '');
   if(p === 바꿈자리 && k.startsWith('번@')) return 등록잠긴번(k.slice(2));
   return ''; }
 function 후보잠김왜(id){ const c = 후보들().get(id);   /* v2.199.0 한 차례 한 번 셈(묶기 칸마다 공통후보를 새로 셈하던 것) */ if(!c) return ''; for(const q of c.줄 || []){ const w = 등록잠긴번(q); if(w) return w; } return c.기존 ? 묶음잠김왜(c.기존) : ''; }
-let 등록잠금틀 = 0;
+let 등록잠금틀 = 0, 저장중보류 = { 잠금:false, 흐름:false };
+/* v2.373.0 사장님(12-23) 「영림원품목등록 여전히 느리다 정말 이럴필요가 있나 싶어」 — 실제 기록(12-23 22:08): 153.6초 중 127초가 7단계 저장, 단계마다 문서 수와 관계없이 8~21초.
+   까닭: 단계마다 입력폼 문서·보내기 결과가 바뀔 때마다 이 화면이 표 전체 잠금 칠·흐름 단추 셈·조각 다시 받기를 되풀이(화면이 바쁜 동안 등록저장도 멈춤).
+   고침: 등록저장이 도는 동안(window.등록저장도는) 이 화면 다시 셈을 미뤄 두고 끝나면 한 번만(저장중풀기). 셈·검사·보내는 자료 그대로. */
+const 저장도는 = () => !!(window.등록저장도는 && window.등록저장도는());
+window.저장중풀기 = () => { const z = 저장중보류; if(z.잠금){ z.잠금 = false; 등록잠금갱신(); } if(z.흐름){ z.흐름 = false; 흐름상태예약(); } };
 let 잠긴차례글 = '';   /* v2.253.0 품목등록업로드를 그린 때의 잠긴 제품 — 바뀌면 다시 그림(잠긴 제품 아래로) */
 const 잠긴차례 = 번들 => JSON.stringify(번들.filter(p => p && 등록잠긴번(p)));
 function 잠긴차례확인(){ const t = 받은[품목시트] && 받은[품목시트].querySelector && 받은[품목시트].querySelector('table'); if(!t) return;
   if(t.querySelector('td.편집중, td[contenteditable="true"]')) return;
   const 번 = 원줄(t).filter(tr => tr.classList.contains('제품줄')).map(tr => tr.dataset.p || '');   /* v2.327.0 정렬돼도 원래 차례로 견줌 */ if(잠긴차례(번) !== 잠긴차례글 || (단품고 && 단품잠글 !== 단품잠셈())) try{ 품목표다시(); }catch(e){ console.warn('잠긴차례', e); } }
-function 등록잠금갱신(){ if(등록잠금틀) return; 등록잠금틀 = setTimeout(() => { 등록잠금틀 = 0; for(const b of Object.values(보내기들)) try{ b.조각받기(); }catch(e){ console.warn('조각받기', e); } try{ 완료풀림확인(); }catch(e){ console.warn('완료풀림', e); } if(!등록잠금셈()) return; new Set([...document.querySelectorAll('#속 table'), ...Object.values(받은).map(x => x && x.querySelector && x.querySelector('table')).filter(Boolean)]).forEach(t => { try{ 잠김칠(t); }catch(e){} });   /* v2.176.0 안 보이는 탭 표도 */ 잠긴차례확인(); 흐름상태예약(); }, 200); }
+function 등록잠금갱신(){ if(저장도는()){ 저장중보류.잠금 = true; return; } if(등록잠금틀) return; 등록잠금틀 = setTimeout(() => { 등록잠금틀 = 0; for(const b of Object.values(보내기들)) try{ b.조각받기(); }catch(e){ console.warn('조각받기', e); } try{ 완료풀림확인(); }catch(e){ console.warn('완료풀림', e); } if(!등록잠금셈()) return; new Set([...document.querySelectorAll('#속 table'), ...Object.values(받은).map(x => x && x.querySelector && x.querySelector('table')).filter(Boolean)]).forEach(t => { try{ 잠김칠(t); }catch(e){} });   /* v2.176.0 안 보이는 탭 표도 */ 잠긴차례확인(); 흐름상태예약(); }, 200); }
 /* v2.172.0 분배 방 「입력폼 소요자재 대기 28건이 이 원장들을 「조달구분 제작」으로 적고 있음 — 원자재면 「구매」여야 함」(구매+가공품 = 원장 v2.171) —
    잠긴(대기·진행중·완료) 소요자재 줄은 옛 값 그대로지만, 그 안 소요자재 줄 「조달구분」 만: 옛 값 제작 · 지금 셈 구매(손 값 없음 = 자재 자산분류 따라) · 입력폼 자재 자산분류 원자재 → 구매로 고쳐 보냄(지문 다시) — 입력폼 대기 문서는 받기 상자 「넘길」(고쳐 다시 대기)로 반영. */
 function BOM풀린품번(){   /* v2.173.0 BOM 보내기 줄 중 입력폼 결과 없는(풀린) 줄의 반제품 품번(모품목 = 품번 또는 품번_재공품 꼬리) */
@@ -3357,10 +3362,10 @@ function 보내기틀(이름, 짜기){
   const 지문들 = 목 => (목||[]).map(z => z.지문).join('\n'), 부분 = 조각나눔메뉴.includes(이름), 결이름 = 이름 === '품목별공정흐름' ? '공정흐름' : 이름;
   return { S, 구독(){ const { doc, getDoc, collection, onSnapshot } = window.fbRead;
       getDoc(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_영림원폼','_' + 이름 + '_영림원품목등록')).then(d => { S.옛판 = (d.exists() && d.data().보내기 && d.data().보내기.판) || 0; this.쓰기(); }, () => { S.옛판 = 0; this.쓰기(); });
-      onSnapshot(doc(window.db, ...보내기자리, 이름), d => { S.머 = d.exists() ? d.data() : null; this.조각받기(); this.쓰기(); 등록잠금갱신(); }, () => {});
+      onSnapshot(doc(window.db, ...보내기자리, 이름), d => { S.머 = d.exists() ? d.data() : null; if(저장도는()){ 등록잠금갱신(); return; } this.조각받기(); this.쓰기(); 등록잠금갱신(); }, () => {});   /* v2.371.0 등록저장 중 = 끝난 뒤 등록잠금갱신(조각받기 포함) 한 번 */
       if(!부분) this.통째받기(); else this.조각받기(); },
     통째받기(){ if(S.전체) return; S.전체 = true; const { collection, onSnapshot } = window.fbRead;
-      onSnapshot(collection(window.db, ...보내기자리, 이름, '제품'), q => { S.조 = new Map(q.docs.map(d => [d.id, d.data()])); this.쓰기(); 등록잠금갱신(); }, () => {}); },
+      onSnapshot(collection(window.db, ...보내기자리, 이름, '제품'), q => { S.조 = new Map(q.docs.map(d => [d.id, d.data()])); if(!저장도는()) this.쓰기(); 등록잠금갱신(); }, () => {}); },
     /* v2.318.0 분배 방 「화면을 열 때 … 지금 화면에 나온 제품 조각만 받게 · 등록이 끝난 제품 조각은 받지도 다시 쓰지도」 — 제품 6메뉴 = 조각 문서 하나씩 듣기 · 열 때 끝난 제품(입력폼 결과로 셈 = 조각판정) = 안 받음(S.F) · 끝남이 풀리면 그때 받음 */
     조각받기(){ if(!부분 || S.전체) return; const 판 = 조각판정();
       if(판 === null){ if(!S.기다림) S.기다림 = setTimeout(() => { S.기다림 = 0; this.조각받기(); }, 300); return; }
@@ -3372,7 +3377,7 @@ function 보내기틀(이름, 짜기){
         S.남++; let 첫 = true; const 끝 = () => { if(첫){ 첫 = false; S.남--; } this.조합(); };
         S.받.set(id, onSnapshot(doc(window.db, ...보내기자리, 이름, '제품', id), d => { if(d.exists()) S.실.set(id, d.data()); else S.실.delete(id); 끝(); }, 끝)); }
       S.첫 = true; this.조합(); },
-    조합(){ if(S.남 > 0) return; const 새 = new Map(S.실); if(S.조 && S.조.size === 새.size && [...새].every(([k, v]) => S.조.get(k) === v)) return; S.조 = 새; S.유 = null; this.쓰기(); 등록잠금갱신(); },
+    조합(){ if(S.남 > 0) return; const 새 = new Map(S.실); if(S.조 && S.조.size === 새.size && [...새].every(([k, v]) => S.조.get(k) === v)) return; S.조 = 새; S.유 = null; if(!저장도는()) this.쓰기(); 등록잠금갱신(); },
     유령키(){ if(!S.F || !S.F.size || !S.조 || !window.폼결과) return new Set(); const t = Date.now(); if(S.유 && S.유.조 === S.조 && t - S.유.t < 1000) return S.유.v;   /* 안 받은 조각에 들었을 줄 열쇠(입력폼 결과로 셈) */
       const 결 = 폼결과.결과(결이름) || {}, 있 = new Set(), v = new Set(); for(const z of S.조.values()) for(const x of ((z && z.줄) || [])) 있.add(x.열쇠);
       for(const k of Object.keys(결)) if(!있.has(k) && 폼들(이름, 결[k]).length) v.add(k);   /* 입력폼 문서가 있는데 받은 조각에 없는 열쇠 = 안 받은 조각 줄 */
@@ -4442,7 +4447,7 @@ document.addEventListener('click', e => {
   if(t) 계산탭[u] = t;
   Promise.resolve(시트고름(u)).then(() => { let n = 0; const 기다림 = () => { if(확인가기(열쇠, false) || ++n > 30) return; setTimeout(기다림, 100); }; setTimeout(기다림, 50); });
 }, true);
-function 흐름상태예약(){ clearTimeout(흐름틀); 흐름틀 = setTimeout(() => { 흐름틀 = 0; 흐름상태(); }, 300); }
+function 흐름상태예약(){ if(저장도는()){ 저장중보류.흐름 = true; return; } clearTimeout(흐름틀); 흐름틀 = setTimeout(() => { 흐름틀 = 0; 흐름상태(); }, 300); }
 /* v2.180.0 사장님(11-28) 「등록가능으로 된 곳은 고칠 곳이 수두룩하고」 — 「등록가능」 = 고칠 표시가 하나도 없을 때만. 셈 = 빨강(꼭·목록밖·보링없음·흐름없음) + 주황(모자람·동일다름·보링여럿·재단못·필름못·엣지없음) + 노랑(신규·조립바뀜)
    흐름센 = 합(숫자 — 전과 같은 자리) · 흐름갈래 = {빨, 주, 노} · 단추 색 = 가장 센 것 · 마우스 = 셋 수. 보내기·잠금과 상관없음(표시만). */
 const 흐름빨 = ['꼭','목록밖','보링없음','흐름없음'], 흐름주 = ['모자람','동일다름','보링여럿','재단못','필름못','엣지없음'], 흐름노 = ['신규','조립바뀜'];
