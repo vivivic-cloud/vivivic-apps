@@ -3423,7 +3423,13 @@ function 보내기틀(이름, 짜기){
       const 조각 = new Map(), 차례 = [], 넣 = k => { if(!조각.has(k)){ 조각.set(k, 이름==='외주계약' ? { 선:[] } : { 줄:[], 차례:[] }); 차례.push(k); } return 조각.get(k); };
       let 머리 = null;
       if(이름==='외주계약'){ 머리 = 줄.map((r, i) => ({ 열쇠:r.열쇠, 상태:r.상태, 사업단위:r.외주계약등록.사업단위, 임시:r.임시, 지문:r.지문, 차례:i })); let n = 0;
-        줄.forEach(r => r.외주계약등록.공정별계약.forEach(x => { 넣(조각이름(지.get(x.제품번호) || x.제품번호)).선.push({ 열쇠:r.열쇠, 줄:x, i:n++ }); })); }
+        /* v2.375.0 사장님(12-23) 등록저장 보내기 느림 — 맥미니 기록: 바뀐 제품 8개인데 외주계약 조각 751개 중 649개(1.1MB)를 다시 씀 = 온 차례 번호 i(n++)가 앞에 줄 하나만 끼어도 뒤 줄 모두 밀려 내용 같은 조각도 바뀐 것으로 봄.
+           고침: 저장된 조각의 i 를 그대로 잇고(같은 조각·거래처·계약 줄 = 같은 i, 커지는 차례가 이어질 때) 새·옮긴 줄만 앞 줄 바로 뒤(+0.001) — 다른 메뉴 차례(v2.318.0)와 같은 셈. i 로 줄 세우는 쪽(보내기모음·입력폼 nwAssemble)은 차례 그대로. */
+        const 옛i = new Map(); if(S.조) for(const [id, v] of S.조) ((v && v.선) || []).forEach(y => { if(typeof y.i !== 'number') return; const k = id + '\n' + y.열쇠 + '\n' + 같은꼴(y.줄 ?? null), a = 옛i.get(k); if(a) a.push(y.i); else 옛i.set(k, [y.i]); });
+        for(const a of 옛i.values()) a.sort((p, q) => p - q);
+        let L = -Infinity;
+        줄.forEach(r => r.외주계약등록.공정별계약.forEach(x => { const id = 조각이름(지.get(x.제품번호) || x.제품번호), a = 옛i.get(id + '\n' + r.열쇠 + '\n' + 같은꼴(x ?? null)), o = a && a.length ? a.shift() : undefined;
+          const c = !옛i.size ? n : (typeof o === 'number' && o > L ? o : (L === -Infinity ? 0 : L + 0.001)); L = c; n++;   /* 저장된 조각이 없으면 전과 같이 0,1,2… */ 넣(id).선.push({ 열쇠:r.열쇠, 줄:x, i:c }); })); }
       else if(!뺌) 줄.forEach((r, i) => { const z = 넣(곳(r)); z.줄.push(r); z.차례.push(i); });   /* v2.167.2 그대로 둔 옛 줄 = 옛 조각 */
       else { const 옛차 = new Map(); for(const [id, v] of S.조) ((v && v.줄) || []).forEach((x, j) => 옛차.set(id + '\n' + x.열쇠, (v.차례 || [])[j]));   /* v2.318.0 안 받은 조각 줄 수를 모름 → 저장된 차례를 잇고(차례가 이어지면 그대로) 새·옮긴 줄만 앞 줄 바로 뒤 */
         let L = -Infinity; 줄.forEach(r => { const k = 곳(r), s = 옛차.get(k + '\n' + r.열쇠), c = typeof s === 'number' && s > L ? s : (L === -Infinity ? 0 : L + 0.001); L = c; const z = 넣(k); z.줄.push(r); z.차례.push(c); }); }
