@@ -1,6 +1,6 @@
 // 라트관리 — 정사각 박스 메뉴 → 벤더피아 진짜 Lot 화면 · 매입처별 재고. 메인 메뉴 「라트관리」 = orderMst.aspx#vgLot (search.js 가 부른다)
 /* 12-22 [새 지시 라트관리] 사장님(그대로): 「벤더피아 연동에 라트관리 메뉴 만들어서 들어가면 벤더피아의 실제 라트재고관련 등록이 가능하게 해」
-   안쪽 틀 = 벤더피아 원래 쪽 그대로다. 저장·검사는 모두 벤더피아 화면이 한다 — 이 글은 벤더피아에 조회만 보낸다(「재고관리」 탭). */
+   안쪽 틀 = 벤더피아 원래 쪽 그대로다(저장·검사도 그 쪽이). 이 글이 벤더피아에 쓰는 것은 「매입처등록」 하나, 「재고관리」 는 조회만. */
 (() => {
   if (window.__vp라트관리) return;
   window.__vp라트관리 = true;
@@ -17,8 +17,10 @@
       '<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/>'],
     ["Lot전수조사", "/System/Stock/stockInspection.aspx", "",
       '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>'],
-    ["재고관리", null, "",   // 주소 없음 = 아래 재고판()
+    ["재고관리", 재고판, "",   // 주소 대신 함수 = 우리가 만든 화면
       '<path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/>'],
+    ["매입처등록", 매입처판, "",
+      '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M12 14v5"/><path d="M9.5 16.5h5"/>'],
   ];
   /* 벤더피아는 Lot 등록 창(vpLayer.js `.vpl-ov`)을 맨 위 문서 몸에 붙인다 → login.css `vp-clean` 이 감춰 안 보인다.
      맨 끝 줄이 이 쪽에서만 되살린다(:not 들은 login.css 의 센 셀렉터를 이기려는 것). */
@@ -37,6 +39,15 @@
 #vp-root .vp-라트재고 button { width: auto; margin: 0; padding: 4px 12px; border-radius: 999px; background: #f1f1ef; color: #37352f; font-size: 12px; font-weight: 600; }
 #vp-root .vp-창고고르기 { margin-left: 10px; font-size: 12px; font-weight: 600; }
 #vp-root .vp-창고고르기 select { width: auto; max-width: 280px; margin: 0 0 0 4px; padding: 3px 6px; font-size: 12px; }
+#vp-root .vp-매입처등록 { width: 100%; max-width: 420px; margin-top: 8px; overflow: auto; }
+#vp-root .vp-매입처등록 label { display: block; margin: 0 0 12px; font-size: 13px; font-weight: 700; }
+#vp-root .vp-매입처등록 label small { margin-left: 6px; color: #9c9c98; font-weight: 400; }
+#vp-root .vp-매입처등록 input, #vp-root .vp-매입처등록 select { display: block; width: 100%; margin: 6px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--fill); color: var(--ink); font-size: 15px; font-weight: 400; }
+#vp-root .vp-매입처등록 summary { margin: 0 0 12px; color: #6b6a66; font-size: 13px; font-weight: 600; cursor: pointer; }
+#vp-root .vp-매입처등록 button:disabled { opacity: .5; cursor: default; }
+#vp-root .vp-매입처등록 output { display: block; min-height: 22px; margin-top: 12px; font-size: 14px; font-weight: 600; white-space: pre-line; }
+#vp-root .vp-매입처등록 output[data-종류="탈"] { color: #d44c47; }
+#vp-root .vp-매입처등록 output[data-종류="됨"] { color: #448361; }
 #vp-root .vp-라트 [hidden] { display: none; }
 html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-sheet):not(.vg-hint):not(.vg-toast) { display: flex !important; }`;
   document.head.appendChild(st);
@@ -66,8 +77,8 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
   function 고르기(k) {
     const [이름, 주소, 말] = 화면들[k] || ["", null, ""];
     if (이름 && !틀들[k]) {
-      const f = 틀들[k] = 주소 ? document.createElement("iframe") : 재고판();
-      if (주소) {
+      const 우리것 = typeof 주소 === "function", f = 틀들[k] = 우리것 ? 주소() : document.createElement("iframe");
+      if (!우리것) {
         f.title = 이름;
         f.allow = "camera";              // QR 찍기
         f.src = 주소;
@@ -82,6 +93,100 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     알림.hidden = !말;
   }
   메뉴로.addEventListener("click", () => 고르기(-1));
+
+  /* 벤더피아 쪽 하나를 받아 읽는다. 표식 = 그 쪽에 꼭 있는 것(없으면 로그인이 끊긴 것) */
+  async function 문서(주소, 표식, opt, 급) {
+    const 답 = await VP_DATA.받기(주소, { credentials: "include", cache: "no-store", ...opt }, 급);
+    if (!답.ok) throw new Error("벤더피아 응답 " + 답.status);
+    const doc = new DOMParser().parseFromString(await 답.text(), "text/html");
+    if (표식 && !doc.querySelector(표식)) throw new Error("벤더피아 로그인이 끊겼습니다. 다시 로그인해 주세요.");
+    return doc;
+  }
+
+  /* ── 매입처등록 — 꼭 필요한 칸만 (12-23 [새 지시 매입처등록], 벤더피아 쓰기 예외 여섯 번째) ──
+     사장님(그대로): 「매입처등록 메뉴를 라트재고 박스안에 만들어줘」 「벤더피아 실제 입력처럼 복잡하게 하지 말고 구성 잘해줘」
+     길 = 매입처관리 「등록」 쪽(supplierDtl.aspx)을 받아 그 폼에 채워 「저장」 단추를 누른 것과 같은 글을 보낸다.
+     이름·아이디가 이미 있으면 안 보낸다. 보낸 뒤에는 매입처 목록을 다시 읽어 **거기 있을 때만** 됐다고 한다. 저절로 다시 보내지 않는다.
+     ⚠ 비밀번호는 사람이 넣은 값을 벤더피아에 보내기만 한다 — 저장·기록하지 않고, 목록에 있는 비밀번호 칸도 안 읽는다. */
+  function 매입처판() {
+    const 목록주소 = "/System/Master/supplier.aspx", 등록주소 = "/System/Master/supplierDtl.aspx";
+    const 폼 = document.createElement("form");
+    폼.className = "vp-매입처등록";
+    폼.noValidate = true;
+    폼.autocomplete = "off";
+    폼.innerHTML = `
+      <label>매입처명<input name="tbSupplierNm" maxlength="15"></label>
+      <label>아이디<small>이미 있는 아이디인지는 저장할 때 확인합니다</small><input name="tbId" maxlength="50" autocapitalize="off" spellcheck="false"></label>
+      <label>비밀번호<small>6~15자</small><input name="tbPwd" maxlength="15" autocapitalize="off" spellcheck="false"></label>
+      <details><summary>더 적기 (안 적어도 됩니다)</summary>
+        <label>매입처구분<select name="ddlSupplierGb"><option value="0">제조</option><option value="1">수입</option><option value="2">중간유통</option><option value="3">자사제조</option><option value="4">외주생산</option><option value="5">상품구매</option><option value="6">통관생산</option><option value="7">기타</option></select></label>
+        <label>대표자명<input name="tbPresident"></label>
+        <label>전화번호<input name="tbTel" inputmode="tel"></label>
+        <label>사업자번호<input name="tbBizNo" inputmode="numeric"></label>
+      </details>
+      <button type="submit">등록</button>
+      <output></output>`;
+    const 단추 = 폼.querySelector("button"), 결과칸 = 폼.querySelector("output");
+    const 결과 = (글, 종류) => { 결과칸.textContent = 글; 결과칸.dataset.종류 = 종류 || ""; };
+    const 키 = (t) => String(t || "").trim().toLowerCase();
+    const 채울칸 = (doc, 이름) => doc.querySelector(`[name="ctl00$Contents$${이름}"]`);
+    /* 매입처관리 조회 — 이름이 든 줄의 [코드, 매입처명, 아이디] */
+    async function 찾기(이름) {
+      const doc = await 문서(목록주소, "#tbSNm"), 단 = doc.getElementById("btnSearch").name;
+      const 글 = new URLSearchParams(new FormData(doc.forms[0]));
+      글.set(doc.getElementById("tbSNm").name, 이름);
+      글.append(단 + ".x", "5"); 글.append(단 + ".y", "5");
+      const 줄들 = [...(await 문서(목록주소, "#tbSNm", { method: "POST", body: 글 })).querySelectorAll("tr")].map((tr) => [...tr.cells]);
+      const 머리 = 줄들.find((c) => c.some((x) => x.textContent.trim() === "매입처명") && c.some((x) => x.textContent.trim() === "아이디"));
+      if (!머리) throw new Error("매입처 목록의 칸이 바뀌었습니다.");
+      const 자리 = ["코드", "매입처명", "아이디"].map((h) => 머리.findIndex((x) => x.textContent.trim() === h));
+      return 줄들.filter((c) => c.length === 머리.length && /^\d+$/.test(c[자리[0]].textContent.trim())).map((c) => 자리.map((i) => c[i].textContent.trim()));
+    }
+    async function 등록하기(값) {
+      if ((await 찾기(값.tbSupplierNm)).some((x) => 키(x[1]) === 키(값.tbSupplierNm))) throw new Error("이미 있는 매입처명입니다.");
+      const 답 = await VP_DATA.받기("/System/WebService.asmx/GetIDCheck", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify({ userID: 값.tbId }) });
+      const 있음 = 답.ok ? (await 답.json()).d : "";
+      if (있음 === "true") throw new Error("이미 쓰는 아이디입니다. 다른 아이디를 적어 주세요.");
+      if (있음 !== "false") throw new Error("아이디를 확인하지 못했습니다. 다시 눌러 주세요.");
+      const doc = await 문서(등록주소, "#tbSupplierNm"), 저장 = doc.getElementById("btnSave");
+      if (!저장 || !채울칸(doc, "bIDChecked") || Object.keys(값).some((k) => !채울칸(doc, k)) || doc.getElementById("tbSupplierNm").value) throw new Error("벤더피아 매입처 등록 화면이 바뀌어 보내지 않았습니다.");
+      const 글 = new URLSearchParams(new FormData(doc.forms[0]));
+      for (const [k, v] of Object.entries({ ...값, bIDChecked: "true" })) 글.set("ctl00$Contents$" + k, v);
+      글.append(저장.name + ".x", "5"); 글.append(저장.name + ".y", "5");
+      let 까닭 = "";
+      try {
+        const 뒤 = await 문서(등록주소, "", { method: "POST", body: 글 }, "보호");
+        const 원래 = new Set([...doc.scripts].map((s) => s.textContent));
+        까닭 = ([...뒤.scripts].filter((s) => !원래.has(s.textContent)).map((s) => s.textContent.match(/(?:alert|VPToast\.\w+)\(\s*(['"])(.*?)\1/)).find(Boolean) || [])[2] || "";
+      } catch (e) { 까닭 = e.message; }
+      let 된 = null;
+      try { 된 = (await 찾기(값.tbSupplierNm)).find((x) => 키(x[1]) === 키(값.tbSupplierNm) && 키(x[2]) === 키(값.tbId)); }
+      catch (e) { throw new Error("보냈지만 등록됐는지 확인하지 못했습니다. 다시 누르시면 이미 있는지부터 봅니다."); }
+      if (!된) throw new Error("등록되지 않았습니다." + (까닭 ? "\n벤더피아: " + 까닭 : ""));
+      return 된;
+    }
+    let 하는중 = false;
+    폼.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (하는중) return;
+      const 값 = Object.fromEntries([...new FormData(폼)].map(([k, v]) => [k, v.trim()]));
+      const 막기 = (칸, 글) => { 결과(글, "탈"); 폼.elements[칸].focus(); };
+      if (!값.tbSupplierNm) return 막기("tbSupplierNm", "매입처명을 적어 주세요.");
+      if (!값.tbId) return 막기("tbId", "아이디를 적어 주세요.");
+      if (값.tbPwd.length < 6) return 막기("tbPwd", "비밀번호를 6자 이상 적어 주세요.");
+      if (키(값.tbPwd) === 키(값.tbId)) return 막기("tbPwd", "비밀번호는 아이디와 다르게 적어 주세요.");
+      하는중 = 단추.disabled = true;
+      결과("등록하는 중…");
+      try {
+        const [코드, 이름] = await 등록하기(값);
+        폼.reset();
+        결과("「" + 이름 + "」 등록됐습니다. (매입처 코드 " + 코드 + ")", "됨");
+        폼.elements.tbSupplierNm.focus();
+      } catch (e) { 결과(e.message, "탈"); }
+      하는중 = 단추.disabled = false;
+    });
+    return 폼;
+  }
 
   /* ── 재고관리 — 매입처 박스 → 그 매입처 상세목록 (12-23 [새 지시 라트 박스], 12-22 창고 목록을 갈음) ──
      자료 = 재고조회 전체(창고별·상태 전체, 공용 `VP_DATA.list`) + Lot재고조회(창고별). 둘 다 조회만. */
@@ -119,21 +224,15 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       window.VP표.넓이틀(t, 머리, 열쇠).맞춤(줄들);
       return 몸;
     }
-    async function 문서(주소, opt) {
-      const 답 = await VP_DATA.받기(주소, { credentials: "include", cache: "no-store", ...opt });
-      if (!답.ok) throw new Error("벤더피아 응답 " + 답.status);
-      const doc = new DOMParser().parseFromString(await 답.text(), "text/html");
-      if (!doc.querySelector('[name$="$ddlWarehouse"]')) throw new Error("벤더피아 로그인이 끊겼습니다. 다시 로그인해 주세요.");
-      return doc;
-    }
-    const 창고고르기 = (doc) => doc.querySelector('[name$="$ddlWarehouse"]');
+    const 창고표식 = '[name$="$ddlWarehouse"]';
+    const 창고고르기 = (doc) => doc.querySelector(창고표식);
     /* Lot재고조회 왼쪽 표: NO·단품코드·단품명·옵션·수량·(숨김) */
     const Lot줄 = (doc) => [...doc.querySelectorAll("#oGrid tr")].map((tr) => [...tr.cells].map((c) => c.textContent.trim()))
       .filter((c) => c.length >= 5 && /^\d+$/.test(c[0])).map((c) => c.slice(1, 5));
     const Lot합 = (줄들) => 줄들.reduce((a, x) => a + 수(x.at(-1)), 0);
     /* 창고별 Lot — 창고를 하나씩 조회하되 전체 수량이 다 모이면 멈춘다 */
     async function Lot받기(하나) {
-      const 처음 = await 문서(Lot주소), 전체 = Lot합(Lot줄(처음));
+      const 처음 = await 문서(Lot주소, 창고표식), 전체 = Lot합(Lot줄(처음));
       const 고르기칸 = 창고고르기(처음), 단추 = 처음.getElementById("btnSearch").name;
       let 모인 = 0;
       for (const o of [...고르기칸.options].slice(1)) {
@@ -141,7 +240,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
         const fd = new FormData(처음.forms[0]);
         fd.set(고르기칸.name, o.value);
         fd.append(단추 + ".x", "5"); fd.append(단추 + ".y", "5");
-        const 줄들 = Lot줄(await 문서(Lot주소, { method: "POST", body: fd }));
+        const 줄들 = Lot줄(await 문서(Lot주소, 창고표식, { method: "POST", body: fd }));
         모인 += Lot합(줄들);
         if (줄들.length) 하나(o.text.trim(), 줄들);
       }
@@ -155,7 +254,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       try {
         const cfg = VP_DATA.PAGES[재고주소];
         await window.VP저장?.remove("vpCache:" + [재고주소, cfg.nameCol, "{}", "전체", "", ""].join("|"));   // 늘 새로 받는다 (열쇠 꼴 = vp-data.js list)
-        const src = await 문서(재고주소), 줄들 = [];
+        const src = await 문서(재고주소, 창고표식), 줄들 = [];
         let 총 = 0;
         await VP_DATA.list(cfg, 재고주소, "전체", {}, (h, 몫, 받은, 전체) => {
           머리 = h; 총 = 전체; 줄들.push(...몫);

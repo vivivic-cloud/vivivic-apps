@@ -8,7 +8,8 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   let 빨강 = 0;
   const 재 = (참, 말) => { console.log((참 ? '  ✓ ' : '  ✗ ') + 말); if (!참) 빨강++; };
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  const 연쪽 = [], 오류 = [], Lot물음 = [];
+  const 연쪽 = [], 오류 = [], Lot물음 = [], 매입처들 = [['54', '기타', 'ing-ship']], 보냄 = [];
+  let 거절 = false;
   p.on('pageerror', (e) => 오류.push(String(e)));
   await p.route('**/*', (r) => {
     const u = new URL(r.request().url()), html = (body) => r.fulfill({ contentType: 'text/html; charset=utf-8', body });
@@ -25,6 +26,22 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
       const h = ['', '재고번호', '창고코드', '창고', '분류명', '매입처', '단품코드', '단품명', '옵션', '박스코드', '적정재고30', '20일', '10일', '단가', '양품수', '금액', '불량품', '금액', '미확정건', '출고예정', '입고예정', '가용재고', '가용금액', '비고', '이력'];
       const 한 = (n, w, q, 불, 매 = '매') => ['', n, w, w, '분', 매, n === 2 ? 'L1' : 'c' + n, '가짜' + n, '', '', '0', '0', '0', '10', q, '77', 불, '0', '0', '0', '0', q, '0', '', '보기'];
       return html(`<body><form>${창고}<select name="c$ddlStatus"><option value="전체">전체</option></select><select name="c$ddlRowCnt"><option>700</option></select><input type="image" id="btnSearch" name="c$btnSearch"></form>총 6건<table>${줄([h], 'th')}${줄([한(1, '0.본사', '1,200', '3'), 한(2, '0.본사', '0', '0'), 한(3, 'H구매확인', '235', '0'), 한(1, 'H구매확인', '10', '0'), 한(4, '고려', '-4', '0'), 한(5, '0.본사', '5,000', '0', '나')])}</table></body>`);
+    }
+    /* 가짜 매입처관리 — 진짜 쪽(12-23 잼)의 칸 이름·머리 그대로 */
+    const 몸 = () => new URLSearchParams(r.request().postData() || '');
+    if (/supplier\.aspx/i.test(u.pathname)) {
+      const 물음 = r.request().method() === 'POST' ? 몸().get('ctl00$Contents$tbSNm') : '';
+      return html(`<body><form method="post"><input id="tbSNm" name="ctl00$Contents$tbSNm"><input type="image" id="btnSearch" name="ctl00$Contents$btnSearch"></form><table>${줄([['', '코드', '매입처명', '아이디', '비밀번호']], 'th')}${줄(매입처들.filter((x) => x[1].includes(물음)).map((x) => ['', ...x, '비밀']))}</table></body>`);
+    }
+    if (/GetIDCheck/.test(u.pathname)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ d: String(매입처들.some((x) => x[2] === JSON.parse(r.request().postData()).userID)) }) });
+    if (/supplierDtl/i.test(u.pathname)) {
+      if (r.request().method() === 'POST') {
+        const m = 몸(), g = (k) => m.get('ctl00$Contents$' + k);
+        보냄.push(m);
+        if (거절) return html("<body><script>alert('비밀번호가 너무 단순합니다.');</script></body>");
+        매입처들.push([String(200 + 매입처들.length), g('tbSupplierNm'), g('tbId')]);
+      }
+      return html(`<body><form method="post"><input type="hidden" name="__VIEWSTATE" value="vs">${['tbSupplierNm', 'tbId', 'tbPwd', 'tbPresident', 'tbTel', 'tbBizNo', 'tbFax'].map((n) => `<input id="${n}" name="ctl00$Contents$${n}">`).join('')}<select name="ctl00$Contents$ddlSupplierGb"><option value="0">제조</option><option value="4">외주생산</option></select><input type="hidden" name="ctl00$Contents$bIDChecked"><input type="image" id="btnSave" name="ctl00$Contents$btnSave"></form><script>function f(){alert('매입처명을 입력해주세요.')}</script></body>`);
     }
     if (/LotNoBarCodeStockList/i.test(u.pathname)) {
       const 고른 = r.request().method() === 'POST' ? (r.request().postData().match(/ddlWarehouse"\r\n\r\n(\d+)/) || [])[1] : '0';
@@ -48,7 +65,7 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   await p.waitForSelector('.vp-라트박스판 .vp-btn');
   await p.waitForFunction(() => getComputedStyle(document.querySelector('.vp-박스들')).display === 'grid');
   const 상자 = await p.$$eval('.vp-박스들 .vp-btn', (l) => l.map((b) => [b.textContent, Math.abs(b.offsetWidth - b.offsetHeight) < 2 && b.offsetWidth > 100]));
-  재(상자.map((x) => x[0]).join() === 'Lot 등록,바코드 입고·출고,Lot재고조회,Lot입고확인,Lot전수조사,재고관리' && 상자.every((x) => x[1]), '첫 화면 = 메뉴 여섯이 정사각 박스');
+  재(상자.map((x) => x[0]).join() === 'Lot 등록,바코드 입고·출고,Lot재고조회,Lot입고확인,Lot전수조사,재고관리,매입처등록' && 상자.every((x) => x[1]), '첫 화면 = 메뉴 일곱이 정사각 박스');
   재(!(await p.$('#vp-root iframe')), '누르기 전에는 아무 화면도 안 부른다');
   await 메뉴('Lot 등록');
   await p.waitForSelector('#vp-root iframe');
@@ -93,6 +110,24 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   await p.click('.vp-라트재고 .vp-btn:has-text("나")');
   상 = await 상세();
   재(상.length === 1 && 줄꼴(상[0]) === '0.본사:c5' && (await p.$eval('.vp-창고고르기 select', (s) => s.selectedIndex)) === 0, '다른 매입처 = 남의 Lot 없이 전체부터');
+  await p.click('.vp-메뉴로'); await 메뉴('매입처등록');
+  const 결과 = async (글) => { await p.waitForFunction((g) => document.querySelector('.vp-매입처등록 output').textContent.includes(g), 글, { timeout: 15000 }).catch(() => {}); return p.textContent('.vp-매입처등록 output'); };
+  const 적기 = async (이름, 아이디, 비번) => { for (const [k, v] of [['tbSupplierNm', 이름], ['tbId', 아이디], ['tbPwd', 비번]]) await p.fill(`.vp-매입처등록 [name=${k}]`, v); await p.click('.vp-매입처등록 button'); };
+  재((await p.$$eval('.vp-매입처등록 input', (l) => l.filter((x) => x.checkVisibility()).map((x) => x.name))).join() === 'tbSupplierNm,tbId,tbPwd', '매입처등록 = 꼭 필요한 세 칸만 보인다');
+  if (process.env.VP_PIC2) await p.screenshot({ path: process.env.VP_PIC2 });
+  await 적기('', 'a', 'secret1'); 재(/매입처명을 적어/.test(await 결과('적어')), '빈 이름은 막는다');
+  await 적기('새곳', 'a', '123'); 재(/6자 이상/.test(await 결과('6자')), '짧은 비밀번호는 막는다');
+  await 적기('기타', 'new1', 'secret1'); 재(/이미 있는 매입처명/.test(await 결과('이미 있는')), '이미 있는 이름은 막는다');
+  await 적기('새곳', 'ing-ship', 'secret1'); 재(/이미 쓰는 아이디/.test(await 결과('이미 쓰는')) && !보냄.length, '이미 쓰는 아이디는 막는다 · 여기까지 보낸 것 0');
+  거절 = true; await 적기('새곳', 'new1', 'secret1');
+  재(/등록되지 않았습니다.\n벤더피아: 비밀번호가 너무 단순/.test(await 결과('등록되지')) && 보냄.length === 1 && (await p.inputValue('.vp-매입처등록 [name=tbSupplierNm]')) === '새곳', '벤더피아가 안 받으면 까닭을 보이고 적은 것이 남는다 · 다시 안 보낸다');
+  거절 = false;
+  await p.click('.vp-매입처등록 summary'); await p.selectOption('.vp-매입처등록 select', '4'); await p.fill('.vp-매입처등록 [name=tbTel]', '02-1');
+  await p.click('.vp-매입처등록 button');
+  재(/「새곳」 등록됐습니다/.test(await 결과('등록됐습니다')) && 보냄.length === 2, '등록 = 목록에서 확인된 뒤 됐다고 한다');
+  const 글2 = Object.fromEntries(보냄[1] || []), G = (k) => 글2['ctl00$Contents$' + k];
+  재(G('tbSupplierNm') === '새곳' && G('tbId') === 'new1' && G('tbPwd') === 'secret1' && G('bIDChecked') === 'true' && G('ddlSupplierGb') === '4' && G('tbTel') === '02-1' && G('tbFax') === '' && G('btnSave.x') === '5' && 글2.__VIEWSTATE === 'vs', '보낸 글 = 진짜 쪽 폼 + 적은 값 + 저장 단추');
+  재((await p.inputValue('.vp-매입처등록 [name=tbPwd]')) === '' && !(await p.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).includes('secret1'), '끝나면 칸을 비우고 비밀번호는 어디에도 안 남는다');
   재(!오류.length, '쪽 오류 0 ' + 오류.join(' / '));
   await b.close();
   console.log(빨강 ? `\n빨강 ${빨강}` : '\n모두 초록');
