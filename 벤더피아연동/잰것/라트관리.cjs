@@ -47,7 +47,7 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
       }
       return html(`<body><form method="post"><input type="hidden" name="__VIEWSTATE" value="vs">${['tbSupplierNm', 'tbId', 'tbPwd', 'tbPresident', 'tbTel', 'tbBizNo', 'tbFax'].map((n) => `<input id="${n}" name="ctl00$Contents$${n}">`).join('')}<select name="ctl00$Contents$ddlSupplierGb"><option value="0">제조</option><option value="4">외주생산</option></select><input type="hidden" name="ctl00$Contents$bIDChecked"><input type="image" id="btnSave" name="ctl00$Contents$btnSave"></form><script>function f(){alert('매입처명을 입력해주세요.')}</script></body>`);
     }
-    const 머 = (표, l) => '<tr>' + l.map(([k, t], i) => `<th id="${표}_columnheader_${i}" data-ig="x:1.2:adr:${i}:key:${k}:hdr:1">${t}</th>`).join('') + '</tr>';
+    const 머 = (표, l) => '<tr>' + l.map(([k, t], i) => `<th ${k === 'CHK' ? '' : `id="${표}_columnheader_${i}"`} data-ig="x:1.2:adr:${i}:key:${k}:hdr:1">${t}</th>`).join('') + '</tr>';
     const 몸줄 = (l) => l.map((x) => '<tr role="row" data-rowkey="k">' + x.map((v) => `<td>${v}</td>`).join('') + '</tr>').join('');
     if (/goodsLot\.aspx/i.test(u.pathname) && r.request().resourceType() !== 'document')
       return html(`<body><script>window.VP_PAGE_ACCOUNT='177|x|1';</script><form><select id="ddlSupplier"></select></form><table id="oGrid">${머('oGrid', [['supplierNm', '매입처명'], ['goodsNo', '단품No'], ['goodscd', '단품코드'], ['goodsnm', '단품명'], ['optionvalue', '옵션값'], ['lotQty', 'Lot 수']])}${몸줄([['매', '11', 'L1', '가짜Lot', '', '1'], ['나', '55', 'c5', '가짜5', '', '']])}</table></body>`);

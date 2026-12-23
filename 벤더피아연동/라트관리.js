@@ -51,6 +51,7 @@
 #vp-root .vp-바코드칸 input[type="checkbox"] { display: inline-block; width: 16px; height: 16px; margin: 0; padding: 0; vertical-align: middle; }
 #vp-root .vp-바코드칸 .vp-단품찾기 { align-self: flex-start; width: 280px; margin-top: 6px; }
 #vp-root .vp-바코드폼, #vp-root .vp-바코드띠 { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; font-weight: 600; }
+#vp-root .vp-바코드폼 label, #vp-root .vp-바코드띠 label { margin: 0; }
 #vp-root .vp-바코드폼 input[name="수량"] { width: 80px; }
 #vp-root .vp-바코드폼 button, #vp-root .vp-바코드띠 .vp-입고 { padding: 9px 16px; background: #37352f; color: #fff; font-size: 13px; }
 #vp-root .vp-바코드칸 :disabled { opacity: .5; }
@@ -364,7 +365,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     let 단품들 = null;                       // [{no, 코드, 명, 옵션, Lot수, 매입처}] — 새로 받기 때 비운다
     let 회사 = "", 바뀜 = false, 바코드번 = 0;   // 바코드번 = 화면을 옮기면 늦게 온 답을 버리는 번호
     const 표줄 = (doc, 표) => {              // Infragistics 표 → 칸 이름(key)으로 읽은 줄들
-      const 열쇠들 = [...doc.querySelectorAll(`#${표} th[id^="${표}_columnheader_"]`)].map((h) => (h.dataset.ig || "").match(/:key:(\w+)/)?.[1]);
+      const 열쇠들 = [...doc.querySelectorAll(`#${표} th[data-ig*=":key:"]`)].map((h) => (h.dataset.ig || "").match(/:key:(\w+)/)?.[1]);
       return [...doc.querySelectorAll(`#${표} tr[data-rowkey], #${표} tr[role="row"]`)].filter((tr) => tr.cells.length === 열쇠들.length && tr.cells[0].tagName === "TD")
         .map((tr) => Object.fromEntries(열쇠들.map((k, i) => [k, tr.cells[i].textContent.trim()])));
     };
