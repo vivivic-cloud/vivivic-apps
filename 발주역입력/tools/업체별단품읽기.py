@@ -125,7 +125,10 @@ def main():
         수 = 손줄더하기(u, 옛문서(u['업체'].replace('/', '／')))
         if 수: print(f"{u['업체']} 화면에서 더한 줄 {수} 남김")
     문서들 = {u['업체'].replace('/', '／'): u for u in 업체들}
-    문서들['_업체목록'] = {'업체들': [u['업체'] for u in 업체들], '파일': os.path.basename(sys.argv[1]),
+    # 업체별단품.html v1.23.0 「업체추가」 로 더한 업체(문서.새)는 엑셀에 없어도 목록에 남긴다(문서는 안 건드림)
+    남긴 = [w for w in 옛문서('_업체목록').get('업체들') or [] if w.replace('/', '／') not in 문서들 and 옛문서(w.replace('/', '／')).get('새')]
+    if 남긴: print('화면에서 추가한 업체 남김:', 남긴)
+    문서들['_업체목록'] = {'업체들': [u['업체'] for u in 업체들] + 남긴, '파일': os.path.basename(sys.argv[1]),
                        '시트': 시트, '읽은날': datetime.date.today().isoformat()}
     쓰기(문서들)
     print('창고에 씀:', 창고, list(문서들))

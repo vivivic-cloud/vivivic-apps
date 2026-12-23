@@ -2,7 +2,10 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.22.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.23.0
+     v1.23.0(12-23): 사장님 「업체별단품명 업체추가로 업체를 추가하게 해주세요」 — 업체 단추 뒤 「+ 업체추가」(#업추): 영림원 거래처(입력폼 거래처등록 완료)에서 찾아 고름 · 거래처에 없는 이름은 물어본 뒤 그대로.
+       창고 = 업체 문서 {업체, 차례, 칸(조혼가구 칸), 줄:[], 새:{때, 출처}} + `_업체목록` 끝(한 트랜잭션) → `_업체목록` 을 읽는 쪽은 코드 변경 없이, 로앤·이룸·재단·에이엠티가공은 업체단품목록.js(12-23)가 같이 읽음.
+       같은 업체(띄어쓰기·(주)·진아산업=유한가구·ING=본사 등)면 안 만들고 그 업체로 감 · 비슷한 이름이면 물음. 화면에서 추가했고 단품이 하나도 없는 업체만 「업체 빼기」.
      v1.22.2(12-23): 에이엠티·로앤·이룸 명세와 같게(사장님 「…단품검색에 입력한 문구와 관련없는 제품이 나타납니다」) — 칸 안 단품 검색 = 공용 단품검색.js: 친 낱말이 모두 든 단품만, 없으면 「맞는 단품 없음」. 칸을 열 때 저절로 든 이름의 비슷한 순은 그대로.
      v1.22.1(12-22): 새 줄 이름 없는 칸 = 다른 줄과 같은 「제품」 · 벤더피아 로그아웃일 때 「벤더피아 로그인 필요」 로 보임.
      v1.22.0(12-22): 사장님 「업체별단품명 해당 거래처 페이지에서 벤더피아의 새로운 단품명을 추가 할 수 있도록 해줘 벤더피아연동으로 실제 현재의 단품명이 검색되어야 하고 검색방식은 다른 검색창들과 동일하게 .. 이렇게 생성된 단품명 칸도 다른 단품명과 동일하게 작동해야 하고 테스트서버용 등등 모든 영림품 품목등록 기존 연결점과 동일하게 연결 되어야 함」
@@ -152,6 +155,8 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:va
 .chip:hover{background:var(--vg-fill)}
 .chip.on{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}
 .벤길{border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.45;padding:5px 12px;background:#fff;border:1px dashed var(--vg-ink);color:var(--vg-ink);text-decoration:none;white-space:nowrap;margin-left:6px}.벤길:hover{background:var(--vg-fill)}   /* v1.18.0 벤더피아연동 가는 단추 */
+.업추>button,.업뺌{border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.45;padding:5px 12px;background:#fff;border:1px dashed var(--vg-ink);color:var(--vg-ink);cursor:pointer;white-space:nowrap}.업추>button:hover,.업뺌:hover{background:var(--vg-fill)}   /* v1.23.0 업체추가 */
+.업추 input{width:200px;max-width:100%;height:30px;padding:0 10px;font:inherit;font-size:12px;border:1px solid var(--vg-ink);border-radius:999px;background:#fff;color:var(--vg-ink);outline:none}
 /* 쪽은 화면 높이 — 화면 전체 막대 없이 표 상자 안에서만 위아래·옆으로 민다(가로 막대가 늘 보는 화면 아래). */
 html,body{height:100%;overflow:hidden}
 .wrap{height:100%;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
@@ -227,7 +232,7 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.22.2</div>
+  <div class="badge">v1.23.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
@@ -272,6 +277,7 @@ function 벤더창열기(안내){
   벤더창.location.href = !document.documentElement.hasAttribute('data-벤더피아연동') ? 안내 : 'https://vendorpia.com/' + (document.querySelector('.vpwho:not([hidden])') ? 'index.aspx' : '');
   return true;
 }
+const 업체단추 = u => `<button class="chip" data-u="${글(u)}">${글(별명(u))}</button>`;
 window.목록읽기 = async function(){
   try{
     const { doc, getDoc } = window.fbRead;
@@ -280,7 +286,8 @@ window.목록읽기 = async function(){
     업체들 = (목.exists() && 목.data().업체들) || [];
     if(!업체들.length){ 목상태('창고에 업체별 단품명이 없습니다'); return; }
     document.getElementById('목상태').style.display='none';
-    document.getElementById('고름').innerHTML = 업체들.map(u => `<button class="chip" data-u="${글(u)}">${글(별명(u))}</button>`).join('')
+    document.getElementById('고름').innerHTML = 업체들.map(업체단추).join('')
+      + (window.단품공유 ? '' : '<span class="업추" id="업추"><button type="button" title="영림원 거래처에서 찾아 업체를 추가합니다">+ 업체추가</button></span>')   /* v1.23.0 */
       + (window.단품공유 ? '' : '<a class="벤길" href="../벤더피아연동/" target="_blank" rel="noopener" title="벤더피아연동을 팝업으로 엽니다">벤더피아연동 ↗</a>');   /* v1.18.0 */
     { const 벤 = document.querySelector('#고름 .벤길'); if(벤 && window.질문) 벤.after(질문.벤더표());   /* v1.20.0 */
       if(벤) 벤.addEventListener('click', e => { if(!e.ctrlKey && !e.metaKey && !e.shiftKey && 벤더창열기(벤.href)) e.preventDefault(); }); }   /* v1.21.0 */
@@ -340,7 +347,7 @@ function 영림원구독(){
    파랑기준 '모든메뉴' = 그 품번이 BOM(erp_boms pcode) · 공정흐름(erp_itemflows code) · 소요자재(erp_itemmats code) · 워크센터(erp_itemwcs code) · 외주계약(erp_contracts 머리 완료 + 조각 rows[].pcode) 에도 각각 「완료」 문서가 있어야 파랑. */
 const 파랑기준 = '품목';   /* '품목' | '모든메뉴' — 사장님이 고르면 이 한 줄 */
 const 메뉴표 = { BOM:['erp_boms','pcode'], 공정흐름:['erp_itemflows','code'], 소요자재:['erp_itemmats','code'], 워크센터:['erp_itemwcs','code'], 외주계약:['erp_contracts','pcode'] };
-let 바꿈 = new Map(), 폼품목 = null, 폼메뉴 = {};
+let 바꿈 = new Map(), 폼품목 = null, 폼메뉴 = {}, 폼창고 = null;   /* v1.23.0 폼창고 = 입력폼 로그인 때만 {F, fs} */
 function 폼구독(){
   const V = 'https://www.gstatic.com/firebasejs/11.2.0/';
   Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]).then(([A, U, F]) => {
@@ -349,8 +356,9 @@ function 폼구독(){
     const app = A.getApps().find(a => a.name === 'erp-input') || A.initializeApp(설정, 'erp-input'), fs = F.getFirestore(app);
     let 끄기 = [];
     U.onAuthStateChanged(U.getAuth(app), u => {
-      끄기.forEach(f => f()); 끄기 = []; 폼품목 = null; 폼메뉴 = {};
+      끄기.forEach(f => f()); 끄기 = []; 폼품목 = null; 폼메뉴 = {}; 폼창고 = null; 거래처들 = null;
       if(!u || u.isAnonymous){ 색칠(); return; }
+      폼창고 = { F, fs }; if(업입력()) 거래처받기();   /* v1.23.0 */
       const 트 = x => String(x ?? '').trim();
       끄기.push(F.onSnapshot(F.query(F.collection(fs, 'erp_items'), F.where('asset', '==', '제품')), sn => {
         const m = new Map(); sn.forEach(d => { const x = d.data(); if(x.status === '완료' && !x.ylwGone && 트(x.code)) m.set(트(x.code), { 품번:트(x.code), 품명:트(x.name) }); });
@@ -456,7 +464,10 @@ function 그리기(d){
   if(!d){ document.getElementById('속').innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; return; }
   const 칸 = d.칸 || [], 줄 = d.줄 || [];
   const 속 = document.getElementById('속');
-  if(!줄.length){ 속.innerHTML = '<div class="state"><div class="big">줄 없음</div></div>'; return; }
+  if(!줄.length){   /* v1.23.0 화면에서 추가한 빈 업체 = 빼기 */
+    const 새 = (받은[고른] || {}).새 && !window.단품공유;
+    속.innerHTML = `<div class="state"><div class="big">${새 ? '아직 단품이 없습니다' : '줄 없음'}</div>${새 ? '<div class="sub">위 「+ 벤더피아 단품 추가」 에서 단품을 찾아 넣으세요</div><div style="margin-top:12px"><button type="button" class="업뺌">업체 빼기</button></div>' : ''}</div>`;
+    return; }
   const ci = 칸.indexOf('단품코드'), ni = 칸.indexOf('단품명');
   let h = '<table class="dpr-t"><thead><tr>' +
     칸.map((k,i) => `<th class="${i===0?'dpr-k':''}">${글(k)}</th>`).join('') + 단가머리() + '</tr></thead><tbody>';
@@ -777,8 +788,8 @@ async function 새줄더하기(input, d){
       if(줄.some(r => 키((r.v || [])[ci]) === k)) return;   /* 다른 창에서 방금 더함 */
       const v = 칸.map(() => null); v[ci] = 코드; v[ni] = 이름;
       if(no >= 0) v[no] = Math.max(0, ...줄.map(r => +r.v[no] || 0)) + 1;
-      칸.forEach((n, i) => { if(n === ''){ const 값 = [...new Set(줄.map(r => r.v[i]))]; if(값.length === 1) v[i] = 값[0]; } });   /* 이름 없는 칸 = 모든 줄이 같은 값(「제품」)일 때만 */
-      if(mi >= 0){ const 매 = [...new Set(줄.map(r => String(r.v[mi] ?? '').trim()).filter(Boolean))]; v[mi] = 매.includes(u) ? u : 매.length === 1 ? 매[0] : null; }
+      칸.forEach((n, i) => { if(n === ''){ const 값 = [...new Set(줄.map(r => r.v[i]))]; if(값.length === 1) v[i] = 값[0]; else if(!줄.length && x.새) v[i] = '제품'; } });   /* v1.23.0 새 업체 첫 줄 */   /* 이름 없는 칸 = 모든 줄이 같은 값(「제품」)일 때만 */
+      if(mi >= 0){ const 매 = [...new Set(줄.map(r => String(r.v[mi] ?? '').trim()).filter(Boolean))]; v[mi] = 매.includes(u) || (!줄.length && x.새) ? u : 매.length === 1 ? 매[0] : null; }
       한.update(곳, { 줄:[...줄, { 행:Math.max(900000, ...줄.map(r => +r.행 || 0)) + 1, v, 새:{ 때:new Date().toISOString(), 출처:'벤더피아' } }] });
     });
     닫();
@@ -787,6 +798,115 @@ async function 새줄더하기(input, d){
   }catch(e){ alert('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')); }
   finally{ 새중 = false; }
 }
+/* ════ v1.23.0 업체추가 ════
+   이름 = 영림원 거래처명 글자 그대로여야 이어짐(영림원품목등록 제품 기본구매처·조립 워크센터가 업체 이름을 그대로 씀) → 입력폼 거래처등록(erp_vendors) 완료에서 고르는 것이 기본(T 시험·폐업·영림원에서 지움 뺌).
+   업열 = 견줄 글자: 유한가구→진아산업 · (주)·㈜·주식회사·띄어쓰기·점·괄호 뺌 · 소문자. 업별 = 명세서에 적히는 딴 이름(업체단품목록.js 짝). */
+const 업열 = s => String(별명(String(s ?? ''))).normalize('NFC').toLowerCase().replace(/주식회사|유한회사|\(주\)|\(유\)|㈜/g, '').replace(/[\s.,·・()\[\]_／/-]/g, '');
+const 업별 = { ing:'본사', 바른:'조혼가구', 조혼:'조혼가구', 아인:'아인가구', 유한:'유한가구', 럭스:'럭스디자인' };
+const 같은업체 = (이름, 들) => { const k = 업열(이름), 곳 = 업별[k]; return 들.find(u => 업열(u) === k) || (곳 && 들.includes(곳) ? 곳 : ''); };
+const 비슷업체 = (이름, 들) => { const k = 업열(이름); return 들.filter(u => { const w = 업열(u); return w.length > 1 && k.length > 1 && (w.includes(k) || k.includes(w)); }); };
+let 거래처들 = null, 거래처못 = '', 업드롭 = null, 업후보 = [], 업중 = false;
+const 업입력 = () => document.querySelector('#업추 input');
+function 거래처받기(){
+  if(거래처들 || !폼창고){ 업그리기(); return; }
+  const { F, fs } = 폼창고; 거래처못 = '';
+  F.getDocs(F.query(F.collection(fs, 'erp_vendors'), F.where('status', '==', '완료'))).then(q => {
+    const m = new Map();
+    q.forEach(d => { const x = d.data(), 이름 = String(x.name ?? '').trim(); if(!이름 || x.ylwGone || /^T/.test(이름) || /폐업/.test(String(x.state ?? '')) || m.has(이름)) return;
+      const 상호 = String(x.sangho ?? '').trim(), 종류 = (Array.isArray(x.kinds) ? x.kinds : []).map(String); m.set(이름, { 이름, 상호:상호 === 이름 ? '' : 상호, 종류, 코드:상호 }); });
+    const 외 = z => z.종류.includes('외주가공거래처') ? 0 : 1;
+    거래처들 = [...m.values()].sort((a, b) => 외(a) - 외(b) || a.이름.localeCompare(b.이름, 'ko')); 업그리기();
+  }, e => { 거래처못 = (e && (e.code || e.message)) || '모름'; 업그리기(); });
+}
+function 업닫기(){
+  if(업드롭){ 업드롭.remove(); 업드롭 = null; } 업후보 = [];
+  const i = 업입력(); if(i){ const 통 = i.parentElement; i.remove(); 통.querySelector('button').hidden = false; }
+}
+function 업자리(){
+  const i = 업입력(); if(!업드롭 || !i) return;
+  const 폭 = Math.min(380, innerWidth-16), r = i.getBoundingClientRect(), 위 = r.bottom + 10;
+  Object.assign(업드롭.style, { left:Math.max(8, Math.min(r.left, innerWidth-폭-8))+'px', top:위+'px', width:폭+'px', maxHeight:Math.max(60, Math.min(280, 화면끝()-8-위))+'px' });
+}
+function 업그리기(){
+  const input = 업입력(); if(!input) return;
+  if(!업드롭){ 업드롭 = document.createElement('div'); 업드롭.className = 'vpd'; document.body.appendChild(업드롭);
+    업드롭.addEventListener('pointerdown', e => e.preventDefault());
+    업드롭.addEventListener('click', e => { const d = e.target.closest('div[data-i]'); if(d) 업체더하기(업후보[+d.dataset.i]); }); }
+  업자리();
+  const 말 = input.value.normalize('NFC').trim().replace(/\s+/g, ' '), 목 = 거래처들 || [];
+  const 찾 = new Set(단품검색.찾기(목, 말)), 맞 = 목.filter(z => 찾.has(z) || (업열(말) && 업열(z.이름).includes(업열(말))));   /* 다른 검색칸과 같은 맞춤(단품검색.js) — 이름·상호 */
+  업후보 = 맞.slice(0, 50).map(z => ({ ...z, 거래처:true }));
+  const 똑 = 말 && 맞.some(z => 업열(z.이름) === 업열(말));
+  if(업열(말) && !똑 && (거래처들 || !폼창고 || 거래처못)) 업후보.push({ 이름:말, 거래처:false });
+  let t = !폼창고 ? '<div class="msg">외주자료 입력폼에 로그인하면 영림원 거래처에서 찾을 수 있습니다</div>'
+    : 거래처못 ? `<div class="msg bad">영림원 거래처를 읽지 못했습니다 ${글(거래처못)}</div>`
+    : !거래처들 ? '<div class="msg">영림원 거래처를 읽는 중…</div>'
+    : 말 && !맞.length ? '<div class="msg">맞는 거래처 없음</div>' : `<div class="msg">영림원 거래처 ${맞.length.toLocaleString()}곳</div>`;
+  t += 업후보.map((z, i) => { const 있 = 같은업체(z.이름, 업체들);
+    return z.거래처 ? `<div data-i="${i}" class="${i===0?'on':''}${있?' got':''}">${있?'✓ ':''}${글(z.이름)}<span class="cd">${글([z.상호, z.종류.join('·')].filter(Boolean).join(' · '))}</span></div>`
+      : `<div data-i="${i}" class="${i===0?'on':''}${있?' got':''}">${있 ? `✓ ${글(별명(있))} — 이미 있는 업체` : `「${글(z.이름)}」 이름 그대로 추가`}</div>`; }).join('');
+  업드롭.innerHTML = t;
+}
+async function 업체더하기(z){
+  if(!z || 업중 || window.단품공유) return;
+  const 이름 = String(z.이름).trim(), 확 = !!거래처들, 앞 = 같은업체(이름, 업체들);
+  if(앞){ 업닫기(); 업체고름(앞); return; }
+  if(!업열(이름) || /^[_.]/.test(이름) || 이름.length > 60){ alert('업체 이름으로 쓸 수 없습니다'); return; }
+  const 비 = 비슷업체(이름, 업체들);
+  업중 = true;
+  try{
+    if(비.length && !confirm(`비슷한 업체가 이미 있습니다: ${비.map(별명).join(' · ')}\n\n「${이름}」 업체를 따로 추가하겠습니까?`)) return;
+    if(!z.거래처 && !confirm(`${확 ? '영림원 거래처에 없는 이름입니다' : '영림원 거래처에 있는지 확인하지 못했습니다'}: ${이름}\n\n이대로 추가하겠습니까?`)) return;
+    const { doc, runTransaction } = window.fbRead, 목곳 = doc(window.db, ...창고자리, '_업체목록'), 곳 = doc(window.db, ...창고자리, 문서이름(이름));
+    let 갈 = 이름, 새목 = null;
+    await runTransaction(window.db, async 한 => {
+      const m = await 한.get(목곳), s = await 한.get(곳), 기 = await 한.get(doc(window.db, ...창고자리, 문서이름(기준업체)));
+      const 들 = (m.exists() && m.data().업체들) || []; if(!들.length || !기.exists()) throw new Error('업체 목록을 읽지 못했습니다');
+      const 있 = 같은업체(이름, 들); if(있){ 갈 = 있; 새목 = 들; return; }   /* 다른 창에서 방금 더함 */
+      갈 = 이름; 새목 = [...들, 이름];
+      if(!s.exists()) 한.set(곳, { 업체:이름, 차례:들.length, 칸:기.data().칸 || [], 줄:[], 새:{ 때:new Date().toISOString(), 출처:z.거래처 ? '영림원 거래처' : '직접 적음' } });
+      한.update(목곳, { 업체들:새목 });
+    });
+    업체들 = 새목; 업닫기();
+    for(const u of 업체들) if(![...document.querySelectorAll('#고름 .chip')].some(b => b.dataset.u === u)){ document.getElementById('업추').insertAdjacentHTML('beforebegin', 업체단추(u)); document.getElementById('업추').previousElementSibling.onclick = () => 업체고름(u); }
+    업체고름(갈);
+  }catch(e){ alert('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')); }
+  finally{ 업중 = false; }
+}
+async function 업체빼기(){   /* 화면에서 추가했고 단품이 없는 업체만 */
+  const u = 고른; if(업중 || window.단품공유 || !confirm(`「${별명(u)}」 업체를 빼겠습니까?`)) return;
+  업중 = true;
+  try{
+    const { doc, runTransaction } = window.fbRead, 목곳 = doc(window.db, ...창고자리, '_업체목록'), 곳 = doc(window.db, ...창고자리, 문서이름(u));
+    await runTransaction(window.db, async 한 => {
+      const m = await 한.get(목곳), s = await 한.get(곳), x = s.exists() ? s.data() : null;
+      if(x && (!x.새 || (x.줄 || []).length)) throw new Error('단품이 있는 업체는 뺄 수 없습니다');
+      한.update(목곳, { 업체들:((m.data() || {}).업체들 || []).filter(w => w !== u) }); if(x) 한.delete(곳);
+    });
+    업체들 = 업체들.filter(w => w !== u);
+    document.querySelectorAll('#고름 .chip').forEach(b => { if(b.dataset.u === u) b.remove(); });
+    업체고름(업체들[0]);
+  }catch(e){ alert('빼지 못했습니다 ' + ((e && (e.code || e.message)) || '')); }
+  finally{ 업중 = false; }
+}
+document.addEventListener('click', e => {
+  if(e.target.closest('.업뺌')){ 업체빼기(); return; }
+  const b = e.target.closest('#업추>button'); if(!b) return;
+  b.hidden = true; b.insertAdjacentHTML('afterend', '<input type="search" placeholder="업체 찾기" autocomplete="off" enterkeyhint="search">');
+  업입력().focus(); 거래처받기();
+});
+document.addEventListener('input', e => { if(e.target === 업입력()) 업그리기(); });
+document.addEventListener('focusout', e => { if(e.target === 업입력()) setTimeout(() => { if(!업중 && document.activeElement !== 업입력()) 업닫기(); }, 0); });
+document.addEventListener('keydown', e => {
+  if(e.target !== 업입력() || e.isComposing) return;
+  if(e.key === 'Escape'){ 업닫기(); return; }
+  const 목 = 업드롭 ? [...업드롭.querySelectorAll('div[data-i]')] : [], i = 목.findIndex(d => d.classList.contains('on')); if(!목.length) return;
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); const j = Math.max(0, Math.min(목.length-1, i + (e.key === 'ArrowDown' ? 1 : -1)));
+    목.forEach((d, k) => d.classList.toggle('on', k === j)); 목[j].scrollIntoView({ block:'nearest' }); }
+  else if(e.key === 'Enter' && e.target.value.trim()){ e.preventDefault(); 업체더하기(업후보[Math.max(0, i)]); }
+});
+window.addEventListener('resize', 업자리);
+document.addEventListener('scroll', 업자리, true);
 async function 새줄빼기(코드){
   const k = VP단품단추.키(코드), u = 고른, { doc, runTransaction, deleteField } = window.fbRead, 곳 = doc(window.db, ...창고자리, 문서이름(u)), 교곳 = doc(window.db, ...교체자리, 문서이름(u));
   try{ await runTransaction(window.db, async 한 => {
