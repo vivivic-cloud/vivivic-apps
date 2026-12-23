@@ -188,8 +188,9 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     function 박스그리기() {
       const 몫들 = Map.groupBy(재고, (x) => x[칸("매입처")]);
       for (const x of Lot) if (!몫들.has(x.매입처)) 몫들.set(x.매입처, []);
-      박스들.replaceChildren(...[...몫들].sort((a, z) => z[1].length - a[1].length).map(([m, 몫]) =>
-        박스(m || "매입처 없음", 공장, 글수(new Set(몫.map((x) => x[칸("단품코드")])).size) + "종 · 양품 " + 글수(몫.reduce((a, x) => a + 수(x[칸("양품수")]), 0)), () => 상세열기(m))));
+      const 종 = (몫) => new Set(몫.map((x) => x[칸("단품코드")])).size;
+      박스들.replaceChildren(...[...몫들].map(([m, 몫]) => [m, 몫, 종(몫)]).sort((a, z) => z[2] - a[2]).map(([m, 몫, n]) =>
+        박스(m || "매입처 없음", 공장, 글수(n) + "종 · 양품 " + 글수(몫.reduce((a, x) => a + 수(x[칸("양품수")]), 0)), () => 상세열기(m))));
     }
     let 상세그리기 = () => {};
     function 상세열기(m) {
