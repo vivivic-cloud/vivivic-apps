@@ -81,7 +81,7 @@ def 이름붙이기(파일들, 줄들, 정, 결, 단품, 거=''):
         적힌 = 코드열쇠(갈['코드'][0]) if len(갈['코드']) == 1 and (코 or re.fullmatch(r'[A-Za-z]\w*[_\-]\w+', 코드열쇠(갈['코드'][0]))) and not re.search(r'\s', 갈['코드'][0]) else ''
         명 = ' · '.join(x for k in (('코드', '이름', '크기', '색') if 적힌 else 갈) for x in 갈[k]); 말 = 낱말(명)
         제색 = 말 & 색 if not 덤줄.search(명) else 낱말(' '.join(엔(v.get(h)) for h in 글칸)) & 색   # A/S·견본 줄은 윗줄 색을 잘못 물려받음
-        조[i] = [명, 제색, bool(코), '코드|' + 적힌.replace('-', '_') if 적힌 else 'k'.join(re.sub(r'\s+', '', 코드열쇠(unicodedata.normalize('NFKC', ' '.join(갈[k]))).casefold()) + '|' for k in 갈), 0]
+        조[i] = [명, 제색, bool(코), '코드|' + 적힌 if 적힌 else 'k'.join(re.sub(r'\s+', '', 코드열쇠(unicodedata.normalize('NFKC', ' '.join(갈[k]))).casefold()) + '|' for k in 갈), 0]
         if 적힌: continue   # 코드가 적힌 줄 = 서류마다 이름이 달라도 코드 하나로 묶음(한 번 연결 = 그 코드가 나온 모든 서류)
         이름글 = ' '.join(갈['이름'])
         짝 = [c for x in 결[i]['코드'] + 결[i]['후보'] for c in x.split('+')]
@@ -313,7 +313,7 @@ def 시험():
     줄[5]['값']['Qty'] = '7'; assert 잇기(파일들, 줄, 단품, 발주)[4]['상'] == '확인'    # 설명이 같아도 수량 합이 다르면 확인
     코머 = {**파('PO', ['품명', 'code#', 'Qty']), '시트': '표 PDF'}
     r4 = 잇기([코머, {**코머, '차수': '26-901-가짜'}], [{'f': f, '값': {'품명': n, 'code#': c, 'Qty': '3'}} for f, n, c in ((0, '다라 행거', 'zz_1'), (1, 'Dara hanger', 'zz▁1'), (0, '다라 행거', 'zz_2'), (0, '다라 행거', 'bb_S'), (1, '행거', 'zz-1'))], 단품, 발주); k4 = [o['명키'] for o in r4]
-    assert k4[0] == k4[1] == k4[4] != k4[2] and '홀' not in r4[0] and r4[3]['상'] == '맞음'   # 이름이 달라도 코드가 같으면 한 줄
+    assert k4[0] == k4[1] != k4[2] and k4[4] not in k4[:4] and '홀' not in r4[0] and r4[3]['상'] == '맞음'   # 이름이 달라도 코드가 같으면 한 줄
     print('✓ 시험 통과')
 
 
