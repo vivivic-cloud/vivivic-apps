@@ -21,4 +21,8 @@ for(let P = 1000; P < 3000; P += 7) for(const d of [하나, 줄(['a', 135261, 1]
   const 손 = { a1:'AMT통합가공', b1:'재단-엣지', b2:'AMT통합가공' }, 꼬 = new Map([['a1','서랍재W'], ['a2','서랍재W'], ['b1','지판'], ['b2','지판'], ['b3','지판']]);
   const 자 = new Function('원값', '값', '공꼬리', '공정목록', '바탕', 'AMT통합인', t.slice(a, b) + '\nreturn 공자동;')(p => 손[p] || '', p => 손[p] || '', 꼬, ['AMT통합가공', '재단-엣지'], x => x, v => v === 'AMT통합가공');
   assert.equal(자('a2'), null); assert.equal(자('b3').v, '재단-엣지'); }
+{ const a = t.indexOf('function 서랍엣('), b = t.indexOf('\nfunction 동일값(', a), 꼬 = new Map([['w','서랍재W'], ['d','서랍재D'], ['두','서랍재W'], ['완','서랍재W'], ['속','속고'], ['마','마이다']]);   // 서랍재W·D 빈칸 = W1·D0 · 손 값·완료·다른 부속 그대로
+  const 서 = new Function('공꼬리', '조혼값', '완료잠긴번', 'NC흐름', '엣지있음', '원값', t.slice(a, b) + '\nreturn 서랍엣;')(꼬, new Map(), p => p === '완', () => false, () => true, (p, k) => p === '두' && k === '엣지D' ? '2' : '');
+  for(const p of ['w', 'd']) assert.deepEqual(['엣지W', '엣지D'].map(k => 서(p, k).v), ['1', '0']);
+  for(const p of ['완', '속', '마']) assert.equal(서(p, '엣지W'), null); assert.equal(서('두', '엣지W'), null); assert.equal(서('w', '결보호'), null); }
 console.log('모두 맞음');
