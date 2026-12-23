@@ -2035,7 +2035,7 @@ var NAV_BOXES=[
   {id:'수입',title:PAGE_NAMES['수입'],icon:'import',items:function(){return ['imporders','imppays','impinvs','impbls','impins'];}},
   {id:'생산',title:PAGE_NAMES['생산'],icon:'layers',items:function(){return ['prods','proddlvs'];}},   /* v223 「생산/외주 발주서」 메뉴만 뺌(asmBoxSync·업체별 링크 그대로) */
   /* v224 사장님 「업체별 링크 메뉴도 삭제」 — 메뉴 박스 뺌 · v226 업체 링크 페이지 파일 지움 · v227 화면 코드도 뺌 */
-  {id:'pdm',title:'생산/구매발주납품관리',icon:'box',items:function(){return ['pdm'];}},   /* v230 사장님 「구매발주납품 관리 메뉴를 만들어서 그안에 테스트에 사용된 모든 거래처 박스를 만들어줘」 */
+  {id:'pdm',옮김:1,title:'생산/구매발주납품관리',icon:'box',items:function(){return ['pdm'];}},   /* v230 사장님 「구매발주납품 관리 메뉴를 만들어서 그안에 테스트에 사용된 모든 거래처 박스를 만들어줘」 */
   {id:'vappr',title:'구매/발주 품의',icon:'sheet',items:function(){return ['vappr'];}},   /* v266 구매발주요청 품의 */
   {id:'samei',title:'동일품',icon:'sheet',items:function(){return ['samei'];}},   /* v506 명세 품명 ↔ 등록 품목 */
   {id:'물류기본',title:PAGE_NAMES['물류'],icon:'layers',items:function(){return ['setitems','vpnames'];}},   /* v235 세트구성품등록 · v263 2. 벤더피아 상품명연결 */
@@ -2068,6 +2068,7 @@ function renderNav(){
       h('span',{class:'num'},num),h('span',{},h('div',{class:'nt'},title),h('div',{class:'ns'},sub)));};
   var curBox=navBoxOf(cur),open=navOpen==null?curBox:navOpen,out=[];
   NAV_BOXES.forEach(function(b){
+    if(b.옮김)return;   /* v579 사장님 12-23 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동」 — 왼쪽 메뉴에서만 뺌 · 화면·권한·#pdm 주소·질문 자리는 그대로(들어오는 길 = 발주역입력 쪽길 · 머리 「발주역입력」 메뉴) */
     var ks=b.items().filter(seeK);if(!ks.length)return;
     var isOpen=open===b.id,n=0;
     out.push(h('button',{type:'button',class:'navck navbox'+(b.id===curBox?' here':''),'aria-expanded':isOpen?'true':'false',
@@ -6836,7 +6837,7 @@ function qnaName(k){var s=BYKEY[k]||{},m={staff:'담당자 관리',vperm:'거래
   return m[k]||((s.n&&!s.page?s.n+'. ':'')+(s.title||k));}
 function qnaTree(){var out=[];
   NAV_BOXES.forEach(function(b){b.items().forEach(function(k){var nm=qnaName(k);out.push({자리:'입력폼/'+k,자리이름:'입력폼 › '+(b.title===nm?nm:b.title+' › '+nm),감:function(){go(k);}});});});
-  Array.prototype.forEach.call(document.querySelectorAll('#topnav a[href]'),function(a){var f=decodeURIComponent(a.getAttribute('href')).replace(/^.*\//,'').replace(/\.html$/,'');
+  Array.prototype.forEach.call(document.querySelectorAll('#topnav a[href^="../"]'),function(a){var f=decodeURIComponent(a.getAttribute('href')).replace(/^.*\//,'').replace(/\.html$/,'');
     out.push({자리:'발주역입력/'+f,자리이름:'발주역입력 › '+a.textContent.trim(),감:function(){location.href=a.getAttribute('href');}});});
   return out;}
 function qnaDraw(){if(!qnaEl||!window.질문)return;
@@ -10740,7 +10741,7 @@ function erpClear(){bulk=null;listBox=null;listBox2=null;sheetDraw=null;impDraw=
 function erpWait(){erpClear();staffDraw=null;mainEl.replaceChildren(h('section',{class:'card'},h('p',{class:'msg'},'불러오는 중')));}
 /* 지금 메뉴를 못 보면 볼 수 있는 첫 메뉴로 */
 function erpFixCur(){
-  if(!cur)return;   /* v256 펼친 메뉴 없음은 그대로 */
+  if(!cur||cur==='pdm')return;   /* v256 펼친 메뉴 없음은 그대로 · v579 발주납품관리 = 권한 없으면 다른 메뉴로 안 넘기고 「권한이 없습니다」 */
   if(isAdmKey(cur)?ME&&ME.admin:canMenu(menuOf(cur),'r'))return;
   var m=MENUS.filter(function(x){return canMenu(x.k,'r');})[0];if(!m)return;
   var k=m.k.indexOf('p:')===0?STEPS.filter(function(s){return s.page===m.k.slice(2);})[0].key:m.k;
@@ -10880,6 +10881,8 @@ if(!머리없음)try{if(location.hash&&!BOOT_K)history.replaceState(history.stat
 dbP=connectDb();   /* v28: 발주 상품검색이 첫 화면부터 기다릴 수 있게 먼저 */
 if(!머리없음){renderNav();renderSum();renderStep();refreshLists();}
 if(BOOT_K&&!머리없음)go(BOOT_K);   /* v372 */
+if(!머리없음)(function(){var a=document.getElementById('pdmtop');if(!a)return;   /* v579 머리 「발주역입력」 메뉴 › 생산/구매발주납품관리 — 같은 쪽 # 이라 저절로 안 열림 */
+  a.addEventListener('click',function(e){if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();a.closest('.pickmenu').hidden=true;document.querySelector('#topnav button').setAttribute('aria-expanded','false');go('pdm');});})();
 
 
 dbP.then(function(d){
