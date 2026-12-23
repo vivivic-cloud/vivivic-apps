@@ -26,7 +26,7 @@ for(let P = 1000; P < 3000; P += 7) for(const d of [하나, 줄(['a', 135261, 1]
   for(const p of ['w', 'd']) assert.deepEqual(['엣지W', '엣지D'].map(k => 서(p, k).v), ['1', '0']);
   for(const p of ['완', '속', '마']) assert.equal(서(p, '엣지W'), null); assert.equal(서('두', '엣지W'), null); assert.equal(서('w', '결보호'), null); }
 { const u = fs.readFileSync(new URL('../업체단품고름.js', import.meta.url), 'utf8'), a = u.indexOf('const 서속 = '), 뺄 = new Function('글', u.slice(a, u.indexOf('\n', a)) + '\nreturn 뺄칸;')(x => String(x ?? '').trim());   // 분할 뒤 이름 바꿈 = 옛 결보호 안 옮김
-  assert.deepEqual(뺄('마이다', '서랍재W'), ['결보호', '엣지W', '엣지D']); assert.deepEqual(뺄('마이다', '속고'), ['결보호']);
+  assert.deepEqual(뺄('마이다', '서랍재W'), ['결보호', '보드두께', '엣지두께', '엣지W', '엣지D']); assert.deepEqual(뺄('마이다', '속고'), ['결보호', '보드두께', '엣지두께']);
   for(const [x, y] of [['마이다', '마이다L'], ['서랍재W', '서랍재D'], ['속고', '속고L'], ['서랍재', '마이다']]) assert.deepEqual(뺄(x, y), []); }
 { const u = fs.readFileSync(new URL('../영림원품목등록.js', import.meta.url), 'utf8'), a = u.indexOf('function 계약폼맞춤('), b = u.indexOf('/* v2.320.0', a), 꼴 = u.match(/^const 외행꼴 = .*$/m)[0];   // 외주계약 줄 = 입력폼 계약 문서 값
   const 돌 = (상태, 품완, 단, 손값 = '', 공 = '재단') => { const r = ['', 'p', '', { v:'AMT' }, '00', 공, '', '', 'KRW', '수량', '', { v:단, 편:{ p:'p', k:'단가@' + 공 }, 꼭:1, 모:'x' }, '20250101'];
@@ -35,4 +35,8 @@ for(let P = 1000; P < 3000; P += 7) for(const d of [하나, 줄(['a', 135261, 1]
   assert.deepEqual(돌('완료', true, ''), ['경기산업', '7', undefined]); assert.deepEqual(돌('완료', true, '9', '9'), ['경기산업', '7', undefined]);
   assert.deepEqual(돌('대기', true, ''), ['경기산업', '7', undefined]); assert.deepEqual(돌('대기', false, '9'), ['AMT', '9', 1]);
   assert.equal(돌('대기', true, '9', '9')[1], '9'); assert.equal(돌('대기', true, '9', '', '조립')[1], '9'); }
+{ const u = fs.readFileSync(new URL('../영림원품목등록.js', import.meta.url), 'utf8'), a = u.indexOf('let 폼워크판'), b = u.indexOf('function 워크센터셈(', a);   // 완료 품번 워크센터 = 입력폼 문서
+  const 들 = (완, 결) => new Function('window', '폼결과', '공정기본', '완료잠긴번', '워크센터셈', '재엣규칙', '시간값', '표준값', u.slice(a, b) + ';return 워크센터들("p", "엣지").map(z => z.wc);')({ 폼결과:1 }, { 결과:() => 결 }, '#', () => 완, () => [{ n:1, r:1, wc:'이룸산업' }], () => null, '분', '1');
+  const 폼 = 상태 => ({ 'p\t엣지\t본사-B공장':{ 상태 } });
+  assert.deepEqual(들(true, 폼('완료')), ['본사-B공장']); assert.deepEqual(들(true, 폼('오류')), ['이룸산업']); assert.deepEqual(들(false, 폼('대기')), ['이룸산업']); assert.deepEqual(들(true, {}), ['이룸산업']); }
 console.log('모두 맞음');
