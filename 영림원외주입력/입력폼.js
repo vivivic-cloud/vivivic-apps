@@ -10722,6 +10722,7 @@ function erpMenus(){
   out.push({k:'stocks',t:'물류 · [물류] 재고현황',cols:['erp_stocks']});
   STEPS.filter(function(s){return !s.hidden&&!s.page;}).forEach(function(s){
     out.push({k:s.key,t:s.n+'. '+s.title,cols:['erp_'+s.key].concat(STEPS.filter(function(x){return x.shownIn===s.key&&!x.page;}).map(function(x){return 'erp_'+x.key;}))});});
+  out.push({k:'prices',t:'단가·계좌(담당자 전용)',cols:['erp_prices']});   /* 화면 없음 — 읽기는 승인된 사람 모두, 여기 권한은 저장·삭제용 */
   return out;
 }
 var MENUS=erpMenus();
