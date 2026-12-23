@@ -11,14 +11,16 @@
   「연결」 약칭이 같은 거래처(사이공 PTP_1·PTP_2)는 한 번 읽어 둘 다 씀. 파일 이름이 두 갈래(BLCIPL)면 갈래마다 한 벌.
 - 드라이브 거래처(연결.json 「드라이브」, 제헤우드): 서류관리 창고 docs_files 의 서버 원본표(cipl.sheets)를 읽기만 · 원본표가 없으면 드라이브 동기 폴더(차수 폴더)의 파일을 그 자리에서 읽기만.
 - 엑셀(xlsx·xlsm = openpyxl, xls = xlrd): 보이는 시트 중 CI(이름에 invoice/CI) 시트 먼저, 머리를 찾은 첫 시트 하나.
-  PDF(pdfplumber): 쪽마다 표(선 → 안 되면 글자 줄 맞춤)를 이어 한 표로. 글자가 하나도 안 나오면 「스캔」(셈만, 지어 넣지 않음).
+  PDF(pdfplumber): 표 선이 있으면 **선을 따라** 칸을 자름(`선표`, 시트 이름 「표 PDF」) — 한 칸의 여러 줄은 한 칸 그대로(\n), 모든 쪽을 이음. 선이 없을 때만 글자 줄 맞춤(`낱말줄`, 「PDF 글자」 — 줄이 원본과 어긋날 수 있음).
+  글자가 하나도 안 나오면 「스캔」(셈만, 지어 넣지 않음).
+- 합친 칸: 위와 합친 칸 = 줄의 `합`[머리…] (화면이 rowspan 으로 그림) · 옆과 합친 머리 = 같은 머리 이름 + 「 (2)」. 값은 첫 칸에만(지어 채우지 않음).
   머리줄 = 위 15줄 안에서 머리 낱말이 3개 넘는 첫 줄(바로 밑 줄이 숫자 없는 머리면 칸마다 이어 붙임 — 「제품명 品名」).
-  품목 줄 = 머리 밑 ~ 합계 낱말(TOTAL·合计·합계) 줄 앞, 빈 줄 둘이면 끝. 열 이름 = 서류 머리 글자 그대로. 값이 하나도 없는 열은 뺌.
+  품목 줄 = 머리 밑 ~ 합계 낱말(TOTAL·合计·합계) 줄 앞, 빈 줄 둘이면 끝. 열 이름 = 서류 머리 글자 그대로(같은 머리가 또 있으면 「 (2)」). 머리 없는 열은 안 실음(가격일 수 있음).
 - 서류 날짜 = 서류 위쪽 「DATE」 값(서류관리는 brief.orderDate·invoiceDate). 없으면 파일 이름 속 날짜(날짜출처 = 파일이름).
 - 첫 칸이 계좌 글(Beneficiary·BANK·SWIFT·开户 …)인 줄부터는 안 실음(12-22 사장님 허락으로 창고에 있던 것도 지움).
 - 연락처(TEL·FAX·메일·attn·담당 …)가 든 값은 안 실음(사람 이름·연락처 빼기).
 - 가격 가림 = 서류관리 js/match.js `가격칸` 규칙 + 운송비·运费(12-18 사장님 쪽 지시). **가릴 값은 창고에 안 씀** — `가림` 에 열 이름만.
-- 창고 꼴: {올린때, 거래처, 조각, 파일들:[{차수, 서류, 날짜, 날짜출처, 파일, 시트, 열[]}], 줄:[{f(파일들 차례), 값{머리:값}, 가림[], 단품?(수입서류단품.py)}],
+- 창고 꼴: {올린때, 거래처, 조각, 파일들:[{차수, 서류, 날짜, 날짜출처, 파일, 시트, 열[]}], 줄:[{f(파일들 차례), 값{머리:값}, 가림[], 합?[], 단품?(수입서류단품.py)}],
   못읽음:{까닭: 개수}} — 900KB 넘으면 줄을 `_서류내용_<거래처>~2` … 로 나눔(첫 문서 조각 = 개수).
 """
 import sys, os, re, json, time, datetime, tempfile, shutil, urllib.parse
@@ -30,16 +32,22 @@ from 비빅품목등록읽기 import 부름, 토큰, 값싸기, 값풀기, 뿌�
 문서 = '_서류내용_'   # + 거래처
 서류관리 = 'artifacts/vivivic-4b7ef/public/data/docs_files/'
 가격말 = re.compile(r'운송비|运费|price|fob|amount|단가|금액|가격|매입가|원가|환율|운임|单价|金额|总价|价格|货值|usd|cny|rmb|currency|value|cost', re.I)
+수량말 = re.compile(r'qty|quantity|수량|数量|pcs', re.I)
 합계칸말 = re.compile(r'^(sub)?total$|^합계$|^총계$|^합$|^合计$|^总计$')
 돈표 = re.compile(r'[¥￥$€£]|&yen;|(?:^|[^a-z])(?:cny|usd|rmb)(?:$|[^a-z])', re.I)
 연락말 = re.compile(r'\btel\b|\bfax\b|phone|mobile|e-?mail|@|attn|contact|담당|联系人|电话|手机|先生|小姐', re.I)
 계좌말 = re.compile(r'^\s*(?:bene|bank|swift|account|a/c|开户|收款|银行)', re.I)   # 송금 계좌 글 — 여기부터 표 끝(창고에 안 씀)
 합계말 = re.compile(r'total|合计|總計|总计|小计|합계', re.I)
 머리말 = re.compile(r'goods|marks|c/t|meas|cbm|n\.w|g\.w|unit|price|amount|fob|qty|quantity|수량|数量|pcs|product|desc|제품명|품명|品名|code|color|컬러|size|사이즈|尺寸|model|item', re.I)
-날짜꼴 = [(re.compile(r'(20\d\d)[.\-/](\d{1,2})[.\-/](\d{1,2})'), lambda m: (m[1], m[2], m[3])),
+날짜꼴 = [(re.compile(r'(?<!\d)(20\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)'), lambda m: (m[1], m[2], m[3])),
+         (re.compile(r'(20\d\d)[.\-/](\d{1,2})[.\-/](\d{1,2})'), lambda m: (m[1], m[2], m[3])),
          (re.compile(r'(20\d\d)年(\d{1,2})月(\d{1,2})'), lambda m: (m[1], m[2], m[3])),
          (re.compile(r'\b(\d{1,2})-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*-(\d{2,4})\b', re.I), lambda m: (m[3] if len(m[3]) == 4 else '20' + m[3], str(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].index(m[2][:3].lower()) + 1), m[1])),
          (re.compile(r'\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[.\-/ ]+(\d{1,2})[.\-/, ]+(20\d\d)', re.I), lambda m: (m[3], str(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].index(m[1][:3].lower()) + 1), m[2]))]
+
+
+class _합(str): """빈 글처럼 굴지만 「합친 칸에 덮인 자리」 임을 앎"""
+위합, 옆합 = _합(), _합()
 
 
 def 날짜(s):
@@ -71,6 +79,27 @@ def 가격칸(머리):   # 서류관리 js/match.js 가격칸 의 칸 고르기 
     return 칸
 
 
+def 셈수(v):
+    v = re.sub(r'[\s,]', '', v or ''); return float(v) if re.fullmatch(r'\d+(\.\d+)?', v) else None
+
+
+def 합계줄인가(줄, r):
+    """「TOTAL」 글 없이 숫자만 적힌 합계 줄 — 글자가 없고 위 줄들을 더한 값과 같은 칸이 있음, 또는 글은 「*Remark …」 안내뿐이고 숫자가 있음"""
+    글들 = [v for v in r if v and re.search(r'[A-Za-z가-힣一-龥]', v)]
+    if len(줄) < 2 or any(not v.startswith('*') for v in 글들): return False
+    if 글들 and any(셈수(v) for v in r): return True
+    for c, v in enumerate(r):
+        n = 셈수(v); 위 = [셈수(x[c]) for x in 줄 if c < len(x)]; 위 = [x for x in 위 if x]
+        if n and len(위) > 1 and abs(sum(위) - n) <= (sum(위) * .1 if len(위) > 4 else .01): return True   # 고친 발주서는 합계가 안 맞기도 함(26-26차 648 ↔ 668)
+    return False
+
+
+def 뭉침(머리, 줄):   # 수량 칸 하나에 숫자가 여러 줄 = 줄마다 선이 없는 표(겉 테두리만) — 그런 줄이 반이 넘으면 선을 못 믿음
+    칸들 = [c for c, m in enumerate(머리) if m and 수량말.search(m)]
+    셀 = [[r[c] for c in 칸들 if c < len(r) and re.match(r'\d', r[c])] for r in 줄 if any(re.search(r'[A-Za-z가-힣]', v) for v in r if v)]; 셀 = [x for x in 셀 if x]
+    return sum(any(re.fullmatch(r'[\d,. ]+(PCS)?(\n[\d,. ]+(PCS)?)+', v) for v in x) for x in 셀) * 2 > len(셀)
+
+
 def 표뜨기(rows):
     """rows(글 2차원) → (머리[], 품목줄[], 위 글) — 머리를 못 찾으면 None"""
     for h, r in enumerate(rows[:60]):
@@ -79,7 +108,11 @@ def 표뜨기(rows):
         if h + 1 < len(rows):
             n = rows[h + 1]
             if sum(1 for v in n if v) >= 3 and not any(re.search(r'\d', v) for v in n if v):
-                머리 = [' '.join(x for x in (a, b) if x) for a, b in zip(머리 + [''] * (len(n) - len(머리)), n + [''] * (len(머리) - len(n)))]
+                위머 = ''
+                for c, a in enumerate(머리):   # 옆으로 합친 윗머리는 아랫머리마다 붙음(「SIZE」 밑 W·D·H)
+                    위머 = 위머 if a is 옆합 else a
+                    if a is 옆합 and c < len(n) and n[c]: 머리[c] = '' if 가격말.search(위머) and 수량말.search(n[c]) else 위머   # 「Goods Value」 밑의 수량은 가격이 아님
+                머리 = [a if a is 옆합 and not b else ' '.join(x for x in (a, b) if x) for a, b in zip(머리 + [''] * (len(n) - len(머리)), n + [''] * (len(머리) - len(n)))]
                 h += 1
         줄, 빈 = [], 0
         for r2 in rows[h + 1:]:
@@ -88,10 +121,54 @@ def 표뜨기(rows):
                 빈 += 1
                 if 빈 >= 2: break
                 continue
-            if any(합계말.search(v) for v in r2 if v): break
+            if any(합계말.search(v) for v in r2 if v) or 합계줄인가(줄, r2): break
             빈 = 0; 줄.append(r2)
         return 머리, 줄, rows[:h]
     return None
+
+
+코드글 = re.compile(r'(?=.*[A-Za-z])[\w▁\-./]{3,}')
+
+
+def 선표(pg):
+    """쪽의 선 있는 표들 → [rows]. 칸 = 글(여러 줄이면 \\n) · 위와 합친 자리 = 위합 · 옆과 합친 자리 = 옆합"""
+    def 줄긋기(o):   # 채운 네모(칸 바탕색)는 표 선이 아님 — 흰 바탕의 끝이 합친 칸 가운데를 자르던 것. 얇은 네모 = 선
+        return o['object_type'] != 'rect' or o.get('stroke') or min(o['width'], o['height']) < 3
+    out = []
+    def 표들(p):   # 쪽 끝에서 잘린 줄은 밑(위) 가로선이 없어 통째로 빠지던 것 → 세로선 끝에 가로선을 더함
+        선 = [e for e in p.edges if e['orientation'] == 'v']
+        return p.find_tables({'explicit_horizontal_lines': [min(e['top'] for e in 선), max(e['bottom'] for e in 선)]}) if 선 else []
+    for t in 표들(pg.filter(줄긋기)) or 표들(pg):
+        글들 = t.extract(); xs = sorted({c[0] for c in t.cells}); 줄 = [[글(v) if v is not None else '' for v in r] for r in 글들]
+        ys = [r.bbox[1] for r in t.rows]
+        if any(len(r) != len(xs) for r in 줄): continue
+        폭 = {}   # (줄, 칸) → 덮은 줄 수
+        for c in t.cells:
+            i, j = min(range(len(ys)), key=lambda k: abs(ys[k] - c[1])), xs.index(c[0])
+            폭[i, j] = sum(c[1] - 1 <= y < c[3] - 1 for y in ys)
+            for a in range(i, i + 폭[i, j]):
+                for b in range(j, len(xs)):
+                    if (a, b) != (i, j) and xs[b] < c[2] - 1: 줄[a][b] = 위합 if b == j else 옆합
+        for (i, j), n in 폭.items():   # 선 하나가 빠져 코드 두 개가 한 칸에 든 것(「myB_O2C / myB_O2B」, 수량은 두 줄) → 줄마다
+            말 = 줄[i][j].split('\n')
+            if n > 1 and len(말) == n and all(코드글.fullmatch(w) for w in 말):
+                for a, w in enumerate(말): 줄[i + a][j] = w
+        out.append(줄)
+    return out
+
+
+def 선이음(쪽표들):
+    """모든 쪽의 선표 → 품목 표 하나(머리 줄 포함) 또는 None. 다음 쪽 = 머리가 같으면 머리만 빼고, 머리가 없으면 칸 수가 같을 때만 이음"""
+    맨 = lambda r: [re.sub(r'\s+', '', v) for v in r]
+    머수 = lambda r: sum(1 for v in r if v and 머리말.search(v))
+    본, 머 = None, None
+    for t in 쪽표들:
+        h = next((i for i, r in enumerate(t[:60]) if 머수(r) >= 3), None)
+        if 본 is None:
+            if h is not None: 본, 머 = [list(r) for r in t], 맨(t[h])
+        elif h is not None and len(t[h]) == len(머) and sum(a == b for a, b in zip(맨(t[h]), 머)) >= len(머) * .7: 본 += t[h + 1:]
+        elif h is None and len(t[0]) == len(머): 본 += t
+    return 본
 
 
 def 낱말줄(pg):
@@ -133,34 +210,45 @@ def _묶(ws):   # 한 줄 낱말 → 사이가 6pt 넘게 벌어지면 다른 �
     if g: yield g
 
 
+def 합치기(rows, 범위들):
+    for r1, r2, c1, c2 in 범위들:   # 0부터, r2·c2 는 다음 자리
+        for i in range(r1, min(r2, len(rows))):
+            for j in range(c1, min(c2, len(rows[i]))):
+                if (i, j) != (r1, c1) and not rows[i][j]: rows[i][j] = 위합 if j == c1 else 옆합
+    return rows
+
+
 def 시트들(경로):
     """파일 → [(시트 이름, rows 글 2차원)] · 읽을 수 없는 꼴이면 까닭(str)"""
     확 = 경로.rsplit('.', 1)[-1].lower()
     if 확 in ('xlsx', 'xlsm'):
         wb = openpyxl.load_workbook(경로, data_only=True)
-        return [(ws.title, [[글(v) for v in r] for r in ws.iter_rows(values_only=True)]) for ws in wb.worksheets if ws.sheet_state == 'visible']
+        return [(ws.title, 합치기([[글(v) for v in r] for r in ws.iter_rows(min_row=1, min_col=1, values_only=True)], [(m.min_row - 1, m.max_row, m.min_col - 1, m.max_col) for m in ws.merged_cells.ranges]))
+                for ws in wb.worksheets if ws.sheet_state == 'visible']
     if 확 == 'xls':
-        wb = xlrd.open_workbook(경로)
+        try: wb = xlrd.open_workbook(경로, formatting_info=True)   # 합친 칸은 이래야 나옴
+        except Exception: wb = xlrd.open_workbook(경로)
         def 칸(c):
             if c.ctype == xlrd.XL_CELL_DATE: return xlrd.xldate_as_datetime(c.value, wb.datemode).strftime('%Y-%m-%d')
             return 글(c.value)
-        return [(ws.name, [[칸(c) for c in ws.row(i)] for i in range(ws.nrows)]) for ws in wb.sheets() if ws.visibility == 0]
+        return [(ws.name, 합치기([[칸(c) for c in ws.row(i)] for i in range(ws.nrows)], ws.merged_cells)) for ws in wb.sheets() if ws.visibility == 0]
     if 확 == 'pdf':
         with pdfplumber.open(경로) as pdf:
             if not ''.join(pg.extract_text() or '' for pg in pdf.pages).strip(): return '스캔'
-            쪽들 = []
-            for i, pg in enumerate(pdf.pages):
-                선 = [[글(v).replace('\n', ' ') for v in r] for t in pg.extract_tables() for r in t]
-                낱 = 낱말줄(pg)
-                찬 = lambda rows: sum(sum(1 for v in r if v) for r in (표뜨기(rows) or ([], []))[1])   # 품목 줄에 찬 칸 수
-                쪽들.append((f'PDF {i + 1}쪽', 선 if 찬(선) > 찬(낱) else 낱))
-        return 쪽들
+            선 = 선이음([t for pg in pdf.pages for t in 선표(pg)]); 낱 = [낱말줄(pg) for pg in pdf.pages]
+            뜬 = 선 and 표뜨기(선)
+            낱뜬 = next((x for x in map(표뜨기, 낱) if x and x[1]), None); 셈 = lambda x: sum(len(v.split()) for r in x[1] if sum(map(bool, r)) > 1 for v in r)
+            앞 = [('표 PDF', 선)] if 뜬 and 뜬[1] and (not 낱뜬 or not 뭉침(뜬[0], 뜬[1]) and 셈(뜬) * 2 >= 셈(낱뜬)) else []   # 선이 겉만 있어 한 칸에 뭉치거나 빠지는 표(BL·CO 몇 개) = 글자 줄
+            return 앞 + [(f'PDF {i + 1}쪽', rows) for i, rows in enumerate(낱)]
     return f'꼴 {확}'
 
 
 def 엑셀(경로, 갈래=''):
     ss = 시트들(경로)
     if isinstance(ss, str): return ss
+    if ss[0][0] == '표 PDF':
+        머리, 줄, 위 = 표뜨기(ss[0][1])
+        return '표 PDF', 머리, 줄, [r for _, rows in ss[1:] for r in rows] + 위   # 날짜 글은 표 밖에도 있어 글자 줄에서 먼저
     ss.sort(key=lambda x: -1 if 갈래 == 'PO' and x[0].strip() == 'PO' else 0 if re.search(r'invoice|(^|[^A-Z])CI([^A-Z]|$)', x[0], re.I) else 1)
     for 이름, rows in ss:
         t = 표뜨기(rows)
@@ -173,28 +261,32 @@ def 번호칸펴기(머리, 줄):
     줄 = [list(r) for r in 줄]
     for c in range(len(머리) - 1):
         두 = [(r[c], r[c + 1]) for r in 줄 if len(r) > c + 1]
-        if not 머리[c] or 머리[c + 1] or not any(re.search(r'[A-Za-z가-힣]{2}', b) for _, b in 두) or not all(re.fullmatch(r'(?:\d{1,3}(?:-\d{1,2})?)?', a) for a, _ in 두): continue
+        if not 머리[c] or 머리[c + 1] or 수량말.search(머리[c]) or not any(re.search(r'[A-Za-z가-힣]{2}', b) for _, b in 두) or not all(re.fullmatch(r'(?:\d{1,3}(?:-\d{1,2})?)?', a) for a, _ in 두): continue
         for r in 줄:
             if len(r) > c + 1 and r[c + 1]: r[c], r[c + 1] = r[c + 1], ''
     return 줄
 
 
 def 담기(뜻, 시트, 머리, 줄, 날, 날출, 모음):
-    줄 = 번호칸펴기(머리, 줄)
-    가림칸 = 가격칸(머리)
-    쓸 = [c for c in range(len(머리)) if 머리[c] and any(c < len(r) and r[c] for r in 줄)]
-    f = len(모음['파일들'])
+    줄 = 번호칸펴기(머리, 줄); 머리 = [re.sub(r'\s*\n\s*', ' ', m) if 시트 == '표 PDF' and m else m for m in 머리]
+    for c in range(1, len(머리)):
+        if 머리[c] is 옆합 and any(c < len(r) and r[c] for r in 줄): 머리[c] = 머리[c - 1]   # 옆으로 합친 머리 밑의 둘째 칸
+    가림칸 = 가격칸(머리); 몇 = {}
+    for c, m in enumerate(머리):   # 같은 머리가 둘이면 뒤 칸이 앞 칸 값을 덮던 것(「CBM」 둘)
+        if m: 몇[m] = 몇.get(m, 0) + 1; 머리[c] = m if 몇[m] == 1 else f'{m} ({몇[m]})'
+    쓸 = [c for c in range(len(머리)) if 머리[c]]
+    f = len(모음['파일들']); 첫 = True
     모음['파일들'].append({'차수': 뜻['차수'], '서류': 뜻['서류'], '날짜': 날, '날짜출처': 날출, '파일': 뜻['파일'], '시트': 시트, '열': [머리[c] for c in 쓸]})
     for r in 줄:
         if 계좌말.search(next((v for v in r if v), '')): break
-        값, 가림 = {}, []
+        값, 가림, 합 = {}, [], [머리[c] for c in 쓸 if c < len(r) and r[c] is 위합 and not 첫]
         for c in 쓸:
             v = r[c] if c < len(r) else ''
             if c in 가림칸 or (v and 돈표.search(v)):
                 if v: 가림.append(머리[c])
                 continue
             if v and not 연락말.search(v): 값[머리[c]] = v   # 연락처·담당자 글은 안 실음
-        if 값: 모음['줄'].append({'f': f, '값': 값, '가림': 가림})
+        if 값: 모음['줄'].append({'f': f, '값': 값, '가림': 가림, **({'합': 합} if 합 else {})}); 첫 = False
 
 
 def 위날짜(위):
@@ -269,17 +361,17 @@ def 드라이브읽기(설정, 거):
                 except Exception: d = {}
                 f = {k: 값풀기(v) for k, v in d.get('fields', {}).items()}; ci = f.get('cipl') or {}
                 ss = sorted(ci.get('sheets') or [], key=lambda q: 0 if re.fullmatch(r'CI|발주서', q.get('name', '')) else 1)
-                if not ss:   # 서류관리 원본표 없음 → 드라이브 동기 폴더 파일을 그 자리에서 읽기만
+                b = ci.get('brief') or {}; 서날 = 날짜(b.get('orderDate') or ci.get('invoiceDate') or '')
+                if os.path.isfile(os.path.join(s[0]['폴더'], 경)) or not ss:   # 드라이브 동기 폴더 파일을 그 자리에서 읽기만(서류관리 원본표는 합친 칸·줄바꿈을 잃음)
                     try: tt = 엑셀(os.path.join(s[0]['폴더'], 경), g)   # PO·CI·PL 이 한 파일이면 PO = 「PO」 시트
                     except Exception as e: tt = f'오류 {type(e).__name__}'
                     if isinstance(tt, str):
                         print('  못읽음', tt, g, x['이름']); 모음['못읽음'][tt] = 모음['못읽음'].get(tt, 0) + 1; continue
-                    시트, 머리, 줄, 위 = tt; 날 = 위날짜(위)
+                    시트, 머리, 줄, 위 = tt; 날 = 서날 or 위날짜(위)
                     담기({'차수': c['차수'], '서류': g, '파일': x['이름']}, 시트, 머리, 줄, 날 or 날짜(x['이름']), '서류' if 날 else '파일이름', 모음); continue
                 q = ss[0]; rows = [[글(v) for v in (r.get('c') if isinstance(r, dict) else r)] for r in q['rows']]
                 h, ff = q.get('h', 1), q.get('f', len(rows))
-                b = ci.get('brief') or {}
-                날 = 날짜(b.get('orderDate') or ci.get('invoiceDate') or ''); 날출 = '서류' if 날 else '파일이름'
+                날 = 서날; 날출 = '서류' if 날 else '파일이름'
                 담기({'차수': c['차수'], '서류': g, '파일': x['이름']}, q['name'], rows[h - 1] if h else [], rows[h:ff], 날 or 날짜(x['이름']), 날출, 모음)
     return 모음
 
@@ -288,6 +380,18 @@ def main():
     if '--시험' in sys.argv:
         assert 번호칸펴기(['품명', '', 'Qty'], [['1', 'Gana TABLE', '5'], ['1-1', 'Dara', '6']]) == [['Gana TABLE', '', '5'], ['Dara', '', '6']]
         assert 번호칸펴기(['품명', '', 'Qty'], [['가나', '설명 글', '5']]) == [['가나', '설명 글', '5']]   # 번호 칸이 아니면 그대로
+        머 = ['품명', 'code', 'Qty', 'Color']
+        t = [머, ['가나\nGana', 'a_1', '3', '흑'], [위합, 'a_2', '4', '백'], ['', '', '7', '']]
+        assert 표뜨기(t)[1] == t[1:3]                                     # 글 없는 합계 줄에서 멈춤
+        assert 표뜨기(t[:3] + [['다라', 'b_1', '7', '흑']])[1][-1][1] == 'b_1'    # 합과 수량이 우연히 같아도 제품이면 남음
+        assert 선이음([t[:2], t[:1] + t[2:]]) == t and 선이음([t[:2], t[2:]]) == t   # 다음 쪽 — 머리가 되풀이되든 없든
+        모 = {'파일들': [], '줄': []}; 담기({'차수': 'c', '서류': 'PO', '파일': 'f'}, '표 PDF', ['품명', 'CBM', 'CBM', 'Price'], [['가나', '1', '2', '9'], [위합, '3', '4', '9']], '', '', 모)
+        assert 모['파일들'][0]['열'] == ['품명', 'CBM', 'CBM (2)', 'Price'] and 모['줄'][1] == {'f': 0, '값': {'CBM': '3', 'CBM (2)': '4'}, '가림': ['Price'], '합': ['품명']}
+        assert 번호칸펴기(['품명', 'QTY', ''], [['가나', '60', 'PCS']]) == [['가나', '60', 'PCS']]   # 수량 옆 단위 칸이 수량을 덮던 것
+        assert 표뜨기([['Item name', 'color', 'Size', 'Goods Value', 옆합], [위합, 위합, 'W', 'Unit price', 'Quantity'], ['가나', '흑', '1', '$9', '3']])[0][3:] == ['Goods Value Unit price', 'Quantity']
+        assert 뭉침(['품명', 'QTY'], [['가\n나', '3\n4']]) and not 뭉침(['품명', 'QTY'], [['가\n나', '3'], ['다', '4']])
+        assert 합계줄인가([['가', '3'], ['나', '4']], ['*Remark Please', '7'])
+        assert 날짜('INVOICE DATE:20260825') == '2026-08-25'
         print('✓ 시험 통과'); return
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     if '--거래처' not in sys.argv or not a: print(__doc__); sys.exit(1)

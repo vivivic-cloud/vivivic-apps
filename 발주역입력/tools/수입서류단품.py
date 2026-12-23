@@ -153,12 +153,12 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
         글칸 = 칸(열, r'name|desc|model|colou?r|色|컬러|size|사이즈|尺寸|type|구성|item|goods|marks|dimension|품명|code|벤더코드|c/t|옵션|zh#', r'price|box size|packing|remark|carton|/ctn|hs code|HS number|item number|^\d+[.)] ?(marks|origin)')
         양 = next((수(v[h]) for h in 수칸 if 수(v.get(h)) is not None), None)
         글 = ' '.join(엔(v[h]) for h in 글칸 if v.get(h))
-        # 엑셀은 세로로 합친 칸이 맨 윗줄에만 있음 → 아래로 이음. PDF 는 가운데 줄에 글이 와서 안 이음.
+        # 세로로 합친 칸은 맨 윗줄에만 있음 → 아래로 이음(「표 PDF」 는 정말 합친 칸 `합` 만). 선 없는 「PDF n쪽」 은 가운데 줄에 글이 와서 안 이음.
         덧 = ''; 덧칸 = {}
         if not str(F.get('시트', '')).startswith('PDF'):
             for h in 칸(글칸, '.', r'code'):
                 if v.get(h): 이은[h] = 엔(v[h])
-                elif 이은.get(h) and 양 is not None: 덧 += ' ' + 이은[h]; 덧칸[h] = 이은[h]
+                elif 이은.get(h) and 양 is not None and (F.get('시트') != '표 PDF' or h in r.get('합', ())): 덧 += ' ' + 이은[h]; 덧칸[h] = 이은[h]
         코 = []
         for h in 글칸:
             for t in re.split(r'[\s()/,]+', 엔(v.get(h))):

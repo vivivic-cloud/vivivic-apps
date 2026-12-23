@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.19.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.20.0
+     v1.20.0(12-23): 사장님 「발주서 등 원본줄에 맞지 않게 칸이 작성되는 이유가 뭐야」 — PDF 를 글자 높이로 나눠 한 제품이 2~3줄로 쪼개지고 첫 쪽만 읽던 것 → tools/수입서류내용.py 가 표 선을 따라 모든 쪽을 읽음. 이 쪽 = 세로로 합친 칸(줄의 `합`)을 원본처럼 합쳐 그림.
+       사장님 「단품명 밑에 설명들 나보라고 적은거야 기록으로 적은거야?」 · 「프로그램은 이미 알고 있잖아」 — 연결한 까닭·후보 설명은 접힌 「까닭」 을 눌러야 보임(자료는 그대로).
      v1.19.1(12-23): PO/CI 화면을 바로 열거나 새로고침하면 「Cannot read properties of undefined (reading 'has')」 로 멈추던 것 — 서류 내용을 읽기 전에 그릴 때 `서류들앞.들`·`차수날앞.맵` 이 없었음.
      v1.19.0(12-23): 사장님 「이런후보는 다른색으로 표기해줘 / 다른색으로 표기해서 연결해줘」(구매입고 수량이 같고 이름도 비슷한 후보) — 창고 `_단품연결`.명칭[명키] 에 `단서` 가 붙은 연결 = 노란 칸 「구매입고로 연결 · 확인 전」. 「맞음」 누르면 단서가 떨어져 보통 연결이 됨. 다른 연결보다 늘 뒤라 사람이 고른 것을 못 덮음.
        사장님 「업체박스중 최근 구매입고 이력이 많은 순으로 상위에 나타나게해줘」 · 「최근 1년」 — 창고 `_입고순` {업체: {이름: {수, 끝}}, 때}(건수·마지막 날만, 단가 없음). 구매입고를 불러올 때마다 새로 적음 → 폰에서도 같은 순서.
@@ -177,6 +179,7 @@ html,body{height:100%;overflow:hidden}
 @media (max-width:600px){.dpr-t td.단칸{min-width:150px;max-width:190px}}
 .dpr-t td.단칸 .vp-goods-list button{white-space:normal;max-width:100%;text-align:left;overflow-wrap:anywhere}
 .단칸 .왜{font-size:10.5px;line-height:1.4;color:var(--vg-muted);padding-top:3px;overflow-wrap:anywhere}
+details.왜 summary{display:inline-block;cursor:pointer;padding:3px 8px 3px 0;text-decoration:underline}
 .단칸 b.상{font-size:11px;color:var(--vg-ink)}
 .단칸 b.상.없음{color:var(--vg-red)}
 .단칸 .후보{display:block;font:inherit;font-size:11.5px;text-align:left;margin-top:4px;padding:5px 8px;border:1px solid #C7C7C3;border-radius:6px;background:#fff;color:var(--vg-body);cursor:pointer;overflow-wrap:anywhere}
@@ -213,7 +216,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.19.1</div>
+  <div class="badge">v1.20.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="제목줄"><h1>수입관리</h1><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button></div>
@@ -349,7 +352,7 @@ function 내용읽기(){
     if(!d.exists()) return [];
     const v = d.data(), 줄 = [...(v.줄 || [])];
     for(let i = 2; i <= (v.조각 || 1); i++){ const e = await getDoc(doc(window.db, ...창고자리, `_서류내용_${거}~${i}`)); 줄.push(...(e.exists() ? e.data().줄 || [] : [])); }
-    return 줄.map(x => ({ 거래처: 거, ...(v.파일들 || [])[x.f], 값: x.값, 가림: x.가림, 단품: x.단품 }));
+    return 줄.map(x => ({ 거래처: 거, ...(v.파일들 || [])[x.f], 값: x.값, 가림: x.가림, 합: x.합, 단품: x.단품 }));
   }, () => []);
   const 연 = getDoc(doc(window.db, ...창고자리, '_단품연결')).then(d => { const v = d.exists() ? d.data() : {}; 단연결 = v.링크 || {}; 명연결 = v.명칭 || {}; }, () => 벤상태('사람이 고른 단품 연결을 읽지 못했습니다', true));
   Promise.all([연, ...Object.keys(서류 || {}).map(한)]).then(([, ...r]) => { 내용 = r.flat(); 그리기(); 다리묻기(false).then(로그인됨); });
@@ -379,7 +382,7 @@ function 줄연결(x){
 }
 const 단상 = x => { if(!x.단품) return ''; const 이 = 줄연결(x); return !이 ? x.단품.상 : 이.단서 ? '단서' : '맞음'; };
 const 단서감 = (안) => `<div class="단서칸"><b class="상 단서">구매입고로 연결 · 확인 전</b>${안}</div>`;
-const 단추들 = 코드들 => 코드들.map(c => VP단품단추.단추글(c, 코드명.get(c) || c)).join(''), 왜글 = t => t ? `<div class="왜">${글(t)}</div>` : '';
+const 단추들 = 코드들 => 코드들.map(c => VP단품단추.단추글(c, 코드명.get(c) || c)).join(''), 알림글 = t => `<div class="왜">${글(t)}</div>`, 왜글 = t => t ? `<details class="왜"><summary>까닭</summary>${글(t)}</details>` : '';   /* v1.20.0 까닭은 눌러야 보임 */
 /* v1.18.1 후보 하나 = 공용 단품 단추(누르면 상세) + 까닭 + 연결 단추. 단품 단추를 눌러도 연결되지 않음 */
 const 후보글 = (열, 코드, 말 = '', 넣을 = 코드, 단서) => `<div class="후보칸${단서 ? ' 단서칸' : ''}">${단추들(코드.split('+'))}${말}<button type="button" class="후보" ${열} data-코드="${글(넣을)}">${코드.includes('+') ? '이 단품들로' : '이 단품으로'} 연결</button></div>`;
 function 단품칸(x){
@@ -412,7 +415,7 @@ document.getElementById('속').addEventListener('input', e => {
   if(i.nextElementSibling !== 찾은) i.after(찾은);
   const 말 = i.value.trim(), 들 = 말 ? 단품검색.찾기([...코드명].map(([코드, 이름]) => ({ 코드, 이름 })), 말) : [], 앞 = i.dataset.더하기 ? i.dataset.더하기.split('+') : [];
   const 열 = i.dataset.명키 ? `data-명키="${글(i.dataset.명키)}"` : `data-열쇠="${글(i.dataset.열쇠)}"`;
-  찾은.innerHTML = 들.slice(0, 30).map(d => 후보글(열, d.코드, '', [...new Set([...앞, d.코드])].join('+'))).join('') + (!말 ? '' : !들.length ? 왜글('맞는 단품 없음') : 들.length > 30 ? 왜글(`외 ${들.length - 30}개 · 더 자세히 적어 주세요`) : '');
+  찾은.innerHTML = 들.slice(0, 30).map(d => 후보글(열, d.코드, '', [...new Set([...앞, d.코드])].join('+'))).join('') + (!말 ? '' : !들.length ? 알림글('맞는 단품 없음') : 들.length > 30 ? 알림글(`외 ${들.length - 30}개 · 더 자세히 적어 주세요`) : '');
   VP단품단추.칠하기(찾은);
 });
 /* v1.16.0 고른 서류 종류의 서류(표)들 — 업체 탭·월 칸 숫자와 표가 같은 셈을 씀 */
@@ -429,8 +432,9 @@ function 서류들(){
   for(const 모두 of 문서.values()){
     const 몸 = 제품줄(모두); if(!몸.length) continue;
     const x0 = 몸[0], 열 = [...new Set(x0.열)].filter(c => 몸.some(x => (x.값 || {})[c] || (x.가림 || []).includes(c)));
-    const 칸들 = 몸.map(x => 열.map(c => (x.가림 || []).includes(c) ? '<td class="가림">000,000</td>' : `<td class="원">${글((x.값 || {})[c])}</td>`).join(''));
-    들.push({ x0, 몸, 열, 칸들, 열쇠: [x0.거래처, x0.차수, x0.서류, 열, ...칸들].join('|') });
+    /* v1.20.0 칸 하나 = {앞: 합친 칸의 첫 줄 번호, 글} — 세로로 합친 칸은 첫 줄 값을 같이 씀 */
+    const 칸들 = []; 몸.forEach((x, i) => 칸들.push(열.map((c, j) => i && (x.합 || []).includes(c) ? 칸들[i - 1][j] : { 앞: i, 글: (x.가림 || []).includes(c) ? ' class="가림">000,000</td>' : ` class="원">${글((x.값 || {})[c])}</td>` })));
+    들.push({ x0, 몸, 열, 칸들, 열쇠: [x0.거래처, x0.차수, x0.서류, 열, ...칸들.map(r => r.map(a => a.앞 + a.글).join(''))].join('|') });
   }
   /* v1.18.0 날짜를 못 읽은 서류 = 같은 차수의 다른 서류 날짜로 달을 잡음(표 제목에 그렇게 적음) */
   for(const d of 들) d.날 = d.x0.날짜 || 차수날(d.x0.거래처, d.x0.차수);
@@ -466,7 +470,11 @@ function 내용표(k, 앞글){
   const 단쓸 = 통관임() ? '' : 단필; let h = '', 앞 = '', 표수 = 0;
   for(const { x0, 날, 몸, 열, 칸들 } of 보일서류(k, 월필)){
     const 머 = [x0.차수, x0.서류, x0.날짜 || (날 ? `날짜 못 읽음(같은 차수 서류 날짜 ${날})` : '날짜 없음'), /_변경\.\w+$/.test((x0.파일 || '').normalize('NFC')) && '변경'].filter(Boolean).join(' · '), 제목 = 글(머) + 원본길(x0), 단 = 몸.some(x => x.단품);
-    const 줄들 = 몸.map((x, i) => 단쓸 && 단상(x) !== 단쓸 ? '' : '<tr>' + (단 ? 단품칸(x) : '') + 칸들[i] + '</tr>').join(''); if(!줄들) continue;
+    const 보일 = 몸.map((x, i) => i).filter(i => !단쓸 || 단상(몸[i]) === 단쓸); if(!보일.length) continue;
+    const 줄들 = 보일.map((i, n) => '<tr>' + (단 ? 단품칸(몸[i]) : '') + 칸들[i].map((a, j) => {
+      if(n && 칸들[보일[n - 1]][j] === a) return '';
+      let 폭 = 1; while(n + 폭 < 보일.length && 칸들[보일[n + 폭]][j] === a) 폭++;
+      return `<td${폭 > 1 ? ` rowspan="${폭}"` : ''}` + a.글; }).join('') + '</tr>').join('');
     h += (제목 === 앞 ? '' : `<div class="문머리">${제목}</div>`) + '<table class="dpr-t"><thead><tr>' + (단 ? '<th>벤더피아 단품</th>' : '') + 열.map(c => `<th>${글(c)}</th>`).join('') + '</tr></thead><tbody>' + 줄들 + '</tbody></table>' + 계좌줄(x0); 앞 = 제목; 표수++;
   }
   return '<div class="표통">' + 앞글 + h + (표수 ? '' : `<div class="state"><div class="big">${내용 ? '제품 내용이 없습니다' : '서류 내용을 읽는 중입니다…'}</div></div>`) + '</div>';
@@ -514,7 +522,7 @@ function 매칭쪽(k){
       단 = 단추들(코드들) + 왜글(n.수동 ? `단품매칭에서 연결 · 서류 ${n.줄들.length - 따로}줄${따로 ? ` (줄에서 따로 고른 ${따로}줄은 그대로)` : ''}` : [...n.이은.values()][0].까닭)
         + `<button type="button" class="후보" ${열} data-찾기="1" data-더하기="${글(코드들.join('+'))}">단품 더하기</button>` + (n.수동 ? `<button type="button" class="후보" ${열} data-취소="1">연결 취소</button>` : 고름('다른 단품으로 바꾸기'));
     } else 단 = `<b class="상 ${n.상}">${n.이은.size > 1 ? '확인 필요 · 서로 다른 단품에 연결됨' : n.이은.size ? `확인 필요 · ${n.안된}줄 연결 안 됨` : n.상 === '확인' ? '확인 필요' : '못 찾음'}</b>`
-        + n.후.map(([c, 말]) => 후보글(열, c, 말.map(왜글).join(''), c, n.단서후.has(c))).join('') + 고름(n.후.length ? '다른 단품 고르기' : '단품 고르기');
+        + n.후.map(([c, 말]) => 후보글(열, c, 왜글(말.join(' · ')), c, n.단서후.has(c))).join('') + 고름(n.후.length ? '다른 단품 고르기' : '단품 고르기');
     h += `<tr><td class="명칸">${글(n.명)}${n.홀 ? 왜글('색이나 제품군이 서류에 안 적혀 이 차수에만 연결됨') : ''}</td><td class="단칸">${단}</td><td class="곳칸">${곳들.slice(0, 3).join('')}${곳들.length > 3 ? `<details><summary>외 ${곳들.length - 3}개 차수</summary>${곳들.slice(3).join('')}</details>` : ''}</td></tr>`;
   }
   return h + '</tbody></table>' + (내용 ? (들.length ? '' : '<div class="state"><div class="big">글로 옮긴 서류가 없는 업체입니다</div></div>') : '<div class="state"><div class="big">서류 내용을 읽는 중입니다…</div></div>') + '</div>';
