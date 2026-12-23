@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.22.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.22.2
+     v1.22.2(12-23): 에이엠티·로앤·이룸 명세와 같게(사장님 「…단품검색에 입력한 문구와 관련없는 제품이 나타납니다」) — 칸 안 단품 검색 = 공용 단품검색.js: 친 낱말이 모두 든 단품만, 없으면 「맞는 단품 없음」. 칸을 열 때 저절로 든 이름의 비슷한 순은 그대로.
      v1.22.1(12-22): 새 줄 이름 없는 칸 = 다른 줄과 같은 「제품」 · 벤더피아 로그아웃일 때 「벤더피아 로그인 필요」 로 보임.
      v1.22.0(12-22): 사장님 「업체별단품명 해당 거래처 페이지에서 벤더피아의 새로운 단품명을 추가 할 수 있도록 해줘 벤더피아연동으로 실제 현재의 단품명이 검색되어야 하고 검색방식은 다른 검색창들과 동일하게 .. 이렇게 생성된 단품명 칸도 다른 단품명과 동일하게 작동해야 하고 테스트서버용 등등 모든 영림품 품목등록 기존 연결점과 동일하게 연결 되어야 함」
        — 「단품 찾기」 옆 검색칸(#새칸) = 칸 안 단품 검색과 같은 드롭(.vpd). 목록 = 누를 때 확장 단품다리에 「다시」(벤더피아 단품관리를 지금 새로 받음, 5분 안은 그대로) · 받는 동안·확장 없음·로그인 전 = 공개 사본(드롭 맨 위에 어느 것인지 적음).
@@ -226,7 +227,7 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.22.1</div>
+  <div class="badge">v1.22.2</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
@@ -239,7 +240,7 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
-<script src="벤더피아실시간.js?v=1.4.0"></script>
+<script src="벤더피아실시간.js?v=1.4.0"></script><script src="단품검색.js?v=1"></script>
 
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_업체별단품'];
@@ -695,9 +696,9 @@ function 후보그리기(input){
   실시간묻기(input);
   const 낱 = input.value.toLowerCase().split(/\s+/).filter(Boolean);
   후보들 = [];
-  if(낱.length) for(const d of 목){ if(낱.every(w => d.찾글.includes(w))){ 후보들.push(d); if(후보들.length >= 50) break; } }
+  if(낱.length) 후보들 = 단품검색.찾기(목, input.value).slice(0, 50);
   let t = input.dataset.새줄 ? `<div class="msg">${지금글()}</div>` : '';   /* v1.22.0 */
-  if(낱.length && !후보들.length){
+  if(낱.length && !후보들.length && !input.dataset.친){
     const 조 = [...new Set(input.value.toLowerCase().match(/[가-힣]+|[0-9]+|[a-z]+/g)||[])].filter(w => w.length >= 2);
     const 점 = [];
     목.forEach((d,j) => { let n=0, k=''; for(const w of 조){ const y = d.찾글.includes(w); if(y) n++; k += y?'1':'0'; } if(n) 점.push({d,n,k,j}); });
@@ -844,7 +845,7 @@ VP단품단추.빨강누름 = (b) => {
   input.focus(); input.select();
   후보그리기(input);
 };
-document.addEventListener('input', e => { if(e.target.matches('.vk input')) 후보그리기(e.target); });
+document.addEventListener('input', e => { if(e.target.matches('.vk input')){ e.target.dataset.친 = '1'; 후보그리기(e.target); } });
 document.addEventListener('focusout', e => { if(e.target.matches('.vk input')) setTimeout(() => { if(후보칸 === e.target && document.activeElement !== e.target) 후보닫기(); }, 0); });
 document.addEventListener('keydown', e => {
   if(!e.target.matches('.vk input')) return;

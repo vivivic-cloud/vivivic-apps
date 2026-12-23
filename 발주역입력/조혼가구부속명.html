@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 조혼가구부속명 — 드라이브 「하준이형」 엑셀(조혼가구 발주서 시트들) 목록. 사장님 11-24 「발주역입력 메뉴에 조혼가구부속명 메뉴를 만들고 폴더에 하준이형 파일을 목록으로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.30.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.30.3
+     v1.30.3(12-23): 에이엠티·로앤·이룸 명세와 같게(사장님 「…단품검색에 입력한 문구와 관련없는 제품이 나타납니다」) — 칸 안 단품 검색 = 공용 단품검색.js: 친 낱말이 모두 든 단품만, 없으면 「맞는 단품 없음」. 칸을 열 때 저절로 든 이름의 비슷한 순은 그대로.
      v1.30.2(12-15): 사장님 「현재 페이지에 메뉴로 있는 비빅품목등록 1213도 1214 파일로 업데이트 해줘」 — 쪽길 탭 「vivic 품목등록1213」 → 「vivic 품목등록1214」(글자만).
      v1.30.1(12-14): 사장님 「비빅품목등록 1213 이게 최신파일이야 … 이전 이파일과 관련있는곳 업데이트 빠짐없이해줘」 — 쪽길 탭 「vivic 품목등록1209」 → 「vivic 품목등록1213」(기준 엑셀 = Vivic품목등록1213), 글자만 바꿈.
      v1.30.0(12-14): 사장님 「선택목록에 등록완료된 거래처필터링으로 필터링되게 해주세요 이와관련 모든 선택목록 거래처 필터링은 기본 입니다.」 — 합판코드·필름코드 드롭은 이미 입력폼 자재 완료 + 거래처 체크(shared/구매처.js) · 저장값이 완료 자재 아님 = 빨강(지우지 않음 · 마우스 까닭) · 구매처.js v2.
@@ -254,7 +255,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.30.2</div>
+  <div class="badge">v1.30.3</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html" class="on">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구부속명</h1>
@@ -778,10 +779,10 @@ function 단품더함(키, 뒤, x){ const 들 = 단품들(키); if(들.some(y =>
 function 생산열기(inp){
   const 단 = inp.classList.contains('단품찾'), q = 찾글2(inp.value);
   let 비슷 = false;
-  const 들 = 단 ? (() => {   /* v1.10.0 로앤·이룸 단품 검색과 같은 셈 — 낱말 모두 맞음 → 없으면 비슷한 순 · 고른 단품 ✓ */
+  const 들 = 단 ? (() => {   /* v1.10.0 로앤·이룸 단품 검색과 같은 셈 — 친 글 = 낱말 모두 맞음만(단품검색.js) · 칸을 열 때 저절로 든 이름만 비슷한 순 · 고른 단품 ✓ */
       const 목 = 조혼단품(), 고 = new Set(단품들(inp.dataset.g).map(y => y.코드)), 찾 = d => (d.이름 + ' ' + d.코드).toLowerCase().replace(/\s+/g, ''), 낱 = inp.value.toLowerCase().split(/\s+/).filter(Boolean);
-      let 후 = 낱.length ? 목.filter(d => 낱.every(w => 찾(d).includes(w))) : 목.slice();
-      if(낱.length && !후.length){ const 조 = [...new Set(inp.value.toLowerCase().match(/[가-힣]+|[0-9]+|[a-z]+/g) || [])].filter(w => w.length >= 2), 점 = [];
+      let 후 = 단품검색.찾기(목, inp.value);
+      if(낱.length && !후.length && !inp.dataset.친){ const 조 = [...new Set(inp.value.toLowerCase().match(/[가-힣]+|[0-9]+|[a-z]+/g) || [])].filter(w => w.length >= 2), 점 = [];
         목.forEach((d, j) => { const g = 찾(d); let n = 0, k = ''; for(const w of 조){ const y = g.includes(w); if(y) n++; k += y ? '1' : '0'; } if(n) 점.push({ d, n, k, j }); });
         점.sort((a, b) => b.n - a.n || (a.k < b.k ? 1 : a.k > b.k ? -1 : 0) || a.j - b.j); 후 = 점.map(x => x.d); 비슷 = 후.length > 0; if(!비슷) 후 = 목.slice(); }
       return 후.map(x => ({ v:x.코드, t:(고.has(x.코드) ? '✓ ' : '') + x.이름 + ' · ' + x.코드 })); })()
@@ -792,10 +793,10 @@ function 생산열기(inp){
       if(칸.classList.contains('단품찾')){ const x = 조혼단품().find(y => y.코드 === it.dataset.v); 칸.value = ''; if(x) 단품더함(칸.dataset.g, 칸.dataset.뒤, x); }
       else { 칸.value = it.dataset.v; 부속고름(칸.dataset.k, 칸.dataset.r, it.dataset.v); } }); }   /* 칸 글을 고른 값으로 — 떠날 때 친 글로 덮지 않게 */
   생산창.칸 = inp;
-  생산창.innerHTML = (비슷 ? '<div class="msg">다 맞는 단품 없음 — 비슷한 순</div>' : '') + 들.map(x => `<div data-v="${글(x.v)}">${글(x.t)}</div>`).join('');
+  생산창.innerHTML = (비슷 ? '<div class="msg">다 맞는 단품 없음 — 비슷한 순</div>' : 단 && !들.length ? '<div class="msg">맞는 단품 없음</div>' : '') + 들.map(x => `<div data-v="${글(x.v)}">${글(x.t)}</div>`).join('');
   const r = inp.getBoundingClientRect(), 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight, 폭 = 단 ? 340 : 260;
   Object.assign(생산창.style, { left:Math.max(4, Math.min(r.left, innerWidth - 폭 - 4)) + 'px', top:(r.bottom + 10) + 'px', width:폭 + 'px', maxHeight:Math.max(60, Math.min(280, 끝 - r.bottom - 18)) + 'px' });
-  생산창.hidden = !들.length;
+  생산창.hidden = !들.length && !단;
 }
 const 찾칸 = e => e.target.closest && e.target.closest('#속 .부속찾, #속 .단품찾');
 document.addEventListener('click', e => {
@@ -823,9 +824,9 @@ function 찾음펼침(){   /* v1.10.1 */
 document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.closest && e.target.closest('#속 .단찾')) setTimeout(찾음펼침, 0); }, true);
 document.addEventListener('click', e => { if(e.target.closest && e.target.closest('#속 .단찾 button, .vpd div[data-i]')) setTimeout(찾음펼침, 0); }, true);
 document.addEventListener('focusin', e => { const i = 찾칸(e); if(!i) return;
-  if(i.classList.contains('단품찾') && !i.value && i.dataset.이){ i.value = i.dataset.이; i.select(); const 막기 = ev => ev.preventDefault(); i.addEventListener('mouseup', 막기, { once:true }); setTimeout(() => i.removeEventListener('mouseup', 막기), 600); }   /* v1.10.0 로앤·이룸과 같음 — 기본 = 고른 단품명, 없으면 제품명 */
+  if(i.classList.contains('단품찾') && !i.value && i.dataset.이){ i.value = i.dataset.이; delete i.dataset.친; i.select(); const 막기 = ev => ev.preventDefault(); i.addEventListener('mouseup', 막기, { once:true }); setTimeout(() => i.removeEventListener('mouseup', 막기), 600); }   /* v1.10.0 로앤·이룸과 같음 — 기본 = 고른 단품명, 없으면 제품명 */
   생산열기(i); });
-document.addEventListener('input', e => { const i = 찾칸(e); if(i) 생산열기(i); });
+document.addEventListener('input', e => { const i = 찾칸(e); if(i){ i.dataset.친 = '1'; 생산열기(i); } });
 document.addEventListener('keydown', e => { const i = 찾칸(e); if(!i) return;
   if(e.key === 'Enter'){ e.preventDefault();
     if(i.classList.contains('단품찾')){ const 첫 = 생산창 && !생산창.hidden && 생산창.querySelector('[data-v]'); 생산닫기(); const x = 첫 && 조혼단품().find(y => y.코드 === 첫.dataset.v); i.value = ''; if(x) 단품더함(i.dataset.g, i.dataset.뒤, x); }
