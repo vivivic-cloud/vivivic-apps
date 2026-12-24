@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 조혼가구 출고내역 — 조혼가구 거래명세서(스캔 PDF, 날마다)를 한 목록으로 본다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.0
+     v1.2.0(12-24): 사장님 「아 제품명도 업체별단품명 조혼의 단품명과 ,조혼생산제품정보 페이지에서 선택된 벤더피아 단품명 중에서 선택 할 수 있게해줘 이렇게 명세서 명과 영림원 등록명을 매칭해야함」
+       — 제품명 옆 「단품명」 칸 = 「단품명 선택」(여러 개 · 명세서 제품명은 그대로) · 목록 = 업체별 단품명 조혼가구(교체된 단품은 새 이름) + 조혼생산제품정보 `_입력.단품` · 명세서 제품명과 낱말이 많이 겹치는 것부터(차례만 — 저절로 안 고름). 저장 = 같은 `_구분` 문서의 단품들:[{코드, 이름}].
      v1.1.0(12-24): 사장님 「조혼출고내역 누계에 월 합산 수량만 보이게 하고 제품명 옆에 가공인지 /조립인지 고를 수 있게하고 부속일때 이 부속을 테스트서버용 부속 선택칸과 동일한 부속이 선택 할 수 있게해줘」
        — 누계 = 제품명 · 구분 · 달마다 수량만(총수량·단가·금액·금액 없는 줄 칸 뺌, 많이 나간 순) · 구분 칸 = 가공/조립(다시 누르면 풀림) · 가공이면 「부속 선택」(여러 개).
        부속 목록 = 품목등록test서버용 부속명 ▾ 와 같은 셈(업체단품고름.js 등약) · 같은 창고 — 거기서 신규등록하면 여기에도 나옴. 고른 값 = `발주역입력_조혼출고_구분`(제품명마다 하나, 모든 달 같이). 고르지 않은 제품 = 빈칸(저절로 안 채움).
@@ -18,7 +20,7 @@
 <script src="공유.js?v=1"></script>
 <script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치 — 모듈보다 먼저 -->
 <script src="../shared/담당자자료.js?v=1"></script>
-<script src="단품검색.js?v=1"></script><script src="업체단품고름.js?v=13"></script>   <!-- v1.1.0 부속 목록 -->
+<script src="단품검색.js?v=1"></script><script src="업체단품고름.js?v=13"></script><script src="업체단품목록.js?v=12-23"></script>   <!-- v1.1.0 부속 목록 · v1.2.0 조혼 단품 목록 -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
@@ -39,7 +41,7 @@
         if (읽음) return;
         try {
             if (!u) { await signInAnonymously(auth); return; }
-            읽음 = true; window.구분듣기();
+            읽음 = true; window.구분듣기(); window.단품듣기();
             const [q, 온] = await Promise.all([getDocs(자리), 담당자자료.모음('조혼출고')]);   /* 금액 = 담당자 전용 칸 */
             window.목록받음(q.docs.filter(d => !d.id.startsWith('_')).map(d => 온.get(d.id) || d.data()));
         } catch (e) { window.목록못읽음('창고를 읽지 못했습니다', (e && (e.code || e.message)) || ''); }
@@ -109,19 +111,19 @@ html,body{height:100%;overflow:hidden}
 #찾기{align-self:flex-start;width:240px;max-width:100%;height:28px;margin-top:10px;padding:1px 6px;font:inherit;font-size:12px;border:1px solid #C7C7C3;border-radius:4px}
 @media (max-width:600px){#찾기{font-size:16px;height:44px} .chip::after{inset:-8px -3px}
   .dpr-t .긴{white-space:normal;min-width:150px;max-width:150px}}   /* 폰 = 붙박이 제품명이 화면을 다 차지하지 않게 */
-/* v1.1.0 구분 칸 · 부속 드롭 */
-.구분 button{font:inherit;font-size:11px;font-weight:600;line-height:16px;padding:1px 7px;margin-right:3px;border:1px solid #C7C7C3;border-radius:4px;background:var(--vg-bg);color:var(--vg-muted);cursor:pointer}
-.구분 button[aria-pressed="true"]{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}
-.구분 .부속{display:flex;flex-wrap:wrap;gap:3px;max-width:240px;margin-top:3px}
-.구분 .부속 button{margin:0;color:var(--vg-ink)}
-.구분 .부속 .부고름{border-style:dashed;color:var(--vg-muted)}
+/* v1.1.0 구분 칸 · 부속 드롭 · v1.2.0 단품명 칸 */
+.짝칸 button{font:inherit;font-size:11px;font-weight:600;line-height:16px;padding:1px 7px;margin-right:3px;border:1px solid #C7C7C3;border-radius:4px;background:var(--vg-bg);color:var(--vg-muted);cursor:pointer}
+.짝칸 button[aria-pressed="true"]{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}
+.짝칸 .고른들{display:flex;flex-wrap:wrap;gap:3px;max-width:240px}.짝칸 button+.고른들{margin-top:3px}
+.짝칸 .고른들 button{margin:0;color:var(--vg-ink);white-space:normal;text-align:left}
+.짝칸 .고른들 .더고름{border-style:dashed;color:var(--vg-muted)}
 .vpd{position:fixed;z-index:50;width:240px;background:var(--vg-bg);border:1px solid #C7C7C3;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.12);overflow-y:auto}
 .vpd input{position:sticky;top:0;display:block;width:100%;height:26px;padding:1px 6px;font:inherit;font-size:11.5px;border:0;border-bottom:1px solid #C7C7C3;background:var(--vg-bg);outline:none}
 .vpd button{display:block;width:100%;text-align:left;padding:4px 8px;font:inherit;font-size:11.5px;line-height:1.3;border:0;border-bottom:1px solid #EDEDEA;background:none;color:var(--vg-body);cursor:pointer}
 .vpd button:hover{background:var(--vg-fill)}.vpd button:disabled{color:var(--vg-muted);cursor:default}
 .vpd .msg{padding:6px 8px;font-size:11.5px;color:var(--vg-muted)}
 .띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
-@media (max-width:600px){.구분 button{min-height:32px;padding:1px 10px}.vpd input{font-size:16px;height:40px}.vpd button{padding:9px 8px}}
+@media (max-width:600px){.짝칸 button{min-height:32px;padding:1px 10px}.vpd input{font-size:16px;height:40px}.vpd button{padding:9px 8px}}
 </style>
 <script src="단가막.js?v=2"></script>
 </head>
@@ -130,7 +132,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.1.0</div>
+  <div class="badge">v1.2.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html" class="on">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구 출고내역</h1>
@@ -149,7 +151,7 @@ const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 const 수 = v => { const t = String(v ?? '').replace(/,/g,''); return /^-?\d+(\.\d+)?$/.test(t) ? +t : null; };
 const 칸 = ['출고일','제품명','수량','단가','금액','비고','원본 파일'], 머리 = { '단가':'단가(VAT포함)', '금액':'금액(VAT포함)' };
 const 숫자칸 = new Set(['수량','단가','금액']), 금액칸 = new Set(['단가','금액']), 붙박이 = '제품명';
-const 차례 = [붙박이, '구분', ...칸.filter(k => k !== 붙박이)];   /* 옆으로 밀어도 제품명이 남게 맨 앞 */
+const 차례 = [붙박이, '단품명', '구분', ...칸.filter(k => k !== 붙박이)];   /* 옆으로 밀어도 제품명이 남게 맨 앞 */
 const 찾기 = document.getElementById('찾기'), 속 = document.getElementById('속'), 상태 = document.getElementById('목상태');
 const 달글 = m => +m.slice(5) + '월', 수글 = x => x.toLocaleString('ko-KR');
 let 줄들 = [], 고른 = '전체', 답했나 = false, 틀만 = false;   /* 틀만 = 계산이 틀린 줄만 보기 */
@@ -174,7 +176,7 @@ document.getElementById('고름').onclick = e => { const b = e.target.closest('.
 function 달고름(m, 만 = false){ 고른 = m; 틀만 = 만; document.querySelectorAll('#고름 .chip').forEach(x => x.classList.toggle('on', x.dataset.m === m)); 그리기(); }
 찾기.oninput = 그리기;
 
-function 그리기(){ 부속닫기();
+function 그리기(){ 드롭닫기();
   계산확인.알림(틀린수(/^\d/.test(고른) ? [고른] : [...new Set(줄들.map(r => r.달))]), 틀만, 달고름);
   const 낱 = 찾기.value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean);
   const 보임 = 줄들.filter(r => { if(고른 !== '전체' && 고른 !== '누계' && r.달 !== 고른) return false; if(틀만 && !틀린글(r)) return false;
@@ -184,7 +186,7 @@ function 그리기(){ 부속닫기();
   const cls = k => (k === 붙박이 ? 'dpr-k 긴' : '') + (숫자칸.has(k) ? ' num' : '') + (금액칸.has(k) ? ' 단가막' : '');
   const 합 = k => 보임.reduce((a, r) => a + (수(r[k]) || 0), 0).toLocaleString('ko-KR');
   속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr>' + 차례.map(k => `<th class="${k === 붙박이 ? 'dpr-k 긴' : ''}">${머리[k] || k}</th>`).join('') + '</tr></thead><tbody>'
-    + 보임.map(r => { const 틀 = 틀린글(r); return '<tr>' + 차례.map(k => k === '구분' ? 구분칸(r['제품명']) : 틀 && k === '금액' ? `<td class="${cls(k)} 틀림" data-계산="${틀}">${글(r[k])}</td>` : `<td class="${cls(k)}">${글(r[k])}</td>`).join('') + '</tr>'; }).join('')
+    + 보임.map(r => { const 틀 = 틀린글(r); return '<tr>' + 차례.map(k => k === '단품명' ? 짝칸('단품', r['제품명']) : k === '구분' ? 짝칸('부속', r['제품명']) : 틀 && k === '금액' ? `<td class="${cls(k)} 틀림" data-계산="${틀}">${글(r[k])}</td>` : `<td class="${cls(k)}">${글(r[k])}</td>`).join('') + '</tr>'; }).join('')
     + '<tr class="합">' + 차례.map(k => `<td class="${cls(k)}">${k === 붙박이 ? '합계 ' + 보임.length + '줄' : k === '수량' || k === '금액' ? 합(k) : ''}</td>`).join('') + '</tr></tbody></table></div>';
 }
 
@@ -195,9 +197,9 @@ function 누계그리기(보임){
     for(const g of [묶.get(p), 총]){ g.수 += q; g.달[r.달] = (g.달[r.달] || 0) + q; } }
   const 달칸 = g => 달들.map(m => `<td class="num">${m in g.달 ? 수글(g.달[m]) : ''}</td>`).join('');
   const 들 = [...묶.values()].sort((a, b) => b.수 - a.수 || a.p.localeCompare(b.p, 'ko'));
-  속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k 긴">제품명</th><th>구분</th>' + 달들.map(m => `<th>${달글(m)} 수량</th>`).join('') + '</tr></thead><tbody>'
-    + 들.map(g => `<tr><td class="dpr-k 긴">${글(g.p)}</td>${구분칸(g.p)}${달칸(g)}</tr>`).join('')
-    + `<tr class="합"><td class="dpr-k 긴">누계 ${들.length}줄</td><td></td>${달칸(총)}</tr></tbody></table></div>`;
+  속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k 긴">제품명</th><th>단품명</th><th>구분</th>' + 달들.map(m => `<th>${달글(m)} 수량</th>`).join('') + '</tr></thead><tbody>'
+    + 들.map(g => `<tr><td class="dpr-k 긴">${글(g.p)}</td>${짝칸('단품', g.p)}${짝칸('부속', g.p)}${달칸(g)}</tr>`).join('')
+    + `<tr class="합"><td class="dpr-k 긴">누계 ${들.length}줄</td><td></td><td></td>${달칸(총)}</tr></tbody></table></div>`;
 }
 
 /* ════ v1.1.0 제품명마다 구분(가공/조립) · 가공이면 부속 ════ */
@@ -206,25 +208,41 @@ let 구분값 = null;   /* null = 아직 못 읽음(단추 안 보임) · {열�
 const 열쇠 = p => String(p ?? '').normalize('NFC').replace(/\s+/g, '');   /* 달마다 띄어쓰기만 다른 이름 = 같은 제품(에이엠티가공과 같음) */
 const 띠 = 말 => { const el = document.getElementById('띠'); el.textContent = 말; el.hidden = !말; };
 const 까닭 = e => (e && (e.code || e.message)) || '';
-function 구분속(k){ if(!구분값) return ''; const x = 구분값[k] || {};
-  return ['가공','조립'].map(v => `<button type="button" data-구="${v}" aria-pressed="${x.구분 === v}">${v}</button>`).join('')
-    + (x.구분 === '가공' ? '<div class="부속">' + (x.부속들 || []).map(v => `<button type="button" data-뺌="${글(v)}" title="누르면 뺌">${글(v)} ×</button>`).join('') + '<button type="button" class="부고름">부속 선택</button></div>' : ''); }
-const 구분칸 = p => `<td class="구분" data-p="${글(p)}">${구분속(열쇠(p))}</td>`;
+/* 고르는 칸 두 가지 — 단품 = 단품명 칸(코드로 견줌) · 부속 = 구분 칸(이름으로 견줌, 가공일 때만) */
+const 종류 = { 단품:{ 필:'단품들', 말:'단품명', 키:d => d.코드, 값:d => ({ 코드:d.코드, 이름:d.이름 }), 목록:() => 단품목록() },
+  부속:{ 필:'부속들', 말:'부속', 키:d => d.이름 ?? d, 값:d => d.이름, 목록:() => 부속목록() } };
+const 고른것 = (종, k) => ((구분값 || {})[k] || {})[종류[종].필] || [];
+function 짝속(종, k){ if(!구분값) return ''; const x = 구분값[k] || {}, 가 = 종 === '부속';
+  return (가 ? ['가공','조립'].map(v => `<button type="button" data-구="${v}" aria-pressed="${x.구분 === v}">${v}</button>`).join('') : '')
+    + (!가 || x.구분 === '가공' ? '<div class="고른들">' + 고른것(종, k).map((v, i) => `<button type="button" data-뺌="${i}" title="${가 ? '' : 글(v.코드) + ' — '}누르면 뺌">${글(가 ? v : 단품이름.get(v.코드) || v.이름)} ×</button>`).join('') + `<button type="button" class="더고름">${종류[종].말} 선택</button></div>` : ''); }
+const 짝칸 = (종, p) => `<td class="짝칸" data-종="${종}" data-p="${글(p)}">${짝속(종, 열쇠(p))}</td>`;
+const 칸다시 = 볼 => document.querySelectorAll('#속 .짝칸').forEach(td => { const k = 열쇠(td.dataset.p); if(볼(k, td.dataset.종)) td.innerHTML = 짝속(td.dataset.종, k); });
 window.구분듣기 = () => { const { collection, onSnapshot } = window.fbRead;
   onSnapshot(collection(window.db, ...구분자리), q => { const 처음 = !구분값, 바뀐 = new Set(); 구분값 = 구분값 || {};
     q.docChanges().forEach(c => { const x = c.doc.data(), k = 열쇠(x.제품명); 바뀐.add(k); if(c.type === 'removed') delete 구분값[k]; else 구분값[k] = x; });
-    document.querySelectorAll('#속 .구분').forEach(td => { const k = 열쇠(td.dataset.p); if(처음 || 바뀐.has(k)) td.innerHTML = 구분속(k); });
-    if(부속창) 부속그리기();
-  }, e => 띠('가공·조립 구분을 읽지 못했습니다 ' + 까닭(e))); };
+    칸다시(k => 처음 || 바뀐.has(k)); if(드롭) 드롭그리기();
+  }, e => 띠('단품명·가공·조립 고른 값을 읽지 못했습니다 ' + 까닭(e))); };
 /* 화면은 onSnapshot 이 바로 고침(저장이 거절되면 저절로 되돌아감) */
 function 구분쓰기(p, 값){ const { doc, setDoc } = window.fbRead;
   setDoc(doc(window.db, ...구분자리, 열쇠(p).replace(/\//g, '／')), { 제품명:p, ...값, 고친때:new Date().toISOString() }, { merge:true })
     .then(() => 띠(''), e => 띠('저장하지 못했습니다 — 새로고침 뒤 다시 해 보십시오 ' + 까닭(e))); }
 
+/* v1.2.0 단품 목록 = 업체별 단품명 조혼가구 + 조혼생산제품정보에서 고른 단품(코드가 같으면 하나) */
+let 생산단품 = null, 단품이름 = new Map();
+function 단품목록(){ const 목 = 업체단품.목록(['조혼가구']); if(!목 || !생산단품) return null; const 있 = new Set(목.map(d => d.코드.toLowerCase()));
+  return [...목, ...생산단품.filter(d => !있.has(d.코드.toLowerCase()) && 있.add(d.코드.toLowerCase()))]; }
+window.단품듣기 = () => { const { doc, onSnapshot } = window.fbRead;
+  const 바뀜 = () => { const 목 = 단품목록(); if(!목) return; 단품이름 = new Map(목.map(d => [d.코드, d.이름])); 칸다시((k, 종) => 종 === '단품' && 고른것(종, k).length); if(드롭) 드롭그리기(); };
+  업체단품.듣기(window.db, window.fbRead, 바뀜);
+  onSnapshot(doc(window.db, ...자료길, '발주역입력_조혼생산제품정보', '_입력'), d => { 생산단품 = Object.values((d.exists() && d.data().단품) || {}).flat().filter(x => x && x.코드).map(x => ({ 코드:String(x.코드), 이름:String(x.이름 || '') })); 바뀜(); }, e => 띠('조혼생산제품정보를 읽지 못했습니다 ' + 까닭(e))); };
+/* 명세서 제품명과 겹치는 낱말이 많은 것부터 */
+function 비슷순(목, p){ const 조 = [...new Set(String(p).normalize('NFC').toLowerCase().replace(/더\s+높/g, '더높').match(/[0-9]+단|[가-힣]+|[0-9]+|[a-z]+/g) || [])].filter(w => w.length > 1), 점 = d => { const g = 열쇠(d.이름).toLowerCase(); return 조.filter(w => g.includes(w)).length; };
+  return 목.map(d => [d, 점(d)]).sort((a, b) => b[1] - a[1]).map(x => x[0]); }
+
 /* 부속 목록 = 품목등록test서버용 부속명 ▾ 와 같은 셈·같은 자료. 처음 「부속 선택」을 누를 때 읽기 시작 */
-let 부속창 = null, 부속칸 = null, 부속자료 = null;
+let 드롭 = null, 드롭칸 = null, 부속자료 = null;
 const 부속셈 = 업체단품고름.만들기({ 칸:() => 부속자료.칸, 조각:() => 부속자료.조각 });
-function 부속듣기(){ if(부속자료) return; const { doc, onSnapshot } = window.fbRead, 듣 = (이름, 됨) => onSnapshot(doc(window.db, ...품목자리, 이름), d => { 됨(d.exists() ? d.data() : {}); if(부속창) 부속그리기(); }, e => 띠('부속 목록을 읽지 못했습니다 ' + 까닭(e)));
+function 부속듣기(){ if(부속자료) return; const { doc, onSnapshot } = window.fbRead, 듣 = (이름, 됨) => onSnapshot(doc(window.db, ...품목자리, 이름), d => { 됨(d.exists() ? d.data() : {}); if(드롭) 드롭그리기(); }, e => 띠('부속 목록을 읽지 못했습니다 ' + 까닭(e)));
   부속자료 = { 칸:[], 조각:[null], 고름:null }; let 끊기 = [];
   듣('_업체별단품고름', x => { 부속자료.고름 = x; });
   듣('_시트목록', x => { const s = (x.시트들 || []).find(y => y.이름 === '품목등록업로드') || {}; 끊기.forEach(f => f());
@@ -233,28 +251,29 @@ function 부속듣기(){ if(부속자료) return; const { doc, onSnapshot } = wi
 function 부속목록(){ if(!부속자료.고름 || 부속자료.조각.some(x => !x)) return null;
   const 약 = 부속셈.등약({ 줄:부속자료.조각.flat(), 원:부속자료.고름.원 || {}, 신규:부속자료.고름.신규 || {} });
   return [...약].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([이름, 코드]) => ({ 이름, 코드 })); }
-function 부속닫기(){ if(부속창) 부속창.remove(); 부속창 = 부속칸 = null; }
-function 부속자리(){ const q = (부속칸.querySelector('.부고름') || 부속칸).getBoundingClientRect(), 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
-  부속창.style.maxHeight = Math.min(320, 끝 - 16) + 'px';
-  Object.assign(부속창.style, { left:Math.max(8, Math.min(q.left, innerWidth - 248)) + 'px', top:Math.max(8, Math.min(q.bottom + 4, 끝 - 8 - 부속창.offsetHeight)) + 'px' }); }
-function 부속그리기(){ const 목 = 부속목록(), 든 = new Set((구분값[열쇠(부속칸.dataset.p)] || {}).부속들), 들 = 목 && 단품검색.찾기(목, 부속창.querySelector('input').value);
-  부속창.querySelector('section').innerHTML = !목 ? '<div class="msg">부속 목록을 읽는 중…</div>' : !들.length ? '<div class="msg">맞는 부속명 없음</div>'
-    : 들.map(d => `<button type="button" data-부="${글(d.이름)}"${든.has(d.이름) ? ' disabled' : ''}>${든.has(d.이름) ? '✓ ' : ''}${글(d.이름)} · ${글(d.코드)}</button>`).join('');
-  부속자리(); }
-function 부속열기(td){ 부속닫기(); 부속듣기(); 부속칸 = td; 부속창 = document.createElement('div'); 부속창.className = 'vpd';
-  부속창.innerHTML = '<input type="search" placeholder="부속명 검색" aria-label="부속명 검색" autocomplete="off"><section></section>';
-  document.body.appendChild(부속창); const inp = 부속창.querySelector('input'); inp.oninput = 부속그리기; 부속그리기();
+function 드롭닫기(){ if(드롭) 드롭.remove(); 드롭 = 드롭칸 = null; }
+function 드롭자리(){ const q = (드롭칸.querySelector('.더고름') || 드롭칸).getBoundingClientRect(), 끝 = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
+  드롭.style.maxHeight = Math.min(320, 끝 - 16) + 'px';
+  Object.assign(드롭.style, { left:Math.max(8, Math.min(q.left, innerWidth - 드롭.offsetWidth - 8)) + 'px', top:Math.max(8, Math.min(q.bottom + 4, 끝 - 8 - 드롭.offsetHeight)) + 'px' }); }
+function 드롭그리기(){ const { 종, p } = 드롭칸.dataset, t = 종류[종], 목 = t.목록(), 든 = new Set(고른것(종, 열쇠(p)).map(t.키)), 말 = 드롭.querySelector('input').value;
+  const 들 = 드롭.들 = 목 && 단품검색.찾기(종 === '단품' ? 비슷순(목, p) : 목, 말);
+  드롭.querySelector('section').innerHTML = !목 ? `<div class="msg">${t.말} 목록을 읽는 중…</div>` : !들.length ? `<div class="msg">맞는 ${t.말} 없음</div>`
+    : 들.map((d, i) => { const 있 = 든.has(t.키(d)); return `<button type="button" data-i="${i}"${있 ? ' disabled' : ''}>${있 ? '✓ ' : ''}${글(d.이름)} · ${글(d.코드)}</button>`; }).join('');
+  드롭자리(); }
+function 드롭열기(td){ 드롭닫기(); if(td.dataset.종 === '부속') 부속듣기(); 드롭칸 = td; 드롭 = document.createElement('div'); 드롭.className = 'vpd'; if(td.dataset.종 === '단품') 드롭.style.width = Math.min(360, innerWidth - 16) + 'px';
+  const 말 = 종류[td.dataset.종].말 + ' 검색'; 드롭.innerHTML = `<input type="search" placeholder="${말}" aria-label="${말}" autocomplete="off"><section></section>`;
+  document.body.appendChild(드롭); const inp = 드롭.querySelector('input'); inp.oninput = 드롭그리기; 드롭그리기();
   if(!matchMedia('(pointer:coarse)').matches) inp.focus({ preventScroll:true }); }   /* 폰은 칸을 눌러야 자판 */
 document.addEventListener('click', e => { const b = e.target.closest('button'), { arrayUnion, arrayRemove } = window.fbRead || {};
-  if(부속창 && 부속창.contains(e.target)){ if(b) 구분쓰기(부속칸.dataset.p, { 부속들:arrayUnion(b.dataset.부) }); return; }
-  const td = b && b.closest('.구분'), 연 = 부속칸; 부속닫기(); if(!td) return;
-  const p = td.dataset.p;
+  if(드롭 && 드롭.contains(e.target)){ if(b){ const { 종, p } = 드롭칸.dataset, t = 종류[종]; 구분쓰기(p, { [t.필]:arrayUnion(t.값(드롭.들[b.dataset.i])) }); } return; }
+  const td = b && b.closest('.짝칸'), 연 = 드롭칸; 드롭닫기(); if(!td) return;
+  const { 종, p } = td.dataset;
   if(b.dataset.구) 구분쓰기(p, { 구분:b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.구 });
-  else if(b.dataset.뺌) 구분쓰기(p, { 부속들:arrayRemove(b.dataset.뺌) });
-  else if(연 !== td) 부속열기(td); });
-document.addEventListener('keydown', e => { if(e.key === 'Escape') 부속닫기(); });
-window.addEventListener('resize', () => { if(부속창) 부속자리(); });
-document.addEventListener('scroll', e => { if(부속창 && !부속창.contains(e.target)) 부속자리(); }, true);
+  else if(b.dataset.뺌) 구분쓰기(p, { [종류[종].필]:arrayRemove(고른것(종, 열쇠(p))[b.dataset.뺌]) });
+  else if(연 !== td) 드롭열기(td); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') 드롭닫기(); });
+window.addEventListener('resize', () => { if(드롭) 드롭자리(); });
+document.addEventListener('scroll', e => { if(드롭 && !드롭.contains(e.target)) 드롭자리(); }, true);
 </script>
 </body>
 </html>
