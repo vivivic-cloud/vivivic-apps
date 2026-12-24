@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 조혼가구 출고내역 — 조혼가구 거래명세서(스캔 PDF, 날마다)를 한 목록으로 본다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.3.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.4.0
+     v1.4.0(12-24): 사장님 「단품명선택도 해당 사이즈 연관 제품명-부속명 나오게 해주고 여기 선택시 연결된 부속명이 부속명선택에 자동선택되게」
+       — 단품명 선택 맨 위에도 크기가 맞는 「제품명-부속명」 · 고르면 단품명(그 제품) + 부속 + 구분 「가공」 을 한 번에 저장. 이미 고른 단품·부속은 그대로 두고 더함. 단품명만 고르면(아래 목록) 전처럼 단품명만.
      v1.3.0(12-24): 사장님 「조혼 부속선택목록에 관련사이즈 제품명-부속명, 조립업체명(업체별단품의 소속,조혼생산제품정보 일때는 조혼이 조립업체)  표기해서 최상단에 보여줘」
        — 명세서 이름에 크기(762*180)가 있으면 부속 선택 맨 위 = 가로·세로 각각 ±2mm(뒤바뀜 포함) 부속 「제품명-부속명 / 규격 · 조립업체」, 그 아래 = 전과 같은 부속명 전체. 자료 = 품목등록업로드(테스트서버용) 반제품 + 조혼생산제품정보 `_보내기` 반제품. 조립업체를 모르면 「조립업체 확인 안 됨」.
        고르면 부속들에 {이름, 부속, 품번, 규격, 제품} 으로 저장(부속명만 고른 것은 전처럼 글자).
@@ -137,7 +139,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.3.0</div>
+  <div class="badge">v1.4.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html" class="on">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구 출고내역</h1>
@@ -216,7 +218,8 @@ const 띠 = 말 => { const el = document.getElementById('띠'); el.textContent =
 const 까닭 = e => (e && (e.code || e.message)) || '';
 /* 고르는 칸 두 가지 — 단품 = 단품명 칸(코드로 견줌) · 부속 = 구분 칸(이름으로 견줌, 가공일 때만) */
 const 종류 = { 단품:{ 필:'단품들', 말:'단품명', 키:d => d.코드, 값:d => ({ 코드:d.코드, 이름:d.이름 }), 목록:() => 단품목록() },
-  부속:{ 필:'부속들', 말:'부속', 키:d => typeof d === 'string' ? d : d.품번 || d.이름, 값:d => d.부속 ? { 이름:d.이름, 부속:d.부속, 품번:d.품번, 규격:d.규격, 제품:d.제품 } : d.이름, 목록:() => 부속목록() } };
+  부속:{ 필:'부속들', 말:'부속', 키:d => typeof d === 'string' ? d : d.품번 || d.이름, 값:d => d.부속 ? { 이름:d.이름, 부속:d.부속, 품번:d.품번, 규격:d.규격, 제품:d.제품 } : d.이름,   /* d.부속 = 크기맞음 줄 */
+    목록:() => 부속목록() } };
 const 고른것 = (종, k) => ((구분값 || {})[k] || {})[종류[종].필] || [];
 function 짝속(종, k){ if(!구분값) return ''; const x = 구분값[k] || {}, 가 = 종 === '부속';
   return (가 ? ['가공','조립'].map(v => `<button type="button" data-구="${v}" aria-pressed="${x.구분 === v}">${v}</button>`).join('') : '')
@@ -268,7 +271,8 @@ function 크기맞음(p){ const 찾 = 크기(p); if(!찾.length) return null;
     for(const r of 줄){ if(트(r, ai) !== '반제품') continue; const z = 크기(트(r, gi))[0]; if(!z) continue;
       const 차 = Math.min(...찾.map(q => Math.max(Math.abs(q[0] - z[0]), Math.abs(q[1] - z[1])))); if(차 > 2) continue;
       const 명 = 트(r, ni), j = 명.lastIndexOf('_'), 모 = 트(r, mi), 부속 = 명.slice(j + 1), 업체 = 조혼 ? '조혼가구' : 소속.get(모.toLowerCase()) || '조립업체 확인 안 됨', 품번 = 트(r, pi), 규격 = 트(r, gi);
-      나옴.push({ 이름:(제품.get(모) || 명.slice(0, Math.max(j, 0))) + '-' + 부속, 부속, 품번, 규격, 제품:모, 업체, 차, 코드:[품번, 규격, 업체].join(' ') }); } }
+      const 제품명 = 제품.get(모) || 명.slice(0, Math.max(j, 0));
+      나옴.push({ 이름:제품명 + '-' + 부속, 제품명, 부속, 품번, 규격, 제품:모, 업체, 차, 코드:[품번, 규격, 업체].join(' ') }); } }
   return 비슷순(나옴, p).sort((a, b) => a.차 - b.차); }
 
 function 드롭닫기(){ if(드롭) 드롭.remove(); 드롭 = 드롭칸 = null; }
@@ -276,19 +280,20 @@ function 드롭자리(){ const q = (드롭칸.querySelector('.더고름') || 드
   드롭.style.maxHeight = Math.min(320, 끝 - 16) + 'px';
   Object.assign(드롭.style, { left:Math.max(8, Math.min(q.left, innerWidth - 드롭.offsetWidth - 8)) + 'px', top:Math.max(8, Math.min(q.bottom + 4, 끝 - 8 - 드롭.offsetHeight)) + 'px' }); }
 function 드롭그리기(){ const { 종, p } = 드롭칸.dataset, t = 종류[종], 목 = t.목록(), 든 = new Set(고른것(종, 열쇠(p)).map(t.키)), 말 = 드롭.querySelector('input').value;
-  const 준 = 목 && (종 === '단품' || (부속자료.조혼 && 업체단품.목록(업체단품.문서들()))), 맞 = 준 && 종 === '부속' ? 크기맞음(p) : null;
+  const 준 = 목 && (!크기(p).length || (부속목록() && 부속자료.조혼 && 업체단품.목록(업체단품.문서들()))), 맞 = 준 ? 크기맞음(p) : null, 든부 = new Set(고른것('부속', 열쇠(p)).map(종류.부속.키));
   const 위 = 맞 ? 단품검색.찾기(맞, 말) : [], 들 = 드롭.들 = 준 && [...위, ...단품검색.찾기(종 === '단품' ? 비슷순(목, p) : 목, 말)];
-  const 줄 = (d, i) => { const 있 = 든.has(t.키(d)); return `<button type="button" data-i="${i}"${있 ? ' disabled' : ''}>${있 ? '✓ ' : ''}${글(d.이름)}${d.부속 ? `<small>${글(d.규격)} · ${글(d.업체)}</small>` : ' · ' + 글(d.코드)}</button>`; };
+  const 줄 = (d, i) => { const 있 = d.부속 && 종 === '단품' ? 든.has(d.제품) && 든부.has(종류.부속.키(d)) : 든.has(t.키(d)); return `<button type="button" data-i="${i}"${있 ? ' disabled' : ''}>${있 ? '✓ ' : ''}${글(d.이름)}${d.부속 ? `<small>${글(d.규격)} · ${글(d.업체)}</small>` : ' · ' + 글(d.코드)}</button>`; };
   드롭.querySelector('section').innerHTML = !준 ? `<div class="msg">${t.말} 목록을 읽는 중…</div>`
-    : (맞 ? `<div class="msg">${맞.length ? '크기가 맞는 부속 ' + 위.length : '크기가 맞는 부속 없음'}</div>` + 위.map(줄).join('') + '<div class="msg">부속명 전체</div>' : '')
+    : (맞 ? `<div class="msg">${맞.length ? '크기가 맞는 부속 ' + 위.length : '크기가 맞는 부속 없음'}</div>` + 위.map(줄).join('') + '<div class="msg">' + (종 === '단품' ? '단품명' : '부속명') + ' 전체</div>' : '')
       + (들.length > 위.length ? 들.slice(위.length).map((d, i) => 줄(d, i + 위.length)).join('') : `<div class="msg">맞는 ${t.말} 없음</div>`);
   드롭자리(); }
-function 드롭열기(td){ 드롭닫기(); if(td.dataset.종 === '부속') 부속듣기(); 드롭칸 = td; 드롭 = document.createElement('div'); 드롭.className = 'vpd'; 드롭.style.width = Math.min(360, innerWidth - 16) + 'px';
+function 드롭열기(td){ 드롭닫기(); if(td.dataset.종 === '부속' || 크기(td.dataset.p).length) 부속듣기(); 드롭칸 = td; 드롭 = document.createElement('div'); 드롭.className = 'vpd'; 드롭.style.width = Math.min(360, innerWidth - 16) + 'px';
   const 말 = 종류[td.dataset.종].말 + ' 검색'; 드롭.innerHTML = `<input type="search" placeholder="${말}" aria-label="${말}" autocomplete="off"><section></section>`;
   document.body.appendChild(드롭); const inp = 드롭.querySelector('input'); inp.oninput = 드롭그리기; 드롭그리기();
   if(!matchMedia('(pointer:coarse)').matches) inp.focus({ preventScroll:true }); }   /* 폰은 칸을 눌러야 자판 */
 document.addEventListener('click', e => { const b = e.target.closest('button'), { arrayUnion, arrayRemove } = window.fbRead || {};
-  if(드롭 && 드롭.contains(e.target)){ if(b){ const { 종, p } = 드롭칸.dataset, t = 종류[종]; 구분쓰기(p, { [t.필]:arrayUnion(t.값(드롭.들[b.dataset.i])) }); } return; }
+  if(드롭 && 드롭.contains(e.target)){ if(b){ const { 종, p } = 드롭칸.dataset, t = 종류[종], d = 드롭.들[b.dataset.i];
+      구분쓰기(p, 종 === '단품' && d.부속 ? { ...(고른것('단품', 열쇠(p)).some(x => x.코드 === d.제품) ? {} : { 단품들:arrayUnion({ 코드:d.제품, 이름:d.제품명 }) }), 부속들:arrayUnion(종류.부속.값(d)), 구분:'가공' } : { [t.필]:arrayUnion(t.값(d)) }); } return; }
   const td = b && b.closest('.짝칸'), 연 = 드롭칸; 드롭닫기(); if(!td) return;
   const { 종, p } = td.dataset;
   if(b.dataset.구) 구분쓰기(p, { 구분:b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.구 });
