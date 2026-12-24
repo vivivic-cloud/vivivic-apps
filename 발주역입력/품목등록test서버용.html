@@ -206,7 +206,7 @@ html,body{height:100%;overflow:hidden}
 
 <script src="../shared/viggle.js"></script>
 <script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=4"></script>   <!-- v1.28.0 표 찾기 -->
-<script src="표입력.js?v=20"></script><script src="../shared/구매처.js?v=2"></script>   <!-- v1.33.0 합판·필름 고르기 창 · 등록완료 자재 + 거래처 -->
+<script src="표입력.js?v=21"></script><script src="../shared/구매처.js?v=2"></script>   <!-- v1.33.0 합판·필름 고르기 창 · 등록완료 자재 + 거래처 -->
 <script src="업체단품고름.js?v=13"></script>   <!-- v1.14.0 새 줄 부속명·합판코드 고름 → 품번(영림원품목등록과 같이 씀) -->
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록'];
@@ -705,9 +705,10 @@ async function 조각빼기(p){
   return n; }
 </script>
 <script src="../shared/폼결과.js?v=3"></script><script>폼결과.듣기(() => { try{ 잠셈(); if(window.폼로그인 && 동일창 && 동일창.querySelector('.로그인말')) 동일닫기(); }catch(e){} });</script>   <!-- v1.7.0 입력폼 지금 상태 -->
-<script src="칸넓이.js?v=4"></script>   <!-- v1.5.1 모든 표 칸 넓이 조절 -->
+<script src="칸넓이.js?v=6"></script>   <!-- v1.5.1 모든 표 칸 넓이 조절 -->
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_품목등록test서버용_칸넓이' });</script>
 <script src="../shared/질문.js?v=11"></script><script>질문.스스로('발주역입력/품목등록test서버용','발주역입력 › 품목등록test서버용');</script>   <!-- 질문(입력폼 v369, 11-28) -->
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=1"></script>   <!-- 12-24 모든 표의 움직임 = 외부 소스 Motion 원본(MIT) -->
 </body>
 </html>
