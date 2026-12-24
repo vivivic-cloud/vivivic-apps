@@ -153,7 +153,14 @@ function spWrap(api,F,fs,pingQ){
         if(!b||n+ops>500){b={w:F.writeBatch(fs),ix:[]};bs.push(b);n=0;}n+=ops;b.ix.push(i);
         if(x.nw){if(cut)wr(b.w,x.c,x.id,x.doc,rs[i].keys,'set');else{b.w.set(ref,x.doc);if(sp)dropOld(b.w,x.c,x.id,rs[i].keys);}}
         else{if(sp&&(sp.f in x.doc))wr(b.w,x.c,x.id,x.doc,rs[i].keys,'update');else b.w.update(ref,x.doc);}});
-      return bs.reduce(function(p,q){return p.then(function(){return q.w.commit().then(function(){q.ix.forEach(function(i){pingQ(list[i].c,list[i].doc);});if(done)return done(q.ix);});});},Promise.resolve()).then(function(){return list.length;});
+      /* v586 고칠 문서가 든 묶음 = 트랜잭션: 쓰는 그 순간 상태를 다시 보고(why) 입력 작업자가 시작한 건이 있으면 그 묶음을 하나도 안 씀(전: 확인 읽기와 쓰기 사이에 진행중 된 건이 대기로 되돌아감). 새 문서만 든 묶음 = 전처럼 writeBatch */
+      var go=function(q){var old=q.ix.filter(function(i){return !list[i].nw;});if(!old.length||!why)return q.w.commit();
+        return F.runTransaction(fs,function(t){return Promise.all(old.map(function(i){var x=list[i];return SPL[x.c]?full(t,x.c,x.id):t.get(F.doc(fs,x.c,x.id)).then(function(d){return {x:d.exists()?d.data():null,keys:[]};});})).then(function(now){
+          var m=why(now.map(function(r){return r.x;}),old);if(m)throw new Error(m);
+          q.ix.forEach(function(i){var x=list[i],sp=SPL[x.c],ref=F.doc(fs,x.c,x.id),j=old.indexOf(i),ks=j<0?rs[i].keys:now[j].keys;
+            if(x.nw){if(sp&&(sp.f in x.doc)&&Array.isArray(x.doc[sp.f]))wr(t,x.c,x.id,x.doc,ks,'set');else t.set(ref,x.doc);}
+            else if(sp&&(sp.f in x.doc))wr(t,x.c,x.id,x.doc,ks,'update');else t.update(ref,x.doc);});});});};
+      return bs.reduce(function(p,q){return p.then(function(){return go(q).then(function(){q.ix.forEach(function(i){pingQ(list[i].c,list[i].doc);});if(done)return done(q.ix);});});},Promise.resolve()).then(function(){return list.length;});
     });};
   return api;
 }
@@ -5175,7 +5182,7 @@ function rcvWrite(key,fl,cb){
   if(Y.막)return Promise.reject(new Error(Y.막));
   return freshCheck().then(function(old){if(old)throw new Error(old);
     Y.pre();var B=bdDocs(Y.V,Y.G),items=B.items,docs=B.docs;
-    return db.batchPut(items.map(function(it,i){return {c:'erp_'+it.k,id:it.id,nw:it.nw,doc:docs[i]};}),function(cur){return bdCurWhy(items,cur);},function(ix){
+    return db.batchPut(items.map(function(it,i){return {c:'erp_'+it.k,id:it.id,nw:it.nw,doc:docs[i]};}),function(cur,ix){return bdCurWhy(ix?ix.map(function(i){return items[i];}):items,cur);},function(ix){
       var m={};ix.forEach(function(i){var it=items[i];
         if(it.nw){dataPut(it.k,Object.assign({id:it.id},docs[i]),{id:it.id});(m[it.k]=m[it.k]||[]).push(it.id);}
         else{var d=(data[it.k]||[]).filter(function(x){return x.id===it.id;})[0];if(d)Object.assign(d,docs[i]);}});

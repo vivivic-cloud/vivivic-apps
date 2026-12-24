@@ -51,6 +51,9 @@
   function 글자(v){ try{ return JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) && Object.getPrototypeOf(x) === Object.prototype) ? Object.keys(x).sort().reduce((o, kk) => (o[kk] = x[kk], o), {}) : x); }catch(e){ return null; } }
   function 길(ref){ try{ return (ref && (ref.path || (ref._key && String(ref._key)))) || '?'; }catch(e){ return '?'; } }
   function 거절(왜){ const e = new Error('쓰기지킴: ' + (왜 === '옛판' ? '옛 판 창 — 새로고침해 주세요' : 왜 === '로그인' ? '입력폼 로그인 필요' : '쓰기가 너무 잦아 멈춤 — 새로고침해 주세요')); e.code = '쓰기지킴/' + 왜; return Promise.reject(e); }
+  /* v 12-25 아직 서버에 안 닿은 쓰기 — 상태.기다림 = Map(번호 → 시작 때). 인터넷이 끊기면 파이어베이스는 실패 없이 계속 기다린다(끊김알림.js 가 보고 알림) */
+  상태.기다림 = new Map(); let 번호 = 0;
+  function 기다림셈(약){ if(!약 || typeof 약.then !== 'function') return 약; const n = ++번호; 상태.기다림.set(n, Date.now()); const 끝 = () => { 상태.기다림.delete(n); }; 약.then(끝, 끝); return 약; }
   function 셈(p){
     const t = Date.now(), 목 = (상태.기록.get(p) || []).filter(x => t - x < 한도.창초 * 1000); 목.push(t); 상태.기록.set(p, 목);
     return 목.length > 한도.창횟수;
@@ -59,10 +62,10 @@
     if(typeof fn !== 'function' || fn.__지킴) return fn;
     let g;
     const 로막 = () => 상태.로그인필요 && !window.폼로그인;   /* 11-28 로그인 필요 쪽 = 입력폼 로그인 없으면 쓰기 안 함(사장님 「로그인이 될 때까지 안 나오게 하면 되잖아」 — 빈 목록으로 셈한 값이 창고를 덮지 않게) */
-    if(이름 === 'runTransaction') g = function(...a){ return 상태.멈춤 ? 거절(상태.멈춤) : 로막() ? 거절('로그인') : fn.apply(this, a); };
+    if(이름 === 'runTransaction') g = function(...a){ return 상태.멈춤 ? 거절(상태.멈춤) : 로막() ? 거절('로그인') : 기다림셈(fn.apply(this, a)); };
     else if(이름 === 'writeBatch') g = function(...a){
       const b = fn.apply(this, a);
-      if(b && typeof b.commit === 'function' && !b.commit.__지킴){ const c = b.commit; b.commit = function(...x){ return 상태.멈춤 ? 거절(상태.멈춤) : 로막() ? 거절('로그인') : c.apply(this, x); }; b.commit.__지킴 = true; }
+      if(b && typeof b.commit === 'function' && !b.commit.__지킴){ const c = b.commit; b.commit = function(...x){ return 상태.멈춤 ? 거절(상태.멈춤) : 로막() ? 거절('로그인') : 기다림셈(c.apply(this, x)); }; b.commit.__지킴 = true; }
       return b; };
     else g = function(ref, ...a){
       if(상태.멈춤) return 거절(상태.멈춤);
@@ -72,12 +75,12 @@
         const k = 글자(a), 옛 = 상태.마지막.get(p);
         if(k && 옛 && 옛.k === k && Date.now() - 옛.t < 한도.같은내용초 * 1000) return Promise.resolve();
         if(셈(p)){ 멈춤('잦음'); return 거절('잦음'); }
-        const 결과 = fn.call(this, ref, ...a);
+        const 결과 = 기다림셈(fn.call(this, ref, ...a));
         Promise.resolve(결과).then(() => { if(k) 상태.마지막.set(p, { k, t: Date.now() }); }, () => {});
         return 결과;
       }
       if(셈(p)){ 멈춤('잦음'); return 거절('잦음'); }
-      return fn.call(this, ref, ...a); };
+      return 기다림셈(fn.call(this, ref, ...a)); };
     g.__지킴 = true; return g;
   }
   const 쓰기이름 = ['setDoc', 'updateDoc', 'deleteDoc', 'addDoc', 'writeBatch', 'runTransaction'];

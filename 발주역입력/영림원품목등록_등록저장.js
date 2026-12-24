@@ -1,4 +1,5 @@
-/* v2.374.0 사장님(12-23) 「보내기 단계가 뭐야」 → 「지금 확인해」 — 보내기 17초 = 보내기 9가지가 셈할 때마다 흐름 셈(표 전체를 흐름별로 6번 다시 셈)을 되풀이 → 보내기다쓰기 동안 한 번(흐름번메모) · 보내기 안 걸린 초를 「걸린」 에 붙임.
+/* v2.381.0 사장님(12-25) 저장·통신 문제 1~5번 「확인」 — 해제 = 지우는 순간 상태 다시 봄 · 멈추면 까닭 알림.
+   v2.374.0 사장님(12-23) 「보내기 단계가 뭐야」 → 「지금 확인해」 — 보내기 17초 = 보내기 9가지가 셈할 때마다 흐름 셈(표 전체를 흐름별로 6번 다시 셈)을 되풀이 → 보내기다쓰기 동안 한 번(흐름번메모) · 보내기 안 걸린 초를 「걸린」 에 붙임.
    v2.373.0 사장님(12-23) 「영림원품목등록 여전히 느리다 정말 이럴필요가 있나 싶어」 — 등록저장이 도는 동안 화면 다시 셈(입력폼 결과 듣기 · 기록 듣기 상태 읽기 · 등록잠금갱신 · 흐름 단추)을 미루고 끝나면 한 번 · 입력폼.js v582(머리없음 목록 다시 만들기 = 셈 직전 한 번) · 단계 걸린 초 = 셈/쓰기/뒤 나눔.
    v2.370.1 사장님(12-23) 「등록저장 단계별 걸린 시간을 단추 아래에 보이게」 확인 — 끝 중계 글 = 「9/9 완료 · 모두 n초」 · 마우스 = 단계별 초.
    v2.370.0 사장님(12-23) 「영림원품목등록 등록저장시 저장 시간이 엄청오래걸린다 필요없는 코드나 절차가 없는지 확인하여 수정」 — 입력폼.js v578(줄마다 컬렉션 전체 훑기 → 찾아 둔 표 · 셈 결과를 쓰기에 그대로) · 대기 찾기 11번·끝 읽기 묶음을 한꺼번에 · 보내기 9가지 한꺼번에 · 단계별 걸린 초 = 기록 「걸린」(화면엔 안 보임).
@@ -103,7 +104,7 @@ window.폼결과보류풀기 = () => { if(폼결과보류){ 폼결과보류 = fa
   async function 엔진(){ const t0 = Date.now();   /* v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없음 · 입력폼 코드 한 벌(../영림원외주입력/입력폼.js)을 이 쪽에 머리없이 불러 입력폼 로그인('erp-input')으로 받기 상자 자료만 읽고 셈 → writeBatch */
     const 알림 = (y, ms) => { const 글 = '입력폼 자료 읽는 중 ' + Math.round(ms / 1000) + '초 — ' + y; 중계(글, '못'); const b = document.getElementById('등록저장'); if(b) b.title = 글; };
     if(!window.등록대기셈){ window.입력폼머리없음 = true;
-      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=585'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=586'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
     if(!window.등록대기셈 || !window.등록대기셈.끝) throw new Error('입력폼.js 판 다름 — 새로고침');
     await window.등록대기셈.준비(60000, (y, ms) => { if(ms > 2000) 알림(y, ms); }); return window.등록대기셈; }
   function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); }catch(e){} }
@@ -155,16 +156,27 @@ window.폼결과보류풀기 = () => { if(폼결과보류){ 폼결과보류 = fa
   /* v2.328.0(12-14) 사장님 「조각을 먼저 지우고 머리를 맨 나중에 지우거나, 한 번에 같이 지우게」 — 나눔 저장(입력폼 SPL: 머리 + 조각 머리id~c{n}) 문서는
      머리 __parts 조각 + 같은 머리를 가리키는 남은 조각(head == id, 외주계약)을 머리와 한 writeBatch 로 같이 지움 → 중간에 끊겨도 주인 없는 조각이 안 남음.
      예전(12-10 해제)엔 머리만 지워 erp_contracts 조각 1개가 남았음. */
-  async function 문서지움(c, id){ const 머 = F.doc(fs, c, id), d = await F.getDoc(머), 조 = new Set();
-    if(d.exists()){ const x = d.data() || {}; if(Array.isArray(x.__parts)) x.__parts.forEach(k => 조.add(id + '~' + k)); }
-    if(c === 'erp_contracts'){ const q = await F.getDocs(F.query(F.collection(fs, c), F.where('head', '==', id))); q.forEach(p => { const y = p.data() || {}; if(y.__part) 조.add(p.id); }); }
-    if(!d.exists() && !조.size) return; const b = F.writeBatch(fs); 조.forEach(pid => b.delete(F.doc(fs, c, pid))); b.delete(머); await b.commit(); }
-  async function 해제(흐){ if(!confirm('입력폼 등록대기 ' + 만든수(흐) + '건을 지우겠습니까?')) return; if(!await 시작(흐, '해제')) return; 도는중 = '해제 중'; 도는흐 = 흐; 등록저장칠(); window.등록중계 = null;
-    try{ await 폼(); await 상태갱신(); if(Object.values(상태[흐]).some(v => ['진행중', '완료', '오류', '수정대기'].includes(v))) return;
-      const 남산 = 만든수(다른(흐)) > 0;   /* v2.224.0 다른 흐름 기록이 살아 있으면 두 흐름이 같이 쓰는 문서는 남김 */
-      for(const [c, ids] of Object.entries(기록[흐].만든 || {})){ if(남산 && 공통컬.includes(c)) continue; for(const id of (ids || [])) await 문서지움('erp_' + c, id); }
+  /* v2.381.0 사장님(12-25) 1~5번 「확인」 — 지우는 그 순간(트랜잭션) 상태를 다시 봄: 묶음 안에 대기 아닌 건이 하나라도 있으면 그 묶음을 하나도 안 지우고 멈춤(전: 처음 한 번만 보고 하나씩 지워, 그 사이 입력 작업자가 시작한 건도 지워짐).
+     목 = [[컬렉션, id]] · 돌려줌 = 지운 문서 수 */
+  async function 묶음지움(목){ const 곁 = await Promise.all(목.map(([c, id]) => c !== 'erp_contracts' ? [] : F.getDocs(F.query(F.collection(fs, c), F.where('head', '==', id))).then(q => q.docs.filter(p => (p.data() || {}).__part).map(p => p.id))));   /* 주인 없는 조각까지 */
+    return F.runTransaction(fs, async t => { const 본 = await Promise.all(목.map(([c, id]) => t.get(F.doc(fs, c, id)))), 지울 = new Set(); let n = 0;
+      본.forEach((d, i) => { const [c, id] = 목[i], x = d.exists() ? d.data() || {} : null;
+        if(x && !x.__part && (x.status || '대기') !== '대기') throw Object.assign(new Error('입력폼에서 이미 「' + x.status + '」 — ' + (x.name || x.code || x.pname || x.pcode || x.vendor || '이름 없는 건')), { 시작됨:1 });
+        if(x){ 지울.add(c + '/' + id); n++; if(Array.isArray(x.__parts)) x.__parts.forEach(k => 지울.add(c + '/' + id + '~' + k)); }
+        곁[i].forEach(p => 지울.add(c + '/' + p)); });
+      지울.forEach(p => { const i = p.indexOf('/'); t.delete(F.doc(fs, p.slice(0, i), p.slice(i + 1))); }); return n; }); }
+  async function 해제(흐){ if(!confirm('입력폼 등록대기 ' + 만든수(흐) + '건을 지우겠습니까?')) return; if(!await 시작(흐, '해제')) return; 도는중 = '해제 중'; 도는흐 = 흐; 등록저장칠(); window.등록중계 = null; let 지운 = 0, 글 = '';
+    try{ await 폼();
+      const 남산 = 만든수(다른(흐)) > 0, 목 = [];   /* v2.224.0 다른 흐름 기록이 살아 있으면 두 흐름이 같이 쓰는 문서는 남김 */
+      for(const [c, ids] of Object.entries(기록[흐].만든 || {})){ if(남산 && 공통컬.includes(c)) continue; for(const id of (ids || [])) 목.push(['erp_' + c, id]); }
+      for(let i = 0; i < 목.length; i += 30){ const 묶 = 목.slice(i, i + 30);   /* 지우기 전에 모두 한 번 봄 — 하나라도 시작됐으면 아무것도 안 지움 */
+        for(const c of new Set(묶.map(x => x[0]))){ const q = await F.getDocs(F.query(F.collection(fs, c), F.where(F.documentId(), 'in', 묶.filter(x => x[0] === c).map(x => x[1]))));
+          q.docs.forEach(d => { const x = d.data() || {}; if(!x.__part && (x.status || '대기') !== '대기') throw Object.assign(new Error('입력폼에서 이미 「' + x.status + '」 — ' + (x.name || x.code || x.pname || x.pcode || x.vendor || '이름 없는 건')), { 시작됨:1 }); }); } }
+      for(let i = 0; i < 목.length; i += 100){ if(!await 시작확인()) throw new Error('시작 표시가 다른 사람에게 넘어가 멈춤'); 지운 += await 묶음지움(목.slice(i, i + 100)); }
       기록[흐] = { 상태:'해제', 때:new Date().toISOString(), 만든:{} }; await 기록쓰기(흐, 기록[흐]);
-    }catch(e){ console.warn('등록저장 해제', e); } finally{ await 시작놓기(); 도는중 = ''; await 상태갱신(); 등록저장칠(); } }
+    }catch(e){ console.warn('등록저장 해제', e);
+      글 = '해제를 멈췄습니다 — ' + (e && e.code === 'permission-denied' ? '입력폼 삭제 권한 없음' : String((e && e.message) || e).slice(0, 200)) + '\n' + (지운 ? 지운 + '건은 이미 지웠고 나머지는 그대로입니다.' : '아무것도 지우지 않았습니다.'); }
+    finally{ await 시작놓기(); 도는중 = ''; await 상태갱신(); if(글) 중계('해제 멈춤', 'bad', 글); 등록저장칠(); } if(글) alert(글); }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#등록저장'); if(!b || b.disabled) return; e.stopPropagation();
     const 흐 = 보();
     if(닫힌(흐)){ 저장(흐); return; }
