@@ -21,7 +21,8 @@ import re, sys, os, json, time, hashlib, unicodedata, collections
     'YIJIAYI': ['E공장1-YIJIAYI'],
     'E공장1-AMT (수입)': ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'],
     'Sung-E': ['OK-E공장Sung'], 'Tongda': ['E공장3-Tongda'], 'Greenbell': ['E공장3-Greenbell'],
-    '청아(Hong-S)': ['OK-모리Hong-S'],
+    '청아(Hong-S)': ['OK-모리Hong-S'], '청아(RH)': ['E공장3-CHB'], '청아(S-Hong)': ['E공장3-CHB'],
+    'CASO': ['E공장3-CASO'], 'DP': ['E공장3 -DP'], 'DELUX': ['E공장3-DELUX'], 'ERGOTEK': ['E공장3-ERGOTEK'], 'HAPPYCO': ['E공장2 -HPO', 'OK-그로브HPO'], 'HAIBAOTE': ['E공장1 -HBT'],
     **{k: ['E공장3 -saigon', 'E공장3 -q-origins', 'E공장3-Songao'] for k in ('사이공(PTP_1)', '사이공(PTP_2)', '사이공(Songao)')},
 }
 색 = {'내추럴오크', '내추럴', '블랙', '화이트', '올화이트', '크림버치', '토피브라운', '베이지', '오트베이지', '웜그레이', '샌드그레이', '플레인우드', '크림아이보리',
@@ -122,11 +123,13 @@ def 발주고름(차수, 발주들):
             m = re.match(r'\s*(.*?)\s*((?:\d\d-)?\d+)차', 조)
             if m: 괄말.append((set(re.findall(r'[가-힣]+', m[1])), m[2].split('-')[-1]))
         if not 괄말 and 뼈(괄[1]): 괄말.append((set(re.findall(r'[가-힣]+', 괄[1])), ''))
+    사차 = re.match(r'(해피코|해보트) (2\d-\d+)차$', 차)   # 「해피코26-27」 · 「HPC26-26」
     모, 이름 = collections.Counter(), []
     for 발, 줄 in 발주들.items():
         명 = 엔(발)
         맞 = bool(번 and re.search(rf'(?<!\d){번[1]}(?!\d)', 명))
         if 제: 맞 = bool(re.search(rf'(?:제헤우드 ?26-|zh26-|amt-zh-)0*{제[1]}(?!\d)', 명, re.I))
+        elif 사차: 맞 = bool(re.search(rf'(?:{사차[1]}|HPC)[ -]*{사차[2]}(?!\d)', 명, re.I))
         elif not 맞 and not re.search(r'(?<!\d)26-\d{3}(?!\d)', 명):
             차번 = re.search(r'(\d+)차|\b26-(\d+)\b', 명); 차번 = (차번[1] or 차번[2]) if 차번 else ''
             글자 = re.sub(r'[^가-힣]', '', 명)
@@ -173,7 +176,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
             if len(같) == 1: 코 = 같
         적 = '' if 코 else next((t for h in 칸(글칸, r'code') for t in 엔(v.get(h)).split() if re.fullmatch(r'[A-Za-z]\w*[_▁\-]\w+', t)), '')
         정.append((F, v, 양, 글, 덧, 코, 글칸, 적)); 이은칸.append(덧칸)
-        if 코 and F['서류'] == 'PO':   # 같은 묶음(설명 칸이 빈 아랫줄 = 프레임/선반) 코드를 설명에 모음
+        if 코 and F['서류'] in ('PO', 'PI'):   # 같은 묶음(설명 칸이 빈 아랫줄 = 프레임/선반) 코드를 설명에 모음
             설칸 = 칸(열, r'description of goods|product name$|item name\(en\)|item no\. \(en\)')
             설 = next((엔(v[h]) for h in 설칸 if v.get(h)), '')
             if 설: 묶 = 설명말(설); 설명[F['차수']][묶] = []
@@ -199,7 +202,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
 
     for i, (F, v, 양, 글, 덧, 코, 글칸, 적) in enumerate(정):
         차 = F['차수']; 산것, 발이름 = 차발[차]; 발글 = '벤더피아 구매발주 「' + ' · '.join(발이름) + '」'
-        if F['서류'] not in ('PO', 'CIPL') or 합계줄.search(글): continue
+        if F['서류'] not in ('PO', 'PI', 'CIPL') or 합계줄.search(글): continue
         if 코:
             둘 = [x for k in 코 for x in 세트(산것, k)]
             결[i] = {'상': '맞음', '코드': 매(코), '후보': ['+'.join(매(둘))] if len(코) == 1 and len(둘) > 1 else [],
