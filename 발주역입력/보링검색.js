@@ -150,7 +150,8 @@ document.head.insertAdjacentHTML('beforeend', '<style>' + css + '</style>');
 /* ── 연결 표시 — 보링칠 뒤에 파란 점(연결된 칸) ── */
 const 연결값 = p => { try{ const v = 값(p, '보링파일'); return v ? JSON.parse(v) : null; }catch(e){ return null; } };
 /* 측판 짝(사장님 12-01 「공용으로 확인 입력시 같은짝에도 동일파일 적용해줘」) — 같은 표 「모품목(상위 품번)」 같은 줄 중 부속명이 측판L ↔ 측판R 인 줄 */
-function 표칸(t){ const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim()); return { 품: 머.indexOf('품명'), 모: 머.findIndex(h => h.startsWith('모품목')) }; }
+const 머글자 = c => [...c.childNodes].filter(n => !(n.classList && n.classList.contains('열빨'))).map(n => n.textContent).join('').trim();   /* 열 제목 빨강 수(.열빨) 뺀 머리 글자 */
+function 표칸(t){ const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(머글자); return { 품: 머.indexOf('품명'), 모: 머.findIndex(h => h.startsWith('모품목')) }; }
 function 줄부속(tr, 칸){ const p = tr.dataset.p; return String((typeof 공꼬리 !== 'undefined' && 공꼬리.get && 공꼬리.get(p)) || ((칸.품 >= 0 && tr.cells[칸.품]) ? tr.cells[칸.품].textContent.trim().split('_').pop() : '') || '').trim(); }
 function 짝줄들(tr){
     const t = tr.closest('table'); if(!t || !t.tHead) return null; const 칸 = 표칸(t); if(칸.모 < 0) return null;
@@ -220,7 +221,7 @@ function 닫기(){ if(창){ 창.remove(); 창 = null; 상 = null; } }
 function 열기(td, 처음){
     닫기();
     const tr = td.parentNode, p = tr.dataset.p, 규 = td.dataset.규 || '';
-    const 품명 = (() => { const t = tr.closest('table'); if(!t) return ''; const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim());
+    const 품명 = (() => { const t = tr.closest('table'); if(!t) return ''; const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(머글자);
         const i = 머.indexOf('품명'); return i >= 0 && tr.cells[i] ? tr.cells[i].textContent.trim() : ''; })();
     const 부속 = String((typeof 공꼬리 !== 'undefined' && 공꼬리.get && 공꼬리.get(p)) || 품명.split('_').pop() || '').trim().toLowerCase();
     /* 같은 제품(품목등록업로드 「모품목(상위 품번)」 같은 줄) 다른 부속에 확인된 보링파일 폴더 — 사장님(12-01) 「…선택된 파일의 동일폴더 또는 그 직전폴더의 파일의 부속명을 확인하여 입력탄의 부속명과 일치성이 확인되면 해당 부속 검색의 1순위 … 입력칸 같은제품 안에만 해당」
