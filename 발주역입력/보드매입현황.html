@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.108.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.109.0
+     v1.109.0(12-24): 사장님 「엘데코 영림원보내기 선택자재명은 엘데코등록완료품만 나오게 해줘」 — 엘데코 영림원보내기 자재명·자재번호 칸 드롭 = 엘데코 등록완료 자재만(다른 거래처와 섞인 입력 기억 안 붙임 · 손 입력·저장값 그대로) · 다른 거래처 그대로.
      v1.108.0(12-23): 사장님 「다 닫아요」 — 보드매입·거래처 단가표·거래명세서 자료 = 담당자 전용 칸(erp_prices, 입력폼 승인된 로그인만 읽음 · 저장 = 「단가·계좌(담당자 전용)」 권한)에서 읽고 씀(../shared/돈자리.js). 화면·값 그대로.
      v1.107.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
      v1.107.0(12-16): 사장님 「현재 업체별단품명에 금액정보 벤더피아 로그인 안되면 블러처리 했는데 이 거 이룸출고내역 부터 에이엠티 출고조사박스에 묶인것들 보드엣지 매입현황등에 금액정보까지 블러처리 되게 해줘」 — 모든 거래처·메뉴의 단가·금액·공급가액·부가세·세액·합계 칸(총괄요약 달마다 금액 · 영림원보내기 단가 칸 · 단가이력 · 명세서 비교 포함) = 벤더피아 로그인 전 흐림(공용 단가막.js · 확장 없는 컴퓨터·폰·공유 주소는 늘 흐림). 셈·저장은 그대로.
@@ -630,7 +631,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.108.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.109.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -2002,13 +2003,18 @@ async function 폼그리기(){
   손.addEventListener('pointerup', () => 끌기끝(true));
   손.addEventListener('pointercancel', () => 끌기끝(false));
   /* v1.41.0 표 입력 = 공용 표입력.js(PC 고름·방향키·바로 입력·+ 끌기 복사·⌘C/V·입력값 기억 드롭 + 폰 터치범위) — 쓰기는 채우기 손잡이와 같은 길(칸적용 → 저장예약 · 되돌리기) */
+  const 완료만칸 = td => s==='엘데코' && !!td.querySelector('[data-k="m_name"],[data-k="m_code"]');   /* v1.109.0 드롭 = 엘데코 등록완료 자재만 */
   (window.표입력 ? 표입력.표 : (t, 어) => window.터치범위 && 터치범위.표(t, 어))(표, {
     이름:'영림원보내기',
     열: td => { const el = td.querySelector('[data-k]'); return el ? el.dataset.k : ''; },
     목록: td => { const el = td.querySelector('[data-k]'); if(!el) return [];
       if(el.tagName==='SELECT') return [...el.options].map(o => o.value).filter(Boolean);
       if(el.dataset.분류) return 분류고를것(el.dataset.분류, td.closest('tr'));
+      if(완료만칸(td)){ const 이름칸 = el.dataset.k==='m_name';   /* v1.109.0 */
+        return 줄.flatMap(m => { const r = 등록상태(s, 줄키(m)); if(!r || r.상태!=='완료') return [];
+          const 명 = 칸값({k:'m_name'}, m, s), 번 = r.자재번호 || 칸값({k:'m_code'}, m, s); return [이름칸 ? { v:명, 글:번 } : { v:번, 글:명 }]; }); }
       return []; },
+    기억안씀: 완료만칸,
     목록만: td => { const el = td.querySelector('[data-k]'); return !!el && el.tagName==='SELECT'; },
     칸: td => { const el = td.classList.contains('입') && td.querySelector('[data-k]'); return !!el && el.type!=='checkbox' && !el.disabled; },
     읽기: td => { const el = td.querySelector('[data-k]'); return el ? el.value : td.textContent.trim(); },
