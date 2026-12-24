@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 조혼가구 출고내역 — 조혼가구 거래명세서(스캔 PDF, 날마다)를 한 목록으로 본다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.4.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.0
+     v1.5.0(12-24): 사장님 「제품명에 가공,타공,보링,재단,이 포함되어 있으면 다 가공으로 자동선택되어있게해」 — 구분을 고른 적 없는 이름만 화면에서 「가공」(창고에 안 씀 · 새 달도 저절로). 사람이 고른 값(조립 · 풀어 놓음 = 빈 글자)이 먼저.
      v1.4.0(12-24): 사장님 「단품명선택도 해당 사이즈 연관 제품명-부속명 나오게 해주고 여기 선택시 연결된 부속명이 부속명선택에 자동선택되게」
        — 단품명 선택 맨 위에도 크기가 맞는 「제품명-부속명」 · 고르면 단품명(그 제품) + 부속 + 구분 「가공」 을 한 번에 저장. 이미 고른 단품·부속은 그대로 두고 더함. 단품명만 고르면(아래 목록) 전처럼 단품명만.
      v1.3.0(12-24): 사장님 「조혼 부속선택목록에 관련사이즈 제품명-부속명, 조립업체명(업체별단품의 소속,조혼생산제품정보 일때는 조혼이 조립업체)  표기해서 최상단에 보여줘」
@@ -139,7 +140,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.4.0</div>
+  <div class="badge">v1.5.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html" class="on">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구 출고내역</h1>
@@ -221,9 +222,10 @@ const 종류 = { 단품:{ 필:'단품들', 말:'단품명', 키:d => d.코드, �
   부속:{ 필:'부속들', 말:'부속', 키:d => typeof d === 'string' ? d : d.품번 || d.이름, 값:d => d.부속 ? { 이름:d.이름, 부속:d.부속, 품번:d.품번, 규격:d.규격, 제품:d.제품 } : d.이름,   /* d.부속 = 크기맞음 줄 */
     목록:() => 부속목록() } };
 const 고른것 = (종, k) => ((구분값 || {})[k] || {})[종류[종].필] || [];
-function 짝속(종, k){ if(!구분값) return ''; const x = 구분값[k] || {}, 가 = 종 === '부속';
-  return (가 ? ['가공','조립'].map(v => `<button type="button" data-구="${v}" aria-pressed="${x.구분 === v}">${v}</button>`).join('') : '')
-    + (!가 || x.구분 === '가공' ? '<div class="고른들">' + 고른것(종, k).map((v, i) => `<button type="button" data-뺌="${i}" title="${가 ? (v.품번 ? 글(v.품번) + ' — ' : '') : 글(v.코드) + ' — '}누르면 뺌">${글(가 ? v.이름 ?? v : 단품이름.get(v.코드) || v.이름)} ×</button>`).join('') + `<button type="button" class="더고름">${종류[종].말} 선택</button></div>` : ''); }
+const 구분of = k => (구분값[k] || {}).구분 ?? (/가공|타공|보링|재단/.test(k) ? '가공' : '');   /* 고른 적 없으면 이름으로 */
+function 짝속(종, k){ if(!구분값) return ''; const 구 = 구분of(k), 가 = 종 === '부속';
+  return (가 ? ['가공','조립'].map(v => `<button type="button" data-구="${v}" aria-pressed="${구 === v}">${v}</button>`).join('') : '')
+    + (!가 || 구 === '가공' ? '<div class="고른들">' + 고른것(종, k).map((v, i) => `<button type="button" data-뺌="${i}" title="${가 ? (v.품번 ? 글(v.품번) + ' — ' : '') : 글(v.코드) + ' — '}누르면 뺌">${글(가 ? v.이름 ?? v : 단품이름.get(v.코드) || v.이름)} ×</button>`).join('') + `<button type="button" class="더고름">${종류[종].말} 선택</button></div>` : ''); }
 const 짝칸 = (종, p) => `<td class="짝칸" data-종="${종}" data-p="${글(p)}">${짝속(종, 열쇠(p))}</td>`;
 const 칸다시 = 볼 => document.querySelectorAll('#속 .짝칸').forEach(td => { const k = 열쇠(td.dataset.p); if(볼(k, td.dataset.종)) td.innerHTML = 짝속(td.dataset.종, k); });
 window.구분듣기 = () => { const { collection, onSnapshot } = window.fbRead;
