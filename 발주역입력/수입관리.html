@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.22.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.23.0
+     v1.23.0(12-24): 사장님 「서류에 수량이 0인것은 표기하지마」 — 수량이 0 인 제품 줄은 월별 글 목록·단품매칭·셈에서 뺌(`영줄`). 화면에서만 — 자료·단품 연결은 그대로. 수량이 빈칸인 줄은 그대로 보임.
      v1.22.0(12-24): 사장님 「이 자료가 기준이야 월별 자료에 다른 자료가 들어가면 안된다」 — 폴더에 없는 옛 서류(`밖`)는 읽을 때 `<거래처> · 폴더에 없는 서류` 라는 딴 박스로 옮겨(`나눔`) 그 거래처의 월별·단품매칭·서류 수에 안 섞임(자료·단품 연결은 그대로).
        사장님 「그 자료들은 텍스트목록화 해서 보여줘야해」 — 월을 누르면 파일 이름 목록은 접힌 채, 글 목록이 바로 보임.
      v1.21.0(12-24): 사장님 「나스 비빅폴더에 26년 수입폴더에 월별 실제 서류들이 업데이트 되고 있어 이를 기준으로 서류를 다시 정리하 여기에 없는 거래처는 분리해서 관리하는 것으로 페이지 다시 업데이트해」 — 창고 `_서류2026폴더`(tools/수입서류폴더.py) 에 있는 거래처는 그 목록만 씀(옛 두 목록 대신).
@@ -221,7 +222,7 @@ details.왜 summary{display:inline-block;cursor:pointer;padding:3px 8px 3px 0;te
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.22.0</div>
+  <div class="badge">v1.23.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="제목줄"><h1>수입관리</h1><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button></div>
@@ -383,6 +384,17 @@ function 제품줄(줄){
   }
   return 남;
 }
+/* v1.23.0 수량이 0 인 줄 — 주문 수량 칸(도구 수입서류단품.py `수칸` 과 같은 뜻) 가운데 숫자가 있는 첫 칸, 없으면 상자 수 칸. 세로로 합친 칸은 윗줄 수량을 이음. 빈칸·못 읽은 수량은 0 이 아님 */
+const 수량말 = /qty|quantity|수량|数量|q'ty/i, 상자말 = /carton|ctn|box|packages/i, 딴수량 = /price|cbm|kg|weight|세트|총수량|per\s*carton|\/\s*ctn|qty\s*\/|moq/i;
+function 영줄(줄){
+  const 열 = 줄[0].열.filter(c => 수량말.test(c) && !딴수량.test(c)), 칸 = [...열.filter(c => !상자말.test(c)), ...열.filter(c => 상자말.test(c))], 위 = {};
+  let 앞영 = false;
+  return 줄.map(x => {
+    if(앞영 && !칸.some(c => (x.값 || {})[c]) && Object.values(x.값 || {}).some(v => /\([2-9]\/[2-9]\)/.test(v))) return true;   /* 수량을 (1/2) 줄에만 적은 한 제품의 (2/2) 상자 */
+    for(const c of 칸) if(!(x.합 || []).includes(c)) 위[c] = String((x.값 || {})[c] ?? '').replace(/[\s,]|pcs|sets?|ctns?|개/gi, '');
+    const 첫 = 칸.find(c => /^\d+(\.\d+)?$/.test(위[c])); return 앞영 = !!첫 && Number(위[첫]) === 0;
+  });
+}
 /* v1.15.0 줄 ↔ 벤더피아 단품 — 단품 = {상, 코드[], 후보['a+b'], 까닭, 열쇠} (tools/수입서류단품.py) */
 /* v1.18.0 줄에서 사람이 고른 것 > 단품매칭(명칭)에서 고른 것 > 한꺼번에 연결 > 도구가 맞다고 본 것 */
 function 줄연결(x){
@@ -443,11 +455,13 @@ function 서류들(){
   }
   const 들 = [];
   for(const 모두 of 문서.values()){
-    const 몸 = 제품줄(모두); if(!몸.length) continue;
+    let 몸 = 제품줄(모두); if(!몸.length) continue;
     const x0 = 몸[0], 열 = [...new Set(x0.열)].filter(c => 몸.some(x => (x.값 || {})[c] || (x.가림 || []).includes(c)));
     /* v1.20.0 칸 하나 = {앞: 합친 칸의 첫 줄 번호, 글} — 세로로 합친 칸은 첫 줄 값을 같이 씀 */
-    const 칸들 = []; 몸.forEach((x, i) => 칸들.push(열.map((c, j) => i && (x.합 || []).includes(c) ? 칸들[i - 1][j] : { 앞: i, 글: (x.가림 || []).includes(c) ? ' class="가림">000,000</td>' : ` class="원">${글((x.값 || {})[c])}</td>` })));
-    들.push({ x0, 몸, 열, 칸들, 열쇠: [x0.거래처, x0.차수, x0.서류, 열, ...칸들.map(r => r.map(a => a.앞 + a.글).join(''))].join('|') });
+    let 칸들 = []; 몸.forEach((x, i) => 칸들.push(열.map((c, j) => i && (x.합 || []).includes(c) ? 칸들[i - 1][j] : { 앞: i, 글: (x.가림 || []).includes(c) ? ' class="가림">000,000</td>' : ` class="원">${글((x.값 || {})[c])}</td>` })));
+    const 열쇠 = [x0.거래처, x0.차수, x0.서류, 열, ...칸들.map(r => r.map(a => a.앞 + a.글).join(''))].join('|');
+    if(!통관임()){ const 영 = 영줄(몸); 몸 = 몸.filter((x, i) => !영[i]); 칸들 = 칸들.filter((r, i) => !영[i]); }   /* 합친 칸 글을 이은 뒤에 뺌 */
+    들.push({ x0, 몸, 열, 칸들, 열쇠 });
   }
   /* v1.18.0 날짜를 못 읽은 서류 = 같은 차수의 다른 서류 날짜로 달을 잡음(표 제목에 그렇게 적음) */
   for(const d of 들) d.날 = d.x0.날짜 || 차수날(d.x0.거래처, d.x0.차수);
