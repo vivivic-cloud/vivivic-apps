@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 발주준비 — 벤더피아 구매발주를 발주처(구매사) 박스 → 월 박스로 나눠, 영림원에 발주를 넣기 전에 등록이 필요한 단품·자재를 본다. 읽기만.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.1
+     v1.0.1(12-25): 쪽길에서 「영림원품목등록 등록중」 뺌
      v1.0.0(12-24): 사장님 「이정리목록을 발주처별 박스를 만들어서 영림원 품목등록 메뉴에 발주준비에 만들어줘 월별박스 발주처별 박스에 월별로 나뉜박스도 만들어」
        자료 = 창고 `발주역입력_발주준비/{2026-01}` {월, 읽은때, 줄:[{사, 번, 명, 건, 량}]} — 벤더피아 구매발주목록(구매발주일 기준), 단가·금액 없음. 달 문서가 더해지면 월 박스가 저절로 생김.
        등록 상태 = 입력폼 문서(erp_items·erp_boms·erp_itemflows·erp_itemmats·erp_itemwcs·erp_materials)를 그때 읽음(필요한 품번만). 로그인 전 = 상태 빈칸.
@@ -127,9 +128,9 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.0.0</div>
+  <div class="badge">v1.0.1</div>
 </header>
-<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="영림원품목등록_등록중.html">영림원품목등록 등록중</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="제목줄"><h1>발주준비</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"></nav>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>

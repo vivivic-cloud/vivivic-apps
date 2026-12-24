@@ -2122,9 +2122,9 @@ var NAV_BOXES=[
   {id:'pdm',옮김:1,title:'생산/구매발주납품관리',icon:'box',items:function(){return ['pdm'];}},   /* v230 사장님 「구매발주납품 관리 메뉴를 만들어서 그안에 테스트에 사용된 모든 거래처 박스를 만들어줘」 */
   {id:'vappr',title:'구매/발주 품의',icon:'sheet',items:function(){return ['vappr'];}},   /* v266 구매발주요청 품의 */
   {id:'samei',title:'동일품',icon:'sheet',items:function(){return ['samei'];}},   /* v506 명세 품명 ↔ 등록 품목 */
-  {id:'물류기본',title:PAGE_NAMES['물류'],icon:'layers',items:function(){return ['setitems','vpnames'];}},   /* v235 세트구성품등록 · v263 2. 벤더피아 상품명연결 */
-  {id:'물류',title:'물류 · [물류] 재고현황',icon:'box',items:function(){return ['stocks'];}},
-  {id:'admin',title:'관리자',icon:'users',items:function(){return ['staff','vperm','ids'];}}];   /* v255 사장님 「입력폼에 관리자메뉴를 만들어 이곳에서 현재의 담당자관리/거래처별 발주권한관리/아이디관리 를 할 수 있도록」 — 담당자 관리(#staff)를 이 박스 안으로 옮김(화면·기능 그대로) */
+  {id:'물류',title:'물류',icon:'layers',items:function(){return ['setitems','vpnames','stocks'];}},   /* v235 세트구성품등록 · v263 2. 벤더피아 상품명연결 · v588 재고현황 박스를 합침 */
+  {id:'admin',title:'관리자',icon:'users',items:function(){return ['staff','ids'];}},   /* v255 사장님 「입력폼에 관리자메뉴를 만들어 이곳에서 현재의 담당자관리/거래처별 발주권한관리/아이디관리 를 할 수 있도록」 — 담당자 관리(#staff)를 이 박스 안으로 옮김(화면·기능 그대로) */
+  {id:'vperm',옮김:1,title:'관리자',icon:'users',items:function(){return ['vperm'];}}];   /* v588 「거래처별 발주권한관리」 메뉴만 뺌(쓰는 곳 = v422 에서 숨긴 구매발주요청 칸뿐 · 화면·#vperm 주소·자료는 그대로) */
 var NARROW=function(){return !!(window.matchMedia&&matchMedia('(max-width:820px)').matches);};   /* v164 */
 var navOpen=NARROW()?'':null;   /* null = 지금 메뉴의 박스 · '' = 모두 닫음 · 박스 id */
 function navBoxOf(k){for(var i=0;i<NAV_BOXES.length;i++)if(NAV_BOXES[i].items().indexOf(k)>=0)return NAV_BOXES[i].id;return '';}
@@ -2139,7 +2139,7 @@ function renderNav(){
   var seeK=function(k){return isAdmKey(k)?!!(ME&&ME.admin):canMenu(menuOf(k),'r');};   /* v115 보기 권한 · 담당자 관리는 관리자만 */
   var item=function(k,i){
     var s=BYKEY[k]||{},num,title=s.title,sub;
-    if(k==='stocks'){num=ico('box');title='물류 · [물류] 재고현황';sub=STOCKS==null?(WATCH.erp_stocks?'불러오는 중':''):last?stkTime(last):'아직 없음';}   /* v225 재고는 그 메뉴에서만 읽음 */
+    if(k==='stocks'){num=ico('box');title='[물류] 재고현황';sub=STOCKS==null?(WATCH.erp_stocks?'불러오는 중':''):last?stkTime(last):'아직 없음';}   /* v225 재고는 그 메뉴에서만 읽음 */
     else if(k==='staff'){num=ico('users');title='담당자 관리';sub=STAFF?STAFF.length+'명':'불러오는 중';}
     else if(k==='vperm'){num=ico('box');title='거래처별 발주권한관리';var vn=gapless(vrVendors);sub=vn?'거래처 '+vn.length:'';}   /* v255 */
     else if(k==='ids'){num=ico('users');title='아이디관리';sub=STAFF?STAFF.length+'개':'불러오는 중';}   /* v255 */
