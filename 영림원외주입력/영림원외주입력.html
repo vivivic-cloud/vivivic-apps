@@ -298,7 +298,6 @@ td.n{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
 .agentnote{background:var(--red-bg);color:var(--red);border:1px solid var(--red-line);padding:8px 10px;border-radius:8px;font-size:12px;font-weight:700;margin:10px 0 8px}
 .agentnote.ok{background:var(--green-bg);color:var(--green);border-color:#bbf7d0}
 .recact{display:flex;gap:8px;flex-wrap:wrap}
-  scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}
 /* v35 4 품목 「완료 품목 불러오기」 셀 표 — 상자는 .impbox 모양, 표는 .tw(가로 넘침은 표 상자 안에서만) */
 .sheetbox{flex-basis:100%;min-width:0;border:1px solid var(--line2);border-radius:12px;padding:12px 14px;background:var(--fill4);display:flex;flex-direction:column;gap:10px}
 .sheetbox[hidden]{display:none}
@@ -364,6 +363,7 @@ dialog.cdoc{width:min(900px,calc(100vw - 24px))}dialog.cdoc h4{margin:12px 0 4px
 @media (max-width:820px){
   .ifbox thead{display:none}
   .ifbox table,.ifbox tbody,.ifbox tr,.ifbox td{display:block;width:100%}
+  .ifbox table{width:100%!important}   /* PC 에서 넓힌 칸 넓이(칸넓이.js 가 표에 박은 폭)는 카드에 안 씀 */
   .ifbox tr{padding:8px 10px;border-top:1px solid var(--rowline)}
   .ifbox tbody tr:first-child{border-top:0}
   .ifbox td{border:0;padding:3px 0;white-space:normal;overflow-wrap:anywhere}
@@ -620,6 +620,6 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
 <script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=583"></script>
 <script src="../발주역입력/칸넓이.js?v=5"></script><script src="../발주역입력/드롭끝.js?v=3"></script><script src="../발주역입력/표입력.js?v=19"></script>   <!-- v379 거래처 체크 고르기 창 -->   <!-- v352 모든 표 칸 넓이 조절 -->
-<script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table' });</script>
+<script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table', 묶음:() => document.body.dataset.step || '' });</script>
 </body>
 </html>
