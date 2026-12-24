@@ -164,13 +164,14 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
         덧 = ''; 덧칸 = {}
         if not str(F.get('시트', '')).startswith('PDF'):
             for h in 칸(글칸, '.', r'code'):
+                if '코드' in h and not v.get(h) and h not in r.get('합', ()): continue   # 빈 코드 칸 = 코드 없음(윗줄 코드를 물려받으면 딴 제품이 그 코드로 묶임) — 정말 합친 칸만 이음
                 if v.get(h): 이은[h] = 엔(v[h])
                 elif 이은.get(h) and 양 is not None and (F.get('시트') != '표 PDF' or h in r.get('합', ())): 덧 += ' ' + 이은[h]; 덧칸[h] = 이은[h]
         코 = []
         for h in 글칸:
             for t in re.split(r'[\s()/,]+', 엔(v.get(h))):
                 k = 코드열쇠(t)
-                if k in 단품 and k not in 코 and (re.search(r'code|벤더코드', h, re.I) or re.search(r'[A-Za-z].*[_\-]|[_\-].*[A-Za-z]', k)): 코.append(k)
+                if k in 단품 and k not in 코 and (re.search(r'code|벤더코드|^item no$', h.strip(), re.I) or re.search(r'[A-Za-z].*[_\-]|[_\-].*[A-Za-z]', k)): 코.append(k)
         if len(코) > 1:   # 한 칸에 코드 둘(위아래 줄 것이 같이 적힘) — 이름이 똑같은 것 하나면 그것
             같 = [k for k in 코 if any(뼈(v.get(h)) == 뼈(단품[k][1]) for h in 글칸)]
             if len(같) == 1: 코 = 같
@@ -317,6 +318,10 @@ def 시험():
     코머 = {**파('PO', ['품명', 'code#', 'Qty']), '시트': '표 PDF'}
     r4 = 잇기([코머, {**코머, '차수': '26-901-가짜'}], [{'f': f, '값': {'품명': n, 'code#': c, 'Qty': '3'}} for f, n, c in ((0, '다라 행거', 'zz_1'), (1, 'Dara hanger', 'zz▁1'), (0, '다라 행거', 'zz_2'), (0, '다라 행거', 'bb_S'), (1, '행거', 'zz-1'))], 단품, 발주); k4 = [o['명키'] for o in r4]
     assert k4[0] == k4[1] != k4[2] and k4[4] not in k4[:4] and '홀' not in r4[0] and r4[3]['상'] == '맞음'   # 이름이 달라도 코드가 같으면 한 줄
+    r5 = 잇기([파('PO', ['품명', '벤더코드', 'Qty']), 파('PI', ['ITEM NO', 'desc', 'Qty'])], [{'f': f, '값': v, **더} for f, v, 더 in (
+        (0, {'품명': '다라 행거', '벤더코드': 'bb_S', 'Qty': '3'}, {}), (0, {'품명': '라마 서랍', 'Qty': '3'}, {}), (0, {'품명': '라마 문', 'Qty': '3'}, {'합': ['벤더코드']}), (1, {'ITEM NO': 'QQ12W', 'desc': 'Qqq top white', 'Qty': '3'}, {}))], {**단품, 'QQ12W': ('QQ12W', '큐큐')}, 발주)
+    assert 'bb_S' not in r5[1]['명'] and r5[1]['명키'] != r5[0]['명키'] and 'bb_S' in r5[2]['명']   # 빈 코드 칸은 윗줄 코드를 안 물려받음(합친 칸만)
+    assert (r5[3]['상'], r5[3]['코드']) == ('맞음', ['QQ12W'])                  # 「ITEM NO」 칸의 코드(밑줄 없는 꼴)
     print('✓ 시험 통과')
 
 

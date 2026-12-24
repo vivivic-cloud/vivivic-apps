@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.24.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.25.0
+     v1.25.0(12-24): 사장님 「까닭은 삭제하고 서류에 단품코드매친된거면 말없이 매칭시켜」 — 까닭 없앰 · 서류에 적힌 단품코드가 벤더피아에 있으면 그 제품명 모든 줄을 아무 표시 없이 체크(사람이 고르거나 푼 것이 먼저).
      v1.24.0(12-24): 사장님 「단품버튼 박스 높이가 너무 높아 시안성이 좋지 않아요 … 이 단품으로연결이라는 큰 버튼 대신 체크박스를 만들어 주세요 해당 체크시 동일 서류상 제품명의 전영역에 동일하게 표기되어야 합니다」
        「다른 단품고르기는 + 버튼을 … 체크버튼역시 단품명버튼의 텍스트와 동일선에 … 테두리박스는 제거하세요」 — 단품 한 줄 = 체크칸 + 단품명 글자 단추(`체줄`). 체크 = 그 제품명(`수입묶음.js` 로 적는 꼴만 다른 것까지 한 묶음)의 모든 서류 줄에 연결, 풀면 해제.
      v1.23.0(12-24): 사장님 「서류에 수량이 0인것은 표기하지마」 — 수량이 0 인 제품 줄은 월별 글 목록·단품매칭·셈에서 뺌(`영줄`). 화면에서만 — 자료·단품 연결은 그대로. 수량이 빈칸인 줄은 그대로 보임.
@@ -239,7 +240,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.24.0</div>
+  <div class="badge">v1.25.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="제목줄"><h1>수입관리</h1><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button></div>
@@ -254,7 +255,7 @@ html,body{height:100%;overflow:hidden}
 <script src="단품검색.js?v=1"></script>
 <script src="벤더피아실시간.js?v=12-23"></script>
 <script src="수입단서.js?v=1"></script>
-<script src="수입묶음.js?v=1"></script>
+<script src="수입묶음.js?v=2"></script>
 <script src="칸넓이.js?v=5"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
 <script>
@@ -414,20 +415,22 @@ function 영줄(줄){
   });
 }
 /* v1.15.0 줄 ↔ 벤더피아 단품 — 단품 = {상, 코드[], 후보['a+b'], 까닭, 열쇠} (tools/수입서류단품.py) */
-/* v1.24.0 사람이 체크한 것(명칭) > 한꺼번에 연결(줄) > 도구가 맞다고 본 것 > 구매입고 단서. 사람 것은 코드들 [] = 「아무것도 아님」 */
+/* v1.24.0 사람이 체크한 것(명칭) > 서류에 적힌 코드(v1.25.0) > 한꺼번에 연결(줄) > 도구가 맞다고 본 것 > 구매입고 단서. 사람 것은 코드들 [] = 「아무것도 아님」 */
+const 코드줄 = d => d.상 === '맞음' && /^서류에 적힌 단품코드/.test(d.까닭), 설명줄 = d => d.상 === '맞음' && /^같은 차수 발주서의 설명과 같음/.test(d.까닭);   /* 설명줄 = 같은 차수 발주서에 코드가 적힌 제품 */
 function 줄연결(x){
   const d = x.단품, 줄 = 단연결[d.열쇠], 명 = 명연결[d.명키];
-  if(명 && !명.단서) return { 코드들: 명.코드들, 사람: 1 };
-  if(줄) return { 코드들: 줄.코드들, 까닭: 줄.묶음 ? '한꺼번에 연결 · 발주 수량 같음' : '이 줄만 사람이 고름' };
-  if(d.상 === '맞음') return { 코드들: d.코드, 까닭: d.까닭 + (d.후보.length ? ` (${d.후보.join(', ')})` : '') };
-  return 명 ? { 코드들: 명.코드들, 까닭: 명.까닭, 단서: 1 } : null;
+  if(명 && !명.단서) return { 코드들: 명.코드들, 셈: 1 };
+  if(코드줄(d)) return { 코드들: d.코드, 셈: 1 };
+  if(줄) return { 코드들: 줄.코드들 };
+  if(d.상 === '맞음') return { 코드들: d.코드 };
+  return 명 ? { 코드들: 명.코드들, 단서: 1 } : null;
 }
 /* 적는 꼴만 다른 제품명 묶기 — 읽을 때 한 번만(체크하는 동안 묶음이 안 바뀌게) */
 let 묶들앞 = null;
 function 대표키(d){
   if(!묶들앞 || 묶들앞.내용 !== 내용){
     const 들 = new Map();
-    for(const x of 내용 || []) if(x.단품 && x.단품.명키){ const d = x.단품, 이 = 줄연결(x), n = { 키: d.명키, 거: x.거래처.replace(밖말, ''), 명: d.명, 홀: d.홀, 코드: 이 ? [...이.코드들].sort().join('+') : '' }; 들.set([n.키, n.거, n.명, n.코드].join('\n'), n); }
+    for(const x of 내용 || []) if(x.단품 && x.단품.명키){ const d = x.단품, 이 = 줄연결(x), n = { 키: d.명키, 거: x.거래처.replace(밖말, ''), 명: d.명, 홀: d.홀, [이 && 이.셈 ? '코드' : '약']: 이 ? [...이.코드들].sort().join('+') : '', 적힌: 코드줄(d) ? d.코드 : [] }; 들.set([n.키, n.거, n.명, n.코드, n.약, n.적힌].join('\n'), n); }
     묶들앞 = { 내용, ...수입묶음.묶기([...들.values()]) };
   }
   return 묶들앞.대표.get(d.명키) || d.명키;
@@ -439,17 +442,15 @@ const 체줄 = (키, 코드, 켬, 꼴 = '', 꼬리 = '') => `<div class="체줄$
 /* 한 제품명의 단품들 — 단품매칭과 월별 글 목록이 같은 것을 그림 */
 function 체들(n, 처음){
   const 줄들 = [...n.목록.keys()].map(c => {
-    const 켬 = n.체크.includes(c), 이 = [...n.이은].find(([k]) => k.split('+').includes(c)), 단서 = !n.수동 && 이 && 이[1].단서;
-    return [켬, 체줄(n.키, c, 켬, 켬 && !n.수동 ? ' 자동' : 단서 || (!켬 && n.단서후.has(c)) ? ' 노랑' : '',
-      켬 ? (n.수동 ? '' : '자동 연결') : 단서 ? '구매입고로 연결 · 확인 전' : n.단서후.has(c) ? '구매입고 수량 같음' : !n.수동 && 이 ? `${이[1].수}줄만 자동 연결` : '')];
+    const 켬 = n.체크.includes(c), 이 = [...n.이은].find(([k]) => k.split('+').includes(c)), 단서 = 이 && 이[1].단서;
+    return [켬, 체줄(n.키, c, 켬, 켬 && !n.수동 && !n.서류코드 ? ' 자동' : 단서 || (!켬 && n.단서후.has(c)) ? ' 노랑' : '',
+      켬 ? (n.수동 || n.서류코드 ? '' : '자동 연결') : 단서 ? '구매입고로 연결 · 확인 전' : n.단서후.has(c) ? '구매입고 수량 같음' : 이 ? `${이[1].수}줄만 자동 연결` : '')];
   });
   const 다 = 머문.has(n.키), 앞 = 다 ? 줄들 : n.체크.length ? 줄들.filter(a => a[0]) : 줄들.slice(0, 처음), 뒤 = 줄들.filter(a => !앞.includes(a));
-  const 왜 = [...new Set([...[...n.이은.values()].map(a => a.까닭), ...[...n.목록].filter(([, 말]) => 말.length).map(([c, 말]) => `${코드명.get(c) || c}: ${말.join(' · ')}`)].filter(Boolean))];
   return `<div class="체들">${앞.map(a => a[1]).join('')}<div class="체밑"><button type="button" class="더단품" data-더="${글(n.키)}" title="다른 단품 고르기" aria-label="다른 단품 고르기">+</button>`
-    + (n.상 === '맞음' ? '' : `<span class="상 ${n.상}">${n.상 === '없음' ? '못 찾음' : n.이은.size > 1 && !n.수동 ? '확인 필요 · 서로 다른 단품에 연결됨' : n.상 === '단서' ? '확인 전' : '확인 필요'}</span>`)
+    + (n.상 === '맞음' ? '' : `<span class="상 ${n.상}">${n.상 === '없음' ? '못 찾음' : n.이은.size > 1 ? '확인 필요 · 서로 다른 단품에 연결됨' : n.상 === '단서' ? '확인 전' : '확인 필요'}</span>`)
     + (n.상 === '단서' ? `<button type="button" class="글단추" data-아님="${글(n.키)}">아님</button>` : '')
-    + (뒤.length ? `<details><summary>다른 후보 ${뒤.length}개</summary>${뒤.map(a => a[1]).join('')}</details>` : '')
-    + (왜.length ? `<details><summary>까닭</summary>${왜.map(글).join('<br>')}</details>` : '') + '</div></div>';
+    + (뒤.length ? `<details><summary>다른 후보 ${뒤.length}개</summary>${뒤.map(a => a[1]).join('')}</details>` : '') + '</div></div>';
 }
 function 단품칸(x){ const n = 그룹(x); return `<td class="단칸">${n ? 체들(n, 3) : ''}</td>`; }
 /* 그 제품명으로 묶인 모든 명키에 같은 값 — 화면을 먼저 바꾸고 저장, 못 하면 되돌림. 후보 = 보이던 차례 그대로 남김 */
@@ -565,17 +566,19 @@ function 매칭자료(k){
   for(const n of 들){
     n.키들 = [...묶들앞.대표].filter(([, r]) => r === n.키).map(([k]) => k); n.수동 = n.키들.map(k => 명연결[k]).filter(v => v && !v.단서).sort((a, b) => String(a.때).localeCompare(String(b.때))).at(-1) || null;
     n.단서후 = new Set(); n.이은 = new Map(); let 안된 = 0;
-    if(!n.수동) for(const x of n.줄들){ const 이 = 줄연결(x); if(!이){ 안된++; continue; } const c = 이.코드들.join('+'), a = n.이은.get(c) || { 수: 0, 까닭: 이.까닭 }; a.수++; if(이.단서) a.단서 = 1; n.이은.set(c, a); }
+    const 적힌것 = 쪽 => new Set(n.줄들.filter(x => 쪽(x.단품)).map(x => [...x.단품.코드].sort().join('+'))), 적 = 적힌것(코드줄), 코 = 적.size ? 적 : 적힌것(설명줄);
+    n.서류코드 = !n.수동 && 코.size === 1 ? [...코][0].split('+') : null;   /* 서류마다 다른 코드가 적힌 이름은 정하지 않고 확인 필요 */
+    if(!n.수동 && !n.서류코드) for(const x of n.줄들){ const 이 = 줄연결(x); if(!이){ 안된++; continue; } const c = 이.코드들.join('+'), a = n.이은.get(c) || { 수: 0 }; a.수++; if(이.단서) a.단서 = 1; n.이은.set(c, a); }
     const 표 = new Map(); for(const x of n.줄들) x.단품.후보.forEach((c, i) => 표.set(c, (표.get(c) || 0) + 1 / (i + 1)));
     const 이름후 = [...표].sort((a, b) => b[1] - a[1]).map(([c]) => c);
-    n.목록 = new Map(); const 넣기 = (c, 말) => { for(const a of c.split('+')) if(a){ if(!n.목록.has(a)) n.목록.set(a, []); if(말) n.목록.get(a).push(말); } };
+    n.목록 = new Set(); const 넣기 = c => { for(const a of c.split('+')) if(a) n.목록.add(a); };
     if(n.수동) [...(n.수동.후보 || []), ...n.수동.코드들].forEach(c => 넣기(c));
-    for(const [c] of n.이은) 넣기(c);
-    for(const a of 단서.get(n.키) || []){ if(a.이름도) n.단서후.add(a.코드); 넣기(a.코드, `구매입고 수량 같음${a.이름도 ? ' · 이름도 비슷함' : '(이름은 다름)'} — ${a.까닭.slice(0, 2).join(', ')}${a.번 > 2 ? ` 외 ${a.번 - 2}번` : ''}`); }
+    (n.서류코드 || []).forEach(넣기); for(const [c] of n.이은) 넣기(c);
+    for(const a of 단서.get(n.키) || []){ if(a.이름도) n.단서후.add(a.코드); 넣기(a.코드); }
     for(const c of 이름후.slice(0, 5)) 넣기(c);
     const 하나 = n.이은.size === 1 && [...n.이은][0];
-    n.상 = n.수동 ? (n.수동.코드들.length ? '맞음' : n.목록.size ? '확인' : '없음') : 하나 && 하나[1].단서 ? '단서' : 하나 && !안된 ? '맞음' : n.목록.size ? '확인' : '없음';
-    n.체크 = n.수동 ? n.수동.코드들 : n.상 === '맞음' ? 하나[0].split('+') : [];
+    n.상 = n.수동 ? (n.수동.코드들.length ? '맞음' : n.목록.size ? '확인' : '없음') : n.서류코드 ? '맞음' : 하나 && 하나[1].단서 ? '단서' : 하나 && !안된 ? '맞음' : n.목록.size ? '확인' : '없음';
+    n.체크 = n.수동 ? n.수동.코드들 : n.서류코드 || (n.상 === '맞음' ? 하나[0].split('+') : []);
   }
   const 답 = { 들: 들.sort((a, b) => a.명.localeCompare(b.명, 'ko', { numeric: true })), 맵 }; 매칭앞.곳.set(k, 답); return 답;
 }

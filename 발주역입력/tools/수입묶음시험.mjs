@@ -8,4 +8,10 @@ const 같 = (a, b) => assert.equal(꼴(a), 꼴(b)), 다 = (a, b) => assert.notEq
 const n = (키, 명, 코드 = '', 홀) => ({ 키, 거: '가', 명, 코드, 홀 });
 let r = 묶기([n('a', 코너), n('b', '모든랙 800 2단 코너행거 화이트/실버엣지 · ' + 코너, 'x+y'), n('c', 코너, '', 1)]); assert.equal(r.대표.get('a'), r.대표.get('b')); assert.equal(r.대표.get('c'), 'c');
 r = 묶기([n('a', 코너, 'x'), n('b', 코너 + ' ', 'y')]); assert.notEqual(r.대표.get('a'), r.대표.get('b')); assert.equal(r.갈린.length, 1);
+const 적 = (키, 명, 적힌, 코드 = 적힌.join('+')) => ({ ...n(키, 명, 코드), 적힌 }), 한 = '모든랙 800 2단 코너행거 독립형 화이트/실버엣지 · ';
+r = 묶기([n('a', 코너), 적('b', 한 + 'md_corW (선반) md_copW(프레임) · ' + 코너, ['md_corW', 'md_copW']), 적('c', 'md_corW · 모든랙 800 2단 코너행거 선반_화이트 · ' + 코너, ['md_corW'])]);
+assert.equal(r.대표.get('a'), r.대표.get('b')); assert.notEqual(r.대표.get('a'), r.대표.get('c'));   // 코드 뺀 이름이 같으면 같은 제품
+r = 묶기([n('a', 'Table top black'), 적('b', 'x_1 · Table top black', ['x_1']), 적('c', 'x_2 · Table top black', ['x_2'])]); assert.equal(new Set(r.대표.values()).size, 3);   // 같은 이름에 다른 코드 = 안 이음
+r = 묶기([n('a', 'Table top black', 'y'), 적('b', 'x_1 · Table top black', ['x_1'])]); assert.equal(new Set(r.대표.values()).size, 2);   // 사람이 이은 것과 다름
+r = 묶기([{ ...n('a', 'Table top black'), 약: 'y' }, 적('b', 'x_1 · Table top black', ['x_1'])]); assert.equal(new Set(r.대표.values()).size, 1);   // 짐작보다 코드가 먼저
 console.log('✓ 시험 통과');
