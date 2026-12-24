@@ -210,6 +210,15 @@ document.addEventListener('contextmenu', e => {
 document.addEventListener('mousedown', e => { if(메뉴 && !메뉴.contains(e.target)) 메뉴닫기(); }, true);
 document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if(메뉴) 메뉴닫기(); else if(창) 닫기(); } });
 
+/* v19 폰: 오른쪽 단추가 없음 → 보링수량 칸을 누르면 뜨는 띠(터치범위.js)에 「보링파일」 */
+let 띠칸 = null;
+document.addEventListener('pointerup', e => { if(e.pointerType !== 'touch') return; const 띠 = document.querySelector('.터치띠'); if(!띠 || 띠.contains(e.target)) return;
+    const td = e.target.closest && e.target.closest('#속 td[data-k="보링수량"][data-반="1"]'); 띠칸 = td && td.classList.contains('편') ? td : null;
+    let b = 띠.querySelector('[data-a="보링"]');
+    if(띠칸 && !b){ b = document.createElement('button'); b.type = 'button'; b.dataset.a = '보링'; b.textContent = '보링파일';
+        b.addEventListener('click', ev => { ev.stopPropagation(); const 칸 = 띠칸 && 띠칸.isConnected ? 띠칸 : null; if(칸) 열기(칸, 'search'); }); 띠.appendChild(b); }
+    if(b) b.style.display = 띠칸 ? '' : 'none'; }, true);
+
 /* ── 창 ── */
 let 창 = null, 상 = null;
 /* v13(12-11) 폰·태블릿 — 창 = 보이는 화면(자판 위)만큼 */

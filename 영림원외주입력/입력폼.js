@@ -1664,14 +1664,18 @@ function makeField(f,scope){
         upPick(ctl,f.dl,list(),f.cls3?clsName:null,f.newLab||'직접 입력',function(v){if(v===DIRECT){ctl.value=DIRECT;ctl.dispatchEvent(new Event('change',{bubbles:true}));return;}
           setter(v);ctl.dispatchEvent(new Event('input',{bubbles:true}));ctl.dispatchEvent(new Event('change',{bubbles:true}));});};
       ctl.addEventListener('mousedown',upOpen);
-      ctl.addEventListener('touchstart',function(e){if(e.cancelable)e.preventDefault();upOpen(null);},{passive:false});
+      var upT=null;   /* v587 폰: 화면을 밀다 칸을 스치면 목록이 열리던 것 → 손가락을 안 움직이고 뗄 때만 연다 */
+      ctl.addEventListener('touchstart',function(e){var t=e.touches[0];upT=e.touches.length===1?{x:t.clientX,y:t.clientY}:null;},{passive:true});
+      ctl.addEventListener('touchmove',function(e){var t=e.touches[0];if(upT&&Math.hypot(t.clientX-upT.x,t.clientY-upT.y)>10)upT=null;},{passive:true});
+      ctl.addEventListener('touchcancel',function(){upT=null;});
+      ctl.addEventListener('touchend',function(e){if(!upT)return;upT=null;if(e.cancelable)e.preventDefault();upOpen(null);},{passive:false});
       ctl.addEventListener('keydown',function(e){if((e.altKey&&e.key==='ArrowDown')||e.key===' '||e.key==='F4'){e.preventDefault();upOpen(null);}});
     }
     if(f.dl||f.opts)LIVE.push({el:wrap,redo:function(){fillOpts(getter(),ctl.value===DIRECT);}});   /* v106 opts 도 영림원 확인 값이 늦게 온다 */
     focusEl=ctl;
   }else{
     var attrs={id:id,type:f.type,autocomplete:'off'};
-    if(f.ph)attrs.placeholder=f.ph;if(f.step)attrs.step=f.step;
+    if(f.ph)attrs.placeholder=f.ph;if(f.step)attrs.step=f.step;if(f.type==='number')attrs.inputmode='decimal';   /* v587 폰 = 숫자 자판 */
     ctl=h('input',attrs);
     if(f.ro||f.lock){ctl.readOnly=true;ctl.tabIndex=-1;}   /* v395 lock = 못 고침(값 비교는 함) */   /* v78 폼이 채우는 칸(구매단가 품명·규격·단위) */
     if(f.mono)ctl.style.fontFamily='var(--mono)';
@@ -1933,7 +1937,7 @@ function buildForm(step){
   var f=h('form',{novalidate:true},
     h('div',{class:'grid'},headFields.map(function(x){return x.el;})),
     step.rowFields?h('div',{},h('div',{class:'sub'},step.rowTitle),rowsBox,h('button',{type:'button',class:'btn small',on:{click:function(){addRow().fields[0].focus();}}},ico('plus'),'행 추가')):null,
-    h('div',{class:'actions'},submit,msg));
+    h('div',{class:'actions savebar'},submit,msg));   /* v587 savebar = 폰에서 화면 아래에 붙음(CSS) */
   if(step.rowFields)addRow();
   rateSync();
   var api={el:f,msg:msg,submit:submit,
@@ -2125,7 +2129,10 @@ var NARROW=function(){return !!(window.matchMedia&&matchMedia('(max-width:820px)
 var navOpen=NARROW()?'':null;   /* null = 지금 메뉴의 박스 · '' = 모두 닫음 · 박스 id */
 function navBoxOf(k){for(var i=0;i<NAV_BOXES.length;i++)if(NAV_BOXES[i].items().indexOf(k)>=0)return NAV_BOXES[i].id;return '';}
 /* v256 사장님 「메뉴이동 / 메뉴토글이 닫아지면 현재 펼쳐진 작업페이지도 나타나지않게 해주세요.」 — 지금 메뉴의 박스를 닫거나 다른 박스를 열면 작업페이지를 지움(주소 #… 도 뺌). 입력 중이던 칸은 다른 메뉴로 갈 때처럼 남지 않음 */
-function navShut(){cur='';try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}renderNav();renderSum();renderStep();}
+/* v587 폰: 메뉴를 고르면 그 화면 맨 위로 · 뒤로가기 = 앞 메뉴(전에는 입력폼을 벗어남) */
+function barH(){var b=document.querySelector('.topbar');return b&&getComputedStyle(b).position==='sticky'?b.offsetHeight:0;}
+function toMain(){if(!NARROW()||!mainEl)return;window.scrollTo(0,Math.max(0,mainEl.getBoundingClientRect().top+window.pageYOffset-barH()-8));}
+function navShut(){cur='';if(!NARROW())try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}renderNav();renderSum();renderStep();}
 function renderNav(){
   var cntText=function(c){return c.total?('대기 '+c['대기']+' · 완료 '+c['완료']+(c['수정대기']?' · 수정대기 '+c['수정대기']:'')+(c['오류']?' · 오류 '+c['오류']:'')):'아직 없음';};
   var last=STOCKS?stkLast():'';
@@ -2144,7 +2151,7 @@ function renderNav(){
     else if(k==='pgb'){num=ico('box');title='제품별';var pn=gapless(pgbProds);sub=pn?'제품 '+pn.length:'';}   /* v382 */
     else if(k==='pdm'){num=ico('box');title='생산/구매발주납품관리';sub='거래처 '+pdmBoxes().length;}   /* v230 */
     else{num=s.page?String(i):String(s.n);var cc=counts(k);sub=cc==null?'불러오는 중':cntText(cc);}   /* v225 */
-    return h('button',{type:'button',on:{click:function(){go(k);if(NARROW()){navOpen='';renderNav();var m=document.getElementById('main');if(m)window.scrollTo(0,Math.max(0,m.getBoundingClientRect().top+window.pageYOffset-70));}}},'aria-current':k===cur?'step':null},
+    return h('button',{type:'button',on:{click:function(){go(k);}},'aria-current':k===cur?'step':null},
       h('span',{class:'num'},num),h('span',{},h('div',{class:'nt'},title),h('div',{class:'ns'},sub)));};
   var curBox=navBoxOf(cur),open=navOpen==null?curBox:navOpen,out=[];
   NAV_BOXES.forEach(function(b){
@@ -2152,7 +2159,8 @@ function renderNav(){
     var ks=b.items().filter(seeK);if(!ks.length)return;
     var isOpen=open===b.id,n=0;
     out.push(h('button',{type:'button',class:'navck navbox'+(b.id===curBox?' here':''),'aria-expanded':isOpen?'true':'false',
-      on:{click:function(){navOpen=isOpen?'':b.id;if(cur&&(isOpen||b.id!==curBox))navShut();else renderNav();}}},   /* v256 메뉴 닫음·다른 메뉴로 옮김 = 작업페이지도 감춤 */
+      on:{click:function(){if(ks.length===1&&!isOpen){if(cur===ks[0]){navOpen=NARROW()?'':b.id;renderNav();toMain();}else go(ks[0]);return;}   /* v587 화면이 하나뿐인 메뉴 = 한 번에 엶 */
+        navOpen=isOpen?'':b.id;if(cur&&(isOpen||b.id!==curBox))navShut();else renderNav();}}},   /* v256 메뉴 닫음·다른 메뉴로 옮김 = 작업페이지도 감춤 */
       h('span',{class:'num'},ico(b.icon)),h('span',{},h('div',{class:'nt'},b.title)),h('span',{class:'navarr','aria-hidden':'true'},isOpen?'▾':'▸')));
     if(isOpen)out.push(h('div',{class:'navlist'},ks.map(function(k){n++;return item(k,n);})));
   });
@@ -6992,6 +7000,13 @@ function qnaDraw(){if(!qnaEl||!window.질문)return;
   var t=qnaTree().filter(function(x){return x.자리==='입력폼/'+cur;})[0];질문.달기(qnaEl,'입력폼/'+cur,t?t.자리이름:'입력폼 › '+qnaName(cur));}
 function qnaReady(){qnaDraw();}
 window.qnaReady=qnaReady;   /* 로그인 길(connectDb)은 이 묶음 밖 */
+/* v587 이 메뉴와 이어지는 영림원품목등록 탭(그쪽 「폼메뉴표」와 짝) */
+var YR_TAB={items:'품목등록업로드',materials:'자재등록(재공품)',boms:'BOM등록업로드',itemflows:'품목별공정흐름유형등록',itemmats:'제품별공정별소요자재등록',itemwcs:'제품별공정별워크센터등록',contracts:'외주계약등록',warehouses:'본사창고관리'};
+/* v587 같은 메뉴 묶음의 앞·다음 단계로 바로 */
+function stepNear(k){var b=NAV_BOXES.filter(function(x){return x.items().indexOf(k)>=0;})[0];if(!b)return '';
+  var ks=b.items().filter(function(x){return BYKEY[x]&&BYKEY[x].fields&&canMenu(menuOf(x),'r');}),i=ks.indexOf(k);if(i<0||ks.length<2)return '';
+  var bt=function(x,l,r){return x?h('button',{type:'button',class:'btn small',on:{click:function(){go(x);}}},l+(BYKEY[x].page?'':BYKEY[x].n+'. ')+BYKEY[x].title+r):h('span');};
+  return h('div',{class:'stepnear'},bt(ks[i-1],'← ',''),bt(ks[i+1],'',' →'));}
 function renderStep(){
   wSync();   /* v225 메뉴별 읽기 */
   document.body.setAttribute('data-step',cur);   /* v208 지금 단계 = 모양(CSS)만 가르는 표지 */
@@ -7088,7 +7103,8 @@ function renderStep(){
           return h('button',{type:'button',class:'btn small wcpick'+(on?' primary':''),'aria-pressed':on?'true':'false',on:{click:function(){if(!on)go(x.key);}}},x.title);})):'',
         h('h2',{},(s.page?'':s.n+'. ')+s.title),
         s.lead?h('p',{class:'lead'},s.lead):'',   /* v115 사장님이 넣으라고 하신 한 줄만(v101 예외) */
-        needs),
+        needs,h('p',{class:'needs tolist'},h('button',{type:'button',on:{click:function(){window.scrollTo(0,listBox.getBoundingClientRect().top+window.pageYOffset-barH()-8);}}},'저장한 항목 ↓')),   /* v587 폰에서만 보임 */
+        YR_TAB[s.key]?h('p',{class:'needs'},h('a',{href:'../발주역입력/영림원품목등록.html#탭='+encodeURIComponent(YR_TAB[s.key])},'영림원품목등록 · '+YR_TAB[s.key]+' →')):''),   /* v587 */
       noBar?(impBar||''):xlBar,
       bomFn||ifFn||iwFn||imFn||wpFn?psBox(bomFn||ifFn||iwFn||imFn||wpFn):'',
       cnFn?cnFn.box:'',
@@ -7102,7 +7118,7 @@ function renderStep(){
       s.noForm||s.key==='itemwcs'?'':form.el,
       s.key==='itemmats'?imGridBox(form):''),   /* v330 */
     s.key==='materials'?wipInBox():s.key==='itemwcs'?iwInBox():yinBox(s.key),   /* v331 */   /* v328 영림원품목등록 재공품 받기 · v329 워크센터 받기 */
-    listBox,listBox2||'');   /* v24: 「저장한 공정」 목록이 없는 단계에서 「null」 글자가 찍히던 것 */
+    stepNear(s.key),listBox,listBox2||'');   /* v24: 「저장한 공정」 목록이 없는 단계에서 「null」 글자가 찍히던 것 */
   var ip=s.key==='items'?itemPicker():null;   /* v33 품명 = 조혼가구 상품검색 */
   if(cnFn)cnFn.refresh();
   if(inFn)inFn.refresh();
@@ -8785,6 +8801,7 @@ function errText(e){
 var toast=null;
 function flash(text,bad){
   var el=form&&document.body.contains(form.msg)?form.msg:null;
+  if(el&&NARROW()){var fr=form.msg.closest('.savebar')||form.msg,fb=fr.getBoundingClientRect();if(fb.bottom<=barH()||fb.top>=window.innerHeight-4)el=null;}   /* v587 폰: 알림 자리가 화면 밖이면 떠 있는 알림으로 */
   if(!el){if(!toast){toast=h('div',{class:'msg toast',role:'status','aria-live':'polite'});document.body.append(toast);}el=toast;}   /* v103 입력 칸이 없는 화면(생산·불러오기 요청 등)의 알림 */
   el.textContent=text;el.className='msg'+(bad?' bad':'')+(el===toast?' toast':'');
   clearTimeout(msgTimer);if(!bad||el===toast)msgTimer=setTimeout(function(){el.textContent='';},bad?8000:3500);
@@ -10274,7 +10291,7 @@ function pdmHistSync(){if(pdmHist())return;var u=location.href,d=pdmDepth(PDM_ON
   try{history.replaceState(pdmSt(0),'',u);for(var i=1;i<=d;i++)history.pushState(pdmSt(i,PDM_ON,PDM_GRP,PDM_STG),'',u);}catch(e){}}
 window.addEventListener('popstate',function(e){var s=e.state;if(!s||!s.pdm)return;   /* v253 휴대폰 뒤로가기 = 한 단계 위 */
   PDM_ON=s.v||'';PDM_STG=s.g||'';PDM_GRP=s.gr||pdmGrpOf(PDM_STG);
-  if(cur!=='pdm'){go('pdm');return;}
+  if(cur!=='pdm'){go('pdm','back');return;}
   if(pdmDraw){pdmDraw();if(PDM_TOP)PDM_TOP();}});
 /* ---------- v382 제품별 ----------
    사장님 11-29 「그러지 말고 제품별 박스를 만들어 줘」. 박스 = 6 품목등록 품목자산분류 제품 · 완료 · 영림원에 있음(구매발주납품 관리 박스 꼴).
@@ -11061,7 +11078,14 @@ function staffRepoTable(){
     ['구글시트 양식 웹앱(Apps Script)','영향 없음(드라이브만 씀)','—'],
     ['자료 보호','늘지 않음 — 파이어베이스 키는 원래 공개 값, 자료는 저장소 규칙이 지킴','저장소 규칙 배포(위)']]);
 }
-function go(k){if(BYKEY[k]&&BYKEY[k].shownIn)k=BYKEY[k].shownIn;cur=k;wSync();navOpen=NARROW()?'':null;try{history.replaceState(null,'','#'+k);}catch(e){location.hash=k;}renderNav();renderSum();renderStep();}
+function go(k,hold){if(BYKEY[k]&&BYKEY[k].shownIn)k=BYKEY[k].shownIn;var add=NARROW()&&!hold&&location.hash!=='#'+k;cur=k;wSync();navOpen=NARROW()?'':null;   /* v587 hold = 뒤로가기·처음 열기(기록 칸을 새로 안 쌓음) */
+  if(hold!=='back')try{history[add?'pushState':'replaceState'](null,'','#'+k);}catch(e){location.hash=k;}renderNav();renderSum();renderStep();if(ME)toMain();else MAIN_LATE=true;}
+var MAIN_LATE=false;   /* 권한을 읽기 전에 연 메뉴 = 읽은 뒤 화면 맨 위로 */
+if(!머리없음)window.addEventListener('popstate',function(e){if(e.state&&e.state.pdm)return;   /* v587 메뉴 사이 뒤로가기 · 발주납품관리 안쪽은 위 v253 그대로 */
+  var k='';try{k=decodeURIComponent(location.hash.slice(1));}catch(x){}
+  if(k===cur)return;
+  if(k&&(NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn)))go(k,'back');
+  else if(!k&&NARROW()){cur='';navOpen='';renderNav();renderSum();renderStep();window.scrollTo(0,0);}});
 function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리없음 = 목록은 셈 직전에 한 번(rlFlush) — 문서 알림마다 수천 줄 목록을 다시 만들던 것 뺌 */   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();quietly(podModSync);}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
 
 /* ---------- boot ---------- */
@@ -11073,7 +11097,7 @@ if(!머리없음)try{if(location.hash&&!BOOT_K)history.replaceState(history.stat
 dbP=connectDb();   /* v28: 발주 상품검색이 첫 화면부터 기다릴 수 있게 먼저 */
 renderNav=(function(f){return function(){return quietly(f);};})(renderNav);renderSum=(function(f){return function(){return quietly(f);};})(renderSum);   /* v583 메뉴 줄·요약 건수는 자료를 부르지 않음(안 읽은 자료 = count()) */
 if(!머리없음){renderNav();renderSum();renderStep();refreshLists();}
-if(BOOT_K&&!머리없음)go(BOOT_K);   /* v372 */
+if(BOOT_K&&!머리없음)go(BOOT_K,'boot');   /* v372 */
 if(!머리없음)(function(){var a=document.getElementById('pdmtop');if(!a)return;   /* v579 머리 「발주역입력」 메뉴 › 생산/구매발주납품관리 — 같은 쪽 # 이라 저절로 안 열림 */
   a.addEventListener('click',function(e){if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();a.closest('.pickmenu').hidden=true;document.querySelector('#topnav button').setAttribute('aria-expanded','false');go('pdm');});})();
 
@@ -11085,7 +11109,7 @@ dbP.then(function(d){
     db.staffSeen().then(function(){if(ERP_USER&&ERP_USER.boss)return db.staffSet(ERP_USER.uid,{admin:true});}).catch(function(e){console.warn('담당자 기록 못 함',e);});   /* v259 첫 관리자(규칙의 사장님 이메일) = 관리자 */
     db.loginLog().catch(function(e){console.warn('로그인 기록 못 함',e);});   /* v572 */
     db.staffMe(function(me){var was=ME?JSON.stringify([ME.admin,ME.perms,ME.regBlock]):null;ME=me||{};erpTop();
-      if(was!==JSON.stringify([ME.admin,ME.perms,ME.regBlock])){erpFixCur();renderNav();renderSum();renderStep();}},function(e){console.warn('내 권한 못 읽음',e);ME={};erpTop();renderNav();renderStep();});
+      if(was!==JSON.stringify([ME.admin,ME.perms,ME.regBlock])){erpFixCur();renderNav();renderSum();renderStep();if(MAIN_LATE){MAIN_LATE=false;if(cur)toMain();}}},function(e){console.warn('내 권한 못 읽음',e);ME={};erpTop();renderNav();renderStep();});
     db.staffAll(function(list){STAFF=list;renderNav();if(cur==='staff'&&staffDraw)staffDraw();else if(cur==='ids'&&idsDraw)idsDraw();else if(ME&&!canMenu(menuOf(cur),'r'))renderStep();},function(){STAFF=null;STAFF_ERR=true;});
   }
   if(!db){ME={admin:true};   /* 연결 못 함 — 예전처럼 화면은 보이고 저장은 안 됨 */

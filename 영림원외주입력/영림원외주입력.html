@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v586 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v587 -->
+<!-- v587(12-25): 사장님 「입력폼영림원품목등록 모바일 사용성 … 전체 모든 화면 점검해서 모바일에서 완벽하게」 · 「메뉴별 연결점 메뉴속 메뉴 … 최적화」 — 폰: 저장 단추 화면 아래 붙음 · 칸 글자 16px(화면 안 커짐) · 밀다 스치면 목록 열리던 것 · 뒤로가기 = 앞 메뉴 · 메뉴 고르면 그 화면으로 · 머리띠 한 줄 + 「메뉴」 · 거래처 박스 두 줄 · 표 첫 칸 붙박이. 메뉴: 하나뿐인 메뉴 한 번에 열기 · 앞·다음 단계 단추 · 영림원품목등록 탭으로 가는 길 · 머리 「발주역입력」 = 쪽길과 같은 이름·차례. -->
 <!-- v586(12-25): 사장님 저장·통신 문제 1~5번 「확인」 — 등록저장이 고쳐 쓰는 순간 상태 다시 봄(진행중 된 건을 대기로 안 되돌림) · 인터넷 끊김·끝나지 않은 저장 알림. -->
 <!-- v585(12-25): 사장님 「하나라도 못 읽으면 저장을 막고 무엇을 못 읽었는지 보여 주게」 — 읽기 실패한 자료가 있으면 저장·등록대기·등록저장을 막고 이름을 보임. -->
 <!-- v584(12-24): 사장님 「일단 현재 목록표의 문제점 부터 점검 수정하고 이 모션을 적용하자」 — 자료가 갱신돼도 고른 줄·치던 값·민 자리가 남음 · 거래처 바꾸면 단가도 바뀜 · 찾기 한글 깨짐 · 수정 시트 느림 · 칸 넓이 메뉴별 기억 · 모든 표 움직임 = Motion 원본(shared/표움직임.js). 자세히 = 기록/CLAUDE_보관_2026-12-14.md 「v584」. -->
@@ -137,7 +138,7 @@ nav button[aria-current="step"] .num{background:var(--ink);color:#fff;border-col
 .path code{font:700 11px var(--mono);background:var(--fill2);color:var(--ink);padding:2px 6px;border-radius:4px;border:1px solid #eeeeec}
 .stephead .lead{font-size:13px;color:var(--muted);margin:4px 0 0;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
 .needs{font-size:12px;color:var(--muted);margin:10px 0 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-weight:700}
-.needs button{all:unset;cursor:pointer;color:var(--ink);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.needs a{color:var(--ink);font-weight:800;text-underline-offset:3px}.needs button{all:unset;cursor:pointer;color:var(--ink);font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .needs button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .stepnote{margin:12px 0 0;font-size:13px;color:var(--ink);background:var(--fill4);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 form{margin-top:18px}
@@ -572,6 +573,30 @@ body[data-step="purords"] .rowcard,body[data-step="purchases"] .rowcard,body[dat
 body[data-step="purords"] .rowtop,body[data-step="purchases"] .rowtop,body[data-step="pomods"] .rowtop,body[data-step="prods"] .rowtop{margin:0;padding:10px 16px;min-height:44px;background:var(--fill4);border-bottom:1px solid var(--rowline);color:var(--ink);font-size:12px}
 body[data-step="purords"] .rowcard>.grid,body[data-step="purchases"] .rowcard>.grid,body[data-step="pomods"] .rowcard>.grid,body[data-step="prods"] .rowcard>.grid{padding:14px 16px 16px}
 body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purchases"] .rowcard>:not(.rowtop):not(.grid),body[data-step="pomods"] .rowcard>:not(.rowtop):not(.grid),body[data-step="prods"] .rowcard>:not(.rowtop):not(.grid){margin-left:16px;margin-right:16px}
+/* v587 폰에서 쓰기 편하게 — PC 는 그대로 */
+#navup,.tolist{display:none}
+.stepnear{display:flex;justify-content:space-between;gap:8px;margin:14px 0 0}.stepnear .btn{min-width:0;white-space:normal;text-align:left;line-height:1.3}.stepnear .btn+.btn{text-align:right}
+.표입력목록{z-index:110}   /* 고르기 창이 머리띠(100) 뒤로 들어가지 않게 */
+@media (max-width:820px){
+  body :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),select,textarea){font-size:16px!important}   /* 16px 아래면 아이폰이 칸을 누를 때 화면을 키움 */
+  .topbar-in{flex-wrap:nowrap;min-height:52px;gap:6px;padding-top:4px;padding-bottom:4px}
+  .topbar-in .btn.small{min-height:40px;padding:5px 9px}.topbar .brand{font-size:16px}.topbar .who span{display:none}.topnav{margin-left:0}
+  #navup{display:inline-flex}.needs.tolist{display:flex}
+  .needs :is(button,a){padding:8px 2px}
+  .쪽길{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.쪽길 .묶음{flex-wrap:nowrap;flex:none}.쪽길 .묶음>b{white-space:nowrap}.쪽길 a{padding:10px 0;flex:none}   /* 여섯 줄 → 한 줄(옆으로 밂) */
+  .asmq .asmvg{grid-template-columns:repeat(2,minmax(0,1fr))}.asmtile.asmv:not(.open){aspect-ratio:auto;min-height:88px}.asmq .asmvg.vbkp{grid-template-columns:minmax(0,1fr)}   /* 거래처 박스 = 두 줄로 낮게 */
+  .단찾 input{flex:1 1 0;width:auto!important;min-width:0;max-width:none!important}.단찾 button{min-width:40px!important;height:40px!important}
+  .stkbox tr:first-child>th:nth-child(7),.stkbox td:nth-child(7){position:sticky;left:0;z-index:1;background:#fff;min-width:120px;max-width:44vw;white-space:normal}.stkbox tr:first-child>th:nth-child(7){z-index:3;background:var(--fill2)}   /* 재고 = 품명 붙박이 */
+  .staffbox .tw :is(th,td):first-child{position:sticky;left:0;z-index:1;background:#fff}.staffbox .tw th:first-child{z-index:3;background:var(--fill2)}.staffbox input[type=checkbox]{width:22px;height:22px}
+  .pickmenu.topnavmenu{position:fixed;top:56px;right:8px;left:auto;max-height:calc(100vh - 72px);max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
+  .pickmenu.topnavmenu .btn{min-height:44px;flex:none}
+  main form>.savebar{position:sticky;bottom:0;z-index:15;margin:16px -16px -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line);border-radius:0 0 16px 16px}
+  main form>.savebar .msg{flex:1 1 0;min-width:0}
+  .toast:not(:empty){bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:120}
+  details.rec>summary input.pk,.lsheetbox input.pk,.vwcall input.pk{width:22px;height:22px}
+}
+@media (max-width:380px){.topbar-in{gap:4px;padding-left:10px;padding-right:10px}.topbar .brand{font-size:14px}.topbar-in .btn.small{padding:5px 6px}}   /* 좁은 폰 = 머리띠가 화면을 넘지 않게 */
+@media (pointer:coarse){.표입력목록 div:not(.업줄):not(.목머리):not(.창머리):not(.창빈){padding:11px 12px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -579,34 +604,41 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v586</span>
+    <span class="ver">v587</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
+    <button type="button" class="btn small" id="navup" aria-controls="nav">메뉴</button>   <!-- v587 폰만 — 메뉴 목록으로 -->
     <a class="btn small" id="todobtn" href="../할일관리/">할일관리</a>   <!-- v553 사장님 12-12 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 그 자리 = 할일관리(같은 탭) -->
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
       <div class="pickmenu topnavmenu" role="menu" hidden>
-      <div class="topnavgrp" role="presentation">에이엠티출고조사</div>   <!-- v335 -->
-      <a class="btn small topnavin" role="menuitem" href="../발주역입력/재단.html">재단</a>
+      <div class="topnavgrp" role="presentation">에이엠티출고조사</div>   <!-- v335 · v587 이름·차례 = 발주역입력 쪽길과 같게 -->
+      <a class="btn small topnavin" role="menuitem" href="../발주역입력/재단.html">재단 세부내역</a>
       <a class="btn small topnavin" role="menuitem" href="../발주역입력/이룸산업.html">이룸산업 출고내역</a>
       <a class="btn small topnavin" role="menuitem" href="../발주역입력/로앤.html">로앤 출고내역</a>
+      <a class="btn small topnavin" role="menuitem" href="../발주역입력/에이엠티가공.html">에이엠티 그외가공</a>
       <a class="btn small topnavin" role="menuitem" href="../발주역입력/업체별단품.html">업체별 단품명</a>
       <div class="topnavsep" role="presentation"></div>
+      <a class="btn small" role="menuitem" href="../발주역입력/조혼출고.html">조혼가구 출고내역</a>
       <a class="btn small" role="menuitem" href="../발주역입력/보드매입현황.html">보드/엣지 매입현황</a>
-      <a class="btn small" role="menuitem" href="../발주역입력/조혼가구부속명.html">조혼가구부속명</a>   <!-- v334 11-25 -->
-      <a class="btn small" role="menuitem" href="../발주역입력/영림원품목등록.html">영림원품목등록</a>   <!-- v291 11-18 · v292 이름 「품목등록업로드」 → 「영림원품목등록」 -->
-      <a class="btn small" role="menuitem" href="../발주역입력/품목등록test서버용.html">품목등록test서버용</a>   <!-- v336 11-25 -->
+      <a class="btn small" role="menuitem" href="../발주역입력/조혼가구부속명.html">조혼가구부속명</a>
+      <a class="btn small" role="menuitem" href="../발주역입력/영림원품목등록.html">영림원품목등록</a>
+      <a class="btn small" role="menuitem" href="../발주역입력/영림원품목등록_등록중.html">영림원품목등록 등록중</a>
       <a class="btn small" role="menuitem" id="pdmtop" href="#pdm">생산/구매발주납품관리</a>   <!-- v579 -->
+      <a class="btn small" role="menuitem" href="../발주역입력/품목등록test서버용.html">품목등록test서버용</a>
+      <a class="btn small" role="menuitem" href="../발주역입력/비빅품목등록.html">vivic 품목등록1223</a>
+      <a class="btn small" role="menuitem" href="../발주역입력/수입관리.html">수입관리</a>
       </div>
     </div>
   </div>
 </header>
 <script>(function(){var w=document.getElementById('topnav'),b=w.querySelector('button'),m=w.querySelector('.pickmenu');function set(o){m.hidden=!o;b.setAttribute('aria-expanded',String(o));}
 b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});document.addEventListener('click',function(e){if(!w.contains(e.target))set(false);});document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});})();</script>
+<script>document.getElementById('navup').addEventListener('click',function(){window.scrollTo(0,0);});</script>   <!-- v587 -->
 <script>(function(){var b=document.getElementById('navtog'),K='입력폼.메뉴가림';function set(o){document.body.classList.toggle('navoff',o);b.setAttribute('aria-pressed',String(o));b.textContent=o?'메뉴 보이기':'메뉴 가리기';}   /* v525 */
   var o=false;try{o=localStorage.getItem(K)==='1';}catch(e){}set(o);
   b.addEventListener('click',function(){var n=!document.body.classList.contains('navoff');set(n);try{localStorage.setItem(K,n?'1':'0');}catch(e){}});})();</script>
 <div class="wrap">
-  <nav class="쪽길" aria-label="발주역입력"><span class="묶음"><b>에이엠티출고조사</b><a href="../발주역입력/재단.html">재단 세부내역</a><a href="../발주역입력/이룸산업.html">이룸산업 출고내역</a><a href="../발주역입력/로앤.html">로앤 출고내역</a><a href="../발주역입력/에이엠티가공.html">에이엠티 그외가공</a><a href="../발주역입력/업체별단품.html">업체별 단품명</a></span><a href="../발주역입력/조혼출고.html">조혼가구 출고내역</a><a href="../발주역입력/보드매입현황.html">보드/엣지 매입현황</a><a href="../발주역입력/조혼가구부속명.html">조혼가구부속명</a><a href="../발주역입력/영림원품목등록.html">영림원품목등록</a><a href="../발주역입력/영림원품목등록_등록중.html">영림원품목등록 등록중</a><a href="#pdm" class="on">생산/구매발주납품관리</a><a href="../발주역입력/품목등록test서버용.html">품목등록test서버용</a><a href="../발주역입력/비빅품목등록.html">vivic 품목등록1220</a><a href="../발주역입력/수입관리.html">수입관리</a><a class="폼길" href="영림원외주입력.html">← 외주자료 입력폼</a></nav>   <!-- v579 발주역입력 쪽길과 같은 차례 · #pdm 에서만 보임 -->
+  <nav class="쪽길" aria-label="발주역입력"><span class="묶음"><b>에이엠티출고조사</b><a href="../발주역입력/재단.html">재단 세부내역</a><a href="../발주역입력/이룸산업.html">이룸산업 출고내역</a><a href="../발주역입력/로앤.html">로앤 출고내역</a><a href="../발주역입력/에이엠티가공.html">에이엠티 그외가공</a><a href="../발주역입력/업체별단품.html">업체별 단품명</a></span><a href="../발주역입력/조혼출고.html">조혼가구 출고내역</a><a href="../발주역입력/보드매입현황.html">보드/엣지 매입현황</a><a href="../발주역입력/조혼가구부속명.html">조혼가구부속명</a><a href="../발주역입력/영림원품목등록.html">영림원품목등록</a><a href="../발주역입력/영림원품목등록_등록중.html">영림원품목등록 등록중</a><a href="#pdm" class="on">생산/구매발주납품관리</a><a href="../발주역입력/품목등록test서버용.html">품목등록test서버용</a><a href="../발주역입력/비빅품목등록.html">vivic 품목등록1223</a><a href="../발주역입력/수입관리.html">수입관리</a><a class="폼길" href="영림원외주입력.html">← 외주자료 입력폼</a></nav>   <!-- v579 발주역입력 쪽길과 같은 차례 · #pdm 에서만 보임 -->
   <div class="pagehead">
     <h1>외주자료 입력폼</h1>
     <div class="sum" id="sum" aria-live="polite"></div>
@@ -621,9 +653,9 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
 <script src="명세묶음.js?v=563"></script><script src="거래명세서.js?v=584"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
-<script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=586"></script>
-<script src="../발주역입력/칸넓이.js?v=6"></script><script src="../발주역입력/드롭끝.js?v=4"></script><script src="../발주역입력/표입력.js?v=21"></script>   <!-- v379 거래처 체크 고르기 창 -->   <!-- v352 모든 표 칸 넓이 조절 -->
-<script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table', 묶음:() => document.body.dataset.step || '' });</script>
+<script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=587"></script>
+<script src="../발주역입력/칸넓이.js?v=7"></script><script src="../발주역입력/드롭끝.js?v=4"></script><script src="../발주역입력/표입력.js?v=21"></script>   <!-- v379 거래처 체크 고르기 창 -->   <!-- v352 모든 표 칸 넓이 조절 -->
+<script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table', 묶음:() => document.body.dataset.step || '', 꾹:true });</script>
 <script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=1"></script>   <!-- 12-24 모든 표의 움직임 = 외부 소스 Motion 원본(MIT) -->
 </body>
 </html>
