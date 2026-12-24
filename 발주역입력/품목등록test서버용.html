@@ -325,7 +325,7 @@ function 그리기(누름){
   h += '</tbody></table>';
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
   const 윗 = t => t.getBoundingClientRect().top, 보던 = !누름 && 자 && 자[1] > 0 ? [...옛.querySelectorAll('tr.제품[data-p]:not([hidden])')].filter(t => 윗(t) >= 윗(옛)).map(t => [t.dataset.p, 윗(t) - 윗(옛)]) : [];   /* v1.13.0 다시 그려도 보던 제품 자리 그대로(완료가 접혀도) */
-  const 통 = 옛 || document.createElement('div'); 통.innerHTML = h; if(!옛){ 통.className = '표통'; 속.replaceChildren(통); 통.addEventListener('scroll', () => { if(performance.now() - 그린때 < 300 && 동일창 && 동일창.querySelector('.부찾')) return; 동일닫기(); }); }   /* v1.28.0 표 상자는 그대로 — 찾기 줄·치던 글 유지 */
+  const 통 = 옛 || document.createElement('div'); 통.innerHTML = h; if(!옛){ 통.className = '표통'; 속.replaceChildren(통); 통.addEventListener('scroll', () => { if(performance.now() - 그린때 < 300 && 동일창 && 동일창.querySelector('input')) return; 동일닫기(); }); }   /* v1.28.0 표 상자는 그대로 — 찾기 줄·치던 글 유지 */
   if(자){ 통.scrollLeft = 자[0]; 통.scrollTop = 자[1]; }
   if(보던.length){ const 줄 = new Map([...통.querySelectorAll('tr.제품[data-p]:not([hidden])')].map(t => [t.dataset.p, t])), 짝 = 보던.find(x => 줄.has(x[0])); if(짝) 통.scrollTop += 윗(줄.get(짝[0])) - 윗(통) - 짝[1]; }
   그린때 = performance.now();   /* v1.31.2 */

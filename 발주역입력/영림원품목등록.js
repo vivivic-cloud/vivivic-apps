@@ -1601,11 +1601,13 @@ function 계산그리기속(u){
   if(옛표 && 옛표.tHead.rows[0].cells.length===칸.length && 옛표.tBodies[0].rows.length===칸들.length && (옛표.dataset.꼴 || '') === 꼴){
     const 원r = 원줄(옛표);   /* v2.327.0 정렬된 표 = 칸들 n째 = 원래 n째 줄 */
     칸들.forEach((r, n) => { let j = 0; r.forEach(d => { if(d.숨) return; const td = 원r[n].cells[j++]; if(!td) return;
+      for(const x of ['등단','등말','등묶','등후','등후k','등잠','등막','잠말']) delete td.dataset[x];   /* 앞 그림의 잠금 자국 — 잠김칠이 새로 셈 */
       const 편집 = td.classList.contains('편집중'), 고 = [...td.classList].filter(x => /^고름|^표입력/.test(x));
       td.className = [d.cls, ...고, 편집 ? '편집중' : ''].filter(Boolean).join(' ');
       if(d.말) td.title = d.말; else td.removeAttribute('title');
       if(d.k){ td.dataset.p = d.p; td.dataset.k = d.k; } else { delete td.dataset.p; delete td.dataset.k; }
       if(!편집 && td.textContent !== String(d.v ?? '')) td.textContent = d.v ?? ''; }); });
+    속.querySelectorAll('.months .chip').forEach(b => { b.textContent = `${b.dataset.t} ${짠[b.dataset.t].length}`; });
     옛표.dataset.탭 = u; 잠김칠(옛표);   /* v2.108.0 · v2.169.0 탭 */
     return;
   }
@@ -2902,7 +2904,7 @@ function 폐기칠(통){
   상.dataset.판 = 판;
   상.innerHTML = `<table class="dpr-t 폐기표"><thead><tr><th colspan="2">영림원품목등록</th><th colspan="3">입력폼 품목등록 완료</th><th rowspan="2">영림원 문구</th></tr><tr>`
     + ['품명','품번','품명','품번','품목상태'].map(x => `<th>${x}</th>`).join('') + '</tr></thead><tbody>'
-    + 행.map(x => '<tr>' + x.칸.map((v, j) => j===1
+    + 행.map(x => `<tr data-key="${글(x.원)}">` + x.칸.map((v, j) => j===1
         ? `<td class="편 살구${x.걸림?' 꼭':''}" data-원="${글(x.원)}" title="원래 품번 ${글(x.원)}">${글(x.p)}</td>`   /* v2.165.0 제품 줄도 */
         : `<td class="글빨">${글(v)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
   const 표 = 상.querySelector('table');
@@ -4613,21 +4615,28 @@ if(!document.getElementById('링크강조꼴')){ const s = document.createElemen
     + 'td.링크강조,th.링크강조{animation:링크깜빡 .7s ease-in-out 3;box-shadow:inset 0 0 0 3px #f57f17 !important;background:#fff59d !important}'
     + 'tr.링크강조줄>td{background:#fffde7 !important}';
   document.head.appendChild(s); }
-function 링크줄찾기(표, o){ const 머리 = [...표.tHead.rows[0].cells].map(c => c.textContent.trim()), ni = 머리.indexOf('품명');
-  const 줄들 = [...표.tBodies[0].rows].filter(r => r.dataset.p), 명 = r => ni >= 0 && r.cells[ni] ? r.cells[ni].textContent.trim() : '';
-  if(o.품번){ const r = 줄들.filter(r => r.dataset.p === o.품번); if(r.length) return r; }
+const 링크번머리 = ['품번','제품번호','모품목번호','자재번호','외주품번'];
+function 링크줄찾기(표, o){ const 머리 = [...표.tHead.rows[0].cells].map(머글), ni = 머리.indexOf('품명');
+  const 모든줄 = [...표.tBodies[0].rows], 품줄 = 모든줄.filter(r => r.dataset.p), 줄들 = 품줄.length ? 품줄 : 모든줄, 명 = r => ni >= 0 && r.cells[ni] ? r.cells[ni].textContent.trim() : '';
+  if(o.품번){ const r = 줄들.filter(r => r.dataset.p === o.품번); if(r.length) return r;
+    if(!품줄.length) for(const k of 링크번머리){ const i = 머리.indexOf(k), z = i < 0 ? [] : 줄들.filter(r => r.cells[i] && r.cells[i].textContent.trim() === o.품번); if(z.length) return z; } }   /* 품목등록업로드 말고는 줄(tr)에 품번이 없음 — 머리 칸 값으로 */
   if(o.품명){ const r = 줄들.filter(r => 명(r) === o.품명); if(r.length) return r; }
   if(o.제품){ const 다 = o.부속 ? o.제품 + '_' + o.부속 : o.제품, 같 = 줄들.filter(r => 명(r) === 다); if(같.length) return 같;
     const 낱 = o.제품.split(/\s+/).filter(Boolean);
     return 줄들.filter(r => { const n = 명(r), j = n.lastIndexOf('_'), 제 = j >= 0 ? n.slice(0, j) : n, 부 = j >= 0 ? n.slice(j + 1) : '';
       if(!낱.every(w => 제.includes(w))) return false; return o.부속 ? (부 === o.부속 || 부.includes(o.부속)) : !부; }); }
   return []; }
-function 링크칸찾기(표, tr, 칸){ const 머리 = [...표.tHead.rows[0].cells], 글들 = 머리.map(c => c.textContent.trim());
+function 링크칸찾기(표, tr, 칸){ const 머리 = [...표.tHead.rows[0].cells], 글들 = 머리.map(머글);
   let j = 글들.indexOf(칸); if(j < 0) j = 글들.findIndex(t => t.startsWith(칸)); if(j < 0) j = 글들.findIndex(t => t.includes(칸));
   return j < 0 ? null : (tr ? tr.cells[j] : 머리[j]); }
 async function 링크가기(받은o){ const o = 받은o || 링크읽기(); if(!o) return; const 차 = ++링크틀.차;
   const 탭 = o.탭 || 품목시트; if(고른 !== 탭){ if(!시트들.some(t => t.이름 === 탭) && !계산시트[탭] && 탭 !== 구매자재){ 링크알림('바로가기: 「' + 탭 + '」 탭이 없어요'); return; } 시트고름(탭); }
   if(탭 === '원부자재' && window.통일표 && !통일표못 && !(o.품번 || o.품명 || o.제품)){ for(let n = 0; o.칸 && n < 400 && 차 === 링크틀.차 && !(await 통일표.칸으로(o.칸)); n++) await new Promise(r => setTimeout(r, 300)); return; }   /* v2.378.0 */
+  if(탭 === '원부자재' && window.통일표 && !통일표못){ const 머 = o.품번 ? '자재번호' : '자재명', 값 = o.품번 || o.품명 || (o.제품 + (o.부속 ? '_' + o.부속 : '')); let td = null, 뜬때 = 0;   /* 원부자재 = Tabulator(줄 자료로 찾음) */
+    for(let n = 0; n < 400 && 차 === 링크틀.차 && !td && !(뜬때 && Date.now() > 뜬때 + 10000); n++){ td = await 통일표.줄찾기(머, 값, o.칸); if(!뜬때 && document.querySelector('#속 .통일표통 .tabulator-row')) 뜬때 = Date.now(); if(!td) await new Promise(r => setTimeout(r, 300)); }
+    if(차 !== 링크틀.차) return; if(!td){ 링크알림('바로가기: 「' + 값 + '」 줄을 「' + 탭 + '」에서 못 찾았어요'); return; }
+    document.querySelectorAll('.링크강조').forEach(x => x.classList.remove('링크강조')); td.classList.add('링크강조');
+    setTimeout(() => document.addEventListener('pointerdown', () => td.classList.remove('링크강조'), { capture:true, once:true }), 300); return; }
   let 칸 = null, 줄 = null, 몇 = 0, 끝 = Date.now() + 120000, 표때 = 0;   /* v2.355.3 표가 늦게 오면(창고 읽기 20초 넘음) 못 찾던 것 — 표 기다림 2분 · 줄은 표가 온 뒤 10초 */
   while(Date.now() < 끝){ if(차 !== 링크틀.차) return;
     const 표 = 고른 === 탭 && document.querySelector('#속 .표통 table');

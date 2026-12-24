@@ -3,7 +3,7 @@
    표 머리 칸 오른쪽 끝(.칸끈 — PC 8px · 터치 16px)을 끌면 그 칸 넓이가 바뀐다(마우스·손가락 모두, pointer 이벤트).
    3px 넘게 끌어야 시작 · 가장 좁게 24px · 손잡이를 두 번 누르면(더블클릭·두 번 톡) 그 칸만 원래대로.
    한 칸이라도 고친 표 = <colgroup> + table-layout:fixed(.칸고정, 넘치는 글은 칸 안에서 …). 안 고친 칸은 처음 잰 넓이(올림).
-   기억 = 이 기기 localStorage(창고에 안 씀) {"묶음|표 차례|머리 글자": px}(같은 쪽 여러 표는 따로). 같은 머리 글자가 한 표에 또 있으면 「글자#2」.
+   기억 = 이 기기 localStorage(창고에 안 씀) {"묶음|표 차례|머리 글자": px}(같은 쪽 여러 표는 따로 · 표 안의 표 = 「바깥 차례.안 차례」 · details[data-id] 카드 안 표 = 카드마다 같은 「카드.차례」). 같은 머리 글자가 한 표에 또 있으면 「글자#2」.
    쓰는 법: 칸넓이.달기(뿌리 요소, { 열쇠:'localStorage 이름', 묶음: th => '시트 이름' })
      뿌리 안 table.dpr-t(머리 한 줄)를 지켜보다가 새로 그려지면 손잡이를 달고 기억한 넓이를 다시 입힌다. 표를 다시 그리는 코드는 안 고쳐도 됨.
    숨은 열(display:none — 빈 열 접기)은 세지 않음: colgroup 은 보이는 열만, 접기·펼침이 바뀌면 다시 맞춤.
@@ -48,7 +48,12 @@
       return 칸; }
     const 남손 = t => !!(t.tHead && t.tHead.querySelector('.칸끈:not(.칸넓이끈), .열손'));
     const 머리들 = t => { if(남손(t)) return []; const 칸 = 열머리(t); return 칸 ? 칸.filter(th => getComputedStyle(th).display !== 'none') : []; };   /* 숨은(접힌) 열은 표 칸에서 빠짐 — 보이는 열만 */
-    const 표번 = t => [...뿌리.querySelectorAll(표선)].indexOf(t);
+    const 바깥 = t => { const p = t.parentElement && t.parentElement.closest(표선); return p && 뿌리.contains(p) ? p : null; };
+    const 카드 = t => { const d = t.closest('details[data-id]'); return d && 뿌리.contains(d) ? d : null; };
+    function 표번(t){   /* 펼친 안쪽 표·새로 들어온 카드가 뒤 표 차례를 밀지 않게 따로 셈 */
+      const 밖 = 바깥(t); if(밖) return 표번(밖) + '.' + [...밖.querySelectorAll(표선)].filter(x => 바깥(x) === 밖).indexOf(t);
+      const 카 = 카드(t); if(카) return '카드.' + [...카.querySelectorAll(표선)].filter(x => !바깥(x)).indexOf(t);
+      return [...뿌리.querySelectorAll(표선)].filter(x => !바깥(x) && !카드(x)).indexOf(t); }
     const 이름들 = t => { const 셈 = {}, 묶 = 묶음(t) + '|' + 표번(t); return 머리들(t).map(th => { const k = (th.dataset.k || [...th.childNodes].filter(n => !(n.nodeType === 1 && n.classList.contains('열빨'))).map(n => n.textContent).join('')).trim();   /* v2.1 머리 칸 숫자 표시(.열빨 — 영림원품목등록 v2.162)는 이름에서 뺌 */ 셈[k] = (셈[k] || 0) + 1; return 묶 + '|' + k + (셈[k] > 1 ? '#' + 셈[k] : ''); }); };
     function 풀기(t){ t.classList.remove('칸고정'); t.style.width = ''; const cg = t.querySelector(':scope>colgroup.칸넓이'); if(cg) cg.remove(); }
     function 고정(t){   /* 지금 넓이를 재어 colgroup 에 박고 고친 칸만 기억 값 */
@@ -73,9 +78,11 @@
         const h = document.createElement('span'); h.className = '칸끈 칸넓이끈'; th.appendChild(h);
       });
     }
+    const 뜸봄 = window.ResizeObserver ? new ResizeObserver(목 => { for(const { target:t } of 목) if(t.offsetWidth){ 뜸봄.unobserve(t); 다시(); } }) : null;
     function 살피기(){
       예약 = 0;
       뿌리.querySelectorAll(표선).forEach(t => {
+        if(뜸봄 && !t.offsetWidth){ 뜸봄.observe(t); return; }   /* 안 보이는 표 = 넓이가 0 으로 재짐 → 보일 때 살핌 */
         if(!t.tHead || !머리들(t).length || (끌기 && 끌기.t === t)) return;   /* 끄는 중인 표는 건드리지 않음 */
         손달기(t);
         const 이름 = 이름들(t).join('\t');
