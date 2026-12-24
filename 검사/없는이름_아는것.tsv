@@ -1,0 +1,9 @@
+# 없는이름.mjs 가 전부터 아는 것(12-25) — 「파일<탭>이름」. 여기 없는 것이 새로 나오면 검사가 멈춘다. 고치면 줄을 지운다.
+# 안 불리는 함수 moveTlCardToDate 안에만 있음
+에이엠티/에이엠티.html	selectedTlCard
+# 빈 목록을 넣기만 함(읽는 곳 없음)
+에이엠티/에이엠티.html	timelineExtraDates
+# 없을 때를 코드가 이미 챙김(typeof · try)
+벤더피아연동/johon-read.js	pageToSupplierMap
+벤더피아연동/johon-read.js	currentFullData
+조혼가구/조혼가구.html	__app_id
