@@ -2,13 +2,16 @@
 /* 12-23 [새 지시 구매입고박스] 사장님(그대로): 「메인에 구매입고 박스를 만들어 벤더피아 재고관리-입고관리-구매입고 의 내용을 구매사명별 박스를 만들어 해당 내용이 월별로 보이게 만들어줘
      보이는 정보는 단품명, 발주수량,입고수량,입고단가 (단가는 벤더피아연동 로그인된 사람만 볼 수 있어) 단품명은 벤더피아연동의 단품버튼이 되어야 해」
    자료 = `/System/Stock/POWList.aspx` 조회만(공용 `VP_DATA.list`). 줄 = 벤더피아 입고 한 건 그대로(합치지 않는다).
-   ⚠ 단가: 벤더피아 로그인으로 그때그때 받아 이 화면에만 둔다. 창고(Firestore)·깃·브라우저 저장소에 남기지 않는다. */
+   ⚠ 단가: 받은 자료에는 들어 있다. 창고(Firestore)·깃·브라우저 저장소에 남기지 않는다.
+   12-24 [새 지시 일간입고] 사장님(그대로): 「벤더피아 구매입고 월별 누르면 일간 입고내역으로 보여줘야지 지금 보이는 누계도 유지하고」 · 「입고단가는 삭제해라」
+     달 → 「일간」(입고일자마다, 최근 날부터 — 처음 보기) · 「누계」(그 달 단품마다 한 줄, 수량 합). 입고단가 칸은 뺌(벤더피아 자료는 그대로). */
 (() => {
   if (window.__vp구매입고) return;
   window.__vp구매입고 = true;
   const 주소 = "/System/Stock/POWList.aspx", 첫날 = "2026-01-01";   // 첫날 = 생산입고와 같음
   const cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 };
-  const 보일칸 = ["단품명", "발주수량", "입고수량", "입고단가"];
+  const 누계칸 = ["단품명", "발주수량", "입고수량"], 일간칸 = ["입고일자", ...누계칸];
+  const 셈 = (줄들, h) => 줄들.reduce((m, x) => m + Number(x[h].replace(/,/g, "")), 0);
   const 글수 = (n) => n.toLocaleString("ko-KR");
 
   const st = document.createElement("style");
@@ -30,13 +33,14 @@
       <div><a class="vp-home" href="/index.aspx">← 메인</a><button type="button" class="vp-home vp-뒤로" hidden>← 구매사</button></div>
       <h1>구매입고</h1>
       <div class="vp-구매월" hidden></div>
+      <div class="vp-구매월 vp-구매보기" hidden><button type="button" data-보기="일간">일간</button><button type="button" data-보기="누계">누계</button></div>
       <div class="vp-note" role="status">불러오는 중…</div>
       <div class="vp-구매사들"><div class="vp-박스들"></div></div>
       <div class="vp-table" hidden></div>
     </div>`;
   document.body.appendChild(r);
   document.documentElement.classList.add("vp-clean");
-  const [뒤로, 제목, 월칸, 알림, 박스판, 통] = [".vp-뒤로", "h1", ".vp-구매월", ".vp-note", ".vp-구매사들", ".vp-table"].map((s) => r.querySelector(s));
+  const [뒤로, 제목, 월칸, 보기칸, 알림, 박스판, 통] = [".vp-뒤로", "h1", ".vp-구매월", ".vp-구매보기", ".vp-note", ".vp-구매사들", ".vp-table"].map((s) => r.querySelector(s));
 
   /* ── 단품 단추 (goods.js 곁다리 — 단품관리와 같은 단추). 이름표에 없는 것은 보이는 달 것만 찾는다. 끝내 없으면 글자 그대로 ── */
   let 단추칸 = [];
@@ -56,9 +60,18 @@
   }
   addEventListener("vp단품단추준비", 단추붙이기);
 
-  function 달보기(월, 줄들) {
+  let 보기 = "일간", 지금달 = null;
+  for (const b of 보기칸.children) b.addEventListener("click", () => { 보기 = b.dataset.보기; 달보기(...지금달); });
+
+  function 달보기(월, 받은줄) {
+    지금달 = [월, 받은줄];
     for (const b of 월칸.children) b.setAttribute("aria-pressed", String(b.dataset.월 === 월));
-    알림.textContent = 월 + " · " + 글수(줄들.length) + "건";
+    for (const b of 보기칸.children) b.setAttribute("aria-pressed", String(b.dataset.보기 === 보기));
+    const 누계 = 보기 === "누계", 보일칸 = 누계 ? 누계칸 : 일간칸;
+    const 줄들 = 누계
+      ? [...Map.groupBy(받은줄, (x) => x.단품코드 + "\u0001" + x.단품명).values()].map((몫) => ({ ...몫[0], 발주수량: 글수(셈(몫, "발주수량")), 입고수량: 글수(셈(몫, "입고수량")) }))
+      : 받은줄.toSorted((a, z) => z.입고일자.localeCompare(a.입고일자));
+    알림.textContent = 월 + " · " + (누계 ? "단품 " + 글수(줄들.length) + "개" : 글수(줄들.length) + "건") + " · 입고수량 합계 " + 글수(셈(받은줄, "입고수량"));
     const t = document.createElement("table");
     t.className = "vp-촘촘";
     const 머리줄 = t.createTHead().insertRow(), 몸 = t.createTBody();
@@ -70,13 +83,13 @@
       보일칸.forEach((h, i) => {
         const td = tr.insertCell();
         td.textContent = td.title = x[h];
-        td.className = i ? "vp-수" : "vp-first vp-상품칸";
-        if (!i) 단추칸.push({ td, 이름: x.단품명, 코드: x.단품코드 });
+        td.className = (i ? "" : "vp-first ") + (h === "단품명" ? "vp-상품칸" : h === "입고일자" ? "" : "vp-수");
+        if (h === "단품명") 단추칸.push({ td, 이름: x.단품명, 코드: x.단품코드 });
       });
     }
     통.replaceChildren(t);
     통.scrollTop = 0;
-    window.VP표.넓이틀(t, 보일칸, "vp열넓이:구매입고").맞춤(줄들.map((x) => 보일칸.map((h) => x[h])), (i) => (i ? {} : { 끝: 420, 더함: 130 }));
+    window.VP표.넓이틀(t, 보일칸, "vp열넓이:구매입고" + (누계 ? "누계" : "")).맞춤(줄들.map((x) => 보일칸.map((h) => x[h])), (i) => (보일칸[i] === "단품명" ? { 끝: 420, 더함: 130 } : {}));
     단추붙이기();
   }
 
@@ -90,7 +103,8 @@
     }));
     제목.textContent = "구매입고 · " + 이름;
     박스판.hidden = true;
-    뒤로.hidden = 월칸.hidden = 통.hidden = false;
+    뒤로.hidden = 월칸.hidden = 보기칸.hidden = 통.hidden = false;
+    보기 = "일간";
     월칸.firstChild.click();                       // 맨 최근 달
   }
 
@@ -100,7 +114,7 @@
     제목.textContent = "구매입고";
     알림.textContent = 처음글;
     박스판.hidden = false;
-    뒤로.hidden = 월칸.hidden = 통.hidden = true;
+    뒤로.hidden = 월칸.hidden = 보기칸.hidden = 통.hidden = true;
   });
 
   (async () => {
@@ -112,7 +126,7 @@
       await window.VP저장?.remove(열쇠);           // 늘 새로 받는다
       try {
         await VP_DATA.list(cfg, 주소, "", { from: 첫날, to: 오늘 }, (heads, rows, 받은, 전체) => {
-          if (rows.length && ["창고번호", "구매사명", "단품코드", "입고일자", ...보일칸].some((h) => !heads.includes(h))) throw new Error("구매입고 표의 칸이 바뀌었습니다.");
+          if (rows.length && ["창고번호", "구매사명", "단품코드", ...일간칸].some((h) => !heads.includes(h))) throw new Error("구매입고 표의 칸이 바뀌었습니다.");
           총 = 전체;
           for (const x of rows) { const o = Object.fromEntries(heads.map((h, i) => [h, x[i]])); 줄들.set(o.창고번호, o); }
           알림.textContent = "불러오는 중… " + 글수(줄들.size) + " / " + 글수(총) + "건";
