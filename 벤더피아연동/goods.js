@@ -1062,6 +1062,47 @@ const 한벌돌리기 = (단품곁다리) => {
     return box;
   }
 
+  /* 12-24 [새 지시 매입처정보] 사장님(그대로): 「벤더피아연동 단품버튼 클릭시 매입처정보가 나타나게 해줘」
+     단품 상세의 매입처 이름 바로 밑에 벤더피아 매입처관리(`supplier.aspx`)에 적힌 것을 보인다 — 조회만, 이름마다 한 번(이 화면을 떠날 때까지 기억).
+     ⚠ 그 목록에는 아이디·비밀번호·계좌 칸도 글자로 있다 — 아래 `매입처칸` 밖의 칸은 읽지 않는다. */
+  const 매입처칸 = ["대표자", "담당자", "전화번호", "팩스번호", "이메일", "주소", "사업자번호", "비고사항"];
+  const 매입처기억 = new Map();   // 매입처명 → 약속(보일 글)
+  const 한칸 = (t) => String(t || "").replace(/\s+/g, " ").trim();
+  async function 매입처조회(이름) {
+    const 주소 = "/System/Master/supplier.aspx";
+    const 문서 = async (opt) => {
+      const 답 = await VP_DATA.받기(주소, { credentials: "include", cache: "no-store", ...opt }, "사람");
+      const doc = new DOMParser().parseFromString(답.ok ? await 답.text() : "", "text/html");
+      if (!doc.getElementById("tbSNm")) throw new Error("매입처관리 화면을 못 받음");
+      return doc;
+    };
+    const src = await 문서(), 단 = src.getElementById("btnSearch").name;
+    const 글 = new URLSearchParams(new FormData(src.forms[0]));
+    글.set(src.getElementById("tbSNm").name, 이름);
+    글.append(단 + ".x", "5"); 글.append(단 + ".y", "5");
+    const 줄들 = [...(await 문서({ method: "POST", body: 글 })).querySelectorAll("tr")].map((tr) => [...tr.cells]);
+    const 머리 = (줄들.find((c) => ["매입처명", "대표자"].every((h) => c.some((x) => 한칸(x.textContent) === h))) || []).map((x) => 한칸(x.textContent));
+    if (!머리.length) throw new Error("매입처 목록의 칸이 바뀜");
+    const 줄 = 줄들.find((c) => c.length === 머리.length && 한칸(c[머리.indexOf("매입처명")].textContent) === 이름);
+    if (!줄) return "매입처관리에서 찾지 못했습니다.";
+    return 매입처칸.map((h) => [h, 한칸(줄[머리.indexOf(h)]?.textContent)]).filter(([, v]) => v).map((x) => x.join("  ")).join("\n")
+      || "매입처관리에 더 적힌 정보가 없습니다.";
+  }
+  function 매입처정보(heads, row, dl) {
+    const i = heads.includes("상품명") || !heads.includes("단품코드") ? -1 : heads.findIndex((h) => h === "매입처명" || h === "매입처");
+    const 이름 = i < 0 ? "" : 한칸(row[i]);
+    const 자리 = 이름 && [...dl.children].find((x) => x.tagName === "DT" && x.textContent === heads[i])?.nextElementSibling;
+    if (!자리) return;
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = "매입처 정보";
+    dd.textContent = "불러오는 중…";
+    dd.style.whiteSpace = "pre-line";
+    자리.after(dt, dd);
+    if (!매입처기억.has(이름)) 매입처기억.set(이름, 매입처조회(이름));
+    매입처기억.get(이름).then((글) => { dd.textContent = 글; },
+      () => { 매입처기억.delete(이름); dd.textContent = "불러오지 못했습니다. 단품을 다시 눌러 주세요."; });
+  }
+
   /* `빈칸도` — 값이 비어도 칸 이름을 **그대로 보인다.**
      ⚠ 10-16 사장님이 수입정보 상세에서 **일곱 칸의 차례를 집어** 시키셨다. 그런데 창고에는
        아직 `code·name·qty` 뿐이라(재서 확인) 나머지는 비어 있다. 비었다고 감추면 사장님께는
@@ -1083,6 +1124,7 @@ const 한벌돌리기 = (단품곁다리) => {
     const box = document.createElement("div");
     box.className = "vp-fields";
     const main = box.appendChild(listOf(visible));
+    매입처정보(heads, row, main);
     if (linkCell?.extra) {
       main.appendChild(document.createElement("dt")).textContent = linkCell.extra;
       main.appendChild(document.createElement("dd")).appendChild(linkCell.render(row));

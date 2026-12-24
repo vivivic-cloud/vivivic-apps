@@ -49,6 +49,11 @@ const 단품쪽 = 쪽('단품관리', '/System/Master/goods.aspx', `<select name
 <select name="ddlStatus" id="ddlStatus"><option value="전체">전체</option><option value="판매중">판매중</option></select>${행수}
 <input name="tbGoodsCd" id="tbGoodsCd"><input name="tbGoodsNm" id="tbGoodsNm">`);
 
+/* 12-24 매입처관리 — 아이디·비밀번호·계좌 칸도 있는 진짜 꼴. 비슷한 이름이 먼저 온다 */
+const 매입처쪽 = `<html><body><form name="aspnetForm" method="post" action="/System/Master/supplier.aspx"><input name="tbSNm" id="tbSNm"><input type="image" name="btnSearch" id="btnSearch" src="s.gif">
+<table>${[["", "코드", "매입처명", "대표자", "전화번호", "담당자", "아이디", "비밀번호", "계좌번호"], ["", "1", "가매입처-2", "딴사람", "02-999", "", "a", "비밀A", "계좌A"], ["", "2", "가매입처", "홍대표", "02-000-0000", "", "b", "비밀B", "계좌B"]]
+  .map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</table></form></body></html>`;
+
 const 열린판 = () => ({
   상세: [...document.querySelectorAll('.vp-goods-panel')].filter((p) => !p.hidden).map((p) => p.querySelector('strong')?.textContent),
   상담: document.querySelector('.vp-상담덮개:not(.vp-cs덮개) .vp-상담머리 strong')?.textContent || null,
@@ -75,6 +80,7 @@ const 자리 = (고르개) => { const e = document.querySelector(고르개); if 
     });
     await ctx.route('**://vendorpia.com/**', (r) => {
       const 길 = new URL(r.request().url()).pathname, html = (body) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body });
+      if (길.includes('/Master/supplier')) return html(매입처쪽);
       if (r.request().method() === 'POST') {
         if (길.includes('salesGoods')) return html(표(상품머리, 상품들));
         if (길.includes('/Master/goods')) return html(표(단품머리, 단품들));
@@ -121,7 +127,7 @@ const 자리 = (고르개) => { const e = document.querySelector(고르개); if 
     const { ctx, page } = await 세우기(폭, 폭 < 500);
     const 쓰기 = [];
     page.on('request', (q) => { const u = q.url(), m = q.method();
-      if (/vendorpia\.com/.test(u) && m === 'POST' && !/salesGoods|\/Master\/goods|firmDvList|StockList/.test(u)) 쓰기.push(m + ' ' + u);
+      if (/vendorpia\.com/.test(u) && m === 'POST' && !/salesGoods|\/Master\/goods|firmDvList|StockList|Master\/supplier\.aspx/.test(u)) 쓰기.push(m + ' ' + u);
       if (/firestore/.test(u) && m !== 'GET' && !/:runQuery/.test(u)) 쓰기.push(m + ' ' + u); });
     await page.goto('https://vendorpia.com/System/Delivery/firmDvList.aspx');
     await 글넣기(page, true, { 꾸밈: ['login.css', 'goods.css', 'search.css'], 글: ['vp-data.js', 'login.js', 'search.js', 'goods.js'] });
@@ -151,6 +157,11 @@ const 자리 = (고르개) => { const e = document.querySelector(고르개); if 
     await page.waitForTimeout(1500);
     let 열림 = await page.evaluate(열린판);
     console.log('  ★ 누름 = 단품 상세·상담 판 그대로 ' + JSON.stringify(열림.상세) + ' ' + 못(열림.상세.includes('비스켓 800 몸통') && !!열림.상담));
+    const 매입처 = await page.evaluate(() => { const p = [...document.querySelectorAll('.vp-goods-panel')].find((x) => !x.hidden);
+      const dt = [...p.querySelectorAll('dt')].find((x) => x.textContent === '매입처 정보'); return { 앞: dt?.previousElementSibling.textContent, 글: dt?.nextElementSibling.textContent, 온글: p.textContent }; });
+    console.log('  ★ 매입처 정보 = 이름 바로 밑·그 매입처 것·비밀번호·계좌 없음 ' + JSON.stringify(매입처.글) + ' ' + 못(매입처.앞 === '가매입처'
+      && 매입처.글 === '대표자  홍대표\n전화번호  02-000-0000' && !/비밀|계좌/.test(매입처.온글)));
+    await page.screenshot({ path: path.join(그림칸, '매입처정보-' + 폭 + '.png') });
     await page.evaluate(() => document.querySelectorAll('.vp-goods-panel').forEach((p) => { p.hidden = true; p.style.display = 'none'; }));
     await page.click('.vp-cs등록 [data-k="교환"]');
     await page.waitForTimeout(2500);
