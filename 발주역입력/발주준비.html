@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<!-- 발주역입력 / 발주준비 — 벤더피아 구매발주를 발주처(구매사) 박스 → 월 박스로 나눠, 영림원에 발주를 넣기 전에 등록이 필요한 단품·자재를 본다. 읽기만.
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.0
+     v1.0.0(12-24): 사장님 「이정리목록을 발주처별 박스를 만들어서 영림원 품목등록 메뉴에 발주준비에 만들어줘 월별박스 발주처별 박스에 월별로 나뉜박스도 만들어」
+       자료 = 창고 `발주역입력_발주준비/{2026-01}` {월, 읽은때, 줄:[{사, 번, 명, 건, 량}]} — 벤더피아 구매발주목록(구매발주일 기준), 단가·금액 없음. 달 문서가 더해지면 월 박스가 저절로 생김.
+       등록 상태 = 입력폼 문서(erp_items·erp_boms·erp_itemflows·erp_itemmats·erp_itemwcs·erp_materials)를 그때 읽음(필요한 품번만). 로그인 전 = 상태 빈칸.
+       부속·원자재 = 품목등록test서버용(창고 `발주역입력_영림원품목등록/품목등록업로드_n`)에 있는 것만. 없으면 「BOM 없음」(지어 채우지 않음).
+     겉꼴은 수입관리.html(업체 박스·표)과 같다. 공개 저장소라 업무 값은 이 파일에 없다. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>발주준비 — 발주역입력</title>
+<script src="../shared/쓰기지킴.js?v=11-28"></script>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    const 설정 = {
+        apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
+        authDomain: "vivivic-4b7ef.firebaseapp.com",
+        projectId: "vivivic-4b7ef",
+        storageBucket: "vivivic-4b7ef.firebasestorage.app",
+        messagingSenderId: "830175660542",
+        appId: "1:830175660542:web:9054030480c8280af8d8af"
+    };
+    const app = initializeApp(설정), auth = getAuth(app), 폼auth = getAuth(initializeApp(설정, 'erp-input')), 폼db = getFirestore(폼auth.app);
+    window.db = getFirestore(app);
+    window.fbRead = { collection, getDocs };
+    onAuthStateChanged(auth, (u) => {
+        if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
+        window.목록읽기();
+    });
+    /* 입력폼 로그인을 같이 씀(로그인·쓰기 안 함). 품번 30개씩 */
+    window.폼찾기 = async (표, 칸, 값들) => {
+        const 들 = [...new Set(값들)].filter(Boolean), 답 = [];
+        for (let i = 0; i < 들.length; i += 30) 답.push(getDocs(query(collection(폼db, 표), where(칸, 'in', 들.slice(i, i + 30)))));
+        return (await Promise.all(답)).flatMap(s => s.docs.map(d => ({ id: d.id, ...d.data() })));
+    };
+    window.폼모두 = async 표 => (await getDocs(collection(폼db, 표))).docs.map(d => ({ id: d.id, ...d.data() }));
+    onAuthStateChanged(폼auth, u => { window.폼로그인 = !!(u && !u.isAnonymous); if (window.상태읽기) window.상태읽기(); });
+</script>
+<style>
+/* 재단.html · 옛 vivic품목등록1209.html 과 같은 값 — 값을 새로 짓지 마라. */
+:root{
+  --vg-bg:#fff; --vg-ink:#111110; --vg-body:#1A1A19;
+  --vg-muted:#9C9C98; --vg-edge:#E2E2DF; --vg-fill:#F4F4F2; --vg-red:#FF3B30;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--vg-bg);color:var(--vg-body);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:13px;color:var(--vg-muted)}
+.logo b{font-size:15px;font-weight:800;letter-spacing:3.2px;color:var(--vg-ink);margin-right:4px}
+.badge{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--vg-ink);
+  border:1px solid var(--vg-ink);border-radius:999px;padding:3px 9px}
+.쪽길{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:0;padding:8px 0 0;border-bottom:1px solid var(--vg-edge)}
+.쪽길 a{white-space:nowrap;font-size:13px;font-weight:600;color:var(--vg-muted);text-decoration:none;padding:4px 0 7px;margin-bottom:-1px;border-bottom:2px solid transparent}
+.쪽길 a:hover{color:var(--vg-ink)}
+.쪽길 a.on{color:var(--vg-ink);font-weight:800;border-bottom-color:var(--vg-ink)}
+.쪽길 .묶음{display:flex;flex-wrap:wrap;column-gap:16px;align-items:flex-end;padding:0 10px;background:var(--vg-fill);border-radius:6px 6px 0 0}.쪽길 .묶음>b{align-self:center;font-size:11px;font-weight:800;color:var(--vg-ink);padding:4px 0 6px}
+.쪽길 a.폼길{margin-left:auto;align-self:center;color:#fff;background:var(--vg-ink);border-radius:4px;padding:3px 10px;margin-bottom:3px;border-bottom:0}.쪽길 a.폼길:hover{color:#fff;opacity:.85}
+.쪽길+h1{padding-top:14px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:var(--vg-ink);padding:4px 0 12px}
+.months{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.45;padding:5px 12px;background:#fff;
+  border:1px solid var(--vg-edge);color:var(--vg-body);cursor:pointer;font-variant-numeric:tabular-nums;transition:all .12s;position:relative}
+.chip::after{content:"";position:absolute;inset:-8px -3px}
+.chip:hover{background:var(--vg-fill)}
+.chip.on{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}
+/* 쪽은 화면 높이 — 화면 전체 막대 없이 표 상자 안에서만 위아래·옆으로 민다(가로 막대가 늘 보는 화면 아래). */
+html,body{height:100%;overflow:hidden}
+.wrap{height:100%;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
+.wrap::-webkit-scrollbar{display:none}
+.wrap>*{flex-shrink:0}
+.wrap>#속{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:12px}
+#속>.표통{flex:1 1 auto;min-height:0}
+@media (max-width:600px),(max-height:600px){.wrap>#속{flex:1 0 auto} #속>.표통{flex:1 0 240px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}}
+.표통{overflow:auto;-webkit-overflow-scrolling:touch;background:var(--vg-bg)}
+@supports not selector(::-webkit-scrollbar){.표통{scrollbar-width:thin;scrollbar-color:#C7C7C3 var(--vg-fill)}}
+.표통::-webkit-scrollbar{width:10px;height:10px}
+.표통::-webkit-scrollbar-track,.표통::-webkit-scrollbar-corner{background:var(--vg-fill)}
+.표통::-webkit-scrollbar-thumb{background:#C7C7C3;border-radius:10px}
+/* 표 — 재단.html 셀 모양(v1.1.0) 그대로 */
+.dpr-t{width:max-content;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;
+  border-top:1px solid #C7C7C3;border-left:1px solid #C7C7C3}
+.dpr-t th,.dpr-t td{border-right:1px solid #D6D6D3;border-bottom:1px solid #D6D6D3;white-space:nowrap}
+.dpr-t th{font-size:11.5px;font-weight:800;line-height:1.3;color:var(--vg-ink);text-align:center;vertical-align:middle;
+  padding:4px 5px;background:var(--vg-fill);border-bottom:1px solid #C7C7C3}
+.dpr-t td{font-size:11.5px;line-height:1.3;color:var(--vg-body);padding:2px 5px;vertical-align:top;background:var(--vg-bg)}
+.dpr-t td.num{text-align:right}
+.dpr-t .dpr-k{position:sticky;left:0;z-index:1;font-weight:700;color:var(--vg-ink)}
+.dpr-t th.dpr-k{background:var(--vg-fill)}
+.dpr-t thead th{position:sticky;top:0;z-index:2}
+.dpr-t thead th.dpr-k{z-index:3}
+/* 원본 칸 글자 그대로 — 줄바꿈·앞뒤 빈칸을 엑셀처럼 보임. 행 번호 칸 = 머리와 같은 바탕 */
+.dpr-t td.원{white-space:pre}
+.dpr-t td.dpr-k{background:var(--vg-fill);font-weight:800;text-align:center}
+.표자리{font-size:11.5px;font-weight:700;color:var(--vg-muted);padding:14px 0 4px}
+.표자리:first-child{padding-top:0}
+#속>.표자리{flex-shrink:0}
+.state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
+.state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
+.state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
+.제목줄{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 10px}.제목줄 h1{padding:0}
+.길{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;font-weight:700;color:var(--vg-ink);padding-bottom:6px}.길:empty{display:none}
+.길 a{color:var(--vg-body);text-decoration:none;border:1px solid var(--vg-edge);border-radius:999px;padding:6px 12px}.길 a:hover{background:var(--vg-fill)}
+/* 정사각 박스 — 벤더피아연동/menu.css `.vp-박스들` 과 같은 값 */
+#속>.박스판{flex:1 1 auto;min-height:0;overflow:auto;padding:2px 2px 24px}
+.박스들{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;max-width:960px}
+.박스들 a{display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1;min-width:0;padding:14px;border:1px solid #e2e2df;border-radius:20px;background:#fff;color:#111110;
+  font-weight:600;font-size:15px;line-height:1.25;text-decoration:none;overflow-wrap:anywhere;transition:transform .12s}
+.박스들 a:hover,.박스들 a:focus-visible{border-color:#111110}.박스들 a:active{transform:scale(.975)}
+.박스들 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.박스들 small{display:block;margin-top:5px;color:#9c9c98;font-size:12px;font-weight:400}
+.문머리{position:sticky;left:0;width:max-content;max-width:calc(100vw - 42px);font-size:12px;font-weight:800;color:var(--vg-ink);padding:14px 0 4px}
+.문머리:first-child{padding-top:0}
+.dpr-t td.명칸{white-space:normal;min-width:150px;max-width:360px;overflow-wrap:anywhere}
+.dpr-t td.빨{background:#FDE8E6}
+.dpr-t td.노{background:#FFF8E1}
+@media (max-width:600px){.dpr-t td.명칸{max-width:190px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
+  <div class="badge">v1.0.0</div>
+</header>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="영림원품목등록_등록중.html">영림원품목등록 등록중</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<div class="제목줄"><h1>발주준비</h1></div>
+<nav class="길" id="길" aria-label="지금 자리"></nav>
+<div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
+<div id="속"></div>
+</div>
+<script src="../shared/viggle.js"></script>
+<script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
+<script src="칸넓이.js?v=5"></script>
+<script>칸넓이.달기(document.getElementById('속'), { 열쇠:'발주역입력_발주준비_칸넓이', 묶음: () => '발주준비' });</script>
+<script>
+const 창고 = ['artifacts','vivivic-4b7ef','public','data'];
+let 달들 = null, 부속 = new Map(), 원자재 = new Map(), 시트제품 = [], 답했나 = false, 상태 = null, 업 = '', 월 = '';
+const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const 트 = v => String(v ?? '').trim(), 키 = v => 트(v).toLowerCase(), 합 = (들, f) => 들.reduce((a, x) => a + f(x), 0), 셈글 = n => n.toLocaleString();
+const 폼이름 = 사 => 사 === '유한가구' ? '진아산업' : 사;   /* 벤더피아 구매사 「유한가구」 = 영림원 거래처 「진아산업」 */
+const 본사 = 사 => /^본사-/.test(사), 월글 = m => `${m.slice(0, 4)}년 ${+m.slice(5)}월`;
+function 목상태(큰, 까닭){
+  const el = document.getElementById('목상태'); el.style.display = 'block';
+  el.innerHTML = `<div class="big">${글(큰)}</div>` + (까닭 ? `<div class="why">${글(까닭)}</div>` : '');
+}
+window.목록못읽음 = (큰, 까닭) => { 답했나 = true; 목상태(큰, 까닭 || ''); };
+setTimeout(() => { if(!답했나) 목상태('창고에 닿지 못했습니다'); }, 20000);
+
+let 읽음 = false;
+window.목록읽기 = async function(){
+  if(읽음) return; 읽음 = true;
+  try{
+    const { collection, getDocs } = window.fbRead, 읽 = async n => (await getDocs(collection(window.db, ...창고, n))).docs.map(d => [d.id, d.data()]);
+    const [달, 품] = await Promise.all([읽('발주역입력_발주준비'), 읽('발주역입력_영림원품목등록')]);
+    답했나 = true;
+    달들 = 달.filter(([n]) => /^\d{4}-\d{2}$/.test(n)).sort((a, b) => a[0].localeCompare(b[0])).map(([n, d]) => ({ 월: n, 줄: d.줄 || [] }));
+    if(!달들.length){ 목상태('창고에 자료가 없습니다'); return; }
+    부속표(Object.fromEntries(품));
+    document.getElementById('목상태').style.display = 'none';
+    자리읽기();
+    상태읽기();
+    VP단품단추.읽기({ db: window.db, collection, getDocs }).then(() => VP단품단추.칠하기(document.getElementById('속'))).catch(e => console.warn('단품단추', e));
+  }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e && (e.code || e.message)) || ''); }
+};
+function 부속표(품){
+  const 칸 = (품._시트목록.시트들.find(s => s.이름 === '품목등록업로드') || {}).칸 || [], 자 = n => 칸.indexOf(n);
+  const [명, 번, 규, 자산, 모, 합판, 필름] = ['품명', '품번', '규격', '품목자산분류', '모품목(상위 품번)', '합판코드', '필름코드'].map(자);
+  for(const n of Object.keys(품).filter(n => /^품목등록업로드_\d+$/.test(n))) for(const { v } of 품[n].줄 || []){
+    if(v[자산] === '제품') 시트제품.push(트(v[번]));
+    const 위 = 키(v[모]); if(!위) continue;
+    if(!부속.has(위)) 부속.set(위, []);
+    부속.get(위).push({ 번: 트(v[번]), 명: 트(v[명]), 규: 트(v[규]), 판: 트(v[합판]), 자재: [v[합판], v[필름]].flatMap(x => 트(x).split(',')).map(트).filter(Boolean) });
+  }
+  for(const n of Object.keys(품).filter(n => /^원부자재_\d+$/.test(n))) for(const { v } of 품[n].줄 || []) if(트(v[1])) 원자재.set(트(v[1]), 트(v[0]));
+}
+
+/* 입력폼 지금 상태 — 구매발주에 나온 품번·그 부속만 읽음 */
+let 상태중 = false;
+window.상태읽기 = async function(){
+  if(!달들 || 상태중) return;
+  if(!window.폼로그인){ 상태 = null; 그리기(); return; }
+  상태중 = true;
+  try{
+    const 번들 = [...new Set(달들.flatMap(d => d.줄.map(r => 트(r.번))))], 부번 = 번들.flatMap(b => (부속.get(키(b)) || []).map(p => p.번));
+    const [품목, 이름품목, 자재, 거래처, 계약, bom, 흐름, 소요, 워크] = await Promise.all([
+      폼찾기('erp_items', 'code', [...번들, ...부번, ...시트제품]), 폼찾기('erp_items', 'name', 달들.flatMap(d => d.줄.map(r => 트(r.명)))),
+      폼찾기('erp_materials', 'code', 부번), 폼찾기('erp_vendors', 'name', 달들.flatMap(d => d.줄.map(r => 폼이름(r.사)))), 폼모두('erp_contracts'),
+      폼찾기('erp_boms', 'pcode', 번들), 폼찾기('erp_itemflows', 'code', 번들), 폼찾기('erp_itemmats', 'code', 번들), 폼찾기('erp_itemwcs', 'code', 번들)]);
+    const 맵 = 들 => new Map(들.map(d => [키(d.code), d])), 완 = (들, 칸) => { const m = new Map(); for(const d of 들){ const k = 키(d[칸]); m.set(k, m.get(k) !== false && d.status === '완료'); } return m; };
+    const 계 = new Map(), 주인 = new Map(계약.map(d => [d.id, d]));
+    for(const d of 계약){ const 주 = 주인.get(d.id.split('~c')[0]); if(!주 || 주.status !== '완료') continue;
+      for(const r of d.rows || []) if(/조립/.test(r.proc || '')){ const k = 키(r.pcode); if(!계.has(k)) 계.set(k, new Set()); 계.get(k).add(주.vendor); } }
+    상태 = { 품목: 맵(품목), 이름: new Map(이름품목.filter(d => d.state === '사용').map(d => [트(d.name), d])), 자재: 맵(자재), 거래처: new Map(거래처.map(d => [d.name, d])), 계, 단계: { BOM: 완(bom, 'pcode'), 공정흐름: 완(흐름, 'code'), 소요자재: 완(소요, 'code'), 워크센터: 완(워크, 'code') } };
+    상태.쓰는자재 = new Set(시트제품.filter(b => { const d = 상태.품목.get(키(b)); return d && d.status === '완료' && d.state === '사용'; }).flatMap(b => (부속.get(키(b)) || []).flatMap(p => p.자재)));
+  }catch(e){ 상태 = null; console.warn('입력폼 읽기', e); }
+  상태중 = false; 그리기();
+};
+/* 한 단품의 등록 상태 → {말, 됐나, 왜} */
+function 단품상태(r){
+  const d = 상태.품목.get(키(r.번));
+  if(!d || d.state !== '사용'){ const 같 = 상태.이름.get(트(r.명)); return { 말: d ? d.state || '등록 필요' : '등록 필요', 됐나: false, 왜: 같 && 키(같.code) !== 키(r.번) ? '같은 이름 ' + 같.code : '' }; }
+  if(d.status !== '완료') return { 말: d.status, 됐나: false, 왜: '' };
+  if(d.asset !== '제품') return { 말: '완료', 됐나: true, 왜: '' };
+  const 덜 = Object.keys(상태.단계).filter(n => !상태.단계[n].get(키(r.번)));
+  return 덜.length ? { 말: 덜.join('·') + ' 필요', 됐나: false, 왜: '' } : { 말: '완료', 됐나: true, 왜: '' };
+}
+const 발주종류 = 사 => { if(본사(사)) return '자체생산'; const d = 상태.거래처.get(폼이름(사)); return !d ? '' : (d.kinds || []).includes('외주가공거래처') ? '외주발주' : '구매발주'; };
+
+/* 자리 = 주소 끝 #발주처/2026-01 — 박스는 그냥 링크라 뒤로 가기·새 창이 됨 */
+const 자리글 = (사, 달) => '#' + [사, 달].filter(Boolean).map(encodeURIComponent).join('/');
+function 자리읽기(){ [업, 월] = (location.hash.slice(1) + '/').split('/').map(decodeURIComponent); 그리기(); }
+addEventListener('hashchange', () => { if(달들) 자리읽기(); });
+const 그림 = { 업체: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
+  월: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>' };
+const 박스 = (길, 그, 이름, 작은) => `<a href="${글(길)}"><svg viewBox="0 0 24 24" aria-hidden="true">${그림[그]}</svg><span>${글(이름)}<small>${작은.map(글).join('<br>')}</small></span></a>`;
+const 필요수 = 줄 => new Set(줄.filter(r => !단품상태(r).됐나).map(r => 키(r.번))).size;
+const 작은글 = 줄 => [`${셈글(합(줄, r => r.건))}줄 · ${셈글(합(줄, r => r.량))}개`, ...(상태 ? [`등록 필요 ${필요수(줄)}`] : [])];
+const 업줄 = 사 => 달들.flatMap(d => d.줄.filter(r => r.사 === 사));
+function 첫쪽(){
+  const 사들 = [...new Set(달들.flatMap(d => d.줄.map(r => r.사)))].map(사 => [사, 업줄(사)]).sort((a, b) => 합(b[1], r => r.건) - 합(a[1], r => r.건));
+  return '<div class="박스판"><div class="박스들">' + 사들.map(([사, 줄]) => 박스(자리글(사), '업체', 폼이름(사), 작은글(줄))).join('') + '</div></div>';
+}
+const 업체쪽 = 사 => '<div class="박스판"><div class="박스들">' + 달들.map(d => [d.월, d.줄.filter(r => r.사 === 사)]).filter(x => x[1].length).map(([m, 줄]) => 박스(자리글(사, m), '월', 월글(m), 작은글(줄))).join('') + '</div></div>';
+const 표 = (제목, 머리, 줄들) => 줄들.length ? `<div class="문머리">${글(제목)} ${줄들.length}</div><table class="dpr-t"><thead><tr>${머리.map(h => `<th>${글(h)}</th>`).join('')}</tr></thead><tbody>${줄들.map(z => `<tr>${z.join('')}</tr>`).join('')}</tbody></table>` : '';
+const 칸 = (v, 꼴 = '', 왜 = '') => `<td${꼴 ? ` class="${꼴}"` : ''}${왜 ? ` title="${글(왜)}"` : ''}>${글(v)}</td>`;
+function 월쪽(사, m){
+  const 줄 = ((달들.find(d => d.월 === m) || {}).줄 || []).filter(r => r.사 === 사).sort((a, b) => b.량 - a.량), 단추 = r => `<td class="명칸">${VP단품단추.단추글(트(r.번), r.명)}</td>`;
+  if(!상태) return '<div class="표통">' + 표('단품', ['단품명', '발주 줄', '수량'], 줄.map(r => [단추(r), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num')])) + '</div>';
+  const 종류 = 발주종류(사), 구매 = 종류 === '구매발주', 이름 = 폼이름(사), 필 = [], 됨 = [];
+  const 부상 = r => { if(구매) return ['구매품', '']; const 들 = 부속.get(키(r.번)); if(!들) return ['BOM 없음', '빨']; const n = 들.filter(p => !있나(p)).length; return [n ? `부속 ${들.length} 중 ${n} 등록 필요` : `부속 ${들.length} 완료`, n ? '빨' : '']; };
+  for(const r of 줄){ const s = 단품상태(r), 계 = [...(상태.계.get(키(r.번)) || [])], 계칸 = 종류 !== '외주발주' ? [] : [칸(계.join(' · ') || '없음', 계.includes(이름) ? '' : '빨')];
+    const [자, 색] = 부상(r), 앞 = [단추(r), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num')];
+    if(s.됐나) 됨.push([...앞, ...계칸]); else 필.push([...앞, 칸(s.말 + (s.왜 ? ` · ${s.왜}` : ''), '빨'), 칸(자, 색), ...계칸]); }
+  const 계머 = 종류 === '외주발주' ? ['조립 계약 업체'] : [], 머 = ['단품명', '발주 줄', '수량'];
+  /* 등록이 필요한 단품의 부속·원자재 — 같은 품번은 한 줄 */
+  const 부 = new Map(), 원 = new Map();
+  if(!구매) for(const r of 줄) if(!단품상태(r).됐나) for(const p of 부속.get(키(r.번)) || []){
+    if(!있나(p)) 부.set(키(p.번) || p.명, p);
+    for(const c of p.자재){ if(!원.has(c)) 원.set(c, new Set()); 원.get(c).add(트(r.번)); } }
+  return '<div class="표통">' + `<div class="문머리">영림원 거래처 ${본사(사) ? '본사' : 상태.거래처.has(이름) ? 글(이름) : '<span style="color:var(--vg-red)">없음</span>'}${종류 ? ' · ' + 종류 : ''}</div>`
+    + 표('등록 필요 단품', [...머, '품목 등록', '자재', ...계머], 필)
+    + 표('등록 필요 부속', ['품명', '품번', '규격', '합판'], [...부.values()].map(p => [칸(p.명, '명칸'), 칸(p.번), 칸(p.규), 칸(p.판 ? 원자재.get(p.판) || p.판 : '없음', p.판 ? '' : '노')]))
+    + 표('쓰는 원자재', ['원자재', '쓰는 단품', '영림원 자재'], [...원].map(([c, 번]) => [칸(원자재.get(c) || c), 칸([...번].join(' · '), '명칸'), 상태.쓰는자재.has(c) ? 칸('등록된 제품에서 사용 중') : 칸('확인 필요', '노')]))
+    + 표('등록 완료 단품', [...머, ...계머], 됨) + '</div>';
+}
+const 있나 = p => { const d = 상태.품목.get(키(p.번)) || 상태.자재.get(키(p.번)); return !!d && d.status === '완료' && d.state !== '폐기'; };
+function 그리기(){
+  const 속 = document.getElementById('속'), 앞 = 속.querySelector('.표통'), 밀 = 앞 ? [앞.scrollLeft, 앞.scrollTop] : [0, 0];
+  document.getElementById('길').innerHTML = (!업 ? '' : `<a href="#">← 발주처</a>` + (월 ? `<a href="${글(자리글(업))}">← ${글(폼이름(업))}</a>${글(월글(월))}` : 글(폼이름(업))))
+    + (window.폼로그인 === false ? '<a href="../영림원외주입력/영림원외주입력.html">입력폼 로그인</a>' : '');
+  속.innerHTML = !업 ? 첫쪽() : 월 ? 월쪽(업, 월) : 업체쪽(업);
+  VP단품단추.칠하기(속);
+  const 새 = 속.querySelector('.표통'); if(새) [새.scrollLeft, 새.scrollTop] = 밀;
+}
+</script>
+</body>
+</html>
