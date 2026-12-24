@@ -202,7 +202,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
 
     for i, (F, v, 양, 글, 덧, 코, 글칸, 적) in enumerate(정):
         차 = F['차수']; 산것, 발이름 = 차발[차]; 발글 = '벤더피아 구매발주 「' + ' · '.join(발이름) + '」'
-        if F['서류'] not in ('PO', 'PI', 'CIPL') or 합계줄.search(글): continue
+        if F.get('집계') or F['서류'] not in ('PO', 'PI', 'CIPL') or 합계줄.search(글): continue
         if 코:
             둘 = [x for k in 코 for x in 세트(산것, k)]
             결[i] = {'상': '맞음', '코드': 매(코), '후보': ['+'.join(매(둘))] if len(코) == 1 and len(둘) > 1 else [],

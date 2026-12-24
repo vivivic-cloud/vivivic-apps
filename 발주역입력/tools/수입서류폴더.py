@@ -84,7 +84,7 @@ def 모으기(설정, 옛목록=None):
         for o in 옛:
             for g in 갈래들:
                 for x in o.get(g) or []:
-                    x = {**x, '이름': 금액뺌(x['이름'])}
+                    x = {**x, '이름': 금액뺌(엔(x['이름']))}   # 옛 목록엔 자모가 풀린 이름도 있음 — 안 맞추면 같은 파일이 「밖」 이 됨
                     새 = 있.get((g, x['이름'].split('/')[-1]))
                     if 새: 새.update({k: x[k] for k in ('사본', '드라이브') if x.get(k)}); continue
                     c = next((c for c in 줄 if c['차수'] == o['차수']), None) or next((c for c in 줄 if 코드꼴.match(o['차수']) and c['차수'].startswith(코드꼴.match(o['차수'])[0])), None)

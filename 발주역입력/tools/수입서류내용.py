@@ -266,6 +266,33 @@ def 엑셀(경로, 갈래=''):
     return '표 못 찾음'
 
 
+def 집계표(경로):
+    """제품 표 꼴이 아닌 사내 발주집계표(「발주 · 재고 · 월별 판매수량」) → [(시트, 머리, 줄, 작성일)] — 「※ …」 제목마다 표 하나, 머리 = 숫자가 반 넘는 첫 줄 위까지"""
+    표들 = []
+    for 시트, rows in 시트들(경로):
+        if 시트 == '표 PDF' or 시트.startswith('PDF'): return []
+        날 = next((m for r in rows for v in r if v for m in [re.search(r'작성일\D{0,4}(\d\d)[./](\d\d)[./](\d\d)', v)] if m), None)
+        끊 = [i for i, r in enumerate(rows) if next((v for v in r if v), '').startswith('※')] + [len(rows)]
+        for a, b in zip([0] + 끊, 끊):
+            몸 = [r for r in rows[a:b]]; 수칸 = lambda r: [v for v in r if v]; 숫 = lambda r: sum(bool(re.match(r'-?[\d,.]+(\D.*)?$', v)) for v in 수칸(r)) * 2
+            h = next((i for i, r in enumerate(몸) if len(수칸(r)) >= 3), None)
+            if h is None: continue
+            d = next((i for i in range(h + 1, len(몸)) if len(수칸(몸[i])) >= 3 and sum(bool(re.fullmatch(r'-?[\d,.]+', v)) for v in 수칸(몸[i])) * 2 >= len(수칸(몸[i]))), None)
+            if d is None: continue
+            폭 = max(map(len, 몸[h:])); 머리 = [''] * 폭
+            for r in 몸[h:d]:
+                위머 = ''
+                for c, v in enumerate(r):
+                    위머 = 위머 if v is 옆합 else v
+                    if 위머: 머리[c] = (머리[c] + ' ' + re.sub(r'\s+', ' ', 위머)).strip()
+            줄 = []
+            for r in 몸[d:]:
+                if any(합계말.search(v) for v in r if v): break
+                if any(r): 줄.append(list(r) + [''] * (폭 - len(r)))
+            표들.append((시트, [m or (f'칸 {c + 1}' if any(r[c] for r in 줄) else '') for c, m in enumerate(머리)], 줄, f'20{날[1]}-{날[2]}-{날[3]}' if 날 else ''))
+    return 표들
+
+
 def 번호칸펴기(머리, 줄):
     """머리 하나가 「번호 | 제품 글」 두 칸을 덮는 표(사이공 CI·PL) — 제품 글을 그 머리 밑으로(안 하면 머리 없는 칸이라 빠짐)"""
     줄 = [list(r) for r in 줄]
@@ -388,6 +415,11 @@ def 드라이브읽기(설정, 거):
     return 모음
 
 
+def 열림(길):
+    try: return bool(open(길, 'rb').read(1))   # 목록·크기는 보여도 열 때만 막히는 파일이 있음
+    except OSError: return False
+
+
 def 폴더읽기(설정, 거):
     """나스 비빅 26년(수입) 폴더(기준). 폴더에 없는 옛 서류는 창고에 있던 줄을 그대로(`밖`: 1) — 같은 차수에 똑같은 표가 있으면 뺌(이름만 바뀐 파일)"""
     t = 표(); 차수들 = 폴도구.모으기(설정, 폴도구.옛읽기(t))[0][거]; 모음 = {'파일들': [], '줄': [], '못읽음': {}}; 못연 = set()
@@ -397,19 +429,31 @@ def 폴더읽기(설정, 거):
         for g in 폴도구.갈래들:
             for x in c[g]:
                 if x.get('밖'): continue
-                try: tt = 엑셀(x['원'], g)
+                길 = x['원']; 대신 = os.path.expanduser('~/.vivivic/수입서류대신/' + 폴도구.엔(os.path.basename(길)))
+                대신함 = os.path.exists(대신) and not 열림(길)   # 이름이 풀린 자모(NFD)로 저장돼 맥에서 안 열리는 파일 — 같은 이름의 사본을 여기 받아 둠
+                if 대신함: 길 = 대신
+                try: tt = 엑셀(길, g)
                 except Exception as e: tt = f'오류 {type(e).__name__}'
+                if tt == '스캔' and 'signed' in x['이름']:   # 도장 찍은 스캔본 = 같은 이름의 도장 전 PDF 와 같은 표
+                    이꼴 = lambda s: re.sub(r'^S+\)|signed', '', s.split('/')[-1])
+                    짝 = next((y for y in c[g] if y is not x and 이꼴(y['이름']) == 이꼴(x['이름'])), None)
+                    if 짝: tt = 엑셀(짝['원'], g)
+                if tt == '표 못 찾음' and g in ('PO', 'PI'):
+                    집 = 집계표(길)
+                    for 시트, 머리, 줄, 날 in 집: 담기({'차수': c['차수'], '서류': g, '파일': x['이름']}, 시트, 머리, 줄, 날 or 날짜(x['이름']), '서류' if 날 else '파일이름', 모음); 모음['파일들'][-1]['집계'] = 1
+                    if 집: continue
                 if isinstance(tt, str):
                     print('  못읽음', tt, g, c['차수'], x['이름']); 모음['못읽음'][tt] = 모음['못읽음'].get(tt, 0) + 1
                     if tt.startswith('오류'): 못연.add((c['차수'], g, x['이름'].split('/')[-1]))   # 나스가 잠깐 못 여는 파일 — 창고의 옛 줄이 있으면 그대로 둠
                     continue
                 시트, 머리, 줄, 위 = tt; 날 = 위날짜(위)
                 담기({'차수': c['차수'], '서류': g, '파일': x['이름']}, 시트, 머리, 줄, 날 or 날짜(x['이름']), '서류' if 날 else '파일이름', 모음)
+                if 대신함: 모음['파일들'][-1]['대신'] = 1
     몸 = lambda 줄들, i: json.dumps([r['값'] for r in 줄들 if r['f'] == i and not re.match(r'country of origin', ' '.join(r['값'].values()), re.I)], ensure_ascii=False, sort_keys=True)
     있 = {몸(모음['줄'], i) for i in range(len(모음['파일들']))}
     for i, F in enumerate(옛몸['파일들']):
-        c = next((c for c in 차수들 for x in c.get(F['서류'], []) if x.get('밖') and x['이름'] == F['파일'] and (c['차수'] == F['차수'] or c['차수'].startswith(F['차수'] + ' '))), None)
-        잠깐 = (F['차수'], F['서류'], F['파일'].split('/')[-1]) in 못연
+        c = next((c for c in 차수들 for x in c.get(F['서류'], []) if x.get('밖') and x['이름'] == 폴도구.금액뺌(폴도구.엔(F['파일'])) and (c['차수'] == F['차수'] or c['차수'].startswith(F['차수'] + ' '))), None)
+        잠깐 = (F['차수'], F['서류'], 폴도구.엔(F['파일']).split('/')[-1]) in 못연
         if not (c or 잠깐) or 몸(옛줄, i) in 있 | {'[]'}: continue
         n = len(모음['파일들']); 모음['파일들'].append({**F, '차수': c['차수'], '밖': 1} if c else F)
         모음['줄'] += [{**{k: v for k, v in r.items() if k != '단품'}, 'f': n} for r in 옛줄 if r['f'] == i]
