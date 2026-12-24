@@ -647,7 +647,7 @@ html,body{height:100%;overflow:hidden}
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
 <script src="터치범위.js?v=2"></script>   <!-- v1.40.0 폰 범위·복사·붙여넣기·채우기·지우기 -->
-<script src="표입력.js?v=19"></script><script src="드롭끝.js?v=3"></script>   <!-- v1.41.0 모든 입력 표 공통 -->
+<script src="표입력.js?v=21"></script><script src="드롭끝.js?v=4"></script>   <!-- v1.41.0 모든 입력 표 공통 -->
 <script>표입력.쪽('보드매입현황');</script>
 <script src="../shared/자재매입순위.js?v=2"></script>   <!-- v1.39.0 자재 매입 순위 자료실 갱신 -->
 
@@ -4016,8 +4016,8 @@ function 그리기(){
   addEventListener('resize', 다시);
 })();
 </script>
-<script src="../영림원외주입력/거래명세서.js?v=567"></script>
-<script src="칸넓이.js?v=5"></script>   <!-- v1.56.1 모든 표 칸 넓이 조절 -->
+<script src="../영림원외주입력/거래명세서.js?v=584"></script>
+<script src="칸넓이.js?v=6"></script>   <!-- v1.56.1 모든 표 칸 넓이 조절 -->
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>if(window.거래명세서&&거래명세서.찾기줄){ 거래명세서.쪽찾기(true); document.getElementById("찾기자리").appendChild(거래명세서.찾기줄(() => document.getElementById("속"), { 관찰:true })); }   /* v1.94.1 모든 표 화면 공통 찾기 줄 */</script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_보드매입현황_칸넓이' });</script>

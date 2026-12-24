@@ -291,7 +291,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <script src="../shared/viggle.js"></script>
 <script src="출고줄.js?v=3"></script>   <!-- 줄의 분할·부속명 규칙(영림원품목등록과 같은 파일) -->
 <script src="부속명통일.js?v=18"></script>
-<script src="표입력.js?v=19"></script><script src="../shared/구매처.js?v=2"></script>   <!-- 12-14 합판코드 고르기 창 · 등록완료 자재 + 거래처 -->
+<script src="표입력.js?v=21"></script><script src="../shared/구매처.js?v=2"></script>   <!-- 12-14 합판코드 고르기 창 · 등록완료 자재 + 거래처 -->
 <script src="단품자동.js?v=34"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.0 품목명 분할·부속명 드롭 공용(이룸산업·조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=5"></script>
@@ -788,7 +788,7 @@ window.addEventListener('resize', 후보닫기);
 document.querySelector('.wrap').addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리(후보칸); });
 if(window.visualViewport) for(const ev of ['resize','scroll']) visualViewport.addEventListener(ev, () => { if(후보 && 후보칸) 후보자리(후보칸); });
 </script>
-<script src="칸넓이.js?v=4"></script>   <!-- v1.8.5 모든 표 칸 넓이 조절 -->
+<script src="칸넓이.js?v=6"></script>   <!-- v1.8.5 모든 표 칸 넓이 조절 -->
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_로앤_칸넓이' + (팝업 ? '_팝업' : '') });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>if(!팝업) 자리주소.달기(['#고름 .chip']);</script><script src="../shared/질문.js?v=11"></script><script>if(!팝업) 질문.스스로('발주역입력/로앤','발주역입력 › 로앤 출고내역');</script>   <!-- 질문(입력폼 v369, 11-28) -->

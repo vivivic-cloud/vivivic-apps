@@ -382,17 +382,21 @@
     if(!열) return h('div', { class:'머리' }, 머리);
     const 담 = (id, 바꿈) => 저장(S, d, { 확인사항:{ [id]:바꿈 } });
     const 칸줄 = 목록.map(([id, x]) => {
-      const inp = 확인칸(x.글 || '', '확인사항', () => inp.blur());
+      const inp = 확인칸(x.글 || '', '확인사항', () => inp.blur()); inp.dataset.확인 = id + '|글';
       inp.addEventListener('change', () => { const v = 한줄로(inp.value); if(v && v !== x.글) 담(id, { 글:v }); else if(!v) inp.value = x.글 || ''; });
       const 체크 = h('input', { type:'checkbox', 'aria-label':'처리' });
       체크.addEventListener('change', () => 담(id, 체크.checked ? { 완료:true, 끝낸때:때(), 완료누가:S.ctx.누가() } : { 완료:false, 끝낸때:null, 완료누가:null }));
       const 번 = h('input', { class:'고침', type:'text', value:(Array.isArray(x.명세) ? x.명세 : []).join(' '), 'aria-label':'명세번호', title:'명세번호', style:'width:90px;flex:none' });
+      번.dataset.확인 = id + '|번';
       번.addEventListener('change', () => 담(id, { 명세:번.value.split(/[,\s]+/).filter(Boolean) }));
       return h('div', { class:'가로 확인줄' }, 체크, inp, 번, h('button', { type:'button', class:'작', on:{ click:() => { if(confirm('이 확인사항을 지울까요?')) 담(id, null); } } }, '삭제'));
     });
-    const 새 = 확인칸('', '확인사항 추가', () => 더함());
-    const 새번 = h('input', { class:'고침', type:'text', 'aria-label':'명세번호', title:'명세번호', style:'width:90px;flex:none' });
-    const 더함 = () => { const v = 한줄로(새.value); if(!v) return; 담('t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { 글:v, 명세:새번.value.split(/[,\s]+/).filter(Boolean), 완료:false, 때:때(), 누가:S.ctx.누가() }); };
+    const 쓰던 = S.새확인 = S.새확인 || {}, 친 = 쓰던[d.id] || {}, 담친 = () => { 쓰던[d.id] = { 글:새.value, 번:새번.value }; };   // 추가 전 치던 글 — 다시 그려도 남김
+    const 새 = 확인칸(친.글 || '', '확인사항 추가', () => 더함());
+    const 새번 = h('input', { class:'고침', type:'text', value:친.번 || '', 'aria-label':'명세번호', title:'명세번호', style:'width:90px;flex:none' });
+    [새, 새번].forEach((t, i) => { t.dataset.확인 = '새|' + i; t.addEventListener('input', 담친); });
+    const 더함 = () => { const v = 한줄로(새.value); if(!v) return; const 앞 = { 글:새.value, 번:새번.value }; delete 쓰던[d.id];
+      담('t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { 글:v, 명세:새번.value.split(/[,\s]+/).filter(Boolean), 완료:false, 때:때(), 누가:S.ctx.누가() }).then(ok => { if(!ok && !쓰던[d.id]) 쓰던[d.id] = 앞; }); };
     return h('div', { class:'칸속', style:'margin:0 0 6px;max-width:100%' }, 머리, 칸줄, h('div', { class:'가로 확인줄' }, 새, 새번, h('button', { type:'button', class:'작', on:{ click:더함 } }, '추가')));
   }
   /* ---- 「N월 명세서」 상세 — 입력폼 거래처 박스와 보드/엣지 매입현황이 같이 씀 ---- */
@@ -479,7 +483,11 @@
     const 값 = 그림(); 복(); requestAnimationFrame(복); return 값;
   }
   function 다시그림(S, 그리){
+    const a = document.activeElement, 열 = S.el.contains(a) && a.dataset.확인, 든 = 열 && [a.value, a.selectionStart, a.selectionEnd];   // 확인사항 칸을 치는 중 — 글·초점·커서를 새 칸으로 옮김
     자리지킴(S.el, () => { S.el.replaceChildren(...그리()); 틀고정(S.el); });
+    const n = 열 && [...S.el.querySelectorAll('[data-확인]')].find(x => x.dataset.확인 === 열); if(!n) return;
+    if(n.value !== 든[0]){ let 됨 = false; n.value = 든[0]; n.addEventListener('change', () => { 됨 = true; }); n.addEventListener('blur', () => { if(!됨) n.dispatchEvent(new Event('change')); }, { once:true }); }   // 옮긴 글은 더 안 쳐도 칸을 나갈 때 저장
+    n.focus({ preventScroll:true }); n.setSelectionRange(든[1], 든[2]);
   }
 
   /* ---- 월별명세 (거래처 박스) — 매입현황 원자료(발주역입력_보드매입/{시트})와 같은 표. 원자료에 그 달이 없으면 명세서 서류로 같은 모양 ---- */
