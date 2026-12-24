@@ -42,7 +42,7 @@
       const proc = d.getElementById('txtProcName_txt').value;
       if (proc !== before[0].proc) throw new Error(code + ' 상위 공정 다름: ' + proc);
       held[code] = { rows: JSON.parse(JSON.stringify(rows)), proc };
-      await Y.imp.patch('erp_boms', b.id, { status: '진행중' });
+      await Y.imp.claim('erp_boms', b.id, { from: ['수정대기'] });
       for (let i = 0; i < add.length; i++) {
         const row0 = rows.length + i, a = add[i];
         await Y.paste(sh, row0, 'SubItemNo', [a.ccode], 2000);

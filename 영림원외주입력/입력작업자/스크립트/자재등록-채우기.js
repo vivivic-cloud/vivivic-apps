@@ -71,7 +71,7 @@
       if (!(v.status === '대기' || (again && v.status === '진행중'))) return v.code + ' 건너뜀(' + v.status + ')';
       await Y.read.query('500261'); await Y.sleep(2500);
       if (Y.rows(Y.win('500261').SS1).some((r) => S(r.ItemNo) === v.code)) throw new Error(v.code + ' 자재조회에 이미 있음');
-      await Y.imp.patch('erp_materials', id, { status: '진행중' });
+      await Y.imp.claim('erp_materials', id, { again });
       Home.OpenPageSeq(+PAGE); await Y.sleep(1500);
       tool('신규'); await Y.sleep(1500);
       if (doc().getElementById('fltItemSeq_flt').value !== '0' || get('txtItemName_txt')) throw new Error(v.code + ' 화면이 안 비었음');

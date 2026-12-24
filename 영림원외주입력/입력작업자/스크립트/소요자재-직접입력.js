@@ -62,7 +62,7 @@ window.__one = async (code) => {
   const v = (await ylw.imp.list('erp_itemmats')).find(x => x.code === code);
   if (!v || !(v.status === '대기' || v.status === '진행중')) throw new Error(code + ' 대기 아님 ' + (v && v.status));
   if (v.wips && v.wips.length) throw new Error(code + ' wips 있음 — 손으로');
-  if (v.status === '대기') await ylw.imp.patch('erp_itemmats', v.id, { status: '진행중' });
+  await ylw.imp.claim('erp_itemmats', v.id, { again: true });
   await ylw.im.open(code); const d = W();
   if (d.getElementById('txtItemNo_txt').value !== code) throw new Error(code + ' 제품 못 엶');
   const sel = i => { const e = d.getElementById(i); return e.options[e.selectedIndex].text; };
@@ -98,7 +98,7 @@ window.__plan = (mats, rows) => { const left = rows.slice(), take = (f) => { con
 // ★ 일괄등록 길(12-11 하나로 합침 — 1공정·2공정·3공정·제품 모두): 525162 일괄등록 → 500299 에서 폼과 다른 칸만 고치고 빠진 줄만 넣음 → 저장 → 공통 대조 → 완료.
 //   ⚠ 2·3공정 부속은 일괄등록이 소요자재를 「일부만」 만든다(0줄이 아니다 — 전체보기가 꺼져 0줄로 보였을 뿐). 그래서 이미 있는 줄은 두고 빠진 줄만 넣는다.
 window.__bulk1 = async (code) => { const t0 = Date.now(); const v = (await ylw.imp.list('erp_itemmats')).find(x => x.code === code); if (!v || !(v.status === '대기' || v.status === '진행중')) throw new Error(code + ' 대기 아님 ' + (v && v.status)); if (v.wips && v.wips.length) throw new Error(code + ' wips');
-  if (v.status === '대기') await ylw.imp.patch('erp_itemmats', v.id, { status: '진행중' });
+  await ylw.imp.claim('erp_itemmats', v.id, { again: true });
   const said = await __reg(code); await ylw.im.open(code);
   const d = W(), s1 = d.getElementById('SS1'), s2 = d.getElementById('SS2');
   if (d.getElementById('txtItemNo_txt').value !== code) throw new Error(code + ' 머리 다름');

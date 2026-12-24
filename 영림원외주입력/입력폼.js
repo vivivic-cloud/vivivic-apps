@@ -1521,9 +1521,14 @@ function quietly(f){QUIET++;try{return f();}finally{QUIET--;}}
 function gapless(f){var g=GAPS;GAPS={};QUIET++;try{var r=f();return Object.keys(GAPS).length?null:r;}finally{QUIET--;GAPS=g;}}   /* 빠진 자료가 하나라도 있으면 null */
 STEPS.map(function(s){return s.key;}).concat('rates').forEach(function(k){var v=null;
   Object.defineProperty(data,k,{enumerable:true,get:function(){if(v==null)needKey(k);return v;},set:function(x){v=x;if(x!=null)delete MISS[k];}});});
-function gateErr(){if(QUIET||머리없음||!Object.keys(MISS).length)return null;var e=new Error('자료 불러오는 중');e.code='erp-wait';return Promise.reject(e);}
+/* v585 사장님(12-25) 「하나라도 못 읽으면 저장을 막고 무엇을 못 읽었는지 보여 주게」 — 읽기 실패는 빈 목록이 되어 중복 검사가 통과하던 것. WERR = 단계 · RERR = 그 밖(이름 그대로) · 읽기가 끊긴 자료라 새로고침해야 다시 읽음 */
+var RERR={};
+function readBad(){return Object.keys(WERR).map(function(k){return (BYKEY[k]||{}).title||k;}).concat(Object.keys(RERR),BD.err?['보드/엣지 매입현황']:[],Object.keys(NW.bad).map(function(n){return '영림원품목등록 보내기 '+n;}));}
+function readMsg(){var b=readBad();return b.length?'읽지 못한 자료가 있어 저장하지 않았습니다: '+b.join(' · ')+'. 새로고침한 뒤 다시 해 주세요.':'';}
+function gateErr(){var m=readMsg();if(m){var r=new Error(m);r.code='erp-read';return Promise.reject(r);}
+  if(QUIET||머리없음||!Object.keys(MISS).length)return null;var e=new Error('자료 불러오는 중');e.code='erp-wait';return Promise.reject(e);}
 var WAIT_T='관련 자료를 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.';
-function menuWait(){return !머리없음&&(Object.keys(MISS).length||(NEED[cur]||[]).some(function(k){return k==='BD'?!bdReady():quietly(function(){return data[k]==null;});}))?WAIT_T:'';}   /* 저장·수정 저장 앞 — 자료가 덜 온 채 「없습니다」 라고 잘못 알리지 않게 */
+function menuWait(){var m=머리없음?'':readMsg();if(m)return m;return !머리없음&&(Object.keys(MISS).length||(NEED[cur]||[]).some(function(k){return k==='BD'?!bdReady():quietly(function(){return data[k]==null;});}))?WAIT_T:'';}   /* 저장·수정 저장 앞 — 자료가 덜 온 채 「없습니다」 라고 잘못 알리지 않게 */
 function gateDb(d){
   var on={},col=d.collection,ua=d.updateAll,bp=d.batchPut;STEPS.forEach(function(s){on['erp_'+s.key]=1;});
   var w=function(o,ks){var x=Object.assign({},o);ks.forEach(function(k){if(o[k])x[k]=function(){return gateErr()||o[k].apply(o,arguments);};});return x;};
@@ -2052,11 +2057,11 @@ function wDefs(){
   STEPS.forEach(function(s){d.push({c:'erp_'+s.key,spec:WIN[s.key]?{open:1,t:['createdAt']}:null,when:PER_MENU[s.key]||function(){return !!WANT[s.key];},
     on:function(sn){data[s.key]=L(sn);delete WERR[s.key];if(CNT[s.key])CNT[s.key].doneT=0;refreshAll();},err:function(){data[s.key]=data[s.key]||[];WERR[s.key]=1;refreshAll();},off:function(){data[s.key]=null;delete WERR[s.key];}});   /* v305 WERR = 읽기 실패(빈 목록) → 결과 맞추기에서 뺌 */});
   d.push({c:BD_PATH,when:bdOn,on:function(sn){BD.base=L(sn);nwMerge();BD.err='';bdDoneChk();bdRedraw();},err:function(e){BD.base=BD.base||[];nwMerge();BD.err='보드/엣지 매입현황 자료를 읽지 못했습니다: '+errText(e);bdDoneChk();bdRedraw();},off:function(){BD.docs=null;BD.base=null;}});
-  d.push({c:NW_PATH,when:bdOn,on:function(sn){NW.main=L(sn);nwMerge();bdDoneChk();bdRedraw();},err:function(){NW.main=NW.main||[];bdDoneChk();bdRedraw();}});   /* v338 영림원품목등록 보내기 나눔(머리) */
-  NW_NAMES.forEach(function(n){d.push({c:NW_PATH+'/'+n+'/제품',when:bdOn,on:function(sn){NW.parts[n]=L(sn);nwMerge();bdDoneChk();bdRedraw();},err:function(){NW.bad[n]=1;bdDoneChk();bdRedraw();}});});   /* v338 조각(제품마다) */   /* v277 보내기(공개 창고, 읽기만) · v281 구매자재 일괄등록 메뉴에서만 → v305 늘(결과 맞추기) */
-  d.push({c:'erp_rates',when:function(){return !!WANT.rates;},on:function(sn){data.rates=L(sn);refreshAll();},err:function(){data.rates=data.rates||[];refreshAll();}});   /* v167 환율(기준정보) */
-  d.push({c:'erp_imports',when:function(){return !!cur||!!WATCH.erp_imports;},spec:{open:1,t:['createdAt']},on:function(sn){IMPORTS=L(sn);if(impDraw)impDraw();if(ifRefresh)ifRefresh();},err:function(){IMPORTS=IMPORTS||[];if(impDraw)impDraw();}});   /* v23 불러오기 요청 */
-  d.push({c:'erp_stocks',when:PER_MENU.stocks,on:function(sn){STOCKS=L(sn);renderNav();if(stkDraw)stkDraw();if(typeof vbStkRedo==='function')vbStkRedo();},err:function(){STOCKS=STOCKS||[];renderNav();if(stkDraw)stkDraw();},off:function(){STOCKS=null;}});   /* v102 */
+  d.push({c:NW_PATH,when:bdOn,on:function(sn){NW.main=L(sn);delete RERR['영림원품목등록 보내기'];nwMerge();bdDoneChk();bdRedraw();},err:function(){NW.main=NW.main||[];RERR['영림원품목등록 보내기']=1;bdDoneChk();bdRedraw();}});   /* v338 영림원품목등록 보내기 나눔(머리) */
+  NW_NAMES.forEach(function(n){d.push({c:NW_PATH+'/'+n+'/제품',when:bdOn,on:function(sn){NW.parts[n]=L(sn);delete NW.bad[n];nwMerge();bdDoneChk();bdRedraw();},err:function(){NW.bad[n]=1;bdDoneChk();bdRedraw();}});});   /* v338 조각(제품마다) */   /* v277 보내기(공개 창고, 읽기만) · v281 구매자재 일괄등록 메뉴에서만 → v305 늘(결과 맞추기) */
+  d.push({c:'erp_rates',when:function(){return !!WANT.rates;},on:function(sn){data.rates=L(sn);delete RERR['환율'];refreshAll();},err:function(){data.rates=data.rates||[];RERR['환율']=1;refreshAll();}});   /* v167 환율(기준정보) */
+  d.push({c:'erp_imports',when:function(){return !!cur||!!WATCH.erp_imports;},spec:{open:1,t:['createdAt']},on:function(sn){IMPORTS=L(sn);delete RERR['불러오기 요청'];if(impDraw)impDraw();if(ifRefresh)ifRefresh();},err:function(){IMPORTS=IMPORTS||[];RERR['불러오기 요청']=1;if(impDraw)impDraw();}});   /* v23 불러오기 요청 */
+  d.push({c:'erp_stocks',when:PER_MENU.stocks,on:function(sn){STOCKS=L(sn);delete RERR['재고'];renderNav();if(stkDraw)stkDraw();if(typeof vbStkRedo==='function')vbStkRedo();},err:function(){STOCKS=STOCKS||[];RERR['재고']=1;renderNav();if(stkDraw)stkDraw();},off:function(){STOCKS=null;delete RERR['재고'];}});   /* v102 */
   return d;
 }
 function wSync(){
@@ -5189,10 +5194,10 @@ function rcvWhy(){   /* v551 기다리는 까닭(빈 글 = 다 읽음) */
 }
 window.등록대기셈={
   왜:rcvWhy,
-  준비:function(ms,tick){var t0=Date.now();if(머리없음&&(!머리켬||머리쉼)){var 이어=머리켬;머리켬=true;머리쉼=false;wSync();if(이어)RL_DIRTY=true;}return new Promise(function(ok,no){(function w(){var y=rcvWhy();if(!y)return ok(true);if(머리연결끝&&!db)return no(new Error(y));if(tick)try{tick(y,Date.now()-t0);}catch(e){}if(Date.now()-t0>(ms||60000))return no(new Error('입력폼 여는 중 멈춤 — '+y));setTimeout(w,200);})();});},
+  준비:function(ms,tick){var t0=Date.now();if(머리없음&&(!머리켬||머리쉼)){var 이어=머리켬;머리켬=true;머리쉼=false;wSync();if(이어)RL_DIRTY=true;}return new Promise(function(ok,no){(function w(){var m=readMsg();if(m)return no(new Error(m));var y=rcvWhy();if(!y)return ok(true);if(머리연결끝&&!db)return no(new Error(y));if(tick)try{tick(y,Date.now()-t0);}catch(e){}if(Date.now()-t0>(ms||60000))return no(new Error('입력폼 여는 중 멈춤 — '+y));setTimeout(w,200);})();});},
   셈:function(key,fl){rlFlush();var Y=rcvGo(key,fl);RCV_LAST={key:key,fl:fl,Y:Y};Promise.resolve().then(function(){RCV_LAST=null;});return Y?{넘:Y.넘,못:Y.못,막:Y.막||'',셈:key!=='materials'||Y.셈}:null;},
   쓰기:rcvWrite,
-  끝:function(){if(!머리없음)return;머리쉼=true;wSync();NW.main=null;NW.parts={};BD.docs=null;BD.base=null;},   /* v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) · v577 사장님(12-21) 등록저장 느림 → 입력폼 자료 15가지는 창을 닫을 때까지 계속 지켜봄(다음 누름 = 바뀐 문서만 받음) · 보내기(BD·NW)만 끊고 다음 준비 때 새로 읽음 */
+  끝:function(){if(!머리없음)return;머리쉼=true;wSync();NW.main=null;NW.parts={};NW.bad={};delete RERR['영림원품목등록 보내기'];BD.err='';BD.docs=null;BD.base=null;},   /* v585 보내기는 다음 준비 때 새로 읽으므로 실패 표시도 지움 · v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) · v577 사장님(12-21) 등록저장 느림 → 입력폼 자료 15가지는 창을 닫을 때까지 계속 지켜봄(다음 누름 = 바뀐 문서만 받음) · 보내기(BD·NW)만 끊고 다음 준비 때 새로 읽음 */
   문서:function(key,fl){rlFlush();var Y=rcvGo(key,fl);if(!Y)return null;Y.pre();var B=bdDocs(Y.V,Y.G);return B.items.map(function(it,i){return {k:it.k,id:it.id,nw:it.nw,doc:B.docs[i]};});}};   /* 문서 = 쓰지 않고 셈만(비교 확인용) */
 /* 묶음 발주 칸 — 요청일(오늘) · 원장 수량 · 가공 수량 · 반제품 품번 · 재단업체 창고 → erp_purchases 대기 한 장 + mix */
 function mixRedo(){if(MIX.redraw)MIX.redraw();else if(mixDraw)mixDraw();}   /* v319 묶음 발주 칸을 그린 화면(구매+가공품목 · 구매발주납품 관리 구매+가공) */
@@ -8766,6 +8771,7 @@ function errText(e){
   if(e&&e.돈)return e.message;   /* 금액 자료 저장 권한(돈자리.js) */
   if(c==='erp-perm'||c==='invalid_argument'||c==='permission-denied'||c==='unauthenticated')return '권한이 없습니다. 담당자 관리에서 이 메뉴의 권한을 받아야 합니다.';   /* v115 */
   if(c==='erp-wait')return WAIT_T;   /* v583 */
+  if(c==='erp-read')return e.message;   /* v585 */
   if(c==='quota_exceeded')return '저장 한도에 도달했습니다.';
   return '잠시 뒤 다시 시도해 주세요.';
 }

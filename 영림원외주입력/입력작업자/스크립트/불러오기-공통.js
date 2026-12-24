@@ -144,6 +144,29 @@
   };
   I.patch = (coll, id, o) => call('PATCH', coll + '/' + id + '?' + Object.keys(o).map((k) => 'updateMask.fieldPaths=' + k).join('&'), { fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) });
 
+  // 12-25 사장님 「먼저 시작한 사람만 진행되고, 나중 사람은 누가 언제 시작했는지 보고 멈추게 — 진행중으로 바꿀 때도 같게」.
+  //   진행중은 꼭 I.claim 으로만 바꾼다(I.patch 로 바꾸지 않는다). 읽은 뒤 그 사이 바뀐 문서가 하나라도 있으면 아무것도 안 바꾸고 멈춘다. claimedBy = {by, tab, at}.
+  //   opt.from = 시작할 수 있는 상태(기본 대기) · again = 멈춘 진행중 이어서(이 탭이 잡은 것 · 잡은 사람 기록이 없는 옛 건만) ·
+  //   take = 다른 탭이 잡은 진행중을 넘겨받음(그쪽이 멈춘 것과 영림원 저장 여부를 사람이 확인한 뒤에만) · set = 같이 쓸 칸
+  const TAB = (() => { const n = () => Math.random().toString(36).slice(2, 8); try { const t = sessionStorage.getItem('vivivic.erpTab') || n(); sessionStorage.setItem('vivivic.erpTab', t); return t; } catch (e) { return n(); } })();
+  const held = (coll, d) => new Error(coll + '/' + d.id + (d.status === '진행중' ? ' 멈춤 — ' + (d.claimedBy ? '「' + d.claimedBy.by + '」 이(가) ' + new Date(d.claimedBy.at).toLocaleString('ko-KR') + ' 에 먼저 시작함' : '이미 진행중(누가 시작했는지 기록 없음)') : ' 멈춤 — 상태가 「' + d.status + '」'));
+  I.claim = async (coll, ids, opt) => {
+    opt = opt || {};
+    const list = [].concat(ids); if (!list.length) return true;
+    const js = await Promise.all(list.map((id) => I.get(coll, id)));
+    const o = Object.assign({}, opt.set, { status: '진행중', claimedBy: { by: I.who() + ' · 탭 ' + TAB, tab: TAB, at: new Date().toISOString() } });
+    for (const j of js) {
+      const d = Y.fs(j), c = d.claimedBy;
+      if (!((opt.from || ['대기']).includes(d.status) || (d.status === '진행중' && (opt.take || (opt.again && (!c || c.tab === TAB)))))) throw held(coll, d);
+    }
+    const writes = js.map((j) => ({ update: { name: j.name, fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) }, updateMask: { fieldPaths: Object.keys(o) }, currentDocument: { updateTime: j.updateTime } }));
+    const r = await fetch(BASE.replace(/\/$/, '') + ':commit', { method: 'POST', headers: { Authorization: 'Bearer ' + (await I.token()), 'Content-Type': 'application/json' }, body: JSON.stringify({ writes }) });
+    if (r.ok) return true;
+    const e = await r.json().catch(() => ({}));
+    for (const id of list) { const d = Y.fs(await I.get(coll, id)); if (d.status === '진행중' && d.claimedBy && d.claimedBy.tab !== TAB) throw held(coll, d); }
+    throw new Error('진행중으로 못 바꿈(아무것도 안 바꿈) ' + coll + ': ' + (e.error && e.error.message));
+  };
+
   // 단계별: 컬렉션 · 열쇠(같은 것으로 보는 값) · t(폼 문서가 「T로 시작하는 것만」 범위인지 — 그 단계 *-읽기.js 의 T 거르기와 같은 칸) · 비교 칸(머리) · 비교 칸(행).
   //   ⚠ 새 단계를 더하면 t 도 꼭 단다. t 가 없으면 T 요청에서 「영림원에 없음」을 못 가려 안 지운다(I.apply). 비교 칸 = 읽기 스크립트가 화면에서 읽는 칸만(확인 못 한 칸은 비교 안 함).
   I.STEPS = {
@@ -307,7 +330,7 @@
   I.run = async (req, opt) => {
     const cur = (await I.list('erp_imports')).find((r) => r.id === req.id);
     if (!cur || cur.status !== '대기') return '건너뜀 — 요청이 없거나 대기가 아님';
-    await I.patch('erp_imports', req.id, { status: '진행중', agentNote: '' });
+    try { await I.claim('erp_imports', req.id, { set: { agentNote: '' } }); } catch (e) { return '건너뜀 — ' + (e.message || e); }
     const result = {}, notes = [], rs = {}, gots = {};
     try {
       for (const step of req.steps) {

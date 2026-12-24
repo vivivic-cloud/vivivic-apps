@@ -126,7 +126,7 @@
         if (+v.rank !== 1) throw new Error(code + ' ' + proc + ' 우선순위 1 문서 없음');
         mids.push({ seq: +seq, proc, wip, v });
       }
-      for (const v of l) if (v.status === '대기') await Y.imp.patch('erp_itemwcs', v.id, { status: '진행중' });
+      await Y.imp.claim('erp_itemwcs', l.map((v) => v.id), { again });
       if (mids.length) done.push('500299 ' + (await mid(code, im.rev, im.mats.length, mids)));
       Home.OpenPageSeq(500865); await Y.sleep(1800);
       await open(code);

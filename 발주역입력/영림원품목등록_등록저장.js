@@ -80,10 +80,30 @@ window.폼결과보류풀기 = () => { if(폼결과보류){ 폼결과보류 = fa
     if(시작.length){ b.disabled = true; b.title = '입력폼 입력 시작 — ' + [...new Set(시작)].map(t => t + ' ' + 시작.filter(x => x === t).length).join(' · '); return; }
     b.disabled = false; b.title = '입력폼 대기 ' + 값.filter(v => v === '대기').length + '건 — ' + (록.상태 === '완료' ? '누르면 해제' : '누르면 이어서 저장 또는 해제') + (록.까닭 ? ' · ' + 록.까닭 : ''); };
   function 기록쓰기(흐, o){ const { doc, setDoc } = window.fbRead; return setDoc(doc(window.db, ...기록자리(흐)), o); }
+  /* v2.380.0 사장님(12-25) 「먼저 시작한 사람만 진행되고, 나중 사람은 누가 언제 시작했는지 보고 멈추게」 — 시작 표시 문서 하나(기존·조혼이 창고·분류를 같이 쓰므로 둘이 한 장)를 트랜잭션으로 먼저 잡음.
+     산때 = 도는 동안 40초마다 새로 적음 · 창이 꺼져 3분 넘게 안 적히면 풀린 것으로 봄 · 메뉴마다 쓰기 직전 아직 내 표시인지 다시 봄. 이름만 적음(공개 창고라 이메일 안 적음). */
+  const 시작끝 = 3 * 60000; let 내표 = '', 표틀 = 0;
+  const 시작자리 = () => window.fbRead.doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록','_등록저장_시작');
+  async function 내이름(){ await 폼(); const A = await import('https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js'), u = A.getAuth(폼앱).currentUser; if(!u) throw new Error('입력폼 로그인 없음');
+    let s = {}; try{ const d = await F.getDoc(F.doc(fs, 'erp_staff', u.uid)); s = d.exists() ? d.data() : {}; }catch(e){}
+    return s.name || u.displayName || s.vpId || '이름 없는 담당자(끝 ' + u.uid.slice(-4) + ')'; }
+  async function 시작잡기(흐, 일){ const 누가 = await 내이름(), 표 = crypto.randomUUID(); let 남 = null;
+    await window.fbRead.runTransaction(window.db, async t => { const 곳 = 시작자리(), d = await t.get(곳), x = d.exists() ? d.data() : null, 지금 = Date.now();
+      남 = x && x.표 && x.산때 > 지금 - 시작끝 ? x : null; if(!남) t.set(곳, { 표, 누가, 흐, 일, 때:new Date(지금).toISOString(), 산때:지금 }); });
+    if(남) return 남; 내표 = 표; clearInterval(표틀); 표틀 = setInterval(() => { 시작확인().catch(() => {}); }, 40000); return null; }
+  async function 시작확인(){ const 표 = 내표; let 내 = false;   /* 아직 내 표시면 산때를 새로 적고 true */
+    if(표) await window.fbRead.runTransaction(window.db, async t => { const 곳 = 시작자리(), d = await t.get(곳); 내 = d.exists() && d.data().표 === 표; if(내) t.update(곳, { 산때:Date.now() }); }); return 내; }
+  async function 시작놓기(){ const 표 = 내표; 내표 = ''; clearInterval(표틀); if(!표) return;
+    try{ await window.fbRead.runTransaction(window.db, async t => { const 곳 = 시작자리(), d = await t.get(곳); if(d.exists() && d.data().표 === 표) t.update(곳, { 표:'' }); }); }catch(e){ console.warn('시작 표시 못 지움(3분 뒤 풀림)', e); } }
+  /* 못 잡으면 까닭을 보이고 false — 기록 문서는 안 건드림(먼저 시작한 사람 것) */
+  async function 시작(흐, 일){ let 글 = ''; 도는중 = '시작 확인'; 도는흐 = 흐; 중계줄 = []; 등록저장칠();
+    try{ const 남 = await 시작잡기(흐, 일); if(남) 글 = '「' + 남.누가 + '」 님이 ' + new Date(남.때).toLocaleString('ko-KR') + ' 에 ' + 남.흐 + ' ' + 남.일 + '을(를) 먼저 시작했습니다. 멈췄습니다 — 끝난 뒤 다시 눌러 주세요.'; }
+    catch(e){ console.warn('시작 표시', e); 글 = '시작 표시를 적지 못해 멈췄습니다 — ' + String(e.message || e).slice(0, 150); }
+    if(!글) return true; 도는중 = ''; 중계('멈춤 — 먼저 시작한 사람 확인', 'bad', 글); 등록저장칠(); alert(글); return false; }
   async function 엔진(){ const t0 = Date.now();   /* v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없음 · 입력폼 코드 한 벌(../영림원외주입력/입력폼.js)을 이 쪽에 머리없이 불러 입력폼 로그인('erp-input')으로 받기 상자 자료만 읽고 셈 → writeBatch */
     const 알림 = (y, ms) => { const 글 = '입력폼 자료 읽는 중 ' + Math.round(ms / 1000) + '초 — ' + y; 중계(글, '못'); const b = document.getElementById('등록저장'); if(b) b.title = 글; };
     if(!window.등록대기셈){ window.입력폼머리없음 = true;
-      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=584'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=585'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
     if(!window.등록대기셈 || !window.등록대기셈.끝) throw new Error('입력폼.js 판 다름 — 새로고침');
     await window.등록대기셈.준비(60000, (y, ms) => { if(ms > 2000) 알림(y, ms); }); return window.등록대기셈; }
   function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); }catch(e){} }
@@ -108,6 +128,7 @@ window.폼결과보류풀기 = () => { if(폼결과보류){ 폼결과보류 = fa
     if(!단품업체){ 막음('품목등록업로드', '등록저장 막음 — 업체별 단품명 못 읽음'); return; }   /* v2.298.0 단품명 매칭을 모르면 보내지 않음 */
     if(!(window.등록계산끝 && 등록계산끝())) return;
     if(!이어 && !confirm('입력폼 등록대기로 저장하겠습니까?')) return;
+    if(!await 시작(흐, '등록저장')) return;
     중계줄 = []; 도는중 = '보내기 셈'; 등록저장칠(); 보내기못[흐] = ''; 중계('보내기', '못');
     const 잰 = {}, 잼0 = Date.now(); let 잼 = 잼0; const 재 = 이름 => { const t = Date.now(); 잰[이름] = Math.round((t - 잼) / 100) / 10; 잼 = t; };   /* v2.370.0 단계마다 걸린 초 — 기록 문서 「걸린」 · 콘솔(화면엔 안 보임) */
     try{
@@ -116,19 +137,21 @@ window.폼결과보류풀기 = () => { if(폼결과보류){ 폼결과보류 = fa
       const E = await 엔진(); 재('입력폼자료'); const 셈 = k => { const y = E.셈(k, 흐); if(!y || !y.셈) throw new Error('입력폼 ' + k + ' 받기 상자 못 읽음'); return y; };
       for(const [u, k] of 메뉴){ const i = 메뉴.findIndex(m => m[1] === k) + 1; 중계('확인 ' + i + '/' + 메뉴.length + ' ' + 짧[k], '못');
         const y = 셈(k); if(!y.못 && y.넘 && y.막) throw new Error(짧[k] + ' — ' + y.막); if(y.못){ 중계(짧[k] + ' 못 넘길 ' + y.못, 'bad', 짧[k] + ' 못 넘길 ' + y.못); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; } }
+      if(!await 시작확인()) throw Object.assign(new Error('시작 표시가 다른 사람에게 넘어가 멈춤'), { 넘어감:1 });
       재('확인'); const 록 = 기록[흐] = { 상태:'저장중', 때:new Date().toISOString(), 만든:이어 && 기록[흐] && 기록[흐].만든 ? 기록[흐].만든 : await 남은대기(흐) }; await 기록쓰기(흐, 록); 재('대기찾기');
       for(const [u, k] of 메뉴){ const i = 메뉴.findIndex(m => m[1] === k) + 1; 도는중 = '저장 중 ' + i + '/' + 메뉴.length; 등록저장칠(); 중계(i + '/' + 메뉴.length + ' ' + 짧[k], '주황');
         const y = 셈(k); if(y.못){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = u + ' 못 넘길 ' + y.못; await 기록쓰기(흐, 기록[흐]); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' 못 넘길 ' + y.못, 'bad', 기록[흐].까닭); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + y.못); return; }
         if(!y.넘){ 중계줄.push(짧[k] + ' 넘김 0'); 재(짧[k]); continue; }
         중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' · ' + y.넘, '주황'); let 생김 = 0, r = null; 재(짧[k] + ' 셈');
+        if(!await 시작확인()) throw Object.assign(new Error('시작 표시가 다른 사람에게 넘어가 멈춤'), { 넘어감:1 });
         try{ r = await E.쓰기(k, 흐, async m => { 생김 += await 만든더함(흐, m); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' · ' + y.넘 + (생김 ? ' · 생김 ' + 생김 : ''), '주황'); }); }
         catch(e){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = u + ' — ' + String(e.message || e).slice(0, 200); await 기록쓰기(흐, 기록[흐]); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' 중단', 'bad', 기록[흐].까닭 + ' · 생김 ' + 생김); 막음(u, '등록저장 중단 — ' + 기록[흐].까닭); return; }
         재(짧[k] + ' 쓰기');
         if(r.못){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = u + ' 못 넘길 ' + r.못; await 기록쓰기(흐, 기록[흐]); 중계(i + '/' + 메뉴.length + ' ' + 짧[k] + ' 못 넘길 ' + r.못, 'bad', 기록[흐].까닭); 막음(u, '등록저장 막음 — 입력폼 받기 못 넘길 ' + r.못); return; }
         중계줄.push(짧[k] + ' 넘김 ' + y.넘 + ' · 생김 ' + 생김 + ' · ' + r.n + '건 등록대기'); await 기록쓰기(흐, 기록[흐]); 재(짧[k] + ' 뒤'); }
       기록[흐].상태 = '완료'; delete 기록[흐].까닭; 잰.모두 = Math.round((Date.now() - 잼0) / 100) / 10; 기록[흐].걸린 = 잰; console.log('등록저장 걸린 초', 잰); await 기록쓰기(흐, 기록[흐]); 중계(메뉴.length + '/' + 메뉴.length + ' 완료 · 모두 ' + 잰.모두 + '초', 'ok', '걸린 초: ' + Object.entries(잰).filter(([k]) => k !== '모두').map(([k, v]) => k + ' ' + v).join(' · '));
-    }catch(e){ console.warn('등록저장', e); 중계('중단', 'bad', String(e.message || e).slice(0, 200)); if(기록[흐]){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = String(e.message || e).slice(0, 200); try{ await 기록쓰기(흐, 기록[흐]); }catch(x){} } }
-    finally{ 도는중 = ''; try{ if(window.등록대기셈 && window.등록대기셈.끝) window.등록대기셈.끝(); }catch(e){} try{ if(window.폼결과보류풀기) 폼결과보류풀기(); if(window.저장중풀기) 저장중풀기(); }catch(e){ console.warn('등록저장 뒤 다시 셈', e); } await 상태갱신(); 등록저장칠(); } }
+    }catch(e){ console.warn('등록저장', e); 중계('중단', 'bad', String(e.message || e).slice(0, 200)); if(기록[흐] && 내표 && !e.넘어감){ 기록[흐].상태 = '중단'; 기록[흐].까닭 = String(e.message || e).slice(0, 200); try{ await 기록쓰기(흐, 기록[흐]); }catch(x){} } }
+    finally{ await 시작놓기(); 도는중 = ''; try{ if(window.등록대기셈 && window.등록대기셈.끝) window.등록대기셈.끝(); }catch(e){} try{ if(window.폼결과보류풀기) 폼결과보류풀기(); if(window.저장중풀기) 저장중풀기(); }catch(e){ console.warn('등록저장 뒤 다시 셈', e); } await 상태갱신(); 등록저장칠(); } }
   /* v2.328.0(12-14) 사장님 「조각을 먼저 지우고 머리를 맨 나중에 지우거나, 한 번에 같이 지우게」 — 나눔 저장(입력폼 SPL: 머리 + 조각 머리id~c{n}) 문서는
      머리 __parts 조각 + 같은 머리를 가리키는 남은 조각(head == id, 외주계약)을 머리와 한 writeBatch 로 같이 지움 → 중간에 끊겨도 주인 없는 조각이 안 남음.
      예전(12-10 해제)엔 머리만 지워 erp_contracts 조각 1개가 남았음. */
@@ -136,20 +159,20 @@ window.폼결과보류풀기 = () => { if(폼결과보류){ 폼결과보류 = fa
     if(d.exists()){ const x = d.data() || {}; if(Array.isArray(x.__parts)) x.__parts.forEach(k => 조.add(id + '~' + k)); }
     if(c === 'erp_contracts'){ const q = await F.getDocs(F.query(F.collection(fs, c), F.where('head', '==', id))); q.forEach(p => { const y = p.data() || {}; if(y.__part) 조.add(p.id); }); }
     if(!d.exists() && !조.size) return; const b = F.writeBatch(fs); 조.forEach(pid => b.delete(F.doc(fs, c, pid))); b.delete(머); await b.commit(); }
-  async function 해제(흐){ if(!confirm('입력폼 등록대기 ' + 만든수(흐) + '건을 지우겠습니까?')) return; 도는중 = '해제 중'; 도는흐 = 흐; 등록저장칠(); window.등록중계 = null;
+  async function 해제(흐){ if(!confirm('입력폼 등록대기 ' + 만든수(흐) + '건을 지우겠습니까?')) return; if(!await 시작(흐, '해제')) return; 도는중 = '해제 중'; 도는흐 = 흐; 등록저장칠(); window.등록중계 = null;
     try{ await 폼(); await 상태갱신(); if(Object.values(상태[흐]).some(v => ['진행중', '완료', '오류', '수정대기'].includes(v))) return;
       const 남산 = 만든수(다른(흐)) > 0;   /* v2.224.0 다른 흐름 기록이 살아 있으면 두 흐름이 같이 쓰는 문서는 남김 */
       for(const [c, ids] of Object.entries(기록[흐].만든 || {})){ if(남산 && 공통컬.includes(c)) continue; for(const id of (ids || [])) await 문서지움('erp_' + c, id); }
       기록[흐] = { 상태:'해제', 때:new Date().toISOString(), 만든:{} }; await 기록쓰기(흐, 기록[흐]);
-    }catch(e){ console.warn('등록저장 해제', e); } finally{ 도는중 = ''; await 상태갱신(); 등록저장칠(); } }
+    }catch(e){ console.warn('등록저장 해제', e); } finally{ await 시작놓기(); 도는중 = ''; await 상태갱신(); 등록저장칠(); } }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#등록저장'); if(!b || b.disabled) return; e.stopPropagation();
     const 흐 = 보();
     if(닫힌(흐)){ 저장(흐); return; }
     if(만든수(흐) && 기록[흐].상태 !== '완료'){ if(confirm('이어서 입력폼 등록대기로 저장하겠습니까?')) 저장(흐, true); else 해제(흐); return; }   /* v2.212.0 중단·저장중 기록 = 이어서(넘길 0 단계 건너뜀) 또는 해제 */
     if(만든수(흐)) 해제(흐); else 저장(흐); }, true);
-  function 시작(){ if(!window.fbRead || !window.db){ setTimeout(시작, 500); return; } const { doc, onSnapshot } = window.fbRead;
+  function 듣기시작(){ if(!window.fbRead || !window.db){ setTimeout(듣기시작, 500); return; } const { doc, onSnapshot } = window.fbRead;
     for(const 흐 of 흐름들) onSnapshot(doc(window.db, ...기록자리(흐)), d => { 기록[흐] = d.exists() ? d.data() : null; if(!도는중) 상태갱신(); 등록저장칠(); }, () => {}); }   /* v2.373.0 등록저장 중 기록 쓸 때마다 만든 문서 전부 다시 읽던 것 뺌(끝에서 한 번) */
-  시작(); if(window.폼결과 && 폼결과.듣기) 폼결과.듣기(() => { 상태예약(); 등록저장칠(); });
+  듣기시작(); if(window.폼결과 && 폼결과.듣기) 폼결과.듣기(() => { 상태예약(); 등록저장칠(); });
   window.__등록저장 = { 엔진, get 기록(){ return 기록[보()]; }, set 기록(v){ 기록[보()] = v; }, get 상태(){ return 상태[보()]; }, set 상태(v){ 상태[보()] = v; }, 저장, 해제,
     get 만든모두(){ const o = {}; for(const h of 흐름들) for(const [c, ids] of Object.entries((기록[h] || {}).만든 || {})) o[c] = (o[c] || []).concat(ids || []); return o; } };
 })();
