@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 조혼가구 출고내역 — 조혼가구 거래명세서(스캔 PDF, 날마다)를 한 목록으로 본다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.6.0
+     v1.6.0(12-24): 사장님 「누계에 월별 수량빼고 합계만 보여달라니까 , 단가랑 그 합계금액도 보여지게 하고」 — 누계 = 제품명 · 단품명 · 구분 · 수량 합계 · 단가 · 합계금액(달마다 칸 없음, 금액 많은 순).
+       합계금액 = 줄마다 적힌 금액을 더한 것(단가×수량 아님) · 단가가 여럿이면 달과 함께 모두 적음 · 금액 없는 줄이 있으면 그 줄 수를 합계금액 밑에 적음. 단가·금액은 전처럼 승인된 로그인만 보임.
      v1.5.0(12-24): 사장님 「제품명에 가공,타공,보링,재단,이 포함되어 있으면 다 가공으로 자동선택되어있게해」 — 구분을 고른 적 없는 이름만 화면에서 「가공」(창고에 안 씀 · 새 달도 저절로). 사람이 고른 값(조립 · 풀어 놓음 = 빈 글자)이 먼저.
      v1.4.0(12-24): 사장님 「단품명선택도 해당 사이즈 연관 제품명-부속명 나오게 해주고 여기 선택시 연결된 부속명이 부속명선택에 자동선택되게」
        — 단품명 선택 맨 위에도 크기가 맞는 「제품명-부속명」 · 고르면 단품명(그 제품) + 부속 + 구분 「가공」 을 한 번에 저장. 이미 고른 단품·부속은 그대로 두고 더함. 단품명만 고르면(아래 목록) 전처럼 단품명만.
@@ -140,7 +142,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.5.0</div>
+  <div class="badge">v1.6.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html" class="on">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1220</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구 출고내역</h1>
@@ -198,16 +200,18 @@ function 그리기(){ 드롭닫기();
     + '<tr class="합">' + 차례.map(k => `<td class="${cls(k)}">${k === 붙박이 ? '합계 ' + 보임.length + '줄' : k === '수량' || k === '금액' ? 합(k) : ''}</td>`).join('') + '</tr></tbody></table></div>';
 }
 
-/* 누계 — 찾기에 걸린 줄만 제품명으로 묶어 달마다 수량을 더한다. */
+/* 누계 — 찾기에 걸린 줄만 제품명으로 묶어 더한다(목록 합계와 늘 같다). 금액·단가가 빈 줄은 0 으로 치지 않고 몇 줄인지 적는다. */
 function 누계그리기(보임){
-  const 달들 = [...new Set(줄들.map(r => r.달))], 묶 = new Map(), 총 = { 수:0, 달:{} };
-  for(const r of 보임){ const p = r['제품명'], q = 수(r['수량']) || 0; if(!묶.has(p)) 묶.set(p, { p, 수:0, 달:{} });
-    for(const g of [묶.get(p), 총]){ g.수 += q; g.달[r.달] = (g.달[r.달] || 0) + q; } }
-  const 달칸 = g => 달들.map(m => `<td class="num">${m in g.달 ? 수글(g.달[m]) : ''}</td>`).join('');
-  const 들 = [...묶.values()].sort((a, b) => b.수 - a.수 || a.p.localeCompare(b.p, 'ko'));
-  속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k 긴">제품명</th><th>단품명</th><th>구분</th>' + 달들.map(m => `<th>${달글(m)} 수량</th>`).join('') + '</tr></thead><tbody>'
-    + 들.map(g => `<tr><td class="dpr-k 긴">${글(g.p)}</td>${짝칸('단품', g.p)}${짝칸('부속', g.p)}${달칸(g)}</tr>`).join('')
-    + `<tr class="합"><td class="dpr-k 긴">누계 ${들.length}줄</td><td></td><td></td>${달칸(총)}</tr></tbody></table></div>`;
+  const 묶 = new Map(), 새 = p => ({ p, 수:0, 금:null, 빈금:0, 빈단:0, 틀:0, 단:new Map() }), 총 = 새('');
+  for(const r of 보임){ const p = r['제품명'], 금 = 수(r['금액']); if(!묶.has(p)) 묶.set(p, 새(p)); const g = 묶.get(p);
+    for(const x of [g, 총]){ x.수 += 수(r['수량']) || 0; if(금 !== null) x.금 = (x.금 || 0) + 금; else x.빈금++; if(틀린글(r)) x.틀++; }
+    if(수(r['단가']) === null) g.빈단++; else g.단.set(r['단가'], (g.단.get(r['단가']) || new Set()).add(r.달)); }
+  const 단글 = g => g.금 === null && !g.단.size ? '' : [...(g.단.size > 1 ? [...g.단].map(([v, 달]) => [...달].map(m => +m.slice(5)).join('·') + '월 ' + 글(v)) : [...g.단.keys()].map(글)), ...(g.빈단 ? [`단가 없음 ${g.빈단}줄`] : [])].join('<br>');
+  const 셈칸 = (g, 단) => `<td class="num">${수글(g.수)}</td><td class="num 단가막">${단}</td><td class="num 단가막${g.틀 ? ' 틀림' : ''}"${g.틀 ? ` data-계산="틀린 줄 ${g.틀}개"` : ''}>${g.금 === null ? '' : 수글(g.금) + (g.빈금 ? `<br>금액 없음 ${g.빈금}줄` : '')}</td>`;
+  const 들 = [...묶.values()].sort((a, b) => (b.금 || 0) - (a.금 || 0) || b.수 - a.수 || a.p.localeCompare(b.p, 'ko'));
+  속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k 긴">제품명</th><th>단품명</th><th>구분</th><th>수량 합계</th><th>단가(VAT포함)</th><th>합계금액(VAT포함)</th></tr></thead><tbody>'
+    + 들.map(g => `<tr><td class="dpr-k 긴">${글(g.p)}</td>${짝칸('단품', g.p)}${짝칸('부속', g.p)}${셈칸(g, 단글(g))}</tr>`).join('')
+    + `<tr class="합"><td class="dpr-k 긴">누계 ${들.length}줄</td><td></td><td></td>${셈칸(총, '')}</tr></tbody></table></div>`;
 }
 
 /* ════ v1.1.0 제품명마다 구분(가공/조립) · 가공이면 부속 ════ */
