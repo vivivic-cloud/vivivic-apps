@@ -1568,6 +1568,7 @@ function 필수빨강(u, 짠){
   return 짠;
 }
 function 계산그리기(u){ try{ return 흐름메뉴.includes(u) ? 계산그리기속(u) : 전체로(() => 계산그리기속(u)); } finally{ if(못저장.size) 못칠(); 단가띠칠(); } }   /* v2.288.0 다시 그려도 저장 못 한 칸 빨강 그대로 */   /* v2.224.0 설정 탭 = 두 흐름 같은 값 */
+let 통일표못 = false;
 function 계산그리기속(u){
   const 속 = document.getElementById('속'), d = 계산시트[u], 짠 = 필수빨강(u, d.짜());   /* v2.97.0 */
   if(!짠){ 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; return; }
@@ -1579,6 +1580,14 @@ function 계산그리기속(u){
   if(갈래.length) 흐름상태예약();   /* v2.103.0 글을 다시 쓰면 갈래 상태 표시도 다시 */
   const 단추 = 탭들.length>1 && !갈래.length ? '<div class="months">' + 탭들.map(k => `<button class="chip${k===t?' on':''}" data-t="${k}">${k} ${짠[k].length}</button>`).join('') + '</div>' : '';
   const 줄 = 짠[t];
+  if(u === '원부자재' && window.통일표 && !통일표못 && 줄.length){   /* v2.378.0 표 통일 첫 표 — Tabulator 원본(통일표.js) · 파일을 못 읽으면 아래 전 표 그대로 */
+    let 상 = 속.querySelector(':scope > .통일표통'); if(!상){ 상 = document.createElement('div'); 상.className = '표통 통일표통'; 속.replaceChildren(상); }
+    계산자리 = 자;
+    const 옛 = (() => { try{ return JSON.parse(localStorage.getItem('영림원품목등록_칸넓이') || '{}') || {}; }catch(e){ return {}; } })();   /* 전 표에서 고친 칸 넓이 이어받기 */
+    통일표.그리기(상, { 이름:'영림원품목등록_' + u, 줄:줄.map(r => r.map(칸값)), 옛너비:k => +옛[u + '|0|' + k] || 0,
+      칸:칸.map(k => ({ 이름:k, 필:필.has(k), 영:!!(d.영칸 && d.영칸.has(k)), 말:d.영칸 && d.영칸.has(k) ? `영림원 ${d.화} 열` : '' })) })
+      .catch(e => { console.warn('통일표', e); 통일표못 = true; if(고른 === u) 계산그리기(u); });
+    return; }
   let h = '<table class="dpr-t"><thead><tr>' + 칸.map((k, i) => { const p = 필.has(k);
     const 연 = d.영===true || (d.영==='탭' && i >= (d.머리||[]).length) || (d.영칸 && i >= (d.머리||[]).length && d.영칸.has(k));   /* v2.48.0 영칸 = 그 이름 열만 */   /* v2.44.0 '탭' = 화면 머리 칸 뒤 표 칸만 */
     const t2 = [연 ? `영림원 ${d.화} 열` : '', p ? ((d.필말 && d.필말[k]) || `영림원 필수(${d.필화 || d.화})`) : ''].filter(Boolean).join(' · ');   /* v2.62.0 필말 = 칸별 필수 까닭 */   /* v2.43.0 d.영 = 칸 모두 영림원 열(연두) */
@@ -4618,6 +4627,7 @@ function 링크칸찾기(표, tr, 칸){ const 머리 = [...표.tHead.rows[0].cel
   return j < 0 ? null : (tr ? tr.cells[j] : 머리[j]); }
 async function 링크가기(받은o){ const o = 받은o || 링크읽기(); if(!o) return; const 차 = ++링크틀.차;
   const 탭 = o.탭 || 품목시트; if(고른 !== 탭){ if(!시트들.some(t => t.이름 === 탭) && !계산시트[탭] && 탭 !== 구매자재){ 링크알림('바로가기: 「' + 탭 + '」 탭이 없어요'); return; } 시트고름(탭); }
+  if(탭 === '원부자재' && window.통일표 && !통일표못 && !(o.품번 || o.품명 || o.제품)){ for(let n = 0; o.칸 && n < 400 && 차 === 링크틀.차 && !(await 통일표.칸으로(o.칸)); n++) await new Promise(r => setTimeout(r, 300)); return; }   /* v2.378.0 */
   let 칸 = null, 줄 = null, 몇 = 0, 끝 = Date.now() + 120000, 표때 = 0;   /* v2.355.3 표가 늦게 오면(창고 읽기 20초 넘음) 못 찾던 것 — 표 기다림 2분 · 줄은 표가 온 뒤 10초 */
   while(Date.now() < 끝){ if(차 !== 링크틀.차) return;
     const 표 = 고른 === 탭 && document.querySelector('#속 .표통 table');
