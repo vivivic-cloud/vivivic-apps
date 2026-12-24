@@ -1,4 +1,5 @@
-/* v5(12-09): 사장님 「월별상세명세 칸 넓이 늘이고 줄이는 방식을 엑셀처럼. 작동이 이상해」 — 넓이 = 끌기 시작 넓이 + 끈 거리(그 칸만 · 오른쪽 붙박이 칸 폭주 없음) · 표를 다시 그리면 같은 틱에 넓이 입힘.
+/* v7(12-25): 옵션 꾹:true(입력폼 · 영림원품목등록) — 손가락은 손잡이를 0.3초 누르고 있어야 넓이 조절 · 바로 밀면 표가 밀림. 옵션을 안 준 쪽은 전과 같음.
+   v5(12-09): 사장님 「월별상세명세 칸 넓이 늘이고 줄이는 방식을 엑셀처럼. 작동이 이상해」 — 넓이 = 끌기 시작 넓이 + 끈 거리(그 칸만 · 오른쪽 붙박이 칸 폭주 없음) · 표를 다시 그리면 같은 틱에 넓이 입힘.
    발주역입력 칸 넓이 조정(11-21, 영림원품목등록 v2.33.0 부터) — 재단.html v1.4.0 칸 너비 조절과 같은 꼴.
    표 머리 칸 오른쪽 끝(.칸끈 — PC 8px · 터치 16px)을 끌면 그 칸 넓이가 바뀐다(마우스·손가락 모두, pointer 이벤트).
    3px 넘게 끌어야 시작 · 가장 좁게 24px · 손잡이를 두 번 누르면(더블클릭·두 번 톡) 그 칸만 원래대로.
@@ -21,19 +22,21 @@
   const 꼴 = document.createElement('style');
   꼴.textContent =
     '.칸끈{position:absolute;top:0;right:0;bottom:0;width:8px;cursor:col-resize;touch-action:none;z-index:2}' +
+    '.칸끈.꾹{touch-action:pan-x pan-y}' +
     '.칸끈:hover,.칸끈.끄는중{background:linear-gradient(to right,transparent 6px,#9C9C98 6px)}' +
     '@media (pointer:coarse){.칸끈,.폼표 thead th .열손{width:28px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.칸끈:hover,.칸끈.끄는중,.폼표 thead th .열손:hover,.폼표 thead th .열손.끄는중{background:linear-gradient(to right,transparent calc(100% - 2px),#9C9C98 0)}}' +   /* v4 손가락 = 28px(재단 .칸끈 · 보드매입현황 .열손 도) */
     'table.칸고정{table-layout:fixed}table.칸고정>thead>tr>th,table.칸고정>tbody>tr>td{overflow:hidden;text-overflow:ellipsis;max-width:none}' +
     'body.칸끄는중{cursor:col-resize;user-select:none;-webkit-user-select:none}body.칸끄는중 *{cursor:col-resize!important}' +
     '.칸넓이선{position:fixed;z-index:60;width:2px;margin-left:-1px;background:#1a73e8;pointer-events:none;display:none}';   /* v3 끄는 동안 경계선(구글시트처럼) */
   document.head.appendChild(꼴);
-  let 선 = null;
+  let 선 = null, 꾹잡음 = false;
   function 선보임(x, 상자){ if(!선){ 선 = document.createElement('div'); 선.className = '칸넓이선'; document.body.appendChild(선); }
     const r = (상자 || document.body).getBoundingClientRect(), 위 = Math.max(0, r.top), 아래 = Math.min(innerHeight, r.bottom);
     Object.assign(선.style, { display:'block', left:x + 'px', top:위 + 'px', height:Math.max(0, 아래 - 위) + 'px' }); }
   function 선끝(){ if(선) 선.style.display = 'none'; }
 
   function 달기(뿌리, 옵션){
+    const 꾹 = !!옵션.꾹;   /* v7 폰: 손잡이를 0.3초 누르고 있어야 넓이 조절 시작(그냥 밀면 표가 밀림) */
     const 열쇠 = 옵션.열쇠, 묶음 = 옵션.묶음 || (() => ''), 표선 = 옵션.표 || 'table.dpr-t';
     let 넓 = {}; try{ 넓 = JSON.parse(localStorage.getItem(열쇠) || '{}') || {}; }catch(e){ 넓 = {}; }
     const 저장 = () => { try{ localStorage.setItem(열쇠, JSON.stringify(넓)); }catch(e){} };
@@ -75,7 +78,7 @@
       머리들(t).forEach(th => {
         if(th.querySelector(':scope>.칸넓이끈')) return;
         if(getComputedStyle(th).position === 'static') th.style.position = 'relative';
-        const h = document.createElement('span'); h.className = '칸끈 칸넓이끈'; th.appendChild(h);
+        const h = document.createElement('span'); h.className = '칸끈 칸넓이끈' + (꾹 ? ' 꾹' : ''); th.appendChild(h);
       });
     }
     const 뜸봄 = window.ResizeObserver ? new ResizeObserver(목 => { for(const { target:t } of 목) if(t.offsetWidth){ 뜸봄.unobserve(t); 다시(); } }) : null;
@@ -98,14 +101,16 @@
     let 끌기 = null, 앞누름 = { 때:0, 손:null };
     뿌리.addEventListener('pointerdown', e => {
       const h = e.target.closest && e.target.closest('.칸넓이끈'); if(!h || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      e.preventDefault(); e.stopPropagation();
+      const 손꾹 = 꾹 && e.pointerType === 'touch'; if(!손꾹){ e.preventDefault(); e.stopPropagation(); }
       const th = h.parentNode, t = th.closest('table');
-      끌기 = { h, th, t, x:e.clientX, id:e.pointerId, 시작:false, 처음:th.getBoundingClientRect().width, 어긋:th.getBoundingClientRect().right - e.clientX };   /* v3 잡은 자리 ↔ 경계선 */
+      끌기 = { h, th, t, x:e.clientX, y:e.clientY, id:e.pointerId, 시작:false, 처음:th.getBoundingClientRect().width, 어긋:th.getBoundingClientRect().right - e.clientX };   /* v3 잡은 자리 ↔ 경계선 */
+      if(손꾹){ const 내 = 끌기; 내.기다림 = setTimeout(() => { if(끌기 !== 내) return; 내.기다림 = 0; 꾹잡음 = true; h.classList.add('끄는중'); 선보임(th.getBoundingClientRect().right, t.closest('.표통') || t); try{ h.setPointerCapture(내.id); }catch(_){} }, 300); return; }
       try{ h.setPointerCapture(e.pointerId); }catch(_){}
     }, true);
     뿌리.addEventListener('pointermove', e => {
       if(!끌기 || e.pointerId !== 끌기.id) return;
       const dx = e.clientX - 끌기.x;
+      if(끌기.기다림){ if(Math.hypot(dx, e.clientY - 끌기.y) > 8){ clearTimeout(끌기.기다림); 끌기 = null; } return; }   /* v7 누르고 있기 전에 움직임 = 표 밀기 */
       if(!끌기.시작){
         if(Math.abs(dx) < 시작거리) return;
         끌기.시작 = true; 끌기.h.classList.add('끄는중'); document.body.classList.add('칸끄는중');
@@ -122,7 +127,7 @@
     }, true);
     const 끝 = e => {
       if(!끌기 || e.pointerId !== 끌기.id) return;
-      const { h, th, t, 시작, v } = 끌기; 끌기 = null;
+      const { h, th, t, 시작, v } = 끌기; clearTimeout(끌기.기다림); 끌기 = null;
       h.classList.remove('끄는중'); document.body.classList.remove('칸끄는중'); 선끝();
       const k = 이름들(t)[머리들(t).indexOf(th)];
       if(시작){ if(k && v){ 넓[k] = v; 저장(); t.dataset.칸넓이 = 이름들(t).join('\t'); } 앞누름 = { 때:0, 손:null }; return; }
@@ -139,8 +144,11 @@
     return { 다시 };
   }
   /* v4 손잡이에서 시작한 터치 = 쪽·표 밀기·확대 안 함(pointer 끄는 셈은 그대로) — 이 파일·재단 .칸끈·보드매입현황 .열손 모두 */
-  let 손터치 = false;
-  document.addEventListener('touchstart', e => { const t = e.target; 손터치 = !!(t && t.closest && t.closest('.칸끈, .열손')); if(손터치 && e.cancelable) e.preventDefault(); }, { capture:true, passive:false });
+  let 손터치 = false;   /* v7 꾹 손잡이 = 누르고 있기 전에는 표가 밀리게 둠 */
+  document.addEventListener('contextmenu', e => { if(꾹잡음 && e.target.closest && e.target.closest('.칸끈.꾹')) e.preventDefault(); }, true);
+  document.addEventListener('touchmove', e => { if(꾹잡음 && e.cancelable) e.preventDefault(); }, { capture:true, passive:false });
+  ['touchend','touchcancel'].forEach(n => document.addEventListener(n, () => { 꾹잡음 = false; }, true));
+  document.addEventListener('touchstart', e => { const t = e.target; 손터치 = !!(t && t.closest && t.closest('.칸끈:not(.꾹), .열손')); if(손터치 && e.cancelable) e.preventDefault(); }, { capture:true, passive:false });
   document.addEventListener('touchmove', e => { if(손터치 && e.cancelable) e.preventDefault(); }, { capture:true, passive:false });
   document.addEventListener('touchend', () => { 손터치 = false; }, true); document.addEventListener('touchcancel', () => { 손터치 = false; }, true);
   window.칸넓이 = { 달기, 선:선보임, 선끝 };
