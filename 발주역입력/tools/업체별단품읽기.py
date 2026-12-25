@@ -106,9 +106,10 @@ def 옛문서(이름):
 
 
 def 쓰기(문서들):
-    html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '재단.html'), encoding='utf-8').read()
-    key = re.search(r'apiKey:\s*"([^"]+)"', html).group(1)
-    토큰 = 부름(f'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={key}', {'returnSecureToken': True})['idToken']
+    # 12-25 저장소 규칙 v587 — 영림원품목등록·조혼생산제품정보 쓰기는 승인된 계정만. 「입력 작업자(터미널)」 계정으로 씀(보드매입읽기.py 와 같은 길)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '영림원외주입력', '입력작업자', '스크립트'))
+    import 작업자표
+    토큰 = 작업자표.token()
     뿌리 = 'projects/vivivic-4b7ef/databases/(default)/documents'
     ws = [{'update': {'name': f'{뿌리}/{창고}/{n}', 'fields': {k: 값싸기(v) for k, v in d.items()}}} for n, d in 문서들.items()]
     for i in range(0, len(ws), 3):
