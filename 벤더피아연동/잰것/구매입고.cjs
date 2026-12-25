@@ -78,7 +78,7 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   await p.click('.vp-구매월 button:text-is("2026-03")');
   재(await 표() === '단품명|발주수량|입고수량/가짜3|1,200|1,200', '달을 누르면 그 달만, 고른 보기 그대로');
   await p.click('.vp-뒤로');
-  재(await p.isVisible('.vp-박스들') && !(await p.isVisible('.vp-table')) && !(await p.isVisible('.vp-구매보기')), '「← 구매사」 = 박스로');
+  재(await p.isVisible('.vp-박스들') && !(await p.isVisible('.vp-table')) && !(await p.isVisible('.vp-구매보기')), '「← 뒤로」 = 박스로');
   await p.click('.vp-박스들 .vp-btn >> nth=1');
   재(await p.textContent('.vp-table td.vp-상품칸') === '가짜4' && !(await p.$('.vp-table td button')), '단품관리에 없는 것은 글자 그대로');
   재(await p.evaluate(() => window.담은적 > 0 && !JSON.stringify([window.곳, { ...localStorage }, { ...sessionStorage }]).includes('39,585')), '단가가 브라우저 저장소에 안 남는다');

@@ -30,7 +30,7 @@
   r.className = "vp-wide vp-촘촘쪽";
   r.innerHTML = `
     <div class="vp-search vp-구매입고">
-      <div><a class="vp-home" href="/index.aspx">← 메인</a><button type="button" class="vp-home vp-뒤로" hidden>← 구매사</button></div>
+      <div><a class="vp-home vp-뒤로" href="/index.aspx">← 뒤로</a></div>
       <h1>구매입고</h1>
       <div class="vp-구매월" hidden></div>
       <div class="vp-구매월 vp-구매보기" hidden><button type="button" data-보기="일간">일간</button><button type="button" data-보기="누계">누계</button></div>
@@ -103,18 +103,20 @@
     }));
     제목.textContent = "구매입고 · " + 이름;
     박스판.hidden = true;
-    뒤로.hidden = 월칸.hidden = 보기칸.hidden = 통.hidden = false;
+    월칸.hidden = 보기칸.hidden = 통.hidden = false;
     보기 = "일간";
     월칸.firstChild.click();                       // 맨 최근 달
   }
 
   let 처음글 = "";
-  뒤로.addEventListener("click", () => {
+  뒤로.addEventListener("click", (e) => {           // 하나로 한 단계씩: 구매사 안 → 구매사 박스 → 메인(링크 그대로)
+    if (통.hidden) return;
+    e.preventDefault();
     단추칸 = [];
     제목.textContent = "구매입고";
     알림.textContent = 처음글;
     박스판.hidden = false;
-    뒤로.hidden = 월칸.hidden = 보기칸.hidden = 통.hidden = true;
+    월칸.hidden = 보기칸.hidden = 통.hidden = true;
   });
 
   (async () => {

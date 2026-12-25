@@ -39,13 +39,11 @@
 #vp-root .vp-라트재고 button { width: auto; margin: 0; padding: 4px 12px; border-radius: 999px; background: #f1f1ef; color: #37352f; font-size: 12px; font-weight: 600; }
 #vp-root .vp-창고고르기 { margin-left: 10px; font-size: 12px; font-weight: 600; }
 #vp-root .vp-창고고르기 select { width: auto; max-width: 280px; margin: 0 0 0 4px; padding: 3px 6px; font-size: 12px; }
-#vp-root .vp-갈래 { margin-left: 10px; }
 #vp-root .vp-갈래 button { margin-right: 4px; }
 #vp-root .vp-갈래 button[aria-pressed="true"] { background: #37352f; color: #fff; }
 #vp-root .vp-바코드칸 { margin-top: 8px; }
 #vp-root .vp-바코드칸 > * { flex-shrink: 0; }
 #vp-root .vp-바코드칸 > div { flex-shrink: 1; }
-#vp-root .vp-바코드칸 .vp-단품뒤로 { align-self: flex-start; }
 #vp-root .vp-바코드칸 td button { padding: 0; border-radius: 0; background: none; color: #337ea9; font: inherit; font-weight: 700; }
 #vp-root .vp-바코드칸 input:not([type="checkbox"]), #vp-root .vp-바코드칸 select { display: inline-block; width: auto; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; }
 #vp-root .vp-바코드칸 input[type="checkbox"] { display: inline-block; width: 16px; height: 16px; margin: 0; padding: 0; vertical-align: middle; }
@@ -76,12 +74,12 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
   r.className = "vp-wide vp-촘촘쪽";
   r.innerHTML = `
     <div class="vp-search vp-라트">
-      <div><a class="vp-home" href="/index.aspx">← 메인</a><button type="button" class="vp-home vp-메뉴로" hidden>← 라트관리</button></div>
+      <div><a class="vp-home vp-뒤로" href="/index.aspx">← 뒤로</a></div>
       <h1>라트관리</h1>
       <div class="vp-note" hidden></div>
       <div class="vp-라트박스판"><div class="vp-박스들"></div></div>
     </div>`;
-  const [쪽, 메뉴로, 제목, 알림, 메뉴판] = [".vp-라트", ".vp-메뉴로", "h1", ".vp-note", ".vp-라트박스판"].map((s) => r.querySelector(s));
+  const [쪽, 뒤로, 제목, 알림, 메뉴판] = [".vp-라트", ".vp-뒤로", "h1", ".vp-note", ".vp-라트박스판"].map((s) => r.querySelector(s));
   const 틀들 = [];
   function 박스(이름, 그림, 작은글, 누름) {
     const b = document.createElement("button");
@@ -107,12 +105,16 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     }
     틀들.forEach((f, i) => { f.hidden = i !== k; });
     메뉴판.hidden = !!이름;
-    메뉴로.hidden = !이름;
     제목.textContent = "라트관리" + (이름 && " · " + 이름);
     알림.textContent = 말;
     알림.hidden = !말;
   }
-  메뉴로.addEventListener("click", () => 고르기(-1));
+  /* 뒤로가기는 이것 하나 — 한 단계씩: 화면 안쪽(그 화면의 `뒤로가기` 가 true 면 거기서 끝) → 박스 메뉴 → 메인(링크 그대로) */
+  뒤로.addEventListener("click", (e) => {
+    if (!메뉴판.hidden) return;
+    e.preventDefault();
+    if (!틀들.find((f) => f && !f.hidden)?.뒤로가기?.()) 고르기(-1);
+  });
 
   /* 벤더피아 쪽 하나를 받아 읽는다. 표식 = 그 쪽에 꼭 있는 것(없으면 로그인이 끊긴 것) */
   async function 문서(주소, 표식, opt, 급) {
@@ -224,7 +226,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     const 판 = document.createElement("div");
     판.className = "vp-라트재고";
     판.innerHTML = `<div><span><button type="button" class="vp-새로">새로 받기</button> <span class="vp-때"></span></span><div class="vp-라트박스판"><div class="vp-박스들"></div></div></div>
-      <div hidden><span><button type="button" class="vp-뒤로">← 매입처</button><span class="vp-갈래"><button type="button">재고</button><button type="button">바코드·입고</button></span><label class="vp-창고고르기">창고 <select></select></label></span><div class="vp-상세"></div><div class="vp-바코드칸" hidden></div></div>`;
+      <div hidden><span><span class="vp-갈래"><button type="button">재고</button><button type="button">바코드·입고</button></span><label class="vp-창고고르기">창고 <select></select></label></span><div class="vp-상세"></div><div class="vp-바코드칸" hidden></div></div>`;
     const [목록칸, 상세칸] = 판.children;
     const [새로, 때, 박스들, 상세, 창고칸, 바코드칸] = [".vp-새로", ".vp-때", ".vp-박스들", ".vp-상세", ".vp-창고고르기 select", ".vp-바코드칸"].map((s) => 판.querySelector(s));
     const 공장 = '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>';
@@ -349,7 +351,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     }
     const 갈래들 = [...판.querySelectorAll(".vp-갈래 button")];
     function 갈래고르기(k) {
-      바코드번++;
+      바코드번++; 단품뒤로 = null;
       갈래들.forEach((b, i) => b.setAttribute("aria-pressed", String(i === k)));
       상세.hidden = 창고칸.parentNode.hidden = k !== 0;
       바코드칸.hidden = k !== 1;
@@ -364,6 +366,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     const 단품길 = "/System/Master/goodsLot.aspx", Lot길 = "/System/Master/goodsLotPopup.aspx", 만들기길 = "/System/Master/goodsLotAddPopup.aspx";
     let 단품들 = null;                       // [{no, 코드, 명, 옵션, Lot수, 매입처}] — 새로 받기 때 비운다
     let 회사 = "", 바뀜 = false, 바코드번 = 0;   // 바코드번 = 화면을 옮기면 늦게 온 답을 버리는 번호
+    let 단품뒤로 = null;                     // 단품 하나를 보는 중이면 단품 목록으로 가는 함수
     const 표줄 = (doc, 표) => {              // Infragistics 표 → 칸 이름(key)으로 읽은 줄들
       const 열쇠들 = [...doc.querySelectorAll(`#${표} th[data-ig*=":key:"]`)].map((h) => (h.dataset.ig || "").match(/:key:(\w+)/)?.[1]);
       return [...doc.querySelectorAll(`#${표} tr[data-rowkey], #${표} tr[role="row"]`)].filter((tr) => tr.cells.length === 열쇠들.length && tr.cells[0].tagName === "TD")
@@ -483,6 +486,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     const 만든것 = (이름, 글, 속성 = {}) => Object.assign(document.createElement(이름), { textContent: 글 }, 속성);
     async function 단품목록보기(m) {
       const 번 = ++바코드번;
+      단품뒤로 = null;
       바코드칸.replaceChildren(만든것("h2", "단품을 받는 중…"));
       try { 단품들 ||= await 단품받기(); }
       catch (e) { if (번 === 바코드번) 바코드칸.replaceChildren(만든것("h2", e.message)); return; }
@@ -506,11 +510,11 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     }
     async function 단품보기(m, 단품) {
       const 번 = ++바코드번;
-      const 뒤로칸 = 만든것("button", "← 단품 목록", { type: "button", className: "vp-단품뒤로" }), 폼 = document.createElement("form"), 말 = document.createElement("output"), Lot칸 = document.createElement("div"), 줄칸 = document.createElement("div");
-      뒤로칸.addEventListener("click", () => { if (!일중) 단품목록보기(m); });
+      const 폼 = document.createElement("form"), 말 = document.createElement("output"), Lot칸 = document.createElement("div"), 줄칸 = document.createElement("div");
+      단품뒤로 = () => { if (!일중) 단품목록보기(m); };     // 벤더피아에 쓰는 중에는 안 움직인다
       폼.className = "vp-바코드폼"; 폼.noValidate = true; 폼.autocomplete = "off";
       폼.innerHTML = `<label>수량 <input name="수량" inputmode="numeric" maxlength="3"></label><label>송장번호 <input name="송장" placeholder="안 적어도 됩니다"></label><button type="submit">바코드 만들기</button>`;
-      바코드칸.replaceChildren(뒤로칸, 만든것("h2", 단품.명 + " (" + 단품.코드 + (단품.옵션 ? " · " + 단품.옵션 : "") + ")"), 폼, 말, Lot칸, 줄칸);
+      바코드칸.replaceChildren(만든것("h2", 단품.명 + " (" + 단품.코드 + (단품.옵션 ? " · " + 단품.옵션 : "") + ")"), 폼, 말, Lot칸, 줄칸);
       const 알리기 = (글, 종류) => { 말.textContent = 글; 말.dataset.종류 = 종류 || ""; };
       let 일중 = false;
       async function 일하기(글, 일) {          // 한 번에 하나만 — 두 번 눌림 막기
@@ -593,7 +597,13 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     }
 
     창고칸.addEventListener("change", () => 상세그리기());
-    판.querySelector(".vp-뒤로").addEventListener("click", () => { 바코드번++; 상세칸.hidden = true; 목록칸.hidden = false; if (바뀜 && !새로.disabled) 받기(); });   // 입고했으면 재고를 새로
+    판.뒤로가기 = () => {                    // 단품 → 단품 목록 → 매입처 박스. 매입처 박스면 false(= 라트관리 메뉴로)
+      if (상세칸.hidden) return false;
+      if (단품뒤로) { 단품뒤로(); return true; }
+      바코드번++; 상세칸.hidden = true; 목록칸.hidden = false;
+      if (바뀜 && !새로.disabled) 받기();     // 입고했으면 재고를 새로
+      return true;
+    };
     새로.addEventListener("click", 받기);
     받기();
     return 판;

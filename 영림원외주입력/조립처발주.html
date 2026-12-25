@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- 조립처 발주링크 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v4 -->
+<!-- 조립처 발주링크 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v5 -->
+<!-- v5(12-26): 사장님 「이 뒤로가기가 언젠가 부터 이렇게 더블로 생겼어 이런거 다 찾아서 단순 뒤로가기만 되게 만들어」 — 똑같은 일을 하던 「처음으로」 뺌 -->
 <!-- v4(11-27): 드롭끝.js v2 — 칸 넓이가 바뀌면 ▾ 가 글 끝을 따라감. -->
 <!-- v3(11-27): 사장님 「야 모든 드롭선택 버튼 입력된 텍스트 좀 안 가리게 해야. 전부 적용 좀 해. 텍스트 끝에 셀 안에 두라니까」 — 공용 ../발주역입력/드롭끝.js(datalist 칸 ▾ = 글 끝 뒤 · 누르면 목록). -->
 <!-- v2(11-23): 공용 쓰기 안전장치 ../shared/쓰기지킴.js 부름 — 옛 판 창이면 저장 멈춤(위 빨간 띠) · 같은 문서 10초 50번 넘게 쓰면 멈춤(주황) · 같은 내용 10초 안 다시 쓰기 건너뜀. 사장님 「이 앱은 앞으로 여러 사람이 계속 쓰게 될 앱인데, 이런 문제(옛 판 창이 공개 문서를 끝없이 덮어쓰기)는 발생 안 해야 되는 거 아닌가요?」 -->
@@ -83,7 +84,7 @@ textarea{resize:vertical;min-height:72px}
 /* 조립처 발주링크 v1 (2026-11-15) — 사장님 「조립업체링크로 들어온 발주가 입력폼 모든 발주의 시작 입니다.」
    주소 = 조립처발주.html#<열쇠 32자>. 열쇠 문서 erp_asmlink/<열쇠> = {vendor, items:[{code,name,spec}]} — 폼(구매발주납품 관리)이 만들고 제품 목록을 맞춘다.
    발주 = erp_asmlink/<열쇠>/po/<무작위 32자> 한 장 = {vendor, code, name, spec, qty, need, memo, at}. 이 링크는 제 열쇠 아래만 읽고 쓴다(다른 업체 안 보임).
-   화면: 처음(업체 이름 + 박스 「발주 넣기」·「보낸 발주」) → 박스 하나. 맨 위 「← 뒤로」·「처음으로」 + 경로, 폰 뒤로가기 = 한 단계 앞. 로그인 없음.
+   화면: 처음(업체 이름 + 박스 「발주 넣기」·「보낸 발주」) → 박스 하나. 맨 위 「← 뒤로」 하나 + 경로, 폰 뒤로가기 = 한 단계 앞. 로그인 없음.
    옛 링크(v226·v227 에서 지운 것)와 코드·자료를 함께 쓰지 않는다. */
 (function(){
 "use strict";
@@ -119,11 +120,10 @@ function tile(name,body,s){
     on:{click:function(){open1(s);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open1(s);}}}},h('b',{class:'asmtt'},name),body));
 }
 function navBar(){
-  var bb=h('button',{type:'button',class:'btn small',disabled:!SCR,on:{click:home}},'← 뒤로'),
-      hb=h('button',{type:'button',class:'btn small',disabled:!SCR,on:{click:home}},'처음으로');
+  var bb=h('button',{type:'button',class:'btn small',disabled:!SCR,on:{click:home}},'← 뒤로');
   var cr=SCR?h('div',{class:'asmcrumb'},h('button',{type:'button',on:{click:home}},LINK.vendor),h('i',{},'›'),h('b',{},SCREENS[SCR]))
             :h('div',{class:'asmcrumb'},h('b',{},LINK.vendor));
-  return [h('div',{class:'nav'},bb,hb),cr];
+  return [h('div',{class:'nav'},bb),cr];
 }
 function sorted(){return POS.slice().sort(function(a,b){return t(b.at).localeCompare(t(a.at));});}
 
