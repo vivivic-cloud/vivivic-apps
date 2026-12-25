@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.26.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.26.1
+     v1.26.1(12-25): 사장님 「벤더피아 구매입고랑 연결했어?」 · 「구매입고 거래처별로 분류 가능하잖아?」 — 구매사 「E공장3-CHB」 를 같이 쓰는 청아(RH)·청아(S-Hong) 의 구매입고를 플로라·칼리로 나눔(`내입고`).
      v1.26.0(12-25): 사장님 「지금까지 한거 다 지우고 이 폴더 기준으로 다시 만들어」 · 「여기 있는 거래처 만 나타나게 하고 실제서류의 제품목록 부분을 업체 양식에 맞게 모두 보여줘」 · 「수량이 0인 제품도 일단 표기해」
        · 「PO랑 CI는 확실히 나누고 이를 같이 보여주는 부분은 없애」 · 「일단 발주서랑 CI만 가져와」 — 자료 = 드라이브 발주역입력/수입서류 폴더의 원본 엑셀뿐(tools/수입서류엑셀.py). 거래처 = `_서류2026폴더` 에 있는 곳만, 박스 = 구매입고 · 발주서(PO) · CI · 단품매칭.
        아래 v1.7.0~v1.25.0 가운데 나스·드라이브 옛 목록 · PI·BL·CO · `밖` · `영줄` 이야기는 이제 없음.
@@ -240,7 +241,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.26.0</div>
+  <div class="badge">v1.26.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="제목줄"><h1>수입관리</h1><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button></div>
@@ -517,7 +518,7 @@ function 매칭자료(k){
     const n = 맵.get(키); n.명들.add(단.명); n.줄들.push(x); if(단.명.length > n.명.length) n.명 = 단.명; if(단.색) n.색 = 단.색;
     n.후보.push(...단.코드, ...단.후보.flatMap(c => c.split('+'))); n.나온.push({ 차수: x.차수, 날짜: d.날, 양: 단.양 || 0, 서류: x.서류 });
   }
-  const 들 = [...맵.values()], 내사 = 단서구매사(k), 단서 = 입고 ? 수입단서.찾기(들, 입고.filter(r => 내사.has(맨(r.사))).map(r => ({ ...r, 발주: 수로(r.발주), 입고: 수로(r.입고) }))) : new Map();
+  const 들 = [...맵.values()], 단서 = 입고 ? 수입단서.찾기(들, 내입고(k).map(r => ({ ...r, 발주: 수로(r.발주), 입고: 수로(r.입고) }))) : new Map();
   for(const n of 들){
     n.키들 = [...묶들앞.대표].filter(([, r]) => r === n.키).map(([k]) => k); n.수동 = n.키들.map(k => 명연결[k]).filter(v => v && !v.단서).sort((a, b) => String(a.때).localeCompare(String(b.때))).at(-1) || null;
     n.단서후 = new Set(); n.이은 = new Map(); let 안된 = 0;
@@ -559,10 +560,11 @@ function 매칭쪽(k){
 const 맨 = t => String(t || '').replace(/\s+/g, ''), 수로 = t => Number(String(t ?? '').replace(/,/g, '')) || 0;
 const 구매사덧 = { 'E공장1-AMT (수입)': ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'], HAPPYCO: ['E공장2 -HPO', 'OK-그로브HPO'], HAIBAOTE: ['E공장1 -HBT'] };
 const 구매사들 = k => new Set([...((묶음.find(g => g.이름 === k) || {}).구 || '').split(' · '), ...(구매사덧[k] || [])].map(맨).filter(Boolean));
-const 단서구매사 = k => new Set([...구매사들(k), ...(k.startsWith('사이공') ? ['E공장3-saigon', 'E공장3-q-origins', 'E공장3-Songao'] : [])]);
+const 남의입고 = { '청아(RH)': /칼리/, '청아(S-Hong)': /플로라/ };   /* 두 업체가 구매사 「E공장3-CHB」 를 같이 씀 → 단품명으로 가름 */
+const 내입고 = k => { const 내사 = 구매사들(k), 남 = 남의입고[k]; return (입고 || []).filter(r => 내사.has(맨(r.사)) && !(남 && 남.test(r.이름))); };
 async function 입고받기(){
   if(입고중) return; 입고중 = true; 입고말 = '벤더피아에서 구매입고를 받는 중… 벤더피아 탭이 열리면 그대로 두세요(처음은 1분쯤 걸릴 수 있음)'; 그리기();
-  const 답 = await VP실시간.입고([...new Set(박스묶음().flatMap(g => [...단서구매사(g.이름)]))]).catch(e => ({ 까닭: String(e && e.message || e) }));
+  const 답 = await VP실시간.입고([...new Set(박스묶음().flatMap(g => [...구매사들(g.이름)]))]).catch(e => ({ 까닭: String(e && e.message || e) }));
   입고중 = false;
   if(답.로그인 === true){ 입고 = 답.줄.map(([사, po, 날, 코드, 이름, 발주, 받은, 단가]) => ({ 사, po, 날, 코드, 이름, 발주, 입고: 받은, 단가 })); 입고말 = 답.까닭 ? '⚠ ' + 답.까닭 : ''; if(!답.까닭) 입고순적기(); }
   else 입고말 = 답.로그인 === false ? '벤더피아 로그인이 필요합니다. 열린 벤더피아 탭에서 로그인한 뒤 다시 눌러 주세요.' : `구매입고를 받지 못했습니다: ${답.까닭 || '답 없음'}. 벤더피아연동이 깔린 컴퓨터의 크롬에서 됩니다.`;
@@ -572,7 +574,7 @@ document.getElementById('속').addEventListener('click', e => { if(e.target.clos
 /* v1.19.0 업체 박스 순서 — 오늘부터 거꾸로 1년 건수. 단가는 넣지 않음 */
 async function 입고순적기(){
   const 한해 = new Date(); 한해.setFullYear(한해.getFullYear() - 1); const 부터 = 한해.toLocaleDateString('sv-SE'), 업체 = {};
-  for(const { 이름 } of 박스묶음()){ const 내사 = 구매사들(이름), 날 = 입고.filter(r => r.날 >= 부터 && 내사.has(맨(r.사))).map(r => r.날).sort(); if(이름 && 날.length) 업체[이름] = { 수: 날.length, 끝: 날.at(-1) }; }
+  for(const { 이름 } of 박스묶음()){ const 날 = 내입고(이름).filter(r => r.날 >= 부터).map(r => r.날).sort(); if(이름 && 날.length) 업체[이름] = { 수: 날.length, 끝: 날.at(-1) }; }
   입고순 = 업체; const { doc, setDoc } = window.fbRead;
   try{ await setDoc(doc(window.db, ...창고자리, '_입고순'), { 업체, 때: new Date().toISOString() }); }catch(e){ 벤상태('업체 순서를 저장하지 못했습니다 ' + ((e && (e.code || e.message)) || ''), true); }
 }
@@ -585,7 +587,7 @@ document.getElementById('속').addEventListener('click', async e => {
   for(const k of 키들) delete 명연결[k]; 매칭앞 = null; 단필 = ''; 벤상태(`연결 ${들.length}개를 취소했습니다`); 그리기();
 });
 function 입고쪽(k){
-  const 내사 = 구매사들(k), 줄 = (입고 || []).filter(r => 내사.has(맨(r.사))), 달수 = new Map(); for(const r of 줄) 달수.set(r.날.slice(0, 7), (달수.get(r.날.slice(0, 7)) || 0) + 1);
+  const 줄 = 내입고(k), 달수 = new Map(); for(const r of 줄) 달수.set(r.날.slice(0, 7), (달수.get(r.날.slice(0, 7)) || 0) + 1);
   const 월들 = [...달수].sort((a, b) => b[0].localeCompare(a[0])); if(!달수.has(월필)) 월필 = (월들[0] || [''])[0];
   const h = `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '다시 받기' : '벤더피아에서 불러오기'}</button><span class="표자리" style="padding:0">${글(입고말 || (입고 ? `벤더피아 구매사명 ${[...new Set(줄.map(r => r.사))].join(', ') || (묶음.find(g => g.이름 === k) || {}).구 || k} · 작년 이달부터 ${줄.length.toLocaleString()}건` : '벤더피아에 로그인된 컴퓨터에서 보입니다. 단가는 저장하지 않습니다.'))}</span></div>`;
   if(!입고) return h;
