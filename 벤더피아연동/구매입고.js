@@ -167,6 +167,7 @@
   이전내역.addEventListener("click", async () => {
     이전내역.hidden = true;
     const 앞글 = 알림.textContent, 전날 = new Date(받은첫날 + "T00:00:00");
+    알림.textContent = "불러오는 중…";
     전날.setDate(전날.getDate() - 1);
     try {
       const 앞수 = 줄들.size;

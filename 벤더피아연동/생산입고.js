@@ -380,6 +380,7 @@
   이전내역.addEventListener("click", async () => {
     이전내역.hidden = true;
     const 지남 = 재기(), 앞글 = 알림.textContent;
+    알림.textContent = "불러오는 중…";
     try {
       let 받음 = 0;
       if (가진첫날 > 첫날) {
