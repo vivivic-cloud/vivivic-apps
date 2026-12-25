@@ -62,6 +62,7 @@ const 못 = (ok) => { ok ? 초록++ : 빨강++; return ok ? '✓' : '✗'; };
     await page.addStyleTag({ content: fs.readFileSync(path.join(확장,'login.css'),'utf8') + fs.readFileSync(path.join(확장,'goods.css'),'utf8') });
     await page.addScriptTag({ content: VP흉내 });
     await page.addScriptTag({ content: fs.readFileSync(path.join(확장,'goods.js'),'utf8') });
+    await page.evaluate(`(() => { const b = document.querySelector('.vp-조회단추') || (/ordermst/i.test(location.pathname) && document.querySelector('.vp-bar:not([style*=none]) button[type=submit]')); if (b) b.click(); })()`);   // 12-26 — 조회 전에는 안 받는다 → 「조회」 를 누르고 잰다
     await page.waitForTimeout(900);
     await page.evaluate(() => { const b = [...document.querySelectorAll("#vp-root .vp-goods-list button")].find(x => (x.textContent||"").startsWith("비스켓 세트")); b && b.click(); });
     await page.waitForTimeout(1500);

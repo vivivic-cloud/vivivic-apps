@@ -1,4 +1,4 @@
-// 벤더피아 목록 받기 — 단품관리·상품관리·재고조회 화면과 메인 화면(미리 받기)이 함께 쓴다.
+// 벤더피아 목록 받기 — 단품관리·상품관리·재고조회 화면이 함께 쓴다.
 // 한 번 받은 목록은 크롬 안에 저장해 두고, 새로고침하거나 새로 로그인하기 전까지 다시 받지 않는다.
 const VP_DATA = (() => {
   // 화면별 설정
@@ -367,52 +367,6 @@ const VP_DATA = (() => {
     }
   }
 
-  // ── 미리 받기 ──────────────────────────────────────────────────────
-  // 지금 화면의 목록을 다 받은 뒤(메인 화면은 바로) 다른 메뉴가 쓸 목록을 뒤에서 조용히 받아 둔다. 각 화면이 처음 열 때 쓰는 것과 같은 조건이라
-  // 그 화면을 열면 저장해 둔 것이 바로 나온다. 벤더피아가 요청을 하나씩 처리해서 차례로 받는다.
-  let prefetching = null;  // 한 화면에서 두 번 시작하지 않는다
-  function prefetch() {
-    prefetching ||= prefetchAll();
-    return prefetching;
-  }
-  async function prefetchAll() {
-    const GOODS = "/System/Master/goods.aspx", SALES = "/System/Master/salesGoods.aspx", STOCK = "/System/Stock/StockList.aspx";
-    const today = new Date();
-    const start = new Date(today);
-    start.setMonth(start.getMonth() - 3);
-    const three = { from: ymd(start), to: ymd(today) };
-    const open = async (url) => (await idle(), new DOMParser().parseFromString(await (await 벤더피아받기(url, { credentials: "include" }, "뒤")).text(), "text/html"));
-    const noop = () => {};
-    const steps = [
-      // 단품관리 (상품관리 상세의 단품 버튼도 이것을 쓴다)
-      () => list(PAGES[GOODS], GOODS, "", { from: "2000-01-01" }, noop, undefined, null, true),
-      // 최근 3개월 단품별 순위 (단품관리·재고조회 첫 화면)
-      () => list({ nameCol: "단품명", rowCnt: "500", passes: 1 }, "/System/SResult/prePostDeliveryList4.aspx", "", three, noop, undefined, null, true),
-      // 재고조회 단품별 양품수 (연두색 단품 버튼)
-      () => list({ ...PAGES[STOCK], fixed: { ddlSearchType: "ALL" } }, STOCK, "전체", {}, noop, undefined, null, true),
-      // 상품관리 — 원래 화면의 처음 조건(판매상태·등록기간) 그대로
-      async () => {
-        const doc = await open(SALES);
-        const status = doc.getElementById("ddlStatus")?.value || "전체";
-        const from = doc.getElementById("dcStartDt")?.value || "2000-01-01";
-        const to = doc.getElementById("dcEndDt")?.value;
-        return list(PAGES[SALES], SALES, status, { from, to }, noop, undefined, doc, true);
-      },
-      // 최근 3개월 상품별 순위 (상품관리 첫 화면)
-      () => list({ nameCol: "상품명", rowCnt: "500", passes: 1 }, "/System/SResult/prePostDeliveryList2.aspx", "", three, noop, undefined, null, true),
-      // 재고조회 — 원래 화면의 처음 판매상태 그대로
-      async () => {
-        const doc = await open(STOCK);
-        return list(PAGES[STOCK], STOCK, doc.getElementById("ddlStatus")?.value || "전체", { from: "2000-01-01" }, noop, undefined, doc, true);
-      },
-      // 단품관리 상세의 관련 상품 (판매중 상품 전체 기간)
-      () => list(PAGES[SALES], SALES, "1", { from: "2000-01-01" }, noop, undefined, null, true),
-    ];
-    for (const step of steps) {
-      try { await step(); } catch (e) { /* 하나가 안 돼도 다음 것을 받는다 */ }
-    }
-  }
-
   // ── 이름표 (10-25 [새 지시 이름단추 느림]) ───────────────────────────
   // 배송관리·CS등록의 이름 단추는 상품·단품의 **이름과 코드만** 있으면 된다. 전체 목록(수십 번 요청·큰 HTML·저장)을 받는 대신
   //  화면에 보인 이름만 그 이름·코드로 하나씩 찾는다(`하나찾기`) — 전체 이름 모으기(`이름받기`)는 10-25 [새 지시 보인 이름만] 에 없앴다.
@@ -601,7 +555,7 @@ const VP_DATA = (() => {
     });
   }
 
-  return { PAGES: PAGES_, list, ymd, prefetch, clearCache, 하나찾기, 단품검색, 받기: 벤더피아받기, 잡기 };
+  return { PAGES: PAGES_, list, ymd, clearCache, 하나찾기, 단품검색, 받기: 벤더피아받기, 잡기 };
 })();
 
 /* ── 공용 팝업 부품 `VP팝업(판, {머리, 몸})` (11-01 [새 지시 문의큰팝업]) ──

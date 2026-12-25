@@ -43,7 +43,7 @@ console.log('② 가나가구를 누른 뒤:', JSON.stringify(await p.evaluate((
   확정줄:[...document.querySelectorAll('#timeline-confirmed-list')].map(e=>e.textContent.replace(/\s+/g,' ').trim().slice(0,120)),
 })),null,1));
 // ③ 돌아오는 길
-await 탭('#amt-vendor-bar button');
+await 탭('#amt-back button');
 console.log('③ 돌아온 뒤 판보임:', await p.evaluate(()=>getComputedStyle(document.getElementById('amt-vendor-home')).display));
 // ④ 전체보기
 await 탭('#amtv-tiles .amth-tile', 0);

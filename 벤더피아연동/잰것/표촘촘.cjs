@@ -10,7 +10,7 @@ const 칸 = ["CS","IMG","매출처","주문번호","상품명","옵션","수량"
 const 값 = (c, i) => c === '주문번호' ? '20261104-10' + i : c === '상품명' ? '토리블리 2단 와이드 교구장 (화이트/오크) 1200x450' : c === '주소' ? '서울특별시 어느구 어느로 123 가나다아파트 101동 1001호' : c === '상태' ? '배송준비' : c === '수량' ? '1' : c + i;
 const 표 = (줄수) => `<html><body><span>총 ${줄수} 건</span><table><tr>${칸.map((h) => `<th>${h}</th>`).join('')}</tr>${Array.from({ length: 줄수 }, (_, i) => `<tr>${칸.map((c) => `<td>${값(c, i)}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
 const 폼 = `<form name="aspnetForm" method="post" action="/System/Delivery/firmDvList.aspx" id="aspnetForm"><input type="hidden" name="__VIEWSTATE" value="x"><input name="dcStartDt" id="dcStartDt" value="2026-07-23"><input name="dcEndDt" id="dcEndDt" value="2026-10-23"><select name="ddlRowCnt" id="ddlRowCnt"><option value="50">50</option></select><input type="image" name="btnSearch" id="btnSearch" src="s.gif"></form>`;
-const 주문폼 = `<form name="f" method="post" action="/System/Sales/orderMst.aspx" id="f"><input type="hidden" name="__VIEWSTATE" value="x"><input type="image" name="ctl00$btnSrch" id="btnSrch" src="s.gif"></form>`;
+const 주문폼 = `<form name="f" method="post" action="/System/Sales/orderMst.aspx" id="f"><input type="hidden" name="__VIEWSTATE" value="x"><input name="dcStartDt" id="dcStartDt" value="2026-07-23"><input name="dcEndDt" id="dcEndDt" value="2026-10-23"><input type="image" name="ctl00$btnSrch" id="btnSrch" src="s.gif"></form>`;
 const 주문머리 = ["선택칸", "주문번호", "상품명", "수취인", "주문자", "휴대전화", "주소", "주문일"];
 const 오그리드 = (() => { const 전부 = [...주문머리, ...Array.from({ length: 54 }, (_, i) => '숨김' + i)];
   const th = 전부.map((h, i) => `<th class="igg_HeaderCaption nowrap${i < 8 ? '' : ' igx'}"${i < 8 ? ' style="width: 80px;"' : ''}>${h}</th>`).join('');
@@ -23,6 +23,7 @@ const 세우기 = async (쪽, 주소) => {
   await 쪽.addScriptTag({ content: 'window.VP저장={get:async()=>({}),set:async()=>{},remove:async()=>{}};' });
   await 쪽.addScriptTag({ content: fs.readFileSync(path.join(확장, 'vp-data.js'), 'utf8') });
   await 쪽.addScriptTag({ content: fs.readFileSync(path.join(확장, 'search.js'), 'utf8') });
+  await 쪽.evaluate(`(() => { const b = document.querySelector('.vp-조회단추') || (/ordermst/i.test(location.pathname) && document.querySelector('.vp-bar:not([style*=none]) button[type=submit]')); if (b) b.click(); })()`);   // 12-26 — 조회 전에는 안 받는다 → 「조회」 를 누르고 잰다
   await 쪽.waitForTimeout(800);
   if (!/orderMst/.test(주소)) await 쪽.click('.vp-bar button[type=submit]');
   await 쪽.waitForSelector('.vp-table tbody tr', { timeout: 6000 });

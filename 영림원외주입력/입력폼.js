@@ -10301,7 +10301,7 @@ function pdmEvt(v){   /* {on:[이유], fin:'완료 때', until:Date|null} · 읽
 function pdmEvtTip(e){var a=e.on.slice();if(e.until)a.push('완료 '+pdmWhen(e.fin)+' → '+pdmWhen(e.until.toISOString())+' 까지');return a.join(' · ');}
 /* v260 사장님 「거래처 박스를 발주서/ 입고/구매발주  로 나누어 발주서에는 들어온발주/입고에는 입고대기,입고완료대기,입고완료/구매발주에는 구매발주요청 박스가 나타나게 해주세요.」
    묶음 = 발주서(들어온 발주 · 조립처) · 입고(입고대기·입고완료대기·입고완료 · 창고) · 구매발주(구매발주요청 · pdmIsReq) · 발주·납품(발주확인·생산중·납품대기·납품완료 · 구매처 — 말씀에 없어 넷째 묶음, 임시).
-   깊이 0 목록 · 1 업체 · 2 묶음 · 3 칸 — 한 단계 = 기록 한 칸(뒤로·거래처 홈·휴대폰 뒤로). */
+   깊이 0 목록 · 1 업체 · 2 묶음 · 3 칸 — 한 단계 = 기록 한 칸(뒤로·휴대폰 뒤로). */
 var PDM_GRPS=['발주서','입고','구매발주','발주·납품'];
 function pdmGrpOf(g){if(!g)return '';if(g===PDM_ASMO)return '생산발주';if(PDM_STAGES.indexOf(g)>=0)return '발주·납품';if(g===PDM_ASM_STG)return '발주서';if(g===PDM_WH_STG||g===PDM_WH_DONE||g===PDM_WH_FIN)return '입고';if(g===PDM_REQ_STG||g===PDM_APPR_STG)return '구매발주';return '';}
 function pdmDepth(v,g,gr){return v?(g?3:gr?2:1):0;}
@@ -10400,11 +10400,10 @@ function renderPdm(){
     try{var u=location.href;if(d1>d0){if(!same)history.replaceState(pdmSt(d0,v,gr,g),'',u);for(var i=d0+1;i<=d1;i++)history.pushState(pdmSt(i,v,gr,g),'',u);}else history.replaceState(pdmSt(d1,v,gr,g),'',u);}catch(e){}
     draw();top1();};
   PDM_GO=go1;PDM_TOP=top1;
-  var navBar=function(){   /* v253 사장님 「각 거래처박스 뒤로가기 버튼 또는 각 거래처 홈으로 가기 버튼을 만들어 주세요.」 — 뒤로 = 한 단계 위 · 거래처 홈 = 그 업체 박스 처음(칸 화면에서만) */
+  var navBar=function(){   /* v253 사장님 「각 거래처박스 뒤로가기 버튼 또는 각 거래처 홈으로 가기 버튼을 만들어 주세요.」 — 뒤로 = 한 단계 위 · v593 사장님 「이 뒤로가기가 언젠가 부터 이렇게 더블로 생겼어 이런거 다 찾아서 단순 뒤로가기만 되게 만들어」 — 「거래처 홈」 뺌(경로 글의 거래처 이름이 같은 곳) */
     var bk=h('button',{type:'button',class:'btn pdmnavb',on:{click:function(){if(PDM_STG)go1(PDM_ON,'',PDM_GRP);else if(PDM_GRP)go1(PDM_ON);else go1('');}}},h('span',{'aria-hidden':'true'},'←'),'뒤로');   /* v260 칸 → 묶음 → 업체 → 목록 */
-    var hm=PDM_STG||PDM_GRP?h('button',{type:'button',class:'btn pdmnavb',on:{click:function(){go1(PDM_ON);}}},h('span',{'aria-hidden':'true'},'⌂'),'거래처 홈'):null;
     var main1=!!PDM_ON&&!PDM_GRP&&!PDM_STG;   /* v482 거래처 박스 메인(본사 박스 포함)만 QR스캔 */
-    if(!main1)return h('div',{class:'pdmnav'},bk,hm);var fr=document.createDocumentFragment();fr.append(h('div',{class:'pdmnav'},bk,hm,qrsBtn()),qrsEl());return fr;};   /* replaceChildren 은 배열을 못 받음 → 조각 */
+    if(!main1)return h('div',{class:'pdmnav'},bk);var fr=document.createDocumentFragment();fr.append(h('div',{class:'pdmnav'},bk,qrsBtn()),qrsEl());return fr;};   /* replaceChildren 은 배열을 못 받음 → 조각 */
   var viaC=function(){var g=PDM_VIA;return g&&PDM_ON&&PDM_ON!==PDM_HQ?[h('button',{type:'button',on:{click:function(){go1(PDM_HQ);}}},PDM_HQ),h('i',{},'›'),h('button',{type:'button',on:{click:function(){if(g===PDM_HQ_VM)go1(PDM_HQ);else go1(PDM_HQ,'',g);}}},g),h('i',{},'›')]:[];};   /* v422 거래처관리 = 본사 박스 안 */   /* v403 본사에서 들어온 거래처 = 경로에 본사 › 묶음 */
   var face=function(v,on){return vbFace(v,{on:on,go:function(){go1(on?'':v);},lead:favBtn(v),body:todo(v)});};   /* v403 거래처 박스 하나 · v233 분류 · v234 공정 · v245 할 일 */
   var favBtn=function(v){var f=pdmIsFav(v),ok=canCol('erp_pdmfav','w')&&PDM_FAV!=null,er=PDM_FAVERR[v];   /* v323 자주 쓰는 업체 켜기/끄기 */
