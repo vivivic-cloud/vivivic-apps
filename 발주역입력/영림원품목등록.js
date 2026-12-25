@@ -4604,6 +4604,10 @@ function 제품단계들(){   /* → [{p, 명, 단:[{u, 메, n, 갈, 수:{완료
       if(칩) 수[칩[0]] = (수[칩[0]] || 0) + 1; else if(mm && mm.has(q)) 수['저장 전'] = (수['저장 전'] || 0) + 1; }
     return { u, 메, n:a ? a.n : 0, 갈:a ? a.갈 : '', 수, 오 }; }) })); }
 const 단계상태 = d => d.수.오류 ? '오류' : d.n ? '확인필요' : ['진행중', '대기', '저장 전', '완료'].find(t => d.수[t]) || '';
+/* 제품등록의 등록저장 진행·멈춘 까닭 = 글로(폰은 title 이 안 보임) — 중계가 없으면 못 누르거나 중단된 까닭 */
+function 제품중계칠(){ const el = document.querySelector('#속 .제품중계'), 저 = document.getElementById('등록저장'); if(!el || !저) return;
+  const 중 = window.등록중계 && (window.등록중계.흐 || '기존') === 보기흐름 ? window.등록중계 : null, 나쁨 = 중 ? 중.색 === 'bad' : 저.classList.contains('중단') || 저.classList.contains('막힘');
+  el.textContent = 중 ? 중.글 + (나쁨 && 중.까닭 && 중.까닭 !== 중.글 ? '\n' + 중.까닭 : '') : 나쁨 || 저.disabled ? 저.title : ''; el.classList.toggle('bad', 나쁨); }
 function 제품등록그리기(){
   const 속 = document.getElementById('속'), 다 = 받음끝 && 제품탭들.every(u => 제품칸[u]) ? 제품단계들() : null;
   if(!다){ 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; if(받음끝) 흐름상태예약(); return; }
@@ -4618,8 +4622,8 @@ function 제품등록그리기(){
   { const 원 = document.getElementById('완료접기'); if(원) 거.append(만('button', 'chip', 원.textContent, { onclick:() => 원.click() }));
     if(추가줄) 거.append(만('button', 'chip', 추가 + ' ' + 추가줄.length.toLocaleString(), { onclick:() => 시트고름(추가) }));
     const 저 = document.getElementById('등록저장'); if(저){ const b = 만('button', 저.className + ' 제품저장', 저.textContent, { disabled:저.disabled, title:저.title, onclick:() => 저.click() }); 거.append(b);
-      if(!저.__봄){ 저.__봄 = 1; new MutationObserver(() => { const y = document.querySelector('#속 .제품저장'); if(!y) return; y.className = 저.className + ' 제품저장'; y.textContent = 저.textContent; y.disabled = 저.disabled; y.title = 저.title; }).observe(저, { childList:true, characterData:true, subtree:true, attributes:true }); } }
-    const 남 = document.getElementById('폼남은'); if(남 && window.등록중계 && 남.textContent) 거.append(만('span', '제품중계', 남.textContent)); }
+      if(!저.__봄){ 저.__봄 = 1; new MutationObserver(() => { const y = document.querySelector('#속 .제품저장'); if(!y) return; y.className = 저.className + ' 제품저장'; y.textContent = 저.textContent; y.disabled = 저.disabled; y.title = 저.title; 제품중계칠(); }).observe(저, { childList:true, characterData:true, subtree:true, attributes:true }); } }
+    거.append(만('span', '제품중계')); 제품중계칠(); }
   const 들 = 통.querySelector('.제품들');
   들.replaceChildren(...(줄.length ? 줄.map(x => { const 폄 = 제품폄.has(x.p), 줄칸 = 만('div', '제품칸' + (폄 ? ' 폄' : '')); 줄칸.dataset.제 = x.p;
     const 얼 = 만('button', '제품얼굴', null, { type:'button', onclick:() => { 폄 ? 제품폄.delete(x.p) : 제품폄.add(x.p); 제품등록그리기(); } }); 얼.setAttribute('aria-expanded', String(폄));
@@ -4666,7 +4670,7 @@ function 폼남은속(흐){   /* v2.248.0 흐 = 그 흐름 줄만(제품지도 =
     for(const z of 목){ const k = String(z.열쇠); if(결들(결[k]).length || 이미.has(k)) continue; if(관계(n, k)) 더(전관, n); else 더(전, n, k.replace(/\t/g, ' ')); } }
   const 합 = o => Object.values(o).reduce((a, v) => a + v, 0);
   return { 대, 대관, 전, 전관, 예, 오류, 대수:합(대), 전수:합(전), 대관수:합(대관), 전관수:합(전관) }; }
-function 폼남은칠(){ const el = document.getElementById('폼남은'); if(!el) return; const 중 = window.등록중계;   /* v2.212.0 등록저장 중계 먼저 */
+function 폼남은칠(){ 제품중계칠(); const el = document.getElementById('폼남은'); if(!el) return; const 중 = window.등록중계;   /* v2.212.0 등록저장 중계 먼저 */
   if(중 && (중.흐 || '기존') === 보기흐름){ el.className = '흐름표 폼남은 중계 ' + (중.색 === 'ok' ? 'ok' : 중.색 === 'bad' ? 'bad' : 중.색 === '주황' ? 'bad 주황' : '못'); el.textContent = 중.글; el.title = 중.t || ''; return; }
   const r = 폼남은셈();
   if(r.못){ el.className = '흐름표 폼남은 못'; el.textContent = '…'; el.title = r.못; return; }
