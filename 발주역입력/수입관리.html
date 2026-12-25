@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.27.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.28.0
+     v1.28.0(12-25): 사장님 「+버튼 으로 2열만들지 말고 단품명 칸 맨끝에 나란히 정열해」 — + 는 첫 줄 오른쪽 끝(`.더단품` 자리 고정 · 줄을 안 늘림).
+       사장님 「해피코는 아이템 네임있는데 구매입고 수량이 맞다고 왜 후보가 되는거야」 — 수량은 이름이 맞는 후보를 좁히는 데만(수입단서.js v2 · tools/수입서류단품.py).
      v1.27.0(12-25): 사장님 「구매입고 년월일 (26-10-22) 제목의 박스로 만들어 입고일별 박스로 해줘」 — 구매입고 = 입고일 박스(최근 먼저) → 그날 단품 표. 주소 #업체/입고/2026-10-22. 월 탭은 뺌.
      v1.26.1(12-25): 사장님 「벤더피아 구매입고랑 연결했어?」 · 「구매입고 거래처별로 분류 가능하잖아?」 — 구매사 「E공장3-CHB」 를 같이 쓰는 청아(RH)·청아(S-Hong) 의 구매입고를 플로라·칼리로 나눔(`내입고`).
      v1.26.0(12-25): 사장님 「지금까지 한거 다 지우고 이 폴더 기준으로 다시 만들어」 · 「여기 있는 거래처 만 나타나게 하고 실제서류의 제품목록 부분을 업체 양식에 맞게 모두 보여줘」 · 「수량이 0인 제품도 일단 표기해」
@@ -190,7 +192,7 @@ html,body{height:100%;overflow:hidden}
 @media (max-width:600px){.dpr-t td.단칸{min-width:150px;max-width:190px}}
 .dpr-t td.단칸 .vp-goods-list button{white-space:normal;max-width:100%;text-align:left;overflow-wrap:anywhere}
 /* v1.24.0 단품 한 줄 = 체크칸 + 단품명 글자 단추(한 선 위). 누르는 자리는 줄 높이만큼 넉넉히 */
-.체들{font-size:11.5px;color:var(--vg-body)}
+.체들{position:relative;min-height:22px;padding-right:26px;font-size:11.5px;color:var(--vg-body)}
 .체줄{display:flex;align-items:flex-start;min-height:22px;border-radius:4px}
 .체줄 label{height:22px;display:flex;align-items:center;flex:none;padding:0 6px 0 2px;cursor:pointer}
 .체줄 input{width:13px;height:13px;margin:0;cursor:pointer;accent-color:var(--vg-ink)}
@@ -202,11 +204,11 @@ html,body{height:100%;overflow:hidden}
 .체줄.노랑{background:#FFF5D6}
 .체줄>small{flex:none;max-width:45%;margin-left:8px;padding:4px 0;font-size:10.5px;line-height:14px;font-weight:600;color:var(--vg-muted)}.체줄.노랑>small{color:#7A5B00}
 .글단추{font:inherit;font-size:10.5px;color:var(--vg-body);background:none;border:0;padding:4px 6px;cursor:pointer;text-decoration:underline}
-.체밑{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;min-height:22px;font-size:10.5px;color:var(--vg-muted)}
-.더단품{font:inherit;font-size:15px;font-weight:700;line-height:1;width:21px;height:22px;padding:0;border:0;background:none;color:#337ea9;cursor:pointer}
+.체밑{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;font-size:10.5px;color:var(--vg-muted)}
+.더단품{position:absolute;top:0;right:0;font:inherit;font-size:15px;font-weight:700;line-height:1;width:21px;height:22px;padding:0;border:0;background:none;color:#337ea9;cursor:pointer}
 .더단품:hover{color:var(--vg-ink)}
 .체밑 details{overflow-wrap:anywhere}.체밑 details[open]{flex:1 0 100%}.체밑 summary{cursor:pointer;padding:3px 0;list-style:none;text-decoration:underline}.체밑 summary::-webkit-details-marker{display:none}
-.체밑 .상{font-weight:800;color:var(--vg-ink)}.체밑 .상.없음{color:var(--vg-red)}.체밑 .상.단서{color:#7A5B00}
+.체밑 .상{line-height:22px;font-weight:800;color:var(--vg-ink)}.체밑 .상.없음{color:var(--vg-red)}.체밑 .상.단서{color:#7A5B00}
 .체들 input[type=search]{display:block;flex:1 0 100%;width:100%;margin:3px 0;padding:5px 8px;font:inherit;font-size:16px;border:1px solid #C7C7C3;border-radius:6px}
 .찾은{flex:1 0 100%;max-height:320px;overflow-y:auto}
 /* 단품매칭 — 서류상 제품명 하나 = 한 묶음: 굵은 제품명 아래 세로줄로 단품들이 딸림 */
@@ -217,7 +219,7 @@ html,body{height:100%;overflow:hidden}
 .묶.맞음 .체들{border-left-color:var(--vg-ink)}.묶.단서 .체들{border-left-color:#E0B93A}.묶.없음 .체들{border-left-color:var(--vg-red)}
 .묶 .곳{grid-column:2;grid-row:1/3;font-size:11px;line-height:1.45;color:var(--vg-muted)}.묶 .곳 summary{cursor:pointer}
 @media (max-width:600px){.묶{display:block}.묶 .곳{margin:2px 0 0 15px}}
-@media (pointer:coarse){.체줄,.체밑{min-height:30px}.체줄 label{height:30px;padding:0 9px 0 4px}.체줄 .vp-goods-list button{padding:7px 0}.체줄>small{padding:8px 0}.체줄 input{width:15px;height:15px}.더단품{width:30px;height:30px}.체밑 summary,.글단추{padding:7px 2px}}
+@media (pointer:coarse){.체들,.체줄{min-height:30px}.체들{padding-right:34px}.체밑 .상{line-height:30px}.체줄 label{height:30px;padding:0 9px 0 4px}.체줄 .vp-goods-list button{padding:7px 0}.체줄>small{padding:8px 0}.체줄 input{width:15px;height:15px}.더단품{width:30px;height:30px}.체밑 summary,.글단추{padding:7px 2px}}
 .거르기{flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-bottom:8px}
 .거르기.한줄{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.거르기.한줄::-webkit-scrollbar{display:none}.거르기.한줄>*{flex:0 0 auto}
 .제목줄{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 10px}.제목줄 h1{padding:0}
@@ -242,7 +244,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.27.0</div>
+  <div class="badge">v1.28.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="제목줄"><h1>수입관리</h1><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button></div>
@@ -256,7 +258,7 @@ html,body{height:100%;overflow:hidden}
 <script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
 <script src="단품검색.js?v=1"></script>
 <script src="벤더피아실시간.js?v=12-23"></script>
-<script src="수입단서.js?v=1"></script>
+<script src="수입단서.js?v=2"></script>
 <script src="수입묶음.js?v=2"></script>
 <script src="칸넓이.js?v=7"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
@@ -378,7 +380,7 @@ function 내용읽기(){
 }
 /* v1.15.0 줄 ↔ 벤더피아 단품 — 단품 = {상, 코드[], 후보['a+b'], 까닭, 열쇠} (tools/수입서류단품.py) */
 /* v1.24.0 사람이 체크한 것(명칭) > 서류에 적힌 코드(v1.25.0) > 한꺼번에 연결(줄) > 도구가 맞다고 본 것 > 구매입고 단서. 사람 것은 코드들 [] = 「아무것도 아님」 */
-const 코드줄 = d => d.상 === '맞음' && /^서류에 적힌 단품코드/.test(d.까닭), 설명줄 = d => d.상 === '맞음' && /^같은 차수 발주서의 설명과 같음/.test(d.까닭);   /* 설명줄 = 같은 차수 발주서에 코드가 적힌 제품 */
+const 코드줄 = d => d.상 === '맞음' && /^서류에 적힌 단품코드/.test(d.까닭), 설명줄 = d => d.상 === '맞음' && /^(같은 차수 발주서의 설명|발주서의 제품명)과 같음/.test(d.까닭);   /* 설명줄 = 같은 차수 발주서에 코드가 적힌 제품 */
 function 줄연결(x){
   const d = x.단품, 줄 = 단연결[d.열쇠], 명 = 명연결[d.명키];
   if(명 && !명.단서) return { 코드들: 명.코드들, 셈: 1 };
@@ -515,8 +517,8 @@ function 매칭자료(k){
   const 맵 = new Map(), 본 = 서류들().filter(d => d.x0.거래처 === k);
   for(const d of 본) for(const x of d.몸){
     const 단 = x.단품; if(!단 || !단.명키) continue;
-    const 키 = 대표키(단); if(!맵.has(키)) 맵.set(키, { 키, 명: '', 명들: new Set(), 색: [], 후보: [], 나온: [], 줄들: [], 홀: 단.홀 });
-    const n = 맵.get(키); n.명들.add(단.명); n.줄들.push(x); if(단.명.length > n.명.length) n.명 = 단.명; if(단.색) n.색 = 단.색;
+    const 키 = 대표키(단); if(!맵.has(키)) 맵.set(키, { 키, 명: '', 명들: new Set(), 색: [], 후보: [], 나온: [], 줄들: [], 홀: 단.홀, 적힌: false });
+    const n = 맵.get(키); n.명들.add(단.명); n.줄들.push(x); if(Object.keys(x.값).some(h => /code|벤더코드|^item no$/i.test(h))) n.적힌 = true; if(단.명.length > n.명.length) n.명 = 단.명; if(단.색) n.색 = 단.색;
     n.후보.push(...단.코드, ...단.후보.flatMap(c => c.split('+'))); n.나온.push({ 차수: x.차수, 날짜: d.날, 양: 단.양 || 0, 서류: x.서류 });
   }
   const 들 = [...맵.values()], 단서 = 입고 ? 수입단서.찾기(들, 내입고(k).map(r => ({ ...r, 발주: 수로(r.발주), 입고: 수로(r.입고) }))) : new Map();
@@ -541,7 +543,7 @@ function 매칭자료(k){
 }
 function 매칭쪽(k){
   const 들 = 내용 ? 매칭들(k) : [], 셈 = { 맞음: 0, 단서: 0, 확인: 0, 없음: 0 }; for(const n of 들) 셈[n.상]++;
-  let h = 칩들(셈, `모든 명칭 ${들.length}`) + `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '구매입고 다시 받기' : '구매입고로 후보 찾기'}</button><span class="표자리" style="padding:0">${글(입고말 || (입고 ? '구매입고 수량이 같은 단품을 후보에 넣었습니다' : '벤더피아에 로그인된 컴퓨터에서 됩니다'))}</span></div>`
+  let h = 칩들(셈, `모든 명칭 ${들.length}`) + `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '구매입고 다시 받기' : '구매입고로 후보 찾기'}</button><span class="표자리" style="padding:0">${글(입고말 || (입고 ? '이름이 맞는 후보 중 구매입고 수량도 같은 것은 노란색입니다' : '벤더피아에 로그인된 컴퓨터에서 됩니다'))}</span></div>`
     + (단필 === '단서' && 셈.단서 ? `<div class="표자리"><button type="button" class="chip" data-단서취소="1">구매입고로 연결한 ${셈.단서}개 모두 취소</button></div>` : '')
     + '<div class="표통">';
   for(const n of 들){
