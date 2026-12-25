@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v592 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v593 -->
+<!-- v593(12-26): 사장님 12-26 「부드럽게 는 왜 적용 안되는거야」 — 메뉴·탭을 바꿀 때 화면이 뚝 바뀌던 것을 스르르 올라오게, 줄·단추 위에 올릴 때 색도 스르르(표움직임.js v4). -->
 <!-- v592(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 · 「부드러운 움직임 빼먹지마」 — 메뉴·창마다 열어 표 다시 점검: 정렬한 채 채우기·되돌리기가 딴 줄에 가던 것 · 발주관리 찾기 0/0 · 숨은 조혼 재공품 표 · 폰 좁은 칸 정렬 고침, 움직임 = 표움직임.js v3(합친 칸 표 포함). v591 은 다른 방이 씀. -->
 <!-- v590(12-25): 사장님 「미리보기 기능들 적용안된 표 많은데? 너 입력폼 영림원 품목등록 전체표 다 본거니?」 — 모든 표에 머리 눌러 정렬 · 칸 옮기기 · 찾기 한 칸 · 재고 합계 · 표 모양(줄 높이·줄무늬) · 입력 칸 엑셀 붙여넣기·끌어 채우기(shared/표기능.js). v589 는 다른 방이 씀. -->
 <!-- v588(12-25): 사장님 「메뉴별 연결점 … 메뉴 분할 편입등 을 최적화 되게 해줘 중복되는 기능과 연결도 봐주고」 — 물류 박스 둘을 「물류」 하나로 · 「거래처별 발주권한관리」·「영림원품목등록 등록중」 메뉴만 뺌(화면·자료·주소 그대로) -->
@@ -607,7 +608,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v592</span>
+    <span class="ver">v593</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="navup" aria-controls="nav">메뉴</button>   <!-- v587 폰만 — 메뉴 목록으로 -->
     <a class="btn small" id="todobtn" href="../할일관리/">할일관리</a>   <!-- v553 사장님 12-12 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 그 자리 = 할일관리(같은 탭) -->
@@ -655,10 +656,10 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
 <script src="명세묶음.js?v=563"></script><script src="거래명세서.js?v=585"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
-<script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=592"></script>
+<script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=593"></script>
 <script src="../발주역입력/칸넓이.js?v=7"></script><script src="../발주역입력/드롭끝.js?v=4"></script><script src="../발주역입력/표입력.js?v=22"></script>   <!-- v379 거래처 체크 고르기 창 -->   <!-- v352 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table', 묶음:() => document.body.dataset.step || '', 꾹:true });</script>
-<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=2"></script>
 <script>window.표기능.달기(document.body, { 열쇠:'영림원외주입력_표기능', 표:'table', 묶음:t => (document.body.dataset.step || '') + (t.closest('[data-흐="조혼"]') ? '·조혼' : ''), 정렬뺌:t => !!t.closest('.vpnbox'), 옮김뺌:t => t.classList.contains('sheet'), 입력뺌:t => !!t.querySelector('tr.ygadd'), 찾기뺌:t => t.classList.contains('sheet'), 단추:'#todobtn', 좁은단추:'#topnav .pickmenu' });</script>   <!-- 12-24 모든 표의 움직임 = 외부 소스 Motion 원본(MIT) -->
 </body>
 </html>

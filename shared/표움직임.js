@@ -1,9 +1,10 @@
-/* 표움직임.js v3 (12-25) — 두 프로그램 모든 화면의 움직임. 스프링 셈 = 외부 소스 Motion 15.0.3(MIT) 원본(motion/motion.js, 고치지 않음).
+/* 표움직임.js v4 (12-26) — 두 프로그램 모든 화면의 움직임. 스프링 셈 = 외부 소스 Motion 15.0.3(MIT) 원본(motion/motion.js, 고치지 않음).
    사장님 「그리고 부드러운 움직임은 왜 적용안한건데」 · 「부드러운 움직임 빼먹지마」 · 「사용성의 느낌을 좀 부드럽게 지금은 뭔가 급하고 딱딱하게 반응하는 느낌이야」.
    빠르기 = 마음에 든다고 하신 미리보기의 「부드럽게」와 같음(줄 .36 · 칸 틀 .2 · 튕김 없음).
    움직이는 것
      줄      정렬 · 찾기 · 펼치기/접기 · 추가/지움 · 줄 높이 바꿈 = 옛 자리에서 새 자리로 미끄러짐. 새 줄 = 스르르(펼친 줄은 누른 줄 아래에서 내려옴). 합친 칸(rowspan) = 덩이째 같은 거리. Tabulator 줄 · 나무 목록(ul) · 같은 꼴이 늘어선 목록에서 펴고 접을 때도 같음
      화면    메뉴를 바꿔 새 표가 나오면 스르르 올라옴 · details 를 펼치면 아래 것이 밀려 내려감 · 작은 창·목록이 열리고 닫힘
+     v4      사장님 12-26 「부드럽게 는 왜 적용 안되는거야」 = 입력폼은 메뉴를 바꿔도 표 없는 화면(칸·박스)이라 뚝 바뀌던 것 → 메뉴·탭·박스를 바꾸면 화면통(#main · #속)이 통째로 스르르 올라옴 · 처음 열 때와 늦게 온 자료도 처음 한 번 스르르 · 줄과 단추 위에 올리면 색이 스르르
      단추    누르면 살짝 작아짐 · 나란한 단추에서 고른 것이 바뀌면 알약이 미끄러져 감
      칸      고른 칸 테두리·채우기 범위가 미끄러짐 · 값이 들어간 칸 번쩍임(칸 옮기기는 표기능.js)
    표 코드는 안 바꿈: 누르는 순간 화면에 보이는 줄 자리를 적고, 다시 그려진 다음 화면에서 견줌.
@@ -84,7 +85,18 @@
   function 치는곳(){ const a = document.activeElement; if(!a || !a.matches) return null; if(a.classList.contains('표입력칸')){ if(a.classList.contains('숨음')) return null; const z = window.표입력 && window.표입력.지금 && window.표입력.지금(); return z ? { 표:z.표, 침:true } : null; }
     if(!a.matches(글칸)) return null; const tr = a.closest('tbody>tr'); return tr ? { 표:tr.closest('table'), tr, 침:친때 > 누른때 } : null; }
   function 적기(){ 적음 = new Map(); 표들().forEach(([이름, t]) => { if(!막힘(t)) 적음.set(이름, 재기(t)); }); }
+  /* ── v4 화면 바뀜 — 메뉴(주소·data-step) · 탭(.탭단추 .on) · 발주납품관리의 한 단계(history.state) ── */
+  const 화면통 = () => document.getElementById('main') || document.getElementById('속');
+  const 장면 = () => { let st = ''; try{ st = JSON.stringify(history.state) || ''; }catch(_){} return [document.body.dataset.step || '', location.hash, st, ...[...document.querySelectorAll('.탭단추 .on')].map(x => x.textContent.replace(/[\d\s,.]/g, ''))].join('|'); };
+  let 앞장면 = null, 장면때 = 지금(), 온통 = new WeakSet();
+  function 장면바뀜(){ const 새 = 장면(); if(앞장면 == null || 새 === 앞장면){ 앞장면 = 새; return false; } 앞장면 = 새; 장면때 = 지금(); 온통 = new WeakSet(); const 통 = 화면통(); if(!통 || !통.childElementCount) return false; 끝(통); 올라옴(통); return true; }
+  /* 처음 열 때·늦게 온 자료: 화면이 바뀐 지 10초 안, 빈 자리에 큰 덩이가 처음 들어올 때 한 번만 */
+  function 처음옴(목){ if(지금() - 장면때 > 10000) return; const 통 = 화면통(); if(!통) return; const 할 = new Set();
+    for(const m of 목){ const x = m.target; if(m.type !== 'childList' || !m.addedNodes.length || !통.contains(x) || x.closest('table') || 온통.has(x)) continue; 할.add(x); }
+    할.forEach(x => { if(!x.isConnected || x.offsetHeight < 120) return; 온통.add(x); if(위도는(x) || x.contains(document.activeElement) && document.activeElement !== document.body) return; for(const y of 할) if(y !== x && y.contains(x) && y.offsetHeight >= 120) return; 올라옴(x); }); }
+
   function 견주기(){ 틀 = 0; if(!창안() || document.body.classList.contains('칸끄는중')) return;
+    if(장면바뀜()){ 블록 = null; 적기(); return; }
     블록견줌(); const 침 = 치는곳(), 새적 = new Map(); let 순 = 0;
     표들().forEach(([이름, t]) => { let a = 적음.get(이름); if(a && a.t !== t && a.t.isConnected && a.t.getClientRects().length) a = null;
       if(!a) for(const x of 적음.values()) if(x.t === t){ a = x; break; }
@@ -200,9 +212,9 @@
         if(!a.classList.length || a.offsetWidth < 200 || [...a.parentElement.children].filter(z => z.tagName === a.tagName && z.classList[0] === a.classList[0]).length < 3) continue;
         const u = a.parentElement.closest('[id]'); if(u && u !== document.body && !a.querySelector('table')){ 누른.나무 = u; 누른.찾 = a.tagName + '.' + CSS.escape(a.classList[0]); 누른.tr = a; } break; }
        블록적기(el); 알적기(el); }
-    누른때 = 지금(); 민 = false; 적기(); if(누른.tr) for(const a of 적음.values()) if(a.t.contains(누른.tr)) for(const [k, x] of a.줄) if(x.e === 누른.tr) 누른.k = k;
+    if(e.type !== 'popstate') 앞장면 = 장면(); 누른때 = 지금(); 민 = false; 적기(); if(누른.tr) for(const a of 적음.values()) if(a.t.contains(누른.tr)) for(const [k, x] of a.줄) if(x.e === 누른.tr) 누른.k = k;
     예약(); }
-  addEventListener('click', e => 누름(e, 'click'), true);
+  addEventListener('click', e => 누름(e, 'click'), true); addEventListener('popstate', e => 누름(e), true);
   addEventListener('keydown', e => { if(e.isComposing) return; const k = e.key, 명 = e.ctrlKey || e.metaKey; if(['PageUp', 'PageDown', 'Home', 'End'].includes(k)) 민 = true; const 숨 = document.activeElement && document.activeElement.matches && document.activeElement.matches('.표입력칸.숨음');
     if(k === 'Enter' || k === 'Tab' || 숨 && (k === 'Delete' || k === 'Backspace') || 명 && /^[zyd]$/i.test(k)){ if(e.isTrusted) 값적기(); if(k !== 'Tab') 누름(e); else 틀찾기(); } }, true);
   addEventListener('paste', e => { 값적기(); 누름(e); }, true);
@@ -216,7 +228,7 @@
   addEventListener('pointerup', e => { if(채운){ 채운 = false; 누름(e); } 이어감(); }, true); addEventListener('pointercancel', 이어감, true); addEventListener('dragend', 이어감, true); addEventListener('blur', e => { if(e.target === window) 이어감(); });
   const 밈 = () => { 민 = true; }; addEventListener('wheel', 밈, { capture:true, passive:true }); addEventListener('touchmove', 밈, { capture:true, passive:true });
   addEventListener('scroll', e => { if(e.isTrusted) 밀때 = 지금(); }, { capture:true, passive:true });
-  new MutationObserver(목 => { if(!창안()) return; let 할 = false, 창 = [], 큰 = null; const 편것 = new Set();   /* hidden 이 풀린 것 = 스르르 */
+  new MutationObserver(목 => { 처음옴(목); if(!창안()) return; let 할 = false, 창 = [], 큰 = null; const 편것 = new Set();   /* hidden 이 풀린 것 = 스르르 */
     for(const m of 목){ const x = m.target; if(m.type === 'childList'){ const 큰표 = x.tagName === 'TBODY' ? x.parentElement : x.tagName === 'TABLE' ? x : m.addedNodes.length && m.addedNodes[0].tagName === 'TABLE' ? m.addedNodes[0] : null; if(큰표 && 큰표.rows.length >= 300) (큰 = 큰 || new Set()).add(큰표); if(x !== document.body && x !== document.head) 할 = 할 || !(x.closest && x.closest('.표입력목록')); if(m.addedNodes.length < 6 && !(x.closest && x.closest('tbody'))) for(const n of m.addedNodes) if(n.nodeType === 1 && n.isConnected) 창.push(n); }
       else if(m.attributeName === 'style' || m.attributeName === 'class'){ if(x.tagName === 'TR' && (m.attributeName === 'class' || !도는.has(x) && !미리들.has(x) && !방금.has(x))) 할 = true; }
       else { 할 = true; if(m.attributeName === 'hidden' && 블록 && !블록.참 && 블록.s.parentElement && (블록.s.parentElement.parentElement || x).contains(x)) 블록.참 = true;   /* 바로 곁의 것을 펴고 접는 단추 */
@@ -225,6 +237,9 @@
     .observe(document.documentElement, { childList:true, subtree:true, attributes:true, attributeFilter:['hidden', 'open', 'data-찾기밖', 'data-표높이', 'style', 'class'] });
   const 몸시작 = () => { [...document.body.children].forEach(창붙임); new MutationObserver(목 => 목.forEach(m => m.addedNodes.forEach(창붙임))).observe(document.body, { childList:true }); };
   if(document.body) 몸시작(); else addEventListener('DOMContentLoaded', 몸시작);
+
+  /* v4 줄·단추 위에 올리면 색이 스르르 (화면마다 정한 transition 이 있으면 그것이 이김) */
+  const 색결 = document.createElement('style'); 색결.textContent = '@media(prefers-reduced-motion:no-preference){:where(tbody td,button,summary,nav a,.chip,.btn){transition:background-color .18s ease-out,color .18s ease-out,border-color .18s ease-out}}'; document.head.prepend(색결);
 
   /* ── 단추 눌림 — 가장자리를 눌러도 빗나가지 않게 한쪽 2px 까지만 작아짐 ── */
   let 눌림 = null;
@@ -235,5 +250,5 @@
     눌림 = 나; const g = M.spring({ keyframes:[1, 나.작], visualDuration:.14, bounce:0, restDelta:.0005, restSpeed:.005 }); 도는.set(나, { g, t:0, 값:1, 속:0, 늦:0, 그:x => { b.style.scale = x.toFixed(4); }, 치움:() => {} }); if(!돎){ 앞 = 지금(); 돎 = requestAnimationFrame(틱); } }, true);
   ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, 놓음, true)); addEventListener('blur', e => { if(e.target === window) 놓음(); });   /* v3 앞 칸이 초점을 잃는 것까지 놓음으로 봐서 눌림이 안 보이던 것 */
 
-  window.표움직임 = { 끝:모두끝, 도는:() => 도는.size, 판:3 };
+  window.표움직임 = { 끝:모두끝, 도는:() => 도는.size, 판:4 };
 })();

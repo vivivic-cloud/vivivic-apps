@@ -4024,7 +4024,7 @@ function 그리기(){
 <script>if(window.거래명세서&&거래명세서.찾기줄){ 거래명세서.쪽찾기(true); document.getElementById("찾기자리").appendChild(거래명세서.찾기줄(() => document.getElementById("속"), { 관찰:true })); }   /* v1.94.1 모든 표 화면 공통 찾기 줄 */</script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_보드매입현황_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#거래처 .chip', '#볼것 .chip', '[data-가탭]']);</script><script src="../shared/질문.js?v=11"></script><script>질문.스스로('발주역입력/보드매입현황','발주역입력 › 보드/엣지 매입현황');</script>   <!-- 질문(입력폼 v369, 11-28) -->
-<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=2"></script>
 <script>/* v1.110.0 모든 표 정렬 · 칸 옮기기 · 줄무늬 · 줄 높이. 찾기 = 위 공통 찾기 줄 · 붙여넣기·채우기 = 표입력.js · 달마다 같은 표(칸 차례 하나) */
 window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_보드매입현황_표기능', 표:'table.dpr-t', 묶음:t => { const h = t.previousElementSibling; return [고른, 볼것.startsWith('m:') ? '전체' : 볼것, h && h.matches('.표제목') ? h.textContent : ''].join('|'); },
   딸림:tr => tr.dataset.딸림 != null, 옮김뺌:t => t.classList.contains('진아단가표'), 찾기뺌:() => true, 입력뺌:true, 뒤:t => { t.dataset.꼴 = (+t.dataset.꼴 || 0) + 1; }, 단추:'#찾기자리 .단찾 button[data-d="1"]' });</script>
