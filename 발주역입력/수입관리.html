@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.29.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.30.0
+     v1.30.0(12-25): 사장님 「일별 구매입고박스 정사각 박스 말고 얇고 긴 사각형 박스로 박스가 목록으로 보이게 해줘」 — 한 줄에 하나(입고일 · 차수 · 단품 · 입고). 수량으로 차수를 못 찾은 발주는 벤더피아 구매발주명에 적힌 차수를 회색 「발주 제목」 으로(벤더피아연동 0.35.62).
+       사장님 「입고단가 삭제 하라고」 — 입고단가 칸을 없애고 벤더피아에서 받아오지도 않음.
      v1.29.0(12-25): 사장님 「구매입고랑 컨테이너 차 수 랑 수량비교로 맞으로 해당발주 차수 구매입고박스에 적어줘」 — 입고일 박스에 서류 차수(입고차수.js · 단품별 수량 견줌). 다 맞음 = 차수만 · 일부 = 「11개 중 9개 맞음」 · 이름을 못 이어 수량만 같음 = 노랑 「확인 전」 · 없으면 빈칸.
      v1.28.0(12-25): 사장님 「+버튼 으로 2열만들지 말고 단품명 칸 맨끝에 나란히 정열해」 — + 는 첫 줄 오른쪽 끝(`.더단품` 자리 고정 · 줄을 안 늘림).
        사장님 「해피코는 아이템 네임있는데 구매입고 수량이 맞다고 왜 후보가 되는거야」 — 수량은 이름이 맞는 후보를 좁히는 데만(수입단서.js v2 · tools/수입서류단품.py).
@@ -235,7 +237,12 @@ html,body{height:100%;overflow:hidden}
 .박스들 a:hover,.박스들 a:focus-visible{border-color:#111110}.박스들 a:active{transform:scale(.975)}
 .박스들 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .박스들 small{display:block;margin-top:5px;color:#9c9c98;font-size:12px;font-weight:400}
-.박스들 .차수{color:#111110}.표자리 .차수{display:block;font-size:12px;color:#111110}.차수.노랑{background:#FFF5D6;color:#7A5B00;border-radius:4px;padding:1px 4px;margin-left:-4px;width:fit-content}
+.긴박스들{display:grid;gap:6px;max-width:960px}
+.긴박스들 a{display:grid;grid-template-columns:76px minmax(0,1fr) 72px 92px;align-items:center;column-gap:10px;min-height:44px;padding:8px 14px;border:1px solid #e2e2df;border-radius:12px;background:#fff;color:#111110;font-size:15px;line-height:1.3;text-decoration:none}.긴박스들 a>b{white-space:nowrap}
+.긴박스들 a:hover,.긴박스들 a:focus-visible{border-color:#111110}.긴박스들 a>small{color:#6f6f6b;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.차수{display:block;width:fit-content;margin:2px 0;font-size:13px;color:#111110}.차수 span{display:inline-block}
+.차수.수량,.차수.제목{border-radius:4px;padding:1px 6px;margin-left:-6px}.차수.수량{background:#FFF5D6;color:#7A5B00}.차수.제목{background:#ECEFF3;color:#3F4B5B}
+@media (max-width:600px){.긴박스들 a{grid-template-columns:72px minmax(0,1fr) 76px;padding:8px 12px}.긴박스들 a>b,.긴박스들 a>span{grid-row:1/3}.긴박스들 a>small{grid-column:3}}
 .원본들{padding:0 0 10px;font-size:12.5px}.원본들 summary{cursor:pointer;font-weight:800;color:var(--vg-ink);padding:6px 0}
 .원본들 li{list-style:none;padding:4px 0;border-top:1px solid var(--vg-edge);overflow-wrap:anywhere}.원본들 li b{margin-right:6px}.원본들 li span{color:var(--vg-muted);margin-left:6px}.원본들 li a{margin-left:6px;color:var(--vg-ink);font-weight:700}
 @media (max-width:600px){}
@@ -246,7 +253,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.29.0</div>
+  <div class="badge">v1.30.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="제목줄"><h1>수입관리</h1><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button></div>
@@ -259,7 +266,7 @@ html,body{height:100%;overflow:hidden}
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
 <script src="단품검색.js?v=1"></script>
-<script src="벤더피아실시간.js?v=12-23"></script>
+<script src="벤더피아실시간.js?v=12-25"></script>
 <script src="수입단서.js?v=2"></script>
 <script src="입고차수.js?v=1"></script>
 <script src="수입묶음.js?v=2"></script>
@@ -269,7 +276,7 @@ html,body{height:100%;overflow:hidden}
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_수입관리'];
 let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단품명맵 = null, 서류 = null;
 let 업 = '', 박 = '', 날필 = '';   /* v1.18.0 지금 업체 · 박스(입고·PO·CI·단품, 업 없이 '품목') — 주소 끝 #업체/박스 */
-let 입고 = null, 입고말 = '', 입고중 = false;   /* 벤더피아 구매입고 — 단가가 들어 이 변수에만 둔다(창고·브라우저 저장소 금지) */
+let 입고 = null, 입고말 = '', 입고중 = false;   /* 벤더피아 구매입고 — 이 변수에만 둔다(창고·브라우저 저장소 금지). 단가는 받지 않음 */
 let 내용 = null, 월필 = '', 단필 = '', 벤로 = false;   /* 내용 = `_서류내용_*` 줄 */
 let 입고순 = {};   /* v1.19.0 업체 → {수: 최근 1년 구매입고 건수, 끝: 마지막 입고일} — 창고 `_입고순` */
 let 단연결 = {}, 명연결 = {}, 코드명 = new Map();   /* v1.15.0 사람이 고른 단품 {줄 열쇠: {코드들, 때}} · 단품코드 → 단품명 */
@@ -572,7 +579,7 @@ async function 입고받기(){
   if(입고중) return; 입고중 = true; 입고말 = '벤더피아에서 구매입고를 받는 중… 벤더피아 탭이 열리면 그대로 두세요(처음은 1분쯤 걸릴 수 있음)'; 그리기();
   const 답 = await VP실시간.입고([...new Set(박스묶음().flatMap(g => [...구매사들(g.이름)]))]).catch(e => ({ 까닭: String(e && e.message || e) }));
   입고중 = false;
-  if(답.로그인 === true){ 입고 = 답.줄.map(([사, po, 날, 코드, 이름, 발주, 받은, 단가]) => ({ 사, po, 날, 코드, 이름, 발주, 입고: 받은, 단가 })); 입고말 = 답.까닭 ? '⚠ ' + 답.까닭 : ''; if(!답.까닭) 입고순적기(); }
+  if(답.로그인 === true){ 입고 = 답.줄.map(([사, po, 날, 코드, 이름, 발주, 받은, 제목]) => ({ 사, po, 날, 코드, 이름, 발주, 입고: 받은, 제목 })); 입고말 = 답.까닭 ? '⚠ ' + 답.까닭 : ''; if(!답.까닭) 입고순적기(); }
   else 입고말 = 답.로그인 === false ? '벤더피아 로그인이 필요합니다. 열린 벤더피아 탭에서 로그인한 뒤 다시 눌러 주세요.' : `구매입고를 받지 못했습니다: ${답.까닭 || '답 없음'}. 벤더피아연동이 깔린 컴퓨터의 크롬에서 됩니다.`;
   그리기();
 }
@@ -603,32 +610,39 @@ function 차수맞춤(k){
   }
   return 입고차수.찾기([...맵.values()], 내입고(k).map(r => ({ po: r.po, 날: r.날, 코드: r.코드, 입고: 수로(r.입고) })));
 }
-/* 그날 들어온 발주들의 차수(겹치면 하나) → 글. 다 맞으면 차수만, 아니면 몇 개가 맞는지 · 이름을 못 이은 것은 노랑 */
+/* 그날 들어온 발주들의 차수(겹치면 하나) → 글. 다 맞으면 차수만, 아니면 몇 개가 맞는지 · 이름을 못 이은 것은 노랑 · 수량으로 못 찾아 발주 제목에서 옮긴 것은 회색 */
 const 짧은차수 = t => (t.match(/(?:[가-힣]+\s*)?\d[\d,-]*차/) || [t.replace(/\s*\(.*$/, '')])[0];
+/* 벤더피아 구매발주명에 적힌 차수 — 「261214_해피코 26-30차」 「HPC26-26」 「260528 세라믹 26-1」 「26-118-DELUX-06」. 없으면 '' */
+function 제목차수(t){
+  t = String(t || ''); const 코 = t.match(/\d\d-\d{3}-[A-Za-z]+-\d+(-[A-Z])?/); if(코) return 코[0];
+  const m = t.match(/([가-힣]*)\s*(\d\d-\d{1,2}|\d{1,2})\s*차/) || t.match(/([가-힣]+|HPC)\s*(\d\d-\d{1,2})(?!\d)/);
+  return m ? `${m[1] === 'HPC' ? '해피코' : m[1]} ${m[2]}차`.trim() : '';
+}
+const 차수말 = { 맞음: () => '', 일부: c => `${c.모두}개 중 ${c.같은}개 맞음`, 수량: () => '수량만 같음 · 확인 전', 제목: () => '발주 제목' }, 차수순 = Object.keys(차수말);
 function 차수글(차맵, 들, 긴){
-  const 것 = new Map(); for(const r of 들){ const c = 차맵.get(r.po), 앞 = c && 것.get(c.차수); if(c && (!앞 || 앞.상 === '수량')) 것.set(c.차수, c); }
-  return [...것.values()].map(c => `<small class="차수${c.상 === '수량' ? ' 노랑' : ''}" title="${글(c.차수)}"><b>${글(긴 ? c.차수 : 짧은차수(c.차수))}</b>${c.상 === '맞음' ? '' : c.상 === '일부' ? ` ${c.모두}개 중 ${c.같은}개 맞음` : ' 수량만 같음 · 확인 전'}</small>`).join('');
+  const 것 = new Map(); for(const r of 들){ const c = 차맵.get(r.po), 열 = c && 짧은차수(c.차수), 앞 = c && 것.get(열); if(c && (!앞 || 차수순.indexOf(c.상) < 차수순.indexOf(앞.상))) 것.set(열, c); }
+  return [...것.values()].map(c => `<small class="차수 ${c.상}" title="${글(c.차수)}"><b>${글(긴 ? c.차수 : 짧은차수(c.차수))}</b> <span>${차수말[c.상](c)}</span></small>`).join('');
 }
 function 입고쪽(k){
   const 줄 = 내입고(k);
-  const h = `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '다시 받기' : '벤더피아에서 불러오기'}</button><span class="표자리" style="padding:0">${글(입고말 || (입고 ? `벤더피아 구매사명 ${[...new Set(줄.map(r => r.사))].join(', ') || (묶음.find(g => g.이름 === k) || {}).구 || k} · 작년 이달부터 ${줄.length.toLocaleString()}건` : '벤더피아에 로그인된 컴퓨터에서 보입니다. 단가는 저장하지 않습니다.'))}</span></div>`;
+  const h = `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '다시 받기' : '벤더피아에서 불러오기'}</button><span class="표자리" style="padding:0">${글(입고말 || (입고 ? `벤더피아 구매사명 ${[...new Set(줄.map(r => r.사))].join(', ') || (묶음.find(g => g.이름 === k) || {}).구 || k} · 작년 이달부터 ${줄.length.toLocaleString()}건` : '벤더피아에 로그인된 컴퓨터에서 보입니다.'))}</span></div>`;
   if(!입고) return h;
   if(!줄.length) return h + '<div class="state"><div class="big">작년 이달부터 구매입고가 없습니다</div></div>';
-  const 차맵 = 차수맞춤(k);
-  if(!날필){   /* v1.27.0 입고일마다 박스 하나 — 최근 것 먼저 */
+  const 차맵 = 차수맞춤(k); for(const r of 줄) if(!차맵.has(r.po)){ const 차수 = 제목차수(r.제목); if(차수) 차맵.set(r.po, { 차수, 상: '제목' }); }
+  if(!날필){   /* v1.27.0 입고일마다 박스 하나 — 최근 것 먼저 · v1.30.0 얇고 긴 박스 목록 */
     const 날들 = new Map(); for(const r of 줄) 날들.set(r.날, [...(날들.get(r.날) || []), r]);
-    return h + '<div class="박스판"><div class="박스들">' + [...날들].sort((a, b) => b[0].localeCompare(a[0])).map(([날, 들]) => 박스(자리글(k, '입고', 날), '입고', 입고일말(날), `단품 ${new Set(들.map(r => r.코드)).size}개 · 입고 ${들.reduce((a, r) => a + (수로(r.입고) || 0), 0).toLocaleString()}개`, 차수글(차맵, 들))).join('') + '</div></div>';
+    return h + '<div class="박스판"><div class="긴박스들">' + [...날들].sort((a, b) => b[0].localeCompare(a[0])).map(([날, 들]) => `<a href="${글(자리글(k, '입고', 날))}"><b>${입고일말(날)}</b><span>${차수글(차맵, 들)}</span><small>단품 ${new Set(들.map(r => r.코드)).size}개</small><small>입고 ${들.reduce((a, r) => a + (수로(r.입고) || 0), 0).toLocaleString()}개</small></a>`).join('') + '</div></div>';
   }
   const 그날 = 줄.filter(r => r.날 === 날필);
   if(!그날.length) return h + '<div class="state"><div class="big">이 날짜의 구매입고가 없습니다</div></div>';
   const 차 = 차수글(차맵, 그날, true);
-  return h + (차 ? `<div class="표자리">${차}</div>` : '') + '<div class="표통"><table class="dpr-t"><thead><tr><th>단품명</th><th>발주수량</th><th>입고수량</th><th>입고단가</th></tr></thead><tbody>'
-    + 그날.map(r => `<tr><td>${VP단품단추.단추글(r.코드, r.이름)}</td><td class="num">${글(r.발주)}</td><td class="num">${글(r.입고)}</td><td class="num">${글(r.단가)}</td></tr>`).join('') + '</tbody></table></div>';
+  return h + (차 ? `<div class="표자리">${차}</div>` : '') + '<div class="표통"><table class="dpr-t"><thead><tr><th>단품명</th><th>발주수량</th><th>입고수량</th></tr></thead><tbody>'
+    + 그날.map(r => `<tr><td>${VP단품단추.단추글(r.코드, r.이름)}</td><td class="num">${글(r.발주)}</td><td class="num">${글(r.입고)}</td></tr>`).join('') + '</tbody></table></div>';
 }
 /* 업체 박스 · 업체 안 세 박스 */
 const 그림 = { 업체: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>', 입고: '<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/>',
   서류: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6"/><path d="M8 13h8"/><path d="M8 17h8"/>', 단품: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>', 품목: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>' };
-const 박스 = (길, 그, 이름, 작은, 덧 = '') => `<a href="${글(길)}"><svg viewBox="0 0 24 24" aria-hidden="true">${그림[그]}</svg><span>${글(이름)}<small>${글(작은)}</small>${덧}</span></a>`;
+const 박스 = (길, 그, 이름, 작은) => `<a href="${글(길)}"><svg viewBox="0 0 24 24" aria-hidden="true">${그림[그]}</svg><span>${글(이름)}<small>${글(작은)}</small></span></a>`;
 const 박스이름 = { 입고: '구매입고', PO: 갈래말.PO, CI: 갈래말.CI, 단품: '단품매칭' }, 업체말 = k => k || '(구매사명 없음)';
 const 서류수 = (k, g) => ((서류 || {})[k] || []).reduce((a, c) => a + (c[g] || []).length, 0);
 function 첫쪽(){

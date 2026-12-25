@@ -535,11 +535,12 @@ const VP_DATA = (() => {
     }
   }
   /* 12-23 [새 지시 수입관리 구매입고] 발주역입력 「수입관리」 가 연 이 탭에 `{__vp:"구매입고찾기", 표, 구매사들}` 을 물으면 그 구매사들의 구매입고(작년 같은 달 1일~오늘 · 0.35.55 「최근 1년」)를
-     `{__vp:"구매입고답", 표, 로그인, 줄:[[구매사명, PO번호, 입고일자, 단품코드, 단품명, 발주수량, 입고수량, 입고단가]]}` 로 건넨다. 조회만.
-     ⚠ 단가가 들었다 — 이 벤더피아 로그인으로 그때그때 받은 것만, 물은 깃 페이지의 화면에만. 확장 저장소·창고에 남기지 않는다(구매입고.js 와 같음). */
+     `{__vp:"구매입고답", 표, 로그인, 줄:[[구매사명, PO번호, 입고일자, 단품코드, 단품명, 발주수량, 입고수량, 구매발주명]]}` 로 건넨다. 조회만.
+     구매발주명(12-25)은 구매입고 표에 없어 그 구매사들의 구매발주목록(입고 기간 여섯 달 앞부터)에서 PO번호로 찾는다. 못 받아도 입고 줄은 건넨다.
+     ⚠ 입고단가는 건네지 않는다(12-25 사장님 「입고단가 삭제 하라고」). 받은 목록에는 단가가 들어 있어 확장 저장소에 남기지 않는다(구매입고.js 와 같음). */
   async function 구매입고받기(구매사들) {
     const url = "/System/Stock/POWList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 }, 오늘 = new Date(), from = ymd(new Date(오늘.getFullYear() - 1, 오늘.getMonth(), 1)), to = ymd(오늘);
-    const 칸 = ["구매사명", "PO번호", "입고일자", "단품코드", "단품명", "발주수량", "입고수량", "입고단가"], 맨 = (t) => String(t || "").replace(/\s+/g, "");
+    const 칸 = ["구매사명", "PO번호", "입고일자", "단품코드", "단품명", "발주수량", "입고수량"], 맨 = (t) => String(t || "").replace(/\s+/g, "");
     처음문서들.delete(url);
     const src = await 처음문서(url, "사람");
     처음문서들.delete(url);
@@ -555,7 +556,28 @@ const VP_DATA = (() => {
         for (const x of rows) 줄들.set(x[heads.indexOf("창고번호")], 칸.map((h) => x[heads.indexOf(h)]));
       }, undefined, src);
     } finally { if (store) await store.remove(열쇠); }
-    return { 로그인: true, 줄: [...줄들.values()].filter((x) => 원하는.has(맨(x[0]))), 까닭: 줄들.size < 총 ? "구매입고 " + 총 + "건 가운데 " + 줄들.size + "건만 받음" : "" };
+    const 줄 = [...줄들.values()].filter((x) => 원하는.has(맨(x[0])));
+    let 까닭 = 줄들.size < 총 ? "구매입고 " + 총 + "건 가운데 " + 줄들.size + "건만 받음" : "";
+    try { const 이름 = await 발주명들(new Set(줄.map((x) => 맨(x[0]))), from, to); for (const x of 줄) x.push(이름.get(x[1]) || ""); }
+    catch (e) { 까닭 ||= "구매발주명을 받지 못함"; }
+    return { 로그인: true, 줄, 까닭 };
+  }
+  async function 발주명들(구매사들, from, to) {
+    const url = "/System/Purchase/POList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2, serverSelect: ["구매사명", "ddlSupplier"] }, 이름 = new Map(), 앞 = new Date(from);
+    앞.setMonth(앞.getMonth() - 6);
+    const src = new DOMParser().parseFromString(await (await 벤더피아받기(url, { credentials: "include" }, "사람")).text(), "text/html");
+    const 고르기 = [...src.querySelectorAll("select")].find((s) => /ddlSupplier$/.test(s.name));
+    for (const o of 고르기.options) if (구매사들.has(o.text.replace(/\s+/g, ""))) {
+      const 열쇠 = PREFIX + [url, cfg.nameCol, "{}", o.value, ymd(앞), to].join("|");
+      try {
+        await list(cfg, url, o.value, { from: ymd(앞), to }, (heads, rows) => {
+          const [번, 명] = ["PO번호", "구매발주명"].map((h) => heads.indexOf(h));
+          if (rows.length && (번 < 0 || 명 < 0)) throw new Error("구매발주목록 표의 칸이 바뀌었습니다.");
+          for (const x of rows) 이름.set(x[번], x[명]);
+        }, undefined, src);
+      } finally { if (store) await store.remove(열쇠); }   /* 단가가 든 목록 — 남기지 않는다 */
+    }
+    return 이름;
   }
   if (typeof addEventListener === "function" && typeof location === "object" && /^https:\/\/(www\.)?vendorpia\.com$/.test(location.origin)) {
     const 깃집 = "https://vivivic-cloud.github.io";
