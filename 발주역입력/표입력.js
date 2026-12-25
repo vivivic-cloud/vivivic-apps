@@ -1,6 +1,7 @@
 /* 발주역입력 표 입력 — 모든 입력 표가 같게 움직이는 공통 파일(11-21 — 보드매입현황 v1.41.0 · 영림원품목등록 v2.35.0 부터)
    사장님(그대로): 「그냥 입력값 플러스 버튼으로 드레그 하면 복사되게 하고 방향키로 이동시 즉시 입력가능 상황 만들어 주세요.
                   그리고 한번 입련된건 기억해서 드롭다운 목록에 나타나게 해주세요」
+   v22(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 표기능.js 찾기로 가려진 줄(data-찾기밖)도 숨은 줄로 봄(붙여넣기·채우기·↑↓ 가 건너뜀).
    v20(12-22): 대신(td, {열기, 글쇠}) — 목록 열기(▾·Alt+↓·폰 다시 누름)와 친 글쇠를 쪽에 알려 줌(안 받으면 전과 같음) · 고르기 창 앵커가 표 칸이면 닫은 뒤 초점 = 그 칸.
    v19(12-22): 사장님 「화면에 안보이는 다른 품목 즉 제공품이 붙여넣어짐」 — 정렬로 가운데 줄만 자리를 바꾸면(첫·끝 줄 그대로) 옛 줄 차례를 써 다른 줄이 복사·채우기 되던 것 → 모든 줄을 견줌.
    v18(12-14): 목록 줄 x.다름 → 드롭 목록에도 주황 왼쪽 줄(영림원품목등록 보링수량 확인 안 된 두 장 파일 값 — 없으면 전과 같음).
@@ -131,7 +132,8 @@
   let 지금 = null, 편집 = null, 끌기 = null, 채우기 = null, 그림틀 = 0, 고른줄 = null;   /* v7 고른 칸 줄 = tr.표입력줄(모양은 쪽 CSS) */
   const 줄표시 = tr => { if(tr === 고른줄) return; if(고른줄) 고른줄.classList.remove('표입력줄'); if(tr) tr.classList.add('표입력줄'); 고른줄 = tr || null; };   // 지금 = {표, 어, r0,c0,r1,c1, ar,ac(머리 칸)}
   const 줄들 = t => t.tBodies[0] ? [...t.tBodies[0].rows] : [];
-  const 보임 = td => !!td && td.offsetParent !== null && !td.parentNode.hidden;
+  const 숨줄 = tr => tr.hidden || tr.dataset.찾기밖 != null;   /* 표기능.js 찾기로 가려진 줄도 숨은 줄 — 붙여넣기·↑↓ 가 건너뜀 */
+  const 보임 = td => !!td && td.offsetParent !== null && !숨줄(td.parentNode);
   /* 11-26 합친 칸(rowspan) 표 = 보이는 열 자리로 셈(영림원품목등록 공통반자재 탭) — 사장님 「입력될 때마다 화면 꺼떡거리는 게 입력 내용이 다른 위치에 적용되면서 그런 거지?」.
      전엔 칸 번호(cellIndex)로 세어 합친 칸이 있는 줄에선 Enter·방향키·붙여넣기·채우기가 다른 열로 갔음. 합친 칸 없는 표는 전과 같음(열 자리 = 칸 번호). */
   const 격자표 = new WeakMap();
@@ -146,7 +148,7 @@
   const 범위 = () => [Math.min(지금.r0, 지금.r1), Math.min(지금.c0, 지금.c1), Math.max(지금.r0, 지금.r1), Math.max(지금.c0, 지금.c1)];
   function 칸판(b){   /* 범위 안 보이는 칸 [[td…]…] */
     const [r0, c0, r1, c1] = b || 범위(), 줄 = 줄들(지금.표), 판 = [];
-    for(let r = r0; r <= r1; r++){ const tr = 줄[r]; if(!tr || tr.hidden) continue;
+    for(let r = r0; r <= r1; r++){ const tr = 줄[r]; if(!tr || 숨줄(tr)) continue;
       const 줄칸 = [], 격 = 격자(지금.표); for(let c = c0; c <= c1; c++){ const td = (격.g[r] || [])[c]; if(td && 보임(td) && !줄칸.includes(td) && 격.자리.get(td)[0] === r) 줄칸.push(td); } if(줄칸.length) 판.push(줄칸); }
     return 판;
   }
@@ -209,7 +211,7 @@
   function 보이는틀(L, T, R, B){   /* 표 상자·머리·붙박이 열에 가려지는 곳을 깎음 */
     const 통 = 지금.표.closest('.표통') || 지금.표.parentNode, s = 통.getBoundingClientRect();
     const 머 = 지금.표.tHead ? Math.min(지금.표.tHead.getBoundingClientRect().bottom, s.bottom) : s.top;
-    let 붙 = s.left; const tr = 줄들(지금.표).find(x => !x.hidden);
+    let 붙 = s.left; const tr = 줄들(지금.표).find(x => !숨줄(x));
     if(tr) for(const td of tr.cells){ if(열of(td) >= Math.min(지금.c0, 지금.c1)) break; if(getComputedStyle(td).position === 'sticky') 붙 = Math.max(붙, td.getBoundingClientRect().right); }
     return { l:Math.max(L, 붙, s.left), t:Math.max(T, 머, s.top), r:Math.min(R, s.right - 10), b:Math.min(B, s.bottom - 10) };
   }
@@ -314,7 +316,7 @@
     const 줄 = 줄들(지금.표), 기r = 넓힘 ? 지금.r1 : 지금.r0, 기c = 넓힘 ? 지금.c1 : 지금.c0;
     let r = 기r, c = 기c;
     const 격 = 격자(지금.표), 칸 = (i, j) => (격.g[i] || [])[j], 지금칸 = 칸(r, c);
-    if(dr){ let i = r + dr; while(줄[i] && (줄[i].hidden || 칸(i, c) === 지금칸)) i += dr; if(줄[i]) r = i; }
+    if(dr){ let i = r + dr; while(줄[i] && (숨줄(줄[i]) || 칸(i, c) === 지금칸)) i += dr; if(줄[i]) r = i; }
     if(dc){ let i = c + dc; while(칸(r, i) && (!보임(칸(r, i)) || 칸(r, i) === 지금칸)) i += dc; if(칸(r, i)) c = i; }
     const td = 칸(r, c); if(!td) return; r = 격.자리.get(td)[0];   /* 합친 칸 = 그 칸 첫 줄 */
     if(넓힘){ 지금.r1 = r; 지금.c1 = c; } else { 지금.r0 = 지금.r1 = r; 지금.c0 = 지금.c1 = c; }
@@ -473,7 +475,7 @@
     if(줄.length === 1 && 줄[0].length === 1){ 막음보기(모두); 어.쓰기(모두.filter(td => 어.칸(td)).map(td => [td, 줄[0][0]])); 다시(); return; }
     const [r0, c0] = 범위(), 표줄 = 줄들(지금.표), 목 = [], 닿은 = [];
     const 덮임 = tr => { const 격 = 격자(지금.표), ri = 표줄.indexOf(tr), td = (격.g[ri] || [])[c0]; return !!td && 격.자리.get(td)[0] !== ri; };   /* v14 합친줄 */
-    const 아래 = 표줄.slice(r0).filter(tr => !tr.hidden && !(어.합친줄 && 덮임(tr)));
+    const 아래 = 표줄.slice(r0).filter(tr => !숨줄(tr) && !(어.합친줄 && 덮임(tr)));
     let 끝r = r0, 끝c = c0;
     for(let i = 0; i < 줄.length && i < 아래.length; i++){
       const 격 = 격자(지금.표), ri = 표줄.indexOf(아래[i]), 보칸 = [...new Set((격.g[ri] || []).slice(c0))].filter(td => td && 보임(td) && 격.자리.get(td)[0] === ri);   /* 합친 칸은 첫 줄에서만 */

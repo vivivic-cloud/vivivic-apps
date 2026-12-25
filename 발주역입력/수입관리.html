@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.32.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.33.0
+     v1.33.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 품목목록·구매입고 표에 머리 정렬 · 칸 옮기기 · 찾기, 발주서·CI 표에 머리 정렬(업체 양식 그대로라 칸은 안 옮김) · 모든 표 줄무늬 · 줄 높이 · 움직임(공용 표기능.js · 표움직임.js, 맨 끝 두 줄).
      v1.32.0(12-25): 위 말씀(「뒤로가기 버튼 하나로 돌아가게만」)대로 맨 위 메뉴 줄과 「← 외주자료 입력폼」 도 이 쪽에서만 뺌 — 업체 목록의 「← 뒤로」 = 외주자료 입력폼.
      v1.31.0(12-25): 사장님 「야 수입관리 메뉴 그냥 뒤로가기 버튼 하나로 돌아가게만 해 메뉴 나오는버튼 두개 만들지 말고」 — 「← 업체」 「← HAPPYCO」 … 대신 「← 뒤로」 하나(한 단계 앞), 옆은 지금 자리 글.
      v1.30.0(12-25): 사장님 「일별 구매입고박스 정사각 박스 말고 얇고 긴 사각형 박스로 박스가 목록으로 보이게 해줘」 — 한 줄에 하나(입고일 · 차수 · 단품 · 입고). 수량으로 차수를 못 찾은 발주는 벤더피아 구매발주명에 적힌 차수를 회색 「발주 제목」 으로(벤더피아연동 0.35.62).
@@ -248,7 +249,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.32.0</div>
+  <div class="badge">v1.33.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -420,12 +421,12 @@ function 체들(n, 처음){
     + (n.상 === '단서' ? `<button type="button" class="글단추" data-아님="${글(n.키)}">아님</button>` : '')
     + (뒤.length ? `<details><summary>다른 후보 ${뒤.length}개</summary>${뒤.map(a => a[1]).join('')}</details>` : '') + '</div></div>';
 }
-function 단품칸(x){ const n = 그룹(x); return `<td class="단칸">${n ? 체들(n, 3) : ''}</td>`; }
+function 단품칸(x){ const n = 그룹(x); return `<td class="단칸" data-값="${n ? 글(n.체크.map(c => 코드명.get(c) || c).join(' ')) : ''}">${n ? 체들(n, 3) : ''}</td>`; }
 /* 그 제품명으로 묶인 모든 명키에 같은 값 — 화면을 먼저 바꾸고 저장, 못 하면 되돌림. 후보 = 보이던 차례 그대로 남김 */
 async function 묶음저장(n, 코드들){
   const { doc, setDoc } = window.fbRead, 값 = { 코드들, 때: new Date().toISOString(), 거래처: 업, 명: n.명, 후보: [...new Set([...n.목록.keys(), ...코드들])] };
   const 앞 = n.키들.map(k => [k, 명연결[k]]), 다시 = () => {
-    매칭앞 = null; const 통 = document.querySelector('#속 .표통'), 위 = 통 ? [통.scrollLeft, 통.scrollTop] : [0, 0]; 그리기();
+    매칭앞 = null; const 통 = document.querySelector('#속 .표통'), 위 = 통 ? [통.scrollLeft, 통.scrollTop] : [0, 0]; 그리기(); window.표기능.바로();   /* 고른 정렬을 먼저 입힌 뒤 보던 자리·초점 */
     const 새 = document.querySelector('#속 .표통'); if(새) [새.scrollLeft, 새.scrollTop] = 위;
   };
   for(const k of n.키들) 명연결[k] = 값; 머문.add(n.키); 다시();
@@ -602,7 +603,7 @@ function 차수맞춤(k){
     if(!맵.has(d.x0.차수)) 맵.set(d.x0.차수, { 차수: d.x0.차수, 서류들: [] });
     맵.get(d.x0.차수).서류들.push({ 갈: g, 날: d.x0.날짜 || '', 줄들 });
   }
-  return 입고차수.찾기([...맵.values()], 내입고(k).map(r => ({ po: r.po, 날: r.날, 코드: r.코드, 입고: 수로(r.입고) })));
+  return window.입고차수.찾기([...맵.values()], 내입고(k).map(r => ({ po: r.po, 날: r.날, 코드: r.코드, 입고: 수로(r.입고) })));
 }
 /* 그날 들어온 발주들의 차수(겹치면 하나) → 글. 다 맞으면 차수만, 아니면 몇 개가 맞는지 · 이름을 못 이은 것은 노랑 · 수량으로 못 찾아 발주 제목에서 옮긴 것은 회색 */
 const 짧은차수 = t => (t.match(/(?:[가-힣]+\s*)?\d[\d,-]*차/) || [t.replace(/\s*\(.*$/, '')])[0];
@@ -667,7 +668,7 @@ function 그리기(){
   for(const i of 보일열) h += `<th>${글(목.열[i].split('\n')[0])}</th>`;
   h += '</tr></thead><tbody>';
   for(const g of 묶음.filter(g => !k || g.이름 === k)){
-    h += `<tr class="묶머리"><td colspan="${넓}">${글(g.이름 || '(영림원 등록 구매사명 없음)')} · ${g.줄.length}줄<span>${글(g.구)}</span><span>${글(g.제)}</span></td></tr>`;
+    h += `<tr class="묶머리" data-표막=""><td colspan="${넓}">${글(g.이름 || '(영림원 등록 구매사명 없음)')} · ${g.줄.length}줄<span>${글(g.구)}</span><span>${글(g.제)}</span></td></tr>`;
     for(const x of g.줄){
       h += `<tr><td class="dpr-k">${x.r}</td>`;
       for(const i of 보일열){ const 코 = i === 품 && 맞음(x); h += 코 ? `<td>${코.map(c => VP단품단추.단추글(c, x.값[i])).join('')}</td>` : `<td class="원">${글(x.값[i])}</td>`; }
@@ -679,5 +680,7 @@ function 그리기(){
   if(단품명맵) VP단품단추.칠하기(document.getElementById('속'));
 }
 </script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script>
+<script>{ const 서류표 = () => 박 === 'PO' || 박 === 'CI'; window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_수입관리_표기능', 표:'table.dpr-t', 묶음:t => 서류표() ? [업, 박, t.previousElementSibling && t.previousElementSibling.textContent, [...document.querySelectorAll('#속 table.dpr-t')].indexOf(t)].join('|') : 박, 옮김뺌:서류표, 찾기뺌:서류표, 지킴:true, 입력뺌:true, 단추:'#벤상태', 단추꼴:'chip' }); }</script>
 </body>
 </html>

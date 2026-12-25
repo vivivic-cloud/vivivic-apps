@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 조혼가구부속명 — 드라이브 「하준이형」 엑셀(조혼가구 발주서 시트들) 목록. 사장님 11-24 「발주역입력 메뉴에 조혼가구부속명 메뉴를 만들고 폴더에 하준이형 파일을 목록으로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.32.0
+     v1.32.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 시트 표·조혼단가 = 머리 눌러 정렬 · 칸 옮기기 · 찾기(20줄부터) · 조혼생산제품정보 = 품명·품번·품목설명·분류 머리로 정렬(제품과 부속이 한 덩이로, 값을 넣어도 차례 그대로) · 모두 줄무늬 · 줄 높이 · 움직임(shared/표기능.js · 표움직임.js). 조혼생산제품정보 칸 옮기기는 안 넣음(칸 차례 = 영림원 품목등록업로드).
      v1.30.5(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
      v1.31.0(12-23): 사장님 「다 닫아요」 — 조혼 가공단가(단가 파일·손 값·보내기) = 담당자 전용 칸(../shared/돈자리.js) — 입력폼 승인된 로그인만 보임. 다른 칸은 그대로.
      v1.30.4(12-23): 업체별단품 v1.23.0 「+ 업체추가」 로 더한 업체도 단품 목록에 같이 읽음(업체단품목록.js 12-23).
@@ -260,7 +261,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.31.0</div>
+  <div class="badge">v1.32.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html" class="on">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구부속명</h1>
@@ -274,11 +275,11 @@ html,body{height:100%;overflow:hidden}
 <script src="../shared/viggle.js"></script>
 <script src="부속명통일.js?v=3"></script>
 <script src="업체단품목록.js?v=12-23"></script>   <!-- v1.10.0 검색창 드롭 = 업체별 단품명(로앤·이룸과 같은 파일) -->
-<script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=4"></script>   <!-- v1.10.0 표 위 검색창(로앤·이룸 누계와 같음) -->
-<script src="터치범위.js?v=2"></script>   <!-- v1.6.0 조혼생산제품정보 표 = 영림원품목등록과 같은 입력(폰 범위) -->
+<script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=5"></script>   <!-- v1.10.0 표 위 검색창(로앤·이룸 누계와 같음) -->
+<script src="터치범위.js?v=3"></script>   <!-- v1.6.0 조혼생산제품정보 표 = 영림원품목등록과 같은 입력(폰 범위) -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v1.9.8 재단률 = 영림원품목등록·에이엠티 재단편집과 같은 셈 -->
 <script src="../shared/구매처.js?v=2"></script>   <!-- v1.15.0 합판·필름 드롭 거래처 -->
-<script src="표입력.js?v=21"></script>   <!-- v1.6.0 공용 표 입력 -->
+<script src="표입력.js?v=22"></script>   <!-- v1.6.0 공용 표 입력 -->
 <script>표입력.쪽('조혼가구부속명');</script>   <!-- v1.1.0 품목명 분할·부속명 드롭 공용(이룸산업과 같은 코드) -->
 
 <script>
@@ -388,7 +389,7 @@ function 그리기(d){
   let h = '<table class="dpr-t"><thead><tr>' + 칸.map((k,i) => `<th class="${[i===0?'dpr-k':'', 없?'머리없음':''].join(' ').trim()}"${없?' title="이 시트엔 머리 줄이 없음 — 엑셀 열 글자"':''}>${글(k)}</th>`).join('') + '</tr></thead><tbody>';
   const 품i = 칸.indexOf(없 ? 'J' : '품목'), 수i = 칸.indexOf(없 ? 'K' : '품목수량'), [ci, ni] = 단품칸찾기(d);
   for(const r of 줄){ const 코 = ci >= 0 ? String(r.v[ci] ?? '').trim() : '', 짝 = 코 && 업단품.get(코);
-   h += '<tr>' + 칸.map((k,i) => { const v = r.v[i];
+   h += `<tr data-행="${글(r.행)}"${ci >= 0 && !코 ? ' data-딸' : ''}>` + 칸.map((k,i) => { const v = r.v[i];   /* 단품코드 빈 줄 = 윗줄에 딸림(정렬해도 붙어 다님) */
     if(i===ci && 코) return 짝 ? `<td class="맞음${i===0?' dpr-k':''}" title="${글('업체별 단품명 ' + 짝.업체 + ' 에 있음')}">${글(v)}</td>` : `<td${i===0?' class="dpr-k"':''} title="업체별 단품명에 없는 단품코드">${글(v)}</td>`;
     if(i===ni && 코 && (String(v ?? '').trim() || 짝)){ const 같 = 짝 && 짝.이름 === String(v ?? '').trim(); return `<td class="${[같?'맞음':'', i===0?'dpr-k':''].join(' ').trim()}" title="${글(같 ? '업체별 단품명 단품명과 같음' : 짝 ? '업체별 단품명 단품명: ' + 별명(짝.이름) : '업체별 단품명에 없는 단품코드')}">${글(v)}${짝 ? `<div class="업이름">${글(별명(짝.이름))}</div>` : ''}</td>`; }   /* v1.3.0 아래 줄 = 업체별 단품명 단품명 */
     if(i===품i && String(v ?? '').trim()) return 부통.품목칸(String(v).trim(), i===0 ? 'dpr-k' : '');
@@ -611,6 +612,16 @@ const 반품명 = (고, 부명, 행) => { if(!고) return '';
   if(옛명.length >= 앞.length + 뒤.length && 옛명.startsWith(앞) && 옛명.endsWith(뒤) && !옛명.slice(앞.length, 옛명.length - 뒤.length).includes('_')) return 옛명;
   return 고.이름 + 뒤; };
 const 품명말 = '품명 = 단품명_부속명';
+/* v1.32.0 정렬 = 제품(벌)마다 묶음 머리 + 제품 줄 + 부속 줄이 한 덩이. 머리를 누른 때 차례를 적어 두고 다시 그릴 때마다 입힘(값을 넣어도 안 옮겨 감 · 새 벌 = 같은 묶음 옆) */
+const 생산정렬칸 = new Set(['품명','품번','품목설명','품목대분류','품목중분류','품목소분류']);
+let 생산정렬 = null;   /* {k, 방, 차례:[벌 열쇠…]} */
+const 벌열 = z => z.키 + '\t' + (z.고 ? z.고.코드 : '');
+function 생산차례(들){ if(!생산정렬) return 들; const 째 = new Map(생산정렬.차례.map((c, i) => [c, i])), 묶째 = new Map(); 생산정렬.차례.forEach((c, i) => 묶째.set(c.slice(0, c.lastIndexOf('\t')), i)); let 앞 = -1;
+  return 들.map((z, i) => [앞 = 째.get(벌열(z)) ?? 묶째.get(z.키) ?? 앞, i, z]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); }
+document.getElementById('속').addEventListener('click', e => { const th = e.target.closest('.생산표 thead th[data-표정렬]'); if(!th || e.target.closest('.칸끈')) return;
+  const k = th.dataset.머, 방 = !생산정렬 || 생산정렬.k !== k ? 1 : 생산정렬.방 > 0 ? -1 : 0; if(!방){ 생산정렬 = null; 생산그리기(); return; }
+  const i = th.cellIndex, 줄 = [...document.querySelectorAll('#속 .생산표 tr.제품줄')].map(tr => [tr.dataset.벌, tr.cells[i].textContent.trim()]);
+  줄.sort((a, b) => !a[1] || !b[1] ? !a[1] - !b[1] : a[1].localeCompare(b[1], 'ko', { numeric:true }) * 방); 생산정렬 = { k, 방, 차례:줄.map(x => x[0]) }; 생산그리기(); });
 function 생산그리기(){
   const 속 = document.getElementById('속'), 덧 = document.getElementById('덧'); 덧.hidden = true;
   if(!생산.시트 || 생산.시트.some(u => !생산.문서[u]) || !생산.입력 || !생산.품목칸){ 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; return; }
@@ -618,20 +629,20 @@ function 생산그리기(){
   const 체 = 생산.입력.체크 || {}, 옛 = 속.querySelector('.표통'), 자 = 옛 && 옛.dataset.생산 ? [옛.scrollLeft, 옛.scrollTop] : null;
   let h = '<table class="dpr-t 생산표"><thead><tr>' + 덧머리html + 칸.map((k, i) => { const 필 = 영필수.has(k), 영 = 끝영 >= 0 && i <= 끝영;
       const t = [영 ? '영림원 품목등록업로드(500259) 열' : '', 필 ? '영림원 필수' : ''].filter(Boolean).join(' · ');
-      return `<th class="${(i===0?'dpr-k':'') + (필?' 필수':'') + (영?' 영열':'')}"${t?` title="${t}"`:''}>${글(k)}</th>`; }).join('') + '<th class="단서" title="영림원 칸 아님 — 공정흐름 조혼가공통합 외주계약 외주단가">가공단가</th></tr></thead><tbody>';   /* v1.13.0 */
+      return `<th class="${(i===0?'dpr-k':'') + (필?' 필수':'') + (영?' 영열':'')}"${생산정렬칸.has(k) ? ` data-머="${글(k)}" data-표정렬="${!생산정렬 || 생산정렬.k !== k ? '' : 생산정렬.방 > 0 ? '오름' : '내림'}"` : ''}${t?` title="${t}"`:''}>${글(k)}</th>`; }).join('') + '<th class="단서" title="영림원 칸 아님 — 공정흐름 조혼가공통합 외주계약 외주단가">가공단가</th></tr></thead><tbody>';   /* v1.13.0 */
   const 벌목 = [];
   for(const u of 생산.시트) for(const b of (생산.문서[u].묶음 || [])){ const 키 = 생산키(u, b), 줄 = 생산줄들(u, b), 들 = 단품들(키); (들.length ? 들 : [null]).forEach((고, n) => 벌목.push({ u, b, 키, 줄, 고, n })); }
   const 동 = 생산.동일 || {}, 차례 = [], 본묶 = new Set();
   for(const z of 벌목){ const g = z.고 && 동[z.고.코드]; if(!g){ 차례.push(z); continue; } if(본묶.has(g)) continue; 본묶.add(g); for(const y of 벌목) if(y.고 && 동[y.고.코드] === g) 차례.push(y); }
   const 빈필 = k => `<td class="꼭" title="영림원 필수 — 빈칸"></td>`;
-  for(const { u, b, 키, 줄, 고, n } of 차례){
+  for(const { u, b, 키, 줄, 고, n } of 생산차례(차례)){
     const ck = 키 + '\t' + (고 ? 고.코드 : ''), 켬 = !!체[ck] || (n === 0 && 체[키] === true), 열 = 생산.열림.has(ck);
     const 앞 = 고 ? '조혼:' + u + ':' + b.행 + ':' + 고.코드 : '', 제잠 = 고 && 완료줄(앞, 고.코드) ? ' 완료잠금' : '';   /* v1.22.0 */
     h += `<tr class="제품 묶머리${켬?' 켬':''}${n?' 덧벌':''}${제잠}"><td colspan="${열수}"><div class="묶안 고름칸">${고 ? `<button type="button" class="동일${동[고.코드]?' on':''}" data-p="${글(고.코드)}" title="${글(동[고.코드] ? '동일속성 ' + 동[고.코드] : '동일속성')}">${동[고.코드] ? 글(동[고.코드]) : '▾'}</button>` : ''}<input type="checkbox" data-c="${글(ck)}" data-g="${글(키)}" data-n="${n}"${켬?' checked':''}><button type="button" class="토글" data-g="${글(ck)}" title="반제품 ${줄.length}">${열?'▾':'▸'}</button>${생산칩칸(고 ? 고.코드 : '', 켬)}<span class="제품명" title="${글(u + ' ' + b.행 + '행')}">${글(b.제품명)}</span>`
       + `<span class="단품고름">${고 ? `<span class="단품이름 저장값 vk" data-u="조혼가구" title="${글('업체별 단품명 조혼가구 — ' + 고.이름 + ' · ' + 고.코드)}"><span class="dn" data-c="${글(고.코드)}">${글(고.이름)}</span> · ${글(고.코드)}<button type="button" class="단품빼기" data-g="${글(키)}" data-c="${글(고.코드)}" title="삭제">×</button></span>` : ''}`
       + `<input type="text" class="단품찾${고?'':' 빈'}" data-g="${글(키)}" data-뒤="${글(고 ? 고.코드 : '')}" data-이="${글(고 ? 고.이름 : String(b.제품명 || '').replace(/\s+/g, ' ').trim())}" autocomplete="off" title="${글(고 ? '단품명 추가 — 고르면 같은 묶음이 바로 아래 생김' : '업체별 단품명 조혼가구 단품을 고름')}"></span></div></td></tr>`;
     /* 제품 줄 */
-    h += `<tr class="제품줄${제잠}" data-p="${글(고 ? 고.코드 : '')}" data-행="${글(앞)}">` + 덧칸.map(k => k === '공정흐름' ? `<td class="막음 잠김" data-k="공정흐름" data-알림="제품 — 조립" title="제품 — 조립">조립</td>` : `<td class="막음 잠김${(k==='엣지W'||k==='엣지D')?' 엣지막':''}" data-k="${k}" data-알림="${반막}" title="${반막}"></td>`).join('') + `<td class="막음 잠김" title="${반막}"></td>`;
+    h += `<tr class="제품줄${제잠}" data-벌="${글(ck)}" data-p="${글(고 ? 고.코드 : '')}" data-행="${글(앞)}">` + 덧칸.map(k => k === '공정흐름' ? `<td class="막음 잠김" data-k="공정흐름" data-알림="제품 — 조립" title="제품 — 조립">조립</td>` : `<td class="막음 잠김${(k==='엣지W'||k==='엣지D')?' 엣지막':''}" data-k="${k}" data-알림="${반막}" title="${반막}"></td>`).join('') + `<td class="막음 잠김" title="${반막}"></td>`;
     칸.forEach((k, i) => { const c = i === 0 ? 'dpr-k 품명칸' : '';
       if(k === '품명') h += `<td class="${c}${고?'':' 꼭'}" title="${글(고 ? 고.이름 : '단품명을 고름')}">${글(고 ? 고.이름 : '')}</td>`;
       else if(k === '품번') h += 고 ? `<td class="${c}">${글(고.코드)}</td>` : `<td class="꼭" title="단품명을 고름"></td>`;
@@ -847,5 +858,6 @@ document.addEventListener('focusout', e => { const i = 찾칸(e); if(!i) return;
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_조혼가구부속명_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#고름 .chip']);</script><script src="../shared/질문.js?v=11"></script><script>질문.스스로('발주역입력/조혼가구부속명','발주역입력 › 조혼가구부속명');</script>   <!-- 질문(입력폼 v369, 11-28) -->
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_조혼가구부속명_표기능', 표:'table.dpr-t', 묶음:() => 고른, 정렬뺌:t => t.matches('.생산표'), 옮김뺌:t => t.matches('.생산표'), 찾기뺌:t => t.matches('.생산표'), 입력뺌:true, 딸림:tr => tr.dataset.딸 != null, 단추:'header .badge', 단추꼴:'chip' });</script>
 </body>
 </html>

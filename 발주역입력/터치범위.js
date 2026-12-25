@@ -1,4 +1,5 @@
 /* 발주역입력 폰(터치) 범위 고르기 · 복사 · 붙여넣기 · 채우기 · 지우기 (11-21 — 보드매입현황 v1.40.0 · 영림원품목등록 v2.34.0 부터)
+   v3(12-25) 찾기로 숨은 줄(shared/표기능.js) = 고르기·붙여넣기·채우기에서 건너뜀
    사장님 「모바일 환경에서는 복사드레그도 안되는듯합니다」 → 「추천방식을 적용해 주세요」.
    ① 입력 칸을 손가락으로 누르면 그 칸 고름 — 파란 틀 + 오른쪽 아래 동그라미 손잡이 + 위(자리 없으면 아래)에 단추 띠 「복사 · 붙여넣기 · 채우기 · 지우기」.
    ② 손잡이를 끌면 범위가 넓어짐(표 상자 끝에 닿으면 저절로 밀림). 손잡이 밖을 끌면 원래대로 표가 밀림.
@@ -26,7 +27,8 @@
 
   const 어들 = new WeakMap();
   let 지금 = null, 버퍼 = '', 누름 = null, 끌기 = null, 그림틀 = 0;
-  const 보임 = td => !!td && td.offsetParent !== null && !td.parentNode.hidden;
+  const 숨줄 = tr => tr.hidden || tr.dataset.찾기밖 != null;   /* 표기능.js 찾기로 가려진 줄도 숨은 줄 — 붙여넣기·↑↓ 가 건너뜀 */
+  const 보임 = td => !!td && td.offsetParent !== null && !숨줄(td.parentNode);
   const 줄들 = t => t.tBodies[0] ? [...t.tBodies[0].rows] : [];
   const 범위 = () => [Math.min(지금.r0, 지금.r1), Math.min(지금.c0, 지금.c1), Math.max(지금.r0, 지금.r1), Math.max(지금.c0, 지금.c1)];
   /* v2(12-03) 쪽 옵션 합친줄:true = rowspan 표 — 열 자리로 셈(합친 칸은 첫 줄에서만) · 놔둠:'선택자' = 칸 안 그 상자 누름은 안 고름. 안 주면 전과 같음. */
@@ -37,7 +39,7 @@
   const 열of = (t, td) => { const 어 = 어들.get(t); if(!어 || !어.합친줄) return td.cellIndex; const x = 격자(t).자리.get(td); return x ? x[1] : td.cellIndex; };
   function 칸판(){   /* 범위 안 보이는 칸 [[td…]…] (보이는 줄 · 보이는 열만) */
     const [r0, c0, r1, c1] = 범위(), 줄 = 줄들(지금.표), 판 = [], 격 = 지금.어.합친줄 ? 격자(지금.표) : null;
-    for(let r = r0; r <= r1; r++){ const tr = 줄[r]; if(!tr || tr.hidden) continue;
+    for(let r = r0; r <= r1; r++){ const tr = 줄[r]; if(!tr || 숨줄(tr)) continue;
       const 칸 = []; for(let c = c0; c <= c1; c++){ const td = 격 ? (격.g[r] || [])[c] : tr.cells[c]; if(td && 보임(td) && (!격 || (격.자리.get(td)[0] === r && !칸.includes(td)))) 칸.push(td); }
       if(칸.length) 판.push(칸); }
     return 판;
@@ -147,7 +149,7 @@
       if(줄.length === 1 && 줄[0].length === 1){ 막음보기(모두); 쓰기(모두.filter(td => 어.칸(td)).map(td => [td, 줄[0][0]])); return; }
       /* 여러 칸 = 범위 왼쪽 위부터 보이는 줄·열 차례로(범위보다 크면 넓힘) */
       const [r0, c0] = 범위(), 모든줄 = 줄들(지금.표), 격 = 어.합친줄 ? 격자(지금.표) : null, 목 = [], 닿은 = [];
-      const 표줄 = 모든줄.slice(r0).filter(tr => { if(tr.hidden) return false; if(!격) return true; const ri = 모든줄.indexOf(tr), td = (격.g[ri] || [])[c0]; return !td || 격.자리.get(td)[0] === ri; });
+      const 표줄 = 모든줄.slice(r0).filter(tr => { if(숨줄(tr)) return false; if(!격) return true; const ri = 모든줄.indexOf(tr), td = (격.g[ri] || [])[c0]; return !td || 격.자리.get(td)[0] === ri; });
       let 끝r = 지금.r1, 끝c = 지금.c1;
       for(let i = 0; i < 줄.length && i < 표줄.length; i++){
         const ri = 모든줄.indexOf(표줄[i]);

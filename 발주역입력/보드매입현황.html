@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.109.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.110.0
+     v1.110.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 모든 거래처·메뉴 표에 머리 정렬 · 칸 옮기기 · 줄무늬 · 줄 높이 · 움직임(공용 표기능.js · 표움직임.js). 칸 옮기기 없는 표 = 머리 두 줄(영림원보내기 · 구매+가공품목 · 완료건) · 합친 칸(단가표). 동일품 = 묶음째 정렬. 저장·보내기·셈은 그대로.
      v1.109.0(12-24): 사장님 「엘데코 영림원보내기 선택자재명은 엘데코등록완료품만 나오게 해줘」 — 엘데코 영림원보내기 자재명·자재번호 칸 드롭 = 엘데코 등록완료 자재만(다른 거래처와 섞인 입력 기억 안 붙임 · 손 입력·저장값 그대로) · 다른 거래처 그대로.
      v1.108.0(12-23): 사장님 「다 닫아요」 — 보드매입·거래처 단가표·거래명세서 자료 = 담당자 전용 칸(erp_prices, 입력폼 승인된 로그인만 읽음 · 저장 = 「단가·계좌(담당자 전용)」 권한)에서 읽고 씀(../shared/돈자리.js). 화면·값 그대로.
      v1.107.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
@@ -623,6 +624,7 @@ html,body{height:100%;overflow:hidden}
 .state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
 .state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
+#찾기자리 .단찾 input{flex:0 1 240px;min-width:0}#찾기자리 .단찾 button{flex:none;white-space:nowrap}
 #폼문{display:none;margin:24px 0}#폼문 a.폼길{display:inline-block;color:#fff;background:var(--vg-ink);border-radius:4px;padding:8px 16px;text-decoration:none}html.폼잠금 #폼문{display:block}html.폼잠금 #거래처,html.폼잠금 #볼것,html.폼잠금 #목상태,html.폼잠금 #속{display:none!important}   /* v1.53.0 */
 </style>
 <script src="단가막.js?v=2" data-머리="#속"></script>   <!-- v1.107.0 금액 칸 흐림 -->
@@ -631,7 +633,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.109.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.110.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -646,8 +648,8 @@ html,body{height:100%;overflow:hidden}
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
-<script src="터치범위.js?v=2"></script>   <!-- v1.40.0 폰 범위·복사·붙여넣기·채우기·지우기 -->
-<script src="표입력.js?v=21"></script><script src="드롭끝.js?v=4"></script>   <!-- v1.41.0 모든 입력 표 공통 -->
+<script src="터치범위.js?v=3"></script>   <!-- v1.40.0 폰 범위·복사·붙여넣기·채우기·지우기 -->
+<script src="표입력.js?v=22"></script><script src="드롭끝.js?v=4"></script>   <!-- v1.41.0 모든 입력 표 공통 -->
 <script>표입력.쪽('보드매입현황');</script>
 <script src="../shared/자재매입순위.js?v=2"></script>   <!-- v1.39.0 자재 매입 순위 자료실 갱신 -->
 
@@ -771,7 +773,7 @@ function 명세칠(s){
   const 줄들 = document.querySelectorAll('#속 tr[data-열]'); if(!줄들.length) return;
   const 표 = 등록자재표(s);
   줄들.forEach(tr => { const v = 표.get(tr.dataset.열) || ['', ''];
-    tr.querySelectorAll('td.영자').forEach((td, i) => { if(td.textContent !== (v[i] || '')) td.textContent = v[i] || ''; }); });
+    tr.querySelectorAll('td.영자').forEach(td => { const i = +td.dataset.영;   /* v1.110.0 칸 차례를 옮겨도 자재명·자재번호 그대로 */ if(td.textContent !== (v[i] || '')) td.textContent = v[i] || ''; }); });
 }
 function 명세준비(s){ if(폼값[s]) 명세칠(s); else 폼받기(s).then(() => 명세칠(s), e => console.warn('영림원폼 못 읽음', e)); }
 function 월명세표(s, t, 줄, 제목){
@@ -784,7 +786,7 @@ function 월명세표(s, t, 줄, 제목){
     const v = z.v||[], 이름 = String(v[품]??'').trim(), 품목줄 = !z.소 && 이름 && 이름!=='(구매내역 없음)' && !/^\[.*(소계|총계)\]$/.test(이름);
     h += `<tr${z.소?' class="sub"':''}${품목줄?` data-열="${글(표기열쇠(이름, 규 >= 0 ? String(v[규]??'').trim() : ''))}"`:''}>` + 칸.map((k,i) => {
       const cls = (i===0?'dpr-k':'') + (수[i]?' num':'');
-      return `<td${cls.trim()?` class="${cls.trim()}"`:''}>${글(v[i])}</td>` + (i===품 ? '<td class="영자"></td><td class="영자"></td>' : '');
+      return `<td${cls.trim()?` class="${cls.trim()}"`:''}>${글(v[i])}</td>` + (i===품 ? '<td class="영자" data-영="0"></td><td class="영자" data-영="1"></td>' : '');
     }).join('') + '</tr>';
   }
   return h + '</tbody></table></div>';
@@ -2837,7 +2839,7 @@ async function 동일품그리기(){
       const [자명, 자번] = 자재(g, r), 틀왜 = 틀(g, r, 대표줄, 자명);
       const 옮 = `<select data-옮="${gi}:${ri}"><option value=""></option>` + 묶은.filter(x => x!==g).map(x => `<option value="${묶.indexOf(x)}">${글(이름(x))}</option>`).join('') + '</select>';
       const 제목 = [g.상태==='확정' ? '확정' : g.상태 ? '제안' : '', 왜, 틀왜].filter(Boolean).join(' · ');
-      h += `<tr class="${[g.상태==='확정' ? '확정' : g.상태 ? '제안' : '', ri===g.줄.length-1 ? '묶끝' : '', 틀왜 ? '틀' : ''].filter(Boolean).join(' ')}"${제목 ? ` title="${글(제목)}"` : ''}>` +
+      h += `<tr data-key="${글(r.키)}"${ri ? ' data-딸림=""' : ''} class="${[g.상태==='확정' ? '확정' : g.상태 ? '제안' : '', ri===g.줄.length-1 ? '묶끝' : '', 틀왜 ? '틀' : ''].filter(Boolean).join(' ')}"${제목 ? ` title="${글(제목)}"` : ''}>` +
         `<td class="dpr-k">${글(r.이름)}</td><td>${글(r.규격)}</td>` +
         `<td class="가운데">${g.상태 ? `<button class="대표${r.키===g.대표 ? ' on' : ''}" data-대표="${gi}:${ri}" title="대표">●</button>` : ''}</td>` +
         `<td class="num">${r.줄수}</td><td class="참">${글(r.달.map(m => parseInt(m.slice(5))).join('·'))}</td>` +
@@ -2890,7 +2892,7 @@ function 중국명세표(d, 줄, 제목){
   const 덧칸 = (z) => {
     const 키 = String((z.v || [])[i] ?? '').trim() + '\t' + String((z.v || [])[o] ?? '').trim(), 대 = 동일품맵.get(키);
     const 속성 = 대 ? ` class="영자 동일" title="${글('동일품 — 대표 ' + 대.replace('\t', ' '))}"` : ' class="영자"';
-    return `<td${속성}></td><td${속성}></td>`;
+    return `<td data-영="0"${속성}></td><td data-영="1"${속성}></td>`;
   };
   let h = `<div class="표">${제목 ? `<div class="표제목">${글(제목)}</div>` : ''}<table class="dpr-t"><thead><tr>` +
     칸.map((k, j) => `<th class="${j===0 ? 'dpr-k' : ''}">${글(k)}</th>` + (j===뒤 ? '<th>자재명</th><th>자재번호</th>' : '')).join('') + '</tr></thead><tbody>';
@@ -3620,8 +3622,8 @@ function 진아명세그리기(){
   const 단표 = `<div class="표"><table class="dpr-t 폼표 진아단가표"><thead><tr><th class="dpr-k" data-k="단가표 영림원 부속">영림원 부속</th><th data-k="단가표 원장 · 소요량">원장 · 소요량</th><th data-k="단가표 필름 · 2.5M당 생산량">필름 · 2.5M당 생산량</th><th data-k="단가표 품목">품목</th><th data-k="단가표 사이즈">사이즈</th><th data-k="단가표 자재번호">자재번호</th><th data-k="단가표 자재명">자재명</th><th data-k="단가표 규격">규격</th><th data-k="단가표 대분류">대분류</th><th data-k="단가표 중분류">중분류</th><th data-k="단가표 소분류">소분류</th><th data-k="단가표 단가">단가</th><th data-k="단가표 일자">일자</th><th class="진상" data-열="진아단가_상태" data-k="단가표 상태">상태</th></tr></thead><tbody>` +
     [...큰].map(([대, 식]) => { const 정 = 진아묶정[대] || {}, 번 = 트(정.번), 잠 = 진아잠(대), 완 = 진아완료(대);
       const 단들 = g => [...g.단].sort((a, b) => String(b[1].slice().sort().pop()).localeCompare(String(a[1].slice().sort().pop()))), N = 식.reduce((t, g) => t + g.단.size, 0);
-      const 부칸 = `<td class="${잠 ? '따' : '진목'} dpr-k" rowspan="${N}"><div class="진목들 부">${(정.부속 || []).map(p => `<div class="진줄"><span title="${글(부속명(p))}">${글(p)}</span>${잠 ? '' : `<button type="button" class="진뺌" data-진뺌="부속" data-진고="${글(대)}" data-v="${글(p)}">×</button>`}</div>`).join('')}${잠 ? '' : `<input class="진추가" data-진추="부속" data-진고="${글(대)}" list="진아빈" autocomplete="off">`}</div></td>`;
-      const 재칸 = (종, 목) => `<td class="${잠 ? '따' : '진목'}" rowspan="${N}"><div class="진목들 재">${목.map(z => { const 가 = 단가가공품(z.번), 자 = 가 ? { 자재명:가.명 } : 자재찾기(z.번), 업 = 가 ? 가.처 : 원장업체(z.번), 일 = 진아일M(z.량), 빈 = !트(z.량) || (종 === '필름' && !일);
+      const 부칸 = `<td class="${잠 ? '따' : '진목'} dpr-k" rowspan="${N}" data-값="${글((정.부속 || []).join(' '))}"><div class="진목들 부">${(정.부속 || []).map(p => `<div class="진줄"><span title="${글(부속명(p))}">${글(p)}</span>${잠 ? '' : `<button type="button" class="진뺌" data-진뺌="부속" data-진고="${글(대)}" data-v="${글(p)}">×</button>`}</div>`).join('')}${잠 ? '' : `<input class="진추가" data-진추="부속" data-진고="${글(대)}" list="진아빈" autocomplete="off">`}</div></td>`;
+      const 재칸 = (종, 목) => `<td class="${잠 ? '따' : '진목'}" rowspan="${N}" data-값="${글(목.map(z => z.번).join(' '))}"><div class="진목들 재">${목.map(z => { const 가 = 단가가공품(z.번), 자 = 가 ? { 자재명:가.명 } : 자재찾기(z.번), 업 = 가 ? 가.처 : 원장업체(z.번), 일 = 진아일M(z.량), 빈 = !트(z.량) || (종 === '필름' && !일);
         const 말 = 빈 ? 임시말 : 종 === '필름' ? '1M당 생산량 ' + 일 : '';
         const 아님 = !가 && !!완료.자재 && !자, 번말 = (아님 ? '입력폼 자재등록 완료 아님 — ' + z.번 + '\n' : '') + [자 && 자.자재명, 업].filter(Boolean).join(' · '), 번꼴 = [가 && 가.임 ? '임번' : '', 아님 ? '등록아님' : ''].filter(Boolean).join(' ');   /* v1.101.0 등록완료 자재 아닌 저장값 = 빨강(지우지 않음) */
         if(잠) return `<div class="진줄"><span${번꼴 ? ` class="${번꼴}"` : ''} title="${글(번말)}">${글(z.번)}</span><span class="진량${빈 ? ' 빈량' : ''}"${말 ? ` title="${글(말)}"` : ''}>${글(z.량)}</span></div>`;
@@ -3643,9 +3645,9 @@ function 진아명세그리기(){
       const 상칸 = `<td class="등록" rowspan="${N}">${상 ? `<span class="폼상태글"${상 === '오류' ? ` title="${글(문.agentNote || '')}"` : ''}>${글(상)}</span>` : ''}</td>`;
       return 식.map((g, gi) => { const 단 = 단들(g), n = 단.length, v = 보(g);
         const 칸 = (k, 값, 고, 원, 말 = 고) => { if(잠) return `<td class="따${고 ? ' 단고침' : ''}" rowspan="${n}"${말 ? ` title="${글(원)}"` : ''}>${글(값)}</td>`; const 입 = `<input data-진고="${글(g.키)}" data-k="${k}" value="${글(값)}" size="${진아글폭(값)}" autocomplete="off">`;
-          return `<td class="입${고 ? ' 단고침' : ''}" rowspan="${n}"${말 ? ` title="${글(원)}"` : ''}>${k==='품목' ? `<div class="진품"><input type="checkbox" class="진골" data-진골="${글(g.키)}"${진아골.has(g.키) ? ' checked' : ''}>${입}</div>` : 입}</td>`; };
+          return `<td class="입${고 ? ' 단고침' : ''}" rowspan="${n}" data-값="${글(값)}"${말 ? ` title="${글(원)}"` : ''}>${k==='품목' ? `<div class="진품"><input type="checkbox" class="진골" data-진골="${글(g.키)}"${진아골.has(g.키) ? ' checked' : ''}>${입}</div>` : 입}</td>`; };
         return 단.map(([d, 일], i) => { const 첫 = gi === 0 && i === 0;
-          return (완 ? `<tr class="진완"${진아 === 진아산업명 && !진완보기 ? ' hidden' : ''}>` : '<tr>') + (첫 ? 부칸 + 재칸('원장', 진아원장줄(대)) + 재칸('필름', 진아필름들(대)) : '') + (i === 0 ? 칸('품목', v.품목, v.고품, g.품목) + 칸('사이즈', v.고사 ? v.사이즈 : 진아한크기(g), v.고사, [...g.사이즈].join(' · '), v.고사 || g.사이즈.size > 1) : '') + (첫 ? 진아글칸.map(번칸).join('') : '') + (g.더 ? `<td class="${잠 ? '따' : '입'} num${d === '' ? ' 임칸' : ''}"${d === '' ? '' : ' title="명세 없음 — 사장님이 정한 단가"'}>${잠 ? 글(수(d)) : `<input class="num" data-진고="${글(g.키)}" data-k="단가" value="${글(수(d))}" size="5" inputmode="decimal" autocomplete="off">`}</td>` : `<td class="num${d === '' ? ' 임칸' : ''}">${글(수(d))}</td>`) + `<td><div class="진일">${일.slice().sort().map(x => `<span>${글(x)}</span>`).join(' · ')}</div></td>` + (첫 ? 상칸 : '') + '</tr>'; }).join(''); }).join(''); }).join('') + '</tbody></table></div><datalist id="진아빈"></datalist>';
+          const 줄표 = ` data-key="${글([대, g.키, i].join('|'))}"`; return (완 ? `<tr${줄표} class="진완"${진아 === 진아산업명 && !진완보기 ? ' hidden' : ''}>` : `<tr${줄표}>`) + (첫 ? 부칸 + 재칸('원장', 진아원장줄(대)) + 재칸('필름', 진아필름들(대)) : '') + (i === 0 ? 칸('품목', v.품목, v.고품, g.품목) + 칸('사이즈', v.고사 ? v.사이즈 : 진아한크기(g), v.고사, [...g.사이즈].join(' · '), v.고사 || g.사이즈.size > 1) : '') + (첫 ? 진아글칸.map(번칸).join('') : '') + (g.더 ? `<td class="${잠 ? '따' : '입'} num${d === '' ? ' 임칸' : ''}"${d === '' ? '' : ' title="명세 없음 — 사장님이 정한 단가"'}>${잠 ? 글(수(d)) : `<input class="num" data-진고="${글(g.키)}" data-k="단가" value="${글(수(d))}" size="5" inputmode="decimal" autocomplete="off">`}</td>` : `<td class="num${d === '' ? ' 임칸' : ''}">${글(수(d))}</td>`) + `<td><div class="진일">${일.slice().sort().map(x => `<span>${글(x)}</span>`).join(' · ')}</div></td>` + (첫 ? 상칸 : '') + '</tr>'; }).join(''); }).join(''); }).join('') + '</tbody></table></div><datalist id="진아빈"></datalist>';
   속.onclick = async e => { const b = e.target.closest('a.진아사본'); if(!b) return; e.preventDefault();   /* v1.65.0 */
     const w = window.open('', '실명세서', 'popup=yes,width=1000,height=760');
     try{ const { st, ref, getDownloadURL } = window.fbStorage; w.location.href = await getDownloadURL(ref(st, b.dataset.p)); }catch(x){ try{ w.close(); }catch(_){} 큰알림('명세표를 열지 못했습니다 — ' + ((x && (x.code || x.message)) || '')); } };
@@ -3916,7 +3918,7 @@ async function 명세서붙이기(s, 달들){
       const 있음 = !isNaN(소.합);
       const 셀 = (v, 색) => `<td class="num" style="${색||''}">${isNaN(v)?'':쪽(v)}</td>`;
       const 차셀 = k => { if(!있음 || isNaN(소[k])) return '<td></td>'; const d = 명[k] - 소[k]; return `<td class="num" style="${d? 'background:#FFD9D6;font-weight:800':''}">${d? 부(d) : '0'}</td>`; };
-      비교H = `<div class="표" style="margin-top:6px"><table class="dpr-t"><thead><tr><th>${글(달)} 비교</th><th>장수</th><th>수량</th><th>공급가액</th><th>세액</th><th>합계</th></tr></thead><tbody>` +
+      비교H = `<div class="표" style="margin-top:6px"><table class="dpr-t" data-표기능="없음"><thead><tr><th>${글(달)} 비교</th><th>장수</th><th>수량</th><th>공급가액</th><th>세액</th><th>합계</th></tr></thead><tbody>` +
         `<tr><td>명세서 합계</td><td class="num">${쪽(명.장)}</td>${셀(명.수)}${셀(명.공)}${셀(명.세)}${셀(명.합)}</tr>` +
         `<tr><td>월별명세 [${글(달)} 소계]</td><td></td>${셀(소.수)}${셀(소.공)}${셀(소.세)}${셀(소.합)}</tr>` +
         `<tr style="font-weight:800"><td>차이</td><td></td>${차셀('수')}${차셀('공')}${차셀('세')}${차셀('합')}</tr>` +
@@ -4016,11 +4018,15 @@ function 그리기(){
   addEventListener('resize', 다시);
 })();
 </script>
-<script src="../영림원외주입력/거래명세서.js?v=584"></script>
+<script src="../영림원외주입력/거래명세서.js?v=585"></script>
 <script src="칸넓이.js?v=7"></script>   <!-- v1.56.1 모든 표 칸 넓이 조절 -->
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>if(window.거래명세서&&거래명세서.찾기줄){ 거래명세서.쪽찾기(true); document.getElementById("찾기자리").appendChild(거래명세서.찾기줄(() => document.getElementById("속"), { 관찰:true })); }   /* v1.94.1 모든 표 화면 공통 찾기 줄 */</script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_보드매입현황_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#거래처 .chip', '#볼것 .chip', '[data-가탭]']);</script><script src="../shared/질문.js?v=11"></script><script>질문.스스로('발주역입력/보드매입현황','발주역입력 › 보드/엣지 매입현황');</script>   <!-- 질문(입력폼 v369, 11-28) -->
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script>
+<script>/* v1.110.0 모든 표 정렬 · 칸 옮기기 · 줄무늬 · 줄 높이. 찾기 = 위 공통 찾기 줄 · 붙여넣기·채우기 = 표입력.js · 달마다 같은 표(칸 차례 하나) */
+window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_보드매입현황_표기능', 표:'table.dpr-t', 묶음:t => { const h = t.previousElementSibling; return [고른, 볼것.startsWith('m:') ? '전체' : 볼것, h && h.matches('.표제목') ? h.textContent : ''].join('|'); },
+  딸림:tr => tr.dataset.딸림 != null, 옮김뺌:t => t.classList.contains('진아단가표'), 찾기뺌:() => true, 입력뺌:true, 뒤:t => { t.dataset.꼴 = (+t.dataset.꼴 || 0) + 1; }, 단추:'#찾기자리 .단찾 button[data-d="1"]' });</script>
 </body>
 </html>

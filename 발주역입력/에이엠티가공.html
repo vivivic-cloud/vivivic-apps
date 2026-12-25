@@ -3,7 +3,8 @@
      사장님 12-22: 「그럼 일단 목록으로 보이게 해줘」(메모·단품 연결 없음).
      v1.1.0(12-22): 사장님 「에이엠티명세 에 누계보여줘」 — 「누계」 버튼 = 제품명·작업 종류가 글자까지 같은 줄을 묶음(PO 는 안 봄), 총금액 큰 차례, 달별 수량.
      v1.2.0(12-22): 사장님 「계산이 틀린 줄은 틀린 금액에 붉게 표기해주고 , 틀린 명세원에도 …」 — 공용 계산확인.js(로앤·이룸산업과 같은 표시).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.6.0
+     v1.6.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 머리 눌러 정렬(합계 줄은 맨 아래 그대로) · 칸 옮기기 · 줄무늬 · 줄 높이 · 움직임(shared/표기능.js · 표움직임.js).
      v1.5.2(12-23): 사장님 「벤더피아 로그인되고 입력폼에 승인된사람ㅁ만」 · 「다 닫아요」 — 금액 칸 = 담당자 전용 칸(erp_prices, shared/담당자자료.js) · 열린 자리는 금액 빈칸 · 수량·규격은 전과 같음.
      v1.5.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
      v1.5.0(12-23): 사장님 「에이엠티 단품 선택시 동일한 제품명의 재단에 적용되는지」 · 「또는 재단에서 상호적용」 → 「확인 (서로 적용)」 — 공용 단품서로.js: 이 쪽에서 고른 적 없는 제품명은 재단 세부내역에서 같은 제품명(띄어쓰기 무시)에 고른 단품을 따름(점선 단추, 창고에 안 씀). 이 쪽에서 고른 것은 그대로.
@@ -147,7 +148,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.5.2</div>
+  <div class="badge">v1.6.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html" class="on">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>에이엠티 그외가공</h1>
@@ -200,8 +201,8 @@ function 그리기(){ 후보닫기();
   const cls = k => (k === 붙박이 ? 'dpr-k 긴' : '') + (숫자칸.has(k) ? ' num' : '') + (금액칸.has(k) ? ' 단가막' : '');
   const 합 = k => 보임.reduce((a, r) => a + (수(r[k]) || 0), 0).toLocaleString('ko-KR');
   속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr>' + 차례.map(k => `<th class="${k === 붙박이 ? 'dpr-k 긴' : ''}">${머리[k] || k}</th>`).join('') + '</tr></thead><tbody>'
-    + 보임.map(r => { const 틀 = 틀린글(r); return '<tr>' + 차례.map(k => 틀 && k === '금액' ? `<td class="${cls(k)} 틀림" data-계산="${틀}">${글(r[k])}</td>` : `<td class="${cls(k)}${k === 붙박이 ? ' pc' : ''}">${글(r[k])}${k === 붙박이 ? 단품칸(r[k]) : ''}</td>`).join('') + '</tr>'; }).join('')
-    + '<tr class="합">' + 차례.map(k => `<td class="${cls(k)}">${k === 붙박이 ? '합계 ' + 보임.length + '줄' : k === '수량' || k === '금액' ? 합(k) : ''}</td>`).join('') + '</tr></tbody></table></div>';
+    + 보임.map(r => { const 틀 = 틀린글(r); return '<tr>' + 차례.map(k => 틀 && k === '금액' ? `<td class="${cls(k)} 틀림" data-계산="${틀}">${글(r[k])}</td>` : `<td class="${cls(k)}${k === 붙박이 ? ' pc" data-정렬="' + 글(r[k]) : ''}">${글(r[k])}${k === 붙박이 ? 단품칸(r[k]) : ''}</td>`).join('') + '</tr>'; }).join('')
+    + '<tr class="합" data-표막>' + 차례.map(k => `<td class="${cls(k)}">${k === 붙박이 ? '합계 ' + 보임.length + '줄' : k === '수량' || k === '금액' ? 합(k) : ''}</td>`).join('') + '</tr></tbody></table></div>';
 }
 
 /* 누계 — 찾기에 걸린 줄만 묶어 더한다(목록 합계와 늘 같다). 금액·단가가 빈 줄은 0 으로 치지 않고 몇 줄인지 적는다(금액 없는 줄 = 가려지지 않게 따로 칸). */
@@ -219,11 +220,12 @@ function 누계그리기(보임){
     if(수(r['단가']) === null) g.빈단++; else g.단.set(r['단가'], (g.단.get(r['단가']) || new Set()).add(r.달));
   }
   const 단글 = g => [...(g.단.size > 1 ? [...g.단].map(([v, 달]) => [...달].map(m => +m.slice(5)).join('·') + '월 ' + 글(v)) : [...g.단.keys()].map(글)), ...(g.빈단 ? [`단가 없음 ${g.빈단}줄`] : [])].join('<br>');
-  const 줄 = (g, 이름, 종, 단) => `<td class="dpr-k 긴 pc">${이름}</td><td>${종}</td><td class="num">${수글(g.수)}</td><td class="num 단가막">${단}</td><td class="num 단가막${g.틀 ? ' 틀림' : ''}"${g.틀 ? ` data-계산="틀린 줄 ${g.틀}개"` : ''}>${g.금 === null ? '' : 수글(g.금)}</td><td class="num">${g.빈금 ? g.빈금 + '줄' : ''}</td>` + 달들.map(m => `<td class="num">${m in g.달 ? 수글(g.달[m]) : ''}</td>`).join('');
+  const 끝단 = g => [...g.단.keys()].pop() ?? '';   /* 정렬 = 마지막 달 단가(칸 글이 「3월 …」 로 시작해 글로는 차례가 틀림) */
+  const 줄 = (g, 이름, 종, 단) => `<td class="dpr-k 긴 pc" data-정렬="${글(g.p)}">${이름}</td><td>${종}</td><td class="num">${수글(g.수)}</td><td class="num 단가막" data-정렬="${글(끝단(g))}">${단}</td><td class="num 단가막${g.틀 ? ' 틀림' : ''}"${g.틀 ? ` data-계산="틀린 줄 ${g.틀}개"` : ''}>${g.금 === null ? '' : 수글(g.금)}</td><td class="num">${g.빈금 ? g.빈금 + '줄' : ''}</td>` + 달들.map(m => `<td class="num">${m in g.달 ? 수글(g.달[m]) : ''}</td>`).join('');
   const 들 = [...묶.values()].sort((a, b) => (b.금 || 0) - (a.금 || 0) || b.수 - a.수 || a.p.localeCompare(b.p, 'ko'));
   속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k 긴">제품명</th><th>작업 종류</th><th>총수량</th><th>단가(VAT포함)</th><th>총금액(VAT포함)</th><th>금액 없는 줄(합계에서 빠짐)</th>' + 달들.map(m => `<th>${달글(m)} 수량</th>`).join('') + '</tr></thead><tbody>'
     + 들.map(g => '<tr>' + 줄(g, 글(g.p) + 단품칸(g.p), 글(g.종), 단글(g)) + '</tr>').join('')
-    + '<tr class="합">' + 줄(총, `누계 ${들.length}줄`, '', '') + '</tr></tbody></table></div>';
+    + '<tr class="합" data-표막>' + 줄(총, `누계 ${들.length}줄`, '', '') + '</tr></tbody></table></div>';
 }
 
 /* ════ v1.3.0 제품명 ↔ 업체별 단품명 — 이룸산업.html 단품 칸과 같은 모양·조작(자동 단품·사이즈 거르기 없음: 이 명세는 사이즈가 없음) ════ */
@@ -284,5 +286,6 @@ document.addEventListener('keydown', e => { if(!e.target.matches('.vk input')) r
 window.addEventListener('resize', () => { if(후보 && 후보칸) 후보자리(후보칸); });
 document.addEventListener('scroll', e => { if(후보 && 후보칸 && !후보.contains(e.target)) 후보자리(후보칸); }, true);
 </script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_에이엠티가공_표기능', 표:'table.dpr-t', 찾기뺌:() => true, 입력뺌:true, 단추:'header .badge', 단추꼴:'chip' });</script>
 </body>
 </html>
