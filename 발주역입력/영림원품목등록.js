@@ -1617,7 +1617,7 @@ function 계산그리기속(u){
   const 꼴 = 칸들.map(r => r.map(d => d.숨 ? '-' : (d.rs || 1)).join(',')).join(';');   /* v2.119.3 합친 칸 꼴 */
   if(옛표 && 옛표.tHead.rows[0].cells.length===칸.length && 옛표.tBodies[0].rows.length===칸들.length && (옛표.dataset.꼴 || '') === 꼴){
     const 원r = 원줄(옛표);   /* v2.327.0 정렬된 표 = 칸들 n째 = 원래 n째 줄 */
-    칸들.forEach((r, n) => { let j = 0; r.forEach(d => { if(d.숨) return; const td = 원r[n].cells[j++]; if(!td) return;
+    칸들.forEach((r, n) => { let j = 0; r.forEach(d => { if(d.숨) return; const td = (window.표기능 ? window.표기능.원칸(원r[n]) : 원r[n].cells)[j++]; if(!td) return;
       for(const x of ['등단','등말','등묶','등후','등후k','등잠','등막','잠말']) delete td.dataset[x];   /* 앞 그림의 잠금 자국 — 잠김칠이 새로 셈 */
       const 편집 = td.classList.contains('편집중'), 고 = [...td.classList].filter(x => /^고름|^표입력/.test(x));
       td.className = [d.cls, ...고, 편집 ? '편집중' : ''].filter(Boolean).join(' ');
@@ -2806,7 +2806,7 @@ function 잠김칠속(표){
    한 줄씩 정렬(같은 값 = 원래 차례) · 빈칸 = 늘 아래 · 숫자는 수로 · 출처줄(품목등록test서버용·조혼생산제품정보) 구역 안에서만 · 합친 칸(rowspan) 줄 = 한 덩이.
    원래 차례로: 같은 머리 세 번째 누름 · 등록저장 누름 · 품목등록test서버용 고른 제품 바뀜 · 기존↔조혼 흐름 바꿈 · 새로고침(기억 = 이 창 안만). 칸 고치는 중(편집중)엔 줄을 안 옮김(끝나고 다시 칠할 때).
    v2.362.0 줄 차례 = 머리를 누른 때 한 번만 셈(정렬상태.차례) — 값을 넣어도 줄이 안 옮겨 감 · 머리를 다시 누르면 새로. */
-const 정렬상태 = {};
+const 정렬상태 = {}, 정렬탭 = u => 흐름메뉴.includes(u) || !!계산시트[u];   /* v2.384.0 입력설정·기록 탭 표도 같은 정렬 */
 let 끈눌림 = false;
 const 머글 = th => [...th.childNodes].filter(n => !(n.nodeType === 1 && (n.classList.contains('열빨') || n.classList.contains('칸끈')))).map(n => n.textContent).join('').trim();
 function 표탭(표){ if(!표 || !표.dataset) return ''; if(표.dataset.탭) return 표.dataset.탭; for(const u of [품목시트, BOM시트]){ const x = 받은[u]; if(x && x.contains && x.contains(표)) return u; } return ''; }
@@ -2822,7 +2822,7 @@ function 정렬줄열쇠(줄들){ const 센 = new Map(); return 줄들.map(tr =>
   let k = tr.dataset.p || ''; if(!k){ const td = [...tr.cells].find(x => x.dataset.p); k = td ? td.dataset.p + '\t' + (td.dataset.k || '') : [...tr.cells].slice(0, 3).map(x => x.textContent.trim()).join('\t'); }
   const n = 센.get(k) || 0; 센.set(k, n + 1); return k + '\n' + n; }); }
 function 줄정렬(표){
-  const u = 표탭(표); if(!흐름메뉴.includes(u) || !표.tHead || !표.tBodies[0]) return;
+  const u = 표탭(표); if(!정렬탭(u) || !표.tHead || !표.tBodies[0]) return;
   const 머r = 표.tHead.rows[표.tHead.rows.length - 1]; if(!머r) return;
   const 상 = 정렬상태[정렬열쇠(u)] || null, 머 = [...머r.cells].map(머글);
   let ci = -1; if(상){ let n = 0; 머.forEach((k, i) => { if(ci < 0 && k === 상.열){ if(n === (상.째 || 0)) ci = i; n++; } }); }
@@ -2861,10 +2861,10 @@ window.정렬모두풀기 = 정렬모두풀기;
     const 등 = e.target.closest && e.target.closest('#등록저장'); if(등){ if(!등.disabled) 정렬모두풀기(); return; }   /* 등록저장 누름 = 원래 차례(등록저장.js 보다 먼저 들음) */
     const th = e.target.closest && e.target.closest('#속 table.dpr-t > thead th'); if(!th) return;
     if(끈눌림 || document.body.classList.contains('칸끄는중') || e.target.closest('.칸끈, button, input, select, a')){ 끈눌림 = false; return; }
-    const 표 = th.closest('table'), u = 표탭(표); if(!흐름메뉴.includes(u)) return;
+    const 표 = th.closest('table'), u = 표탭(표); if(!정렬탭(u)) return;
     const 머r = th.parentNode; if(머r !== 표.tHead.rows[표.tHead.rows.length - 1]) return;
     const 이름 = 머글(th), 째 = [...머r.cells].slice(0, th.cellIndex).filter(x => 머글(x) === 이름).length, 열쇠 = 정렬열쇠(u), 상 = 정렬상태[열쇠];
-    if(!상 || 상.열 !== 이름 || (상.째 || 0) !== 째) 정렬상태[열쇠] = { 열:이름, 째, 방:1 }; else if(상.방 > 0) 상.방 = -1; else delete 정렬상태[열쇠];
+    if(!상 || 상.열 !== 이름 || (상.째 || 0) !== 째) 정렬상태[열쇠] = { 열:이름, 째, 방:1 }; else if(상.방 > 0){ 상.방 = -1; delete 상.차례; } else delete 정렬상태[열쇠];   /* v2.384.0 둘째 누름이 내림으로 안 바뀌던 것(오름 차례가 남아 있었음) */
     줄정렬(표); }, true);
 })();
 function 기본꼭칠(통 = 받은[품목시트]){

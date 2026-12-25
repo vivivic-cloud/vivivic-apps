@@ -8082,7 +8082,7 @@ function lsheetDraw(s,listBox,head,rows,kit,tail){
       if(ka!==kb)return (ka-kb)*d;return (ka===1?na-nb:a.localeCompare(b,'ko'))*d;});}
   var ths=cols.map(function(c,i){
     var srt=o.k===i?(o.dir<0?'descending':'ascending'):'none';
-    return h('th',{class:c.first?'lsh-m':'','data-k':c.lab,'aria-sort':srt},h('button',{type:'button',class:'lsh-sort',on:{click:function(){if(o.k===i)o.dir=-(o.dir||1);else{o.k=i;o.dir=1;}renderList();}}},c.lab,o.k===i?(o.dir<0?' ▾':' ▴'):''));});
+    return h('th',{class:c.first?'lsh-m':'','data-k':c.lab,'aria-sort':srt},h('button',{type:'button',class:'lsh-sort',on:{click:function(){if(o.k===i){if(o.dir<0){o.k=null;o.dir=1;}else o.dir=-1;}else{o.k=i;o.dir=1;}renderList();}}},c.lab,o.k===i?(o.dir<0?' ▾':' ▴'):''));});
   var trs=vis.map(function(r){
     return h('tr',{},cols.map(function(c,i){var v=c.v(r);
       if(c.first)return h('td',{class:'lsh-m'},h('div',{class:'lsh-mw'},kit.pk(r)||'',h('b',{},v||'(이름 없음)')));
@@ -8679,7 +8679,15 @@ function sheetBox(s){
   var saveBtn=h('button',{type:'button',class:'btn small primary',on:{click:function(){sheetSave(s,say);}}},'수정 저장');
   var cnt=h('span',{class:'msg sheetcnt'});
   var tbody=h('tbody',{});
-  var table=h('table',{class:'sheet'},h('thead',{},h('tr',{},h('th',{},'상태'),s.fields.map(function(f){return h('th',{},f.label+(f.k==='code'?' (잠금)':''));}))),tbody);
+  var sorts=[];   /* v590 머리 누름 = 오름 → 내림 → 품번 차례. 누른 때 차례를 지켜 값을 고쳐도 줄이 안 옮겨 감 */
+  function sortTh(k,lab){var b=h('button',{type:'button',class:'lsh-sort',on:{click:function(){
+      if(SHEET.sk!==k){SHEET.sk=k;SHEET.sd=1;}else if(SHEET.sd>0)SHEET.sd=-1;else SHEET.sk=null;
+      SHEET.so=null;if(SHEET.sk){var a=sheetRows(s),v=function(r){return k==='#st'?stOf(r):(function(x){return x==null||x===false?'':x===true?'예':String(x).trim();})(sheetVal(r,k));};
+        a=a.map(function(r){return {id:r.id,v:v(r)};}).sort(function(x,y){return x.v===''||y.v===''?(x.v===y.v?0:x.v===''?1:-1):x.v.localeCompare(y.v,'ko',{numeric:true})*SHEET.sd;});
+        SHEET.so={};a.forEach(function(x,i){SHEET.so[x.id]=i;});}
+      draw();}}}),th=h('th',{},b);
+    sorts.push(function(){var on=SHEET.sk===k;b.textContent=lab+(on?(SHEET.sd<0?' ▾':' ▴'):'');th.setAttribute('aria-sort',on?(SHEET.sd<0?'descending':'ascending'):'none');});return th;}
+  var table=h('table',{class:'sheet'},h('thead',{},h('tr',{},sortTh('#st','상태'),s.fields.map(function(f){return sortTh(f.k,f.label+(f.k==='code'?' (잠금)':''));}))),tbody);
   var tw=h('div',{class:'tw'},table);
   var box=h('div',{class:'sheetbox',hidden:!SHEET.open},
     h('div',{class:'row'},q,info),tw,h('div',{class:'row'},saveBtn,cnt,msg));
@@ -8726,6 +8734,7 @@ function sheetBox(s){
     Object.keys(SHEET.draft).forEach(function(id){if(!all.some(function(r){return r.id===id;}))delete SHEET.draft[id];});
     var qq=SHEET.q.trim().toLowerCase();
     vis=all.filter(function(r){return !qq||String(r.name||'').toLowerCase().indexOf(qq)>=0||String(r.code||'').toLowerCase().indexOf(qq)>=0;});
+    sorts.forEach(function(f){f();});if(SHEET.so)vis.sort(function(x,y){var p=SHEET.so[x.id],q=SHEET.so[y.id];return (p==null?1e9:p)-(q==null?1e9:q);});
     info.textContent=a==null?'불러오는 중입니다.':(qq?vis.length+'줄 / 전체 '+all.length+'줄':all.length+'줄');
     var span=s.fields.length+1;
     tbody.replaceChildren.apply(tbody,!vis.length?[h('tr',{},h('td',{colspan:span,class:'empty0'},a==null?'불러오는 중입니다.':all.length?'찾는 품목이 없습니다.':'완료된 품목이 없습니다.'))]:
