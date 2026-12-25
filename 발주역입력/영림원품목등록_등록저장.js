@@ -104,17 +104,17 @@ window.폼결과보류풀기 = () => { if(폼결과보류){ 폼결과보류 = fa
   async function 엔진(){ const t0 = Date.now();   /* v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없음 · 입력폼 코드 한 벌(../영림원외주입력/입력폼.js)을 이 쪽에 머리없이 불러 입력폼 로그인('erp-input')으로 받기 상자 자료만 읽고 셈 → writeBatch */
     const 알림 = (y, ms) => { const 글 = '입력폼 자료 읽는 중 ' + Math.round(ms / 1000) + '초 — ' + y; 중계(글, '못'); const b = document.getElementById('등록저장'); if(b) b.title = 글; };
     if(!window.등록대기셈){ window.입력폼머리없음 = true;
-      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=594'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=595'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
     if(!window.등록대기셈 || !window.등록대기셈.끝) throw new Error('입력폼.js 판 다름 — 새로고침');
     await window.등록대기셈.준비(60000, (y, ms) => { if(ms > 2000) 알림(y, ms); }); return window.등록대기셈; }
-  function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); }catch(e){} }
+  function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); if(폰임()) 링크알림('「' + u + '」 ' + 왜); }catch(e){} }
   /* v2.212.0 분배 방(사장님 「입력폼에 전송되는 상황을 중계하면서 오류가 없는지 등록저장 버튼 쪽에서 확인되어야 할 것 같은데. 화면은 새로고침한 적 없고 버튼은 저장중이라고 떠」)
      까닭(12-01 11:01Z): 품목 57·분류 2 는 저장됐으나 저장 뒤 받기 상자가 다시 셈해 넘길 0 → 「등록대기」 단추가 막힌 채라 「메시지 바뀜 + 단추 켜짐」 끝 판정이 5분 내내 안 맞음 → 중단(입력폼 저장 대답 없음).
      고침: 끝 = 받기 상자 메시지가 새 글(「n건 등록대기」 또는 오류 bad)로 바뀜 · 단추 상태 안 봄 · 2초마다 입력폼 문서를 읽어 새로 생긴 id 를 바로 기록.만든 에 씀(중간에 멈춰도 해제·이어하기) ·
      중계 = window.등록중계 {글, 색, t} → 등록저장 아래 표시(폼남은칠) · 단계마다 「n/7 메뉴 · 넘김 n」 · 결과 마우스 · 오류·멈춤 빨강 · 중단 기록에 누름 = 이어서(넘길 0 단계 건너뜀) 또는 해제(확인창 둘) */
   const 짧 = { 'warehouses':'창고', 'workcenters':'워크센터등록', 'items':'품목', 'materials':'재공품', 'boms':'BOM', 'itemflows':'공정흐름', 'itemmats':'소요자재', 'itemwcs':'워크센터', 'contracts':'외주계약' };
   let 중계줄 = [];
-  function 중계(글, 색, 더){ window.등록중계 = { 흐:도는흐, 글, 색, t:중계줄.concat(더 ? [더] : []).join('\n') }; try{ if(window.폼남은칠) 폼남은칠(); }catch(e){} }
+  function 중계(글, 색, 더){ window.등록중계 = { 흐:도는흐, 글, 색, 까닭:더 || '', t:중계줄.concat(더 ? [더] : []).join('\n') }; try{ if(window.폼남은칠) 폼남은칠(); }catch(e){} }
   async function 만든더함(흐, m){ let n = 0; const 록 = 기록[흐], 남 = (기록[다른(흐)] || {}).만든 || {};   /* v2.259.0 묶음 쓰기가 돌려준 새 id 를 바로 기록 */
     for(const [c, ids] of Object.entries(m || {})){ const 새 = ids.filter(id => !((록.만든 || {})[c] || []).includes(id) && !(남[c] || []).includes(id)); if(새.length){ 록.만든 = 록.만든 || {}; 록.만든[c] = (록.만든[c] || []).concat(새); n += 새.length; } }
     if(n) await 기록쓰기(흐, 록); return n; }
