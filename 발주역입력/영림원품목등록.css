@@ -238,7 +238,7 @@ body:not(.메뉴펼침) .wrap>:is(header,.머리줄,#고름),body:not(.메뉴펼
   .규팝 .규닫{flex-basis:38px;height:38px;font-size:20px;line-height:36px}
   .bs-찾{font-size:16px}.bs-바{padding:9px 6px}.bs-닫{min-width:44px;min-height:44px}
 }
-/* v2.383.0 제품등록 = 제품마다 일곱 단계(12-25 사장님 「2안」) · 쪽길 다섯 묶음은 메뉴를 접어도 보임 */
+/* v2.385.0 제품등록 = 제품마다 일곱 단계(12-25 사장님 「2안」) · 쪽길 다섯 묶음은 메뉴를 접어도 보임 */
 .wrap>.쪽길{order:-3}
 .제품통{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}.제품위{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:8px}.제품거름{display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;flex:1 1 320px}.제품금{width:1px;height:18px;background:var(--vg-edge)}#제품으로{margin-top:6px}.제품위 input{font:inherit;font-size:13px;flex:0 1 220px;min-width:0;padding:6px 12px;border:1px solid var(--vg-edge);border-radius:999px;background:#fff;color:inherit}.제품중계{font-size:11px;color:var(--vg-muted)}
 .제품들{overflow:auto;flex:1 1 0;min-height:240px}.제품칸{border-bottom:1px solid var(--vg-edge)}.제품칸.폄{background:var(--vg-fill)}

@@ -2019,7 +2019,7 @@ function counts(key){
    ⚠ 링크 박스 내용은 최근 90일 발주서로 다시 짜인다(그보다 오래된 발주는 링크에서 빠짐). 브라우저 저장(캐시) 없음. */
 var WERR={},RECENT_DAYS=90,OPEN_ST=['대기','진행중','오류','수정대기','발주대기'],WATCH={},WDEF=null,CNT={},CNTQ={},OLD={};
 var WIN={imporders:1,imppays:1,impinvs:1,impbls:1,impins:1,purreqs:1,purapprs:1,purords:1,purchases:1,purdelvs:1,pomods:1,purcalcs:1,prods:1,proddlvs:1,prodmoves:1};
-var BASE_KEYS=STEPS.filter(function(s){return !s.hidden&&!s.page;}).map(function(s){return s.key;}).concat('bdreg','bdmix');   /* v589 메뉴 묶음과 따로 — 전 「기본입력」 박스와 같은 메뉴 */
+var BASE_KEYS=STEPS.filter(function(s){return !s.hidden&&!s.page;}).map(function(s){return s.key;}).concat('bdreg','bdmix');   /* v591 메뉴 묶음과 따로 — 전 「기본입력」 박스와 같은 메뉴 */
 var PER_MENU={classes:function(){return BASE_KEYS.indexOf(cur)>=0;},stocks:function(){return cur==='stocks'||cur==='pdm';}};   /* v512 본사 생산 발주대기 = 생산처 재고(vbStkOf) */
 ['imporders','imppays','impinvs','impbls','impins'].forEach(function(k){PER_MENU[k]=function(){return (BYKEY[cur]||{}).page==='수입';};});
 ['purreqs','purapprs','purcalcs'].forEach(function(k){PER_MENU[k]=function(){return (BYKEY[cur]||{}).page==='구매'||(k!=='purcalcs'&&(cur==='pdm'||cur==='vappr'));};});   /* v255 구매발주요청 상태(구매요청·품의)를 구매발주납품 관리에서도 봄 */
@@ -2113,7 +2113,7 @@ function oldBox(s){
 }
 /* v120 맨 위 메뉴 = 박스. 사장님 말씀 「현재 입력폼 12345678~11 로 연결나눠진 기본입력 들을 기본입력 박스안에 순서대로 정렬 되게 해줘 나머지 박스도 영림원 의 입력 흐름에 맞는 순서를 정해서 박스 클릭시 해당 입력의 나열이 보이도록 해줘」
    박스 순서 = NAV_BOXES. 박스를 누르면 목록이 펼쳐짐(한 번에 하나) · 지금 메뉴의 박스는 열림(navOpen=null) · 보이는 메뉴 없는 박스는 숨김(v115 권한) */
-/* v589 사장님 12-25 「2안 제품등록까지 합치기」 — 묶음 = 하는 일 다섯(홈 · 제품등록 · 발주납품 · 기본자료 · 전체). 영림원품목등록 쪽길도 같은 다섯(주소 = #묶음=<id>). 화면 이름·# 주소·권한은 그대로, 자리만 옮김.
+/* v591 사장님 12-25 「2안 제품등록까지 합치기」 — 묶음 = 하는 일 다섯(홈 · 제품등록 · 발주납품 · 기본자료 · 전체). 영림원품목등록 쪽길도 같은 다섯(주소 = #묶음=<id>). 화면 이름·# 주소·권한은 그대로, 자리만 옮김.
    groups = [작은 제목, [메뉴 열쇠 또는 {t:이름, href:다른 쪽}]] · items() = 메뉴 열쇠만(전과 같은 쓰임) */
 var YR_URL='../발주역입력/영림원품목등록.html',yrTab=function(t){return {t:t,href:YR_URL+'?여기=1#탭='+encodeURIComponent(t)};},pg=function(t,f){return {t:t,href:'../발주역입력/'+f+'.html'};};
 var NAV_BOXES=[
@@ -2158,7 +2158,7 @@ function renderNav(){
     else{num=s.page?String(i):String(s.n);var cc=counts(k);sub=cc==null?'불러오는 중':cntText(cc);}   /* v225 */
     return h('button',{type:'button',on:{click:function(){go(k);}},'aria-current':k===cur?'step':null},
       h('span',{class:'num'},num),h('span',{},h('div',{class:'nt'},title),h('div',{class:'ns'},sub)));};
-  var link=function(x){return h('button',{type:'button',on:{click:function(){location.href=x.href;}}},h('span',{class:'num'},ico('sheet')),h('span',{},h('div',{class:'nt'},x.t)));};   /* v589 다른 쪽 */
+  var link=function(x){return h('button',{type:'button',on:{click:function(){location.href=x.href;}}},h('span',{class:'num'},ico('sheet')),h('span',{},h('div',{class:'nt'},x.t)));};   /* v591 다른 쪽 */
   var curBox=navBoxOf(cur),open=navOpen==null?curBox:navOpen,out=[];
   Array.prototype.forEach.call(document.querySelectorAll('.쪽길 a[data-box]'),function(a){var on=a.dataset.box===(open||curBox);a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   NAV_BOXES.forEach(function(b){
@@ -7019,7 +7019,7 @@ function renderStep(){
   document.body.setAttribute('data-step',cur);   /* v208 지금 단계 = 모양(CSS)만 가르는 표지 */
   qnaDraw();   /* v369 질문 */
   if(!cur){erpClear();staffDraw=null;form=null;mainEl.replaceChildren();return;}   /* v256 펼친 메뉴 없음 = 메뉴만 */
-  if(cur==='home'){renderHome();return;}   /* v589 */
+  if(cur==='home'){renderHome();return;}   /* v591 */
   if(cur==='staff'){renderStaff();return;}   /* v115 */
   if(cur==='vperm'){renderVperm();return;}if(cur==='ids'){renderIds();return;}   /* v255 관리자 메뉴 */
   if(!ME){erpWait();return;}
@@ -8090,7 +8090,7 @@ function lsheetDraw(s,listBox,head,rows,kit,tail){
       if(ka!==kb)return (ka-kb)*d;return (ka===1?na-nb:a.localeCompare(b,'ko'))*d;});}
   var ths=cols.map(function(c,i){
     var srt=o.k===i?(o.dir<0?'descending':'ascending'):'none';
-    return h('th',{class:c.first?'lsh-m':'','data-k':c.lab,'aria-sort':srt},h('button',{type:'button',class:'lsh-sort',on:{click:function(){if(o.k===i)o.dir=-(o.dir||1);else{o.k=i;o.dir=1;}renderList();}}},c.lab,o.k===i?(o.dir<0?' ▾':' ▴'):''));});
+    return h('th',{class:c.first?'lsh-m':'','data-k':c.lab,'aria-sort':srt},h('button',{type:'button',class:'lsh-sort',on:{click:function(){if(o.k===i){if(o.dir<0){o.k=null;o.dir=1;}else o.dir=-1;}else{o.k=i;o.dir=1;}renderList();}}},c.lab,o.k===i?(o.dir<0?' ▾':' ▴'):''));});
   var trs=vis.map(function(r){
     return h('tr',{},cols.map(function(c,i){var v=c.v(r);
       if(c.first)return h('td',{class:'lsh-m'},h('div',{class:'lsh-mw'},kit.pk(r)||'',h('b',{},v||'(이름 없음)')));
@@ -8687,7 +8687,15 @@ function sheetBox(s){
   var saveBtn=h('button',{type:'button',class:'btn small primary',on:{click:function(){sheetSave(s,say);}}},'수정 저장');
   var cnt=h('span',{class:'msg sheetcnt'});
   var tbody=h('tbody',{});
-  var table=h('table',{class:'sheet'},h('thead',{},h('tr',{},h('th',{},'상태'),s.fields.map(function(f){return h('th',{},f.label+(f.k==='code'?' (잠금)':''));}))),tbody);
+  var sorts=[];   /* v590 머리 누름 = 오름 → 내림 → 품번 차례. 누른 때 차례를 지켜 값을 고쳐도 줄이 안 옮겨 감 */
+  function sortTh(k,lab){var b=h('button',{type:'button',class:'lsh-sort',on:{click:function(){
+      if(SHEET.sk!==k){SHEET.sk=k;SHEET.sd=1;}else if(SHEET.sd>0)SHEET.sd=-1;else SHEET.sk=null;
+      SHEET.so=null;if(SHEET.sk){var a=sheetRows(s),v=function(r){return k==='#st'?stOf(r):(function(x){return x==null||x===false?'':x===true?'예':String(x).trim();})(sheetVal(r,k));};
+        a=a.map(function(r){return {id:r.id,v:v(r)};}).sort(function(x,y){return x.v===''||y.v===''?(x.v===y.v?0:x.v===''?1:-1):x.v.localeCompare(y.v,'ko',{numeric:true})*SHEET.sd;});
+        SHEET.so={};a.forEach(function(x,i){SHEET.so[x.id]=i;});}
+      draw();}}}),th=h('th',{},b);
+    sorts.push(function(){var on=SHEET.sk===k;b.textContent=lab+(on?(SHEET.sd<0?' ▾':' ▴'):'');th.setAttribute('aria-sort',on?(SHEET.sd<0?'descending':'ascending'):'none');});return th;}
+  var table=h('table',{class:'sheet'},h('thead',{},h('tr',{},sortTh('#st','상태'),s.fields.map(function(f){return sortTh(f.k,f.label+(f.k==='code'?' (잠금)':''));}))),tbody);
   var tw=h('div',{class:'tw'},table);
   var box=h('div',{class:'sheetbox',hidden:!SHEET.open},
     h('div',{class:'row'},q,info),tw,h('div',{class:'row'},saveBtn,cnt,msg));
@@ -8734,6 +8742,7 @@ function sheetBox(s){
     Object.keys(SHEET.draft).forEach(function(id){if(!all.some(function(r){return r.id===id;}))delete SHEET.draft[id];});
     var qq=SHEET.q.trim().toLowerCase();
     vis=all.filter(function(r){return !qq||String(r.name||'').toLowerCase().indexOf(qq)>=0||String(r.code||'').toLowerCase().indexOf(qq)>=0;});
+    sorts.forEach(function(f){f();});if(SHEET.so)vis.sort(function(x,y){var p=SHEET.so[x.id],q=SHEET.so[y.id];return (p==null?1e9:p)-(q==null?1e9:q);});
     info.textContent=a==null?'불러오는 중입니다.':(qq?vis.length+'줄 / 전체 '+all.length+'줄':all.length+'줄');
     var span=s.fields.length+1;
     tbody.replaceChildren.apply(tbody,!vis.length?[h('tr',{},h('td',{colspan:span,class:'empty0'},a==null?'불러오는 중입니다.':all.length?'찾는 품목이 없습니다.':'완료된 품목이 없습니다.'))]:
@@ -8906,7 +8915,7 @@ BYKEY.pdm={key:'pdm',n:'',title:'생산/구매발주납품관리'};
 BYKEY.vappr={key:'vappr',n:'',title:'구매/발주 품의'};   /* v266 */
 BYKEY.samei={key:'samei',n:'',title:'동일품'};   /* v506 */
 BYKEY.pgb={key:'pgb',n:'',title:'제품별'};   /* v382 */
-/* ---------- v589 홈 ----------
+/* ---------- v591 홈 ----------
    사장님 12-25 「2안」 — 첫 화면에 할 일과 건수. 등록 자료는 안 읽음(v583 그대로): 이미 읽은 메뉴는 그 자료로, 나머지는 상태별 count() 만(5분에 한 번).
    확인필요 = 영림원품목등록이 셈해 이 브라우저에 남긴 마지막 수(localStorage 「영림원품목등록.확인필요」 {n,때}) · 자주 쓰는 화면 = 이 브라우저에서 고른 횟수 · 별(★) 거래처 = erp_pdmfav */
 BYKEY.home={key:'home',n:'',title:'홈'};
@@ -11133,11 +11142,11 @@ function go(k,hold){if(!hold)homeUse(k);if(BYKEY[k]&&BYKEY[k].shownIn)k=BYKEY[k]
 var MAIN_LATE=false;   /* 권한을 읽기 전에 연 메뉴 = 읽은 뒤 화면 맨 위로 */
 if(!머리없음)window.addEventListener('popstate',function(e){if(e.state&&e.state.pdm)return;   /* v587 메뉴 사이 뒤로가기 · 발주납품관리 안쪽은 위 v253 그대로 */
   var k='';try{k=decodeURIComponent(location.hash.slice(1));}catch(x){}
-  if(!k&&NARROW())k='home';   /* v589 첫 화면 = 홈 */
+  if(!k&&NARROW())k='home';   /* v591 첫 화면 = 홈 */
   if(boxHash(k)){openBox(boxHash(k));return;}
   if(k===cur&&!navOpen)return;
   if(k&&(NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn)))go(k,'back');});
-/* v589 #묶음=<id> = 그 묶음의 메뉴 목록을 폄(쪽길 다섯 낱말 · 영림원품목등록에서 넘어올 때) */
+/* v591 #묶음=<id> = 그 묶음의 메뉴 목록을 폄(쪽길 다섯 낱말 · 영림원품목등록에서 넘어올 때) */
 function boxHash(k){var m=/^묶음=(.+)$/.exec(k||'');return m&&NAV_BOXES.some(function(b){return !b.옮김&&b.id===m[1];})?m[1]:'';}
 function openBox(id){if(id==='홈'){go('home','back');return;}cur='';navOpen=id;renderNav();renderSum();renderStep();window.scrollTo(0,0);}
 function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리없음 = 목록은 셈 직전에 한 번(rlFlush) — 문서 알림마다 수천 줄 목록을 다시 만들던 것 뺌 */   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();if(homeDraw&&cur==='home')homeDraw();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();quietly(podModSync);}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
@@ -11146,7 +11155,7 @@ function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리�
 
 /* v256 사장님 「입력폼 기본화면에 선택된 입력페이지가 기본으로 펼쳐져 있지 않도록 해주세요.」 — 처음 열면 메뉴만. 주소 #메뉴(메뉴를 고를 때마다 폼이 적음)도 펼치지 않고 뺌(임시: 폼 밖에서 #… 로 여는 링크 없음) */
 /* v372 사장님(11-28) 「질문에 해당 부분 링크도 걸어 줄 수 있냐. 지금은 새로고침하면 메인 페이지로 돌아와서…」 — 주소 #메뉴 가 메뉴 박스에 있는 메뉴면 그 메뉴로 엶(새로고침·질문 링크). 그 밖 # 는 전처럼 뺌. 첫 화면 = 메뉴만(v256)은 # 없을 때 그대로 */
-var BOOT_K=(function(){var k='';try{k=decodeURIComponent(location.hash.slice(1));}catch(e){}var ok=NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn);return ok||boxHash(k)?k:'home';})();   /* v589 # 없으면 홈 */
+var BOOT_K=(function(){var k='';try{k=decodeURIComponent(location.hash.slice(1));}catch(e){}var ok=NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn);return ok||boxHash(k)?k:'home';})();   /* v591 # 없으면 홈 */
 if(!머리없음)try{if(location.hash&&BOOT_K==='home')history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
 dbP=connectDb();   /* v28: 발주 상품검색이 첫 화면부터 기다릴 수 있게 먼저 */
 renderNav=(function(f){return function(){return quietly(f);};})(renderNav);renderSum=(function(f){return function(){return quietly(f);};})(renderSum);   /* v583 메뉴 줄·요약 건수는 자료를 부르지 않음(안 읽은 자료 = count()) */
