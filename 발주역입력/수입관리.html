@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.26.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.27.0
+     v1.27.0(12-25): 사장님 「구매입고 년월일 (26-10-22) 제목의 박스로 만들어 입고일별 박스로 해줘」 — 구매입고 = 입고일 박스(최근 먼저) → 그날 단품 표. 주소 #업체/입고/2026-10-22. 월 탭은 뺌.
      v1.26.1(12-25): 사장님 「벤더피아 구매입고랑 연결했어?」 · 「구매입고 거래처별로 분류 가능하잖아?」 — 구매사 「E공장3-CHB」 를 같이 쓰는 청아(RH)·청아(S-Hong) 의 구매입고를 플로라·칼리로 나눔(`내입고`).
      v1.26.0(12-25): 사장님 「지금까지 한거 다 지우고 이 폴더 기준으로 다시 만들어」 · 「여기 있는 거래처 만 나타나게 하고 실제서류의 제품목록 부분을 업체 양식에 맞게 모두 보여줘」 · 「수량이 0인 제품도 일단 표기해」
        · 「PO랑 CI는 확실히 나누고 이를 같이 보여주는 부분은 없애」 · 「일단 발주서랑 CI만 가져와」 — 자료 = 드라이브 발주역입력/수입서류 폴더의 원본 엑셀뿐(tools/수입서류엑셀.py). 거래처 = `_서류2026폴더` 에 있는 곳만, 박스 = 구매입고 · 발주서(PO) · CI · 단품매칭.
@@ -241,7 +242,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.26.1</div>
+  <div class="badge">v1.27.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html" class="on">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="제목줄"><h1>수입관리</h1><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button></div>
@@ -262,7 +263,7 @@ html,body{height:100%;overflow:hidden}
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_수입관리'];
 let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단품명맵 = null, 서류 = null;
-let 업 = '', 박 = '';   /* v1.18.0 지금 업체 · 박스(입고·PO·CI·단품, 업 없이 '품목') — 주소 끝 #업체/박스 */
+let 업 = '', 박 = '', 날필 = '';   /* v1.18.0 지금 업체 · 박스(입고·PO·CI·단품, 업 없이 '품목') — 주소 끝 #업체/박스 */
 let 입고 = null, 입고말 = '', 입고중 = false;   /* 벤더피아 구매입고 — 단가가 들어 이 변수에만 둔다(창고·브라우저 저장소 금지) */
 let 내용 = null, 월필 = '', 단필 = '', 벤로 = false;   /* 내용 = `_서류내용_*` 줄 */
 let 입고순 = {};   /* v1.19.0 업체 → {수: 최근 1년 구매입고 건수, 끝: 마지막 입고일} — 창고 `_입고순` */
@@ -345,11 +346,11 @@ document.getElementById('벤업').onclick = async () => {
   } finally { 단.disabled = false; }
 };
 /* v1.18.0 자리 = 주소 끝 #업체/박스 — 박스는 그냥 링크라 뒤로 가기·새 창이 됨 */
-const 자리글 = (업체, 박스) => '#' + [업체, 박스].filter(Boolean).map(encodeURIComponent).join('/');
+const 자리글 = (업체, 박스, 날) => '#' + [업체, 박스, 날].filter(Boolean).map(encodeURIComponent).join('/');
 function 자리읽기(){
   let 들 = []; try{ 들 = location.hash.slice(1).split('/').map(decodeURIComponent); }catch(e){}
   if(들[0] !== 업) 월필 = 단필 = '';
-  업 = 들[0] || ''; 박 = 들[1] || ''; 매칭앞 = null; 머문.clear();
+  업 = 들[0] || ''; 박 = 들[1] || ''; 날필 = 박 === '입고' ? 들[2] || '' : ''; 매칭앞 = null; 머문.clear();
   if(박 === '서류') 박 = '';   /* v1.25.0 까지의 「PO/CI」 주소 → 업체 화면 */
   그리기(); document.querySelector('.wrap').scrollTop = 0;
 }
@@ -586,14 +587,20 @@ document.getElementById('속').addEventListener('click', async e => {
   catch(x){ b.disabled = false; 벤상태('취소하지 못했습니다 ' + ((x && (x.code || x.message)) || ''), true); return; }
   for(const k of 키들) delete 명연결[k]; 매칭앞 = null; 단필 = ''; 벤상태(`연결 ${들.length}개를 취소했습니다`); 그리기();
 });
+const 입고일말 = 날 => 날.slice(2);   /* 2026-10-22 → 26-10-22 */
 function 입고쪽(k){
-  const 줄 = 내입고(k), 달수 = new Map(); for(const r of 줄) 달수.set(r.날.slice(0, 7), (달수.get(r.날.slice(0, 7)) || 0) + 1);
-  const 월들 = [...달수].sort((a, b) => b[0].localeCompare(a[0])); if(!달수.has(월필)) 월필 = (월들[0] || [''])[0];
+  const 줄 = 내입고(k);
   const h = `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '다시 받기' : '벤더피아에서 불러오기'}</button><span class="표자리" style="padding:0">${글(입고말 || (입고 ? `벤더피아 구매사명 ${[...new Set(줄.map(r => r.사))].join(', ') || (묶음.find(g => g.이름 === k) || {}).구 || k} · 작년 이달부터 ${줄.length.toLocaleString()}건` : '벤더피아에 로그인된 컴퓨터에서 보입니다. 단가는 저장하지 않습니다.'))}</span></div>`;
   if(!입고) return h;
   if(!줄.length) return h + '<div class="state"><div class="big">작년 이달부터 구매입고가 없습니다</div></div>';
-  return h + 월탭(월들, 월말) + '<div class="표통"><table class="dpr-t"><thead><tr><th>입고일</th><th>단품명</th><th>발주수량</th><th>입고수량</th><th>입고단가</th></tr></thead><tbody>'
-    + 줄.filter(r => r.날.startsWith(월필)).sort((a, b) => b.날.localeCompare(a.날)).map(r => `<tr><td>${글(r.날)}</td><td>${VP단품단추.단추글(r.코드, r.이름)}</td><td class="num">${글(r.발주)}</td><td class="num">${글(r.입고)}</td><td class="num">${글(r.단가)}</td></tr>`).join('') + '</tbody></table></div>';
+  if(!날필){   /* v1.27.0 입고일마다 박스 하나 — 최근 것 먼저 */
+    const 날들 = new Map(); for(const r of 줄) 날들.set(r.날, [...(날들.get(r.날) || []), r]);
+    return h + '<div class="박스판"><div class="박스들">' + [...날들].sort((a, b) => b[0].localeCompare(a[0])).map(([날, 들]) => 박스(자리글(k, '입고', 날), '입고', 입고일말(날), `단품 ${new Set(들.map(r => r.코드)).size}개 · 입고 ${들.reduce((a, r) => a + (수로(r.입고) || 0), 0).toLocaleString()}개`)).join('') + '</div></div>';
+  }
+  const 그날 = 줄.filter(r => r.날 === 날필);
+  if(!그날.length) return h + '<div class="state"><div class="big">이 날짜의 구매입고가 없습니다</div></div>';
+  return h + '<div class="표통"><table class="dpr-t"><thead><tr><th>단품명</th><th>발주수량</th><th>입고수량</th><th>입고단가</th></tr></thead><tbody>'
+    + 그날.map(r => `<tr><td>${VP단품단추.단추글(r.코드, r.이름)}</td><td class="num">${글(r.발주)}</td><td class="num">${글(r.입고)}</td><td class="num">${글(r.단가)}</td></tr>`).join('') + '</tbody></table></div>';
 }
 /* 업체 박스 · 업체 안 세 박스 */
 const 그림 = { 업체: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>', 입고: '<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/>',
@@ -607,13 +614,13 @@ function 첫쪽(){
 }
 function 업체쪽(k){
   const 들 = 내용 ? 매칭들(k) : null, 된 = 들 && 들.filter(n => n.상 === '맞음' || n.상 === '단서').length;
-  return '<div class="박스판"><div class="박스들">' + 박스(자리글(k, '입고'), '입고', '구매입고', '벤더피아 · 월별') + ['PO', 'CI'].map(g => 박스(자리글(k, g), '서류', 갈래말[g], 서류 ? `서류 ${서류수(k, g)}개 · 월별` : '읽는 중…')).join('') + 박스(자리글(k, '단품'), '단품', '단품매칭', !들 ? '읽는 중…' : 들.length ? `명칭 ${들.length}개 중 ${된}개 연결` : '글로 옮긴 서류 없음') + '</div></div>';
+  return '<div class="박스판"><div class="박스들">' + 박스(자리글(k, '입고'), '입고', '구매입고', '벤더피아 · 입고일별') + ['PO', 'CI'].map(g => 박스(자리글(k, g), '서류', 갈래말[g], 서류 ? `서류 ${서류수(k, g)}개 · 월별` : '읽는 중…')).join('') + 박스(자리글(k, '단품'), '단품', '단품매칭', !들 ? '읽는 중…' : 들.length ? `명칭 ${들.length}개 중 ${된}개 연결` : '글로 옮긴 서류 없음') + '</div></div>';
 }
 /* 업체 = 수입서류 폴더에 있는 거래처만 */
 const 박스묶음 = () => Object.keys(서류 || {}).map(n => 묶음.find(g => g.이름 === n) || { 이름: n, 줄: [] });
 function 그리기(){
   const 속 = document.getElementById('속'), 품목쪽 = !업 && 박 === '품목';
-  document.getElementById('길').innerHTML = !업 && !품목쪽 ? '' : `<a href="#">← 업체</a>` + (품목쪽 ? '품목목록' : 박스이름[박] ? `<a href="${글(자리글(업))}">← ${글(업)}</a>${박스이름[박]}` : 글(업));
+  document.getElementById('길').innerHTML = !업 && !품목쪽 ? '' : `<a href="#">← 업체</a>` + (품목쪽 ? '품목목록' : 박스이름[박] ? `<a href="${글(자리글(업))}">← ${글(업)}</a>` + (날필 ? `<a href="${글(자리글(업, 박))}">← ${박스이름[박]}</a>${글(입고일말(날필))}` : 박스이름[박]) : 글(업));
   if(!품목쪽){
     const 앞 = 속.querySelector('.시트탭'), 밀 = 앞 ? 앞.scrollLeft : 0;
     속.innerHTML = !업 ? 첫쪽() : ({ 입고: 입고쪽, PO: 서류쪽, CI: 서류쪽, 단품: 매칭쪽 }[박] || 업체쪽)(업, 박);
