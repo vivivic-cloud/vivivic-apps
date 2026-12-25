@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""드라이브 「발주역입력/수입서류」 폴더의 원본 엑셀 → 수입관리 창고(발주서 PO · CI 제품목록만).
+
+  ~/.vivivic/venv/bin/python 수입서류엑셀.py ~/.vivivic/수입서류연결.json            # 셈만 + 엑셀 없는 서류·못 가린 엑셀 보기
+  ~/.vivivic/venv/bin/python 수입서류엑셀.py ~/.vivivic/수입서류연결.json --씀 --백업 <폴더>
+  ~/.vivivic/venv/bin/python 수입서류엑셀.py --시험
+
+사장님 12-25 「지금까지 한거 다 지우고 이 폴더 기준으로 다시 만들어」 · 「실제서류의 제품목록 부분을 업체 양식에 맞게 모두 보여줘」 ·
+「수량이 0인 제품도 일단 표기해」 · 「PO랑 CI는 확실히 나누고」 · 「모두 원본엑셀이 있는거 같으니 이를 참조하고」 · 「일단 발주서랑 CI만 가져와」.
+- 갈래 = 파일 이름이 아니라 **시트 안 제목**: PURCHASE ORDER·ORDER PREPARATION = PO, COMMERCIAL INVOICE·INVOICE = CI. 나머지(PROFORMA·ORDER FORM·PACKING LIST·SALES CONTRACT·집계표)는 안 가져옴.
+  한 파일에 PO(수정본·처음본)나 CI(신고용·업체용)가 여러 시트면 모두, 시트 이름과 함께.
+- 표 = 머리줄 ~ 합계 줄 앞. 칸 이름·차례·줄 그대로. 이름 없는 칸도 값이 있으면 `(이름 없는 칸)`. 수량이 0 이거나 빈 줄도 실음.
+- 가격·금액 값은 창고에 안 씀(`가림` 에 칸 이름만) · 계좌·연락처는 표 밖이라 안 실음 · 원본은 읽기만.
+- 창고: `_서류2026폴더` {거래처: [{차수, PO:[{이름, 드라이브}], CI:[…]}]} · `_서류내용_<거래처>`(800KB 넘으면 `~2`…) — 쓸 때 옛 `_서류내용_*` 는 모두 지우고 새로.
+  `_서류내용_` 꼴 = {올린때, 거래처, 조각, 파일들:[{차수, 서류:'PO'|'CI', 날짜, 날짜출처, 파일, 시트, 열, 머합?}], 줄:[{f: 파일들 번호, 값:{열: 글}, 가림?:[열], 합?:[위와 합친 열], 단품?}]}
+  머합 = 머리가 왼쪽 칸과 합쳐진 열 · 단품 = 수입서류단품.py 가 붙임
+"""
+import sys, os, re, json, time, functools, datetime, collections, subprocess, unicodedata, urllib.parse
+import openpyxl, xlrd
+from 비빅품목등록읽기 import 부름, 토큰, 값싸기, 값풀기, 뿌리, 문서들읽기
+import 수입서류단품 as 단품도구
+
+창고 = 'artifacts/vivivic-4b7ef/public/data/발주역입력_수입관리'
+문서 = '_서류내용_'
+목록 = '_서류2026폴더'
+갈래들 = ('PO', 'CI')
+엔 = lambda s: unicodedata.normalize('NFC', s)
+코드꼴 = re.compile(r'(?<!\d)(2\d-\d{3})[-_ ]+([A-Za-z]+)[-_]+(\d+)', re.I)
+가격말 = re.compile(r'운송비|运费|price|fob|amount|단가|금액|가격|매입가|원가|환율|운임|单价|金额|总价|价格|货值|usd|cny|rmb|currency|value|cost|[¥￥$€£]|마진|판매가|单\s*价|p\W*r\W*i\W*c\W*e', re.I)
+수량말 = re.compile(r'qty|quantity|수량|数量|pcs', re.I)
+합계칸말 = re.compile(r'^(sub)?total$|^합계$|^총계$|^합$|^合计$|^总计$')
+돈표 = re.compile(r'[¥￥$€£]|&yen;|(?:^|[^a-z])(?:cny|usd|rmb)(?:$|[^a-z])', re.I)
+연락말 = re.compile(r'\btel\b|\bfax\b|phone|mobile|e-?mail|@|attn|contact|담당|联系人|电话|手机|先生|小姐', re.I)
+계좌말 = re.compile(r'^\s*(?:bene|bank|swift|account|a/c|开户|收款|银行)', re.I)   # 송금 계좌 글 — 여기부터 표 끝(창고에 안 씀)
+합계말 = re.compile(r'total|合计|總計|总计|小计|합계', re.I)
+머리말 = re.compile(r'goods|marks|c/t|meas|cbm|n\.w|g\.w|unit|price|amount|fob|qty|quantity|수량|数量|pcs|product|desc|제품명|품명|品名|code|color|컬러|size|사이즈|尺寸|model|item', re.I)
+날짜꼴 = [(re.compile(r'(?<!\d)(20\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)'), lambda m: (m[1], m[2], m[3])),
+         (re.compile(r'(20\d\d)[.\-/](\d{1,2})[.\-/](\d{1,2})'), lambda m: (m[1], m[2], m[3])),
+         (re.compile(r'(20\d\d)年(\d{1,2})月(\d{1,2})'), lambda m: (m[1], m[2], m[3])),
+         (re.compile(r'\b(\d{1,2})-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*-(\d{2,4})\b', re.I), lambda m: (m[3] if len(m[3]) == 4 else '20' + m[3], str(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].index(m[2][:3].lower()) + 1), m[1])),
+         (re.compile(r'\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[.\-/ ]+(\d{1,2})[.\-/, ]+(20\d\d)', re.I), lambda m: (m[3], str(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].index(m[1][:3].lower()) + 1), m[2]))]
+
+
+class _합(str): """빈 글처럼 굴지만 「합친 칸에 덮인 자리」 임을 앎"""
+위합, 옆합 = _합(), _합()
+
+
+def 날짜(s):
+    for 꼴, 뽑 in 날짜꼴:
+        m = 꼴.search(str(s or ''))
+        if m:
+            y, mo, d = 뽑(m)
+            return f'{y}-{int(mo):02d}-{int(d):02d}'
+    return ''
+
+
+PO제목 = re.compile(r'^\W*(purchase order|order preparation)', re.I)
+CI제목 = re.compile(r'^\W*(comm?ercial|cermercial)\s*invoice\W*$|^\W*(ING[\d\-]+次)?\s*invoice\W*$', re.I)
+딴제목 = re.compile(r'^\W*(pro|per)forma\s*invoice|^\W*order form|^\W*sales contract|packing list', re.I)
+뺀이름 = re.compile(r'(^|/)OLD(/|$)|确认用|확인용|검수필요', re.I)   # 옛 초안 · 확인하려고 적은 사본
+이름없음 = '(이름 없는 칸)'
+
+
+def 시트갈래(rows):
+    for r in rows[:14]:
+        for v in r:
+            v = (v or '').strip()
+            if PO제목.search(v): return 'PO'
+            if CI제목.search(v): return 'CI'
+            if 딴제목.search(v): return ''
+    return ''
+
+
+def 글(v):
+    if v is None: return ''
+    if isinstance(v, float): v = round(v, 4); return str(int(v)) if v.is_integer() else str(v)
+    if isinstance(v, datetime.datetime): return v.strftime('%Y-%m-%d')
+    return '' if str(v).startswith('=DISPIMG(') else str(v).strip()   # 그림 칸 수식
+
+
+def 칸글(m): return re.sub(r'\s+', '', m.lower())
+
+
+def 가격칸(머리):   # 서류관리 js/match.js 가격칸 의 칸 고르기 그대로
+    칸 = set()
+    for c, m in enumerate(머리):
+        if not m:
+            if c - 1 in 칸: 칸.add(c)
+            continue
+        if 가격말.search(m) or 합계칸말.search(칸글(m)): 칸.add(c)
+    return 칸
+
+
+def 셈수(v):
+    v = re.sub(r'[\s,]', '', v or ''); return float(v) if re.fullmatch(r'\d+(\.\d+)?', v) else None
+
+
+def 합계줄인가(줄, r):
+    """「TOTAL」 글 없이 숫자만 적힌 합계 줄 — 글자가 없고 위 줄들을 더한 값과 같은 칸이 있음, 또는 글은 「*Remark …」 안내뿐이고 숫자가 있음"""
+    글들 = [v for v in r if v and re.search(r'[A-Za-z가-힣一-龥]', v)]
+    if len(줄) < 2 or any(not v.startswith('*') for v in 글들): return False
+    if 글들 and any(셈수(v) for v in r): return True
+    for c, v in enumerate(r):
+        n = 셈수(v); 위 = [셈수(x[c]) for x in 줄 if c < len(x)]; 위 = [x for x in 위 if x]
+        if n and len(위) > 1 and abs(sum(위) - n) <= (sum(위) * .1 if len(위) > 4 else .01): return True   # 고친 발주서는 합계가 안 맞기도 함(26-26차 648 ↔ 668)
+    return False
+
+
+def 합치기(rows, 범위들):
+    for r1, r2, c1, c2 in 범위들:   # 0부터, r2·c2 는 다음 자리
+        for i in range(r1, min(r2, len(rows))):
+            for j in range(c1, min(c2, len(rows[i]))):
+                if (i, j) != (r1, c1) and not rows[i][j]: rows[i][j] = 위합 if j == c1 else 옆합
+    return rows
+
+
+def 시트들(경로):
+    """엑셀 → [(시트 이름, rows 글 2차원)] · 보이는 시트만"""
+    확 = 경로.rsplit('.', 1)[-1].lower()
+    if 확 in ('xlsx', 'xlsm'):
+        wb = openpyxl.load_workbook(경로, data_only=True)
+        return [(ws.title, 합치기([[글(v) for v in r] for r in ws.iter_rows(min_row=1, min_col=1, values_only=True)], [(m.min_row - 1, m.max_row, m.min_col - 1, m.max_col) for m in ws.merged_cells.ranges]))
+                for ws in wb.worksheets if ws.sheet_state == 'visible']
+    if 확 == 'xls':
+        try: wb = xlrd.open_workbook(경로, formatting_info=True)   # 합친 칸은 이래야 나옴
+        except Exception: wb = xlrd.open_workbook(경로)
+        def 칸(c):
+            if c.ctype == xlrd.XL_CELL_DATE: return xlrd.xldate_as_datetime(c.value, wb.datemode).strftime('%Y-%m-%d')
+            return 글(c.value)
+        return [(ws.name, 합치기([[칸(c) for c in ws.row(i)] for i in range(ws.nrows)], ws.merged_cells)) for ws in wb.sheets() if ws.visibility == 0]
+    raise ValueError(확)
+
+
+비용말 = re.compile(r'inspection|검수비|deduct|reduce|blance|balance|deposit|compensation|claim|defect', re.I)   # 합계 밑 돈 셈 줄
+무상말 = re.compile(r'^(AS\b|spare|실리콘)', re.I)   # 합계 밑에 따로 적은 보상·예비 부품
+큰제목 = re.compile(r'HPC (2\d-\d+)')   # 한 시트에 여러 차수 발주서(HAPPYCO 26-13~16차)
+셈넣은칸 = re.compile(r'colou?r|mat(e)?ri?al|w\*d\*h', re.I)   # HAPPYCO 발주서는 숨긴 크기·색·재질 칸에 단가 셈을 적어 둠 → 숫자뿐이면 가림
+금액글뺌 = lambda v: re.sub(r'[\d,.]+ ?-> ?[\d,.]+으로 단가', '단가', re.sub(r'[*×]? ?[\d,.]+ ?위안화?', '', v)).strip()   # 글 속에 적힌 단가
+덮임 = lambda v: v is 위합 or v is 옆합
+
+
+def 머리찾기(rows, 부터=0, 까지=None):
+    """→ (머리줄 첫 자리, 첫 품목 줄 자리, 머리[]) 또는 None — 머리 낱말 3개 넘는 첫 줄, 두·세 줄 머리는 칸마다 이어 붙임"""
+    for h, r in enumerate(rows[부터:까지], 부터):
+        if sum(1 for v in r if v and 머리말.search(v)) < 3 or sum(셈수(v) is not None for v in r if v) > 1: continue   # 숫자가 여럿 = 제품 줄(모리 7차 CI 첫 줄 옆에 딴 작은 표의 머리가 붙어 있음)
+        첫 = h; 머리 = list(r)
+        글만 = lambda x: [v for v in x if v] if not any(re.search(r'\d', v) for v in x if v) else []
+        if h + 2 < len(rows) and len(글만(rows[h + 1])) < 3 and (글만(rows[h + 1]) or not any(rows[h + 1])) and all(가격말.search(v) for v in 글만(rows[h + 1])) and sum(1 for v in 글만(rows[h + 2]) if 머리말.search(v) or 합계말.search(v)) >= 3:   # 세 줄 머리(모리 발주서)
+            머리 = [' '.join(x for x in (a, b) if x) if b else a for a, b in zip(머리, rows[h + 1] + [''] * len(머리))]; h += 1
+        n = rows[h + 1] if h + 1 < len(rows) else []
+        if sum(1 for v in n if v) >= 3 and not any(re.search(r'\d', v) for v in n if v):
+            위머 = ''
+            for c, a in enumerate(머리):   # 옆으로 합친 윗머리는 아랫머리마다 붙음(「SIZE」 밑 W·D·H)
+                위머 = 위머 if a is 옆합 else a
+                if a is 옆합 and c < len(n) and n[c]: 머리[c] = '' if 가격말.search(위머) and 수량말.search(n[c]) else 위머   # 「Goods Value」 밑의 수량은 가격이 아님
+            머리 = [a if a is 옆합 and not b else ' '.join(x for x in (a, b) if x) for a, b in zip(머리 + [''] * (len(n) - len(머리)), n + [''] * (len(머리) - len(n)))]; h += 1
+        return 첫, h + 1, 머리
+    return None
+
+
+def 뽑기(rows):
+    """시트 → [(차수 꼬리, 머리, 품목 줄들, 머리 위 글)] · 품목 줄 = 머리 밑 ~ 합계 앞(소계 묶음은 건너뜀) + 합계 밑의 보상·예비 부품 줄과 수량 0 줄"""
+    찾 = 머리찾기(rows, 0, 60); out = []; 첫머리 = None; 남 = []
+    while 찾:
+        첫, 부터, 머리 = 찾
+        이름들 = {칸글(m) for m in 머리 if m}
+        if 첫머리 and len(이름들 & 첫머리) * 10 < len(이름들) * 7: 찾 = 머리찾기(rows, 부터); continue   # 밑에 붙은 딴 표(포장 목록)
+        첫머리 = 첫머리 or 이름들
+        다음 = 머리찾기(rows, 부터); 끝 = 다음[0] if 다음 else len(rows)
+        폭 = max(c for c, m in enumerate(머리) if m or m is 옆합) + 1
+        합 = lambda r, 앞: any(합계말.search(v) for v in r[:폭] if v) or 합계줄인가(앞, r)
+        소계 = lambda r: any('구성별 합계' in v for v in r if v)
+        줄 = []; 합계뒤 = 빈 = 0; 소계칸 = None
+        for i in range(부터, 끝):
+            r = rows[i]; 첫글 = next((v for v in r if v), '')
+            if 계좌말.search(첫글): break
+            if not 첫글:
+                빈 += not any(map(덮임, r))
+                if 줄 and 빈 >= 2 and not 합계뒤 and not any(합(q, 줄) for q in rows[i:끝]): break   # 합계 줄이 없는 표 = 빈 줄 둘이 끝
+                continue
+            빈 = 0
+            if 소계(r): 소계칸 = next(c for c, v in enumerate(r) if '구성별 합계' in (v or '')); continue
+            if 소계칸 is not None and r[소계칸] is 위합: continue
+            소계칸 = None
+            if 합계뒤:
+                수 = [r[c] for c, m in enumerate(머리) if m and 수량말.search(m) and c < len(r) and r[c]]
+                if 무상말.search(첫글) and not 비용말.search(첫글) or 수 and 수[0] == '0' and sum(map(bool, r)) >= 4: 줄.append(r)
+                else: 남.append((i, r))
+                continue
+            if 합(r, 줄): 합계뒤 = 1; continue
+            줄.append(r)
+        제 = next((m[1] for r in rows[max(0, 첫 - 3):첫] for v in r if v for m in [큰제목.search(v)] if m), '')
+        if 줄: out.append((제, 머리, 줄, rows[:첫]))
+        찾 = 다음
+    for i, r in 남:   # 플로라 발주서 합계 밑의 「부자재」 작은 목록(이름 · 수량)
+        if [v for v in r if v] == ['부자재']:
+            c = r.index('부자재'); 밑 = [q for _, q in 남 if q[c] and c + 1 < len(q) and re.fullmatch(r'\d+', q[c + 1]) and not any(q[c + 2:])]
+            if 밑: out.append(('', [''] * c + ['부자재', 옆합], 밑, out[0][3]))
+    뽑기.남 = 남   # 합계 밑에 남긴 줄(살펴보기용)
+    return out
+
+
+def 담기(뜻, 머리, 줄, 모음):
+    끝 = next((c for c, m in enumerate(머리) if m and re.search(r'^\d+ ?기준$|마진|판매가', m)), None)   # 표 오른쪽에 붙여 둔 환율·마진 셈은 이름까지 안 실음
+    폭 = 끝 if 끝 is not None else max(map(len, [머리, *줄]))
+    숫 = lambda v: re.fullmatch(r'[\d.,\s+\-*/×=()%]+', v)
+    머리 = [m if m is 옆합 or not 숫(m or '-') else '' for m in (머리 + [''] * 폭)[:폭]]; 숫칸 = set(); 머합 = []; 몇 = {}
+    for c in range(폭):
+        칸 = [r[c] for r in 줄 if c < len(r) and r[c]]
+        if not 머리[c]:
+            if not 칸: continue
+            if 머리[c] is 옆합 and c and 머리[c - 1]: 머리[c] = 머리[c - 1]; 머합.append(c)   # 옆으로 합친 머리 밑의 둘째 칸
+            else: 머리[c] = 이름없음; 숫칸 |= {c} if all(숫(v) for v in 칸) else set()   # 이름 없는 숫자 칸 = 가격일 수 있음
+    이름 = list(머리); 가림칸 = 가격칸(머리) | 숫칸
+    for c, m in enumerate(머리):   # 같은 머리가 둘이면 「 (2)」
+        if m: 몇[m] = 몇.get(m, 0) + 1; 이름[c] = m if 몇[m] == 1 else f'{m} ({몇[m]})'
+    쓸 = [c for c in range(폭) if 이름[c]]; f = len(모음['파일들']); 첫 = True
+    모음['파일들'].append({**뜻, '열': [이름[c] for c in 쓸], **({'머합': [이름[c] for c in 머합]} if 머합 else {})})
+    for r in 줄:
+        값, 가림, 합 = {}, [], [이름[c] for c in 쓸 if c < len(r) and r[c] is 위합 and not 첫]
+        for c in 쓸:
+            v = r[c] if c < len(r) else ''
+            if v and not 덮임(v): v = 금액글뺌(v)
+            if v and (c in 가림칸 or 돈표.search(v) or (머리[c] == 이름없음 or 셈넣은칸.search(머리[c])) and 숫(v)): 가림.append(이름[c])
+            elif v and not 연락말.search(v): 값[이름[c]] = v
+        if 값: 모음['줄'].append({'f': f, '값': 값, '가림': 가림, **({'합': 합} if 합 else {})}); 첫 = False
+
+def 위날짜(위):
+    """머리 위 글에서 「DATE」 붙은 칸 → 같은 칸 나머지 · 오른쪽 칸 · 바로 밑 줄(같은 칸부터) 차례로 첫 날짜"""
+    for j, r in enumerate(위):
+        for i, v in enumerate(r):
+            m = re.search(r'\bdate\b\s*[:：]?\s*(.*)', v or '', re.I)
+            if not m or re.search(r'deliver|due|eta\b|etd\b|arriv|ship|departure|납기|선적|交货|交期', v, re.I): continue   # 납기·선적일 말고 서류 날짜
+            밑 = 위[j + 1][i:] if j + 1 < len(위) else []
+            for w in [m[1]] + r[i + 1:] + 밑:
+                d = 날짜(w)
+                if d: return d
+    return ''
+
+
+def 차수이름(거, 폴더, 하위차, 이름들):
+    """폴더 이름에 26-NNN 번호가 없으면 파일 이름에서 찾아 앞에 — 벤더피아 구매발주와 맞추는 열쇠"""
+    if 거 in ('HAPPYCO', 'HAIBAOTE'):
+        m = re.search(r'(2\d-\d+)', 폴더) or re.search(r'(2\d-\d+)[次차]', ' '.join(이름들))
+        return f'{"해피코" if 거 == "HAPPYCO" else "해보트"} {m[1]}차' if m else 폴더
+    if not 하위차 and re.match(r'2\d-\d{3}', 폴더): return 폴더.strip()
+    셈 = collections.Counter(f'{a}-{b.upper()}-{c}' for n in 이름들 for a, b, c in 코드꼴.findall(n) if not 하위차 or int(c) == int(하위차) or 거 == 'Sung-E')
+    코 = 셈.most_common(1)[0][0] if 셈 else ''; 뒤 = re.sub(r'^\d{6}_' + re.escape(코) + '$', '', 폴더, flags=re.I) if not 하위차 else f'{하위차}차'
+    return f'{코} ({뒤.strip()})' if 코 and 뒤.strip() else 코 or 폴더.strip() + (f' {하위차}차' if 하위차 else '')
+
+
+def 금액뺌(이): return re.sub(r'[_ ]*(?:TT|[$￥¥]) ?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d\d(?!\d))', '', 이)   # 파일 이름에 적힌 송금액(「…_TT1,234.50.xlsx」)은 창고에 안 씀
+
+
+def 쓰기(거, 값, t):
+    줄 = 값['줄']; 크기 = len(json.dumps(값, ensure_ascii=False).encode()); n = max(1, -(-크기 // 800_000))
+    조각 = [줄[i * len(줄) // n:(i + 1) * len(줄) // n] for i in range(n)]
+    이름들 = [문서 + 거] + [f'{문서}{거}~{i + 1}' for i in range(1, n)]
+    for i, (이름, 몫) in enumerate(zip(이름들, 조각)):
+        v = {**값, '조각': n, '줄': 몫} if i == 0 else {'줄': 몫}
+        부름(f'https://firestore.googleapis.com/v1/{뿌리}:commit',
+            {'writes': [{'update': {'name': f'{뿌리}/{창고}/{이름}', 'fields': {k: 값싸기(x) for k, x in v.items()}}}]}, t)
+        받 = 부름(f'https://firestore.googleapis.com/v1/{뿌리}/{urllib.parse.quote(창고 + "/" + 이름)}', None, t)
+        if 값풀기(받['fields']['줄']) != 몫: print(f'✗ {이름} 창고 값이 읽은 줄과 다름'); sys.exit(3)
+    print(f'✓ 창고에 씀 {", ".join(이름들)} ({크기} 바이트) · 다시 읽어 같음')
+
+
+_표 = functools.lru_cache(1)(lambda 때: 토큰())
+def 표(): return _표(time.time() // 1800)   # 익명 로그인을 거래처마다 새로 하면 「TOO_MANY_ATTEMPTS」 로 막힘 — 30분마다 하나
+
+
+def 걷기(설정):
+    """폴더 → {거래처: [{차수, 엑셀:[(차수 폴더 아래 이름, 맥 경로)]}]}"""
+    s = 설정['비빅폴더']; 뿌 = next((os.path.join(s['뿌리'], x) for x in os.listdir(s['뿌리']) if 엔(x).startswith(s['이름'])), None) if os.path.isdir(s['뿌리']) else None
+    if not 뿌: raise SystemExit('✗ 수입서류 폴더가 이 맥에 안 보임')
+    모 = collections.defaultdict(list); 모름 = set()
+    for p, ds, fs in os.walk(뿌, onerror=lambda e: (_ for _ in ()).throw(e)):   # 못 읽는 폴더가 있으면 멈춤(서류가 사라진 것으로 보지 않게)
+        ds[:] = sorted(d for d in ds if d[0] not in '@#.')
+        for f in fs:
+            if f.startswith(('~$', '.')) or f == 'Thumbs.db': continue
+            q = os.path.join(p, f); r = 엔(os.path.relpath(q, 뿌))
+            앞 = max((k for k in s['거래처'] if r.startswith(k)), key=len, default=None)
+            if not 앞: 모름.add(r.split('/')[0]); continue
+            거 = s['거래처'][앞]; 칸 = r.split('/')[1 + 앞.count('/'):]
+            if len(칸) == 1 or 거 == 'HAIBAOTE': 칸 = ['', *칸]
+            하 = re.match(r'(\d+)차', 칸[1]) or re.search(r'Delux-(\d+)', 칸[-1], re.I) if re.search(r'\d+차-\d+차|\d+,\d+차', 칸[0]) else None   # 여러 차수가 한 폴더(11차-19차 · 35,36차)
+            모[거, 칸[0], 하[1] if 하 else ''].append(('/'.join(칸[1:]), q))
+    if 모름: print('⚠ 연결.json 에 없는 폴더', sorted(모름))
+    거래처 = collections.defaultdict(list)
+    for (거, 폴, 하), 들 in sorted(모.items()):
+        거래처[거].append({'차수': 차수이름(거, 폴, 하, [x for x, _ in 들]), '엑셀': [(x, q) for x, q in sorted(들) if x.lower().endswith(('.xls', '.xlsx', '.xlsm'))]})
+    for 거, 줄 in 거래처.items():
+        assert len({c['차수'] for c in 줄}) == len(줄), ('같은 차수 이름', 거, [c['차수'] for c in 줄])
+        줄.sort(key=lambda c: [int(n) for n in re.findall(r'\d+', c['차수'])][:3])
+    return 거래처
+
+
+def 드번호(길):   # 드라이브 동기 폴더가 파일마다 적어 둔 번호 = 화면 「원본 열기」
+    r = subprocess.run(['xattr', '-p', 'com.google.drivefs.item-id#S', 길], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ''
+
+
+def 읽기(차수들):
+    """한 거래처 → (모음, 목록 [{차수, PO:[], CI:[]}], 못 가린 시트들)"""
+    모음 = {'파일들': [], '줄': []}; 목 = [{'차수': c['차수'], 'PO': [], 'CI': []} for c in 차수들]; 못 = []; 본 = set()
+    for c, 자 in zip(차수들, 목):
+        for 이, 길 in c['엑셀']:
+            if 뺀이름.search(이): 못.append((c['차수'], 이, '뺀 이름')); continue
+            for 시트, rows in 시트들(길):
+                g = 시트갈래(rows); 파 = 이.split('/')[-1]
+                if g == 'CI' and re.search(r'(^|[^A-Z])PI([^A-Z]|$)', 파) and not re.search(r'(^|[^A-Z])CI([^A-Z]|$)', 파): g = ''   # PI 파일에 든 INVOICE 시트
+                if not g:
+                    if any(any(r) for r in rows): 못.append((c['차수'], 이, 시트))
+                    continue
+                뽑 = 뽑기(rows)
+                if not 뽑: 못.append((c['차수'], 이, 시트 + ' ⚠ 표 못 찾음')); continue
+                for 꼬, 머리, 줄, 위 in 뽑:
+                    c2 = next((d for d in 목 if 꼬 and d['차수'].endswith(f' {꼬}차')), 자); 이름 = 금액뺌(이); 날 = 위날짜(위) or 위날짜(rows)
+                    if (c2['차수'], 이름, 시트, 꼬, tuple(map(str, 머리)), len(줄)) in 본: continue   # 여러 차수가 한 발주서 파일이면 차수 폴더마다 같은 사본이 있음(HAPPYCO 26-13~16차)
+                    본.add((c2['차수'], 이름, 시트, 꼬, tuple(map(str, 머리)), len(줄)))
+                    담기({'차수': c2['차수'], '서류': g, '날짜': 날 or 날짜(이), '날짜출처': '서류' if 날 else '파일이름', '파일': 이름, '시트': 시트.strip()}, 머리, 줄, 모음)
+                    if not any(x['이름'] == 이름 for x in c2[g]): c2[g].append({'이름': 이름, '드라이브': 드번호(길)})
+    return 모음, [c for c in 목 if c['PO'] or c['CI']], 못
+
+
+def 시험():
+    머 = ['품명', 'code', 'Qty', 'Color', 'Price', '', '']
+    t = [머, ['가나', 'a_1', '3', '흑', '9', '메모', '5'], [위합, 'a_2', '0', '백', '9', '', ''], ['다라', 'a_3', '', '백', '9', '', '7'], ['TOTAL', '', '3', '', '27', '', ''], ['라마', 'a_4', '0', '적', '', '', ''], ['AS', '', '2', '', '4', '', ''], ['Inspection Fee', '', '', '', '140', '', '']]
+    [(_, 머리, 줄, _위)] = 뽑기(t); assert [r[1] for r in 줄] == ['a_1', 'a_2', 'a_3', 'a_4', ''], 줄   # 수량 0·빈칸 줄도, 합계 밑의 0 줄·보상 줄도 · 검수비는 뺌
+    모 = {'파일들': [], '줄': []}; 담기({'서류': 'PO'}, 머리, 줄, 모)
+    assert 모['파일들'][0]['열'] == ['품명', 'code', 'Qty', 'Color', 'Price', 이름없음, 이름없음 + ' (2)'], 모['파일들']
+    assert 모['줄'][0] == {'f': 0, '값': {'품명': '가나', 'code': 'a_1', 'Qty': '3', 'Color': '흑', 이름없음: '메모'}, '가림': ['Price', 이름없음 + ' (2)']} and 모['줄'][1]['합'] == ['품명']
+    assert not re.search(r'"(9|27|140|7)"', json.dumps(모, ensure_ascii=False))   # 가격이 하나도 안 남음
+    소 = 뽑기([머[:4], ['가', 'a', '1', ''], ['구성별 합계', '헤드', '1', ''], [위합, '깔판', '1', ''], ['Hardware', '볼트', '9', ''], ['TOTAL', '', '10', '']])
+    assert [r[0] for r in 소[0][2]] == ['가', 'Hardware'], 소
+    둘 = 뽑기([['HPC 26-13'], 머[:4], ['가', 'a', '1', ''], ['TOTAL', '', '1', ''], ['HPC 26-14 (59cbm)'], 머[:4], ['나', 'b', '2', ''], ['', '', '2', '']])
+    assert [(x[0], len(x[2])) for x in 둘] == [('26-13', 1), ('26-14', 2)] or [(x[0], len(x[2])) for x in 둘] == [('26-13', 1), ('26-14', 1)], 둘
+    assert 시트갈래([['PURCHASE ORDER']]) == 'PO' and 시트갈래([['COMMERCIAL INVOICE']]) == 'CI' and not 시트갈래([['PROFORMA INVOICE']]) and not 시트갈래([['PACKING LIST']])
+    삼 = 머리찾기([['product name', 'type', 'order quantity', 'price', 'Amount'], ['', '', '', '单价(FOB)', ''], ['제품명', '구성별', '발주수량', '단가(FOB)', '합계(금액)'], ['가', 'SS', '10', '19', '190']])
+    assert 삼[1] == 3 and 삼[2][2] == 'order quantity 발주수량' and 가격칸(삼[2]) == {3, 4}
+    assert 머리찾기([['QUANTITY', '', 'AMOUNT', 'desc'], ['', '', '', ''], ['base', '70', '27', 'QUANTITY', 'HS CODE', 'item']], 1) is None
+    assert 금액글뺌('실리콘 패드 2,000개*9위안화') == '실리콘 패드 2,000개' and 금액글뺌('*26차 부터 100 -> 200으로 단가 변경') == '*26차 부터 단가 변경'
+    assert 금액뺌('PI/가 PI 20251207_TT1,234.50.xlsx') == 'PI/가 PI 20251207.xlsx' and 차수이름('HAPPYCO', '26-8 - HAPPYCO', '', []) == '해피코 26-8차'
+    print('✓ 시험 통과')
+
+
+def main():
+    if '--시험' in sys.argv: return 시험()
+    뒤 = lambda 이름: sys.argv[sys.argv.index(이름) + 1] if 이름 in sys.argv else ''
+    씀, 백업 = '--씀' in sys.argv, 뒤('--백업')
+    if len(sys.argv) < 2 or 씀 and not 백업: print(__doc__); sys.exit(1)
+    거래처 = 걷기(json.load(open(os.path.expanduser(sys.argv[1]), encoding='utf-8'))); 다 = {}
+    for 거, 차수들 in 거래처.items():
+        다[거] = 모음, 목, 못 = 읽기(차수들)
+        셈 = collections.Counter(모음['파일들'][r['f']]['서류'] for r in 모음['줄'])
+        print(f'{거}: 차수 {len(목)} · 발주서 {sum(len(c["PO"]) for c in 목)}개 {셈["PO"]}줄 · CI {sum(len(c["CI"]) for c in 목)}개 {셈["CI"]}줄')
+        for g, 말 in (('PO', '발주서'), ('CI', 'CI')):
+            있 = {c['차수'] for c in 목 if c[g]}; 없 = [c['차수'] for c in 차수들 if c['차수'] not in 있]
+            if 없: print(f'  엑셀 {말} 없는 차수:', ' · '.join(없))
+        if '--못' in sys.argv: print('\n'.join('  안 가져온 시트 ' + ' | '.join(x) for x in 못))
+    if not 씀: return
+    t = 표(); 옛 = 문서들읽기(창고, t); os.makedirs(os.path.expanduser(백업), exist_ok=True)
+    길 = os.path.join(os.path.expanduser(백업), f'수입관리_{time.strftime("%m%d_%H%M%S")}.json'); json.dump(옛, open(길, 'w', encoding='utf-8'), ensure_ascii=False); print('백업', 길, len(옛), '문서')
+    자료 = 단품도구.자료읽기(t); 때 = datetime.datetime.now().isoformat(timespec='seconds')
+    for 거, (모음, 목, _) in 다.items():
+        print('단품', 거, {'·'.join(k): n for k, n in sorted(단품도구.붙이기(거, 모음, 자료).items())})
+        쓰기(거, {'올린때': 때, '거래처': 거, **모음}, t)
+    값 = {'올린때': 때, '거래처': {거: 목 for 거, (_, 목, _) in 다.items()}}
+    부름(f'https://firestore.googleapis.com/v1/{뿌리}:commit', {'writes': [{'update': {'name': f'{뿌리}/{창고}/{목록}', 'fields': {k: 값싸기(v) for k, v in 값.items()}}}]}, t)
+    받 = 부름(f'https://firestore.googleapis.com/v1/{뿌리}/{urllib.parse.quote(창고 + "/" + 목록)}', None, t)
+    if 값풀기(받['fields']['거래처']) != 값['거래처']: print('✗ 창고 목록이 읽은 것과 다름'); sys.exit(3)
+    지금 = 문서들읽기(창고, t); 새것 = {f'{문서}{거}' + (f'~{i}' if i > 1 else '') for 거 in 다 for i in range(1, (지금[문서 + 거].get('조각') or 1) + 1)}
+    남은 = sorted(k for k in 지금 if k.startswith(문서) and k not in 새것)   # 폴더에 없는 거래처·줄어든 조각
+    if 남은: 부름(f'https://firestore.googleapis.com/v1/{뿌리}:commit', {'writes': [{'delete': f'{뿌리}/{창고}/{k}'} for k in 남은]}, t)
+    print('✓ 창고에 씀 · 옛 문서 지움', 남은)
+
+
+if __name__ == '__main__': main()

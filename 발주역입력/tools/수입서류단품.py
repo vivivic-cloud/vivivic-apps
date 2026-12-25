@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""수입 서류(발주서 PO · CI/PL)의 제품 줄 ↔ 벤더피아 단품 — 수입관리 「서류내용」 의 「벤더피아 단품」 칸.
+"""수입 서류(발주서 PO · CI)의 제품 줄 ↔ 벤더피아 단품 — 수입관리 「서류내용」 의 「벤더피아 단품」 칸.
 
-  ~/.vivivic/venv/bin/python 수입서류단품.py [--거래처 YIJIAYI,Tongda] [--씀 --백업 <폴더>]   # 기본 = 셈만
+  ~/.vivivic/venv/bin/python 수입서류단품.py [--거래처 YIJIAYI,DP] [--씀 --백업 <폴더>]   # 기본 = 셈만
   python3 수입서류단품.py --시험
 
 읽기: 창고 `_서류내용_<거래처>`(줄) · `납품내역_단품목록`(벤더피아 단품 사본) · `docs_임시발주`(서류관리가 올린 벤더피아 구매발주목록 — 단가는 안 옮김).
@@ -168,7 +168,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
                 if v.get(h): 이은[h] = 엔(v[h])
                 elif 이은.get(h) and 양 is not None and (F.get('시트') != '표 PDF' or h in r.get('합', ())): 덧 += ' ' + 이은[h]; 덧칸[h] = 이은[h]
         코 = []
-        for h in 글칸:
+        for h in 글칸 + [h for h in 열 if h.startswith('(이름 없는 칸)')]:   # 모리 CI 는 표 오른쪽 이름 없는 칸에 단품코드를 적어 둠
             for t in re.split(r'[\s()/,]+', 엔(v.get(h))):
                 k = 코드열쇠(t)
                 if k in 단품 and k not in 코 and (re.search(r'code|벤더코드|^item no$', h.strip(), re.I) or re.search(r'[A-Za-z].*[_\-]|[_\-].*[A-Za-z]', k)): 코.append(k)
@@ -177,7 +177,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
             if len(같) == 1: 코 = 같
         적 = '' if 코 else next((t for h in 칸(글칸, r'code') for t in 엔(v.get(h)).split() if re.fullmatch(r'[A-Za-z]\w*[_▁\-]\w+', t)), '')
         정.append((F, v, 양, 글, 덧, 코, 글칸, 적)); 이은칸.append(덧칸)
-        if 코 and F['서류'] in ('PO', 'PI'):   # 같은 묶음(설명 칸이 빈 아랫줄 = 프레임/선반) 코드를 설명에 모음
+        if 코 and F['서류'] == 'PO':   # 같은 묶음(설명 칸이 빈 아랫줄 = 프레임/선반) 코드를 설명에 모음
             설칸 = 칸(열, r'description of goods|product name$|item name\(en\)|item no\. \(en\)')
             설 = next((엔(v[h]) for h in 설칸 if v.get(h)), '')
             if 설: 묶 = 설명말(설); 설명[F['차수']][묶] = []
@@ -196,14 +196,14 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
         품 = [k for m, k in 설.items() if set(말) <= set(m)]   # CI 에서 몇 낱말 빠진 꼴(「WHITE」 ↔ 「White / Silver Edge」) — 품는 것이 하나일 때만
         return 품[0] if len(품) == 1 else None
 
-    설코 = [설명찾기(F['차수'], 글) if F['서류'] == 'CIPL' and not 코 else None for F, v, 양, 글, 덧, 코, 글칸, 적 in 정]
+    설코 = [설명찾기(F['차수'], 글) if F['서류'] == 'CI' and not 코 else None for F, v, 양, 글, 덧, 코, 글칸, 적 in 정]
     실은 = collections.defaultdict(collections.Counter)   # 파일 → 코드별 CI 수량 합(프레임 하나를 여러 줄이 나눠 씀)
     for r, x, ks in zip(줄들, 정, 설코):
         for k in ks or []: 실은[r['f']][k] += x[2] or 0
 
     for i, (F, v, 양, 글, 덧, 코, 글칸, 적) in enumerate(정):
         차 = F['차수']; 산것, 발이름 = 차발[차]; 발글 = '벤더피아 구매발주 「' + ' · '.join(발이름) + '」'
-        if F.get('집계') or F['서류'] not in ('PO', 'PI', 'CIPL') or 합계줄.search(글): continue
+        if 합계줄.search(글): continue
         if 코:
             둘 = [x for k in 코 for x in 세트(산것, k)]
             결[i] = {'상': '맞음', '코드': 매(코), '후보': ['+'.join(매(둘))] if len(코) == 1 and len(둘) > 1 else [],
@@ -213,7 +213,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
         ks = 설코[i]
         if ks and 양 and all(산것.get(k) == 실은[줄들[i]['f']][k] for k in ks):
             결[i] = {'상': '맞음', '코드': 매(ks), '후보': [], '까닭': f'같은 차수 발주서의 설명과 같음 · {발글}와 수량도 같음'}; continue
-        if not 양 or not re.search(r'[A-Za-z가-힣]{2}', 글): 
+        if 양 is None and len(v) + len(줄들[i].get('가림', ())) < 3 or not re.search(r'[A-Za-z가-힣]{2}', 글):   # 수량이 0 이거나 빈 제품 줄도 실음(사장님 12-25) — 글만 한두 칸이면 제목·안내 줄
             if 양 and re.search(r'\d', 글): 결[i] = {'상': '없음', '코드': [], '후보': [], '까닭': '서류의 제품 글을 읽지 못함(번호·수량만 읽힘)'}
             continue
         줄낱 = 낱말(글 + 덧)
@@ -221,10 +221,10 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
         같 = list(dict.fromkeys(k for x in sorted(이꼴) for k in 이름들.get(x, [])))
         같산 = [k for k in 같 if 산것.get(k)]
         제색 = 낱말(글) & 색   # 색이 그 줄이 아니라 윗줄(합친 칸)에서 온 것이면 수량도 같아야 맞음(A/S 줄이 윗색을 물려받음)
-        if len(같산) == 1 and (제색 or not 낱(같산[0]) & 색 or 산것[같산[0]] == 양):
+        if len(같산) == 1 and (제색 or not 낱(같산[0]) & 색 or 산것[같산[0]] == 양 or not 양):
             결[i] = {'상': '맞음', '코드': 매(같산), '후보': [], '까닭': f'단품명이 글자까지 같음 · {발글}에 있음'}; continue
         if '화이트' in 줄낱: 줄낱.add('올화이트')   # 영어 서류의 white 는 화이트·올화이트를 못 가름 — 둘 다 후보
-        못, 말 = [], set(설명말(글)) if F['서류'] == 'CIPL' else set()
+        못, 말 = [], set(설명말(글)) if F['서류'] == 'CI' else set()
         for k in ([k for k in 산것 if k in 단품] or 산):
             n = 낱(k); 수줄, 수단 = ({w for w in x if w.isdigit() and len(w) > 2} for x in (줄낱, n))
             if 수줄 and 수단 and not 수줄 & 수단: continue
@@ -233,7 +233,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
             설닮 = max((len(말 & set(m)) / len(말) for m, ks2 in 설명[차].items() if k in ks2), default=0) if len(말) > 2 else 0   # 같은 차수 발주서 영어 설명과 겹침
             if not {w for w in 맞 - 색 if not w.isdigit()} and 설닮 < .6: continue
             무 = lambda ws: sum(1 / (1 + 잦[w]) ** .5 for w in ws)
-            못.append((max(무(맞) / 무(n), 설닮) + (.25 if 산것.get(k) == 양 else 0), 산것.get(k) == 양, k))
+            못.append((max(무(맞) / 무(n), 설닮) + (.25 if 양 and 산것.get(k) == 양 else 0), bool(양) and 산것.get(k) == 양, k))
         못.sort(key=lambda t: -t[0])
         못 = [t for t in 못 if t[0] >= max(.4, 못[0][0] * .75)]
         후 = 매(같); 수같 = bool(not 같 and 못 and 못[0][1])
@@ -241,7 +241,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
             x = '+'.join(매(세트(산것, k)))
             if x not in 후: 후.append(x)
         if ks: 후 = ['+'.join(매(ks))] + [x for x in 후 if x != '+'.join(매(ks))]
-        한 = [k for k in 산것 if k in 단품 and 산것[k] == 양] if 양 > 9 else []
+        한 = [k for k in 산것 if k in 단품 and 산것[k] == 양] if 양 and 양 > 9 else []
         수만 = '+'.join(매(세트(산것, 한[0]))) if 한 and len(세트(산것, 한[0])) == len(한) else ''
         if 수만 and (ks or 수만 not in 후): 후 = [수만] + [x for x in 후 if x != 수만] if ks else 후 + [수만]   # 발주서 설명과 수량이 어긋나면 수량이 맞는 것 먼저(모든랙 8차 측면 프레임 230)
         말 = [f'서류 코드 {적} 는 벤더피아 단품 목록에 없음'] if 적 else []
@@ -293,7 +293,7 @@ def 시험():
     단품 = {k: (k, n) for k, n in [('aa_1w', '가나책장 600 프레임 (화이트)'), ('aa_2w', '가나책장 600 선반 (화이트)'), ('bb_S', '다라행거 (실버)'), ('cc_Q1', '마바침대 QK (1/2)'), ('cc_Q2', '마바침대 QK (2/2)')]}
     발주 = {'26-900-가짜-01': [('aa_1w', 10), ('aa_2w', 10), ('bb_S', 7), ('cc_Q1', 5), ('cc_Q2', 5)]}
     파 = lambda 서, 열: {'차수': '26-900-가짜-01', '서류': 서, '파일': 서, '시트': 'S', '열': 열}
-    파일들 = [파('PO', ['Description of Goods', 'Code', 'Qty']), 파('CIPL', ['Description', 'Qty']), 파('PO', ['품명', 'Qty'])]
+    파일들 = [파('PO', ['Description of Goods', 'Code', 'Qty']), 파('CI', ['Description', 'Qty']), 파('PO', ['품명', 'Qty'])]
     줄 = [{'f': f, '값': v} for f, v in [
         (0, {'Description of Goods': 'Gana bookshelf 600 white', 'Code': 'aa▁1w', 'Qty': '10'}), (0, {'Code': 'aa_2w', 'Qty': '10'}),
         (0, {'Description of Goods': 'Dara hanger', 'Code': 'bb_S', 'Qty': '7'}), (0, {'Description of Goods': 'Mabar', 'Code': 'cc_Q1', 'Qty': '5'}),
@@ -318,7 +318,7 @@ def 시험():
     코머 = {**파('PO', ['품명', 'code#', 'Qty']), '시트': '표 PDF'}
     r4 = 잇기([코머, {**코머, '차수': '26-901-가짜'}], [{'f': f, '값': {'품명': n, 'code#': c, 'Qty': '3'}} for f, n, c in ((0, '다라 행거', 'zz_1'), (1, 'Dara hanger', 'zz▁1'), (0, '다라 행거', 'zz_2'), (0, '다라 행거', 'bb_S'), (1, '행거', 'zz-1'))], 단품, 발주); k4 = [o['명키'] for o in r4]
     assert k4[0] == k4[1] != k4[2] and k4[4] not in k4[:4] and '홀' not in r4[0] and r4[3]['상'] == '맞음'   # 이름이 달라도 코드가 같으면 한 줄
-    r5 = 잇기([파('PO', ['품명', '벤더코드', 'Qty']), 파('PI', ['ITEM NO', 'desc', 'Qty'])], [{'f': f, '값': v, **더} for f, v, 더 in (
+    r5 = 잇기([파('PO', ['품명', '벤더코드', 'Qty']), 파('PO', ['ITEM NO', 'desc', 'Qty'])], [{'f': f, '값': v, **더} for f, v, 더 in (
         (0, {'품명': '다라 행거', '벤더코드': 'bb_S', 'Qty': '3'}, {}), (0, {'품명': '라마 서랍', 'Qty': '3'}, {}), (0, {'품명': '라마 문', 'Qty': '3'}, {'합': ['벤더코드']}), (1, {'ITEM NO': 'QQ12W', 'desc': 'Qqq top white', 'Qty': '3'}, {}))], {**단품, 'QQ12W': ('QQ12W', '큐큐')}, 발주)
     assert 'bb_S' not in r5[1]['명'] and r5[1]['명키'] != r5[0]['명키'] and 'bb_S' in r5[2]['명']   # 빈 코드 칸은 윗줄 코드를 안 물려받음(합친 칸만)
     assert (r5[3]['상'], r5[3]['코드']) == ('맞음', ['QQ12W'])                  # 「ITEM NO」 칸의 코드(밑줄 없는 꼴)
@@ -331,7 +331,7 @@ def main():
     씀, 백업 = '--씀' in sys.argv, 뒤('--백업')
     if 씀 and not 백업: raise SystemExit('✗ --씀 은 --백업 <폴더> 와 같이')
     from 비빅품목등록읽기 import 토큰, 문서들읽기
-    from 수입서류내용 import 쓰기, 창고, 문서
+    from 수입서류엑셀 import 쓰기, 창고, 문서
     t = 토큰(); 자료 = 자료읽기(t); 고른 = [x for x in 뒤('--거래처').split(',') if x]
     모두 = lambda: {k: v for k, v in 문서들읽기(창고, t).items() if k.startswith(문서)}
     옛 = 모두(); 옛_원본 = json.loads(json.dumps(옛))
