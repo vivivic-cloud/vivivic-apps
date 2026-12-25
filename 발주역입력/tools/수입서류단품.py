@@ -157,6 +157,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
         F = 파일들[r['f']]; v = r['값']; 열 = F['열']
         if r['f'] != 앞f: 앞f, 이은, 묶 = r['f'], {}, None
         수칸 = 칸(열, r"qty|quantity|수량|数量|q'ty", r'carton|ctn|box|price|cbm|kg|weight|packages')
+        색표 = not 수칸; 수칸 = 수칸 or [h for h in 열 if re.fullmatch(r'\s*total\s*', h, re.I)]   # 색마다 칸을 나눈 표(해보트) = 「Total」 이 수량. 금액 합계 칸은 `가림` 이라 값에 없음
         글칸 = 칸(열, r'name|desc|model|colou?r|色|컬러|size|사이즈|尺寸|type|구성|item|goods|marks|dimension|품명|code|벤더코드|c/t|옵션|zh#', r'price|box size|packing|remark|carton|/ctn|hs code|HS number|item number|^\d+[.)] ?(marks|origin)')
         양 = next((수(v[h]) for h in 수칸 if 수(v.get(h)) is not None), None)
         글 = ' '.join(엔(v[h]) for h in 글칸 if v.get(h))
@@ -166,7 +167,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
             for h in 칸(글칸, '.', r'code'):
                 if '코드' in h and not v.get(h) and h not in r.get('합', ()): continue   # 빈 코드 칸 = 코드 없음(윗줄 코드를 물려받으면 딴 제품이 그 코드로 묶임) — 정말 합친 칸만 이음
                 if v.get(h): 이은[h] = 엔(v[h])
-                elif 이은.get(h) and 양 is not None and (F.get('시트') != '표 PDF' or h in r.get('합', ())): 덧 += ' ' + 이은[h]; 덧칸[h] = 이은[h]
+                elif 이은.get(h) and 양 is not None and (F.get('시트') != '표 PDF' and not 색표 or h in r.get('합', ())): 덧 += ' ' + 이은[h]; 덧칸[h] = 이은[h]
         코 = []
         for h in 글칸 + [h for h in 열 if h.startswith('(이름 없는 칸)')]:   # 모리 CI 는 표 오른쪽 이름 없는 칸에 단품코드를 적어 둠
             for t in re.split(r'[\s()/,]+', 엔(v.get(h))):
@@ -300,6 +301,8 @@ def 시험():
         (1, {'Description': 'GANA BOOKSHELF 600 WHITE', 'Qty': '4'}), (1, {'Description': 'Gana bookshelf 600 white', 'Qty': '6'}),
         (1, {'Description': 'TOTAL', 'Qty': '10'}), (1, {'Description': 'Spare part', 'Qty': '1'}), (1, {'Description': 'Spare part', 'Qty': '1'}),
         (2, {'품명': '다라행거 (실버)', 'Qty': '7'}), (2, {'품명': '다라행거 실버형', 'Qty': '7'}), (0, {'Code': 'aa_9z', 'Qty': '3'})]]
+    r6 = 잇기([파('CI', ['Desc of goods', 'SIZE', 'WH', 'Total'])], [{'f': 0, '값': {'Desc of goods': 'TABLE BOARD', 'SIZE': '1200*18', 'Total': '0'}}, {'f': 0, '값': {'SIZE': '1400*18', 'WH': '7', 'Total': '7'}, '합': ['Desc of goods']}], 단품, 발주)
+    assert r6[1]['양'] == 7 and r6[1]['명'] == 'TABLE BOARD · 1400*18'        # 색 칸마다 적은 수량 = 「Total」 칸
     r = 잇기(파일들, 줄, 단품, 발주); 상 = [o and (o['상'], o['코드']) for o in r]
     assert 상[0] == ('맞음', ['aa_1w']) and 상[1] == ('맞음', ['aa_2w'])          # 밑줄 꼴만 다른 코드
     assert 상[3] == ('맞음', ['cc_Q1']) and r[3]['후보'] == ['cc_Q1+cc_Q2']      # 상자 세트는 알려만 줌

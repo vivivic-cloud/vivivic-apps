@@ -200,6 +200,13 @@ def 뽑기(rows):
     return out
 
 
+def 수량합칸(머리, 줄):
+    """색마다 칸을 나눠 수량을 적은 표(해보트)의 「Total」 = 앞 색 칸들의 합 → 금액이 아니라 수량"""
+    얻 = lambda r, c: (셈수(r[c]) if c < len(r) else None) or 0
+    def 맞(c, a): return all(abs(얻(r, c) - sum(얻(r, d) for d in range(a, c))) < .01 for r in 줄)
+    return {c for c, m in enumerate(머리) if 합계칸말.search(칸글(m)) and sum(얻(r, c) > 0 for r in 줄) > 2 and any(맞(c, a) for a in range(c - 2))}
+
+
 def 담기(뜻, 머리, 줄, 모음):
     끝 = next((c for c, m in enumerate(머리) if m and re.search(r'^\d+ ?기준$|마진|판매가', m)), None)   # 표 오른쪽에 붙여 둔 환율·마진 셈은 이름까지 안 실음
     폭 = 끝 if 끝 is not None else max(map(len, [머리, *줄]))
@@ -211,7 +218,7 @@ def 담기(뜻, 머리, 줄, 모음):
             if not 칸: continue
             if 머리[c] is 옆합 and c and 머리[c - 1]: 머리[c] = 머리[c - 1]; 머합.append(c)   # 옆으로 합친 머리 밑의 둘째 칸
             else: 머리[c] = 이름없음; 숫칸 |= {c} if all(숫(v) for v in 칸) else set()   # 이름 없는 숫자 칸 = 가격일 수 있음
-    이름 = list(머리); 가림칸 = 가격칸(머리) | 숫칸
+    이름 = list(머리); 가림칸 = (가격칸(머리) | 숫칸) - 수량합칸(머리, 줄)
     for c, m in enumerate(머리):   # 같은 머리가 둘이면 「 (2)」
         if m: 몇[m] = 몇.get(m, 0) + 1; 이름[c] = m if 몇[m] == 1 else f'{m} ({몇[m]})'
     쓸 = [c for c in range(폭) if 이름[c]]; f = len(모음['파일들']); 첫 = True
@@ -339,6 +346,8 @@ def 시험():
     삼 = 머리찾기([['product name', 'type', 'order quantity', 'price', 'Amount'], ['', '', '', '单价(FOB)', ''], ['제품명', '구성별', '발주수량', '단가(FOB)', '합계(금액)'], ['가', 'SS', '10', '19', '190']])
     assert 삼[1] == 3 and 삼[2][2] == 'order quantity 발주수량' and 가격칸(삼[2]) == {3, 4}
     assert 머리찾기([['QUANTITY', '', 'AMOUNT', 'desc'], ['', '', '', ''], ['base', '70', '27', 'QUANTITY', 'HS CODE', 'item']], 1) is None
+    색표 = [['가', '1', '', '2', '3'], ['나', '', '4', '', '4'], ['다', '5', '5', '5', '15']]
+    assert 수량합칸(['품명', 'WH', 'BK', 'NO', 'Total'], 색표) == {4} and not 수량합칸(['품명', 'Qty', 'BK', 'Price', 'Total'], [r[:4] + ['99'] for r in 색표])
     assert 금액글뺌('실리콘 패드 2,000개*9위안화') == '실리콘 패드 2,000개' and 금액글뺌('*26차 부터 100 -> 200으로 단가 변경') == '*26차 부터 단가 변경'
     assert 금액뺌('PI/가 PI 20251207_TT1,234.50.xlsx') == 'PI/가 PI 20251207.xlsx' and 차수이름('HAPPYCO', '26-8 - HAPPYCO', '', []) == '해피코 26-8차'
     print('✓ 시험 통과')
