@@ -18,6 +18,7 @@
       const v = props[k]; if(v == null || v === false) continue;
       if(k === 'on') for(const n in v) e.addEventListener(n, v[n]);
       else if(k === 'class') e.className = v;
+      else if(k === '표이름') e.__표이름 = v;   /* 표기능.js — 달·거래처마다 정렬 따로 */
       else e.setAttribute(k, v === true ? '' : v);
     }
     kids.flat(9).forEach(c => { if(c != null && c !== false && c !== '') e.append(c); });
@@ -62,8 +63,9 @@
   /* 명세 찾기 줄 — 로앤·이룸 출고내역 「찾기 줄」(발주역입력/단품찾기.js 달기 {전체:true}) 과 같은 모양·같은 동작: 검색 칸 · n/전체 · ‹ › · Enter 다음 / Shift+Enter 이전 · 표 칸 글자(입력·고른 값 포함) 모두 · 띄어쓰기·대소문자 무시 · 낱말 모두 든 칸 */
   꼴.textContent += '.단찾{display:flex;align-items:center;gap:6px;margin:0 0 8px}.단찾 input{width:240px;max-width:60vw;height:24px;padding:1px 6px;font:inherit;font-size:12px;border:1px solid #C7C7C3;border-radius:4px}' +
     '.단찾 .n{font-size:12px;color:var(--vg-muted,#6e6e73);min-width:44px;text-align:center}.단찾 button{height:24px;min-width:26px;padding:0 6px;font:inherit;font-size:13px;border:1px solid #C7C7C3;border-radius:4px;background:var(--vg-bg,#fff);cursor:pointer}' +
-    'td.찾은{box-shadow:inset 0 0 0 2px #E5B800}td.찾음{box-shadow:inset 0 0 0 2px var(--vg-ink,#1d1d1f);background:#FFF59D}@media (max-width:600px){.단찾 input{font-size:16px;height:28px}}';
+    ':is(td,.vbpocard,.vbpsrow,.rowcard).찾은{box-shadow:inset 0 0 0 2px #E5B800}:is(td,.vbpocard,.vbpsrow,.rowcard).찾음{box-shadow:inset 0 0 0 2px var(--vg-ink,#1d1d1f);background:#FFF59D}@media (max-width:600px){.단찾 input{font-size:16px;height:28px}}';
   document.head.appendChild(꼴);
+  const 찾칸 = 'tbody td,.vbpocard,.vbpsrow,.rowcard.pdmpo';   /* 표 칸 + 발주관리 카드·발주서 줄·들어온 발주 카드 */
   let 찾말 = '', 찾지금 = -1, 찾맞은 = [], 쪽찾기 = false;
   /* 뿌리 = 찾을 범위를 돌려주는 함수(기본 = 줄이 든 .stm). 표 칸(tbody td) 글자 + 입력·고른 값. 옵.관찰 = 뿌리가 다시 그려지면 다시 찾음(쪽·박스 공통 줄) */
   function 명세찾기줄(뿌리0, 옵){
@@ -72,10 +74,10 @@
       h('button', { type:'button', 'data-d':'-1', title:'이전' }, '‹'), h('button', { type:'button', 'data-d':'1', title:'다음' }, '›'));
     const input = 줄.querySelector('input'), 뿌리 = 뿌리0 || (() => 줄.closest('.stm') || 줄.parentNode), 글자 = t => String(t ?? '').toLowerCase().replace(/\s+/g, '');
     const 표시 = () => { 줄.querySelector('.n').textContent = (찾맞은.length ? 찾지금 + 1 : 0) + '/' + 찾맞은.length;
-      (뿌리() || document).querySelectorAll('td.찾음').forEach(b => b.classList.remove('찾음')); const b = 찾맞은[찾지금]; if(b) b.classList.add('찾음'); };
-    const 찾 = () => { const r = 뿌리(); if(!r) return; r.querySelectorAll('td.찾은, td.찾음').forEach(b => b.classList.remove('찾은', '찾음'));
+      (뿌리() || document).querySelectorAll('.찾음').forEach(b => b.classList.remove('찾음')); const b = 찾맞은[찾지금]; if(b) b.classList.add('찾음'); };
+    const 찾 = () => { const r = 뿌리(); if(!r) return; r.querySelectorAll('.찾은,.찾음').forEach(b => b.classList.remove('찾은', '찾음'));
       const 낱 = 찾말.toLowerCase().split(/\s+/).filter(Boolean);
-      찾맞은 = 낱.length ? [...r.querySelectorAll('tbody td')].filter(td => { const g = 글자(td.textContent + ' ' + [...td.querySelectorAll('input,textarea')].map(x => x.value).join(' ') + ' ' + [...td.querySelectorAll('select')].map(x => (x.selectedOptions[0] || {}).textContent || '').join(' ')); return 낱.every(w => g.includes(w)); }) : [];
+      찾맞은 = 낱.length ? [...r.querySelectorAll(찾칸)].filter(td => { const g = 글자(td.textContent + ' ' + [...td.querySelectorAll('input,textarea')].map(x => x.value).join(' ') + ' ' + [...td.querySelectorAll('select')].map(x => (x.selectedOptions[0] || {}).textContent || '').join(' ')); return 낱.every(w => g.includes(w)); }) : [];
       찾맞은.forEach(b => b.classList.add('찾은')); if(찾지금 >= 찾맞은.length) 찾지금 = 찾맞은.length ? 0 : -1; 표시(); };
     const 통찾기 = b => { for(let e = b.parentElement; e && e !== document.body; e = e.parentElement){ const o = getComputedStyle(e); if(/auto|scroll/.test(o.overflowX + o.overflowY) && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) return e; } return null; };
     const 가기 = d => { if(찾맞은.some(b => !b.isConnected)) 찾(); if(!찾맞은.length) return; 찾지금 = 찾지금 < 0 ? (d < 0 ? 찾맞은.length - 1 : 0) : (찾지금 + d + 찾맞은.length) % 찾맞은.length; 표시();
@@ -426,7 +428,7 @@
       c.표.forEach(e => { if(!e.빨) return; const t = e.까닭.map(x => (x.match(/ · 차 (.+)$/) || [])[1]).filter(Boolean).pop();
         if(t) 차들.push((e.줄 >= 0 && n > 1 ? (e.줄 + 1) + '번줄 ' : '') + e.칸 + ' ' + t); });
       줄.forEach((_, i) => {
-        const tr = h('tr', {}), 삭 = c.삭(i);
+        const tr = h('tr', { 'data-m':sv.파일 + '|' + i }), 삭 = c.삭(i);   /* data-m = 표기능 줄 열쇠(정렬한 채 저장해도 줄 자리 그대로) */
         if(!삭){ 수합 += Number(c.값(i, '수량')) || 0; 금합 += Number(c.값(i, '금액')) || 0; }
         if(i === 0) tr.append(칸(S, d, sv, c, -1, '날짜', undefined, 잠김, n), 칸(S, d, sv, c, -1, '번호', undefined, 잠김, n));
         if(삭){   // v544 삭제한 줄 — 합계·검산·확정 조건에서 빠짐. 확정 전엔 「되돌리기」
@@ -466,7 +468,7 @@
     return [h('div', { class:'머리' }, h('span', { class:'제목' }, 달 + ' 명세서'), 확정단추, 보기단추, /현진/.test(S.v) && S.원 ? [가공단추(S), 알림] : null),
       확인사항(S, d),
       명세찾기줄(),
-      h('div', { class:'tw' }, h('table', { class:'dpr-t 명세표' },
+      h('div', { class:'tw' }, h('table', { class:'dpr-t 명세표', 표이름:'명세서|' + d.id },
         h('thead', {}, h('tr', {}, ['날짜', '번호', '품목', '수량', '단가', '금액', '합계', '차이', '도착 외주가공처', '실명세서'].map(t => h('th', { class:t === '도착 외주가공처' ? 'r2' : t === '실명세서' ? 'r1' : null }, t)))),
         h('tbody', {}, 몸)))];
   }
@@ -843,9 +845,9 @@
       if(!trs.length) trs.push(h('tr', {}, h('td', {}), h('td', {}), h('td', {}), h('td', {}), h('td', {}), h('td', {})));
       const 날td = h('td', { rowspan:trs.length > 1 ? trs.length : null }, h('div', { class:'칸속' }, h('span', {}, 글(c.값(-1, '날짜'))),
         실명단추(S, sv)));
-      trs[0].prepend(날td); 몸.push(...trs);
+      trs[0].prepend(날td); trs.forEach((tr, i) => { tr.dataset.m = sv.파일 + '|' + i; }); 몸.push(...trs);
     });
-    return h('div', { class:'tw' }, h('table', { class:'dpr-t 명세표 제품별' },
+    return h('div', { class:'tw' }, h('table', { class:'dpr-t 명세표 제품별', 표이름:'명세서제품별|' + d.id },
       h('thead', {}, h('tr', {}, ['날짜', '명세서', '제품', '부속', '재단', '엣지', '원장'].map(t => h('th', {}, t)))), h('tbody', {}, 몸)));
   }
   function 낱칸(S, 묶, td, d, sv, o){
@@ -966,9 +968,9 @@
         명.className = x ? '주' : '빨'; 명.title = x ? '미확인' : '연결 없음';
         명.append(동일단추(M.ctx, M.줄, l.거래처, l.명세품명, r, 목록, 명, 다시));
       }
-      return h('tr', {}, h('td', {}, l.거래처), h('td', {}, l.명세품명), 명, h('td', {}, r.품번), 확);
+      return h('tr', { 'data-m':동일열쇠(l.거래처, l.명세품명) }, h('td', {}, l.거래처), h('td', {}, l.명세품명), 명, h('td', {}, r.품번), 확);
     });
-    M.el.replaceChildren(몸.length ? h('div', { class:'tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['거래처', '품목(명세서)', '품명', '품번', '확인'].map(t => h('th', {}, t)))), h('tbody', {}, 몸))) : h('div', { class:'empty' }, '없습니다.'));
+    자리지킴(M.el, () => M.el.replaceChildren(몸.length ? h('div', { class:'tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['거래처', '품목(명세서)', '품명', '품번', '확인'].map(t => h('th', {}, t)))), h('tbody', {}, 몸))) : h('div', { class:'empty' }, '없습니다.')));   /* 고르거나 확인한 뒤 표가 맨 위로 튀지 않게 */
   }
   window.동일품 = {
     찾기, 열쇠:동일열쇠,

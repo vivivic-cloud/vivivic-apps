@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 질문 트리 — 입력폼·발주역입력 질문(파이어스토어 erp_questions)을 자리 나무로 봄.
      사장님 11-28: 「나중에 확인할 질문 트리가 필요한데?」 → 「질문 트리는 새 페이지로 열리게 하고, 실제로 트리 구조가 보여야지. 이게 뭐야」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.0
+     v1.2.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 단추 눌림 · 펼침 움직임(shared/표움직임.js). 표가 아니라 목록이라 정렬 · 칸 옮기기는 안 넣음.
      v1.1.0(11-28): 사장님 「질문 트리에 해당 영역에 대한 지시 요청을 제가 적을 수 있게 해 주세요」 — 자리(잎·탭)를 고르면 오른쪽 「지시」 칸 + 「지시 올리기」
        → erp_questions 문서 {종류:'지시', 상태 '새 지시'}(질문.js v6 지시올리기) · 그 자리 지시(새 지시·받음 = 위 · 끝남 = 접힘) · 나무 수 넷째 = 끝나지 않은 지시(보라) · 질문 수 셋은 지시 빼고(전과 같음).
      v1.0.0(11-28): 첫 판. 뿌리 입력폼(메뉴 박스 › 메뉴) · 발주역입력(묶음 › 페이지 › 탭) — 선(├ └)·들여쓰기 · ▸/▾ 접기 · 자리마다 대기(노랑)·답함(파랑)·실행함(초록) 수 ·
@@ -64,7 +65,7 @@ ul.t ul>li::after{content:"";position:absolute;left:0;top:15px;width:12px;border
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.1.0</div>
+  <div class="badge">v1.2.0</div>
 </header>
 <h1>질문 트리</h1>
 <div class="판"><div id="나무"></div><div id="곳"></div></div>
@@ -159,5 +160,6 @@ ul.t ul>li::after{content:"";position:absolute;left:0;top:15px;width:12px;border
   그림();
 })();
 </script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script>
 </body>
 </html>

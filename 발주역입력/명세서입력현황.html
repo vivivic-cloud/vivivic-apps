@@ -19,6 +19,8 @@
   .bad{background:#fde3e1}
   .none{background:#f3f3f3;color:#777}
   h2{font-size:15px;margin:20px 0 6px}
+  .btn{font:inherit;font-size:12px;min-height:32px;padding:0 10px;margin:4px 0;border:1px solid #ddd;border-radius:8px;background:#fff;color:inherit;cursor:pointer}
+  @media (pointer:coarse){.btn{min-height:44px}}
 </style>
 </head>
 <body>
@@ -27,7 +29,7 @@
 
 <h2>거래처별 현황</h2>
 <div id="찾기자리"></div>
-<div class="wrap">
+<div class="wrap 표통">
 <table>
 <thead><tr><th>거래처</th><th>1월 영림원 입력</th><th>명세서 확정(창고)</th><th>입력 못 한 것 · 문제</th></tr></thead>
 <tbody>
@@ -48,7 +50,9 @@
 
 <h2>지금 진행 중인 입력</h2>
 <div class="sub">진행 중인 입력 없음</div>
-<script src="../영림원외주입력/거래명세서.js?v=584"></script>
+<script src="../영림원외주입력/거래명세서.js?v=585"></script>
 <script>if(window.거래명세서&&거래명세서.찾기줄){ document.getElementById("찾기자리").appendChild(거래명세서.찾기줄(() => document.body, { 관찰:false })); }   /* 12-13 명세 목록 표 찾기 줄 */</script>
+<!-- 12-25 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 정렬 · 칸 옮기기 · 줄무늬 · 줄 높이 · 움직임 -->
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script><script>window.표기능.달기(document.body, { 열쇠:'발주역입력_명세서입력현황_표기능', 표:'table', 찾기뺌:() => true, 입력뺌:true, 단추:'h1' });</script>
 </body>
 </html>

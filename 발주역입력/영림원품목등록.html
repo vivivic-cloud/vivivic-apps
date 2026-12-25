@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 영림원품목등록 — 「품목등록test서버용」 엑셀의 시트 셋(품목등록업로드 · BOM등록업로드 · 원부자재) 목록.
      시트 단추(업체별단품.html 의 업체 단추와 같은 꼴) → 그 시트 표(머리 줄 칸 그대로, 모든 줄).
      사장님 11-18: 「이 파일 시트 모두 표기해야겠다. 영림원품목등록 이라는 메뉴를 만들어서 세 가지 시트가 모두 나오는 페이지로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.384.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.386.0
+     v2.386.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 · 「부드러운 움직임 빼먹지마」 — 모든 탭·창의 표 다시 점검: 찾기로 숨은 줄에 값이 들어가던 것 · 기록 표 밀린 칸 · 폰 좁은 칸 정렬 고침, 입력 표에도 찾기 한 칸, 원부자재 줄무늬·줄 높이, 움직임 = 표움직임.js v3(원부자재·합친 칸 포함) · 입력폼.js v592. v2.385.0 은 다른 방이 씀.
      v2.384.0(12-25): 사장님 「미리보기 기능들 적용안된 표 많은데? 너 입력폼 영림원 품목등록 전체표 다 본거니?」 — 정렬 없던 탭(기본값·본사창고·질문·기록·자재매칭·가공단가 등)도 머리 눌러 정렬 · 칸 옮기기 · 찾기 한 칸 · 표 모양(shared/표기능.js) · 둘째 누름이 내림으로 안 바뀌던 것 고침 · 입력폼.js v590. v2.383.0 은 다른 방이 씀.
      v2.382.1(12-25): 쪽길에서 「영림원품목등록 등록중」 뺌(파일·주소는 그대로 — 보드매입현황이 씀)
      v2.382.0(12-25): 사장님 「입력폼영림원품목등록 모바일 사용성 … 전체 모든 화면 점검해서 모바일에서 완벽하게」 · 「메뉴별 연결점 메뉴속 메뉴 … 최적화」 — 폰: 품명이 늘 보임(오른쪽·왼쪽 붙박이, 두 줄) · 「확인필요」 눌림 · 메뉴 고르면 저절로 접힘 + 단추에 지금 탭 · 보링수량 칸 누르면 띠에 「보링파일」 · 칸 넓이 = 0.3초 누르고 끌기. 입력설정 단추 묶음 · 「입력폼 ○○ →」.
@@ -636,14 +637,14 @@
 <script src="../shared/자재매입순위.js"></script>   <!-- v2.29.0 합판·필름 드롭 차례 = 매입 누계 순위(자료실만 읽음) -->
 <script src="../shared/쓰기지킴.js?v=12-25"></script><script src="../shared/끊김알림.js?v=1"></script><script src="../shared/돈자리.js?v=1"></script><script>쓰기지킴.상태.로그인필요 = true;</script>   <!-- v2.186.0 입력폼 로그인 없으면 쓰기 안 함 -->   <!-- 쓰기 안전장치(옛 판·잦은 쓰기 멈춤) — 모듈보다 먼저 -->
 <script type="module" src="영림원품목등록_폼.js?v=2.372.0"></script>   <!-- 창고·입력폼 로그인(두 쪽 같이) -->
-<link rel="stylesheet" href="영림원품목등록.css?v=2.382.0">
+<link rel="stylesheet" href="영림원품목등록.css?v=3.382.0">
 </head>
 <body class="받는중">
 <div class="wrap">
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="메뉴접기" onclick="document.body.classList.toggle('메뉴펼침');메뉴글()">메뉴 ▾</button> <a class="chip" id="폼메뉴" hidden style="margin-top:6px;text-decoration:none"></a> <button class="chip" id="엑셀내려" style="margin-top:6px">엑셀 내려받기</button> <button class="chip" id="엑셀올려" style="margin-top:6px">엑셀 올리기</button> <button class="chip" id="구글시트" style="margin-top:6px">구글 시트</button></div>   <!-- v2.359.0 엑셀 = 품목엑셀.js · v2.348.0 위 메뉴 접기·펼치기(모든 폭) -->
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v2.384.0</div>
+  <div class="badge">v2.386.0</div>
   <a id="질문표링크" href="질문표.html?표=기존품목등록" target="_blank" rel="noopener" style="font-size:12px;color:#2383e2">질문표</a>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
@@ -655,8 +656,8 @@
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
-<script src="터치범위.js?v=2"></script>   <!-- v2.34.0 폰 범위·복사·붙여넣기·채우기·지우기 -->
-<script src="표입력.js?v=21"></script>   <!-- v2.37.0 모든 입력 표 공통 -->
+<script src="터치범위.js?v=3"></script>   <!-- v2.34.0 폰 범위·복사·붙여넣기·채우기·지우기 -->
+<script src="표입력.js?v=22"></script>   <!-- v2.37.0 모든 입력 표 공통 -->
 <script>표입력.쪽('영림원품목등록');</script>
 <script src="칸넓이.js?v=7"></script>   <!-- v2.33.0 모든 표 칸 넓이 조정(마우스·손가락) -->
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
@@ -664,15 +665,15 @@
 <script src="색상두께자재.js?v=9"></script>   <!-- v2.218.0 색상 목록(색상두께자재.목록셈) -->
 <script src="업체단품고름.js?v=13"></script>   <!-- v2.262.0 새 업체별단품 줄 부속명·합판코드 → 품번(품목등록test서버용과 같이 씀) -->
 <script src="출고줄.js?v=3"></script>
-<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=2"></script><script src="영림원품목등록.js?v=2.384.0"></script>   <!-- 셈·화면(두 쪽 같이) -->
+<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.386.0"></script>   <!-- 셈·화면(두 쪽 같이) -->
 <script src="단가막.js?v=2"></script>   <!-- v2.346.1 규격 팝업 틀 금액 칸 흐림 풀기 = 이 창 벤더피아 로그인 -->
 <script src="품목엑셀.js?v=2"></script>   <!-- v2.359.0 엑셀 내려받기 · 올리기 -->
-<script src="규격찾기.js?v=32"></script>   <!-- v2.325.0 규격 칸 ▾ → 로앤·이룸 누계 사이즈 팝업 -->
+<script src="규격찾기.js?v=33"></script>   <!-- v2.325.0 규격 칸 ▾ → 로앤·이룸 누계 사이즈 팝업 -->
 <script src="../보링변환/보링도면.js?v=3"></script><script src="보링검색.js?v=19"></script>   <!-- v2.207.0 보링수량 칸 오른쪽 단추 「검색」 — 보링파일 도면 · 확인 입력 · 연결 -->
 <script src="../shared/폼결과.js?v=5b"></script>   <!-- v2.179.0 입력폼 지금 상태 · v4 등록중 쪽 고정 -->
-<script src="영림원품목등록_등록저장.js?v=2.384.0"></script>
+<script src="영림원품목등록_등록저장.js?v=2.386.0"></script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['.탭단추 .chip[data-u]']);</script><script src="../shared/질문.js?v=11"></script><script>질문.스스로('발주역입력/영림원품목등록','발주역입력 › 영림원품목등록');</script>   <!-- 질문(입력폼 v369, 11-28) -->
-<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=2"></script><script src="../shared/표기능.js?v=1"></script>
-<script>window.표기능.달기(document.getElementById('속'), { 열쇠:'영림원품목등록_표기능', 표:'table.dpr-t', 묶음:() => { const b = document.querySelector('.탭단추 .chip.on:not([data-t])'); return b ? b.dataset.u : ''; }, 정렬뺌:t => 고른 === 방법 || 정렬탭(표탭(t)), 옮김뺌:t => 고른 === 방법 || !!t.querySelector('td.편') || 흐름메뉴.includes(표탭(t)), 입력뺌:true, 단추:'#엑셀올려', 단추꼴:'chip' });</script>   <!-- 12-24 모든 표의 움직임 = 외부 소스 Motion 원본(MIT) -->
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script>
+<script>window.표기능.달기(document.getElementById('속'), { 열쇠:'영림원품목등록_표기능', 표:'table.dpr-t', 묶음:() => { const b = document.querySelector('.탭단추 .chip.on:not([data-t])'); return b ? b.dataset.u : ''; }, 정렬뺌:t => 고른 === 방법 || 정렬탭(표탭(t)), 옮김뺌:t => 고른 === 방법 || !!t.querySelector('td.편') || 흐름메뉴.includes(표탭(t)), 입력뺌:true, 찾기입력:true, 단추:'#엑셀올려', 단추꼴:'chip' }); window.표기능.달기(document.body, { 열쇠:'영림원품목등록_엑셀결과_표기능', 표:'#엑셀알림 table.dpr-t', 입력뺌:true });</script>   <!-- 12-24 모든 표의 움직임 = 외부 소스 Motion 원본(MIT) -->
 </body>
 </html>

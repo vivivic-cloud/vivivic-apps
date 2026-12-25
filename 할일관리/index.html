@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 할일관리 — 작업자 방이 사장님 답을 기다리는 일 한 줄 = 사장님 답 한 칸.
-     올린다: v1.5.0
+     올린다: v1.6.0
+     v1.6.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 20줄부터 찾기 한 칸(남은 일·처리완료, 리플 글까지) · 단추 눌림·펼침 움직임(shared/표움직임.js). 줄 차례 = 종류·차례·리플 묶음이라 정렬 · 칸 옮기기는 안 넣음.
      v1.5.0(12-16): 사장님 「그럼내가 못누르게 만들어야지」 — 화면 「답변확인」 단추 없앰(확인대기 줄 단추 없음). 답변확인은 질문한 Claude 가 할일.py 확인 으로만. 「처리완료」 단추는 그대로.
      v1.4.0(12-16): 「글자가 너무 작습니다」 — 질문·답 문단·답칸 7.5→11px · 메모 6.5→9.5px(여백 em 비율 그대로).
      v1.3.0(12-16): 사장님 「텍스트 1/2 작게 … 한국어 문단에 맞게 시안성좋게」·「입력칸 … 여러줄 … 상하 여백 비율맞춰 높이조절」 — 질문·답 문단 글자 절반(15→7.5px, 메모 13→6.5px) · keep-all · 줄간격 1.7 · 답칸 여러 줄(여백 em 비율, 내용 따라 높이).
@@ -30,6 +31,8 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:va
 #돌아감{color:#1a73e8;font-weight:600;text-decoration:none}
 #로그인{display:inline-block;margin:8px 0 0;color:#1a73e8;font-weight:600}
 #로그인[hidden]{display:none}
+#찾기{display:block;width:260px;max-width:100%;height:36px;margin:12px 0 0;padding:0 12px;font:inherit;font-size:16px;border:1px solid var(--vg-edge);border-radius:999px;background:#fff;color:inherit}
+#찾기[hidden]{display:none}
 h2,summary{font-size:14px;font-weight:800;color:var(--vg-ink);padding:20px 0 6px}
 summary{cursor:pointer}
 h2 span,summary span{color:var(--vg-muted);font-weight:600;margin-left:4px}
@@ -103,13 +106,14 @@ onAuthStateChanged(auth, u => {
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — Apps</div>
-  <div class="badge">v1.5.0</div>
+  <div class="badge">v1.6.0</div>
   <a id="돌아감" href="../영림원외주입력/영림원외주입력.html">← 돌아가기</a>
   <script>(r => { const u = r && new URL(r); if(u && u.origin === location.origin && !decodeURI(u.pathname).includes('/할일관리/')) document.getElementById('돌아감').href = r; })(document.referrer);</script>
   <script>document.currentScript.replaceWith(질문.벤더표());</script>   <!-- 12-16 「○○님 로그인됨」 -->
 </header>
 <h1>할일관리</h1>
 <a id="로그인" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인 필요</a>
+<input type="search" id="찾기" placeholder="찾기" aria-label="찾기" autocomplete="off" hidden>
 <main id="몸" aria-live="off"></main>
 </div>
 <script>
@@ -231,7 +235,9 @@ onAuthStateChanged(auth, u => {
   function 그림(){
     if(!목록) return;
     const 열 = 접 ? 접.open : false, 치던 = document.activeElement;
-    const 큰 = 큰줄(), 걸린 = 큰.filter(q => 거름 === '전체' || q.계정 === 거름);
+    const 큰 = 큰줄(), 낱 = 찾칸.value.toLowerCase().split(/\s+/).filter(Boolean); 찾칸.hidden = 큰.length < 20 && !낱.length;   /* v1.6.0 찾기 = 큰 줄 + 리플 글 */
+    const 맞음 = q => { if(!낱.length) return true; const t = [q, ...리플들(q.id)].map(x => [x.방, x.할일, x.답, x.메모, x.확인메모, 상태(x)].join(' ')).join(' ').toLowerCase(); return 낱.every(w => t.includes(w)); };
+    const 걸린 = 큰.filter(q => (거름 === '전체' || q.계정 === 거름) && 맞음(q));
     const 산것 = 걸린.filter(q => !다끝남(q)).sort((a, b) => (종류들.indexOf(a.종류 || 종류들[0]) + 1 || 9) - (종류들.indexOf(b.종류 || 종류들[0]) + 1 || 9) || (+a.차례 || 0) - (+b.차례 || 0));
     const 끝난것 = 걸린.filter(다끝남).sort((a, b) => String(b.처리한때 || '').localeCompare(String(a.처리한때 || '')));
     const 조각 = [];
@@ -269,6 +275,7 @@ onAuthStateChanged(auth, u => {
     if(a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && 몸.contains(a)){ a.addEventListener('blur', () => setTimeout(() => 받음(목록), 0), { once: true }); return; }
     틀 = 지금틀; 그림();
   }
+  const 찾칸 = document.getElementById('찾기'); 찾칸.addEventListener('input', () => { 쪽 = 0; 그림(); });
   addEventListener('resize', () => 줄들.forEach(o => { if(o.el.isConnected) 높이(o); }));
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') 줄들.forEach(저장); });
 
@@ -282,5 +289,6 @@ onAuthStateChanged(auth, u => {
   };
 })();
 </script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script>
 </body>
 </html>

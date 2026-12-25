@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 질문표 — 분배 방(Claude) 질문 · 사장님 답을 한 표로.
      사장님 12-08: 「질문표를 깃에 배포된 페이지로 만들어줘, 내가 입력한 거 니가 작업시키게」 · 「기존 질문 시스템(shared/질문.js, erp_questions)은 일단 두고 가볍게 니 질문표만 있는 걸로」
-     올린다: v1.5.0
+     올린다: v1.6.0
+     v1.6.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 질문·특성 두 표 머리 눌러 정렬 · 칸 옮기기 · 찾기(20줄부터) · 줄무늬 · 줄 높이 · 움직임(shared/표기능.js · 표움직임.js) · 두 칸을 이어 고치면 먼저 고친 칸이 옛 값으로 덮이던 것 = 저장을 하나씩 차례로. 붙여넣기·끌어 채우기는 안 넣음(한 문서를 통째로 쓰는 저장).
      v1.5.0(12-09): 사장님 「아니 글이 잘리잖아」 · 「칸넓이 조절해도 모든글 열바뀜으로 보이게 하고 칸넓이 조정한거 새로고침해도 안바뀌게」 — v1.4.0 한 줄 고정·자르기 되돌림:
        모든 칸 글 = 줄바꿈으로 전부(줄 높이 = 글 길이). 칸 넓이 = 칸넓이.js 로 조절 · 이 기기에 기억(새로고침 그대로) · 글 길이에 따라 열이 넓어지지 않음(fixed, 처음 넓이 = 머리 칸 넓이).
        숨어 있던 탭(특성)으로 바꿀 때 그 표 넓이를 다시 잼(숨은 표를 0 으로 잰 칸이 24px 로 굳던 것).
@@ -39,6 +40,7 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:va
 .chip:hover{background:var(--vg-fill)}
 .chip.on{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}
 .표통[hidden]{display:none}
+.탭칸{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.탭칸:has(>.표통[hidden]){display:none}   /* 찾기 칸이 그 탭 표와 같이 숨게 */
 .표통{flex:1 1 0;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--vg-bg)}
 .표통::-webkit-scrollbar{width:10px;height:10px}
 .표통::-webkit-scrollbar-track,.표통::-webkit-scrollbar-corner{background:var(--vg-fill)}
@@ -90,19 +92,19 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.5.0</div>
+  <div class="badge">v1.6.0</div>
 </header>
 <h1 id="제목">질문표</h1>
 <div class="탭단추" id="메뉴"><button class="chip" data-표="조혼품목등록">조혼</button><button class="chip" data-표="기존품목등록">기존</button></div>
 <div class="탭단추"><button class="chip on" data-탭="질문">질문</button><button class="chip" data-탭="특성">특성</button></div>
-<div class="표통" data-탭="질문"><table class="dpr-t">
+<div class="탭칸"><div class="표통" data-탭="질문"><table class="dpr-t">
 <thead><tr><th style="width:44px">번호</th><th style="width:300px">질문</th><th style="width:240px">근거</th><th style="width:200px">추천</th><th style="width:240px">사장님 답</th><th style="width:70px">시트</th><th style="width:80px">상태</th></tr></thead>
 <tbody></tbody>
-</table></div>
-<div class="표통" data-탭="특성" hidden><table class="dpr-t">
+</table></div></div>
+<div class="탭칸"><div class="표통" data-탭="특성" hidden><table class="dpr-t">
 <thead><tr><th style="width:44px">번호</th><th style="width:160px">항목</th><th style="width:560px">내용</th><th style="width:110px">근거(질문번호)</th><th style="width:70px">시트</th></tr></thead>
 <tbody></tbody>
-</table></div>
+</table></div></div>
 </div>
 <script src="칸넓이.js?v=7"></script>
 <script>
@@ -136,7 +138,7 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
       몸.innerHTML = '';
       const 줄만들기 = (q, 새) => {
         const tr = document.createElement('tr');
-        tr.className = 새 ? '새줄' : (상태칸 ? (q.상태 || '대기') : '');
+        tr.className = 새 ? '새줄' : (상태칸 ? (q.상태 || '대기') : ''); if(새) tr.dataset.표막 = ''; else tr.dataset.행 = q.번호;   /* 새 줄 = 정렬해도 맨 아래 */
         const 번 = document.createElement('td'); 번.className = 'num'; 번.textContent = 새 ? '' : q.번호; tr.appendChild(번);
         for(const k of 칸들){
           const td = document.createElement('td');
@@ -184,8 +186,12 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
       고침(번호, 바, td);
     }
 
-    async function 씀(바꾸기, td){
+    let 줄섬 = Promise.resolve();   /* 저장 = 문서 하나를 읽고 통째로 씀 → 겹치면 앞 저장이 지워짐. 하나씩 */
+    function 씀(바꾸기, td){
       if(td){ td.classList.remove('저장못'); td.classList.add('저장중'); }
+      const 약 = 줄섬.then(() => 하나씀(바꾸기, td)); 줄섬 = 약.catch(() => {}); return 약;
+    }
+    async function 하나씀(바꾸기, td){
       try{
         const s = await fbRead.getDoc(참조());   /* 저장 직전 새로 읽고 그 줄만 바꿈 */
         const 지금 = (s.exists() && Array.isArray(s.data().목록)) ? s.data().목록.map(x => Object.assign({}, x)) : [];
@@ -239,5 +245,6 @@ onAuthStateChanged(auth, u => { if(!u){ signInAnonymously(auth).catch(e => conso
   탭고름(decodeURIComponent(location.hash.slice(1)));
 })();
 </script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script><script>window.표기능.달기(document.querySelector('.wrap'), { 열쇠:'발주역입력_질문표_표기능', 표:'table.dpr-t', 입력뺌:true, 단추:'header .badge', 단추꼴:'chip' });</script>
 </body>
 </html>

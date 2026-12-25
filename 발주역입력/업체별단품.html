@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.24.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.25.0
+     v1.25.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 머리 눌러 정렬 · 칸 옮기기 · 줄무늬 · 줄 높이 · 움직임(shared/표기능.js · 표움직임.js) · 고른 칸 = 줄·칸 번호가 아니라 엑셀 행·원래 칸으로 기억(정렬·줄 삭제 뒤 다른 줄에 테두리 가던 것) · 칸 안 단품 검색을 치는 중 자료가 바뀌면 친 글이 사라지던 것 고침.
      v1.24.2(12-23): 사장님 「벤더피아 로그인되고 입력폼에 승인된사람ㅁ만」 — 조립비·철물비·합계 = 담당자 전용 칸 erp_prices/조립단가(저장소 규칙 = 입력폼 승인) + 벤더피아 로그인 둘 다일 때만.
      v1.24.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
      v1.24.0(12-23): 사장님 「업체별단품- 추가된 단품명 삭제버튼으로 삭제하게 해줘」 · 「전달완료랑 상관없이」 — 화면에서 추가한 단품(「+ 벤더피아 단품 추가」 줄 · 칸 안 「단품 추가」)의 「×」 → 「삭제」 단추, 단품명 바로 뒤. 전달완료여도 삭제됨(전엔 막음). 엑셀에서 온 단품엔 없음.
@@ -236,7 +237,7 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.24.2</div>
+  <div class="badge">v1.25.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
@@ -313,7 +314,7 @@ async function 업체고름(u){
   const { doc, onSnapshot } = window.fbRead;
   onSnapshot(doc(window.db, ...창고자리, 문서이름(u)), s => {
     받은[u] = s.exists() ? s.data() : { 칸:[], 줄:[] };
-    if(고른 === u) 그리기(받은[u]);
+    if(고른 === u){ if(후보칸 && 후보칸.closest('#속')) 다시그릴것 = true; else 그리기(받은[u]); }   /* 칸 안 검색 중엔 닫을 때 그림 */
   }, e => { if(고른===u) 속.innerHTML = `<div class="state"><div class="big">창고를 읽지 못했습니다</div><div class="why">${글((e&&(e.code||e.message))||'')}</div></div>`; });
 }
 
@@ -480,7 +481,7 @@ function 그리기(d){
   for(const r of 줄){
     const 옛코드 = ci>=0 ? String(r.v[ci]??'').trim() : '', 옛이름 = ni>=0 ? String(r.v[ni]??'').trim() : '';
     const x = 옛코드 && 바뀜[VP단품단추.키(옛코드)];   /* v1.4.0 교체된 단품 — 새 코드·이름, 옛 것은 죽은 글씨 */
-    h += (ci>=0 ? `<tr data-code="${글(x ? x.새코드 : 옛코드)}" data-nm="${글(x ? x.새이름 : 별명(옛이름))}" data-wc="${글(옛코드)}" data-wn="${글(옛이름)}">` : '<tr>') + 칸.map((k,i) => {
+    h += (ci>=0 ? `<tr data-행="${글(r.행)}" data-code="${글(x ? x.새코드 : 옛코드)}" data-nm="${글(x ? x.새이름 : 별명(옛이름))}" data-wc="${글(옛코드)}" data-wn="${글(옛이름)}">` : `<tr data-행="${글(r.행)}">`) + 칸.map((k,i) => {
       const cls = (i===0?'dpr-k':'') + (숫자칸.has(k)?' num':'');
       /* v1.3.0 단품명 칸 = 벤더피아연동 단품 단추(단품코드가 있는 줄만) */
       let 값 = i===ni && 옛코드 && 옛이름 ? VP단품단추.단추글(x ? x.새코드 : 옛코드, x ? x.새이름 : 별명(옛이름)) : 글(별명(r.v[i]));
@@ -491,7 +492,7 @@ function 그리기(d){
       if(i===ni && r.새 && 옛코드 && 옛이름 && !window.단품공유) 값 = 값.replace('</button></div>', `</button><button type="button" class="덧빼기 새빼기" data-c="${글(옛코드)}" title="화면에서 추가한 단품 — 삭제">삭제</button></div>`);   /* v1.24.0 */
       if(i===ni && 옛코드 && 옛이름) 값 = 추가칸(값, 옛코드);   /* v1.9.0 */
       const 표 = i===ni && 옛코드 ? ` data-ok="${글(옛코드)}" data-on="${글(옛이름)}"` : i===ci && 옛코드 ? ' data-단코="1"' : '';   /* v1.7.1 단품코드 칸 표시 */
-      return `<td${cls.trim()?` class="${cls.trim()}"`:''}${표}>${값}</td>`;
+      return `<td${cls.trim()?` class="${cls.trim()}"`:''}${표}${i===ni || i===ci ? ` data-정렬="${글(i===ni ? (x ? x.새이름 : 별명(옛이름)) : (x ? x.새코드 : 옛코드))}"` : ''}>${값}</td>`;
     }).join('') + 단가칸(옛코드) + '</tr>';
   }
   h += '</tbody></table>';
@@ -505,18 +506,19 @@ function 그리기(d){
 }
 
 /* ════ v1.15.0 단품 찾기 드롭 → 고르면 그 단품 칸으로 가서 칸 선택 · 칸 선택(누르면 테두리) — 보이기만 ════ */
-let 고른칸 = null, 찾후보 = [], 찾드롭 = null;   /* 고른칸 = {u 업체, r 줄 차례, c 칸 차례} */
+let 고른칸 = null, 찾후보 = [], 찾드롭 = null;   /* 고른칸 = {u 업체, r 엑셀 행(data-행), c 원래 칸 차례} — 정렬·칸 옮기기를 해도 같은 칸 */
+const 원칸들 = tr => window.표기능 ? window.표기능.원칸(tr) : [...tr.cells];
 const 표줄들 = () => [...document.querySelectorAll('#속 .dpr-t tbody > tr')];
 function 칸고름(td, 가기){
   document.querySelectorAll('#속 td.칸고름').forEach(x => x.classList.remove('칸고름'));
   if(!td){ 고른칸 = null; return; }
   td.classList.add('칸고름');
-  const tr = td.parentElement; 고른칸 = { u:고른, r:표줄들().indexOf(tr), c:[...tr.children].indexOf(td) };
+  const tr = td.parentElement; 고른칸 = { u:고른, r:tr.dataset.행, c:원칸들(tr).indexOf(td) };
   if(가기) td.scrollIntoView({ block:'center', inline:'nearest' });
 }
 function 칸고름다시(){
   if(!고른칸 || 고른칸.u !== 고른) return;
-  const tr = 표줄들()[고른칸.r], td = tr && tr.children[고른칸.c];
+  const tr = 표줄들().find(x => x.dataset.행 === 고른칸.r), td = tr && 원칸들(tr)[고른칸.c];
   if(td) td.classList.add('칸고름');
 }
 document.getElementById('속').addEventListener('click', e => {
@@ -543,7 +545,8 @@ function 찾그리기(){
     : '<div class="msg">맞는 단품 없음</div>';
 }
 function 찾고르기(tr){
-  if(!tr || !tr.isConnected) return;
+  if(tr && !tr.isConnected) tr = 표줄들().find(x => x.dataset.행 === tr.dataset.행);   /* 드롭이 뜬 사이 표가 다시 그려짐 */
+  if(!tr) return;
   const td = tr.querySelector('td[data-ok]') || tr.querySelector('td[data-단코]') || tr.children[0];
   찾닫기(); 칸고름(td, true);
 }
@@ -1021,5 +1024,6 @@ document.addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_업체별단품_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#고름 .chip']);</script><script src="../shared/질문.js?v=11"></script><script>if(!window.단품공유) 질문.스스로('발주역입력/업체별단품','발주역입력 › 업체별 단품명');</script>   <!-- 질문(입력폼 v369, 11-28) -->
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_업체별단품_표기능', 표:'table.dpr-t', 찾기뺌:() => true, 입력뺌:true, 단추:'header .badge', 단추꼴:'chip' });</script>
 </body>
 </html>
