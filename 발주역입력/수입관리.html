@@ -680,7 +680,7 @@ function 그리기(){
   if(단품명맵) VP단품단추.칠하기(document.getElementById('속'));
 }
 </script>
-<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=2"></script>
 <script>{ const 서류표 = () => 박 === 'PO' || 박 === 'CI'; window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_수입관리_표기능', 표:'table.dpr-t', 묶음:t => 서류표() ? [업, 박, t.previousElementSibling && t.previousElementSibling.textContent, [...document.querySelectorAll('#속 table.dpr-t')].indexOf(t)].join('|') : 박, 옮김뺌:서류표, 찾기뺌:서류표, 지킴:true, 입력뺌:true, 단추:'#벤상태', 단추꼴:'chip' }); }</script>
 </body>
 </html>
