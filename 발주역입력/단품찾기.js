@@ -6,6 +6,7 @@
    v3(12-14): 로앤·이룸 표가 보이는 줄만 그릴 때(보이는줄.js — 표통.__보이는줄) 찾기·n/전체·‹ › 는 표 전체 줄(그려지지 않은 줄 = 글자 사본)에서 같은 셈 · 옮길 땐 그 줄을 그려 보임.
      보이는줄이 없는 표(재단·조혼가구부속명·비빅품목등록)는 전과 같음.
    v4(12-23): 드롭 = 단품검색.js(친 낱말이 모두 든 단품만 · 비슷한 순 없앰) — 쓰는 쪽은 단품검색.js 를 먼저 싣는다.
+   v5(12-25): 정렬·칸 옮기기 뒤에도 같은 칸 — 칸 번호 = 원래 칸 차례(표기능.원칸) · 줄 차례가 바뀌면 지금 짚은 칸을 따라감.
    Enter = 다음 · Shift+Enter = 이전 · 이동 = 표 상자 안에서 그 칸으로 밀고 굵은 테. 검색 칸 드롭 = 표에 나온 거래처들의 업체별 단품명(업체단품목록.js — 단품검색.js 로 거름, 칸 10px 아래). */
 (function(){
   if(window.단품찾기) return;
@@ -14,12 +15,13 @@
   let 말 = '', 지금 = -1, 맞은 = [], 줄 = null, 드 = null, 드목 = [], 전체 = false, 붙은통 = null, 제판 = -1;
   /* v3 보이는줄 — 맞은 = {i 줄, c 칸, b 그 칸 단품 단추 차례(-1 = 칸)} */
   const 제얻기 = () => (전체 && 붙은통 && 붙은통.isConnected && 붙은통.__보이는줄) || null;
-  function 요소(m){ const 제 = 제얻기(), tr = 제 && m && 제.줄(m.i), td = tr && tr.cells[m.c]; if(!td) return null; return m.b < 0 ? td : (td.querySelectorAll('.vk .dn')[m.b] || null); }
+  const 칸들 = tr => window.표기능 ? window.표기능.원칸(tr) : [...tr.cells];   /* v5 */
+  function 요소(m){ const 제 = 제얻기(), tr = 제 && m && 제.줄(m.i), td = tr && 칸들(tr)[m.c]; if(!td) return null; return m.b < 0 ? td : (td.querySelectorAll('.vk .dn')[m.b] || null); }
   function 제찾기(제, 맞){ const o = [];
-    제.모든줄().forEach((tr, i) => { if(!tr) return; [...tr.cells].forEach((td, c) => {
+    제.모든줄().forEach((tr, i) => { if(!tr) return; const 원 = 제.차 ? 제.차[i] : i; 칸들(tr).forEach((td, c) => {
       const 맞단 = []; td.querySelectorAll('.vk .dn').forEach((b, k) => { if(맞(찾글(b.textContent + ' ' + (b.dataset.c || '')))) 맞단.push(k); });
-      if(맞단.length) 맞단.forEach(k => o.push({ i, c, b:k }));
-      else if(맞(찾글(td.textContent + ' ' + [...td.querySelectorAll('input,textarea')].map(x => x.value).join(' ')))) o.push({ i, c, b:-1 }); }); });
+      if(맞단.length) 맞단.forEach(k => o.push({ i, c, b:k, 원 }));
+      else if(맞(찾글(td.textContent + ' ' + [...td.querySelectorAll('input,textarea')].map(x => x.value).join(' ')))) o.push({ i, c, b:-1, 원 }); }); });
     return o; }
   function 표칠(){ if(!제얻기()) return; 맞은.forEach(m => { const el = 요소(m); if(el) el.classList.add('찾은'); }); const el = 요소(맞은[지금]); if(el) el.classList.add('찾음'); }
   const 풀틀 = document.createElement('textarea'), 풀 = t => { 풀틀.innerHTML = t; return 풀틀.value; };
@@ -34,7 +36,7 @@
     const 낱 = 말.toLowerCase().split(/\s+/).filter(Boolean);
     const 맞 = g => 낱.every(w => g.includes(w));
     const 제 = 제얻기();
-    if(제){ 맞은 = 낱.length ? 제찾기(제, 맞) : []; 제판 = 제.판; if(지금 >= 맞은.length) 지금 = 맞은.length ? 0 : -1; 표칠(); 표시(); return; }
+    if(제){ const 전 = 지금 >= 0 ? 맞은[지금] : null; 맞은 = 낱.length ? 제찾기(제, 맞) : []; 제판 = 제.판; if(전){ const j = 맞은.findIndex(m => m.원 === 전.원 && m.c === 전.c && m.b === 전.b); if(j >= 0) 지금 = j; } if(지금 >= 맞은.length) 지금 = 맞은.length ? 0 : -1; 표칠(); 표시(); return; }
     맞은 = 낱.length ? [...document.querySelectorAll('#속 .vk .dn')].filter(b => 맞(찾글(b.textContent + ' ' + (b.dataset.c || '')))) : [];
     if(전체 && 낱.length){ const 단추칸 = new Set(맞은.map(b => b.closest('td')));   /* v2 누계 표 모든 칸 글자 */
       const 칸들 = [...document.querySelectorAll('#속 .표통 tbody td')].filter(td => !단추칸.has(td) && 맞(찾글(td.textContent + ' ' + [...td.querySelectorAll('input,textarea')].map(x => x.value).join(' '))));

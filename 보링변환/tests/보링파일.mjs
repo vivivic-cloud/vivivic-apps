@@ -154,7 +154,7 @@ const 저장된 = await p.evaluate(() => window.__곳간.get('boring_bpp_pick/k1
 재기('저장 — 원래 단품코드 둘 · 부속명', 저장된 && 저장된.단품.map(d => d.업체 + ':' + d.코드).join(',') === '유한가구:YH-9,조혼가구:JH-001' && 저장된.부속명 === '측판', JSON.stringify(저장된));
 const 칩 = await p.$$eval('#bpb-dan .bpb-chip span', b => b.map(x => x.textContent));
 재기('고른 단품이 칩 둘로 남음', 칩.length === 2, 칩.join(' | '));
-await p.tap('#bpb-up'); await p.waitForTimeout(200);
+await p.tap('#bor-back button'); await p.waitForTimeout(200);
 const 바 = await p.evaluate(() => [...document.querySelectorAll('[data-bpb-key="k1"] .borf-t b')].map(b => b.textContent).concat(
   [(document.querySelector('[data-bpb-key="k1"] .borf-t i') || {}).textContent]));
 재기('파일 바 — 제품마다 「이름 / 더한 이름-부속명」 줄 + 원래 파일 이름', 바.join(' | ') === 'RIO 3단-측판 | OKAM 1200 상부장 / OKAM1200 상부-측판 | 764 side(O-O)..bpp', 바.join(' | '));
@@ -170,13 +170,13 @@ const 바2 = await p.$$eval('[data-bpb-key="k1"] .borf-t b', b => b.map(x => x.t
 const 표지k1 = await p.$eval('[data-bpb-key="k1"] .bpb-recent', b => [b.textContent, b.title]);
 재기('파일 바에 원본 수정일(올해 = 「MM-DD」 · 마우스 = 시각)', 표지k1[0] === '09-18' && 표지k1[1] === '원본 파일 수정일 ' + 올해 + '-09-18 17:13', 표지k1.join(' | '));
 재기('파일을 열어도 「연 때」 기록 안 씀', !(await p.evaluate(() => window.__곳간.has('boring_bpp_open/최근'))));
-await p.tap('#bpb-up'); await p.waitForTimeout(200);
+await p.tap('#bor-back button'); await p.waitForTimeout(200);
 const 뿌리 = await p.$$eval('#bpb-folders [data-bpb-into]', b => b.map(x => x.dataset.bpbInto + '=' + ((x.querySelector('.bpb-recent') || {}).textContent || '')));
 재기('폴더 = 안 파일 중 가장 늦은 날짜 · 최근 순', 뿌리.join('|') === 'RIO (FRONT 50mm)=11-03|OKAM 1200=09-18', 뿌리.join('|'));
 await p.tap('[data-bpb-into="OKAM 1200"]'); await p.waitForTimeout(150);
 const 안목 = await p.$$eval('#bpb-folders [data-bpb-into], #bpb-list [data-bpb-key]', b => b.map(x => (x.dataset.bpbInto || x.dataset.bpbKey) + '=' + ((x.querySelector('.bpb-recent') || {}).textContent || '')));
 재기('올해가 아니면 「YY-MM-DD」', 안목.join('|') === 'Door=19-10-18|k1=09-18', 안목.join('|'));
-await p.tap('#bpb-up'); await p.waitForTimeout(150);
+await p.tap('#bor-back button'); await p.waitForTimeout(150);
 재기('화면 오류 0', 오류.length === 0, 오류.join(' | '));
 
 // 맥에 드라이브가 붙어 있으면 — 진짜 파일 전부를 그 읽는 자로 그려 본다

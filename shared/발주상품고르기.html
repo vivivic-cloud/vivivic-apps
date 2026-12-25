@@ -130,7 +130,7 @@
                 ${칸('원장', x.원장 || [])}${칸('엣지필름', x.엣지필름 || [])}
                 <td style="padding:5px 8px;text-align:right;width:1%"><span class="inline-block px-1 rounded text-center font-black text-blue-600 bg-blue-50" style="min-width:2.5rem">${x.소요량 == null ? '&nbsp;' : esc(x.소요량)}</span></td></tr>`).join('');
             /* (영림원외주입력 v527) 공통:true 부속 = 「공통부속」 칸 따로(일반 부속과 나눔) — 공통 안 넘기면 예전 그대로 */
-            const 표 = l => `<div class="custom-scrollbar" style="overflow-x:auto;width:0;min-width:100%"><table class="text-[11px]" style="width:100%;border-collapse:collapse;white-space:nowrap"><tbody>${줄(l)}</tbody></table></div>`;
+            const 표 = l => `<div class="custom-scrollbar tw" style="overflow-x:auto;width:0;min-width:100%"><table class="text-[11px]" style="width:100%;border-collapse:collapse;white-space:nowrap"><tbody>${줄(l)}</tbody></table></div>`;
             const 머리 = t => `<div class="text-[10px] font-bold text-[#787774] px-1 uppercase tracking-wider">${t}</div>`;
             const 일반 = a.filter(x => !x.공통), 공통 = a.filter(x => x.공통);
             return `<div class="space-y-2">${머리('기본 발주 부속')}${일반.length
@@ -277,5 +277,7 @@
             }, 150);
         })();
     </script>
+    <!-- (영림원외주입력 12-25) 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 부속 바 표에도 줄무늬·줄 높이·움직임 -->
+    <script src="motion/motion.js?v=15.0.3"></script><script src="표움직임.js?v=4"></script><script src="표기능.js?v=2"></script><script>window.표기능.달기(document.getElementById('identity-list-container'), { 열쇠:'발주상품고르기_표기능', 표:'table', 찾기뺌:() => true, 입력뺌:true });</script>
 </body>
 </html>

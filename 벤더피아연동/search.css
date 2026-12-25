@@ -86,6 +86,9 @@
 #vp-root .vp-drop-item[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
 #vp-root .vp-note { margin: 12px 0 8px; font-size: 13px; color: var(--muted); }
+/* 12-26 [새 지시 최근 3개월] 반품스캔·구매입고·생산입고의 「이전 내역 불러오기」 */
+#vp-root button.vp-이전내역 { width: auto; align-self: flex-start; margin: 0 0 8px; padding: 6px 12px; border-radius: 999px; background: #f1f1ef; color: #37352f; font-size: 12px; font-weight: 600; }
+#vp-root button.vp-이전내역[hidden] { display: none; }
 
 /* ⚠⚠ 10-14 사장님 (배송관리 화면에서 짚어 보내신 말씀, 그대로):
      「가로스크롤로 모든 정보 다 보이게 해줘」
@@ -483,7 +486,6 @@
 #vp-root .vp-표단품들 { display: flex; gap: 8px; align-items: flex-start; overflow: hidden; white-space: nowrap; }
 
 /* CS등록 화면(주문관리 위, 10-22) — 자료가 어느 조회에서 오는지 작게. 배송목록으로 돌 때는 붉게 */
-#vp-root .vp-진단 { font: 10px/1.4 ui-monospace, monospace; color: var(--muted); margin: 2px 0 0; white-space: pre-wrap; word-break: break-all; user-select: text; }
 
 /* ── 상담내용보기 (10-27 [새 지시 상담내용보기]) — 표는 위 `.vp-table` 꼴 그대로, 여기는 머리 단추·긴 글 칸·쪽 넘김만 ── */
 #vp-root .vp-머리줄 { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }

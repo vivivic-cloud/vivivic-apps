@@ -131,6 +131,7 @@ const 꼴본다 = () => {
       await page.addStyleTag({ content: fs.readFileSync(path.join(확장, 'login.css'), 'utf8') + fs.readFileSync(path.join(확장, 'goods.css'), 'utf8') });
       await page.addScriptTag({ content: 흉내(자료) });
       await page.addScriptTag({ content: fs.readFileSync(path.join(확장, 'goods.js'), 'utf8') });
+      await page.evaluate(`(() => { const b = document.querySelector('.vp-조회단추') || (/ordermst/i.test(location.pathname) && document.querySelector('.vp-bar:not([style*=none]) button[type=submit]')); if (b) b.click(); })()`);   // 12-26 — 조회 전에는 안 받는다 → 「조회」 를 누르고 잰다
       await page.waitForTimeout(900);
       const 누르기 = async (글) => { await page.evaluate((t) => { const x = [...document.querySelectorAll('#vp-root .vp-gt tbody button')]
         .find((q) => (q.textContent || '').startsWith(t)); x && x.click(); }, 글); await page.waitForTimeout(250); };

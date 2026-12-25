@@ -1,4 +1,4 @@
-// 벤더피아 목록 받기 — 단품관리·상품관리·재고조회 화면과 메인 화면(미리 받기)이 함께 쓴다.
+// 벤더피아 목록 받기 — 단품관리·상품관리·재고조회 화면이 함께 쓴다.
 // 한 번 받은 목록은 크롬 안에 저장해 두고, 새로고침하거나 새로 로그인하기 전까지 다시 받지 않는다.
 const VP_DATA = (() => {
   // 화면별 설정
@@ -367,52 +367,6 @@ const VP_DATA = (() => {
     }
   }
 
-  // ── 미리 받기 ──────────────────────────────────────────────────────
-  // 지금 화면의 목록을 다 받은 뒤(메인 화면은 바로) 다른 메뉴가 쓸 목록을 뒤에서 조용히 받아 둔다. 각 화면이 처음 열 때 쓰는 것과 같은 조건이라
-  // 그 화면을 열면 저장해 둔 것이 바로 나온다. 벤더피아가 요청을 하나씩 처리해서 차례로 받는다.
-  let prefetching = null;  // 한 화면에서 두 번 시작하지 않는다
-  function prefetch() {
-    prefetching ||= prefetchAll();
-    return prefetching;
-  }
-  async function prefetchAll() {
-    const GOODS = "/System/Master/goods.aspx", SALES = "/System/Master/salesGoods.aspx", STOCK = "/System/Stock/StockList.aspx";
-    const today = new Date();
-    const start = new Date(today);
-    start.setMonth(start.getMonth() - 3);
-    const three = { from: ymd(start), to: ymd(today) };
-    const open = async (url) => (await idle(), new DOMParser().parseFromString(await (await 벤더피아받기(url, { credentials: "include" }, "뒤")).text(), "text/html"));
-    const noop = () => {};
-    const steps = [
-      // 단품관리 (상품관리 상세의 단품 버튼도 이것을 쓴다)
-      () => list(PAGES[GOODS], GOODS, "", { from: "2000-01-01" }, noop, undefined, null, true),
-      // 최근 3개월 단품별 순위 (단품관리·재고조회 첫 화면)
-      () => list({ nameCol: "단품명", rowCnt: "500", passes: 1 }, "/System/SResult/prePostDeliveryList4.aspx", "", three, noop, undefined, null, true),
-      // 재고조회 단품별 양품수 (연두색 단품 버튼)
-      () => list({ ...PAGES[STOCK], fixed: { ddlSearchType: "ALL" } }, STOCK, "전체", {}, noop, undefined, null, true),
-      // 상품관리 — 원래 화면의 처음 조건(판매상태·등록기간) 그대로
-      async () => {
-        const doc = await open(SALES);
-        const status = doc.getElementById("ddlStatus")?.value || "전체";
-        const from = doc.getElementById("dcStartDt")?.value || "2000-01-01";
-        const to = doc.getElementById("dcEndDt")?.value;
-        return list(PAGES[SALES], SALES, status, { from, to }, noop, undefined, doc, true);
-      },
-      // 최근 3개월 상품별 순위 (상품관리 첫 화면)
-      () => list({ nameCol: "상품명", rowCnt: "500", passes: 1 }, "/System/SResult/prePostDeliveryList2.aspx", "", three, noop, undefined, null, true),
-      // 재고조회 — 원래 화면의 처음 판매상태 그대로
-      async () => {
-        const doc = await open(STOCK);
-        return list(PAGES[STOCK], STOCK, doc.getElementById("ddlStatus")?.value || "전체", { from: "2000-01-01" }, noop, undefined, doc, true);
-      },
-      // 단품관리 상세의 관련 상품 (판매중 상품 전체 기간)
-      () => list(PAGES[SALES], SALES, "1", { from: "2000-01-01" }, noop, undefined, null, true),
-    ];
-    for (const step of steps) {
-      try { await step(); } catch (e) { /* 하나가 안 돼도 다음 것을 받는다 */ }
-    }
-  }
-
   // ── 이름표 (10-25 [새 지시 이름단추 느림]) ───────────────────────────
   // 배송관리·CS등록의 이름 단추는 상품·단품의 **이름과 코드만** 있으면 된다. 전체 목록(수십 번 요청·큰 HTML·저장)을 받는 대신
   //  화면에 보인 이름만 그 이름·코드로 하나씩 찾는다(`하나찾기`) — 전체 이름 모으기(`이름받기`)는 10-25 [새 지시 보인 이름만] 에 없앴다.
@@ -535,11 +489,12 @@ const VP_DATA = (() => {
     }
   }
   /* 12-23 [새 지시 수입관리 구매입고] 발주역입력 「수입관리」 가 연 이 탭에 `{__vp:"구매입고찾기", 표, 구매사들}` 을 물으면 그 구매사들의 구매입고(작년 같은 달 1일~오늘 · 0.35.55 「최근 1년」)를
-     `{__vp:"구매입고답", 표, 로그인, 줄:[[구매사명, PO번호, 입고일자, 단품코드, 단품명, 발주수량, 입고수량, 입고단가]]}` 로 건넨다. 조회만.
-     ⚠ 단가가 들었다 — 이 벤더피아 로그인으로 그때그때 받은 것만, 물은 깃 페이지의 화면에만. 확장 저장소·창고에 남기지 않는다(구매입고.js 와 같음). */
+     `{__vp:"구매입고답", 표, 로그인, 줄:[[구매사명, PO번호, 입고일자, 단품코드, 단품명, 발주수량, 입고수량, 구매발주명]]}` 로 건넨다. 조회만.
+     구매발주명(12-25)은 구매입고 표에 없어 그 구매사들의 구매발주목록(입고 기간 여섯 달 앞부터)에서 PO번호로 찾는다. 못 받아도 입고 줄은 건넨다.
+     ⚠ 입고단가는 건네지 않는다(12-25 사장님 「입고단가 삭제 하라고」). 받은 목록에는 단가가 들어 있어 확장 저장소에 남기지 않는다(구매입고.js 와 같음). */
   async function 구매입고받기(구매사들) {
     const url = "/System/Stock/POWList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 }, 오늘 = new Date(), from = ymd(new Date(오늘.getFullYear() - 1, 오늘.getMonth(), 1)), to = ymd(오늘);
-    const 칸 = ["구매사명", "PO번호", "입고일자", "단품코드", "단품명", "발주수량", "입고수량", "입고단가"], 맨 = (t) => String(t || "").replace(/\s+/g, "");
+    const 칸 = ["구매사명", "PO번호", "입고일자", "단품코드", "단품명", "발주수량", "입고수량"], 맨 = (t) => String(t || "").replace(/\s+/g, "");
     처음문서들.delete(url);
     const src = await 처음문서(url, "사람");
     처음문서들.delete(url);
@@ -555,7 +510,28 @@ const VP_DATA = (() => {
         for (const x of rows) 줄들.set(x[heads.indexOf("창고번호")], 칸.map((h) => x[heads.indexOf(h)]));
       }, undefined, src);
     } finally { if (store) await store.remove(열쇠); }
-    return { 로그인: true, 줄: [...줄들.values()].filter((x) => 원하는.has(맨(x[0]))), 까닭: 줄들.size < 총 ? "구매입고 " + 총 + "건 가운데 " + 줄들.size + "건만 받음" : "" };
+    const 줄 = [...줄들.values()].filter((x) => 원하는.has(맨(x[0])));
+    let 까닭 = 줄들.size < 총 ? "구매입고 " + 총 + "건 가운데 " + 줄들.size + "건만 받음" : "";
+    try { const 이름 = await 발주명들(new Set(줄.map((x) => 맨(x[0]))), from, to); for (const x of 줄) x.push(이름.get(x[1]) || ""); }
+    catch (e) { 까닭 ||= "구매발주명을 받지 못함"; }
+    return { 로그인: true, 줄, 까닭 };
+  }
+  async function 발주명들(구매사들, from, to) {
+    const url = "/System/Purchase/POList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2, serverSelect: ["구매사명", "ddlSupplier"] }, 이름 = new Map(), 앞 = new Date(from);
+    앞.setMonth(앞.getMonth() - 6);
+    const src = new DOMParser().parseFromString(await (await 벤더피아받기(url, { credentials: "include" }, "사람")).text(), "text/html");
+    const 고르기 = [...src.querySelectorAll("select")].find((s) => /ddlSupplier$/.test(s.name));
+    for (const o of 고르기.options) if (구매사들.has(o.text.replace(/\s+/g, ""))) {
+      const 열쇠 = PREFIX + [url, cfg.nameCol, "{}", o.value, ymd(앞), to].join("|");
+      try {
+        await list(cfg, url, o.value, { from: ymd(앞), to }, (heads, rows) => {
+          const [번, 명] = ["PO번호", "구매발주명"].map((h) => heads.indexOf(h));
+          if (rows.length && (번 < 0 || 명 < 0)) throw new Error("구매발주목록 표의 칸이 바뀌었습니다.");
+          for (const x of rows) 이름.set(x[번], x[명]);
+        }, undefined, src);
+      } finally { if (store) await store.remove(열쇠); }   /* 단가가 든 목록 — 남기지 않는다 */
+    }
+    return 이름;
   }
   if (typeof addEventListener === "function" && typeof location === "object" && /^https:\/\/(www\.)?vendorpia\.com$/.test(location.origin)) {
     const 깃집 = "https://vivivic-cloud.github.io";
@@ -579,7 +555,7 @@ const VP_DATA = (() => {
     });
   }
 
-  return { PAGES: PAGES_, list, ymd, prefetch, clearCache, 하나찾기, 단품검색, 받기: 벤더피아받기, 잡기 };
+  return { PAGES: PAGES_, list, ymd, clearCache, 하나찾기, 단품검색, 받기: 벤더피아받기, 잡기 };
 })();
 
 /* ── 공용 팝업 부품 `VP팝업(판, {머리, 몸})` (11-01 [새 지시 문의큰팝업]) ──

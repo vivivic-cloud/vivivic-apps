@@ -1,5 +1,6 @@
 <!-- ==========================================
      에이엠티.html
+     버전: v1.68.1 (2026-12-26) — 사장님 「이 뒤로가기가 언젠가 부터 이렇게 더블로 생겼어 이런거 다 찾아서 단순 뒤로가기만 되게 만들어」 — 거래처 판·날짜카드에 겹친 뒤로가기를 하나로(「← 거래처 고르기」, 날짜카드 「박스판」 뺌).
      버전: v1.68.0(12-16): 입력폼·발주역입력의 구글 로그인을 그대로 이어받음(../shared/구글이어받기.js) — 사장님 「이 구글 로그인 한번으로 연결이 가능하게 해주세요」
      버전: v1.67.1 (2026-11-23) — 쓰기지킴: 공용 쓰기 안전장치 ../shared/쓰기지킴.js 부름 — 옛 판 창이면 저장 멈춤(위 빨간 띠) · 같은 문서 10초 50번 넘게 쓰면 멈춤(주황) · 같은 내용 10초 안 다시 쓰기 건너뜀. 사장님 「이 앱은 앞으로 여러 사람이 계속 쓰게 될 앱인데, 이런 문제(옛 판 창이 공개 문서를 끝없이 덮어쓰기)는 발생 안 해야 되는 거 아닌가요?」
      버전: v1.67.0 (2026-11-21) — 주소 ?재단크기=<크기> 로 새 재단도 재단편집(결과 = 영림원품목등록 _재단도) · _cuttingPerSheet = shared 재단도한장(식 그대로)
@@ -782,17 +783,6 @@
             transition: background 0.15s, color 0.15s; z-index: 2;
         }
         .tl-dc-close:hover { background: #e3e2e0; color: #37352f; }
-        /* 날짜카드 머리글의 홈 길 — 박스 판(첫 화면)으로 돌아간다.
-           날짜카드는 덮개(z 8500)라 아래에 떠 있는 '← 박스판' 알약이 가려진다.
-           ← 전체보기(격자로)와 ✕(날짜카드 닫기)는 그대로 두고 홈만 더한다. */
-        .tl-dc-home {
-            display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
-            min-height: 36px; background: #f5f5f4; border: 1px solid #e3e2e0;
-            border-radius: 999px; padding: 0 13px 0 11px;
-            font-size: 12px; font-weight: 800; color: #37352f;
-            cursor: pointer; white-space: nowrap;
-        }
-        .tl-dc-home:active { background: #e3e2e0; }
         /* 날짜 좌우 화살표 (10-09 지시) — 폰에서 장갑 낀 손으로 누르는 자리라 44px 이다 */
         .tl-dc-날짜화살 {
             flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 0 6px;
@@ -2170,11 +2160,6 @@
         html[data-amtvendor="pick"] #order-timeline-section{ display:none !important; }
         #amt-vendor-bar{ display:none; align-items:center; gap:10px; margin:0 0 12px; }
         html[data-amtvendor="on"] #amt-vendor-bar{ display:flex; }
-        #amt-vendor-bar button{
-            border:1px solid var(--vg-edge); background:#fff; color:var(--vg-ink);
-            font-size:12px; font-weight:700; border-radius:999px; padding:6px 13px; cursor:pointer;
-        }
-        #amt-vendor-bar button:active{ background:var(--vg-fill); }
         #amt-vendor-bar span{ font-size:12px; font-weight:700; color:var(--vg-ink); }
 
         #amt-home .amth-sec b, #amt-vendor-home .amth-sec b{
@@ -2725,7 +2710,7 @@
             <div class="flex items-center gap-4">
                 <div class="flex items-center gap-2 mr-4">
                     <div class="font-black text-xl tracking-tighter text-[#37352f]">VIVIVIC</div>
-                    <span style="font-size:9px;font-weight:700;color:#b0aeaa;background:#f1f0ef;padding:1px 6px;border-radius:4px;letter-spacing:0.04em;font-family:ui-monospace,monospace;">v1.68.0</span>
+                    <span style="font-size:9px;font-weight:700;color:#b0aeaa;background:#f1f0ef;padding:1px 6px;border-radius:4px;letter-spacing:0.04em;font-family:ui-monospace,monospace;">v1.68.1</span>
                 </div>
                 <nav class="flex items-center gap-1">
                     <div id="nav-order" class="nav-link" onclick="switchPage('order')">발주서</div>
@@ -2865,12 +2850,12 @@
             <div class="amth-sec"><b>내 박스</b><span id="amth-mine-n">0개</span></div>
             <div class="amth-tiles" id="amth-mine"></div>
 
-            <p class="amth-foot">박스를 누르면 지금 쓰던 그 화면이 그대로 나옵니다.<br><b id="amth-ver">v1.68.0</b></p>
+            <p class="amth-foot">박스를 누르면 지금 쓰던 그 화면이 그대로 나옵니다.<br><b id="amth-ver">v1.68.1</b></p>
         </div>
     </div>
 
     <!-- 박스 안에서 첫 화면으로 돌아오는 자리 -->
-    <div id="amt-back"><button type="button" onclick="amtGoHome()">← 박스판</button></div>
+    <div id="amt-back"><button type="button" onclick="amtBack()">← 뒤로</button></div>
 
     <!-- 원장재고 — 원장에 실제로 쓰이는 원장·마감·마감색상 짝과 그 재고 -->
     <div id="amt-stock">
@@ -3019,7 +3004,6 @@
                 <div class="amth-tiles" id="amtv-mine"></div>
             </div>
             <div id="amt-vendor-bar">
-                <button type="button" onclick="amtVendorPick(null)">← 거래처 고르기</button>
                 <span id="amtv-now"></span>
             </div>
 
@@ -9641,10 +9625,6 @@
             panel.innerHTML = `
                 <button class="tl-dc-close" onclick="tlCloseDateCardExpand()">✕</button>
                 <div class="tl-dc-hdr">
-                    <button class="tl-dc-home" onclick="tlDcGoHome()" title="박스판으로">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
-                        <span>박스판</span>
-                    </button>
                     <button class="tl-dc-날짜화살" onclick="tlDc날짜옮기기(-1)" aria-label="하루 전">‹</button>
                     <div style="display:flex;align-items:baseline;gap:10px;">
                         <span class="tl-dc-day-num" style="color:${dayColor};">${info.day}</span>
@@ -9681,12 +9661,6 @@
             const 보던공정 = 판 ? (판.dataset.공정 || '') : '';
             window.tlExpandDateCard(새날);
             if (보던공정) { try { window.tlDcExpandSection(보던공정); } catch (e) {} }
-        };
-
-        // 날짜카드를 닫고 박스 판(첫 화면)으로 간다
-        window.tlDcGoHome = function() {
-            window.tlCloseDateCardExpand();
-            if (typeof amtGoHome === 'function') amtGoHome();
         };
 
         window.tlCloseDateCardExpand = function() {
@@ -16888,6 +16862,10 @@
         }
         window.addEventListener('resize', amtFitTop);
 
+        // 뒤로가기는 떠 있는 단추 하나 — 거래처를 골라 보는 중이면 거래처 판, 아니면 박스 판
+        function amtBack(){
+            if (document.documentElement.dataset.amtvendor === 'on') amtVendorPick(null); else amtGoHome();
+        }
         function amtGoHome(){
             amtFitTop();
             amtCurrentBox = null;

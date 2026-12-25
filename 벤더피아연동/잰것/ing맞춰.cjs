@@ -70,6 +70,7 @@ var VP_JOHON_PARTS = [];`;
                                   + fs.readFileSync(path.join(확장,'goods.css'),'utf8') });
   await page.addScriptTag({ content: VP흉내 });
   await page.addScriptTag({ content: fs.readFileSync(path.join(확장,'goods.js'),'utf8') });
+  await page.evaluate(`(() => { const b = document.querySelector('.vp-조회단추') || (/ordermst/i.test(location.pathname) && document.querySelector('.vp-bar:not([style*=none]) button[type=submit]')); if (b) b.click(); })()`);   // 12-26 — 조회 전에는 안 받는다 → 「조회」 를 누르고 잰다
   await page.waitForTimeout(1600);
   const 본것 = await page.evaluate(() => {
     const n = document.querySelector("#vp-root .vp-ing-note");

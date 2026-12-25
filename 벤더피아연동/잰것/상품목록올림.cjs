@@ -100,6 +100,7 @@ async function 한번(b, 줄, 제목, 판매중만) {
   await page.addScriptTag({ content: VP흉내(줄, 판매중만) });
   for (const f of ['johon.js', 'amt-draw.js', 'goods.js'])
     await page.addScriptTag({ content: fs.readFileSync(path.join(확장, f), 'utf8') }).catch((e) => 탈.push(f + ' ' + String(e).slice(0, 200)));
+  await page.evaluate(() => document.querySelector('.vp-조회단추').click());   // 12-26 — 조회 전에는 안 받는다
   await page.waitForFunction(() => window.__말.filter((t) => /^상품목록:/.test(t)).length >= 2 && window.__말.some((t) => /^단품목록:/.test(t)), null, { timeout: 20000 }).catch(() => {});
   const 말 = (await page.evaluate(() => window.__말)).filter((t) => /^(상품|단품)목록:/.test(t));
   const 부름 = await page.evaluate(() => window.__부름);
