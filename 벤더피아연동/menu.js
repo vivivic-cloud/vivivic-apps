@@ -9,6 +9,10 @@
 
   const PAGES = [
     { name: "배송관리", url: "/System/Delivery/firmDvList.aspx" },
+    /* 12-26 [새 지시 반품스캔 이사] 사장님(그대로): 「반품스캔은 이제 벤더피아 메인메뉴로 옮기고 화이어베이스 업로드가 아닌 벤더피아에 서 직접 자료를 받아오는 방식으로 바꾸자,
+         자료연결 방식은 벤더피아의 배송관리에서 CS열에 입력값이 있는 열을 기간 검색으로 보이게 ... 조회전까지는 자료를 불러오지마」
+       — 배송관리 쪽 + `#vgRet` → search.js 가 배송관리와 같은 표로 CS 값이 있는 줄만 보인다(조회만) */
+    { name: "반품스캔", url: "/System/Delivery/firmDvList.aspx#vgRet" },
     { name: "단품관리", url: "/System/Master/goods.aspx" },
     { name: "상품관리", url: "/System/Master/salesGoods.aspx" },
     { name: "재고조회", url: "/System/Stock/StockList.aspx" },
@@ -42,6 +46,7 @@
   /* 12-23 [새 지시 정사각박스] 사장님(그대로): 「벤더피아연동 현재 메뉴별박스를 정사각 박스로 만들어 깃에배포된 작업대 박스 처럼 나열해줘」 — 그림은 작업대와 같은 lucide 선 그림 */
   const 그림 = {
     배송관리: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+    반품스캔: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
     단품관리: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
     상품관리: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
     재고조회: '<path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/>',
@@ -85,6 +90,5 @@
   document.body.appendChild(root);
   document.documentElement.classList.add("vp-clean");
 
-  // 로그인 뒤 메인 화면에서 각 메뉴가 쓰는 목록을 뒤에서 조용히 받아 둔다 (이미 받아 둔 것은 건너뛴다)
-  VP_DATA.prefetch();
+  /* 12-26 [새 지시 조회 전 안 부름] 「자료를 조회전에 불러오는 곳이 있다면 막아줘」 → 여기서 다른 메뉴 목록을 미리 받던 것을 뺐다 */
 })();

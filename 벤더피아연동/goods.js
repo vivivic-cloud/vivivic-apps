@@ -298,12 +298,13 @@ const 한벌돌리기 = (단품곁다리) => {
         ${page.selects.map(([col, label, src]) =>
           `<select data-col="${col}" data-src="${src || ""}"><option value="">${label} 전체</option></select>`).join("")}
         <span class="vp-dates" ${page.noDates ? "hidden" : ""}><input type="date" name="from"><span>~</span><input type="date" name="to"></span>
+        <button type="button" class="vp-조회단추">조회</button>
       </div>
       <div class="vp-pillbar" hidden>
         <strong class="vp-pillbar-t"></strong>
         <div class="vp-pills"></div>
       </div>
-      <div class="vp-note">불러오는 중…</div>
+      <div class="vp-note">「조회」 를 누르면 목록을 불러옵니다.</div>
       <div class="vp-ing-note" hidden></div>
       <div class="vp-cached"></div>
       <div class="vp-표통 vp-목록표"><table class="vp-촘촘"><thead><tr></tr></thead></table></div>
@@ -1502,6 +1503,7 @@ const 한벌돌리기 = (단품곁다리) => {
   const serverSel = page.serverSelect && selects.find((x) => x.dataset.col === page.serverSelect[0]);
   const localSelects = selects.filter((x) => x !== serverSel);
   let loading = false;
+  let 조회함 = false;                                 // 12-26 — 「조회」 를 누르기 전에는 목록을 받지 않는다(아래 `조회하기`)
   let loadId = 0;
 
   // 현위치 = 창고, 창고가 0.본사면 매입처 (재고조회 상세의 「현위치」 탭과 같은 논리)
@@ -1629,6 +1631,7 @@ const 한벌돌리기 = (단품곁다리) => {
   };
   // 필터에 맞는 항목이 하나라도 있는 줄만 보여준다
   const apply = () => {
+    if (!조회함 && !곁다리) return;
     renderPills();
     const words = 검색낱말(q.value);
     const searchIdx = page.search.map(col).filter((i) => i >= 0);
@@ -1817,6 +1820,7 @@ const 한벌돌리기 = (단품곁다리) => {
        그 전에 화면을 떠나면 아무것도 안 올라갔다(11-02 사장님 「연결된 단품 양품수가 안보이는데」 — 창고는 11:43 세 칸 그대로). */
   let 받은단품목록 = null;
   async function load() {
+    if (!조회함 && !곁다리) return;                    // 조회 전에는 칸을 바꿔도 받지 않는다
     const id = ++loadId;
     groups.clear();
     pillNames.clear(); pillSig = "";
@@ -2376,8 +2380,13 @@ const 한벌돌리기 = (단품곁다리) => {
 
   filters.addEventListener("input", apply);
   filters.addEventListener("change", apply);
-  (곁다리 ? Promise.resolve() : load()).then(() => {
-    if (곁다리) return;   // 곁다리는 아래 `곁다리시작` 이 따로 돈다 (전체 목록을 받지 않는다)
+  /* 12-26 [새 지시 조회 전 안 부름] 사장님(그대로): 「조회전까지는 자료를 불러오지마,, 그외 벤더피아 연동에이연결점등의 이유없이 자료를 조회전에 불러오는 곳이 있다면 막아줘」
+     → 「조회」(또는 검색칸 Enter)를 눌러야 목록을 받는다. 예외 하나 — 다른 화면이 `#vp-q=이름` 으로 보낸 것(「단품관리로 가기」)은 그 링크가 조회다.
+     곁다리(배송관리·CS등록에서 부른 것)는 아래 `곁다리시작` 이 따로 돈다(전체 목록을 받지 않는다). */
+  function 조회하기() {
+    if (조회함) { if (!loading) load(); return; }
+    조회함 = true;
+    load().then(() => {
     for (const [s, v] of firstValues) if (v && [...s.options].some((o) => o.value === v)) s.value = v;
     apply();
     /* ④ 목록이 들어왔다고 알린다 — 배송관리가 이미 그려 둔 상품명 칸을 그때 단추로 바꾼다.
@@ -2405,10 +2414,14 @@ const 한벌돌리기 = (단품곁다리) => {
               window.VP말?.("수입정보:못받음 " + (e && e.message ? e.message : e)
                 + " · 길" + (어느길 || (window.VP밖에 ? "다리있음" : "다리없음")));
               console.warn("수입정보", e); })
-        : Promise.resolve()))
-      // 지금 화면의 목록을 다 받았으면 다른 메뉴가 쓸 목록을 뒤에서 받아 둔다
-      .then(() => VP_DATA.prefetch());
-  });
+        : Promise.resolve()));
+    });
+  }
+  if (!곁다리) {
+    filters.querySelector(".vp-조회단추").addEventListener("click", 조회하기);
+    q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); 조회하기(); } });
+    if (linkedFrom) 조회하기();
+  }
 
   /* ④ 곁다리 — 배송관리·CS등록이 쓸 **이름 단추**를 만들어 준다.
      ⚠ 없는 이름에는 **`null`** 을 돌려준다. 사장님 분부대로 그 칸은 **글자 그대로** 둔다 — 가짜 단추를 만들지 않는다.

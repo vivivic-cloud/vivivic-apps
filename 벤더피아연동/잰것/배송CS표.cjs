@@ -16,7 +16,7 @@ const 폼 = `<form name="aspnetForm" method="post" action="/System/Delivery/firm
 <input name="dcStartDt" id="dcStartDt" value="2026-07-23"><input name="dcEndDt" id="dcEndDt" value="2026-10-23">
 <select name="ddlRowCnt" id="ddlRowCnt"><option value="50">50</option></select><input type="image" name="btnSearch" id="btnSearch" src="s.gif"></form>`;
 const 표 = (머리, 줄들) => `<html><body><span>총 ${줄들.length} 건</span><table><tr>${머리.map((h) => `<th>${h}</th>`).join('')}</tr>${줄들.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
-const 주문폼 = `<form name="f" method="post" action="/System/Sales/orderMst.aspx" id="f"><input type="hidden" name="__VIEWSTATE" value="x">
+const 주문폼 = `<form name="f" method="post" action="/System/Sales/orderMst.aspx" id="f"><input type="hidden" name="__VIEWSTATE" value="x"><input name="dcStartDt" id="dcStartDt" value="2026-07-23"><input name="dcEndDt" id="dcEndDt" value="2026-10-23">
 <table id="원래화면"><tr><th>주문기간</th><td><input type="text" name="ctl00$txtFrom" value="2026/09/23"> ~ <input type="text" name="ctl00$txtTo" value="2026/10/23"></td></tr>
 <tr><th>주문번호</th><td><input type="text" name="ctl00$txtOrdNo"></td><th>수취인</th><td><input type="text" name="ctl00$txtRcv"></td></tr>
 <tr><th>주문자</th><td><input type="text" name="ctl00$txtOrd"></td><th>주소</th><td><input type="text" name="ctl00$txtAd"></td></tr>
@@ -56,6 +56,7 @@ const VP흉내 = `window.VP저장 = { get: async function(){return {};}, set: as
       await 쪽.addStyleTag({ content: ['login.css', 'search.css', 'goods.css'].map((f) => fs.readFileSync(path.join(확장, f), 'utf8')).join('\n') });
       await 쪽.addScriptTag({ content: VP흉내 });
       await 쪽.addScriptTag({ content: fs.readFileSync(path.join(확장, 'search.js'), 'utf8') });
+      await 쪽.evaluate(`(() => { const b = document.querySelector('.vp-조회단추') || (/ordermst/i.test(location.pathname) && document.querySelector('.vp-bar:not([style*=none]) button[type=submit]')); if (b) b.click(); })()`);   // 12-26 — 조회 전에는 안 받는다 → 「조회」 를 누르고 잰다
       await 쪽.waitForTimeout(1000);
       if (화면 === '배송관리') await 쪽.click('.vp-bar button[type=submit]');   // CS등록은 조회창이 없다 — 주문관리 목록을 스스로 읽는다(10-24)
       await 쪽.waitForTimeout(화면 === '배송관리' ? 1500 : 3500);
@@ -87,7 +88,7 @@ const VP흉내 = `window.VP저장 = { get: async function(){return {};}, set: as
         다름.forEach((x) => console.log('       ✗ ' + x));
         console.log('      기준 줄 높이 ' + 기준.줄높이 + ' · 우리 ' + 우리.줄높이 + ' ' + 못(Math.abs(기준.줄높이 - 우리.줄높이) < 1.5));
       }
-      console.log('    ★ 쪽 오류 ' + 탈.length + ' ' + 못(탈.length === 0));
+      console.log('    ★ 쪽 오류 ' + 탈.length + ' ' + 못(탈.length === 0) + (탈.length ? ' ' + 탈.join(' / ') : ''));
       if (process.env.DBG) console.log(JSON.stringify(await 쪽.evaluate(() => [...document.querySelectorAll('.vp-table tbody tr:first-child td')].map((t) => [t.textContent.slice(0,6), Math.round(t.getBoundingClientRect().height*10)/10, t.firstElementChild && t.firstElementChild.tagName]).filter((x) => x[1] > 47.9))));
       await 쪽.screenshot({ path: path.join(그림칸, '배송CS표-' + 화면 + '-' + 너비 + '.png') });
       if (화면 === 'CS등록' && 너비 === 1280) {
@@ -114,6 +115,7 @@ const VP흉내 = `window.VP저장 = { get: async function(){return {};}, set: as
     await 쪽.addStyleTag({ content: ['login.css', 'search.css', 'goods.css'].map((f) => fs.readFileSync(path.join(확장, f), 'utf8')).join('\n') });
     await 쪽.addScriptTag({ content: VP흉내 });
     await 쪽.addScriptTag({ content: fs.readFileSync(path.join(확장, 'search.js'), 'utf8') });
+    await 쪽.evaluate(`(() => { const b = document.querySelector('.vp-조회단추') || (/ordermst/i.test(location.pathname) && document.querySelector('.vp-bar:not([style*=none]) button[type=submit]')); if (b) b.click(); })()`);   // 12-26 — 조회 전에는 안 받는다 → 「조회」 를 누르고 잰다
     await 쪽.waitForTimeout(1500);
     const 줄값 = await 쪽.evaluate(() => { const e = document.querySelector('.vp-cs줄'); if (!e) return null; const c = getComputedStyle(e), s = getComputedStyle(e.querySelector('strong'));
       const h = getComputedStyle(document.querySelector('.vp-cs목록'), '::before');

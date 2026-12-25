@@ -13,6 +13,7 @@
 #vp-root .vp-filters input:focus,
 #vp-root .vp-filters select:focus { border-color: var(--ink); background: #fff; }
 #vp-root .vp-dates { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+#vp-root .vp-filters .vp-조회단추 { width: auto; margin: 0; padding: 12px 24px; }   /* 12-26 — 배송관리 「조회」 단추(`.vp-bar button`)와 같은 크기 */
 
 #vp-root .vp-note { margin: 16px 0 12px; font-size: 13px; color: var(--muted); }
 

@@ -8,8 +8,7 @@
        목록의 디자인 일관성을 유지해줘」
      → 주문관리(`/System/Sales/orderMst.aspx`)에서는 **그 페이지에 이미 그려진 주문관리 결과 표를 DOM 에서 그대로 읽어**
        우리 표 꼴로 다시 그린다(칸 이름·차례·값 모두 주문관리 것). 화면에는 「CS등록」 제목·← 메인·목록뿐이다.
-     ⚠ 목록이 비어 있으면(조회를 눌러야 뜨는 화면) 그 페이지의 조회 단추와 **같은 기본값 그대로** 한 번만 조회한다(조회만).
-     ⚠ 못 읽으면 빈 표 + 까닭 한 줄. 배송목록으로 대신하지 않는다.
+     ⚠⚠ 12-26 [새 지시 조회 전 안 부름] 「조회전까지는 자료를 불러오지마」 → 들어올 때 목록을 그리지도 조회하지도 않는다. 「조회」 를 누르면 전과 같은 표가 나온다.
      ⚠ 10-26 [새 지시 주문관리검색] 사장님(그대로): 「벤더피아 오리지날 주문관리 화면을 잘 살펴보고 이 페이지에 맞는 검색창 기능을
        배송관리의 검색창과 같은 멀티검색으로 만들어줘」 → 기간 + 검색창 하나(배송관리와 같은 꼴·같은 쓰임). 검색어를 주문관리 폼 칸
        (주문번호·상품코드·수취인·주문자·주소·상품명·수취인폰·주문자폰, 고르는 칸 여덟)에 나눠 **주문관리에** 묻는다(`plan`·`fetchList`).
@@ -20,6 +19,11 @@
   const startDt = document.getElementById("dcStartDt");
   const endDt = document.getElementById("dcEndDt");
   if (CS전용 ? !form : (!form || !searchBtn || !startDt || !endDt)) return;
+  /* 12-26 [새 지시 반품스캔 이사] 메인 메뉴 「반품스캔」 = `firmDvList.aspx#vgRet` — 배송관리와 같은 화면·같은 표에 **CS 칸에 값이 있는 줄만**.
+     사장님(그대로): 「벤더피아의 배송관리에서 CS열에 입력값이 있는 열을 기간 검색으로 보이게 ... 조회전까지는 자료를 불러오지마」
+     묻는 값 = 원래 화면 고르는 칸 CS(`ddlCSType`) 의 X(반품교환AS). 12-26 사장님 크롬에서 잼: 한 달 X 681줄 = 반품 249 + 교환 191 + AS 241,
+     모두 CS 칸에 값이 있고, 하루치 전체 목록에서 CS 값이 있는 줄은 모두 X 에 들어 있었다. 「취소」 로 묻는 줄은 CS 칸이 비어 있다. */
+  const 반품보기 = !CS전용 && /(^|[#&])vgRet\b/i.test(location.hash || "");
 
   const fieldNames = [...new FormData(form).keys()];
   const fullName = (id) => fieldNames.find((n) => n === id || n.endsWith("$" + id)) || id;
@@ -108,7 +112,6 @@
       .map((tr) => [...tr.children].map((c) => c.textContent.trim()));
     return { count, heads, rows, 몸 };
   }
-  let 마지막응답 = null;
   async function 보내기(틀, 이름, 몫, rowCnt) {
     const fd = new FormData(틀.form);
     for (const k of [...fd.keys()]) if (k.includes("chkItem")) fd.delete(k);
@@ -119,8 +122,6 @@
     if (틀.행수칸) fd.set(틀.행수칸, rowCnt);
     for (const [id, v] of Object.entries(몫)) fd.set(이름(id), v);
     const res = await 벤더피아(틀.form.action, { method: "POST", body: fd, credentials: "include" });
-    마지막응답 = { 상태: res.status, 넘어옴: res.redirected, 주소: (res.url || "").replace(/^https?:\/\/[^/]+/, "").slice(0, 60),
-      보낸: [...fd.entries()].filter(([k, v]) => typeof v === "string" && v && !/^__|chkItem/.test(k)).map(([k, v]) => k.split("$").pop() + "=" + String(v).slice(0, 20)).slice(0, 8).join(" ") };
     return res.text();
   }
 
@@ -178,27 +179,6 @@
     [...머리줄.cells].forEach((th, i) => { if (getComputedStyle(th).display !== "none") 보임.add(i); });
     return { 이름들: [...머리줄.cells].map(칸글), 보임 };
   }
-  /* 지금 페이지(와 같은 출처 iframe)에서 읽는다 */
-  function 쪽에서읽기() {
-    const docs = [document];
-    for (const f of document.querySelectorAll("iframe,frame")) { try { if (f.contentDocument) docs.push(f.contentDocument); } catch (_) {} }
-    let 낫 = null;
-    for (const d of docs) { const r = 목록고르기(d); if (r && (!낫 || r.rows.length > 낫.rows.length)) 낫 = r; }
-    return { r: 낫, docs };
-  }
-  /* 목록이 비어 있으면: 이 페이지의 조회 단추가 하는 것과 **같은 기본값 그대로** 한 번 조회(조회만) */
-  async function 기본값조회() {
-    const 단추들 = [...form.querySelectorAll("input[type=image],input[type=submit],button[type=submit]")];
-    const 버튼 = 단추들.find((e) => /search|srch|조회|검색/i.test((e.name || "") + (e.id || "") + (e.value || "") + (e.alt || "")))
-      || (단추들.length === 1 ? 단추들[0] : null);
-    if (!버튼) return { 까닭: "조회 단추를 못 찾음(제출 단추 " + 단추들.length + "개" + (단추들.length ? "[" + 단추들.slice(0, 3).map((e) => (e.name || e.id || e.tagName).split("$").pop()).join(",") + "]" : "") + ") — __doPostBack 단추일 수 있음" };
-    const 글 = await 보내기({ form, 버튼, 행수칸: "" }, (n) => n, {}, "");
-    const doc = new DOMParser().parseFromString(글, "text/html");
-    const r = 목록고르기(doc);
-    return { r, doc, 까닭: "기본값 조회 HTTP" + (마지막응답 ? 마지막응답.상태 + (마지막응답.넘어옴 ? " 넘어옴→" + 마지막응답.주소 : "") : "?")
-      + " 길이" + 글.length + (doc.querySelector("input[type=password]") ? " 로그인칸있음" : "") + " 표" + doc.querySelectorAll("table").length };
-  }
-
   /* 이 화면의 폼으로 바로 묻는다 — 배송관리는 배송목록, CS등록은 주문관리(10-26 [새 지시 주문관리검색]) */
   async function fetchList(fields, rowCnt) {
     const 틀 = { form, 버튼: searchBtn, 행수칸: fullName("ddlRowCnt") };
@@ -220,13 +200,6 @@
      `fetchList` 가 **받아는 오는데**(`heads`) 그리지 않고 버렸다.
      → 이제 **벤더피아가 준 머리줄(`heads`)을 그대로** 그린다. 이름도 차례도 벤더피아 것이다.
      칸을 줄이지도 합치지도 않는다. 넘치면 **가로로 민다**(10-14 에 깐 그대로). */
-
-  /* 화면에 작게 까닭을 적는다(CS등록만) — 사장님이 그대로 복사해 알려 주시면 된다 */
-  let 진단칸 = null;
-  function 진단적기(줄) {
-    window.VP말?.("진단:" + 줄.slice(0, 80));
-    if (진단칸) 진단칸.textContent = 줄;
-  }
 
   /* ── 상담내용보기 = 벤더피아 CS→고객문의 목록 (10-27 [새 지시 상담내용보기]) ──────────────
      사장님(그대로): 「시에등록 헤더에 상담내용보기 버튼을 만들어서 벤더피아 실재 페이지의 CS-고객문의 페이지를 현재 표 디자인에 맞게
@@ -343,7 +316,7 @@
         <input name="q" class="vp-q" placeholder="문의자, 수취인, 주문자, 상품명, 제목, 문의내용, 매출처주문번호, 전화, 문의유형, 처리결과…">
         <button type="submit">조회</button>
       </form>
-      <div class="vp-note">불러오는 중…</div>
+      <div class="vp-note"></div>
       <div class="vp-table"></div>
       <div class="vp-쪽넘김"></div>
     </div>`;
@@ -462,7 +435,10 @@
     }
     막대.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!처음문서) return;
+      if (!처음문서) {
+        알림.textContent = "불러오는 중…";
+        try { 처음문서 = await 묻기(null); } catch (err) { 알림.textContent = "고객문의 목록을 읽지 못했습니다."; return; }
+      }
       const fd = new FormData(막대), 말 = String(fd.get("q") || "");
       const { 고름, 거름, 갈래 } = 나누기(말);
       const 내차례 = ++차례;
@@ -539,15 +515,11 @@
       }
     }
 
-    (async () => {
-      try {
-        const doc = await 묻기(null);
-        처음문서 = doc;
-        막대.elements.from.value = 값(doc, "dcStartDt");
-        막대.elements.to.value = 값(doc, "dcEndDt");
-        if (!차례) 보이기(doc);
-      } catch (e) { 알림.textContent = "고객문의 목록을 읽지 못했습니다."; }
-    })();
+    /* 12-26 [새 지시 조회 전 안 부름] 열 때 받지 않는다 — 기간은 원래 화면 처음 값(한 달)을 여기서 채우고, 검색 폼은 처음 「조회」 때 받는다 */
+    const 오늘 = new Date(), 한달전 = new Date(오늘);
+    한달전.setMonth(한달전.getMonth() - 1);
+    막대.elements.from.value = VP_DATA.ymd(한달전);
+    막대.elements.to.value = VP_DATA.ymd(오늘);
   }
 
   const root = document.createElement("div");
@@ -565,12 +537,11 @@
         <button type="submit">조회</button>
       </form>
       <div class="vp-note"></div>
-      <pre class="vp-진단"></pre>
       <div class="vp-table"></div>
     </div>` : `
     <div class="vp-search">
       <a class="vp-home" href="/index.aspx">← 메인</a>
-      <h1>배송관리</h1>
+      <h1>${반품보기 ? "반품스캔" : "배송관리"}</h1>
       <form class="vp-bar">
         <input type="date" name="from" required>
         <span>~</span>
@@ -584,7 +555,6 @@
     </div>`;
   document.body.appendChild(root);
   document.documentElement.classList.add("vp-clean");
-  진단칸 = root.querySelector(".vp-진단");
 
   const bar = root.querySelector(".vp-bar");
   const note = root.querySelector(".vp-note");
@@ -638,7 +608,7 @@
       if (제보기) {
         /* 우리 것 (CS) — 머리줄에 그 칸이 **있을 때만** 둔다. 없는 화면에 두면
            눌러도 아무 일이 없는 **가짜 단추**가 된다. 첫 조회로 머리줄을 알면 다시 그린다. */
-        if (cs칸 < 0) continue;
+        if (cs칸 < 0 || 반품보기) continue;             // 반품스캔은 늘 CS 있는 줄만이라 고를 것이 없다
         보기 = 제보기;
       } else {
         const sel = document.getElementById(id);
@@ -2206,7 +2176,7 @@
       if (!r.rows.length) window.VP말?.("조회:벤더피아가 0줄");
       /* ⑤ 「CS 있는 것만」 — 받아 온 줄에서 CS 칸이 빈 줄을 버린다.
          칸을 못 찾으면(-1) 아무것도 안 거른다 — 빈 표를 보여 드리는 것이 더 나쁘다. */
-      const cs만 = (고른것.__cs || "") === "있음";
+      const cs만 = 반품보기 || (고른것.__cs || "") === "있음";
       const cs자리 = cs만 ? cs찾기(r.heads) : -1;
       const fresh = r.rows.filter((row) => {
         const key = row.join("\t");
@@ -2236,8 +2206,36 @@
         (busy ? " · 더 찾는 중…" : cut ? " · 결과가 많아 일부만 받아왔습니다. 기간을 좁혀 보세요." : "");
     };
 
+    /* 반품스캔 — 600줄에서 자르지 않고 기간 안의 줄을 다 받는다. 벤더피아는 한 번에 700줄까지라 끝날부터 두 주씩 묻고,
+       700줄이 꽉 차면 그 기간을 반으로 나눠 다시 묻는다(쪽 넘김은 줄이 빠지거나 겹쳐서 안 쓴다). */
+    const 하루 = 864e5, 날수 = (s) => Date.parse(s + "T00:00:00Z") / 하루, 날글 = (n) => new Date(n * 하루).toISOString().slice(0, 10);
+    async function 기간받기(첫, 끝, fields) {
+      if (첫 > 끝 || searchId !== currentSearch) return;
+      const r = await fetchList({ ddlCSType: "X", ...알약값(), ...filters, ...fields, dcStartDt: 날글(첫), dcEndDt: 날글(끝) }, "700");
+      if (searchId !== currentSearch) return;
+      if (r.몸.로그인칸) throw new Error("로그인 끊김");
+      if (r.rows.length >= 700 && 첫 < 끝) {
+        const 가운데 = Math.floor((첫 + 끝) / 2);
+        await 기간받기(가운데 + 1, 끝, fields);
+        await 기간받기(첫, 가운데, fields);
+        return;
+      }
+      if (r.rows.length >= 700) cut = true;
+      await take(r);
+      if (searchId === currentSearch) status(true);
+    }
+
     try {
       status(true);
+      if (반품보기) {
+        const 첫 = 날수(dates.dcStartDt);
+        for (const [, fields] of variants)
+          for (let 끝 = 날수(dates.dcEndDt); 끝 >= 첫; 끝 -= 14) await 기간받기(Math.max(첫, 끝 - 13), 끝, fields);
+        if (searchId !== currentSearch) return;
+        status(false);
+        if (!shown) table.textContent = "결과가 없습니다.";
+        return;
+      }
       const more = [];
       for (const [, fields] of variants) {
         const r = await fetchList({ ...dates, ...알약값(), ...filters, ...fields }, "50");
@@ -2260,54 +2258,6 @@
     }
   });
 
-  /* ── CS등록 = 주문관리 목록 그대로 (10-24) ──────────────────────────
-     1) 페이지에 이미 그려진 주문관리 표를 읽는다. AJAX·UpdatePanel 로 늦게 올 수 있어 0·1·2초에 본다.
-     2) 끝내 비면 이 페이지 조회 단추와 같은 기본값으로 한 번만 조회(조회만).
-     3) 그래도 못 읽으면 빈 표 + 까닭 한 줄(표 수·각 표 줄/칸·첫 줄 글·iframe 수). 배송목록으로 대신하지 않는다. */
-  function CS목록그리기(heads, rows) {
-    /* 10-25 사장님 「이미 34.53 이야」: 이름 단추·줄 클릭 상담·끌기가 CS등록에서도 되게 — 배송관리와 **같은 그리는 길**(`머리알기`+`addRows`)을 쓴다.
-       (0.34.51 이 목록만 그리느라 이 길을 걷어 냈었다. 칸 이름·차례·값은 여전히 주문관리 것 그대로.) */
-    tbody = null; 그린머리 = null; 상품칸들 = []; 채울자리 = 0; 단추된것 = 0; 머리본것 = null; 상담칸들.length = 0;
-    머리알기(heads);
-    addRows(heads, rows);
-  }
-  async function CS목록보이기() {
-    const 기다림 = (ms) => new Promise((r) => setTimeout(r, ms));
-    const 모양 = (docs) => "표 " + docs.reduce((n, d) => n + d.querySelectorAll("table").length, 0) + "개 "
-      + (docs.some((d) => d.getElementById("oGrid")) ? "#oGrid 있음" : "#oGrid 없음") + " · iframe " + document.querySelectorAll("iframe,frame").length + "개";
-    let 읽음 = null, 쪽 = null;
-    try {
-      for (const ms of [0, 1000, 1000]) {
-        if (ms) await 기다림(ms);
-        쪽 = 쪽에서읽기();
-        if (쪽.r && 쪽.r.rows.length) { 읽음 = 쪽.r; break; }
-      }
-      let 까닭 = "";
-      if (currentSearch) return;                         // 그사이 검색창으로 조회했으면 그 결과를 덮지 않는다
-      if (읽음) {
-        window.VP말?.("CS등록:쪽 표 읽음 칸" + 읽음.heads.length + " 줄" + 읽음.rows.length);
-      } else {
-        window.VP말?.("CS등록:쪽 표 비어 기본값 조회");
-        const q = await 기본값조회();
-        if (q.r && q.r.rows.length) 읽음 = q.r;
-        else {
-          읽음 = (q.r && q.r.heads.length ? q.r : null) || (쪽.r && 쪽.r.heads.length ? 쪽.r : null);
-          까닭 = ((읽음 && 읽음.까닭) || "") + " " + (q.까닭 || "") + " · 지금 쪽 " + 모양(쪽.docs) + (q.doc ? " · 조회 응답 " + 모양([q.doc]) : "");
-        }
-      }
-      if (currentSearch) return;
-      if (읽음) CS목록그리기(읽음.heads, 읽음.rows);
-      if (읽음 && 읽음.합계) note.textContent = 읽음.합계;      // 벤더피아 합계 글 그대로(주문수량 / 행수 / 매입금액)
-      if (!읽음 || !읽음.rows.length) {
-        note.textContent = (읽음 && 읽음.합계) || (읽음 ? "주문관리 목록에 줄이 없습니다." : "주문관리 목록을 읽지 못했습니다.");
-        진단적기(까닭 || "");
-      }
-    } catch (err) {
-      if (currentSearch) return;
-      note.textContent = "주문관리 목록을 읽지 못했습니다.";
-      진단적기("터짐: " + (err && err.message ? err.message : err) + (쪽 ? " · 지금 쪽 " + 모양(쪽.docs) : ""));
-    }
-  }
   /* 11-07 [새 지시 CS정산목록] cs정산.js 가 쓰는 주문관리 표 — 읽는 법·그리는 법을 두 벌로 만들지 않는다.
      칸·차례·값·취소 줄·이름 단추·줄 누름·열 끌기(열쇠 `vp열넓이:CS`)가 CS등록 목록과 같다. */
   if (따로보기) {
@@ -2360,5 +2310,5 @@
     sc.src = 형제(글이름 + ".js");
     sc.addEventListener("error", () => window.VP말?.((하우저보기 ? "하우저" : 비요크보기 ? "비요크" : "CS정산") + ":글 못 받음"));
     document.head.appendChild(sc);
-  } else if (CS전용) CS목록보이기();
+  }
 })();

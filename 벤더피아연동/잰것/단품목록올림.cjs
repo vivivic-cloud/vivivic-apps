@@ -92,6 +92,7 @@ async function 한번(b, 줄, 제목, 재고멈춤 = false) {
   await page.addScriptTag({ content: VP흉내(줄) });
   for (const f of ['johon.js', 'amt-draw.js', 'goods.js'])
     await page.addScriptTag({ content: fs.readFileSync(path.join(확장, f), 'utf8') }).catch((e) => 탈.push(f + ' ' + String(e).slice(0, 200)));
+  await page.evaluate(() => document.querySelector('.vp-조회단추').click());   // 12-26 — 조회 전에는 안 받는다
   await page.waitForFunction(() => window.__말.some((t) => /^단품목록:/.test(t)), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);   // 0.34.83 재고 뒤 두 번째 올림까지
   const 말 = (await page.evaluate(() => window.__말)).filter((t) => /^단품목록:/.test(t));
