@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.34.3
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.35.0
+     v1.35.0(12-25): 사장님 「미리보기 기능들 적용안된 표 많은데? 너 입력폼 영림원 품목등록 전체표 다 본거니?」 — 머리 눌러 정렬(제품과 부속이 한 덩이로) · 표 모양(shared/표기능.js).
      v1.34.3(12-23): 사장님 「다 닫아요」 — 외주단가·가공단가·진아 단가표 = 담당자 전용 칸(../shared/돈자리.js). 화면 그대로.
      v1.34.2(12-23): 분할 뒤 서랍재·속고로 바꾸면 옛 부속 보드두께·엣지두께도 안 따라옴(업체단품고름.js v13).
      v1.34.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
@@ -196,7 +197,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.34.3</div>
+  <div class="badge">v1.35.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -327,6 +328,7 @@ function 그리기(누름){
   const 윗 = t => t.getBoundingClientRect().top, 보던 = !누름 && 자 && 자[1] > 0 ? [...옛.querySelectorAll('tr.제품[data-p]:not([hidden])')].filter(t => 윗(t) >= 윗(옛)).map(t => [t.dataset.p, 윗(t) - 윗(옛)]) : [];   /* v1.13.0 다시 그려도 보던 제품 자리 그대로(완료가 접혀도) */
   const 통 = 옛 || document.createElement('div'); 통.innerHTML = h; if(!옛){ 통.className = '표통'; 속.replaceChildren(통); 통.addEventListener('scroll', () => { if(performance.now() - 그린때 < 300 && 동일창 && 동일창.querySelector('input')) return; 동일닫기(); }); }   /* v1.28.0 표 상자는 그대로 — 찾기 줄·치던 글 유지 */
   if(자){ 통.scrollLeft = 자[0]; 통.scrollTop = 자[1]; }
+  if(window.표기능) window.표기능.바로();   /* 고른 정렬을 먼저 입히고 보던 자리를 맞춤 */
   if(보던.length){ const 줄 = new Map([...통.querySelectorAll('tr.제품[data-p]:not([hidden])')].map(t => [t.dataset.p, t])), 짝 = 보던.find(x => 줄.has(x[0])); if(짝) 통.scrollTop += 윗(줄.get(짝[0])) - 윗(통) - 짝[1]; }
   그린때 = performance.now();   /* v1.31.2 */
   찾기달기(통);
@@ -709,6 +711,6 @@ async function 조각빼기(p){
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_품목등록test서버용_칸넓이' });</script>
 <script src="../shared/질문.js?v=11"></script><script>질문.스스로('발주역입력/품목등록test서버용','발주역입력 › 품목등록test서버용');</script>   <!-- 질문(입력폼 v369, 11-28) -->
-<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=1"></script>   <!-- 12-24 모든 표의 움직임 = 외부 소스 Motion 원본(MIT) -->
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=2"></script><script src="../shared/표기능.js?v=1"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'품목등록test서버용_표기능', 표:'table.dpr-t', 옮김뺌:() => true, 찾기뺌:() => true, 입력뺌:true, 딸림:tr => tr.dataset.m != null, 뒤:t => 찾기달기(t.closest('.표통')) });</script>   <!-- 12-24 모든 표의 움직임 = 외부 소스 Motion 원본(MIT) -->
 </body>
 </html>

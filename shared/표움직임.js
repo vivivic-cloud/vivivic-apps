@@ -1,4 +1,4 @@
-/* 표움직임.js v1 (12-24) — 모든 표의 움직임을 외부 소스 Motion 15.0.3(MIT) 원본(motion/motion.js, 고치지 않음)의 스프링으로.
+/* 표움직임.js v2 (12-25: 표기능.js 찾기로 가려진 줄은 안 셈) — 모든 표의 움직임을 외부 소스 Motion 15.0.3(MIT) 원본(motion/motion.js, 고치지 않음)의 스프링으로.
    사장님 「…사용성의 느낌을 좀 부드럽게」 · 「일단 현재 목록표의 문제점 부터 점검 수정하고 이 모션을 적용하자」. 빠르기 = 「부드럽게」(시간 .36 · 튕김 없음).
    하는 일: 누른 뒤(정렬·펼치기·고르기·지우기) 표가 다시 그려지면 같은 줄은 옛 자리에서 새 자리로 미끄러지고, 새 줄은 스르르 나타남 · 새로 열린 표·details 도 나타남 · 단추는 누르면 살짝 작아짐.
    표 코드는 안 바꿈: 누르는 순간 화면에 보이는 줄 자리만 적어 두고, 다시 그려진 다음 화면에서 견줌. 자료가 저절로 들어온 때(누름 없음)는 안 움직임.
@@ -24,14 +24,14 @@
   /* 화면에 보이는 줄만 — 표가 길어도 처음 보이는 줄을 반씩 나눠 찾음 */
   function 보이는줄(t){ const 상 = t.closest('.tw,.표통') || t.parentElement, a = 상.getBoundingClientRect(), 위 = Math.max(0, a.top), 아래 = Math.min(innerHeight, a.bottom);
     if(!t.getClientRects().length || 아래 <= 위) return [];
-    const 줄 = [...t.tBodies].flatMap(b => [...b.rows]).filter(r => !r.hidden), 답 = [];
+    const 줄 = [...t.tBodies].flatMap(b => [...b.rows]).filter(r => !r.hidden && r.dataset.찾기밖 == null), 답 = [];
     let 가 = 0, 나 = 줄.length; while(가 < 나){ const m = (가 + 나) >> 1; if(줄[m].getBoundingClientRect().bottom <= 위) 가 = m + 1; else 나 = m; }
     for(; 가 < 줄.length && 답.length < 많음; 가++){ const r = 줄[가].getBoundingClientRect(); if(r.top >= 아래) break; if(r.height) 답.push([줄[가], r]); }
     return 답; }
   /* 줄 = 보이는 줄의 열쇠 → 자리 · 차례 = 모든 줄의 차례(500줄까지, 화면 밖에서 들어오는 줄의 방향) */
   function 재기(t){ const 줄 = new Map(), 셈 = new Map(), 이름 = new Map(), 차례 = new Map(), 위 = t.getBoundingClientRect().top, 보임 = 보이는줄(t);
     const 다 = [...t.tBodies].flatMap(b => [...b.rows]), 볼 = 다.length <= 500 ? 다 : 보임.map(x => x[0]);
-    볼.forEach((tr, i) => { const k0 = 줄이름(tr), n = 셈.get(k0) || 0; 셈.set(k0, n + 1); 이름.set(tr, k0 + '#' + n); if(볼 === 다 && !tr.hidden) 차례.set(k0 + '#' + n, i); });
+    볼.forEach((tr, i) => { const k0 = 줄이름(tr), n = 셈.get(k0) || 0; 셈.set(k0, n + 1); 이름.set(tr, k0 + '#' + n); if(볼 === 다 && !tr.hidden && tr.dataset.찾기밖 == null) 차례.set(k0 + '#' + n, i); });
     let 첫 = null; 보임.forEach(([tr, r]) => { const k = 이름.get(tr); if(첫 == null) 첫 = 차례.get(k); 줄.set(k, { tr, y:r.top - 위 }); });
     줄.차례 = 차례; 줄.첫 = 첫 || 0; return 줄; }
 
