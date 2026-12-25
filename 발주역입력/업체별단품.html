@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.25.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.26.0
+     v1.26.0(12-26): 사장님 「이내용을 바탕으로 업체별단품명에 벤더피아 단품명(단품코드) 기존내용과 중복없이 채워줘 이렇게 채워진 단품은 해당업체 기존표 옆에 따로 나타나게 해줘」 — 줄.새.출처 「채움」 인 줄 = 기존 표에서 빼고 옆 표(no·매입처·단품코드·단품명·근거)에. 단추·삭제·단품 찾기·줄 색은 기존 줄과 같음. 창고 자리도 같은 줄(다른 메뉴가 그대로 읽음).
      v1.25.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 머리 눌러 정렬 · 칸 옮기기 · 줄무늬 · 줄 높이 · 움직임(shared/표기능.js · 표움직임.js) · 고른 칸 = 줄·칸 번호가 아니라 엑셀 행·원래 칸으로 기억(정렬·줄 삭제 뒤 다른 줄에 테두리 가던 것) · 칸 안 단품 검색을 치는 중 자료가 바뀌면 친 글이 사라지던 것 고침.
      v1.24.2(12-23): 사장님 「벤더피아 로그인되고 입력폼에 승인된사람ㅁ만」 — 조립비·철물비·합계 = 담당자 전용 칸 erp_prices/조립단가(저장소 규칙 = 입력폼 승인) + 벤더피아 로그인 둘 다일 때만.
      v1.24.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
@@ -170,6 +171,15 @@ html,body{height:100%;overflow:hidden}
 .wrap>#속{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:12px}
 #속>.표통{flex:1 1 auto;min-height:0}
 @media (max-width:600px),(max-height:600px){.wrap>#속{flex:1 0 auto} #속>.표통{flex:1 0 240px}}
+/* v1.26.0 채운 단품 = 기존 표 옆 표. 폰 = 옆으로 밀면 나옴(끝이 살짝 보임) */
+.wrap:has(.나란){max-width:1700px}
+.나란{flex:1 1 auto;min-height:0;display:flex;gap:16px}
+.나란>div{min-width:0;min-height:0;display:flex;flex-direction:column}
+.나란>.본{flex:0 1 auto}.나란>.옆{flex:0 1 auto;min-width:min(420px,40%)}
+.나란 .표말{flex:none;font-size:12px;font-weight:700;color:var(--vg-ink);padding:0 0 6px}
+.나란 .표통{flex:0 1 auto;min-height:0}
+@media (max-width:900px){.나란{overflow-x:auto;-webkit-overflow-scrolling:touch}.나란>.본{flex:0 0 86%}.나란>.옆{flex:0 0 92%}}
+@media (max-width:600px),(max-height:600px){.나란{flex:none;height:calc(100vh - 16px);height:calc(100dvh - 16px)}}
 .표통{overflow:auto;-webkit-overflow-scrolling:touch;background:var(--vg-bg)}
 @supports not selector(::-webkit-scrollbar){.표통{scrollbar-width:thin;scrollbar-color:#C7C7C3 var(--vg-fill)}}
 .표통::-webkit-scrollbar{width:10px;height:10px}
@@ -237,7 +247,7 @@ h1 .새로:disabled{color:var(--vg-muted);cursor:wait}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.25.0</div>
+  <div class="badge">v1.26.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명<button type="button" class="새로" id="새로" title="벤더피아연동 공개 사본 — 읽는 중">새로고침</button></h1>
@@ -465,6 +475,7 @@ function 단가칸(코드){
   const 합 = k == null && l == null ? null : (k || 0) + (l || 0);
   return [k, l, 합].map(v => `<td class="num">${원글(v)}</td>`).join('');
 }
+const 채운줄 = r => !!r.새 && r.새.출처 === '채움';   /* v1.26.0 옆 표에 보일 줄 */
 function 그리기(d){
   d = 조혼양식(d);
   if(!d){ document.getElementById('속').innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; return; }
@@ -475,13 +486,15 @@ function 그리기(d){
     속.innerHTML = `<div class="state"><div class="big">${새 ? '아직 단품이 없습니다' : '줄 없음'}</div>${새 ? '<div class="sub">위 「+ 벤더피아 단품 추가」 에서 단품을 찾아 넣으세요</div><div style="margin-top:12px"><button type="button" class="업뺌">업체 빼기</button></div>' : ''}</div>`;
     return; }
   const ci = 칸.indexOf('단품코드'), ni = 칸.indexOf('단품명');
+  const 바뀜 = 교체[고른] || {}, 옆줄 = 줄.filter(채운줄), 옆칸 = new Set(['no','매입처','단품코드','단품명']);
+  const 표글 = (들, 옆) => {
   let h = '<table class="dpr-t"><thead><tr>' +
-    칸.map((k,i) => `<th class="${i===0?'dpr-k':''}">${글(k)}</th>`).join('') + 단가머리() + '</tr></thead><tbody>';
-  const 바뀜 = 교체[고른] || {};
-  for(const r of 줄){
+    칸.map((k,i) => 옆 && !옆칸.has(k) ? '' : `<th class="${i===0?'dpr-k':''}">${글(k)}</th>`).join('') + (옆 ? '<th>근거</th>' : 단가머리()) + '</tr></thead><tbody>';
+  for(const r of 들){
     const 옛코드 = ci>=0 ? String(r.v[ci]??'').trim() : '', 옛이름 = ni>=0 ? String(r.v[ni]??'').trim() : '';
     const x = 옛코드 && 바뀜[VP단품단추.키(옛코드)];   /* v1.4.0 교체된 단품 — 새 코드·이름, 옛 것은 죽은 글씨 */
     h += (ci>=0 ? `<tr data-행="${글(r.행)}" data-code="${글(x ? x.새코드 : 옛코드)}" data-nm="${글(x ? x.새이름 : 별명(옛이름))}" data-wc="${글(옛코드)}" data-wn="${글(옛이름)}">` : `<tr data-행="${글(r.행)}">`) + 칸.map((k,i) => {
+      if(옆 && !옆칸.has(k)) return '';
       const cls = (i===0?'dpr-k':'') + (숫자칸.has(k)?' num':'');
       /* v1.3.0 단품명 칸 = 벤더피아연동 단품 단추(단품코드가 있는 줄만) */
       let 값 = i===ni && 옛코드 && 옛이름 ? VP단품단추.단추글(x ? x.새코드 : 옛코드, x ? x.새이름 : 별명(옛이름)) : 글(별명(r.v[i]));
@@ -493,13 +506,14 @@ function 그리기(d){
       if(i===ni && 옛코드 && 옛이름) 값 = 추가칸(값, 옛코드);   /* v1.9.0 */
       const 표 = i===ni && 옛코드 ? ` data-ok="${글(옛코드)}" data-on="${글(옛이름)}"` : i===ci && 옛코드 ? ' data-단코="1"' : '';   /* v1.7.1 단품코드 칸 표시 */
       return `<td${cls.trim()?` class="${cls.trim()}"`:''}${표}${i===ni || i===ci ? ` data-정렬="${글(i===ni ? (x ? x.새이름 : 별명(옛이름)) : (x ? x.새코드 : 옛코드))}"` : ''}>${값}</td>`;
-    }).join('') + 단가칸(옛코드) + '</tr>';
+    }).join('') + (옆 ? `<td>${글(별명(r.새.근거 || ''))}</td>` : 단가칸(옛코드)) + '</tr>';
   }
-  h += '</tbody></table>';
-  const 옛통 = 속.querySelector('.표통'), 옛자리 = 옛통 && 옛통.dataset.u===고른 ? [옛통.scrollLeft, 옛통.scrollTop] : null;
-  속.innerHTML = '<div class="표통">' + h + '</div>';
-  const 통 = 속.querySelector('.표통'); 통.dataset.u = 고른;
-  if(옛자리){ 통.scrollLeft = 옛자리[0]; 통.scrollTop = 옛자리[1]; }
+  return h + '</tbody></table>'; };
+  const 옛자리 = [...속.querySelectorAll('.표통')].map(x => x.dataset.u===고른 ? [x.scrollLeft, x.scrollTop] : null), 옛나 = 속.querySelector('.나란'), 옛밀 = 옛나 ? 옛나.scrollLeft : 0;
+  속.innerHTML = 옆줄.length ? `<div class="나란"><div class="본"><div class="표말">기존 단품 ${줄.length - 옆줄.length}</div><div class="표통">${표글(줄.filter(r => !채운줄(r)), false)}</div></div><div class="옆"><div class="표말">새로 채운 단품 ${옆줄.length}</div><div class="표통">${표글(옆줄, true)}</div></div></div>`
+    : '<div class="표통">' + 표글(줄, false) + '</div>';
+  속.querySelectorAll('.표통').forEach((통, i) => { 통.dataset.u = 고른; if(옛자리[i]){ [통.scrollLeft, 통.scrollTop] = 옛자리[i]; } });
+  if(옛자리[0] && 옛밀 && 옆줄.length) 속.querySelector('.나란').scrollLeft = 옛밀;
   색칠();
   VP단품단추.칠하기(속);
   칸고름다시();
