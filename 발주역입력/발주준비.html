@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 발주준비 — 벤더피아 구매발주를 발주처(구매사) 박스 → 월 박스로 나눠, 영림원에 발주를 넣기 전에 등록이 필요한 단품·자재를 본다. 읽기만.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.3.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.4.0
+     v1.4.0(12-26): 사장님 「벤더피아연동에 주문관리 메뉴만들어서 현재 화면 동일한 내용으로 목록화 해주고 2026년1월1일 부터 들어온 주문 의 상품명(코드)와 이곳의 단품과 연결시킬 준비해」 — `?주문` = 주문관리(같은 화면, 자료만 주문).
+       자료 = 창고 `벤더피아연동_주문관리/{2026-01}` {월, 읽은때, 줄:[{사(단품의 매입처), 번, 명, 건(주문 줄), 량(주문수량 × 상품 1개당 단품 수)}]} · `벤더피아연동_주문상품/{2026-01_1}` {월, 줄:[{번, 상:[[상품명, 상품코드, 주문수량]]}]}(월을 열 때만 읽음). 금액·고객 정보 없음.
+       상품 ↔ 단품 = 벤더피아 상품관리의 연결 그대로(이름으로 짐작하지 않음). 연결이 없는 상품 = 박스 「단품 연결 없음」.
      v1.3.0(12-26): 사장님 「영림원 등록완료된것도 같은표에 있어야겠어」 — 월 화면의 단품 = 표 하나(등록 필요 먼저, 완료 다음). 상태 칸 이름 「입력폼 등록」(영림원을 바로 본 값이 아님)
      v1.2.0(12-26): 사장님 「이 뒤로가기가 언젠가 부터 이렇게 더블로 생겼어 이런거 다 찾아서 단순 뒤로가기만 되게 만들어」 — 뒤로가기 하나(← 뒤로, 한 단계씩), 메뉴 줄의 「← 외주자료 입력폼」 뺌
      v1.1.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 네 표 모두 머리 눌러 정렬 · 칸 옮기기 · 찾기(20줄부터) · 줄무늬 · 줄 높이 · 움직임(shared/표기능.js · 표움직임.js). 표마다 제 상자(.표묶)에 둠 = 찾기 칸이 그 표 위에.
@@ -30,7 +33,7 @@
     };
     const app = initializeApp(설정), auth = getAuth(app), 폼auth = getAuth(initializeApp(설정, 'erp-input')), 폼db = getFirestore(폼auth.app);
     window.db = getFirestore(app);
-    window.fbRead = { collection, getDocs };
+    window.fbRead = { collection, getDocs, query, where };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -38,6 +41,7 @@
     /* 입력폼 로그인을 같이 씀(로그인·쓰기 안 함). 품번 30개씩 */
     window.폼찾기 = async (표, 칸, 값들) => {
         const 들 = [...new Set(값들)].filter(Boolean), 답 = [];
+        if (들.length > 600) { const 있 = new Set(들); return (await 폼모두(표)).filter(d => 있.has(d[칸])); }   /* 주문은 품번이 수천 — 나눠 묻기보다 한 번에 */
         for (let i = 0; i < 들.length; i += 30) 답.push(getDocs(query(collection(폼db, 표), where(칸, 'in', 들.slice(i, i + 30)))));
         return (await Promise.all(답)).flatMap(s => s.docs.map(d => ({ id: d.id, ...d.data() })));
     };
@@ -132,7 +136,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.3.0</div>
+  <div class="badge">v1.4.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a></nav>
 <div class="제목줄"><h1>발주준비</h1></div>
@@ -143,8 +147,11 @@ html,body{height:100%;overflow:hidden}
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
 <script src="칸넓이.js?v=7"></script>
-<script>칸넓이.달기(document.getElementById('속'), { 열쇠:'발주역입력_발주준비_칸넓이', 묶음: () => '발주준비' });</script>
+<script>칸넓이.달기(document.getElementById('속'), { 열쇠:'발주역입력_발주준비_칸넓이' + location.search, 묶음: () => '발주준비' });</script>
 <script>
+const 주문 = new URLSearchParams(location.search).has('주문'), 연결없음 = '단품 연결 없음';
+if(주문){ document.title = '주문관리 — 벤더피아연동'; document.querySelector('h1').textContent = '주문관리'; document.querySelector('.logo').innerHTML = '<b>VIVIVIC</b> — 벤더피아연동'; document.querySelector('.쪽길').style.display = 'none'; }
+const 줄말 = 주문 ? '주문 줄' : '발주 줄', 상품 = new Map();   /* 상품: 월 → Map(품번 → [[상품명, 상품코드, 수량]]) */
 const 창고 = ['artifacts','vivivic-4b7ef','public','data'];
 let 달들 = null, 부속 = new Map(), 원자재 = new Map(), 시트제품 = [], 답했나 = false, 상태 = null, 업 = '', 월 = '';
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -163,7 +170,7 @@ window.목록읽기 = async function(){
   if(읽음) return; 읽음 = true;
   try{
     const { collection, getDocs } = window.fbRead, 읽 = async n => (await getDocs(collection(window.db, ...창고, n))).docs.map(d => [d.id, d.data()]);
-    const [달, 품] = await Promise.all([읽('발주역입력_발주준비'), 읽('발주역입력_영림원품목등록')]);
+    const [달, 품] = await Promise.all([읽(주문 ? '벤더피아연동_주문관리' : '발주역입력_발주준비'), 읽('발주역입력_영림원품목등록')]);
     답했나 = true;
     달들 = 달.filter(([n]) => /^\d{4}-\d{2}$/.test(n)).sort((a, b) => a[0].localeCompare(b[0])).map(([n, d]) => ({ 월: n, 줄: d.줄 || [] }));
     if(!달들.length){ 목상태('창고에 자료가 없습니다'); return; }
@@ -193,7 +200,7 @@ window.상태읽기 = async function(){
   if(!window.폼로그인){ 상태 = null; 그리기(); return; }
   상태중 = true;
   try{
-    const 번들 = [...new Set(달들.flatMap(d => d.줄.map(r => 트(r.번))))], 부번 = 번들.flatMap(b => (부속.get(키(b)) || []).map(p => p.번));
+    const 번들 = [...new Set(달들.flatMap(d => d.줄.filter(r => r.사 !== 연결없음).map(r => 트(r.번))))], 부번 = 번들.flatMap(b => (부속.get(키(b)) || []).map(p => p.번));
     const [품목, 이름품목, 자재, 거래처, 계약, bom, 흐름, 소요, 워크] = await Promise.all([
       폼찾기('erp_items', 'code', [...번들, ...부번, ...시트제품]), 폼찾기('erp_items', 'name', 달들.flatMap(d => d.줄.map(r => 트(r.명)))),
       폼찾기('erp_materials', 'code', 부번), 폼찾기('erp_vendors', 'name', 달들.flatMap(d => d.줄.map(r => 폼이름(r.사)))), 폼모두('erp_contracts'),
@@ -220,13 +227,20 @@ const 발주종류 = 사 => { if(본사(사)) return '자체생산'; const d = �
 
 /* 자리 = 주소 끝 #발주처/2026-01 — 박스는 그냥 링크라 뒤로 가기·새 창이 됨 */
 const 자리글 = (사, 달) => '#' + [사, 달].filter(Boolean).map(encodeURIComponent).join('/');
-function 자리읽기(){ [업, 월] = (location.hash.slice(1) + '/').split('/').map(decodeURIComponent); 그리기(); }
+function 자리읽기(){ [업, 월] = (location.hash.slice(1) + '/').split('/').map(decodeURIComponent); 그리기(); if(주문 && 월) 상품읽기(월); }
+async function 상품읽기(m){
+  if(상품.has(m)) return; 상품.set(m, null);
+  try{ const { collection, getDocs, query, where } = window.fbRead;
+    상품.set(m, new Map((await getDocs(query(collection(window.db, ...창고, '벤더피아연동_주문상품'), where('월', '==', m)))).docs.flatMap(d => d.data().줄).map(r => [r.번, r.상]))); 그리기();
+  }catch(e){ 상품.delete(m); console.warn('주문 상품', e); }
+}
+const 상품칸 = r => 주문 ? [`<td class="명칸">${(((상품.get(월) || new Map()).get(r.번)) || []).map(([명, 코]) => `<div>${글(명)} (${글(코)})</div>`).join('')}</td>`] : [], 상품머리 = 주문 ? ['상품명(코드)'] : [];
 addEventListener('hashchange', () => { if(달들) 자리읽기(); });
 const 그림 = { 업체: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
   월: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>' };
 const 박스 = (길, 그, 이름, 작은) => `<a href="${글(길)}"><svg viewBox="0 0 24 24" aria-hidden="true">${그림[그]}</svg><span>${글(이름)}<small>${작은.map(글).join('<br>')}</small></span></a>`;
 const 필요수 = 줄 => new Set(줄.filter(r => !단품상태(r).됐나).map(r => 키(r.번))).size;
-const 작은글 = 줄 => [`${셈글(합(줄, r => r.건))}줄 · ${셈글(합(줄, r => r.량))}개`, ...(상태 ? [`등록 필요 ${필요수(줄)}`] : [])];
+const 작은글 = 줄 => [`${셈글(합(줄, r => r.건))}줄 · ${셈글(합(줄, r => r.량))}개`, ...(상태 && 줄[0]?.사 !== 연결없음 ? [`등록 필요 ${필요수(줄)}`] : [])];
 const 업줄 = 사 => 달들.flatMap(d => d.줄.filter(r => r.사 === 사));
 function 첫쪽(){
   const 사들 = [...new Set(달들.flatMap(d => d.줄.map(r => r.사)))].map(사 => [사, 업줄(사)]).sort((a, b) => 합(b[1], r => r.건) - 합(a[1], r => r.건));
@@ -237,13 +251,14 @@ const 표 = (제목, 머리, 줄들) => 줄들.length ? `<div class="표묶"><di
 const 칸 = (v, 꼴 = '', 왜 = '') => `<td${꼴 ? ` class="${꼴}"` : ''}${왜 ? ` title="${글(왜)}"` : ''}>${글(v)}</td>`;
 function 월쪽(사, m){
   const 줄 = ((달들.find(d => d.월 === m) || {}).줄 || []).filter(r => r.사 === 사).sort((a, b) => b.량 - a.량), 단추 = r => `<td class="명칸">${VP단품단추.단추글(트(r.번), r.명)}</td>`;
-  if(!상태) return '<div class="표통">' + 표('단품', ['단품명', '발주 줄', '수량'], 줄.map(r => [단추(r), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num')])) + '</div>';
+  if(사 === 연결없음) return '<div class="표통">' + 표('상품', ['상품명(코드)', 줄말, '수량'], 줄.map(r => [칸(`${r.명} (${r.번})`, '명칸'), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num')])) + '</div>';
+  if(!상태) return '<div class="표통">' + 표('단품', ['단품명', ...상품머리, 줄말, '수량'], 줄.map(r => [단추(r), ...상품칸(r), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num')])) + '</div>';
   const 종류 = 발주종류(사), 구매 = 종류 === '구매발주', 이름 = 폼이름(사), 필 = [], 됨 = [];   /* 한 표: 등록 필요 먼저, 완료 다음 */
   const 부상 = r => { if(구매) return ['구매품', '']; const 들 = 부속.get(키(r.번)); if(!들) return ['BOM 없음', '빨']; const n = 들.filter(p => !있나(p)).length; return [n ? `부속 ${들.length} 중 ${n} 등록 필요` : `부속 ${들.length} 완료`, n ? '빨' : '']; };
   for(const r of 줄){ const s = 단품상태(r), 계 = [...(상태.계.get(키(r.번)) || [])], 계칸 = 종류 !== '외주발주' ? [] : [칸(계.join(' · ') || '없음', 계.includes(이름) ? '' : '빨')];
-    const [자, 색] = s.됐나 && !구매 ? ['완료', ''] : 부상(r), 앞 = [단추(r), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num')];
+    const [자, 색] = s.됐나 && !구매 ? ['완료', ''] : 부상(r), 앞 = [단추(r), ...상품칸(r), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num')];
     (s.됐나 ? 됨 : 필).push([...앞, 칸(s.말 + (s.왜 ? ` · ${s.왜}` : ''), s.됐나 ? '' : '빨'), 칸(자, 색), ...계칸]); }
-  const 계머 = 종류 === '외주발주' ? ['조립 계약 업체'] : [], 머 = ['단품명', '발주 줄', '수량'];
+  const 계머 = 종류 === '외주발주' ? ['조립 계약 업체'] : [], 머 = ['단품명', ...상품머리, 줄말, '수량'];
   /* 등록이 필요한 단품의 부속·원자재 — 같은 품번은 한 줄 */
   const 부 = new Map(), 원 = new Map();
   if(!구매) for(const r of 줄) if(!단품상태(r).됐나) for(const p of 부속.get(키(r.번)) || []){
@@ -257,13 +272,13 @@ function 월쪽(사, m){
 const 있나 = p => { const d = 상태.품목.get(키(p.번)) || 상태.자재.get(키(p.번)); return !!d && d.status === '완료' && d.state !== '폐기'; };
 function 그리기(){
   const 속 = document.getElementById('속'), 앞 = 속.querySelector('.표통'), 밀 = 앞 ? [앞.scrollLeft, 앞.scrollTop] : [0, 0];
-  document.getElementById('길').innerHTML = `<a href="${글(!업 ? '영림원품목등록.html' : 월 ? 자리글(업) : '#')}">← 뒤로</a>` + 글([업 && 폼이름(업), 월 && 월글(월)].filter(Boolean).join(' · '))
+  document.getElementById('길').innerHTML = `<a href="${글(!업 ? (주문 ? 'https://vendorpia.com/index.aspx' : '영림원품목등록.html') : 월 ? 자리글(업) : '#')}">← 뒤로</a>` + 글([업 && 폼이름(업), 월 && 월글(월)].filter(Boolean).join(' · '))
     + (window.폼로그인 === false ? '<a href="../영림원외주입력/영림원외주입력.html">입력폼 로그인</a>' : '');
   속.innerHTML = !업 ? 첫쪽() : 월 ? 월쪽(업, 월) : 업체쪽(업);
   VP단품단추.칠하기(속);
   const 새 = 속.querySelector('.표통'); if(새) [새.scrollLeft, 새.scrollTop] = 밀;
 }
 </script>
-<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_발주준비_표기능', 표:'table.dpr-t', 입력뺌:true, 단추:'header .badge', 단추꼴:'chip' });</script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=3"></script><script src="../shared/표기능.js?v=2"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_발주준비_표기능' + location.search, 표:'table.dpr-t', 입력뺌:true, 단추:'header .badge', 단추꼴:'chip' });</script>
 </body>
 </html>
