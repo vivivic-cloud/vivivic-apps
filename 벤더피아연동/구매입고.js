@@ -9,6 +9,8 @@
   if (window.__vp구매입고) return;
   window.__vp구매입고 = true;
   const 주소 = "/System/Stock/POWList.aspx", 첫날 = "2026-01-01";   // 첫날 = 생산입고와 같음
+  /* 12-26 [새 지시 최근 3개월] 사장님(그대로): 「최근 3개월만 불러오게 하고 나머지 내역을 불러와서 볼 수 있게 해줘」
+     → 처음에는 이번 달과 앞 두 달만(달 합계가 잘리지 않게 1일부터), 「이전 내역 불러오기」 를 누르면 첫날부터 그 앞까지 */
   const cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 };
   const 누계칸 = ["단품명", "발주수량", "입고수량"], 일간칸 = ["입고일자", ...누계칸];
   const 셈 = (줄들, h) => 줄들.reduce((m, x) => m + Number(x[h].replace(/,/g, "")), 0);
@@ -35,6 +37,7 @@
       <div class="vp-구매월" hidden></div>
       <div class="vp-구매월 vp-구매보기" hidden><button type="button" data-보기="일간">일간</button><button type="button" data-보기="누계">누계</button></div>
       <div class="vp-note" role="status">불러오는 중…</div>
+      <button type="button" class="vp-이전내역" hidden>이전 내역 불러오기</button>
       <div class="vp-구매사들"><div class="vp-박스들"></div></div>
       <div class="vp-table" hidden></div>
     </div>`;
@@ -93,7 +96,9 @@
     단추붙이기();
   }
 
-  function 구매사보기(이름, 줄들) {
+  let 지금구매사 = "";
+  function 구매사보기(이름, 줄들, 볼달) {
+    지금구매사 = 이름;
     const 월들 = Map.groupBy(줄들, (x) => x.입고일자.slice(0, 7));
     월칸.replaceChildren(...[...월들.keys()].sort().reverse().map((월) => {
       const b = document.createElement("button");
@@ -104,8 +109,8 @@
     제목.textContent = "구매입고 · " + 이름;
     박스판.hidden = true;
     월칸.hidden = 보기칸.hidden = 통.hidden = false;
-    보기 = "일간";
-    월칸.firstChild.click();                       // 맨 최근 달
+    if (!볼달) 보기 = "일간";
+    ([...월칸.children].find((b) => b.dataset.월 === 볼달) || 월칸.firstChild).click();   // 맨 최근 달(이전 내역을 불러온 뒤에는 보던 달)
   }
 
   let 처음글 = "";
@@ -119,26 +124,28 @@
     월칸.hidden = 보기칸.hidden = 통.hidden = true;
   });
 
-  (async () => {
-    const 오늘 = VP_DATA.ymd(new Date());
-    const 열쇠 = "vpCache:" + [주소, cfg.nameCol, "{}", "", 첫날, 오늘].join("|");   // 열쇠 꼴 = vp-data.js list
-    const 줄들 = new Map();
+  const 이전내역 = r.querySelector(".vp-이전내역"), 줄들 = new Map(), 오늘 = VP_DATA.ymd(new Date());
+  let 받은첫날 = VP_DATA.ymd(new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1)), 모자람 = 0;
+  if (받은첫날 < 첫날) 받은첫날 = 첫날;
+
+  async function 불러오기(부터, 까지) {
+    const 열쇠 = "vpCache:" + [주소, cfg.nameCol, "{}", "", 부터, 까지].join("|");   // 열쇠 꼴 = vp-data.js list
+    const 받은것 = new Map();
     let 총 = 0;
+    await window.VP저장?.remove(열쇠);           // 늘 새로 받는다
     try {
-      await window.VP저장?.remove(열쇠);           // 늘 새로 받는다
-      try {
-        await VP_DATA.list(cfg, 주소, "", { from: 첫날, to: 오늘 }, (heads, rows, 받은, 전체) => {
-          if (rows.length && ["창고번호", "구매사명", "단품코드", ...일간칸].some((h) => !heads.includes(h))) throw new Error("구매입고 표의 칸이 바뀌었습니다.");
-          총 = 전체;
-          for (const x of rows) { const o = Object.fromEntries(heads.map((h, i) => [h, x[i]])); 줄들.set(o.창고번호, o); }
-          알림.textContent = "불러오는 중… " + 글수(줄들.size) + " / " + 글수(총) + "건";
-        });
-      } finally { await window.VP저장?.remove(열쇠); }   // 단가를 브라우저에 남기지 않는다
-    } catch (e) {
-      window.VP말?.("구매입고:탈 " + (e && e.message ? e.message : e));
-      알림.textContent = "구매입고를 읽지 못했습니다. 벤더피아에 로그인되어 있는지 확인하고 새로고침해 주세요.";
-      return;
-    }
+      await VP_DATA.list(cfg, 주소, "", { from: 부터, to: 까지 }, (heads, rows, 받은, 전체) => {
+        if (rows.length && ["창고번호", "구매사명", "단품코드", ...일간칸].some((h) => !heads.includes(h))) throw new Error("구매입고 표의 칸이 바뀌었습니다.");
+        총 = 전체;
+        for (const x of rows) { const o = Object.fromEntries(heads.map((h, i) => [h, x[i]])); 받은것.set(o.창고번호, o); }
+        알림.textContent = "불러오는 중… " + 글수(받은것.size) + " / " + 글수(총) + "건";
+      });
+    } finally { await window.VP저장?.remove(열쇠); }   // 단가를 브라우저에 남기지 않는다
+    for (const [k, o] of 받은것) 줄들.set(k, o);
+    모자람 += Math.max(0, 총 - 받은것.size);
+  }
+
+  function 박스그리기() {
     const 구매사들 = [...Map.groupBy(줄들.values(), (x) => x.구매사명 || "구매사 없음")].sort((a, z) => z[1].length - a[1].length);
     r.querySelector(".vp-박스들").replaceChildren(...구매사들.map(([이름, 몫]) => {
       const b = document.createElement("button");
@@ -150,8 +157,37 @@
       b.addEventListener("click", () => 구매사보기(이름, 몫));
       return b;
     }));
-    처음글 = 첫날 + " ~ " + 오늘 + " · 구매사 " + 구매사들.length + "곳 · " + 글수(줄들.size) + "건"
-      + (줄들.size < 총 ? " · ⚠ " + 글수(총) + "건 가운데 일부만 받았습니다. 새로고침해 주세요." : "");
-    알림.textContent = 처음글;
+    처음글 = 받은첫날 + " ~ " + 오늘 + " · 구매사 " + 구매사들.length + "곳 · " + 글수(줄들.size) + "건"
+      + (모자람 ? " · ⚠ " + 글수(모자람) + "건을 못 받았습니다. 새로고침해 주세요." : "");
+    if (통.hidden) 알림.textContent = 처음글;
+    else 구매사보기(지금구매사, 구매사들.find(([이름]) => 이름 === 지금구매사)[1], 지금달[0]);
+    이전내역.hidden = 받은첫날 <= 첫날;
+  }
+
+  이전내역.addEventListener("click", async () => {
+    이전내역.hidden = true;
+    const 앞글 = 알림.textContent, 전날 = new Date(받은첫날 + "T00:00:00");
+    전날.setDate(전날.getDate() - 1);
+    try {
+      const 앞수 = 줄들.size;
+      await 불러오기(첫날, VP_DATA.ymd(전날));
+      if (줄들.size === 앞수) throw new Error("빈 답");      // 로그인이 끊긴 답도 0줄로 온다 — 다 받은 것으로 치지 않는다
+      받은첫날 = 첫날;
+      박스그리기();
+    } catch (e) {
+      window.VP말?.("구매입고:이전 내역 탈 " + (e && e.message ? e.message : e));
+      알림.textContent = 앞글.replace(/ · 이전 내역을 .*$/, "") + " · 이전 내역을 불러오지 못했습니다. 다시 눌러 주세요.";
+      이전내역.hidden = false;
+    }
+  });
+
+  (async () => {
+    try { await 불러오기(받은첫날, 오늘); }
+    catch (e) {
+      window.VP말?.("구매입고:탈 " + (e && e.message ? e.message : e));
+      알림.textContent = "구매입고를 읽지 못했습니다. 벤더피아에 로그인되어 있는지 확인하고 새로고침해 주세요.";
+      return;
+    }
+    박스그리기();
   })();
 })();

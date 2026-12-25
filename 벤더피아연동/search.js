@@ -24,6 +24,10 @@
      묻는 값 = 원래 화면 고르는 칸 CS(`ddlCSType`) 의 X(반품교환AS). 12-26 사장님 크롬에서 잼: 한 달 X 681줄 = 반품 249 + 교환 191 + AS 241,
      모두 CS 칸에 값이 있고, 하루치 전체 목록에서 CS 값이 있는 줄은 모두 X 에 들어 있었다. 「취소」 로 묻는 줄은 CS 칸이 비어 있다. */
   const 반품보기 = !CS전용 && /(^|[#&])vgRet\b/i.test(location.hash || "");
+  const 석달전 = (글) => {                              // 달 끝에서도 넘치지 않게: 5월 31일 → 2월 28일
+    const [해, 달, 날] = 글.split("-").map(Number), 끝날 = new Date(Date.UTC(해, 달 - 3, 0)).getUTCDate();
+    return new Date(Date.UTC(해, 달 - 4, Math.min(날, 끝날))).toISOString().slice(0, 10);
+  };
 
   const fieldNames = [...new FormData(form).keys()];
   const fullName = (id) => fieldNames.find((n) => n === id || n.endsWith("$" + id)) || id;
@@ -551,6 +555,7 @@
       </form>
       <div class="vp-pills"></div>
       <div class="vp-note"></div>
+      ${반품보기 ? '<button type="button" class="vp-이전내역" hidden>이전 3개월 더 불러오기</button>' : ""}
       <div class="vp-table"></div>
     </div>`;
   document.body.appendChild(root);
@@ -678,6 +683,7 @@
   if (startDt && endDt) {
     bar.from.value = startDt.value;
     bar.to.value = endDt.value;
+    if (반품보기) bar.from.value = 석달전(bar.to.value);     // 12-26 [새 지시 최근 3개월] 처음은 최근 3개월
   }
   bar.q.focus();
 
@@ -2169,6 +2175,8 @@
     const seen = new Set();
     let shown = 0;
     let cut = false;
+    const 이전내역 = root.querySelector(".vp-이전내역");
+    if (이전내역) 이전내역.hidden = true;
 
     const take = async (r) => {
       /* ⚠ **거르기 전에** 머리줄부터 배운다 — 거른 뒤 하나도 안 남아도 거르개는 서야 한다 */
@@ -2228,12 +2236,34 @@
     try {
       status(true);
       if (반품보기) {
-        const 첫 = 날수(dates.dcStartDt);
-        for (const [, fields] of variants)
-          for (let 끝 = 날수(dates.dcEndDt); 끝 >= 첫; 끝 -= 14) await 기간받기(Math.max(첫, 끝 - 13), 끝, fields);
-        if (searchId !== currentSearch) return;
-        status(false);
-        if (!shown) table.textContent = "결과가 없습니다.";
+        const 다받기 = async (첫, 끝날) => {
+          status(true);
+          for (const [, fields] of variants)
+            for (let 끝 = 끝날; 끝 >= 첫; 끝 -= 14) await 기간받기(Math.max(첫, 끝 - 13), 끝, fields);
+          if (searchId !== currentSearch) return;
+          status(false);
+          if (!shown) table.textContent = "결과가 없습니다.";
+          이전내역.hidden = false;
+        };
+        let 받은첫날 = dates.dcStartDt;
+        /* 12-26 [새 지시 최근 3개월] 「최근 3개월만 불러오게 하고 나머지 내역을 불러와서 볼 수 있게 해줘」 — 누를 때마다 앞 3개월을 이어 붙이고 시작 날짜를 옮긴다 */
+        이전내역.onclick = async () => {
+          if (searchId !== currentSearch) return;
+          이전내역.hidden = true;
+          const 새첫날 = 석달전(받은첫날);
+          if (!shown) table.replaceChildren();
+          try {
+            await 다받기(날수(새첫날), 날수(받은첫날) - 1);
+            if (searchId !== currentSearch) return;
+            받은첫날 = 새첫날;
+            bar.from.value = 새첫날;
+          } catch (err) {
+            if (searchId !== currentSearch) return;
+            window.VP조회중 = false; 이전내역.hidden = false;      // 받은 줄은 그대로 두고, 다시 누르면 겹친 줄은 저절로 빠진다
+            note.textContent = `${shown.toLocaleString()}건 · 이전 내역을 불러오지 못했습니다. 다시 눌러 주세요.`;
+          }
+        };
+        await 다받기(날수(받은첫날), 날수(dates.dcEndDt));
         return;
       }
       const more = [];

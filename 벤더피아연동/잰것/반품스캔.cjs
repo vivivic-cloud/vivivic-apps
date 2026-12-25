@@ -11,9 +11,9 @@ const 그림칸 = path.join(__dirname, '그림'); fs.mkdirSync(그림칸, { recu
 const EXE = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 const 머리 = ["CS", "CS주문번호", "매출처", "주문번호", "상품명", "수취인", "송장번호", "배송출발", "단품코드", "단품명", "수량"];
 const 날 = (n) => new Date(Date.parse('2026-12-26T00:00:00Z') - n * 864e5).toISOString().slice(0, 10);
-/* 40일치, 하루 80줄(4줄에 1줄은 CS 빈칸) — 두 주 = 1,120줄이라 700줄 벽을 넘는다 */
+/* 130일치, 하루 80줄(4줄에 1줄은 CS 빈칸) — 두 주 = 1,120줄이라 700줄 벽을 넘는다 */
 const 자료 = [];
-for (let d = 0; d < 40; d++) for (let i = 0; i < 80; i++)
+for (let d = 0; d < 130; d++) for (let i = 0; i < 80; i++)
   자료.push([["반품", "교환", "AS", ""][i % 4], '', '가매출처', 'N' + d + '-' + i, '가짜 서랍장', '가나다', String(9000000000 + d * 100 + i), 날(d), 'G' + i, '가짜 단품', '1']);
 const 쪽 = (줄) => `<html><head><meta charset="utf-8"></head><body><form name="aspnetForm" method="post" action="${'./x'}" id="aspnetForm">
 <input type="hidden" name="__VIEWSTATE" value="x"><input name="ctl00$Contents$dcStartDt" id="dcStartDt" value="2026-11-26"><input name="ctl00$Contents$dcEndDt" id="dcEndDt" value="2026-12-26">
@@ -69,18 +69,25 @@ const 재 = (맞, 글) => { if (!맞) 빨강++; console.log('  ' + (맞 ? '✓' 
   console.log('\n■ 반품스캔 조회');
   const { p, 부름, 밖, 탈 } = 여러[0][1];
   재(await p.textContent('#vp-root h1') === '반품스캔', '제목 = 반품스캔');
+  재(await p.inputValue('.vp-bar [name=from]') === '2026-09-26', '처음 기간 = 최근 3개월: ' + await p.inputValue('.vp-bar [name=from]'));
+  재(!(await p.isVisible('.vp-이전내역')), '조회 전에는 「이전 3개월」 단추 없음');
   await p.fill('.vp-bar [name=from]', 날(39)); await p.fill('.vp-bar [name=to]', 날(0));
   await p.click('.vp-bar button[type=submit]');
   await p.waitForFunction(() => /건$/.test(document.querySelector('.vp-note').textContent), null, { timeout: 30000 });
   const 본 = await p.evaluate(() => { const t = document.querySelector('.vp-table table'); const i = [...t.querySelectorAll('thead th')].findIndex((x) => x.textContent === 'CS'), n = [...t.querySelectorAll('thead th')].findIndex((x) => x.textContent === '송장번호');
     const 줄 = [...t.querySelectorAll('tbody tr')]; return { 글: document.querySelector('.vp-note').textContent, 수: 줄.length, 빈: 줄.filter((x) => !x.cells[i].textContent.trim()).length, 다른: new Set(줄.map((x) => x.cells[n].textContent)).size, 갈래: [...document.querySelectorAll('.vp-drop-name')].map((x) => x.textContent) }; });
-  const 답 = 자료.filter((x) => x[0]).length;
+  const 답 = 자료.filter((x) => x[0] && x[7] >= 날(39)).length;
   재(본.수 === 답 && 본.다른 === 답 && 본.글 === 답.toLocaleString() + '건', '기간 안 CS 값 있는 줄이 다 온다: ' + 본.글 + ' (기대 ' + 답 + ', 다른 송장 ' + 본.다른 + ')');
   재(본.빈 === 0, 'CS 빈 줄 0');
   const 조회들 = 부름.filter((x) => x.ddlRowCnt);
   재(조회들.length && 조회들.every((x) => x.ddlCSType === 'X' && x.ddlRowCnt === '700'), '늘 CS = 반품교환AS · 700줄로 물음 (' + 조회들.length + '번)');
   재(!본.갈래.includes('CS'), 'CS 고르는 단추는 안 보인다');
   await p.screenshot({ path: path.join(그림칸, '반품스캔.png') });
+  await p.click('.vp-이전내역');
+  await p.waitForFunction(() => /건$/.test(document.querySelector('.vp-note').textContent) && !document.querySelector('.vp-이전내역').hidden, null, { timeout: 40000 });
+  const 다 = 자료.filter((x) => x[0]).length;
+  const 뒤 = await p.evaluate(() => ({ 수: document.querySelectorAll('.vp-table tbody tr').length, 글: document.querySelector('.vp-note').textContent, 첫: document.querySelector('.vp-bar').from.value }));
+  재(뒤.수 === 다 && 뒤.글 === 다.toLocaleString() + '건' && 뒤.첫 === '2026-08-17', '「이전 3개월 더 불러오기」 = 앞 것을 이어 붙임(겹침 0) · 시작 날짜 옮김: ' + JSON.stringify(뒤) + ' 기대 ' + 다);
   await p.fill('.vp-q', '9000000100'); await p.click('.vp-bar button[type=submit]');
   await p.waitForFunction(() => document.querySelector('.vp-note').textContent === '1건', null, { timeout: 15000 }).then(() => 재(true, '송장번호를 넣으면 그 줄 하나')).catch(() => 재(false, '송장번호 검색'));
   재(!밖.some((x) => /^(PATCH|PUT|DELETE)|:commit|:batchWrite/.test(x)), '창고에 쓰기 0');
