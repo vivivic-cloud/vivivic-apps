@@ -7019,8 +7019,8 @@ window.qnaReady=qnaReady;   /* 로그인 길(connectDb)은 이 묶음 밖 */
 /* v587 이 메뉴와 이어지는 영림원품목등록 탭(그쪽 「폼메뉴표」와 짝) */
 var YR_TAB={items:'품목등록업로드',materials:'자재등록(재공품)',boms:'BOM등록업로드',itemflows:'품목별공정흐름유형등록',itemmats:'제품별공정별소요자재등록',itemwcs:'제품별공정별워크센터등록',contracts:'외주계약등록',warehouses:'본사창고관리'};
 /* v587 같은 메뉴 묶음의 앞·다음 단계로 바로 */
-function stepNear(k){var b=NAV_BOXES.filter(function(x){return x.items().indexOf(k)>=0;})[0];if(!b)return '';
-  var ks=b.items().filter(function(x){return BYKEY[x]&&BYKEY[x].fields&&canMenu(menuOf(x),'r');}),i=ks.indexOf(k);if(i<0||ks.length<2)return '';
+function stepNear(k){var b=BASE_KEYS.indexOf(k)>=0?BASE_KEYS:[].concat.apply([],NAV_BOXES.map(function(x){return x.groups.map(function(g){return g[1];});})).filter(function(g){return g.indexOf(k)>=0;})[0];if(!b)return '';   /* v595 번호 단계(1~13)는 메뉴 묶음이 갈려도 번호 차례 · 나머지는 같은 작은 묶음 안 */
+  var ks=b.filter(function(x){return BYKEY[x]&&BYKEY[x].fields&&canMenu(menuOf(x),'r');}),i=ks.indexOf(k);if(i<0||ks.length<2)return '';
   var bt=function(x,l,r){return x?h('button',{type:'button',class:'btn small',on:{click:function(){go(x);}}},l+(BYKEY[x].page?'':BYKEY[x].n+'. ')+BYKEY[x].title+r):h('span');};
   return h('div',{class:'stepnear'},bt(ks[i-1],'← ',''),bt(ks[i+1],'',' →'));}
 function renderStep(){
