@@ -40,7 +40,7 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   await p.addStyleTag({ content: 글('login.css') + 글('menu.css') });
   await p.addScriptTag({ content: 글('menu.js') });
   const 박스 = await p.$$eval('.vp-박스들 a.vp-btn', (l) => l.map((a) => { const q = a.getBoundingClientRect(); return [a.textContent.trim(), Math.abs(q.width - q.height) < 1, !!a.querySelector('svg').children.length]; }));
-  재(박스.length === 12 && 박스.every((x) => x[1] && x[2]), '메인 = 정사각 박스 12개, 모두 그림 있음: ' + 박스.map((x) => x[0]));
+  재(박스.length === 13 && 박스.every((x) => x[1] && x[2]), '메인 = 정사각 박스 13개, 모두 그림 있음: ' + 박스.map((x) => x[0]));
   재(await p.getAttribute('a.vp-btn:has-text("구매입고")', 'href') === '/System/Sales/orderMst.aspx#vgPow', '메인에 「구매입고」');
   await 찍기('메인');
   await p.setViewportSize({ width: 375, height: 800 });
