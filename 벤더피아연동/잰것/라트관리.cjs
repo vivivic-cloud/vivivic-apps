@@ -9,7 +9,7 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const 재 = (참, 말) => { console.log((참 ? '  ✓ ' : '  ✗ ') + 말); if (!참) 빨강++; };
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   const 연쪽 = [], 오류 = [], Lot물음 = [], 매입처들 = [['54', '기타', 'ing-ship']], 보냄 = [];
-  let 거절 = false, Lot거절 = false;
+  let 거절 = false, Lot거절 = false, 소속탈 = false, 본사줄 = false;
   /* 가짜 Lot — 단품 L1 에 Lot 하나(둘 다 입고 전), 만들면 는다 */
   const Lot들 = { AAAAAAA: { 메모: 'P-1', 줄: [['001', '생성', '', ''], ['002', '생성', '', '']] } }, 입고들 = [], 출력들 = [];
   let 다음Lot = 1;
@@ -19,6 +19,14 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     if (u.hostname === 'vivivic-cloud.github.io' && decodeURIComponent(u.pathname).endsWith('/라트관리.js')) return r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: 글('라트관리.js') });
     if (u.hostname === 'vivivic-cloud.github.io' && u.pathname.endsWith('/menu.css')) return r.fulfill({ contentType: 'text/css; charset=utf-8', body: 글('menu.css') });
     if (u.pathname === '/zzprint') { 출력들.push(u.searchParams.get('q')); return r.fulfill({ body: '' }); }
+    /* 가짜 업체별 단품명 — 외주가구: L9(본사 창고 보관)·c5(표엔 본사, 벤더피아는 「나」 = 묵은 표)·c3(제 매입처) */
+    if (u.hostname === 'identitytoolkit.googleapis.com') return r.fulfill({ headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: '{"idToken":"t"}' });
+    if (u.hostname === 'firestore.googleapis.com') {
+      if (소속탈) return r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{}' });
+      const 글값 = (v) => ({ stringValue: v }), 줄값 = (l) => ({ arrayValue: { values: l } }), 이름 = decodeURIComponent(u.pathname).split('/').pop();
+      const f = 이름 === '_업체목록' ? { 업체들: 줄값(['외주가구', '본사'].map(글값)) } : { 칸: 줄값(['매입처', '단품코드'].map(글값)), 줄: 줄값([['본사-D공장', 'l9'], ['본사-D공장', 'c5'], ['외주가구', 'c3']].map((v) => ({ mapValue: { fields: { v: 줄값(v.map(글값)) } } }))) };
+      return r.fulfill({ headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify({ fields: f }) });
+    }
     if (u.hostname !== 'vendorpia.com') return r.abort();
     연쪽.push(u.pathname);
     if (/index/i.test(u.pathname)) return html('<body><a>배송관리</a></body>');
@@ -28,8 +36,8 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     if (/StockList\.aspx/i.test(u.pathname) && !/Lot/.test(u.pathname)) {
       /* 가짜 재고 — 본사 둘(하나는 모두 0) · H구매확인 하나 · 고르기에 없는 창고 하나 */
       const h = ['', '재고번호', '창고코드', '창고', '분류명', '매입처', '단품코드', '단품명', '옵션', '박스코드', '적정재고30', '20일', '10일', '단가', '양품수', '금액', '불량품', '금액', '미확정건', '출고예정', '입고예정', '가용재고', '가용금액', '비고', '이력'];
-      const 한 = (n, w, q, 불, 매 = '매') => ['', n, w, w, '분', 매, n === 2 ? 'L1' : 'c' + n, '가짜' + n, '', '', '0', '0', '0', '10', q, '77', 불, '0', '0', '0', '0', q, '0', '', '보기'];
-      return html(`<body><form>${창고}<select id="ddlSupplier"><option value="전체">전체</option><option value="9">매</option><option value="200">매입처1</option></select><select name="c$ddlStatus"><option value="전체">전체</option></select><select name="c$ddlRowCnt"><option>700</option></select><input type="image" id="btnSearch" name="c$btnSearch"></form>총 6건<table>${줄([h], 'th')}${줄([한(1, '0.본사', '1,200', '3'), 한(2, '0.본사', '0', '0'), 한(3, 'H구매확인', '235', '0'), 한(1, 'H구매확인', '10', '0'), 한(4, '고려', '-4', '0'), 한(5, '0.본사', '5,000', '0', '나')])}</table></body>`);
+      const 한 = (n, w, q, 불, 매 = '매') => ['', n, w, w, '분', 매, n === 2 ? 'L1' : n === 9 ? 'L9' : 'c' + n, '가짜' + n, '', '', '0', '0', '0', '10', q, '77', 불, '0', '0', '0', '0', q, '0', '', '보기'];
+      return html(`<body><form>${창고}<select id="ddlSupplier"><option value="전체">전체</option><option value="9">매</option><option value="200">매입처1</option></select><select name="c$ddlStatus"><option value="전체">전체</option></select><select name="c$ddlRowCnt"><option>700</option></select><input type="image" id="btnSearch" name="c$btnSearch"></form>총 6건<table>${줄([h], 'th')}${줄([한(1, '0.본사', '1,200', '3'), 한(2, '0.본사', '0', '0'), 한(3, 'H구매확인', '235', '0'), 한(1, 'H구매확인', '10', '0'), 한(4, '고려', '-4', '0'), 한(5, '0.본사', '5,000', '0', '나'), ...(본사줄 ? [한(9, '0.본사', '20', '0', '본사-D공장'), 한(8, '0.본사', '7', '0', '본사-D공장')] : [])])}</table></body>`);
     }
     /* 가짜 매입처관리 — 진짜 쪽(12-23 잼)의 칸 이름·머리 그대로 */
     const 몸 = () => new URLSearchParams(r.request().postData() || '');
@@ -50,7 +58,7 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     const 머 = (표, l) => '<tr>' + l.map(([k, t], i) => `<th ${k === 'CHK' ? '' : `id="${표}_columnheader_${i}"`} data-ig="x:1.2:adr:${i}:key:${k}:hdr:1">${t}</th>`).join('') + '</tr>';
     const 몸줄 = (l) => l.map((x) => '<tr role="row" data-rowkey="k">' + x.map((v) => `<td>${v}</td>`).join('') + '</tr>').join('');
     if (/goodsLot\.aspx/i.test(u.pathname) && r.request().resourceType() !== 'document')
-      return html(`<body><script>window.VP_PAGE_ACCOUNT='177|x|1';</script><form><select id="ddlSupplier"></select></form><table id="oGrid">${머('oGrid', [['supplierNm', '매입처명'], ['goodsNo', '단품No'], ['goodscd', '단품코드'], ['goodsnm', '단품명'], ['optionvalue', '옵션값'], ['lotQty', 'Lot 수']])}${몸줄([['매', '11', 'L1', '가짜Lot', '', '1'], ['나', '55', 'c5', '가짜5', '', '']])}</table></body>`);
+      return html(`<body><script>window.VP_PAGE_ACCOUNT='177|x|1';</script><form><select id="ddlSupplier"></select></form><table id="oGrid">${머('oGrid', [['supplierNm', '매입처명'], ['goodsNo', '단품No'], ['goodscd', '단품코드'], ['goodsnm', '단품명'], ['optionvalue', '옵션값'], ['lotQty', 'Lot 수']])}${몸줄([['매', '11', 'L1', '가짜Lot', '', '1'], ['나', '55', 'c5', '가짜5', '', ''], ...(본사줄 ? [['본사-D공장', '99', 'L9', '가짜9', '', ''], ['본사-D공장', '88', 'c8', '가짜8', '', '']] : [])])}</table></body>`);
     if (/goodsLotAddPopup/i.test(u.pathname)) {
       const g = (k) => 몸().get('ctl00$Contents$' + k);
       if (r.request().method() === 'POST') {
@@ -192,6 +200,28 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   await p.click('.vp-뒤로'); await p.waitForSelector('.vp-단품찾기'); 재(!(await p.$('.vp-바코드폼')), '「← 뒤로」 = 단품 → 단품 목록');
   await p.click('.vp-뒤로'); await p.waitForFunction(() => !document.querySelector('.vp-새로').disabled);
   재(연쪽.filter((x) => /\/StockList/.test(x)).length > 재고물음, '입고한 뒤 매입처로 나오면 재고를 새로 받는다');
+  /* ── 소속 박스 (12-26) — 외주 소속인데 본사 창고에 있는 단품 ── */
+  const 새받기 = async () => { await p.click('.vp-새로'); await p.waitForFunction(() => !document.querySelector('.vp-새로').disabled); return p.$$eval('.vp-라트재고 .vp-btn', (l) => l.map((x) => x.querySelector('span').firstChild.data + '|' + x.querySelector('small').textContent).join('/')); };
+  본사줄 = true;
+  let 박 = await 새받기();
+  재(/외주가구\|1종 · 양품 20/.test(박) && /본사-D공장\|1종 · 양품 7/.test(박) && /나\|1종 · 양품 5,000/.test(박), '외주 소속 단품만 소속 박스로 · 벤더피아 매입처가 본사가 아니면 그대로: ' + 박);
+  await p.click('.vp-라트재고 .vp-btn:has-text("외주가구")');
+  상 = await 상세();
+  재(/^창고\|보관 매입처\|/.test(상.at(-1)[0]) && /^0\.본사\|본사-D공장\|/.test(상.at(-1)[1]) && 상.at(-1).length === 2, '소속 박스 상세 = 보관 매입처 칸');
+  await p.click('.vp-갈래 button:text-is("바코드·입고")'); await p.waitForSelector('.vp-바코드칸 td');
+  재(await 바표(0) === 'L9|가짜9|||본사-D공장', '바코드·입고 = 소속 박스에서 그 단품이 나온다');
+  await p.click('.vp-바코드칸 td button'); await p.waitForSelector('.vp-바코드폼');
+  재(/보관 본사-D공장/.test(await p.textContent('.vp-바코드칸 h2')), '단품 제목에 보관 매입처');
+  await p.waitForFunction(() => !document.querySelector('.vp-바코드폼 button').disabled);
+  await p.click('.vp-뒤로'); await p.waitForSelector('.vp-단품찾기'); await p.click('.vp-뒤로');
+  await p.click('.vp-라트재고 .vp-btn:has-text("본사-D공장")');
+  상 = await 상세(); 재(!/보관/.test(상.at(-1)[0]) && 상.at(-1).length === 2, '본사 박스 = 본사 소속 단품만, 칸은 그대로');
+  await p.click('.vp-갈래 button:text-is("바코드·입고")'); await p.waitForSelector('.vp-바코드칸 td');
+  재(await 바표(0) === 'c8|가짜8||', '본사 박스의 바코드·입고에는 소속 단품이 없다');
+  await p.click('.vp-뒤로');
+  소속탈 = true; await 새받기();
+  재(/외주가구\|1종/.test(await p.$$eval('.vp-라트재고 .vp-btn', (l) => l.map((x) => x.querySelector('span').firstChild.data + '|' + x.querySelector('small').textContent).join('/'))) && /업체별 단품명을 못 받아/.test(await p.textContent('.vp-때')), '업체별 단품명을 못 받으면 말한다(앞서 받은 소속은 남김)');
+  소속탈 = 본사줄 = false;
   await p.click('.vp-뒤로'); await 메뉴('매입처등록');
   const 결과 = async (글) => { await p.waitForFunction((g) => document.querySelector('.vp-매입처등록 output').textContent.includes(g), 글, { timeout: 15000 }).catch(() => {}); return p.textContent('.vp-매입처등록 output'); };
   const 적기 = async (이름, 아이디, 비번) => { for (const [k, v] of [['tbSupplierNm', 이름], ['tbId', 아이디], ['tbPwd', 비번]]) await p.fill(`.vp-매입처등록 [name=${k}]`, v); await p.click('.vp-매입처등록 button'); };
