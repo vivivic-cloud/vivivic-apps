@@ -220,6 +220,8 @@ body:not(.메뉴펼침) .wrap>:is(header,.머리줄,#고름),body:not(.메뉴펼
 @media (max-width:600px),(max-height:600px){
   .dpr-t .dpr-k{right:0}   /* 품명이 뒤쪽 열이라 처음에 안 보이던 것 = 오른쪽 끝에 붙어 늘 보임 · 지나가면 왼쪽에 붙음 */
   .dpr-t tbody td.dpr-k{box-shadow:inset 1px 0 0 var(--vg-edge)}
+  .dpr-t:not([data-정렬됨]) tr:not(.앞보임) > td .제품앞{display:none}   /* v2.389.0 부속 줄 = 부속명만(정렬하면 제품 줄과 떨어지므로 전체 품명) */
+  .표찾기:has(input:not(:placeholder-shown)) ~ * .dpr-t tr > td .제품앞{display:inline}   /* 찾는 중 = 제품 줄이 안 보일 수 있어 전체 품명 */
 }
 @media (max-width:600px){
   .dpr-t tbody td.dpr-k{white-space:normal;word-break:break-all}   /* 뒤쪽 부속명까지 보이게 */
