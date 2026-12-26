@@ -35,6 +35,7 @@ assert.equal(s['C0-2'], '추천 재단-엣지-경첩보링 · 색 다른 제품 
 assert.equal(s['C0-0'], '추천 재단-엣지-보링 · 색 다른 제품 명세');
 for(const q of ['T2-0', 'T2-2', 'T3-0', 'T3-1', 'T4-0']) assert.equal(s[q], '', q + ' = 안 냄');
 assert.equal(s['T3-2'], '', '경첩을 모르는 도어'); await p.evaluate(() => { 입력['T3-2'] = { ...입력['T3-2'], 공정흐름:'재단-엣지-보링-경첩보링' }; 추천칠(받은[품목시트]); }); assert.equal((await 봄())['T3-2'], 경 + '명세 없음');
+assert.deepEqual(await p.evaluate(() => { 로앤달['2026-01'].줄.push({ v:['라라 장 화이트', '문 900*395', '3', '1'] }); 보링찾기캐시.clear(); const 앞 = 입력['R0-2'], 답 = ['', '재단-엣지-경첩보링'].map(v => { 입력['R0-2'] = { ...앞, 공정흐름:v }; 셈기억.clear(); const z = 명세흐름.봄('R0-2'), r = 명세흐름.추천('R0-2'); return [z.급, r.v || r.왜]; }); 입력['R0-2'] = 앞; return 답; }), [['보링있음', '명세에서 경첩 줄을 못 찾음'], ['보링있음', '재단-엣지-보링-경첩보링']], '로앤 보링 줄이 있어도 경첩을 모르는 도어는 안 냄');
 assert.equal(await p.evaluate(() => window.__writes.length), 0, '보이기만');
 if(process.env.SHOT){ await p.addStyleTag({ content:'.표통{visibility:visible!important}' }); await p.evaluate(() => document.querySelector('#속 td[data-k="공정흐름"]').scrollIntoView({ inline:'center' })); await p.screenshot({ path:process.env.SHOT }); }
 await p.evaluate(() => { 등록잠긴.set('T0-1', '완료'); 추천칠(받은[품목시트]); }); assert.equal((await 봄())['T0-1'], '', '등록된 줄'); await p.evaluate(() => { 등록잠긴.delete('T0-1'); 추천칠(받은[품목시트]); });
