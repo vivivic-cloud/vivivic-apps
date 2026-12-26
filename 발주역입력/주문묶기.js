@@ -34,7 +34,7 @@
     const 단품 = new Map(), 이름들 = new Map(), 상품 = new Map(), 매 = new Map(Object.entries(매입처).map(([c, v]) => [키(c), 트(v)]));
     for (const s of 단품줄) { const [c, n] = s.split('\t'), k = 키(c); if (!k || 단품.has(k)) continue;
       단품.set(k, { 번: 트(c), 명: 트(n) }); const 이 = 이름키(n); if (!이름들.has(이)) 이름들.set(이, []); 이름들.get(이).push(k); }
-    for (const s of 상품줄) { const [c, , , 들] = s.split('\t'); if (키(c)) 상품.set(키(c), (들 || '').split(',').map(키).filter(Boolean)); }
+    for (const s of 상품줄) { const [c, , , 들] = s.split('\t'); if (키(c) && !상품.has(키(c))) 상품.set(키(c), (들 || '').split(',').map(키).filter(Boolean)); }
 
     const 외움 = new Map(), 꼴 = 들 => [...들].sort().join('\n');
     const 풀기 = (코드, 구성) => {
