@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.27.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.28.0
+     v1.28.0(12-26): 사장님 「아니 이게 판매중인 단품에도 이렇게 되어 있다니까?」 · 「모든영역 다 적용된거지?」 — 빨간 단품명 = 단품이 「중지」이고 판매중 상품에도 안 들었을 때만(공용 단추). 파란 단품도 바꿀 수 있게 단품 상세에 「다른 단품으로 바꾸기」(빨간 단품 누름 = 바로 검색은 그대로).
      v1.27.0(12-26): 사장님 「그럼 이버튼을 동일한 곳에서 동일하게 각자 사용하게 하면 되잖아」 · 「어디서 누가 업데이트했던 동일하게 적용되게」 · 「버튼 쓰는곳 벤더피아 연동까지 다 찾아서 수정해」
        — 제목 옆 「새로고침」(저장된 목록만 다시 읽음) → 공용 「벤더피아 업데이트」(shared/벤더피아업데이트.js: 단품·재고·상품을 새로 받아 공용 창고에 저장).
      v1.26.0(12-26): 사장님 「이내용을 바탕으로 업체별단품명에 벤더피아 단품명(단품코드) 기존내용과 중복없이 채워줘 이렇게 채워진 단품은 해당업체 기존표 옆에 따로 나타나게 해줘」 — 줄.새.출처 「채움」 인 줄 = 기존 표에서 빼고 옆 표(no·매입처·단품코드·단품명·근거)에. 단추·삭제·단품 찾기·줄 색은 기존 줄과 같음. 창고 자리도 같은 줄(다른 메뉴가 그대로 읽음).
@@ -214,6 +215,7 @@ html,body{height:100%;overflow:hidden}
 .state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
 .state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
+.vp단품뿌리 dd .바꿈{width:auto;margin:0;padding:0;border:0;background:none;color:#337ea9;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}
 /* v1.4.0 빨간 단품 → 단품 검색(이룸산업.html .vk·.vpd 값 그대로) · 교체 전 값 = 죽은 글씨 */
 .vk input{display:block;width:100%;min-width:180px;height:20px;padding:1px 5px;font:inherit;font-size:11.5px;line-height:16px;
   border:1px solid var(--vg-ink);border-radius:4px;background:var(--vg-bg);color:var(--vg-body);outline:none}
@@ -246,7 +248,7 @@ html.공유단품 .찾줄 .vk{display:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.27.0</div>
+  <div class="badge">v1.28.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html" class="on">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명</h1>
@@ -258,7 +260,7 @@ html.공유단품 .찾줄 .vk{display:none}
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
-<script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
+<script src="../shared/벤더피아단품단추.js?v=12-26b"></script>
 <script src="벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script><script src="단품검색.js?v=1"></script>
 
 <script>
@@ -586,13 +588,19 @@ function 바뀜표(h, 코드){
   const n = 이력목(고른, 코드).length; if(!n) return h;
   return h.replace('<small class="vp-code">', `<span class="명바뀜" title="단품명 변경 ${n}번">↻${n}</span><small class="vp-code">`);
 }
-VP단품단추.상세덧 = (코드) => {
-  const 목 = 이력목(고른, 코드); if(!목.length) return [];
+VP단품단추.상세덧 = (코드, b) => {
+  const 덧 = [];
+  if(바꿀칸(b)){   /* v1.28.0 색과 상관없이 바꾸기 */
+    const 바꿈 = document.createElement('button'); 바꿈.type = 'button'; 바꿈.className = '바꿈'; 바꿈.textContent = '다른 단품으로 바꾸기';
+    바꿈.addEventListener('click', () => { 바꿈.closest('.vp-goods-panel').querySelector('.vp-goods-panel-head button').click(); 교체검색(b); });
+    덧.push(['단품 교체', 바꿈]);
+  }
+  const 목 = 이력목(고른, 코드); if(!목.length) return 덧;
   const 통 = document.createElement('div');
   for(const z of 목){ const 줄 = 통.appendChild(document.createElement('div'));
     줄.textContent = 별명(z.전) + ' → ' + 별명(z.후) + (z.일자 ? ' · ' + z.일자 : '');
     줄.title = ['변경일자 ' + (z.일자 || '없음'), '벤더피아 사본 올린 때 ' + (때글(z.사본때) || '모름'), '바꾼 때 ' + 때글(z.감지때)].join('\n'); }
-  return [['단품명 변경이력', 통]];
+  return [['단품명 변경이력', 통], ...덧];
 };
 let 맞춤중 = false;
 async function 명맞춤(){
@@ -993,16 +1001,22 @@ document.addEventListener('click', e => {   /* v1.6.7 교체 되돌리기 = 교�
   setDoc(doc(window.db, ...교체자리, 문서이름(u)), { 업체: u, 교체: { [d.dataset.되돌]: deleteField() } }, { merge: true })
     .catch(er => alert('저장하지 못했습니다 ' + ((er && (er.code || er.message)) || '')));
 }, true);
+/* 교체할 수 있는 단품 단추인가 — 추가 단품·전달완료 단품·공유 주소는 안 됨 */
+function 바꿀칸(b){ const td = b.closest('td'); return !!td && !!td.dataset.ok && !b.closest('.덧') && !td.classList.contains('전달') && !window.단품공유; }
 VP단품단추.빨강누름 = (b) => {
   if(b.closest('.덧') || b.closest('td.전달') || window.단품공유){ setTimeout(() => { const f = VP단품단추.빨강누름; VP단품단추.빨강누름 = null; try{ b.click(); } finally { VP단품단추.빨강누름 = f; } }, 0); return; }   /* 같은 누름 안에서 click() 은 브라우저가 안 받음 — 다음 차례에 */   /* v1.9.0 추가 단품 = 교체 아님, 상세 · v1.16.0 전달완료 단품도 상세(교체는 막음) */
-  const td = b.closest('td'); if(!td || !td.dataset.ok || td.classList.contains('전달')) return;   /* v1.7.1 전달완료 단품 = 교체 막음 */
+  교체검색(b);
+};
+function 교체검색(b){
+  if(!바꿀칸(b)) return;   /* v1.7.1 전달완료 단품 = 교체 막음 */
+  const td = b.closest('td');
   /* v1.4.1 사장님 「단품관리페이지가 나오라는게 아니라 … 검색창이 작게 나와서 검색후 드롭선택」 — 벤더피아 단품관리 탭을 열지 않는다(VP실시간.열기 안 부름). 이미 이어진 탭이 있을 때만 실시간을 덧씀 */
   td.innerHTML = '<div class="vk"><input type="search" placeholder="단품 검색" autocomplete="off" enterkeyhint="search"></div>';
   const input = td.querySelector('input');
   input.value = String(b.dataset.vpn || '').replace(/\s+/g,' ').trim();
   input.focus(); input.select();
   후보그리기(input);
-};
+}
 document.addEventListener('input', e => { if(e.target.matches('.vk input')){ e.target.dataset.친 = '1'; 후보그리기(e.target); } });
 document.addEventListener('focusout', e => { if(e.target.matches('.vk input')) setTimeout(() => { if(후보칸 === e.target && document.activeElement !== e.target) 후보닫기(); }, 0); });
 document.addEventListener('keydown', e => {

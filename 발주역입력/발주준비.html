@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 발주준비 — 벤더피아 구매발주를 발주처(구매사) 박스 → 월 박스로 나눠, 영림원에 발주를 넣기 전에 등록이 필요한 단품·자재를 본다. 읽기만.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.6.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.6.1
+     v1.6.1(12-26): 사장님 「아니 이게 판매중인 단품에도 이렇게 되어 있다니까?」 · 「모든영역 다 적용된거지?」 — 빨간 단품명 = 단품이 「중지」이고 판매중 상품에도 안 들었을 때만(공용 단추). 주문관리도 같음.
      v1.6.0(12-26): 사장님 「입력폼도 입력폼업데이트 통해서 새로읽고 그전까지는 마지막 기록을 보게 하면?」 — 주문관리(`?주문`)만: 열 때 입력폼 9가지 표(13,998건)를 안 읽고
        마지막 결과 한 장(창고 `발주역입력_입력폼업데이트/주문관리`)만 읽음. 제목 옆 「입력폼 업데이트」(shared/입력폼업데이트.js) 를 누를 때만 새로 읽고 모두가 그 결과를 봄. 로그인 전에도 마지막 상태는 보임.
        거래처 종류 · 조립 계약 업체는 공용 창고(익명도 읽음)에 안 넣음 → 매입처의 월 화면을 처음 열 때만 입력폼에서 바로 읽음(`거래처읽기`, 로그인 있을 때). 발주준비는 그대로.
@@ -147,7 +148,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.6.0</div>
+  <div class="badge">v1.6.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a></nav>
 <div class="제목줄"><h1>발주준비</h1></div>
@@ -156,7 +157,7 @@ html,body{height:100%;overflow:hidden}
 <div id="속"></div>
 </div>
 <script src="../shared/viggle.js"></script>
-<script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
+<script src="../shared/벤더피아단품단추.js?v=12-26b"></script>
 <script src="벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script><script src="../shared/입력폼업데이트.js?v=1"></script>
 <script src="../shared/담당자자료.js?v=1"></script>
 <script src="칸넓이.js?v=7"></script>
