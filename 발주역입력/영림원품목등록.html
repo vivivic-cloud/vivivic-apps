@@ -2,8 +2,9 @@
 <!-- 발주역입력 / 영림원품목등록 — 「품목등록test서버용」 엑셀의 시트 셋(품목등록업로드 · BOM등록업로드 · 원부자재) 목록.
      시트 단추(업체별단품.html 의 업체 단추와 같은 꼴) → 그 시트 표(머리 줄 칸 그대로, 모든 줄).
      사장님 11-18: 「이 파일 시트 모두 표기해야겠다. 영림원품목등록 이라는 메뉴를 만들어서 세 가지 시트가 모두 나오는 페이지로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.412.0
-     v2.412.0(12-27): 사장님 「로앤명세를 써야지 로엔명세에 이도어의 보링이 명세가 없다면 공정이 재단-엣지-경첩보링 일 확률이 매우높아」 · (보링이 있으면) 「재단-엣지-보링-경첩보링 일 확률이 매우높아」 — 도어 공정흐름 추천은 늘 경첩보링이 듦(명세흐름.js v2)
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.413.0
+     v2.413.0(12-27): 사장님 「로앤명세를 써야지 로엔명세에 이도어의 보링이 명세가 없다면 공정이 재단-엣지-경첩보링 일 확률이 매우높아」 · (보링이 있으면) 「재단-엣지-보링-경첩보링 일 확률이 매우높아」 — 도어 공정흐름 추천은 늘 경첩보링이 듦(명세흐름.js v2)
+     v2.412.0(12-27): 사장님 「도어에서는 적용하지 마 …」 — 도어·문 부속 보링수량에는 로앤 명세 값을 자동으로 넣지 않음(직접 넣기·고르기는 그대로)
      v2.411.0(12-27): 사장님 「이제품 내가 보링을 4 입력했는데 왜 계속 6으로 바뀌냐」 — 보링수량 = 직접 넣은 값이 언제나 먼저(12-19 로앤 값 우선 걷음)
      v2.410.0(12-27): 사장님 「로앤명세에 제품이 없으면 보링이 없을 확률이 매우 높다 이를 통계에 적용해 공정흐름에 추천」 — 공정흐름 추천 = 로앤·이룸 명세 먼저(명세흐름.js · 값이 있어도 다르면 표시만 · 등록된 줄에는 안 냄)
      v2.409.0(12-27): 사장님 「공정흐름에 재단-엣지-경첩보링 흐름이 있어야 겠어 보링 없이 경첩보링만 있는것들이 많아」 — 경첩보링만 있는 흐름 = 보링수량 칸 막음·필수 아님(목록 = 입력폼 공정흐름 완료라 영림원 등록이 끝나면 나옴)
@@ -673,7 +674,7 @@
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="메뉴접기" onclick="document.body.classList.toggle('메뉴펼침');메뉴글()">메뉴 ▾</button> <a class="chip" id="폼메뉴" hidden style="margin-top:6px;text-decoration:none"></a> <button class="chip" id="엑셀내려" style="margin-top:6px">엑셀 내려받기</button> <button class="chip" id="엑셀올려" style="margin-top:6px">엑셀 올리기</button> <button class="chip" id="구글시트" style="margin-top:6px">구글 시트</button></div>   <!-- v2.359.0 엑셀 = 품목엑셀.js · v2.348.0 위 메뉴 접기·펼치기(모든 폭) -->
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v2.412.0</div>
+  <div class="badge">v2.413.0</div>
   <a id="질문표링크" href="질문표.html?표=기존품목등록" target="_blank" rel="noopener" style="font-size:12px;color:#2383e2">질문표</a>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
@@ -694,7 +695,7 @@
 <script src="색상두께자재.js?v=9"></script>   <!-- v2.218.0 색상 목록(색상두께자재.목록셈) -->
 <script src="업체단품고름.js?v=13"></script>   <!-- v2.262.0 새 업체별단품 줄 부속명·합판코드 → 품번(품목등록test서버용과 같이 씀) -->
 <script src="출고줄.js?v=6"></script><script src="부속따름.js?v=4"></script>
-<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.412.0"></script><script src="이름맞음.js?v=2"></script><script src="명세흐름.js?v=2"></script><script src="선택추천.js?v=5"></script>   <!-- 셈·화면(두 쪽 같이) -->
+<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.413.0"></script><script src="이름맞음.js?v=2"></script><script src="명세흐름.js?v=2"></script><script src="선택추천.js?v=5"></script>   <!-- 셈·화면(두 쪽 같이) -->
 <script src="단가막.js?v=2"></script>   <!-- v2.346.1 규격 팝업 틀 금액 칸 흐림 풀기 = 이 창 벤더피아 로그인 -->
 <script src="품목엑셀.js?v=4"></script>   <!-- v2.359.0 엑셀 내려받기 · 올리기 -->
 <script src="규격찾기.js?v=35"></script>   <!-- v2.325.0 규격 칸 ▾ → 로앤·이룸 누계 사이즈 팝업 -->

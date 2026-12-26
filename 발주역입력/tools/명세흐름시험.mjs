@@ -1,5 +1,4 @@
 /* 명세흐름 시험 — node 발주역입력/tools/명세흐름시험.mjs · 지어낸 자료 + 가짜 파이어베이스(바깥 통신 막음)로 품목등록업로드를 띄움. JS=파일 을 주면 그 글을 화면에서 돌려 나온 글을 보여 줌(재기 도구 시험). */
-/* global 공꼬리, 명세흐름, 등록잠긴, 추천칠, 받은, 품목시트, 바꿈, 추천붙임, 값, 입력, 로앤달, 보링찾기캐시, 셈기억 */
 import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';
 const PW = process.env.PLAYWRIGHT || '/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules/playwright', CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 if(!fs.existsSync(PW) || !fs.existsSync(CHROME)){ console.log('안 돌림 — Playwright 나 크롬이 이 기계에 없음'); process.exit(0); }
