@@ -1,4 +1,5 @@
-/* v35(12-27): 만들기({…, 줄셈:(p, 품, 사) => 부통.줄셈}) 를 주면 합판 따름이 보는 부속명 = 화면에 보이는 부속명(부속따름.js 로 따른 것까지). 안 주면 전과 같음.
+/* v36(12-27): 판칸·색칸(p, 품, 사들, 묶) — 묶 = 참이면 누계에서 합친 줄(누계묶음.js) → 만들기({…, 묶원:(p, 품) => Map(사이즈 → [[제품명, 품목명]…])}) 의 원래 줄 값을 모두 보고, 고르면 모두에 씀.
+   v35(12-27): 만들기({…, 줄셈:(p, 품, 사) => 부통.줄셈}) 를 주면 합판 따름이 보는 부속명 = 화면에 보이는 부속명(부속따름.js 로 따른 것까지). 안 주면 전과 같음.
    v34(12-23): 섞임(제품명, 품목명) — 사장님 「이게 왜 자동들옥되는건데 자동등록 오류를 풀어」 · 「여기는 테스트 서버용 부속명만 온다니까」: 한 제품명·품목명 줄에 사이즈가 여럿인데 고른 단품 하나가 그 사이즈를 모두(±2mm·돌림) 갖고 있지 않으면(다른 제품이 섞인 줄) 부속명을 저절로 붙이지 않음(부속명통일 v17 `자동끔` · 합판 따름이 보는 이름도 같음). 9달 줄을 다 읽기 전 = 거짓.
    v33(12-23): 부속이름들() = 테스트서버용 반제품(품번 있는 줄) 부속명 — 부속명통일 v15 목록이 씀. 셈 그대로.
    v32(12-23): 사장님 「이룸 명세서 합판코드가 같은 속성에 전염이 안되는데?」 · 「로앤/이룸/에이엠티 다그래」 — 빈 합판코드 = 같은 제품·같은 부속 줄에서 사람이 고른 값을 회색으로 따름(판따름 · 화면만, 창고 안 씀 · 이 쪽 값만).
@@ -128,30 +129,31 @@
     let 따 = null;   /* 한 번 그리는 동안만 기억 — 단품·부속명이 바뀌면 다음 그림에서 새로 셈 */
     const 판정 = (p, 품, 사) => { const 단 = o.단(p), 셈 = o.줄셈 ? null : 출고줄.셈(o.부속값(), p, 품, 사, 부속들(단)), x = o.줄셈 ? o.줄셈(p, 품, 사) : 섞임(p, 품) ? 부속통일.자동비움(셈) : 셈, 나눈 = x.나 ? 부속통일.나눈이름(품) : [품];
       return { 단:단.map(d => 소(d.코드)), 이름:x.들.map((y, i) => String(y.v || 나눈[i]).trim()), 빈:x.들.every(y => !y.v) }; };
-    const 줄판들 = (p, 품, 사들) => { if(!따){ 따 = 판따름(합 || {}, 판정); setTimeout(() => { 따 = null; }, 0); }
-      return (사들 && 사들.length ? 사들 : ['']).map(s => 따(출고줄.열(p, 품, s))); };   /* 누계 한 줄에 사이즈가 여럿이면 값도 여럿일 수 있음 */
+    const 원줄 = (p, 품, s, 묶) => { const 원 = 묶 && o.묶원 && o.묶원(p, 품); return (원 && 원.get(s)) || [[p, 품]]; };   /* v36 */
+    const 줄판들 = (p, 품, 사들, 묶) => { if(!따){ 따 = 판따름(합 || {}, 판정); setTimeout(() => { 따 = null; }, 0); }
+      return (사들 && 사들.length ? 사들 : ['']).flatMap(s => { const 들 = 원줄(p, 품, s, 묶).map(([q, m]) => 따(출고줄.열(q, m, s))), 손 = 들.filter(x => x.손 && x.v); return 손.length ? 손 : 들; }); };   /* 누계 한 줄에 사이즈가 여럿이면 값도 여럿일 수 있음 */
     const 값들 = 들 => [...new Set(들.map(x => x.v))].filter(Boolean), 따른 = 들 => !들.some(x => x.손 && x.v) && 들.some(x => x.근);
     const 줄말 = k => k.split('\t').filter(Boolean).join(' · '), 몇줄 = 말 => [...new Set(말)].slice(0, 5).concat(new Set(말).size > 5 ? ['외 ' + (new Set(말).size - 5) + '줄'] : []);
     const 따말 = 들 => { const 근 = 들.flatMap(x => x.근 || []), 갈 = 들.flatMap(x => x.갈 || []);
       return [...(근.length ? ['같은 제품·부속 줄을 따름(저장 안 함)', ...몇줄(근.map(줄말))] : []), ...(갈.length ? ['따를 값이 서로 달라 비워 둠', ...몇줄(갈.map(([v, k]) => v + ' ← ' + 줄말(k)))] : [])]; };
     const 색글 = 들 => [...new Set(들.flatMap(v => { const l = 시코들(v); return (l.length ? l : [v]).map(색); }).filter(Boolean))].join(' · ');
     const 판말 = v => { const 시 = 시코들(v); return v + (시.length ? '\n테스트서버용 ' + 시.join(', ') : '\n자재매칭 짝 없음') + '\n색상구분 ' + (색글([v]) || '빈칸') + ' · 자재두께 ' + (두께(시[0] || v) || '빈칸'); };
-    const 속성 = (p, 품, 사들) => `data-p="${글(p)}" data-q="${글(품)}" data-s="${글((사들 || []).join('|'))}"`;
-    function 판칸(p, 품, 사들){
-      const 셈 = 줄판들(p, 품, 사들), 들 = 값들(셈), 왜 = window.구매처 ? 들.map(v => 구매처.왜(v)).filter(Boolean) : [];   /* 완료 자재 아님 = 빨강 */
-      return `<span class="합판${들.length ? (따른(셈) ? ' 따름' : ' on') : ''}${테 && 들.some(v => !시코들(v).length) ? ' 없음' : ''}${왜.length ? ' 등록아님' : ''}" tabindex="0" ${속성(p, 품, 사들)} title="${글([...왜, ...들.map(판말), ...따말(셈)].join('\n'))}">${글(들.join(' · '))}<i>▾</i></span>`; }
-    const 색칸 = (p, 품, 사들) => { const 셈 = 줄판들(p, 품, 사들); return `<td class="합판색${따른(셈) ? ' 따름' : ''}" ${속성(p, 품, 사들)}>${글(색글(값들(셈)))}</td>`; };
-    const 칸값 = el => [el.dataset.p, el.dataset.q, el.dataset.s.split('|')];
+    const 속성 = (p, 품, 사들, 묶) => `${묶 ? 'data-묶="1" ' : ''}data-p="${글(p)}" data-q="${글(품)}" data-s="${글((사들 || []).join('|'))}"`;
+    function 판칸(p, 품, 사들, 묶){
+      const 셈 = 줄판들(p, 품, 사들, 묶), 들 = 값들(셈), 왜 = window.구매처 ? 들.map(v => 구매처.왜(v)).filter(Boolean) : [];   /* 완료 자재 아님 = 빨강 */
+      return `<span class="합판${들.length ? (따른(셈) ? ' 따름' : ' on') : ''}${테 && 들.some(v => !시코들(v).length) ? ' 없음' : ''}${왜.length ? ' 등록아님' : ''}" tabindex="0" ${속성(p, 품, 사들, 묶)} title="${글([...왜, ...들.map(판말), ...따말(셈)].join('\n'))}">${글(들.join(' · '))}<i>▾</i></span>`; }
+    const 색칸 = (p, 품, 사들, 묶) => { const 셈 = 줄판들(p, 품, 사들, 묶); return `<td class="합판색${따른(셈) ? ' 따름' : ''}" ${속성(p, 품, 사들, 묶)}>${글(색글(값들(셈)))}</td>`; };
+    const 칸값 = el => [el.dataset.p, el.dataset.q, el.dataset.s.split('|'), !!el.dataset.묶];
     const 빈표 = '\u0000빈';
     function 판줄들(p, 사들){   /* 차례 = 고른 단품의 같은 사이즈 부속 합판 → 같은 색 18 → 같은 색 → 화이트 → 나머지 · 입력폼 자재등록 완료만(구매처) */
       if(!테) return []; const e = (o.연결() || {})[p] || {}, 부 = 부속들([...(e.단품들 || []), ...(e.자동들 || [])]).filter(y => 색(y.판)), 사 = 사들.map(두수).filter(Boolean);
       const 기 = 부.find(y => 사.some(s => 같음(y.규, s))) || 부[0], 점 = c => { const t = 두께(c) === '18' ? 0 : 1; return 기 && 색(c) === 색(기.판) ? (c === 기.판 ? 0 : 1 + t) : /wt/i.test(c) ? 3 + t : 5 + t; };
       const 번들 = [...new Set(테.판들.map((c, i) => [c, 점(c), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => 짝(x[0])).filter(Boolean))], 구 = window.구매처;
       return [{ v:빈표, 표:' ' }].concat((구 ? 구.거름(번들) : []).map(c => { const m = 구.자재(c); return 구.줄(c, { 글:m ? m.name : '', 찾:m ? [m.spec, m.sm] : [] }); })); }
-    function 판열기(el){ if(!window.표입력 || !표입력.창) return; el.classList.add('열림'); const [p, 품, 사들] = 칸값(el);
-      표입력.창(el, 판줄들(p, 사들), '로앤이룸:합판', v => { el.classList.remove('열림'); 판고름(p, 품, 사들, v === 빈표 ? '' : v); }); }
-    async function 판고름(p, 품, 사들, c){
-      if(!db || !fb) return; const 값 = Object.fromEntries(사들.map(s => [출고줄.열(p, 품, s), c])); 합 = { ...합, ...값 }; 따 = null; 칸다시();
+    function 판열기(el){ if(!window.표입력 || !표입력.창) return; el.classList.add('열림'); const [p, 품, 사들, 묶] = 칸값(el);
+      표입력.창(el, 판줄들(p, 사들), '로앤이룸:합판', v => { el.classList.remove('열림'); 판고름(p, 품, 사들, v === 빈표 ? '' : v, 묶); }); }
+    async function 판고름(p, 품, 사들, c, 묶){
+      if(!db || !fb) return; const 값 = Object.fromEntries(사들.flatMap(s => 원줄(p, 품, s, 묶).map(([q, m]) => [출고줄.열(q, m, s), c]))); 합 = { ...합, ...값 }; 따 = null; 칸다시();
       try{ await fb.setDoc(fb.doc(db, ...o.합판자리, '_전체'), { 출고합판:값, 고친때:new Date().toISOString() }, { merge:true }); if(o.띠) o.띠(''); }
       catch(e){ if(o.띠) o.띠('합판코드를 저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')); } }
     function 칸다시(){ cancelAnimationFrame(칸예약); 칸예약 = requestAnimationFrame(() => {
