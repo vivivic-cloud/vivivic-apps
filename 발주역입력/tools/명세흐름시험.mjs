@@ -25,20 +25,19 @@ await p.addInitScript(() => { const S = window.__S = {}, B = 'artifacts/vivivic-
 await p.goto('http://localhost/발주역입력/영림원품목등록.html'); await p.waitForTimeout(8000);
 if(process.env.JS){ console.log(await p.evaluate(async 글 => { const o = [], c = console.log; console.log = (...a) => o.push(a.join(' ')); const n = window.__writes.length; (0, eval)(글); for(let i = 0; i < 90 && !o.length; i++) await new Promise(r => setTimeout(r, 500)); console.log = c; return o.join('\n') + '\n쓰기 ' + (window.__writes.length - n); }, fs.readFileSync(process.env.JS, 'utf8'))); console.log(틀림); await b.close(); process.exit(0); }
 const 봄 = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#속 td[data-k="공정흐름"]')].map(t => [t.parentNode.dataset.p, t.dataset.추천 || '']))), 급 = await p.evaluate(() => Object.fromEntries([...공꼬리.keys()].map(q => [q, 명세흐름.봄(q)])));
-let s = await 봄(); const 경 = '추천 재단-엣지-경첩보링 · ', 엣 = '추천 재단-엣지 · ';
+let s = await 봄(); const 엣 = '추천 재단-엣지 · ';
 assert.deepEqual(['T0-0', 'T0-1', 'T0-3', 'T1-0', 'T1-1', 'T2-0', 'T3-0'].map(q => 급[q].급), ['보링있음', '부속없음+', '부속없음', '제품없음+', '제품없음', '연결안됨', '명세없음']); assert.equal(급['T4-0'].뺌, 'NC');
-assert.equal(s['T0-2'], 경 + '로앤에 보링 없음', '도어 = 등록 완료 자료가 없어도 냄'); assert.equal(s['T1-2'], 경 + '로앤에 보링 없음', '로앤에 제품이 없음'); assert.equal(s['T0-1'], '', '도어 아님 = 아직 잰 것 없음'); assert.equal(s['T0-4'], '', '이미 경첩보링 흐름');
+for(const q of ['T0-1', 'T0-2', 'T1-2']) assert.equal(s[q], '', q + ' = 도어거나 아직 잰 것 없음');
 await p.evaluate(async () => { for(let i = 0; i < 6; i++) for(let x = 0; x < 6; x++) 등록잠긴.set(`R${i}-${x}`, '완료'); 추천칠(받은[품목시트]); for(let i = 0; i < 50 && !(명세흐름.믿음() || {}).색있?.[1]; i++) await new Promise(r => setTimeout(r, 100)); }); s = await 봄();
 const 믿 = await p.evaluate(() => { const m = 명세흐름.믿음(); return { 있:[...m.있], 없:[...m.없], 색있:m.색있, 색없:m.색없 }; }); assert.deepEqual(믿.있, [['측판', [6, 6]]]); assert.deepEqual(믿.없, [['상판', [6, 6]], ['걸레받이', [6, 6]], ['지판', [0, 6]]]); assert.deepEqual(믿.색있, [6, 6]);
 assert.equal(s['T0-0'], '', '로앤 보링 줄 있음 = 지금 흐름 그대로'); assert.equal(s['T0-1'], 엣 + '로앤에 보링 없음', '95% 넘는 부속'); assert.equal(s['T0-5'], '', '지판 = 로앤에 없어도 보링이 있던 부속');
-assert.equal(s['C0-2'], '추천 재단-엣지-경첩보링 · 색 다른 제품 명세'); assert.match(급['C0-0'].근거[0], /색만 다른 「가나 옷장 화이트」 의 로앤 보링 줄/); assert.equal(급['C0-0'].급, '보링있음');
+assert.match(급['C0-0'].근거[0], /색만 다른 「가나 옷장 화이트」 의 로앤 보링 줄/); assert.equal(급['C0-0'].급, '보링있음');
 assert.equal(s['C0-0'], '추천 재단-엣지-보링 · 색 다른 제품 명세');
 for(const q of ['T2-0', 'T2-2', 'T3-0', 'T3-1', 'T4-0']) assert.equal(s[q], '', q + ' = 안 냄');
-assert.equal(s['T3-2'], '', '경첩을 모르는 도어'); await p.evaluate(() => { 입력['T3-2'] = { ...입력['T3-2'], 공정흐름:'재단-엣지-보링-경첩보링' }; 추천칠(받은[품목시트]); }); assert.equal((await 봄())['T3-2'], 경 + '명세 없음');
-assert.deepEqual(await p.evaluate(() => { 로앤달['2026-01'].줄.push({ v:['라라 장 화이트', '문 900*395', '3', '1'] }); 보링찾기캐시.clear(); const 앞 = 입력['R0-2'], 답 = ['', '재단-엣지-경첩보링'].map(v => { 입력['R0-2'] = { ...앞, 공정흐름:v }; 셈기억.clear(); const z = 명세흐름.봄('R0-2'), r = 명세흐름.추천('R0-2'); return [z.급, r.v || r.왜]; }); 입력['R0-2'] = 앞; return 답; }), [['보링있음', '명세에서 경첩 줄을 못 찾음'], ['보링있음', '재단-엣지-보링-경첩보링']], '로앤 보링 줄이 있어도 경첩을 모르는 도어는 안 냄');
+for(const q in s) if(/-[24]$/.test(q)) assert.equal(s[q], '', q + ' = 도어에는 안 냄'); assert.equal(await p.evaluate(() => 명세흐름.추천('T0-2').왜), '도어 — 로앤 명세를 안 씀');
 assert.equal(await p.evaluate(() => window.__writes.length), 0, '보이기만');
 if(process.env.SHOT){ await p.addStyleTag({ content:'.표통{visibility:visible!important}' }); await p.evaluate(() => document.querySelector('#속 td[data-k="공정흐름"]').scrollIntoView({ inline:'center' })); await p.screenshot({ path:process.env.SHOT }); }
 await p.evaluate(() => { 등록잠긴.set('T0-1', '완료'); 추천칠(받은[품목시트]); }); assert.equal((await 봄())['T0-1'], '', '등록된 줄'); await p.evaluate(() => { 등록잠긴.delete('T0-1'); 추천칠(받은[품목시트]); });
-await p.evaluate(async () => { 바꿈(추천붙임([{ p:'T0-2', k:'공정흐름', v:'재단-엣지-경첩보링' }, { p:'T1-2', k:'공정흐름', v:'재단-엣지-보링-경첩보링' }])); await new Promise(r => setTimeout(r, 1500)); 추천칠(받은[품목시트]); }); s = await 봄();
-assert.equal(s['T0-2'], '', '추천대로 고름'); assert.equal(s['T1-2'], '', '추천을 보고 다른 값을 고름'); assert.equal(await p.evaluate(() => 값('T1-2', '공정흐름')), '재단-엣지-보링-경첩보링');
+await p.evaluate(async () => { 바꿈(추천붙임([{ p:'T0-1', k:'공정흐름', v:'재단-엣지' }, { p:'T1-1', k:'공정흐름', v:'재단-엣지-보링' }])); await new Promise(r => setTimeout(r, 1500)); 추천칠(받은[품목시트]); }); s = await 봄();
+assert.equal(s['T0-1'], '', '추천대로 고름'); assert.equal(s['T1-1'], '', '추천을 보고 다른 값을 고름'); assert.equal(await p.evaluate(() => 값('T1-1', '공정흐름')), '재단-엣지-보링');
 assert.deepEqual(틀림, []); console.log('명세흐름시험 통과'); await b.close();
