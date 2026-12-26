@@ -35,6 +35,10 @@ assert.equal(s['C0-2'], '추천 재단-엣지-경첩보링 · 색 다른 제품 
 assert.equal(s['C0-0'], '추천 재단-엣지-보링 · 색 다른 제품 명세');
 for(const q of ['T2-0', 'T2-2', 'T3-0', 'T3-1', 'T4-0']) assert.equal(s[q], '', q + ' = 안 냄');
 assert.equal(s['T3-2'], '', '경첩을 모르는 도어'); await p.evaluate(() => { 입력['T3-2'] = { ...입력['T3-2'], 공정흐름:'재단-엣지-보링-경첩보링' }; 추천칠(받은[품목시트]); }); assert.equal((await 봄())['T3-2'], 경 + '명세 없음');
+/* v2.413.0 도어 경첩보링 워크센터 */
+const 경워 = await p.evaluate(() => { const 흐 = '재단-엣지-보링-경첩보링', 전 = {}, 봄 = (q, f, 손) => { 전[q] = 입력[q]; 입력[q] = { ...입력[q], 공정흐름:f, ...손 }; 보링찾기캐시.clear(); const w = (일순위(q, '경첩보링') || {}).wc || ''; 입력[q] = 전[q]; return w; };
+  const o = { 이룸있음:봄('T0-2', 흐), 색같은제품:봄('C0-0', 흐), 연결안됨:봄('T2-2', 흐), 없음:봄('T3-2', 흐), 보링없음:봄('T3-2', '재단-엣지-경첩보링'), 손:봄('T2-2', 흐, { 'wcb@경첩보링@1':'이룸산업' }) }; 등록잠긴.set('T2-2', '완료'); o.등록 = 봄('T2-2', 흐); 등록잠긴.delete('T2-2'); 보링찾기캐시.clear(); return o; });
+assert.deepEqual(경워, { 이룸있음:'', 색같은제품:'', 연결안됨:'로앤디자인', 없음:'조혼가구', 보링없음:'조혼가구', 손:'이룸산업', 등록:'' }, '이룸 경첩 줄·도어 아님·등록된 줄 = 규칙 안 씀');
 assert.equal(await p.evaluate(() => window.__writes.length), 0, '보이기만');
 if(process.env.SHOT){ await p.addStyleTag({ content:'.표통{visibility:visible!important}' }); await p.evaluate(() => document.querySelector('#속 td[data-k="공정흐름"]').scrollIntoView({ inline:'center' })); await p.screenshot({ path:process.env.SHOT }); }
 await p.evaluate(() => { 등록잠긴.set('T0-1', '완료'); 추천칠(받은[품목시트]); }); assert.equal((await 봄())['T0-1'], '', '등록된 줄'); await p.evaluate(() => { 등록잠긴.delete('T0-1'); 추천칠(받은[품목시트]); });
