@@ -3458,6 +3458,16 @@ function 조각판정(){   /* v2.318.0 열 때 안 받을 끝난 제품 = 제품
   for(const m of 제품메뉴){ const 결 = 폼결과.결과(m) || {}, g = new Map(); for(const k of Object.keys(결)){ const p = 지.get(m === '워크센터' ? String(k).split('\t')[0] : k); if(!p) continue; const id = 조각이름(p); let a = g.get(id); if(!a) g.set(id, a = { 끝:true }); if(!폼완(결[k])) a.끝 = false; } 색[m] = g; }
   const 외완 = 외줄완판(), f = id => 제품메뉴.every(m => { const a = 색[m].get(id); return !!a && a.끝; }) && (((외.조.get(id) || {}).선) || []).every(외완);   /* v2.326.0 외주계약 = 줄 단위(작업완료와 같은 외줄완판) */
   판잰 = { t:Date.now(), f }; return f; }
+/* v2.399.0 저장된 차례 번호를 가장 많이 그대로 두고(늘어나는 가장 긴 줄기) 새·옮긴 줄만 그 사이 번호로 — 번호만 밀려 지난 제품 조각까지 다시 쓰지 않게. 옛 = 줄마다 저장된 번호(없으면 undefined) */
+function 차례잇기(옛){
+  const 끝 = [], 앞 = [];   /* 끝[n] = 길이 n+1 줄기의 마지막 자리 */
+  옛.forEach((v, i) => { if(typeof v !== 'number') return; let a = 0, b = 끝.length; while(a < b){ const m = (a + b) >> 1; if(옛[끝[m]] < v) a = m + 1; else b = m; } 앞[i] = a ? 끝[a - 1] : -1; 끝[a] = i; });
+  if(!끝.length) return 옛.map((_, i) => i);
+  const 새 = new Array(옛.length); for(let i = 끝[끝.length - 1]; i >= 0; i = 앞[i]) 새[i] = 옛[i];
+  for(let i = 0; i < 새.length; i++){ if(새[i] !== undefined) continue; let j = i; while(j < 새.length && 새[j] === undefined) j++;
+    const L = i ? 새[i - 1] : null, R = j < 새.length ? 새[j] : null, 칸 = j - i + 1; for(let k = i; k < j; k++) 새[k] = L === null ? R - (j - k) : R === null ? L + (k - i + 1) : L + (R - L) * (k - i + 1) / 칸; i = j; }
+  return 새.every((v, i) => !i || v > 새[i - 1]) ? 새 : 옛.map((_, i) => i);   /* 사이가 다 차면 처음부터 다시 */
+}
 function 보내기틀(이름, 짜기){
   const S = { 머:undefined, 조:null, 쓰는중:false, 쓴:null, 옛판:undefined, 이름, F:null, 받:new Map(), 실:new Map(), 남:0, 첫:false, 전체:false, 기다림:0 };   /* v2.179.0 폼결과 열쇠 · v2.318.0 F = 안 받은 끝난 제품 조각 */
   const 지문들 = 목 => (목||[]).map(z => z.지문).join('\n'), 부분 = 조각나눔메뉴.includes(이름), 결이름 = 이름 === '품목별공정흐름' ? '공정흐름' : 이름;
@@ -3523,24 +3533,21 @@ function 보내기틀(이름, 짜기){
       if(옛 && 이름==='외주계약' && 외계약내용(옛)===외계약내용(줄)) return Promise.resolve('같음');   /* v2.319.0 외주계약 = 쓰는 내용(머리 열쇠·상태·사업단위·임시 · 계약 줄과 차례)이 같으면 안 씀 — 옛 지문(칸 차례 따라 달랐음)이 달라도 */ if(!옛 && !줄.length) return Promise.resolve('같음'); if(지문들(줄)===S.쓴) return Promise.resolve('같음');
       const 조각 = new Map(), 차례 = [], 넣 = k => { if(!조각.has(k)){ 조각.set(k, 이름==='외주계약' ? { 선:[] } : { 줄:[], 차례:[] }); 차례.push(k); } return 조각.get(k); };
       let 머리 = null;
-      if(이름==='외주계약'){ 머리 = 줄.map((r, i) => ({ 열쇠:r.열쇠, 상태:r.상태, 사업단위:r.외주계약등록.사업단위, 임시:r.임시, 지문:r.지문, 차례:i })); let n = 0;
-        /* v2.375.0 사장님(12-23) 등록저장 보내기 느림 — 맥미니 기록: 바뀐 제품 8개인데 외주계약 조각 751개 중 649개(1.1MB)를 다시 씀 = 온 차례 번호 i(n++)가 앞에 줄 하나만 끼어도 뒤 줄 모두 밀려 내용 같은 조각도 바뀐 것으로 봄.
-           고침: 저장된 조각의 i 를 그대로 잇고(같은 조각·거래처·계약 줄 = 같은 i, 커지는 차례가 이어질 때) 새·옮긴 줄만 앞 줄 바로 뒤(+0.001) — 다른 메뉴 차례(v2.318.0)와 같은 셈. i 로 줄 세우는 쪽(보내기모음·입력폼 nwAssemble)은 차례 그대로. */
+      if(이름==='외주계약'){ 머리 = 줄.map((r, i) => ({ 열쇠:r.열쇠, 상태:r.상태, 사업단위:r.외주계약등록.사업단위, 임시:r.임시, 지문:r.지문, 차례:i }));
+        /* v2.375.0 저장된 i 를 이음 → v2.399.0 거래처마다 따로(차례잇기) — i 는 한 거래처 안 줄 차례에만 쓰임(보내기모음·입력폼 nwAssemble 둘 다 거래처로 거른 뒤). 전: 거래처 차례만 바뀌어도 모든 조각을 다시 씀(12-27 제품 2개에 531조각) */
         const 옛i = new Map(); if(S.조) for(const [id, v] of S.조) ((v && v.선) || []).forEach(y => { if(typeof y.i !== 'number') return; const k = id + '\n' + y.열쇠 + '\n' + 같은꼴(y.줄 ?? null), a = 옛i.get(k); if(a) a.push(y.i); else 옛i.set(k, [y.i]); });
         for(const a of 옛i.values()) a.sort((p, q) => p - q);
-        let L = -Infinity;
-        줄.forEach(r => r.외주계약등록.공정별계약.forEach(x => { const id = 조각이름(지.get(x.제품번호) || x.제품번호), a = 옛i.get(id + '\n' + r.열쇠 + '\n' + 같은꼴(x ?? null)), o = a && a.length ? a.shift() : undefined;
-          const c = !옛i.size ? n : (typeof o === 'number' && o > L ? o : (L === -Infinity ? 0 : L + 0.001)); L = c; n++;   /* 저장된 조각이 없으면 전과 같이 0,1,2… */ 넣(id).선.push({ 열쇠:r.열쇠, 줄:x, i:c }); })); }
-      else if(!뺌) 줄.forEach((r, i) => { const z = 넣(곳(r)); z.줄.push(r); z.차례.push(i); });   /* v2.167.2 그대로 둔 옛 줄 = 옛 조각 */
-      else { const 옛차 = new Map(); for(const [id, v] of S.조) ((v && v.줄) || []).forEach((x, j) => 옛차.set(id + '\n' + x.열쇠, (v.차례 || [])[j]));   /* v2.318.0 안 받은 조각 줄 수를 모름 → 저장된 차례를 잇고(차례가 이어지면 그대로) 새·옮긴 줄만 앞 줄 바로 뒤 */
-        let L = -Infinity; 줄.forEach(r => { const k = 곳(r), s = 옛차.get(k + '\n' + r.열쇠), c = typeof s === 'number' && s > L ? s : (L === -Infinity ? 0 : L + 0.001); L = c; const z = 넣(k); z.줄.push(r); z.차례.push(c); }); }
+        줄.forEach(r => { const 계 = r.외주계약등록.공정별계약, id들 = 계.map(x => 조각이름(지.get(x.제품번호) || x.제품번호)), 번 = 차례잇기(계.map((x, j) => (옛i.get(id들[j] + '\n' + r.열쇠 + '\n' + 같은꼴(x ?? null)) || []).shift()));
+          계.forEach((x, j) => 넣(id들[j]).선.push({ 열쇠:r.열쇠, 줄:x, i:번[j] })); }); }
+      else { const 옛차 = new Map(); if(S.조) for(const [id, v] of S.조) ((v && v.줄) || []).forEach((x, j) => 옛차.set(id + '\n' + x.열쇠, (v.차례 || [])[j]));   /* v2.318.0 안 받은 조각 줄 수를 모름 → 저장된 차례를 이음 · v2.399.0 차례잇기 */
+        const 번 = 차례잇기(줄.map(r => 옛차.get(곳(r) + '\n' + r.열쇠))); 줄.forEach((r, i) => { const z = 넣(곳(r)); z.줄.push(r); z.차례.push(번[i]); }); }
       const 판옛 = S.머 && S.머.보내기 ? (S.머.보내기.판 || 0) : S.옛판;
       let 들 = 차례; if(뺌){ const 옛들 = (S.머 && S.머.보내기 && S.머.보내기.제품들) || [], 남 = 차례.filter(k => !뺌.has(k)); let j = 0; 들 = [];   /* v2.318.0 안 받은 조각 = 제품들 자리 그대로 */
         for(const id of 옛들){ if(뺌.has(id)) 들.push(id); else if(j < 남.length) 들.push(남[j++]); } while(j < 남.length) 들.push(남[j++]); }
       const 지금 = new Date().toISOString(), 새 = { 판:판옛 + 1, 고친때:지금, 나눔:true, 제품들:들 }; if(머리) 새.머리 = 머리;
       S.쓰는중 = true; S.쓴 = 지문들(줄);
-      const { doc, setDoc } = window.fbRead, 칸들 = 이름==='외주계약' ? ['선'] : ['줄','차례'];
-      const 쓸 = [...조각].filter(([k, v]) => { if(뺌 && 뺌.has(k)) return false; const o = S.조.get(k), 꼴 = 보내기흐름 ? 같은꼴 : JSON.stringify; return !o || 칸들.some(f => 꼴(o[f] ?? null) !== 꼴(v[f])); })   /* v2.224.0 흐름 보내기 = 값이 같은 조각(다른 흐름)은 안 씀 */
+      const { doc, setDoc } = window.fbRead, 칸들 = 이름==='외주계약' ? ['선'] : ['줄','차례'], 선꼴 = a => 같은꼴((a || []).map(같은꼴).sort());   /* 조각 안 놓인 자리 = 뜻 없음(i 로 줄 세움) */
+      const 쓸 = [...조각].filter(([k, v]) => { if(뺌 && 뺌.has(k)) return false; const o = S.조.get(k), 꼴 = 보내기흐름 ? 같은꼴 : JSON.stringify; if(o && 이름 === '외주계약') return 선꼴(o.선) !== 선꼴(v.선); return !o || 칸들.some(f => 꼴(o[f] ?? null) !== 꼴(v[f])); })   /* v2.224.0 흐름 보내기 = 값이 같은 조각(다른 흐름)은 안 씀 */
         .map(([k, v]) => setDoc(doc(window.db, ...보내기자리, 이름, '제품', k), Object.assign({}, v, { 고친때:지금 }), { mergeFields:칸들.concat(['고친때']) }));   /* 결과(입력폼이 씀) 칸은 안 건드림 */
       return Promise.all(쓸).then(() => setDoc(doc(window.db, ...보내기자리, 이름), { 보내기:새, 고친때:지금, 출처:'발주역입력 영림원품목등록' }, { mergeFields:['보내기','고친때','출처'] }))
         .then(() => '씀', e => { console.warn('보내기 못 씀', 이름, e); S.쓴 = null; return '못씀'; }).finally(() => { S.쓰는중 = false; }); } };

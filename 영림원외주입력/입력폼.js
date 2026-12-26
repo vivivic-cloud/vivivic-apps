@@ -4156,6 +4156,10 @@ function bdNewId(){var c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01
       줄마다 이 메뉴의 셈과 같은 문서(bdDocOf)로 · 바뀐 칸만 칸 경로로(db.pubSet) · `보내기`·다른 칸 안 건드림 · 이 메뉴를 열어 둔 동안 자료가 바뀔 때.
    ② 분류 목록: 발주역입력_영림원폼/_분류 의 `영림원` = {줄:[{대분류,중분류,소분류,코드:'대/중/소'}], 올린때, 출처} — 폼 erp_classes 자재·완료(= 영림원에 있는 것, 11-17 1:1 맞춤) · 바뀌었을 때만 · `줄`·`기억` 안 건드림. */
 var BD_RES_ST={'대기':'대기','수정대기':'대기','진행중':'진행중','완료':'완료','오류':'오류'},BD_RES_BUSY={},BD_CLS_SIG='';
+/* v600 결과 칸끼리 견줌 — 창고가 맵 칸 차례를 바꿔 돌려주므로 차례와 상관없이(전: JSON 통째 비교 → 값이 같은 지난 제품 결과까지 다시 씀) */
+function resSame(a,b){a=a||{};b=b||{};return ['상태','이유','때','자재번호'].every(function(k){return a[k]===b[k];});}
+/* v600 등록저장 = 메뉴마다가 아니라 끝에 한 번(rcvRes), 방금 저장한 문서(RES_ONLY: id)의 줄만 · null = 전처럼 모든 줄 */
+var RES_ONLY=null;function resSkip(d){return !!RES_ONLY&&!(d&&RES_ONLY[d.id]);}
 function bdResOf(dd,mat){if(!dd)return null;var o={'상태':BD_RES_ST[dd.status]||'대기','이유':dd.status==='오류'?String(dd.agentNote||'').slice(0,300):'','때':String(dd.doneAt||dd.updatedAt||dd.createdAt||'')};if(mat)o['자재번호']=bdTr(dd.code);return o;}
 /* v305 사장님 11-20 「영림원에서 영림원 등록 대기중 되면 얘도 대기중되고 영림원 입력완료되면 얘도 입력완료되고 이렇게」 —
    이 메뉴를 안 열어도: 보내기를 늘 지켜보고, 어느 메뉴에서든 읽힌 단계(data 있음·읽기 실패 WERR 아님)만 맞춤(안 읽힌 단계 칸은 안 건드림).
@@ -4178,7 +4182,7 @@ function bdResSync(){
     if(on['자재'])bdEntries('materials',d).forEach(function(e){put(e.key,'자재',bdResOf(bdDocOf('materials',d.id,e),1));});
     if(on['구매단가'])bdEntries('purprices',d).forEach(function(e){put(e.key,'구매단가',bdResOf(bdDocOf('purprices',d.id,e)));});
     var old=d['결과']||{},pairs=[];
-    Object.keys(R).forEach(function(k){Object.keys(R[k]).forEach(function(st){if(JSON.stringify((old[k]||{})[st]||null)!==JSON.stringify(R[k][st]))pairs.push([['결과',k,st],R[k][st]]);});});
+    Object.keys(R).forEach(function(k){Object.keys(R[k]).forEach(function(st){if(!resSame((old[k]||{})[st],R[k][st]))pairs.push([['결과',k,st],R[k][st]]);});});
     /* v304 사장님 11-20 「고쳐」(양지데코 영림원·폼 문서를 지웠는데 매입현황은 등록완료 14·오류건 3 그대로) — 보낼 줄인데 그 단계 폼 문서가 없으면 옛 결과 칸을 지움(= 아직 안 넣음) */
     bdLive(d).forEach(function(r){var k=r['열쇠'],o=old[k];if(!o||typeof o!=='object')return;if(!sent[k]&&!all)return;   /* v307 안 넘긴 줄 = 세 단계 다 읽혔을 때 모두 지움 */
       ['분류','자재','구매단가'].forEach(function(st){if((on[st]||!sent[k])&&o[st]&&!(R[k]&&R[k][st]))pairs.push([['결과',k,st],undefined]);});});
@@ -4546,7 +4550,7 @@ function mixResSync(){
   mixVendors(1).forEach(function(V){var id=mixIdOf(V.vn);if(MIX_RES_BUSY[id])return;
     var old=V.d['결과']||{},pairs=[];
     mixRows(V.d).forEach(function(r){var k=r['열쇠'];MIX_ST.forEach(function(st){if(st==='구매단가'&&(data.purprices==null||WERR.purprices))return;var d=mixStageDoc(st,V.vn,r)||(st==='구매단가'?mixPurHand(V.vn,r):null),v=d?bdResOf(d):null,ov=(old[k]||{})[st]||null;   /* v391 */
-      if(JSON.stringify(ov)!==JSON.stringify(v))pairs.push([['결과',k,st],v||undefined]);});});
+      if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k,st],v||undefined]);});});
     if(!pairs.length)return;
     MIX_RES_BUSY[id]=1;
     nwPub(id,V.d,pairs).then(function(){var o=V.d['결과']=V.d['결과']||{};pairs.forEach(function(x){var q=o[x[0][1]]=o[x[0][1]]||{};if(x[1]===undefined)delete q[x[0][2]];else q[x[0][2]]=x[1];});MIX_RES_BUSY[id]=0;},function(e){MIX_RES_BUSY[id]=0;console.warn('구매+가공품목 결과 못 씀',id,e);});
@@ -4999,7 +5003,7 @@ function yinResSync(){
   if(!db||!db.pubSet)return;
   YIN.forEach(function(c){if(YIN_ST[c.id]||data[c.key]==null||WERR[c.key])return;var D=yinDoc(c);if(!D)return;
     var old=D['결과']||{},pairs=[];
-    mixRows(D).forEach(function(r){var k=r['열쇠'],d=yinMine(c,k),v=d?bdResOf(d):null,ov=old[k]||null;if(JSON.stringify(ov)!==JSON.stringify(v))pairs.push([['결과',k],v||undefined]);});
+    mixRows(D).forEach(function(r){var k=r['열쇠'],d=yinMine(c,k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
     if(!pairs.length)return;YIN_ST[c.id]=1;
     nwPub(c.id,D,pairs).then(function(){var o=D['결과']=D['결과']||{};pairs.forEach(function(x){if(x[1]===undefined)delete o[x[0][1]];else o[x[0][1]]=x[1];});YIN_ST[c.id]=0;},function(e){YIN_ST[c.id]=0;console.warn(c.id+' 결과 못 씀',e);});});
 }
@@ -5117,7 +5121,7 @@ function iwResSync(){
   if(!db||!db.pubSet||IWIN_RES_BUSY||data.itemwcs==null||WERR.itemwcs)return;
   var D=iwInDocOf();if(!D)return;
   var old=D['결과']||{},pairs=[];
-  mixRows(D).forEach(function(r){var k=r['열쇠'],d=iwInMine(k),v=d?bdResOf(d):null,ov=old[k]||null;if(JSON.stringify(ov)!==JSON.stringify(v))pairs.push([['결과',k],v||undefined]);});
+  mixRows(D).forEach(function(r){var k=r['열쇠'],d=iwInMine(k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
   if(!pairs.length)return;
   IWIN_RES_BUSY=1;
   nwPub(IWIN_ID,D,pairs).then(function(){var o=D['결과']=D['결과']||{};pairs.forEach(function(x){if(x[1]===undefined)delete o[x[0][1]];else o[x[0][1]]=x[1];});IWIN_RES_BUSY=0;},function(e){IWIN_RES_BUSY=0;console.warn('워크센터 결과 못 씀',e);});
@@ -5209,8 +5213,15 @@ function rcvWrite(key,fl,cb){
         if(it.nw){dataPut(it.k,Object.assign({id:it.id},docs[i]),{id:it.id});(m[it.k]=m[it.k]||[]).push(it.id);}
         else{var d=(data[it.k]||[]).filter(function(x){return x.id===it.id;})[0];if(d)Object.assign(d,docs[i]);}});
       return cb?cb(m):null;
-    }).then(function(){refreshAll();rlFlush();Y.after();return {n:items.length};});
+    }).then(function(){refreshAll();rlFlush();if(머리없음){items.forEach(function(it){RCV_IDS[it.id]=1;});if(RCV_AFT.indexOf(key)<0)RCV_AFT.push(key);}else Y.after();return {n:items.length};});
   });
+}
+/* v600 등록저장 끝(또는 중단)에 한 번 — 이번에 저장한 문서의 결과만 */
+var RCV_AFT=[],RCV_IDS={};
+function rcvRes(){
+  if(!RCV_AFT.length)return;var a=RCV_AFT;RES_ONLY=RCV_IDS;RCV_AFT=[];RCV_IDS={};
+  try{if(a.indexOf('materials')>=0)mixResSync();if(a.indexOf('itemwcs')>=0)iwResSync();if(a.some(function(k){return k!=='materials'&&k!=='itemwcs';}))yinResSync();}
+  catch(e){console.warn('등록저장 결과 못 씀',e);}finally{RES_ONLY=null;}
 }
 var RCV_LAST=null,RL_DIRTY=false;function rlFlush(){if(RL_DIRTY){RL_DIRTY=false;refreshLists();}}   /* v578 셈 → 같은 차례 쓰기 (다음 차례면 지움) */
 var RCV_KEYS=['vendors','warehouses','workcenters','classes','depts','items','materials','boms','itemflows','itemmats','itemwcs','contracts','processes','flows','purprices'];   /* v552 받기 상자 셈이 읽는 자료 */
@@ -5227,7 +5238,8 @@ window.등록대기셈={
   준비:function(ms,tick){var t0=Date.now();if(머리없음&&(!머리켬||머리쉼)){var 이어=머리켬;머리켬=true;머리쉼=false;wSync();if(이어)RL_DIRTY=true;}return new Promise(function(ok,no){(function w(){var m=readMsg();if(m)return no(new Error(m));var y=rcvWhy();if(!y)return ok(true);if(머리연결끝&&!db)return no(new Error(y));if(tick)try{tick(y,Date.now()-t0);}catch(e){}if(Date.now()-t0>(ms||60000))return no(new Error('입력폼 여는 중 멈춤 — '+y));setTimeout(w,200);})();});},
   셈:function(key,fl){rlFlush();var Y=rcvGo(key,fl);RCV_LAST={key:key,fl:fl,Y:Y};Promise.resolve().then(function(){RCV_LAST=null;});return Y?{넘:Y.넘,못:Y.못,막:Y.막||'',셈:key!=='materials'||Y.셈}:null;},
   쓰기:rcvWrite,
-  끝:function(){if(!머리없음)return;머리쉼=true;wSync();NW.main=null;NW.parts={};NW.bad={};delete RERR['영림원품목등록 보내기'];BD.err='';BD.docs=null;BD.base=null;},   /* v585 보내기는 다음 준비 때 새로 읽으므로 실패 표시도 지움 · v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) · v577 사장님(12-21) 등록저장 느림 → 입력폼 자료 15가지는 창을 닫을 때까지 계속 지켜봄(다음 누름 = 바뀐 문서만 받음) · 보내기(BD·NW)만 끊고 다음 준비 때 새로 읽음 */
+  결과:rcvRes,
+  끝:function(){if(!머리없음)return;rcvRes();머리쉼=true;wSync();NW.main=null;NW.parts={};NW.bad={};delete RERR['영림원품목등록 보내기'];BD.err='';BD.docs=null;BD.base=null;},   /* v585 보내기는 다음 준비 때 새로 읽으므로 실패 표시도 지움 · v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) · v577 사장님(12-21) 등록저장 느림 → 입력폼 자료 15가지는 창을 닫을 때까지 계속 지켜봄(다음 누름 = 바뀐 문서만 받음) · 보내기(BD·NW)만 끊고 다음 준비 때 새로 읽음 */
   문서:function(key,fl){rlFlush();var Y=rcvGo(key,fl);if(!Y)return null;Y.pre();var B=bdDocs(Y.V,Y.G);return B.items.map(function(it,i){return {k:it.k,id:it.id,nw:it.nw,doc:B.docs[i]};});}};   /* 문서 = 쓰지 않고 셈만(비교 확인용) */
 /* 묶음 발주 칸 — 요청일(오늘) · 원장 수량 · 가공 수량 · 반제품 품번 · 재단업체 창고 → erp_purchases 대기 한 장 + mix */
 function mixRedo(){if(MIX.redraw)MIX.redraw();else if(mixDraw)mixDraw();}   /* v319 묶음 발주 칸을 그린 화면(구매+가공품목 · 구매발주납품 관리 구매+가공) */
