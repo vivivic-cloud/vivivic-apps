@@ -77,7 +77,7 @@ async function 한번(b, 줄, 제목, 재고멈춤 = false) {
       }
       return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
     }
-    return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });   // 차수·수입정보 물음
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });   // 그 밖의 물음
   });
   await ctx.route('**://vendorpia.com/**', (r) => {
     기록.push({ 셈: r.request().method(), 길: 'vendorpia ' + new URL(r.request().url()).pathname, 몸: '' });
