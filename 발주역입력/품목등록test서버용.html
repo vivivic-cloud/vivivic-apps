@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.36.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.37.0
+     v1.37.0(12-26): 사장님 「확인」(품목등록test서버용이 열 때 받는 자료를 줄일까요?) — 보내기 조각을 통째로 받지 않고 결과·바뀐 조각 줄만 받음(잠받기). 보이는 내용·잠금 기준 그대로.
      v1.36.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 표·창 모두 열어 점검 · 공용 표입력.js v22(찾기로 숨은 줄은 고르기·붙여넣기에서 건너뜀).
      v1.35.0(12-25): 사장님 「미리보기 기능들 적용안된 표 많은데? 너 입력폼 영림원 품목등록 전체표 다 본거니?」 — 머리 눌러 정렬(제품과 부속이 한 덩이로) · 표 모양(shared/표기능.js).
      v1.34.3(12-23): 사장님 「다 닫아요」 — 외주단가·가공단가·진아 단가표 = 담당자 전용 칸(../shared/돈자리.js). 화면 그대로.
@@ -90,6 +91,7 @@
     const auth = getAuth(app), 폼auth = getAuth(getApps().find(a => a.name === 'erp-input') || initializeApp(app.options, 'erp-input')), 폼db = getFirestore(폼auth.app);
     window.db = getFirestore(app);
     window.fbRead = 돈자리.씌움(FS, { doc, getDoc, getDocs, collection, setDoc, onSnapshot, deleteField, deleteDoc, updateDoc, arrayRemove, runTransaction });   /* 금액 자료 = 담당자 전용 칸(shared/돈자리.js) */
+    window.읽기표 = () => (폼auth.currentUser || auth.currentUser).getIdToken();   /* v1.37.0 잠받기 */
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         돈자리.고름(폼auth, 폼db).catch(e => console.warn('돈자리', e)).then(() => { window.목록읽기(); });   /* 입력폼 로그인이면 창고도 그 로그인으로 */
@@ -198,7 +200,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.36.0</div>
+  <div class="badge">v1.37.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -348,8 +350,37 @@ function 찾기달기(통){
 const 보내기자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록_보내기'], 잠김이름 = ['품목','재공품','BOM','품목별공정흐름','소요자재','워크센터'], 막힘상태 = new Set(['대기','진행중','완료']);
 let 잠긴제품 = new Map(), 잠글 = ''; const 잠조 = {};
 function 결상태(x){ if(!x || typeof x !== 'object') return ''; if(typeof x.상태 === 'string') return 막힘상태.has(x.상태) ? x.상태 : ''; for(const v of Object.values(x)) if(v && typeof v === 'object' && 막힘상태.has(v.상태)) return v.상태; return ''; }
-function 잠김구독(){ const { collection, onSnapshot } = window.fbRead;
-  for(const n of 잠김이름) onSnapshot(collection(window.db, ...보내기자리, n, '제품'), q => { 잠조[n] = q.docs.map(d => { const x = d.data() || {}; return [d.id, x.결과 || {}, (x.줄 || []).map(r => r && r.열쇠).filter(k => k != null)]; }); 잠셈(); }, () => {}); }
+/* v1.37.0(12-26) 받는 양 줄임 — 조각에서 쓰는 것 = 이름·결과·줄 열쇠뿐인데 여섯 가지를 열 때마다 통째로(약 24MB) 받던 것 → 결과와 고친 시각만 받고, 줄 열쇠는 이 브라우저에 적어 둔 것을 쓰되 그 뒤 고쳐진 조각만 다시 받음.
+   다시 봄 = 머리 문서 보내기가 바뀔 때(등록저장·조각빼기) · 입력폼 결과가 줄 때(입력폼에서 지움 = nwDropRows 는 머리를 안 고침). 받기 실패·입력폼 결과를 못 읽음 = 전처럼 통째 구독 */
+const 잠통 = {}, 잠다시 = {}, 잠옛수 = {}, 잠칸 = n => '품목등록test서버용_줄열쇠_' + n;
+function 잠통째(n){ if(잠통[n]) return; 잠통[n] = true; const { collection, onSnapshot } = window.fbRead;
+  onSnapshot(collection(window.db, ...보내기자리, n, '제품'), q => { 잠조[n] = q.docs.map(d => { const x = d.data() || {}; return [d.id, x.결과 || {}, (x.줄 || []).map(r => r && r.열쇠).filter(k => k != null)]; }); 잠셈(); }, () => {}); }
+function 잠값(v){ if(!v) return undefined; if(v.mapValue) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, 잠값(x)])); if(v.arrayValue) return (v.arrayValue.values || []).map(잠값); return 'nullValue' in v ? null : Object.values(v)[0]; }
+async function 잠받기(n){
+  const 뿌리 = 'projects/vivivic-4b7ef/databases/(default)/documents', 주소 = 'https://firestore.googleapis.com/v1/' + 뿌리, 길 = [...보내기자리, n, '제품'].join('/'), 머리 = { Authorization:'Bearer ' + await window.읽기표() };
+  const 읽 = async (u, 옵) => { const r = await fetch(u, Object.assign({ headers:머리 }, 옵)); if(!r.ok) throw new Error('조각 읽기 ' + r.status); return r.json(); };
+  let 옛 = null; try{ 옛 = JSON.parse(localStorage.getItem(잠칸(n))); }catch(e){}
+  const 새 = {}, 문서들 = [], 받을 = [], 열쇠만 = 줄 => (줄 || []).map(r => r && r.열쇠).filter(k => k != null);
+  for(let 쪽 = ''; ;){ const q = new URLSearchParams([['pageSize', '300'], ['prettyPrint', 'false'], ['mask.fieldPaths', '`결과`'], ...(쪽 ? [['pageToken', 쪽]] : [])]);
+    const j = await 읽(주소 + '/' + encodeURI(길) + '?' + q); 문서들.push(...(j.documents || [])); if(!(쪽 = j.nextPageToken)) break; }
+  const 이름 = d => d.name.slice(d.name.lastIndexOf('/') + 1);
+  if(옛) for(const d of 문서들){ const o = 옛[이름(d)]; if(o && o[0] === d.updateTime) 새[이름(d)] = o; else 받을.push(d.name); }
+  else { const { collection, getDocs } = window.fbRead, 때 = new Map(문서들.map(d => [이름(d), d.updateTime]));   /* 이 브라우저에서 처음 한 번 = 통째(시각을 먼저 읽었으니 그 사이 고쳐진 조각은 다음에 다시 받음) */
+    for(const d of (await getDocs(collection(window.db, ...보내기자리, n, '제품'))).docs) if(때.has(d.id)) 새[d.id] = [때.get(d.id), 열쇠만(d.data().줄)]; }
+  for(let i = 0; i < 받을.length; i += 100) for(const x of await 읽(주소 + ':batchGet?prettyPrint=false', { method:'POST', body:JSON.stringify({ documents:받을.slice(i, i + 100), mask:{ fieldPaths:['`줄`'] } }) })) if(x.found) 새[이름(x.found)] = [x.found.updateTime, 열쇠만(잠값((x.found.fields || {}).줄))];
+  if(!옛 || 받을.length || Object.keys(옛).length !== Object.keys(새).length) try{ localStorage.setItem(잠칸(n), JSON.stringify(새)); }catch(e){ console.warn('줄 열쇠 못 적어 둠', n, e); }
+  return 문서들.filter(d => 새[이름(d)]).map(d => [이름(d), 잠값((d.fields || {}).결과) || {}, 새[이름(d)][1]]); }
+function 잠김구독(){ const { doc, onSnapshot } = window.fbRead;
+  for(const n of 잠김이름){ let 도는 = false, 또 = false, 틀 = 0, 판 = null;
+    const 받기 = async () => { if(잠통[n]) return; if(도는){ 또 = true; return; } 도는 = true;
+      try{ const 목 = await 잠받기(n); if(!잠통[n]){ 잠조[n] = 목; 잠셈(); } }catch(e){ console.warn('조각을 통째로 받음', n, e); 잠통째(n); }
+      도는 = false; if(또){ 또 = false; 받기(); } };
+    잠다시[n] = 뒤 => { clearTimeout(틀); 틀 = setTimeout(받기, 뒤); };
+    onSnapshot(doc(window.db, ...보내기자리, n), d => { const 보 = (d.exists() && d.data().보내기) || {}, 새판 = JSON.stringify([보.판, 보.고친때, 보.제품들]); if(새판 === 판) return; 잠다시[n](판 === null ? 0 : 1500); 판 = 새판; }, () => 잠통째(n)); }
+  setTimeout(() => { if(window.폼로그인 && !(window.폼결과 && 폼결과.다())) 잠김이름.forEach(잠통째); }, 30000); }
+function 잠줄음(){ for(const n of 잠김이름){ const 원 = 산결(n); if(!원 || !잠다시[n]) continue;
+  const 수 = new Map(Object.entries(원).map(([k, x]) => [k, x && typeof x.상태 !== 'string' ? Object.keys(x).length : 1])), 옛 = 잠옛수[n]; 잠옛수[n] = 수;
+  if(옛 && [...옛].some(([k, c]) => (수.get(k) || 0) < c)) 잠다시[n](3000); } }
 /* v1.7.0 사장님(11-28) 「모든 부분에서 실제 완료 상황 좀 보게 만들어」 — 로그인 기기 = 입력폼 문서에서 바로 셈(../shared/폼결과.js, 영림원품목등록과 같음) · 없으면 공개 결과 사본 */
 const 산결 = n => window.폼결과 ? 폼결과.결과(n === '품목별공정흐름' ? '공정흐름' : n) : null;
 /* v1.7.0 제품 줄 상태 칩 = 그 제품 품번의 입력폼 품목(6 품목등록) 상태 — 영림원품목등록 품목등록업로드 칩과 같음: 대기·진행중·완료·오류 / 보냈는데 결과 없음 = 넘길 / 체크했는데 보내기에 없음 = 못 넘김(영림원품목등록 빨강 칸) · 까닭 = 마우스 */
@@ -707,7 +738,7 @@ async function 조각빼기(p){
     await deleteDoc(r); n++; }
   return n; }
 </script>
-<script src="../shared/폼결과.js?v=3"></script><script>폼결과.듣기(() => { try{ 잠셈(); if(window.폼로그인 && 동일창 && 동일창.querySelector('.로그인말')) 동일닫기(); }catch(e){} });</script>   <!-- v1.7.0 입력폼 지금 상태 -->
+<script src="../shared/폼결과.js?v=3"></script><script>폼결과.듣기(() => { try{ 잠줄음(); 잠셈(); if(window.폼로그인 && 동일창 && 동일창.querySelector('.로그인말')) 동일닫기(); }catch(e){} });</script>   <!-- v1.7.0 입력폼 지금 상태 -->
 <script src="칸넓이.js?v=7"></script>   <!-- v1.5.1 모든 표 칸 넓이 조절 -->
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_품목등록test서버용_칸넓이' });</script>
