@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'; import { fileURLToPath } from 'node
 const PW = process.env.PLAYWRIGHT || '/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules/playwright', CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 if(!fs.existsSync(PW) || !fs.existsSync(CHROME)){ console.log('안 돌림 — Playwright 나 크롬이 이 기계에 없음'); process.exit(2); }
 const { chromium } = createRequire(import.meta.url)(PW), R = fileURLToPath(new URL('../../', import.meta.url));
-const FB = fs.readFileSync(new URL('칸속도시험.mjs', import.meta.url), 'utf8').match(/const FB=`\n([\s\S]*?)`;/)[1], T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json' };
+const FB = fs.readFileSync(new URL('칸속도시험.mjs', import.meta.url), 'utf8').match(/const FB=`\n([\s\S]*?)`;/)[1].replace('currentUser:{', 'authStateReady:async()=>{},currentUser:{'), T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json' };
 const b = await chromium.launch({ executablePath:CHROME, headless:true, args:['--no-sandbox'] }), p = await b.newPage({ viewport:{ width:1600, height:900 } }), errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.route('**/*', r => { const u = new URL(r.request().url()); if(u.host.includes('gstatic') && u.pathname.includes('firebase')) return r.fulfill({ contentType:'text/javascript; charset=utf-8', body:FB }); if(u.host !== 'localhost') return r.abort();
   const f = R + decodeURIComponent(u.pathname); if(!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status:404, body:'' }); r.fulfill({ contentType:(T[path.extname(f)] || 'application/octet-stream') + '; charset=utf-8', body:fs.readFileSync(f) }); });
@@ -13,7 +13,8 @@ await p.addInitScript(() => { const S = window.__S = {}, B = 'artifacts/vivivic-
   for(let i = 0; i < 4; i++){ 줄.push(mk({ 품번:'T' + i, 품명:'시험옷장 ' + i, 품목자산분류:'제품' })); 부.forEach(([q, g, f], x) => { 줄.push(mk({ 품번:'T' + i + '-' + x, 품명:'시험옷장 ' + i + '_' + q, 규격:g, 품목자산분류:'반제품', '모품목(상위 품번)':'T' + i, 투입수량:'1' })); 값['T' + i + '-' + x] = { 공정흐름:f, 보드두께:'18', 엣지두께:'1', 보링수량:x === 2 ? '8' : '5', 엣지W:'2', 엣지D:'2', 결보호:'O' }; }); }
   값['#가공단가'] = { '단가@보링':'10', '단가@경첩보링':'20' };   /* 지어낸 단가 */
   S[C + '_시트목록'] = { 시트들:[{ 이름:'품목등록업로드', 칸:K, 조각:1 }, { 이름:'BOM등록업로드', 칸:['모품목번호','하위품번'], 조각:1 }] }; S[C + '품목등록업로드_1'] = { 줄 }; S[C + '_고른제품'] = { 제품:['T0','T1','T2','T3'] }; S[B + '발주역입력_영림원품목등록_입력/_x'] = { 값 };
-  S[B + '발주역입력_이룸/2026-01'] = { 칸:['출고일','제품명','품목','엣지규격','수량','엣지단가'], 줄:[['1','옷장(W)','경첩)문(UV)1053*377','개당','2','60'],['2','옷장(B)','경첩)문1053*377','개당','2','70'],['3','옷장(W)','상판800*480','4면','1','999']].map(v => ({ v })) };
+  const 명세 = { 칸:['출고일','제품명','품목','엣지규격','수량','엣지단가'], 줄:[['1','옷장(W)','경첩)문(UV)1053*377','개당','2','60'],['2','옷장(B)','경첩)문1053*377','개당','2','70'],['3','옷장(W)','상판800*480','4면','1','999']].map(v => ({ v })) };
+  S['erp_prices/이룸_2026-01'] = 명세; S[B + '발주역입력_이룸/2026-01'] = { 칸:명세.칸, 줄:명세.줄.map(r => ({ v:r.v.map((x, i) => i === 5 ? '' : x) })) };   /* 열린 자리 = 단가 빈칸 */
   S[B + '발주역입력_이룸_단품/a'] = { 제품명:'옷장(W)', 단품들:[{ 단품코드:'T0' }] }; S[B + '발주역입력_이룸_단품/b'] = { 제품명:'옷장(B)', 단품들:[{ 단품코드:'T1' }] }; S[B + '발주역입력_로앤/2026-01'] = { 칸:['제품명','품목','보링규격','보링단가'], 줄:[] };
   ['재단','엣지','보링','경첩보링','조립'].forEach((x, i) => S['erp_processes/p' + i] = { name:x, status:'완료' }); [흐, '재단-엣지-보링'].forEach((x, i) => S['erp_flows/f' + i] = { name:x, status:'완료' }); });
 await p.goto('http://localhost/발주역입력/영림원품목등록.html'); await p.waitForTimeout(8000);

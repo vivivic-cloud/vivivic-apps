@@ -1870,7 +1870,7 @@ function 필름칠(){
    ③ 로앤 품목 사이즈(숫자*숫자) ↔ 이 줄 규격 — 두 숫자가 2mm 안(돌려도 됨). 규격·사이즈를 못 읽으면 사이즈는 안 봄.
    값 하나 = 그 값 · 여럿 = 가장 많은 값 + 주황 · 없음 = 빈칸(공정흐름에 보링이 있으면 빨강 바탕). 자동 값은 저장 안 함(옅은 글자) · 사람이 넣은 값(파랑) 먼저. 이유 = 마우스. */
 let 로앤대표 = new Map(), 로앤달 = {}, 로앤단품 = {}, 로앤부속 = null, 로앤옛 = null, 로앤읽음 = false, 로앤제들 = new Map(), 로앤다시 = null, 시트부속캐 = null;   /* v2.297.0 로앤제들 = 단품코드 → 그 단품을 고른 로앤 제품명들 */
-let 이룸달 = {}, 이룸제들 = new Map(), 이룸부속 = null, 이룸읽음 = false, 로앤따 = null, 이룸따 = null, 명세틀 = 0;   /* v2.401.0 */
+let 이룸달 = {}, 이룸제들 = new Map(), 이룸부속 = null, 이룸읽음 = false, 로앤따 = null, 이룸따 = null, 명세틀 = 0, 명세돈 = { 이룸:{}, 로앤:{} };   /* v2.401.0 */
 const 고른단품들 = x => { const 뺀 = new Set((Array.isArray(x.뺀단품들) ? x.뺀단품들 : []).map(c => String(c).toLowerCase()));   /* 자동단품(단품자동.js v29)도 — 사람이 뺀 것(뺀단품들) 빼고 */
   return [...new Set([...(Array.isArray(x.단품들) ? x.단품들 : x.단품코드 ? [x] : []), ...(x.자동단품 ? [x.자동단품] : []).filter(z => !뺀.has(String(z && z.단품코드 || '').toLowerCase()))].map(z => String(z && z.단품코드 || '').trim()).filter(Boolean))]; };
 function 명세바뀜(){ 보링찾기캐시.clear(); 셈기억.clear(); if(!받음끝 || 명세틀) return; 명세틀 = setTimeout(() => { 명세틀 = 0; 보링칠(); 다시칠예약(); 흐름상태예약(); }, 300); }
@@ -1886,7 +1886,8 @@ function 로앤구독(){
     단됨 = true; 다(); }, () => {});
   onSnapshot(doc(window.db, ...자리, '발주역입력_로앤_품목명', '_전체'), d => { 로앤부속 = d.exists() ? d.data() : {}; if(이룸따) 이룸따._넣기('로앤', 로앤부속); 부됨 = true; 다(); }, () => {});
   /* v2.401.0 이룸 명세(엣지W·D 빈칸 채움) · 부속따름(같은 제품명·품목명·사이즈 줄의 부속명 — 로앤·이룸 화면과 같은 규칙) */
-  { let 달 = false, 단 = false, 부 = false; const 이 = () => { 이룸읽음 = 달 && 단 && 부; 명세바뀜(); };
+  { let 달 = false, 단 = false, 부 = false, 돈 = false; const 이 = () => { 이룸읽음 = 달 && 단 && 부 && 돈; 명세바뀜(); };
+    Promise.all(['이룸', '로앤'].map(async n => { 명세돈[n] = Object.fromEntries(await 담당자자료.모음(n)); })).catch(() => {}).then(() => { 돈 = true; 보링찾기캐시.clear(); 이(); });   /* v2.407.1 명세 단가 = 담당자 전용 칸(열린 자리는 빈칸) */
     onSnapshot(collection(window.db, ...자리, '발주역입력_이룸'), q => { 이룸달 = {}; q.docs.forEach(d => { if(!d.id.startsWith('_')) 이룸달[d.id] = d.data(); }); 달 = true; 이(); }, () => {});
     onSnapshot(collection(window.db, ...자리, '발주역입력_이룸_단품'), q => { 이룸제들 = new Map(); q.docs.forEach(d => { const x = d.data() || {}, 제 = String(x.제품명 || d.id).trim(); for(const c of 고른단품들(x)){ if(!이룸제들.has(c)) 이룸제들.set(c, new Set()); 이룸제들.get(c).add(제); } }); 단 = true; 이(); }, () => {});
     onSnapshot(doc(window.db, ...자리, '발주역입력_이룸_품목명', '_전체'), d => { 이룸부속 = d.exists() ? d.data() : {}; if(로앤따) 로앤따._넣기('이룸', 이룸부속); 부 = true; 이(); }, () => {});
@@ -2060,7 +2061,7 @@ function 보링목록(td){
 }
 document.addEventListener('보링참고읽음', () => { 보링찾기캐시.clear(); try{ 보링칠(); }catch(e){} });
 /* v2.407.0 (12-27) 사장님 「경첩보링 수량칸이 따로 있어야 겠네 검색팝업도 동일하게 되는」 — 경첩보링 단가 = 가공단가관리 경첩보링 단가 × 「경첩보링수량」(보링수량과 안 섞임).
-   명세(이룸 「경첩)문…」 · 로앤)에는 경첩 개수가 없고 도어 1장 단가만 있음 → 개수 = 1장 단가 ÷ 가공단가관리 경첩보링 단가, 1 이상으로 나누어떨어질 때만(이룸 300 ÷ 100 = 3).
+   명세(이룸 「경첩)문…」 · 로앤)에는 경첩 개수가 없고 도어 1장 단가만 있음 → 개수 = 1장 단가 ÷ 가공단가관리 경첩보링 단가, 1 이상으로 나누어떨어질 때만.
    자동 = 이 줄 모품목에 연결된 명세 제품 + 부속명 + 사이즈 ±2mm(보링수량과 같은 짝) · 손 값 먼저 · 여럿 = 가장 많은 값 + 주황 · 없음 = 빈칸(빨강). 보링수량을 대신 쓰지 않음.
    입력폼 진행중·완료 품번에 명세 값도 없으면 = 전에 셈한 수량(보링수량). 등록된 외주계약 단가는 입력폼 계약 값 그대로(계약폼맞춤·외계약합침). */
 const 수량칸 = k => k === '보링수량' || k === '경첩보링수량';
@@ -2068,7 +2069,7 @@ const 경첩있음 = p => 흐름공정(원흐름(p).v).공들.some(x => x.includ
 const 경첩기준 = p => { const b = 값(p, '보드두께').trim(); return String((b && 두께단가('경첩보링', b).단) || 저값(가공단가, '단가@경첩보링', 구가값('경첩보링')) || '').replace(/,/g, '').trim(); };
 const 경첩개수 = (p, 단가) => { const n = +String(단가 ?? '').replace(/,/g, '') / +경첩기준(p); return isFinite(n) && n >= 1 && Number.isInteger(n) ? String(n) : ''; };
 function 경첩줄들(){ const 열 = '경첩줄'; if(보링찾기캐시.has(열)) return 보링찾기캐시.get(열); const o = [];
-  for(const [쪽, 달들, 단칸] of [['이룸', 이룸달, '엣지단가'], ['로앤', 로앤달, '보링단가']]) for(const [달, d] of Object.entries(달들)){ const 칸 = d.칸 || [], [pi, qi, di] = ['제품명', '품목', 단칸].map(k => 칸.indexOf(k)); if(pi < 0 || qi < 0 || di < 0) continue;
+  for(const [쪽, 달들, 단칸] of [['이룸', 명세돈.이룸, '엣지단가'], ['로앤', 명세돈.로앤, '보링단가']]) for(const [달, d] of Object.entries(달들)){ const 칸 = d.칸 || [], [pi, qi, di] = ['제품명', '품목', 단칸].map(k => 칸.indexOf(k)); if(pi < 0 || qi < 0 || di < 0) continue;
     for(const r of d.줄 || []){ const 품 = String(r.v[qi] ?? '').trim(); if(!품.includes('경첩')) continue; const 사 = 두수(품), 단 = String(r.v[di] ?? '').trim(); if(사 && 단) o.push({ 쪽, 달, 제:String(r.v[pi] ?? '').trim(), 품, 사, 단 }); } }
   if(로앤읽음 && 이룸읽음) 보링찾기캐시.set(열, o); return o; }
 function 경첩찾기(p, 모, 규){   /* → { 맞:[이 제품 줄], 곁:[같은 사이즈 다른 제품 줄] } */
