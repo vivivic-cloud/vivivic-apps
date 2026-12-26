@@ -1,5 +1,5 @@
 /* 이름맞음.js 시험 — node 발주역입력/tools/이름맞음시험.mjs */
-import assert from 'node:assert/strict'; import '../이름맞음.js';
+import assert from 'node:assert/strict'; globalThis.window = globalThis; await import('../이름맞음.js');
 const N = globalThis.이름맞음, 우 = '(h)그로잉핏 베이비 옷장_C크림버치';
 assert.deepEqual(['플레인800책장A/B형/(W)', '리오 수납장(B)', 우, '베이비옷장(W)+블랙필름', '베이직 화장대(NO)', '옷장'].map(N.색), ['w', 'bk', 'giv', 'w', 'no', '']);
 const 명 = ['토리옷장(GIV)', '베이비하프옷장(GIV)+자작필름', '베이비옷장(W)+블랙필름', '베이비옷장(GIV)+자작필름', '킨포크 옷장(W)'], 연 = p => p === '베이비옷장(W)+블랙필름' ? ['(h)그로잉핏 베이비 옷장_W화이트'] : [];
