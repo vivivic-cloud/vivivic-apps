@@ -19,6 +19,9 @@
      → { 듣기(db, fb), 셈(p, 품) → z|null, 비움(사이즈도) }. 테스트서버용 = 창고 발주역입력_영림원품목등록 품목등록업로드 조각(품목등록test서버용 화면과 같은 자료, onSnapshot).
      ① 제품 짝 = 고른 단품코드 = 제품 품번 · 단품명 = 제품 품명 · 제품명 = 제품 품명 ② 확정 부속명 = 그 제품 아래 반제품 중 품번 있는 줄의 품명 마지막 「_」 뒤
      ③ 그 줄 모든 사이즈(첫 숫자*숫자) ↔ 부속 규격 ±2mm(돌려도) — 맞는 부속명 하나 = z.자동 · 아니면 z.목록 = 그 제품 부속명 · 제품 짝 없음 = z.목록 = 모든 확정 부속명. */
+/* v24(12-27, 로앤 v1.63.0 · 이룸산업 v1.61.0): 사장님 「이거봐바」(가와LR 줄에 측판R 하나만) — LR 줄 = 좌우 둘(출고줄.js v4 {좌우}). 한쪽만 고른 줄의 반대쪽 = 회색 추천, 한 번 누르면 들어감(그때 출고분할 반 + 위·아래 = 원래 나눈 줄과 같은 저장 꼴).
+     사장님 「부속명에 사이즈가 표기된게 두개 있으면 사이즈별로 각각 분할되개 해달라고 - 이경우 제품이 여러개가 선택될 확률이 높은데 그런건 두가지 제품의 두가지 부속을 한명세에 넣은거 같아」 — 사이즈가 둘 이상인 누계 칸 = 사이즈마다 한 덩이(글자·분할/⋈·부속명·맞는 단품). 맞는 단품 = 만들기({…, 단품별:p => [{이름, 부들}]}) 중 그 사이즈(±2mm·돌림) 부속이 있는 것 · 없으면 「맞는 제품 없음」. 부속명 ▾ 도 그 단품 부속 먼저. 수량·금액은 안 나눔(줄 전체 한 번).
+     분할·수량을 고칠 때 보이던 이름(고른 것·따른 것·추천)을 위·아래에 같이 씀(전엔 이름이 사라졌음) · 「측판R」 하나인 줄을 분할하면 측판R·측판L. */
 /* v23(12-27, 로앤 v1.61.0 · 이룸산업 v1.59.0): 합친 줄 단추 마우스 글 = 고르면 들어가는 원래 줄 모두 · ▾ 목록 = 묶인 제품명들의 단품 부속 모두(단품이 다른 줄도 합치므로). */
 /* v22(12-27, 로앤 v1.59.0 · 이룸산업 v1.57.0): 누계 줄 = {p, 사들, 원:Map(사이즈 → [[제품명, 품목명]…])} 를 넘기면(누계묶음.js 가 합친 줄) 사람 값이 있는 원래 줄의 값을 보이고, 고르기·분할·지우기는 그 사이즈의 원래 줄 모두에 씀. */
 /* v21(12-27): 사장님 「로앤이룸에이엠티 출고내역등 부속명 선택할때 가와를 분할 하면 측판류가 상위선택에 나오게 해줘」 — 품목명에 「가와」 가 든 줄의 부속명 ▾ 목록 = 이름에 「측판」 이 든 부속 먼저(그 안 차례·나머지 차례는 그대로 · 나뉜 줄·안 나뉜 줄 같음 · 자동으로 고르지 않음). */
@@ -124,6 +127,9 @@
 .dpr-t .속자동{color:var(--vg-muted)}
 .dpr-t .속손{color:#1565c0}
 .dpr-t td.pm .품줄.다음{margin-top:4px}
+.dpr-t td.pm .크기+.크기{margin:5px -5px 0;padding:4px 5px 0;border-top:1px solid #D6D6D3}
+.dpr-t td.pm .맞단{font-size:10.5px;line-height:14px;color:var(--vg-muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dpr-t td.pm .맞단.못{color:#B25E00}
 .dpr-t tr.연결없음 td:not(.업체없음):not(.여럿):not(.틀림){background:#FFF0EE}
 .dpr-t tr.연결없음 td.dpr-k{box-shadow:inset 3px 0 0 #E5484D}
 .dpr-t tr.연결없음 .속명.빈,.dpr-t tr.단품없음 .vk .추가{border:1px solid #E5484D;color:#C81E14}
@@ -144,7 +150,8 @@
     듣는이.push(다시);
     const 분표 = new Map();   /* v13 출고 품목·수량 칸 → { m, 줄 } */
     const 줄사들 = 줄 => 줄.사들 && 줄.사들.length ? 줄.사들 : [줄.사 ?? ''];
-    const 제줄셈 = (m, 줄, 사, 값) => { const x = 출고줄.셈(값, 줄.p, m, 사, o.출고(줄.p) || []); return o.자동끔 && o.자동끔(줄.p, m) ? 자동비움(x) : x; };   /* v17 */
+    const 이름있나 = (p, n) => { const 들 = o.출고(p) || []; return 들.length ? 들.some(x => x.부 === n) : !o.목록 || o.목록().includes(n); };   /* v24 */
+    const 제줄셈 = (m, 줄, 사, 값) => { const x = 출고줄.셈(값, 줄.p, m, 사, o.출고(줄.p) || [], { 좌우:true, 이름있나:n => 이름있나(줄.p, n) }); return !x.좌우 && o.자동끔 && o.자동끔(줄.p, m) ? 자동비움(x) : x; };   /* v17 */
     const 사람줄 = (p, m, 사) => { const k = 출고줄.열(p, m, 사); return (값.출고분할 || {})[k] != null || ['', '\t위', '\t아래'].some(끝 => (값.출고부속 || {})[k + 끝] != null); };
     const 원들 = (m, 줄, 사) => (줄.원 && 줄.원.get(사)) || [[줄.p, m]];   /* v22 합친 줄의 원래 줄 */
     const 줄셈 = (m, 줄, 사) => { const 원 = 원들(m, 줄, 사); if(원.length === 1) return 한줄셈(원[0][1], { p:원[0][0] }, 사);
@@ -164,17 +171,29 @@
       return `<button type="button" class="속명${v?' on':''}" data-k="${글(k)}"${v?` title="${글('입력폼 부속명 ' + v)}"`:''}>${v ? 글(v) : '▾'}</button>`;
     }
     /* v13 출고 부속명 단추 — 사람 값(파랑) · 고른 단품에서 온 자동 값(회색) */
-    const 자동말 = (사, 칸) => 칸 && 칸.따 ? '같은 제품명·품목명·사이즈 줄을 따름(저장 안 함)\n' + 부속따름.몇줄(칸.따) : '자동 — 고른 단품 부속 ' + 사;
+    const 자동말 = (사, 칸) => 칸 && 칸.추 ? 'LR 줄의 반대쪽 추천 — 누르면 들어감' : 칸 && 칸.따 ? '같은 제품명·품목명·사이즈 줄을 따름(저장 안 함)\n' + 부속따름.몇줄(칸.따) : '자동 — 고른 단품 부속 ' + 사;
     function 줄단추(m, 줄, 사, 칸){
       단표.set(칸.열, { m, 줄, 사, 반:칸.반 });
       const t = !칸.v ? (칸.갈 ? '같은 줄의 부속명이 서로 달라 비워 둠\n' + 부속따름.몇줄(칸.갈) : 칸.끔 ? '이 품목명에 다른 제품 사이즈가 섞여 있어 저절로 고르지 않음' : '') : 칸.손 ? '입력폼 부속명 ' + 칸.v : 자동말(사, 칸), 묶 = 원들(m, 줄, 사), 말 = [t, 묶.length > 1 ? '고르면 이 줄 모두에 들어감\n' + 묶.map(([p, q]) => p + ' · ' + q + ' ' + 사).join('\n') : ''].filter(Boolean).join('\n');
       return `<button type="button" class="속명${!칸.v ? ' 빈' : 칸.손 ? ' on' : ''}" data-b="${글(칸.열)}"${말 ? ` title="${글(말)}"` : ''}>${칸.v ? 글(칸.v) : '▾'}</button>`;
     }
+    /* v24 그 사이즈 부속이 있는 고른 단품들 | null(단품 없음 · 아직 못 읽음) */
+    function 맞단들(b){ const 단 = new Map(), s = 두수(b.사); if(!o.단품별 || !s) return null;
+      for(const p of new Set(원들(b.m, b.줄, b.사).map(x => x[0]))) for(const d of o.단품별(p)) if(d.부들.length) 단.set(d.이름, d);
+      return 단.size ? [...단.values()].filter(d => d.부들.some(x => x.규 && 사차(s, x.규) <= 2)) : null; }
+    const 맞단글 = b => { const 들 = 맞단들(b); if(!들) return ''; const 이름 = 들.map(d => d.이름).join(' · ');
+      return 들.length ? `<div class="맞단" title="${글('이 사이즈 부속이 있는 제품\n' + 들.map(d => d.이름).join('\n'))}">${글(이름)}</div>` : '<div class="맞단 못" title="고른 단품 가운데 이 사이즈(2mm 안) 부속이 있는 제품이 없음">맞는 제품 없음</div>'; };
     const 단칸 = b => 줄셈(b.m, b.줄, b.사).들.find(x => x.반 === b.반) || { v:'', 손:false };
-    function 줄쓰기(b, v){ const x = 단칸(b); 쓰기들(원들(b.m, b.줄, b.사).map(([p, m]) => ['출고부속', 출고줄.열(p, m, b.사, b.반), v ? v : x.손 ? null : ''])); }   /* × = 사람 값 지움(자동으로) · 자동 값이면 빈칸으로 */
+    /* v24 나눌 때 위·아래에 쓸 이름 [위, 아래] | null */
+    function 나눔이름(x){ if(x.들.length === 2) return x.들.some(y => y.손 || y.따) ? x.들.map(y => y.v || null) : null; const y = x.들[0], 옆 = (y.손 || y.따) ? 출고줄.반대(y.v) : ''; return 옆 ? (y.v.endsWith('R') ? [y.v, 옆] : [옆, y.v]) : null; }
+    const 나눔쓸 = (열, 이름, 나) => [['출고분할', 열, 나], ...(이름 ? [['출고부속', 열, null], ['출고부속', 열 + '\t위', 이름[0]], ['출고부속', 열 + '\t아래', 이름[1]]] : [])];
+    function 한쪽넣기(b){ const x = 줄셈(b.m, b.줄, b.사); 쓰기들(원들(b.m, b.줄, b.사).flatMap(([p, m]) => 나눔쓸(출고줄.열(p, m, b.사), 나눔이름(x), { 방식:'반' }))); }
+    function 줄쓰기(b, v){ const x = 단칸(b);
+      if(줄셈(b.m, b.줄, b.사).한쪽 && x.손){ 쓰기들(원들(b.m, b.줄, b.사).map(([p, m]) => ['출고부속', 출고줄.열(p, m, b.사), v || null])); return; }   /* 한쪽만 고른 줄의 고른 쪽 = 원래 자리 */
+      쓰기들(원들(b.m, b.줄, b.사).map(([p, m]) => ['출고부속', 출고줄.열(p, m, b.사, b.반), v ? v : x.손 ? null : ''])); }   /* × = 사람 값 지움(자동으로) · 자동 값이면 빈칸으로 */
     function 줄목록(b){   /* 드롭 차례 = 사이즈 ±2mm 그 단품 부속(둘 이상 = 주황) → 그 단품 부속 → 나머지 */
       const 부들 = [...new Set(원들(b.m, b.줄, b.사).map(x => x[0]))].flatMap(p => o.출고(p) || []), 사 = 두수(b.사);
-      const 앞 = 사 ? [...new Set(부들.filter(x => x.규 && 사차(사, x.규) <= 2).sort((a, c) => 사차(사, a.규) - 사차(사, c.규)).map(x => x.부))] : [], 목 = [...new Set([...앞, ...부들.map(x => x.부), ...(o.목록 ? o.목록() : 목록)])];   /* v15 */
+      const 앞 = 사 ? [...new Set(부들.filter(x => x.규 && 사차(사, x.규) <= 2).sort((a, c) => 사차(사, a.규) - 사차(사, c.규)).map(x => x.부))] : [], 맞 = (줄사들(b.줄).length > 1 && 맞단들(b)) || [], 목 = [...new Set([...앞, ...맞.flatMap(d => d.부들.map(x => x.부)), ...부들.map(x => x.부), ...(o.목록 ? o.목록() : 목록)])];   /* v15 */
       목.후 = 앞.length > 1 ? new Set(앞) : new Set(); return 목;
     }
     const 쓰기 = (칸, k, v) => 쓰기들([[칸, k, v]]);
@@ -214,13 +233,15 @@
         return 단열([...사, ...자]); };
       f.onSnapshot(f.collection(d, ...o.따름.짝연결자리), q => { const n = {}; q.docs.forEach(x => { const v = x.data() || {}; if(v.제품명) n[String(v.제품명).trim()] = 해석(v); }); 짝단 = n; }, () => {});
     }
-    function 분할바꾸기(k, 나, f, 안나뉜것만){
+    const 출고줄옆 = n => window.출고줄 ? 출고줄.반대(n) : '';
+    function 분할바꾸기(k, 나, f, 안나뉜것만, 한사){   /* v24 한사 = 그 사이즈만 */
       if(f){ const 쓸 = [], { m, 줄 } = f;   /* v13 사이즈마다 */
-        for(const s of 줄사들(줄)) for(const [p, q] of 원들(m, 줄, s)){ const x = 줄셈(m, 줄, s), 열 = 출고줄.열(p, q, s);
-          if(나){ if(!(안나뉜것만 && x.나)) 쓸.push(['출고분할', 열, 나]); }
-          else if(x.나) 쓸.push(['출고분할', 열, x.짝 || x.따 || o.남따름 ? {방식:'안나눔'} : null], ['출고부속', 열 + '\t위', null], ['출고부속', 열 + '\t아래', null]); }
+        for(const s of 한사 == null ? 줄사들(줄) : [한사]) for(const [p, q] of 원들(m, 줄, s)){ const x = 줄셈(m, 줄, s), 열 = 출고줄.열(p, q, s);
+          if(나){ if(!(안나뉜것만 && x.나)) 쓸.push(...나눔쓸(열, 나눔이름(x), 나)); }
+          else if(x.나) 쓸.push(['출고분할', 열, x.짝 || x.따 || x.한쪽 || o.남따름 ? {방식:'안나눔'} : null], ['출고부속', 열 + '\t위', null], ['출고부속', 열 + '\t아래', null]); }
         쓰기들(쓸); return; }
-      쓰기들([['분할', k, 나], ...(나 ? [] : [['부속', k + '\t위', null], ['부속', k + '\t아래', null]])]);
+      const 하 = 나 && !값.분할[k] ? 부값(k) : '', 옆 = 출고줄옆(하);   /* v24 */
+      쓰기들([['분할', k, 나], ...(옆 ? [['부속', k + '\t위', 하.endsWith('R') ? 하 : 옆], ['부속', k + '\t아래', 하.endsWith('R') ? 옆 : 하]] : []), ...(나 ? [] : [['부속', k + '\t위', null], ['부속', k + '\t아래', null]])]);
     }
     const 측판먼저 = (m, 목) => { if(!String(m).normalize('NFC').replace(/\s/g, '').includes('가와')) return 목; const 측 = v => String(v).includes('측판'), 새 = [...목.filter(측), ...목.filter(v => !측(v))]; 새.후 = 목.후; return 새; };   /* v21 */
     function 닫기(){ if(창){ 창.remove(); 창 = null; } }
@@ -243,9 +264,9 @@
     document.addEventListener('click', e => {
       const t = e.target;
       if(창 && !t.closest('.vpd') && !t.closest('.속명')) 닫기();
-      const b = t.closest('#속 .속명'); if(b){ if(b.classList.contains('없음')) return; if(창 && 창.dataset.k === (b.dataset.b != null ? b.dataset.b : b.dataset.k)){ 닫기(); return; } 열기(b); return; }
+      const b = t.closest('#속 .속명'); if(b){ if(b.classList.contains('없음')) return; const 단 = b.dataset.b != null && 단표.get(b.dataset.b); if(단 && 단칸(단).추 && 줄셈(단.m, 단.줄, 단.사).들.some(y => y.손)){ 닫기(); 한쪽넣기(단); return; } if(창 && 창.dataset.k === (b.dataset.b != null ? b.dataset.b : b.dataset.k)){ 닫기(); return; } 열기(b); return; }
       const pm = t.closest('#속 td.pm');
-      if(pm){ const f = 분표.get(pm.dataset.f); if(t.closest('.나눔')) 분할바꾸기(pm.dataset.k, {방식:'반'}, f, true); else if(t.closest('.합')) 분할바꾸기(pm.dataset.k, null, f); return; }
+      if(pm){ const f = 분표.get(pm.dataset.f); if(t.closest('.나눔')) 분할바꾸기(pm.dataset.k, {방식:'반'}, f, true, t.closest('.나눔').dataset.s); else if(t.closest('.합')) 분할바꾸기(pm.dataset.k, null, f, false, t.closest('.합').dataset.s); return; }
       const 셋 = t.closest('#속 td.qy .셋');
       if(셋){ const td = 셋.closest('td'); 분할바꾸기(td.dataset.k, {방식: 셋.dataset.w==='위' ? '위3' : '아래3'}, 분표.get(td.dataset.f)); }
     });
@@ -286,11 +307,13 @@
         const 합침 = '<button type="button" class="작 합" title="합치기">⋈</button>', 나눔 = '<button type="button" class="작 나눔">분할</button>';
         const 둘 = (단, 위들, 아래들) => `<div class="반 위"><div class="품줄"><span class="pn">${글(위)}</span>${단}</div>${위들}</div><div class="반 아래"><div class="품줄"><span class="pn">${글(아래)}</span></div>${아래들}</div>`;
         if(줄){   /* v13 사이즈마다 단추 */
-          const 사들 = 줄사들(줄), 셈들 = 사들.map(s => 줄셈(m, 줄, s)), 표 = 사들.length > 1, 나들 = 셈들.filter(x => x.나).length;
-          /* v18 명세 글자(품목명 + 사이즈) 한 줄 · 그 아래 부속명 단추 — 사이즈마다 */
-          const 들 = (i, 이름, 단) => { let 첫 = true; return 셈들.map((x, j) => { if(!x.들[i]) return '';
-            const 머 = 첫 || 표 ? `<div class="품줄${첫 ? '' : ' 다음'}"><span class="pn">${글(이름 + (표 && 사들[j] ? ' ' + 사들[j] : ''))}</span>${첫 ? 단 : ''}</div>` : ''; 첫 = false; return 머 + 줄단추(m, 줄, 사들[j], x.들[i]); }).join(''); };
-          return `<td class="${c}" data-k="${글(m)}"${피분(m, 줄)}>${나들 ? `<div class="반 위">${들(0, 위, 합침 + (나들 < 셈들.length ? 나눔 : ''))}</div><div class="반 아래">${들(1, 아래, '')}</div>` : 들(0, m, 나눔)}</td>`;
+          const 사들 = 줄사들(줄), 셈들 = 사들.map(s => 줄셈(m, 줄, s)), 나들 = 셈들.filter(x => x.나).length;
+          if(사들.length > 1) return `<td class="${c}" data-k="${글(m)}"${피분(m, 줄)}>${셈들.map((x, j) => { const 사 = 사들[j], 끝 = 사 ? ' ' + 사 : '';   /* v24 사이즈마다 한 덩이 */
+            const 단추글 = `<button type="button" class="작 ${x.나 ? '합' : '나눔'}" data-s="${글(사)}" title="${글((x.나 ? '합치기' : '분할') + (사 ? ' — ' + 사 + ' 만' : ''))}">${x.나 ? '⋈' : '분할'}</button>`;
+            return `<div class="크기">${x.들.map((y, i) => `<div class="품줄${i ? ' 다음' : ''}"><span class="pn">${글((x.나 ? [위, 아래][i] : m) + 끝)}</span>${i ? '' : 단추글}</div>${i ? '' : 맞단글({ m, 줄, 사 })}${줄단추(m, 줄, 사, y)}`).join('')}</div>`; }).join('')}</td>`;
+          /* v18 명세 글자(품목명) 한 줄 · 그 아래 부속명 단추 */
+          const 들 = (i, 이름, 단) => `<div class="품줄"><span class="pn">${글(이름)}</span>${단}</div>` + 줄단추(m, 줄, 사들[0], 셈들[0].들[i]);
+          return `<td class="${c}" data-k="${글(m)}"${피분(m, 줄)}>${나들 ? `<div class="반 위">${들(0, 위, 합침)}</div><div class="반 아래">${들(1, 아래, '')}</div>` : 들(0, m, 나눔)}</td>`;
         }
         if(나뉨(m)) return `<td class="${c}" data-k="${글(m)}">${둘(합침, 단추(m + '\t위', zz), 단추(m + '\t아래', zz))}</td>`;
         return `<td class="${c}" data-k="${글(m)}"><div class="품줄"><span class="pn">${글(m)}</span>${나눔}</div>${단추(m, z)}</td>`;

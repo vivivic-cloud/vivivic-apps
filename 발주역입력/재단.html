@@ -2,6 +2,7 @@
 <!-- 발주역입력 / 재단 — 에이엠티 「재단 세부내역」(상세내역서 PDF, 월별)을 달마다 표로 본다.
      사장님 11-16: 「월별 재단내역이 목록으로 보이는 페이지를 만들어라.」
      판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.19.1
+     v1.19.2(12-27): 부속따름.js v3 · 부속명통일.js v24(로앤·이룸 LR 줄 맞춤).
      v1.19.1(12-27): 누계 재단수량 = 「₩ 110」·「-24개」 도 셈(전엔 빠져 달별 수량을 더한 것과 달랐음). 저장된 명세 글자 그대로.
      v1.19.0(12-27): 사장님 「누계는 중복없는거잖아」 — 단품이나 메모만 다른 줄도 누계에서 한 줄로(누계묶음.js v2). 단품이 다르면 「단품 다름」 + 원래 제품명마다 단품을 따로 보이고 그 제품명에만 고름 · 메모는 다른 것마다 칸 하나 · 저장 값 그대로.
      v1.18.0(12-27): 사장님 「…표의 상단에 있는검색은 표안의 전체 단어를 포함하면 검색이 되어야 해」 — 표 위 검색 = 낱말이 그 줄 어느 칸에든(차례 상관없음) 모두 있으면 찾음(벤더피아연동과 같음). 검색 칸 아래 업체별 단품명 목록은 안 띄움(단품 추가 칸에서만) · 단품찾기.js v6.
@@ -287,7 +288,7 @@ html[data-표무늬] .dpr-t tr[data-덩]>td:not(.dpr-k){background-image:linear-
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.19.1</div>
+  <div class="badge">v1.19.2</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html" class="on">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>재단 세부내역</h1>
@@ -298,7 +299,7 @@ html[data-표무늬] .dpr-t tr[data-덩]>td:not(.dpr-k){background-image:linear-
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
-<script src="부속따름.js?v=2"></script><script src="부속명통일.js?v=23"></script><script src="누계묶음.js?v=2"></script><script src="../shared/입력폼업데이트.js?v=2"></script>   <!-- v1.10.0 품목명 분할·부속명 드롭 공용(이룸산업·로앤과 같은 코드) -->
+<script src="부속따름.js?v=3"></script><script src="부속명통일.js?v=24"></script><script src="누계묶음.js?v=2"></script><script src="../shared/입력폼업데이트.js?v=2"></script>   <!-- v1.10.0 품목명 분할·부속명 드롭 공용(이룸산업·로앤과 같은 코드) -->
 <script src="메모칸.js?v=7"></script>
 <script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=6"></script><script src="보이는줄.js?v=2"></script>   <!-- v1.10.8 누계 단품 찾기 -->   <!-- v1.10.0 메모 열 공용(재단·이룸산업·로앤) -->
 
