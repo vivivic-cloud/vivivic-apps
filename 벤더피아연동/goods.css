@@ -485,3 +485,4 @@
 #vp-root .vp-업데이트 button:hover { background: var(--fill); }
 #vp-root .vp-업데이트 button:disabled { color: var(--muted); cursor: wait; }
 #vp-root .vp-업데이트 span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+#vp-root .vp-수입업데이트 { display: flex; margin: 0 0 18px; }

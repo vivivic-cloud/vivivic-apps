@@ -22,5 +22,9 @@ const 느린 = 사람({ 값: '먼저 누른 느린 사람', 걸림: 80 }), 빠�
 재(창고.값.답 === '나중 누른 빠른 사람', '먼저 누르고 늦게 끝난 결과가 새 결과를 덮지 않음');
 const 앞 = 창고.표; await Promise.all([1, 2, 3, 4, 5].map(i => 사람({ 값: 'p' + i, 걸림: i * 7 }).누름()));
 재(창고.표 === 앞 + 5 && 창고.결과표 === 창고.표 && /^p\d$/.test(창고.값.답), '다섯이 한꺼번에 눌러도 번호표가 겹치지 않고 마지막 번호의 결과가 남음');
+{ const 저 = [], 눌 = (값, 걸림) => { const 집 = 요소(); window.폼업데이트.달기(집, { F, 보는: {}, 폼: () => ({ 값, 걸림 }), 이름: '시험', 표들: ['가'], 셈: x => ({ 답: x.가[0].값 }), 바뀜() {}, 저장됨: v => 저.push(v.답) }); return 집.자식[0].firstChild.듣.click(); };
+  const a = 눌('늦음', 80); await 쉼(20); await 눌('빠름', 5); await a; 재(저.join() === '빠름', '저장된 사람에게만 「저장됨」: ' + 저); }
+{ const { 셈, 풀기 } = window.폼업데이트.자재, v = 셈({ erp_materials: [{ code: 'a', name: '보드\t18', spec: '18T', small: 'pb>18', status: '완료', price: 777, vendor: '비밀' }, { code: 'b', name: '재공', small: '재공품>x', status: '완료' }, { code: 'c', status: '대기' }, { code: 'd', status: '완료', ylwGone: 1 }] });
+  재(JSON.stringify(풀기(v)) === JSON.stringify([{ code: 'a', name: '보드 18', spec: '18T', small: 'pb>18' }, { code: 'b', name: '', spec: '', small: '재공품>x' }]) && !/777|비밀/.test(JSON.stringify(v)), '자재 결과 = 완료만 · 단가·거래처 없음'); }
 재(!('undefined' in 창고) && Object.keys(창고).sort().join() === ['값', '결과표', '시각', '표'].sort().join(), '문서 칸 = 표·결과표·시각·값');
 console.log(빨강 ? `빨강 ${빨강}` : '모두 초록'); process.exit(빨강 ? 1 : 0);

@@ -597,6 +597,7 @@ const 한벌돌리기 = (단품곁다리) => {
     if (!r.ok) throw new Error("창고 " + r.status + (r.탈 ? "/" + r.탈 : ""));  // 창고가 막았나(403)
     const 칸 = new Map();
     for (const 한줄 of JSON.parse(r.글)) {
+      if (한줄 && 한줄.error) throw new Error("창고 읽다 끊김");   // 반쪽을 다 받은 것으로 치지 않는다
       const cipl = 풀기(한줄?.document?.fields?.cipl);
       for (const it of (cipl && cipl.items) || []) {
         const 코드 = String(it.code == null ? "" : it.code).trim();
@@ -618,21 +619,77 @@ const 한벌돌리기 = (단품곁다리) => {
     if (!panel.hidden && panel.dataset.name && panel._args) show(panel.dataset.name, ...panel._args);
   }
 
-  /* 이 단품(들)에 맞는 서류 줄 — 없으면 빈 배열. 거래처 이름은 아무 데도 안 쓴다. */
-  function 수입찾기(h, items) {
-    if (!수입) return [];
-    const 본것 = new Set();
-    const 모음 = [];
-    for (const row of items) {
-      for (const 코드 of String(row[h.indexOf(page.codeCol)] || "").split("+")) {
-        const 열쇠 = 맞대기열쇠(코드);
-        if (!열쇠 || 본것.has(열쇠)) continue;
-        본것.add(열쇠);
-        모음.push(...(수입.get(열쇠) || []));
-      }
-    }
-    return 모음;
+  /* ── 「수입정보 업데이트」 (12-26, 0.35.75) — 배송관리·구매입고 같은 곁다리 화면 ──
+     사장님(그대로): 「입력폼도 입력폼업데이트 통해서 새로읽고 그전까지는 마지막 기록을 보게 하면?」
+     전: 화면을 열 때마다 서류 322건을 통째로 받았다(단추를 띄울지 알려고).
+     지금: 열 때 = 마지막 결과 한 장(`발주역입력_입력폼업데이트/수입정보` = 코드와 줄 수만)으로 단추를 띄우고, 「수입정보」 를 누를 때 비로소 서류를 받아 보인다.
+     새 서류의 코드는 「수입정보 업데이트」 를 누르면 모두에게 뜬다. 단품관리는 전과 같다(조회 뒤 바로 받는다).
+     ⚠ 이 창고는 익명도 읽는다 — FOB·거래처·서류 이름을 넣지 마라. 문서 꼴·번호표는 shared/입력폼업데이트.js 와 같다(반쪽·늦은 결과가 새 결과를 안 덮는다).
+     ⚠ 쓰기는 화면에서 바로(확장 다리는 `:commit` 을 막는다 — 단품 목록 올리기와 같은 길). */
+  let 수입수 = null;          // 맞대기열쇠 → 줄 수 (마지막 결과)
+  const 수입뿌리 = `projects/${서류.PROJ}/databases/(default)/documents`;
+  const 수입장 = `${수입뿌리}/artifacts/${서류.PROJ}/public/data/발주역입력_입력폼업데이트/수입정보`;
+  async function 수입장읽기() {
+    const r = await 밖에서("https://firestore.googleapis.com/v1/" + encodeURI(수입장), { headers: { Authorization: "Bearer " + await 서류표() } });
+    if (r.status === 404) return {};
+    if (!r.ok) throw new Error("창고 " + r.status);
+    const d = JSON.parse(r.글), f = d.fields || {};
+    return { 표: Number(풀기(f["표"])) || 0, 결과표: Number(풀기(f["결과표"])) || 0, 코드: (풀기(f["값"]) || {}).코드,
+      시각: f["시각"] && f["시각"].timestampValue, 판: d.updateTime };
   }
+  async function 수입결과받기() {
+    const d = await 수입장읽기();
+    수입수 = new Map(String(d.코드 || "").split("\n").filter(Boolean).map((z) => { const [k, n] = z.split("\t"); return [k, Number(n) || 0]; }));
+    if (!수입 && !panel.hidden && panel.dataset.name && panel._args) show(panel.dataset.name, ...panel._args);
+    return d.결과표 ? d.시각 : null;
+  }
+  async function 수입보냄(쓰기) {
+    const r = await fetch(`https://firestore.googleapis.com/v1/${수입뿌리}:commit`, { method: "POST", credentials: "omit",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + await 서류표() }, body: JSON.stringify({ writes: [쓰기] }) });
+    const 글 = await r.text();
+    if (r.ok) return JSON.parse(글);
+    if (/FAILED_PRECONDITION|ABORTED/.test(글)) return null;      // 그사이 남이 썼다
+    throw new Error("쓰기 " + r.status);
+  }
+  async function 수입업데이트() {
+    const 답 = await 수입보냄({ transform: { document: 수입장, fieldTransforms: [{ fieldPath: "`표`", increment: { integerValue: "1" } }] } });
+    const 번 = Number(답.writeResults[0].transformResults[0].integerValue);
+    await 수입받기();
+    if (!수입.size) throw new Error("서류가 비어 옴");
+    const 코드 = [...수입].map(([k, 줄]) => k + "\t" + 줄.length).sort().join("\n");
+    for (let i = 0; i < 8; i++) {
+      const 옛 = await 수입장읽기();
+      if (옛.결과표 > 번) return;                                  // 나보다 늦게 누른 사람의 결과가 이미 있다
+      if (await 수입보냄({ update: { name: 수입장, fields: { 표: { integerValue: String(Math.max(옛.표, 번)) }, 결과표: { integerValue: String(번) },
+        값: { mapValue: { fields: { 코드: { stringValue: 코드 } } } } } },
+        updateTransforms: [{ fieldPath: "`시각`", setToServerValue: "REQUEST_TIME" }], currentDocument: { updateTime: 옛.판 } })) return;
+    }
+    throw new Error("쓰기가 겹침");
+  }
+  async function 수입업데이트단추() {
+    let h1 = null;                                     // 구매입고 화면은 형제 글이 늦게 세운다
+    for (let i = 0; i < 40 && !(h1 = [...document.querySelectorAll("#vp-root h1")].find((x) => /^(배송관리|구매입고)/.test(x.textContent.trim()))); i++) await new Promise((r) => setTimeout(r, 250));
+    if (!h1) return () => {};
+    const 통 = document.createElement("div");
+    통.className = "vp-업데이트 vp-수입업데이트";
+    통.innerHTML = '<button type="button">수입정보 업데이트</button><span role="status"></span>';
+    h1.after(통);
+    const [단추, 글] = 통.children, 둘 = (n) => String(n).padStart(2, "0");
+    let 마지막 = "";
+    const 알림 = (t) => { const d = t && new Date(t); 마지막 = d ? `${d.getMonth() + 1}-${d.getDate()} ${둘(d.getHours())}:${둘(d.getMinutes())} 상태` : "아직 업데이트하지 않았습니다"; if (!단추.disabled) 글.textContent = 마지막; };
+    단추.addEventListener("click", async () => {
+      단추.disabled = true; 글.textContent = "서류를 읽는 중…";
+      try { await 수입업데이트(); 알림(await 수입결과받기()); 글.textContent = 마지막; }
+      catch (e) { window.VP말?.("수입정보:업데이트못함 " + (e && e.message ? e.message : e)); 글.textContent = "업데이트하지 못했습니다. 전 상태 그대로입니다"; }
+      단추.disabled = false;
+    });
+    return 알림;
+  }
+
+  /* 이 단품(들)에 맞는 서류 줄 — 없으면 빈 배열. 거래처 이름은 아무 데도 안 쓴다. */
+  const 수입열쇠들 = (h, items) => [...new Set(items.flatMap((row) => String(row[h.indexOf(page.codeCol)] || "").split("+").map(맞대기열쇠)))].filter(Boolean);
+  const 수입찾기 = (h, items) => (수입 ? 수입열쇠들(h, items).flatMap((k) => 수입.get(k) || []) : []);
+  const 수입건수 = (h, items) => (수입 ? 수입찾기(h, items).length : 수입수 ? 수입열쇠들(h, items).reduce((n, k) => n + (수입수.get(k) || 0), 0) : 0);
 
   /* 여러 장에서 온 줄을 **한 벌로** 모은다 — 사장님: 「공통정보로 한번만 표기」.
      ⚠ 장마다 값이 다르면 **버리지 않고** 가운뎃점으로 잇는다(없는 것으로 보이면 안 된다). */
@@ -1003,18 +1060,25 @@ const 한벌돌리기 = (단품곁다리) => {
 
   /* 상세 맨 위에 놓는 「수입정보」 단추. **맞는 것이 없으면 아무것도 안 만든다**(분부). */
   function 수입단추(h, items) {
-    const 줄들 = 수입찾기(h, items);
-    if (!줄들.length) return null;
+    const 건 = 수입건수(h, items);
+    if (!건) return null;
     const 통 = document.createElement("div");
     통.className = "vp-수입";
     const b = 통.appendChild(document.createElement("button"));
     b.type = "button";
     b.textContent = "수입정보";
     b.appendChild(Object.assign(document.createElement("small"),
-      { textContent: 줄들.length > 1 ? 줄들.length + "건" : "" }));
-    b.addEventListener("click", (e) => {
+      { textContent: 건 > 1 ? 건 + "건" : "" }));
+    b.addEventListener("click", async (e) => {
       e.preventDefault();
-      수입창(items[0][h.indexOf(page.nameCol)] || "", 줄들);
+      if (!수입) {                                    // 누를 때 비로소 서류를 받는다(그 뒤로는 받아 둔 것)
+        const 옛글 = b.innerHTML;
+        b.disabled = true; b.textContent = "불러오는 중…";
+        try { await 수입받기(); }
+        catch (err) { 수입 = null; b.disabled = false; b.innerHTML = 옛글; notice("수입정보를 불러오지 못했습니다. 다시 눌러 주세요."); return; }
+        b.disabled = false; b.innerHTML = 옛글;
+      }
+      수입창(items[0][h.indexOf(page.nameCol)] || "", 수입찾기(h, items));
     });
     return 통;
   }
@@ -2658,7 +2722,7 @@ const 한벌돌리기 = (단품곁다리) => {
     항목.focus();
   };
   /* 이름표에 없는 것을 **하나씩 찾는다** — 목록에 실제로 나온 이름만 (search.js 가 부른다). 찾은 줄은 이름표에 더하고 저장한다. */
-  let 찾는중 = 0, 마지막일 = Date.now();
+  let 찾는중 = 0;
   const 찾기동시 = 3;
   let 알림훅 = () => {};
   const 시도한것 = new Set();
@@ -2680,7 +2744,6 @@ const 한벌돌리기 = (단품곁다리) => {
           await 한번에.비켜서기();      // 10-26 재고 받기·누른 단추 상세가 먼저
           const x = 차례.shift();
           if (!x) break;
-          마지막일 = Date.now();
           try {
             const 답 = await VP_DATA.하나찾기(page, 내길, 서버값(), { name: x.이름, code: x.코드 || "", 가볍게: true });
             if (!답) continue;
@@ -2697,7 +2760,7 @@ const 한벌돌리기 = (단품곁다리) => {
       await Promise.all(Array.from({ length: 찾기동시 }, 일꾼));
       if (늘) 표쓰기(곁다리표, 곁다리표.처음 || 오늘글()).catch(() => {});
       else 날쓰기();
-    } finally { 찾는중--; 마지막일 = Date.now(); }
+    } finally { 찾는중--; }
     return 늘;
   }
   if (곁다리) {
@@ -2705,10 +2768,6 @@ const 한벌돌리기 = (단품곁다리) => {
     let 알릴예약 = 0;
     const 곧알림 = () => { if (!알릴예약) 알릴예약 = setTimeout(() => { 알릴예약 = 0; 알림(); }, 700); };
     알림훅 = 곧알림;
-    const 조용해지면 = (일) => {
-      const 재 = () => { if (곁다리표.다됨 && !찾는중 && !window.VP조회중 && Date.now() - 마지막일 > 1500) 일(); else setTimeout(재, 400); };
-      setTimeout(재, 400);
-    };
     (async () => {
       /* 10-25 [새 지시 보인 이름만] — 전체 이름표 모으기·7일 처음부터·새 등록 더하기를 없앴다. 저장된 「찾은 것 모음」만 읽는다. */
       let 옛 = null;
@@ -2738,12 +2797,11 @@ const 한벌돌리기 = (단품곁다리) => {
       /* 뒤에서 조용히 — 단품 한 벌만: 재고조회(초록 점)·서류관리 차수·수입. 화면의 이름이 다 붙고 벤더피아가 한가해진 뒤. */
       /* 10-26 [새 지시 뒤 요청·멈춤] — 열 때 뒤에서 벤더피아에 요청하지 않는다: 재고조회 전체(StockList 5~6번·7MB)는 열 때 받지 않는다.
          (10-26 [새 지시 한번에] 그 뒤: 재고는 조회 목록이 다 온 뒤 `한번에` 가 받는다 — 단추를 누르기 전에. 차수 수량은 위 `내준비` 에서 열 때 받는다.)
-         수입정보(Firestore, 상세에만 쓰임)는 조회가 끝나고 한가해진 뒤에 받는다(큰 JSON 읽기가 조회 그리기와 겹치지 않게). */
+         수입정보(Firestore, 상세에만 쓰임)는 12-26 부터 마지막 결과 한 장만 받는다(서류 322건은 「수입정보」 를 누를 때 — 위 「수입정보 업데이트」). */
       if (단품곁다리) {
-        조용해지면(() => {
-          수입받기().then(() => window.VP말?.("수입정보:코드" + (수입 ? 수입.size : 0) + "가지/" + 어느길))
-            .catch((e) => { 수입 = null; window.VP말?.("수입정보:못받음 " + (e && e.message ? e.message : e) + " · 길" + (어느길 || (window.VP밖에 ? "다리있음" : "다리없음"))); });
-        });
+        const 단추 = 수입업데이트단추();
+        수입결과받기().then(async (t) => { (await 단추)(t); window.VP말?.("수입정보:코드" + 수입수.size + "가지/" + 어느길); })
+          .catch((e) => { 수입수 = null; window.VP말?.("수입정보:못받음 " + (e && e.message ? e.message : e) + " · 길" + (어느길 || (window.VP밖에 ? "다리있음" : "다리없음"))); });
       }
     })();
     if (단품곁다리) {

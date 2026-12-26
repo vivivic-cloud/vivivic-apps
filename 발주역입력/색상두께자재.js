@@ -1,4 +1,5 @@
 /* 발주역입력 / 색상 × 두께 자재 선택표 — 공용(색상두께자재.html 쪽 · 영림원품목등록 입력설정 「구매자재설정」 탭이 같이 씀).
+   v10 (12-26): 사장님 「입력폼도 입력폼업데이트 통해서 새로읽고 그전까지는 마지막 기록을 보게 하면?」 — 달기({…, 업데이트:요소}) 를 준 쪽(색상두께자재.html)만: 자재 = 「입력폼 업데이트」 마지막 결과(품번·자재 이름·규격·소분류) · 업체 = 전처럼 구매단가등록을 바로 읽음(공용 창고에 업체 이름을 안 넣음). 안 준 쪽(영림원품목등록 구매자재설정) = 전처럼 실시간.
    v9 (12-14): 분배 방 사장님 「선택목록에 등록완료된 거래처필터링으로 필터링되게 해주세요 이와관련 모든 선택목록 거래처 필터링은 기본 입니다.」 — 드롭 맨 위 거래처 = 칩 하나 고름 → 체크(표입력.js 업체 체크·shared/구매처.js 와 같은 꼴):
      거래처마다 체크 + 거래처 없는 줄 「없음」 · 기본 모두 체크 · 끈 거래처 줄 숨김(줄 거래처 중 하나라도 체크면 보임) · 이 기기 기억 localStorage 표입력_업체끔:색상두께자재:{보드|엣지}.
      저장 값(또는 고정값)이 입력폼 자재등록 완료 아님 = 빨강(.등록아님 · 지우지 않음 · 마우스 까닭). 후보 = 그대로(입력폼 자재 완료만).
@@ -89,7 +90,7 @@ function 폼구독(){
     const 설정 = { apiKey:'AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs', authDomain:'vivivic-4b7ef.firebaseapp.com', projectId:'vivivic-4b7ef',
       storageBucket:'vivivic-4b7ef.firebasestorage.app', messagingSenderId:'830175660542', appId:'1:830175660542:web:9054030480c8280af8d8af' };
     const app = A.getApps().find(a => a.name === 'erp-input') || A.initializeApp(설정, 'erp-input'), fs = F.getFirestore(app);
-    let 끄기 = [], 자재 = null, 처 = null;
+    let 끄기 = [], 자재 = null, 처 = null, 결과 = null, 폼db = null;
     const 셈 = () => {
       if(!자재 || !처){ 보드목록 = 엣지목록 = null; 완료번 = null; 그리기(); return; }
       완료번 = new Set(자재.map(r => 트(r.code)).filter(Boolean));
@@ -102,18 +103,20 @@ function 폼구독(){
         else if(big === '현진가공') (m.sm.startsWith('현진가공_엣지') ? 엣 : 보).push(m); }   /* v8 사장님 「현진산업은 대분류 현진가공 도 나오게 해줘 모든 선택칸」 — 현진가공_엣지… = 엣지 · 그 밖 = 보드(구매거래처 조건 없음) */
       보드목록 = 보; 엣지목록 = 엣; 그리기();
     };
+    if(쓸.업데이트) window.폼업데이트.달기(쓸.업데이트, { F, 보는:쓸.db, 폼: () => 폼db, ...window.폼업데이트.자재,
+      바뀜: v => { 결과 = window.폼업데이트.자재.풀기(v); 결과없음 = !v; if(폼db){ 자재 = 결과; 셈(); } } });
     U.onAuthStateChanged(U.getAuth(app), u => {
-      끄기.forEach(f => f()); 끄기 = []; 자재 = 처 = null;
+      끄기.forEach(f => f()); 끄기 = []; 자재 = 처 = 폼db = null;
       const 들 = !!(u && !u.isAnonymous); 로그인 = 들; window.폼로그인 = 들;   /* 쓰기지킴 로그인필요 */
       if(!들){ 셈(); return; }
-      끄기.push(F.onSnapshot(F.query(F.collection(fs, 'erp_materials'), F.where('status', '==', '완료')), s => { 자재 = s.docs.map(d => d.data()).filter(r => !r.ylwGone); 셈(); }, () => { 자재 = null; 셈(); }));
+      if(쓸.업데이트){ 자재 = 결과; 폼db = fs; } else 끄기.push(F.onSnapshot(F.query(F.collection(fs, 'erp_materials'), F.where('status', '==', '완료')), s => { 자재 = s.docs.map(d => d.data()).filter(r => !r.ylwGone); 셈(); }, () => { 자재 = null; 셈(); }));
       끄기.push(F.onSnapshot(F.query(F.collection(fs, 'erp_purprices'), F.where('status', '==', '완료')), s => {
         const m = new Map(); s.docs.forEach(d => { const r = d.data(); if(r.ylwGone) return; const c = 트(r.code).toLowerCase(), v = 트(r.vendor); if(!c || !v) return; if(!m.has(c)) m.set(c, new Set()); m.get(c).add(v); });
         처 = m; 셈(); }, () => { 처 = null; 셈(); }));
     });
   }).catch(() => {});
 }
-let 로그인 = undefined;
+let 로그인 = undefined, 결과없음 = false;
 
 function 칸글(키, 종){
   const 고 = 고정코드(키, 종), 찾 = 고 ? ((종 === '보드' ? 보드목록 : 엣지목록) || []).find(m => m.code === 고) : null;   /* v6 고정 칸 = 저장 값이 없으면 고정값 */
@@ -155,7 +158,7 @@ function 목록(){
 }
 function 그리드롭(){
   const 목 = 목록(), 고른 = ((값[지금.키] || {})[지금.종] || {}).코드;
-  if(!목){ 후보.innerHTML = `<div class="msg">${로그인 === false ? '입력폼 로그인 필요' : '읽는 중…'}</div>`; 자리(); return; }
+  if(!목){ 후보.innerHTML = `<div class="msg">${로그인 === false ? '입력폼 로그인 필요' : 결과없음 ? '입력폼 업데이트를 눌러 주세요' : '읽는 중…'}</div>`; 자리(); return; }
   const 수 = new Map(); for(const x of 목) for(const n of 줄처(x.m)) 수.set(n, (수.get(n) || 0) + 1);
   const 업체들 = [...수].sort((a, b) => (a[0] === 업없음) - (b[0] === 업없음) || b[1] - a[1] || a[0].localeCompare(b[0], 'ko')), 끔 = 끔읽기();
   const 낱 = 찾글.toLowerCase().split(/\s+/).filter(Boolean);
