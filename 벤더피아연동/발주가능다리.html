@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 벤더피아연동 생산입고 「발주가능」 다리 v2 (2026-12-08, 확장 화면글 0.35.44)
+<!-- 벤더피아연동 생산입고 「발주가능」 다리 v3 (2026-12-26, 확장 화면글 0.35.74)
      생산입고 화면(`생산입고.js`)이 이 쪽을 작은 틀(iframe)로 넣는다.
      로그인 = 입력폼(영림원외주입력)과 **같은 로그인**(파이어베이스 앱 이름 `erp-input`, 벤더피아 아이디 계정 → erp_staff 권한).
        크롬은 벤더피아 아래 틀의 저장소를 github.io 본 저장소와 나눠 두어 입력폼 로그인이 틀에 안 보인다 →
@@ -7,7 +7,9 @@
        입력폼이 남긴 로그인 기록(IndexedDB firebaseLocalStorageDb · 열쇠 firebase:authUser:<apiKey>:erp-input)을 틀에만 넘기고 창은 닫힌다.
        틀은 그 기록을 제 저장소에 두고 다시 열린다 → 다음부터는 그대로(사장님이 다시 누를 일 없음, 입력폼에서 로그아웃해도 틀 것은 남음).
        비밀번호는 오가지 않는다. 기록은 github.io 안에서만(창 → 틀, postMessage 받을 곳 = github.io 하나) — 벤더피아 쪽에는 코드 목록만 간다.
-     로그인 → erp_boms · erp_items · erp_materials 실시간 구독(onSnapshot, 읽기만) → 발주 부속이 모두 완료된 단품코드만 벤더피아 창에 보냄.
+     열 때 = 마지막 결과 한 장만 읽어(공용 창고 `발주역입력_입력폼업데이트/발주가능` — 로그인 없어도 보임) 발주 부속이 모두 완료된 단품코드를 벤더피아 창에 보냄.
+     「입력폼 업데이트」(shared/입력폼업데이트.js) 를 누를 때만 erp_boms · erp_items · erp_materials 를 새로 읽어 셈하고 그 결과를 모두가 같이 봄
+       (v3 · 12-26 사장님 「입력폼도 입력폼업데이트 통해서 새로읽고 그전까지는 마지막 기록을 보게 하면?」 — 전에는 열 때마다 세 표 7,022건을 읽었음). 실시간 구독으로 되돌리지 마라.
      완료 기준 = 입력폼 조립발주 부속(`영림원외주입력.html` hqParts)과 같은 자료:
        BOM = erp_boms 모품목번호 pcode = 단품코드(오류·ylwGone 뺌), 하위 줄 rows.ccode 마다
        ① erp_items 품번 같고 품목자산분류 「반제품」 · status 「완료」 · ylwGone 아님 → 발주 부속 완료
@@ -23,13 +25,15 @@
 :root{--ink:#37352f}
 *{box-sizing:border-box}
 html,body{margin:0;background:transparent;color:var(--ink);font-family:Inter,-apple-system,"Apple SD Gothic Neo",sans-serif}
-button{padding:6px 12px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
-button[disabled]{opacity:.6;cursor:default}
-button[hidden]{display:none}
+#go{padding:6px 12px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+#go[disabled]{opacity:.6;cursor:default}
+#go[hidden],#go:not([hidden])~#업 button{display:none}
+.폼업뎃{margin-left:0;flex-wrap:nowrap;white-space:nowrap;height:30px}
 </style>
+<script src="../shared/입력폼업데이트.js?v=1"></script>
 </head>
 <body>
-<button id="go" type="button" hidden>입력폼 로그인 이어받기</button>
+<button id="go" type="button" hidden>입력폼 로그인 이어받기</button> <span id="업"></span>
 <script type="module">
 const FB_CONFIG={apiKey:"AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",authDomain:"vivivic-4b7ef.firebaseapp.com",projectId:"vivivic-4b7ef",storageBucket:"vivivic-4b7ef.firebasestorage.app",messagingSenderId:"830175660542",appId:"1:830175660542:web:9054030480c8280a"};
 const APP='erp-input',KEY='firebase:authUser:'+FB_CONFIG.apiKey+':'+APP,ME='https://vivivic-cloud.github.io';
@@ -48,7 +52,7 @@ if(location.hash==='#잇기'||decodeURIComponent(location.hash)==='#잇기'){
 }else{
   const go=document.getElementById('go');
   const tell=(o)=>{if(window.parent===window)return;['https://vendorpia.com','https://www.vendorpia.com'].forEach(t=>{try{window.parent.postMessage(Object.assign({__vg:'발주가능'},o),t);}catch(e){}});};
-  const show=(why)=>{go.hidden=false;go.disabled=false;go.title=why||'';tell({상태:'밖',까닭:why||''});};
+  const show=(why)=>{go.hidden=false;go.disabled=false;go.title=why||'';};
   const t=(x)=>String(x==null?'':x).trim();
   const gone=(r)=>!!(r&&r.ylwGone&&r.status==='완료');
   let 창=null;
@@ -64,31 +68,32 @@ if(location.hash==='#잇기'||decodeURIComponent(location.hash)==='#잇기'){
   try{
     const [A,B,F]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js')]);
     const app=A.initializeApp(FB_CONFIG,APP),auth=B.getAuth(app),fs=F.getFirestore(app);
-    let uns=[],cur='',tm=0;
-    const stop=()=>{uns.forEach(u=>{try{u();}catch(e){}});uns=[];};
-    const D={erp_boms:null,erp_items:null,erp_materials:null};
-    const calc=()=>{
-      if(!D.erp_boms||!D.erp_items||!D.erp_materials)return;
+    /* 세 표 → 발주가능 단품코드(소문자) — 줄바꿈으로 이은 글자 하나 */
+    const 셈=({erp_boms,erp_items,erp_materials})=>{
       const semi=new Map(),mat=new Set(),other=new Set();
-      D.erp_items.forEach(x=>{if(!x||x.status==='오류'||gone(x))return;const c=t(x.code);if(!c)return;
+      erp_items.forEach(x=>{if(x.status==='오류'||gone(x))return;const c=t(x.code);if(!c)return;
         if(t(x.asset)==='반제품'){if(x.status==='완료'||!semi.has(c))semi.set(c,x.status==='완료');}else other.add(c);});
-      D.erp_materials.forEach(x=>{if(x&&x.status!=='오류'&&!gone(x)&&t(x.code))mat.add(t(x.code));});
+      erp_materials.forEach(x=>{if(x.status!=='오류'&&!gone(x)&&t(x.code))mat.add(t(x.code));});
       const by=new Map();
-      D.erp_boms.forEach(d=>{if(!d||d.status==='오류'||gone(d))return;const p=t(d.pcode).toLowerCase();if(!p)return;
+      erp_boms.forEach(d=>{if(d.status==='오류'||gone(d))return;const p=t(d.pcode).toLowerCase();if(!p)return;
         const g=by.get(p)||{n:0,ok:0,bad:0};by.set(p,g);
         (d.rows||[]).forEach(r=>{const c=t(r&&r.ccode);if(!c)return;g.n++;
           if(semi.has(c)){if(semi.get(c))g.ok++;else g.bad++;}
           else if(!mat.has(c)&&!other.has(c))g.bad++;});});
       const 코드=[];by.forEach((g,p)=>{if(g.n&&g.ok&&!g.bad)코드.push(p);});
-      tell({상태:'됨',코드});
+      return {코드:코드.sort().join('\n')};
     };
-    const later=()=>{clearTimeout(tm);tm=setTimeout(calc,300);};
-    const watch=()=>{stop();Object.keys(D).forEach(k=>D[k]=null);let fail=false;
-      Object.keys(D).forEach(k=>{uns.push(F.onSnapshot(F.collection(fs,k),s=>{D[k]=s.docs.map(d=>d.data());later();},
-        e=>{if(fail)return;fail=true;stop();cur='';show('입력폼 자료를 못 읽었습니다. ('+k+' · '+(e&&e.code||'')+')');}));});};
-    B.onAuthStateChanged(auth,(u)=>{
-      if(!u||u.isAnonymous){cur='';stop();show('입력폼 로그인을 이어받으면 발주가능 단추가 보입니다.');return;}
-      if(cur===u.uid)return;cur=u.uid;go.hidden=true;watch();
+    const 업=document.getElementById('업');let 폼로그인=false,달음=false;
+    const 보기=(db)=>{if(달음)return;달음=true;
+      window.폼업데이트.달기(업,{F,보는:db,폼:()=>폼로그인?fs:null,이름:'발주가능',표들:['erp_boms','erp_items','erp_materials'],셈,
+        바뀜:v=>tell(v?{상태:'됨',코드:v.코드.split('\n').filter(Boolean)}:{상태:'없음'})});};
+    B.onAuthStateChanged(auth,async(u)=>{
+      폼로그인=!!(u&&!u.isAnonymous);
+      if(폼로그인)go.hidden=true;else show('입력폼 로그인을 이어받으면 입력폼 업데이트를 누를 수 있습니다.');
+      if(달음)return;
+      if(폼로그인){보기(fs);return;}
+      try{const 남=A.initializeApp(FB_CONFIG),na=B.getAuth(남);await na.authStateReady();if(!na.currentUser)await B.signInAnonymously(na);보기(F.getFirestore(남));}   /* 로그인 전에도 마지막 결과는 보임 */
+      catch(e){tell({상태:'없음'});}
     });
   }catch(e){show('준비를 못 했습니다.');}
 }

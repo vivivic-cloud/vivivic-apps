@@ -1,8 +1,17 @@
-/* **생산입고** 「최근 3개월만 먼저 · 나머지는 눌러서」 를 재는 자 (12-26). 벤더피아·창고는 흉내, 자료는 가짜.
+/* **생산입고** 「최근 3개월만 먼저 · 나머지는 눌러서」 · 「입력폼 업데이트」 를 누를 때만 발주가능을 새로 읽는지 재는 자 (12-26). 벤더피아·창고는 흉내, 자료는 가짜.
    돌리기: NODE_PATH=<node_modules> [VP_EXE=<크로미움>] [그림=<폴더>] node 잰것/생산입고.cjs */
 let pw; try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
 const fs = require('fs'), path = require('path');
 const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+/* 틀(발주가능다리.html)의 창고 흉내 — c1 = 부속 모두 완료, c2 = 하나 대기. 결과 문서·로그인은 틀 localStorage 에 */
+const 가짜창고 = `const D={erp_items:[{code:'b1',asset:'반제품',status:'완료'},{code:'b2',asset:'반제품',status:'대기'}],erp_materials:[{code:'m1',status:'완료'}],erp_boms:[{pcode:'C1',status:'완료',rows:[{ccode:'b1'},{ccode:'m1'}]},{pcode:'c2',status:'완료',rows:[{ccode:'b1'},{ccode:'b2'}]}]};
+window.__읽기=0;const 폼=()=>localStorage.getItem('로그인')?{uid:'u'}:null,본=[];
+export const initializeApp=(c,n)=>({n}),getAuth=a=>({currentUser:a.n?폼():{isAnonymous:true},authStateReady:async()=>{}}),signInAnonymously=async()=>{},onAuthStateChanged=(a,f)=>setTimeout(()=>f(a.currentUser),20);
+export const getFirestore=a=>a,doc=()=>0,collection=(d,k)=>k,serverTimestamp=()=>'2026-12-26T10:05:00';
+const 장=()=>{const v=JSON.parse(localStorage.getItem('결과')||'null');return{exists:()=>!!v,data:()=>v&&{...v,시각:v.시각&&{toDate:()=>new Date(v.시각)}}}};
+export const onSnapshot=(r,f)=>{본.push(f);setTimeout(()=>f(장()),20);return()=>{}};
+export const getDocsFromServer=async k=>{window.__읽기+=D[k].length;if(localStorage.getItem('탈')===k)throw Error('끊김');return{docs:D[k].map((x,i)=>({id:''+i,data:()=>x}))}};
+export const runTransaction=async(d,일)=>{let v=null;const 답=await 일({get:async()=>장(),set:(r,x,o)=>{v=o?{...JSON.parse(localStorage.getItem('결과')||'{}'),...x}:x}});if(v){localStorage.setItem('결과',JSON.stringify(v));본.forEach(f=>f(장()))}return 답};`;
 (async () => {
   const b = await pw.chromium.launch(process.env.VP_EXE ? { executablePath: process.env.VP_EXE } : { channel: 'chrome' });
   let 빨강 = 0;
@@ -17,6 +26,8 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     ['4', '가가구', 'c2', '가짜2', '2026-09-30', '7'], ['5', '나공장', 'c3', '가짜3', '2026-03-05', '9']];
   await p.route('**/*', (r) => {
     const u = new URL(r.request().url()), 답 = (body) => r.fulfill({ contentType: 'text/html; charset=utf-8', body });
+    if (u.hostname === 'www.gstatic.com') return r.fulfill({ contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: 가짜창고 });
+    if (u.hostname === 'vivivic-cloud.github.io') { const f = path.join(__dirname, '../..', decodeURIComponent(u.pathname).replace('/vivivic-apps/', '')); return r.fulfill({ contentType: f.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', body: fs.readFileSync(f) }); }
     if (u.hostname !== 'vendorpia.com') return r.abort();
     if (!/POWList/i.test(u.pathname)) return 답('<body><form id="aspnetForm"><input type="image" id="btnSearch" name="b"></form></body>');
     const 폼 = '<input name="c$dcStartDt"><input name="c$dcEndDt"><select name="c$ddlRowCnt"><option>100</option><option>700</option></select><input type="image" id="btnSearch" name="c$btnSearch">';
@@ -76,6 +87,19 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   물음.length = 0; await p.click('.vp-이전내역');
   await p.waitForFunction(() => document.querySelectorAll('.vp-table tbody tr').length === 4);
   재(!물음.length && await 표() === 다, '옛 저장본 = 올해 다 있는 것으로 본다');
+
+  console.log('\n■ 발주가능 = 「입력폼 업데이트」 를 누를 때만 새로 읽음');
+  const 틀 = () => p.frames().find((f) => f.url().includes('github.io')), 발주 = () => p.$$eval('.vp-table tbody tr', (l) => l.filter((t) => t.querySelector('.vp-발주가능')).map((t) => t.cells[1].textContent).join());
+  const 틀글 = async (꼴) => { await 틀().waitForFunction((x) => new RegExp(x).test(document.querySelector('.폼업뎃 span')?.textContent || ''), 꼴, { polling: 50 }); return 틀().textContent('.폼업뎃 span'); };
+  await 틀글('아직'); 재(await 발주() === '' && await 틀().isVisible('#go') && !(await 틀().isVisible('.폼업뎃 button')), '로그인 전 = 「로그인 이어받기」 만');
+  await 틀().evaluate(() => localStorage.setItem('로그인', '1'));
+  await 열기(); await 틀글('아직'); 재(!(await 틀().isVisible('#go')) && await 틀().evaluate(() => window.__읽기) === 0, '로그인 있음 = 업데이트 단추만, 연 것만으로는 읽기 0');
+  await 틀().click('.폼업뎃 button'); await 틀글('상태$'); await p.waitForSelector('.vp-발주가능');
+  재(await 발주() === '가짜1' && await 틀().evaluate(() => window.__읽기) === 5, '누르면 새로 읽고 부속이 다 된 단품에만 발주가능');
+  if (process.env.그림) await p.screenshot({ path: path.join(process.env.그림, '생산입고업데이트.png') });
+  await 틀().evaluate(() => localStorage.setItem('탈', 'erp_materials')); await 틀().click('.폼업뎃 button'); await 틀글('못했습니다'); 재(await 발주() === '가짜1', '읽다 실패해도 발주가능 그대로');
+  await 틀().evaluate(() => localStorage.removeItem('로그인')); await 열기(); await 틀글('상태$'); await p.waitForSelector('.vp-발주가능');
+  재(await 발주() === '가짜1' && await 틀().evaluate(() => window.__읽기) === 0, '다시 열면(로그인 없어도) 마지막 결과와 시각: ' + await 틀글('상태$'));
   재(!오류.length, '쪽 오류 0 ' + 오류.join(' / '));
   await b.close();
   console.log(빨강 ? `\n빨강 ${빨강}` : '\n모두 초록');

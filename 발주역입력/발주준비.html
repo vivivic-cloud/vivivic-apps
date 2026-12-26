@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 발주준비 — 벤더피아 구매발주를 발주처(구매사) 박스 → 월 박스로 나눠, 영림원에 발주를 넣기 전에 등록이 필요한 단품·자재를 본다. 읽기만.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.6.0
+     v1.6.0(12-26): 사장님 「입력폼도 입력폼업데이트 통해서 새로읽고 그전까지는 마지막 기록을 보게 하면?」 — 주문관리(`?주문`)만: 열 때 입력폼 9가지 표(13,998건)를 안 읽고
+       마지막 결과 한 장(창고 `발주역입력_입력폼업데이트/주문관리`)만 읽음. 제목 옆 「입력폼 업데이트」(shared/입력폼업데이트.js) 를 누를 때만 새로 읽고 모두가 그 결과를 봄. 로그인 전에도 마지막 상태는 보임.
+       거래처 종류 · 조립 계약 업체는 공용 창고(익명도 읽음)에 안 넣음 → 매입처의 월 화면을 처음 열 때만 입력폼에서 바로 읽음(`거래처읽기`, 로그인 있을 때). 발주준비는 그대로.
      v1.5.0(12-26): 사장님 「그럼 이버튼을 동일한 곳에서 동일하게 각자 사용하게 하면 되잖아」 · 「어디서 누가 업데이트했던 동일하게 적용되게」 · 「버튼 쓰는곳 벤더피아 연동까지 다 찾아서 수정해」
        — 제목 옆 공용 「벤더피아 업데이트」(shared/벤더피아업데이트.js). 주문관리도 같음. 발주·주문 줄 자체는 이 단추로 안 바뀜.
      v1.4.0(12-26): 사장님 「벤더피아연동에 주문관리 메뉴만들어서 현재 화면 동일한 내용으로 목록화 해주고 2026년1월1일 부터 들어온 주문 의 상품명(코드)와 이곳의 단품과 연결시킬 준비해」 — `?주문` = 주문관리(같은 화면, 자료만 주문).
@@ -28,7 +31,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, query, where, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, query, where, doc, onSnapshot, getDocsFromServer, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -39,7 +42,8 @@
     };
     const app = initializeApp(설정), auth = getAuth(app), 폼auth = getAuth(initializeApp(설정, 'erp-input')), 폼db = getFirestore(폼auth.app);
     window.db = getFirestore(app);
-    window.fbRead = { collection, getDocs, query, where, doc, onSnapshot };
+    window.fbRead = { collection, getDocs, query, where, doc, onSnapshot, getDocsFromServer, runTransaction, serverTimestamp };
+    window.폼db = 폼db;
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -47,7 +51,7 @@
     /* 입력폼 로그인을 같이 씀(로그인·쓰기 안 함). 품번 30개씩 */
     window.폼찾기 = async (표, 칸, 값들) => {
         const 들 = [...new Set(값들)].filter(Boolean), 답 = [];
-        if (주문 || 들.length > 600) { const 맞 = v => String(v ?? '').trim().toLowerCase(), 있 = new Set(들.map(맞)); return (await 폼한번(표)).filter(d => 있.has(맞(d[칸]))); }   /* 주문관리는 품번이 수천 — 나눠 묻기보다 한 번에 · 대소문자·앞뒤 빈칸 무시 */
+        if (들.length > 600) { const 맞 = v => String(v ?? '').trim().toLowerCase(), 있 = new Set(들.map(맞)); return (await 폼한번(표)).filter(d => 있.has(맞(d[칸]))); }   /* 품번이 많으면 나눠 묻기보다 한 번에 · 대소문자·앞뒤 빈칸 무시 */
         for (let i = 0; i < 들.length; i += 30) 답.push(getDocs(query(collection(폼db, 표), where(칸, 'in', 들.slice(i, i + 30)))));
         return (await Promise.all(답)).flatMap(s => s.docs.map(d => ({ id: d.id, ...d.data() })));
     };
@@ -143,7 +147,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.5.0</div>
+  <div class="badge">v1.6.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a></nav>
 <div class="제목줄"><h1>발주준비</h1></div>
@@ -153,7 +157,7 @@ html,body{height:100%;overflow:hidden}
 </div>
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
-<script src="벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script>
+<script src="벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script><script src="../shared/입력폼업데이트.js?v=1"></script>
 <script src="../shared/담당자자료.js?v=1"></script>
 <script src="칸넓이.js?v=7"></script>
 <script>칸넓이.달기(document.getElementById('속'), { 열쇠:'발주역입력_발주준비_칸넓이' + location.search, 묶음: () => '발주준비' });</script>
@@ -186,7 +190,7 @@ window.목록읽기 = async function(){
     부속표(Object.fromEntries(품));
     document.getElementById('목상태').style.display = 'none';
     자리읽기();
-    상태읽기(); if(주문) 명세읽기();
+    상태읽기(); if(주문){ 명세읽기(); 폼업데이트.달기(document.querySelector('h1'), { F: window.fbRead, 보는: window.db, 폼: () => window.폼로그인 ? window.폼db : null, 이름: '주문관리', 표들: 폼표들, 셈: 상태묶기, 바뀜: v => { 상태 = v && 상태풀기(v); 거래처들 = null; 그리기(); } }); }
     const 벤읽기 = 다시 => VP단품단추.읽기({ db: window.db, collection, getDocs }, 다시).then(() => VP단품단추.칠하기(document.getElementById('속'))).catch(e => console.warn('단품단추', e));
     벤읽기();
     VP업데이트.달기(document.querySelector('h1'), { db: window.db, ...window.fbRead, 바뀜: () => { 벤읽기(true); if(주문){ 명세로그인 = null; 명세읽기(); } } });
@@ -225,11 +229,19 @@ window.명세읽기 = async function(){
 };
 const 명세글 = r => [...(명세.get(키(r.번)) || [])].map(([사, x]) => 사 + (x.전 ? ' (확인 전)' : '')).join(' · ');
 
-/* 입력폼 지금 상태 — 구매발주에 나온 품번·그 부속만 읽음 */
+function 거래처묶기(거래처, 계약, 센터){
+  const 계 = new Map(), 주인 = new Map(계약.map(d => [d.id, d]));
+  for(const d of 계약){ const 주 = 주인.get(d.id.split('~c')[0]); if(!주 || 주.status !== '완료') continue;
+    for(const r of d.rows || []) if(/조립/.test(r.proc || '')){ const k = 키(r.pcode); if(!계.has(k)) 계.set(k, new Set()); 계.get(k).add(주.vendor); } }
+  return { 거래처: new Map(거래처.map(d => [d.name, d])), 계, 자체: new Set(센터.filter(d => d.kind === '자체생산' && d.status === '완료').map(d => 트(d.name))) };
+}
+const 쓰는자재넣기 = 새 => { 새.쓰는자재 = new Set(시트제품.filter(b => { const d = 새.품목.get(키(b)); return d && d.status === '완료' && d.state === '사용'; }).flatMap(b => (부속.get(키(b)) || []).flatMap(p => p.자재))); return 새; };
+
+/* 발주준비 — 입력폼 지금 상태(구매발주에 나온 품번·그 부속만 읽음). 주문관리는 마지막 결과를 씀(아래 상태묶기·상태풀기) */
 let 상태중 = false;
 window.상태읽기 = async function(){
   if(!달들 || 상태중) return;
-  if(주문) 명세읽기();
+  if(주문){ 명세읽기(); 그리기(); return; }   /* 주문관리 상태 = 마지막 결과(아래 상태풀기) */
   if(!window.폼로그인){ 상태 = null; 그리기(); return; }
   상태중 = true;
   try{
@@ -239,25 +251,44 @@ window.상태읽기 = async function(){
       폼찾기('erp_materials', 'code', 부번), 폼찾기('erp_vendors', 'name', 달들.flatMap(d => d.줄.map(r => 폼이름(r.사)))), 폼모두('erp_contracts'),
       폼찾기('erp_boms', 'pcode', 번들), 폼찾기('erp_itemflows', 'code', 번들), 폼찾기('erp_itemmats', 'code', 번들), 폼찾기('erp_itemwcs', 'code', 번들), 폼모두('erp_workcenters')]);
     const 맵 = 들 => new Map(들.map(d => [키(d.code), d])), 완 = (들, 칸) => { const m = new Map(); for(const d of 들){ const k = 키(d[칸]); m.set(k, m.get(k) !== false && d.status === '완료'); } return m; };
-    const 계 = new Map(), 주인 = new Map(계약.map(d => [d.id, d]));
-    for(const d of 계약){ const 주 = 주인.get(d.id.split('~c')[0]); if(!주 || 주.status !== '완료') continue;
-      for(const r of d.rows || []) if(/조립/.test(r.proc || '')){ const k = 키(r.pcode); if(!계.has(k)) 계.set(k, new Set()); 계.get(k).add(주.vendor); } }
-    상태 = { 품목: 맵(품목), 이름: new Map(이름품목.filter(d => d.state === '사용').map(d => [트(d.name), d])), 자재: 맵(자재), 거래처: new Map(거래처.map(d => [d.name, d])), 계, 단계: { BOM: 완(bom, 'pcode'), 공정흐름: 완(흐름, 'code'), 소요자재: 완(소요, 'code'), 워크센터: 완(워크, 'code') } };
-    상태.자체 = new Set(센터.filter(d => d.kind === '자체생산' && d.status === '완료').map(d => 트(d.name)));
-    상태.쓰는자재 = new Set(시트제품.filter(b => { const d = 상태.품목.get(키(b)); return d && d.status === '완료' && d.state === '사용'; }).flatMap(b => (부속.get(키(b)) || []).flatMap(p => p.자재)));
+    상태 = 쓰는자재넣기({ 품목: 맵(품목), 이름: new Map(이름품목.filter(d => d.state === '사용').map(d => [트(d.name), d])), 자재: 맵(자재), 단계: { BOM: 완(bom, 'pcode'), 공정흐름: 완(흐름, 'code'), 소요자재: 완(소요, 'code'), 워크센터: 완(워크, 'code') } });
+    거래처들 = 거래처묶기(거래처, 계약, 센터);
   }catch(e){ 상태 = null; console.warn('입력폼 읽기', e); }
   상태중 = false; 그리기();
 };
+/* 주문관리 — 입력폼 표 → 품번·상태만 남긴 결과(「입력폼 업데이트」 누를 때). 품번 = 소문자, 줄바꿈으로 이은 글자(배열이면 문서 색인이 많아짐) */
+const 폼표들 = ['erp_items', 'erp_materials', 'erp_boms', 'erp_itemflows', 'erp_itemmats', 'erp_itemwcs'], 단계표 = { BOM: ['erp_boms', 'pcode'], 공정흐름: ['erp_itemflows', 'code'], 소요자재: ['erp_itemmats', 'code'], 워크센터: ['erp_itemwcs', 'code'] };
+function 상태묶기(자료){
+  const 품목 = new Map(자료.erp_items.map(d => [키(d.code), d])), 이름 = new Map(자료.erp_items.filter(d => d.state === '사용').map(d => [트(d.name), d])), 꼴 = new Map(), 같은 = new Map(), 단계 = {};
+  for(const [k, d] of 품목){ if(!k) continue; const g = JSON.stringify([트(d.state), 트(d.status), d.asset === '제품']); if(!꼴.has(g)) 꼴.set(g, []); 꼴.get(g).push(k); }
+  for(const d of 달들) for(const r of d.줄){ const 폼 = 품목.get(키(r.번)), 같 = 이름.get(트(r.명)); if((!폼 || 폼.state !== '사용') && 같 && 키(같.code) !== 키(r.번)) 같은.set(키(r.번), 트(같.code)); }
+  for(const [n, [표, 칸]] of Object.entries(단계표)){ const m = new Map(); for(const d of 자료[표]){ const k = 키(d[칸]); if(k) m.set(k, m.get(k) !== false && d.status === '완료'); } 단계[n] = [...m].filter(x => x[1]).map(x => x[0]).join('\n'); }
+  return { 품목: [...꼴].map(([g, 들]) => { const [state, status, 제품] = JSON.parse(g); return { state, status, 제품, 코드: 들.join('\n') }; }), 단계, 같은이름: [...같은].map(x => x.join('\t')).join('\n'),
+    자재: [...new Map(자료.erp_materials.map(d => [키(d.code), d]))].filter(([k, d]) => k && d.status === '완료' && d.state !== '폐기').map(x => x[0]).join('\n') };
+}
+function 상태풀기(v){
+  const 줄 = t => t.split('\n').filter(Boolean), 품목 = new Map(v.품목.flatMap(({ state, status, 제품, 코드 }) => 줄(코드).map(k => [k, { state, status, asset: 제품 ? '제품' : '' }])));
+  const 새 = { 품목, 같은: new Map(줄(v.같은이름).map(x => x.split('\t'))), 자재: new Map(줄(v.자재).map(k => [k, { status: '완료' }])), 단계: Object.fromEntries(Object.keys(단계표).map(n => [n, new Map(줄(v.단계[n]).map(k => [k, true]))])) };
+  return 쓰는자재넣기(새);
+}
+/* 거래처 종류 · 자체생산 · 조립 계약 업체 — 거래처 이름이라 공용 창고에 안 넣고, 매입처의 월 화면을 처음 열 때 한 번만 입력폼에서 읽음 */
+let 거래처들 = null, 거래처중 = false;
+async function 거래처읽기(){
+  if(거래처들 || 거래처중 || !window.폼로그인) return; 거래처중 = true;
+  try{ const [거래처, 계약, 센터] = await Promise.all(['erp_vendors', 'erp_contracts', 'erp_workcenters'].map(폼모두)); 거래처들 = 거래처묶기(거래처, 계약, 센터); 그리기(); }
+  catch(e){ console.warn('입력폼 거래처', e); }
+  거래처중 = false;
+}
 /* 한 단품의 등록 상태 → {말, 됐나, 왜} */
 function 단품상태(r){
   const d = 상태.품목.get(키(r.번));
-  if(!d || d.state !== '사용'){ const 같 = 상태.이름.get(트(r.명)); return { 말: d ? d.state || '등록 필요' : '등록 필요', 됐나: false, 왜: 같 && 키(같.code) !== 키(r.번) ? '같은 이름 ' + 같.code : '' }; }
+  if(!d || d.state !== '사용'){ const 같 = 상태.같은 ? { code: 상태.같은.get(키(r.번)) || r.번 } : 상태.이름.get(트(r.명)); return { 말: d ? d.state || '등록 필요' : '등록 필요', 됐나: false, 왜: 같 && 키(같.code) !== 키(r.번) ? '같은 이름 ' + 같.code : '' }; }
   if(d.status !== '완료') return { 말: d.status, 됐나: false, 왜: '' };
   if(d.asset !== '제품') return { 말: '완료', 됐나: true, 왜: '' };
   const 덜 = Object.keys(상태.단계).filter(n => !상태.단계[n].get(키(r.번)));
   return 덜.length ? { 말: 덜.join('·') + ' 필요', 됐나: false, 왜: '' } : { 말: '완료', 됐나: true, 왜: '' };
 }
-const 발주종류 = 사 => { if(상태.자체.has(사)) return '자체생산'; if(본사(사)) return '확인 필요'; const d = 상태.거래처.get(폼이름(사)); return !d ? '' : (d.kinds || []).includes('외주가공거래처') ? '외주발주' : '구매발주'; };
+const 발주종류 = 사 => { if(거래처들.자체.has(사)) return '자체생산'; if(본사(사)) return '확인 필요'; const d = 거래처들.거래처.get(폼이름(사)); return !d ? '' : (d.kinds || []).includes('외주가공거래처') ? '외주발주' : '구매발주'; };
 
 /* 자리 = 주소 끝 #발주처/2026-01 — 박스는 그냥 링크라 뒤로 가기·새 창이 됨 */
 const 자리글 = (사, 달) => '#' + [사, 달].filter(Boolean).map(encodeURIComponent).join('/');
@@ -294,9 +325,11 @@ function 월쪽(사, m){
   if(!상태) return '<div class="표통">' + 표('단품', ['단품명', ...상품머리, 줄말, '수량', ...연결머리], 줄.map(r => [단추(r), ...상품칸(r), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num'), ...연결칸(r)])) + '</div>';
   if(주문 && 사 === 전체){ const 들 = 줄.map(r => [r, r.사 === 연결없음 ? { 말: 연결없음, 됐나: false } : 단품상태(r)]);
     return '<div class="표통">' + 표('단품', ['단품명', ...상품머리, '매입처', 줄말, '수량', ...연결머리, '입력폼 등록'], [...들.filter(x => !x[1].됐나), ...들.filter(x => x[1].됐나)].map(([r, s]) => [단추(r), ...상품칸(r), 칸(r.사), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num'), ...연결칸(r), 칸(s.말 + (s.왜 ? ` · ${s.왜}` : ''), s.됐나 ? '' : '빨')])) + '</div>'; }
+  if(!거래처들){ 거래처읽기(); const 들 = 줄.map(r => [r, 단품상태(r)]);   /* 거래처를 읽기 전·로그인 전 = 단품 상태만 */
+    return '<div class="표통">' + 표('단품', ['단품명', ...상품머리, 줄말, '수량', ...연결머리, '입력폼 등록'], [...들.filter(x => !x[1].됐나), ...들.filter(x => x[1].됐나)].map(([r, s]) => [단추(r), ...상품칸(r), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num'), ...연결칸(r), 칸(s.말 + (s.왜 ? ` · ${s.왜}` : ''), s.됐나 ? '' : '빨')])) + '</div>'; }
   const 종류 = 발주종류(사), 구매 = 종류 === '구매발주', 이름 = 폼이름(사), 필 = [], 됨 = [];   /* 한 표: 등록 필요 먼저, 완료 다음 */
   const 부상 = r => { if(구매) return ['구매품', '']; const 들 = 부속.get(키(r.번)); if(!들) return ['BOM 없음', '빨']; const n = 들.filter(p => !있나(p)).length; return [n ? `부속 ${들.length} 중 ${n} 등록 필요` : `부속 ${들.length} 완료`, n ? '빨' : '']; };
-  for(const r of 줄){ const s = 단품상태(r), 계 = [...(상태.계.get(키(r.번)) || [])], 계칸 = 종류 !== '외주발주' ? [] : [칸(계.join(' · ') || '없음', 계.includes(이름) ? '' : '빨')];
+  for(const r of 줄){ const s = 단품상태(r), 계 = [...(거래처들.계.get(키(r.번)) || [])], 계칸 = 종류 !== '외주발주' ? [] : [칸(계.join(' · ') || '없음', 계.includes(이름) ? '' : '빨')];
     const [자, 색] = s.됐나 && !구매 ? ['완료', ''] : 부상(r), 앞 = [단추(r), ...상품칸(r), 칸(셈글(r.건), 'num'), 칸(셈글(r.량), 'num'), ...연결칸(r)];
     (s.됐나 ? 됨 : 필).push([...앞, 칸(s.말 + (s.왜 ? ` · ${s.왜}` : ''), s.됐나 ? '' : '빨'), 칸(자, 색), ...계칸]); }
   const 계머 = 종류 === '외주발주' ? ['조립 계약 업체'] : [], 머 = ['단품명', ...상품머리, 줄말, '수량', ...연결머리];
@@ -305,7 +338,7 @@ function 월쪽(사, m){
   if(!구매) for(const r of 줄) if(!단품상태(r).됐나) for(const p of 부속.get(키(r.번)) || []){
     if(!있나(p)) 부.set(키(p.번) || p.명, p);
     for(const c of p.자재){ if(!원.has(c)) 원.set(c, new Set()); 원.get(c).add(트(r.번)); } }
-  return '<div class="표통">' + `<div class="문머리">영림원 거래처 ${종류 === '자체생산' ? '본사' : 상태.거래처.has(이름) ? 글(이름) : '<span style="color:var(--vg-red)">없음</span>'}${종류 ? ' · ' + 종류 : ''}</div>`
+  return '<div class="표통">' + `<div class="문머리">영림원 거래처 ${종류 === '자체생산' ? '본사' : 거래처들.거래처.has(이름) ? 글(이름) : '<span style="color:var(--vg-red)">없음</span>'}${종류 ? ' · ' + 종류 : ''}</div>`
     + 표('단품', [...머, '입력폼 등록', '자재', ...계머], [...필, ...됨])
     + 표('등록 필요 부속', ['품명', '품번', '규격', '합판'], [...부.values()].map(p => [칸(p.명, '명칸'), 칸(p.번), 칸(p.규), 칸(p.판 ? 원자재.get(p.판) || p.판 : '없음', p.판 ? '' : '노')]))
     + 표('쓰는 원자재', ['원자재', '쓰는 단품', '영림원 자재'], [...원].map(([c, 번]) => [칸(원자재.get(c) || c), 칸([...번].join(' · '), '명칸'), 상태.쓰는자재.has(c) ? 칸('등록된 제품에서 사용 중') : 칸('확인 필요', '노')])) + '</div>';

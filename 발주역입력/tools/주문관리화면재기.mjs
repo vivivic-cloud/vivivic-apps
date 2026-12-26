@@ -11,15 +11,21 @@ const 문서 = { 발주역입력_영림원품목등록: { _시트목록: { 시�
   발주역입력_조혼출고_구분: { a: { 단품들: [{ 코드: 'C3' }] }, b: { 구분: '가공', 단품들: [{ 코드: 'Aa_1' }] } }, 발주역입력_수입관리: { _단품연결: { 명칭: { n1: { 코드들: ['f7'], 거래처: 'FAKECO', 단서: 'x' } } } } };
 const 완 = { status: '완료', state: '사용', asset: '제품' };
 const 폼 = { erp_items: [{ id: 1, code: 'aa_1', name: '가짜 책상', ...완 }, { id: 2, code: 'f7', name: '가짜 폐기장', ...완, state: '폐기' }], erp_boms: [{ id: 1, pcode: 'aa_1', status: '완료' }],
-  erp_itemflows: [{ id: 1, code: 'aa_1', status: '완료' }], erp_itemmats: [{ id: 1, code: 'aa_1', status: '완료' }], erp_itemwcs: [{ id: 1, code: 'aa_1', status: '완료' }], erp_contracts: [], erp_materials: [], erp_vendors: [],
+  erp_itemflows: [{ id: 1, code: 'aa_1', status: '완료' }], erp_itemmats: [{ id: 1, code: 'aa_1', status: '완료' }], erp_itemwcs: [{ id: 1, code: 'aa_1', status: '완료' }], erp_contracts: [], erp_materials: [{ id: 1, code: 'M-1', status: '완료', state: '사용' }], erp_vendors: [],
   erp_workcenters: [{ id: 1, name: '본사-A공장-1', kind: '자체생산', status: '완료' }], erp_prices: [{ id: '명세서_진아산업_2026-01', 서류: [{ 줄: [{ 품목: '[제품] 가짜선반' }] }] }] };
 const 가짜 = `const D=${JSON.stringify({ 문서, 폼 })};window.__쓰기=0;
 export const initializeApp=(c,n)=>({name:n||'[DEFAULT]'}),getApps=()=>[],getAuth=a=>({app:a,currentUser:{isAnonymous:a.name!=='erp-input'},authStateReady:async()=>{}}),onAuthStateChanged=(a,f)=>setTimeout(()=>f(a.currentUser),a.app.name==='erp-input'?60:20),signInAnonymously=async()=>{};
 export const getFirestore=a=>a,collection=(d,...p)=>({p}),query=(c,...w)=>({p:c.p,w}),where=(k,o,v)=>({k,o,v}),documentId=()=>'__id';
-export const getDocs=async q=>{const n=q.p.at(-1),L=q.p.length===1?(D.폼[n]||[]).map(x=>[String(x.id),x]):Object.entries(D.문서[n]||{});
+window.__읽기=0;export const getDocs=async q=>{const n=q.p.at(-1);if(q.p.length===1&&n!=='erp_prices')window.__읽기+=(D.폼[n]||[]).length;const L=q.p.length===1?(D.폼[n]||[]).map(x=>[String(x.id),x]):Object.entries(D.문서[n]||{});
  const ok=([id,x])=>(q.w||[]).every(({k,o,v})=>{const a=k==='__id'?id:x[k];return o==='=='?a===v:o==='in'?v.includes(a):o==='>='?a>=v:o==='<'?a<v:true});
  return {docs:L.filter(ok).map(([id,x])=>({id,data:()=>JSON.parse(JSON.stringify(x))}))}};
-const 쓰=async()=>{window.__쓰기++};export{쓰 as setDoc,쓰 as updateDoc,쓰 as addDoc,쓰 as deleteDoc};export const doc=(d,...p)=>({p}),getDoc=async()=>({exists:()=>false,data:()=>({})}),onSnapshot=()=>()=>{};`;
+const 쓰=async()=>{window.__쓰기++};export{쓰 as setDoc,쓰 as updateDoc,쓰 as addDoc,쓰 as deleteDoc};
+/* 결과 문서는 쪽을 다시 열어도 남게 localStorage 에. window.__읽기 = 입력폼 상태 표에서 읽은 문서 수(거래명세서 erp_prices 뺌) · window.__망가짐 = 이 표 읽기를 실패시킴 */
+const 둠=k=>JSON.parse(localStorage.getItem('창고:'+k)||'null'),본=[],그림=k=>{const v=둠(k);return{exists:()=>!!v,data:()=>v&&{...v,시각:v.시각&&{toDate:()=>new Date(v.시각)}}}};
+export const doc=(d,...p)=>({k:p.join('/')}),getDoc=async()=>({exists:()=>false,data:()=>({})}),serverTimestamp=()=>'2026-12-26T06:40:00Z';
+export const onSnapshot=(r,f)=>{본.push([r.k,f]);setTimeout(()=>f(그림(r.k)),30);return()=>{}};
+export const getDocsFromServer=async q=>{if(window.__망가짐===q.p[0])throw Error('끊김');return getDocs(q)};
+export const runTransaction=async(d,일)=>{const 쓸=[],답=await 일({get:async r=>그림(r.k),set:(r,v,o)=>쓸.push([r.k,o&&o.merge?{...(둠(r.k)||{}),...v}:v])});for(const[k,v]of 쓸){localStorage.setItem('창고:'+k,JSON.stringify(v));본.filter(x=>x[0]===k).forEach(x=>x[1](그림(k)))}return 답};`;
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 900 } }), 오류 = [];
 p.on('pageerror', e => 오류.push(String(e)));
 await p.route('**/*', r => { const u = new URL(r.request().url());
@@ -29,7 +35,12 @@ await p.route('**/*', r => { const u = new URL(r.request().url());
 const 열기 = async 끝 => { await p.goto('about:blank'); await p.goto('https://x.test/' + encodeURIComponent('발주역입력') + '/' + encodeURIComponent('발주준비.html') + 끝); await p.waitForFunction(() => document.querySelector('#속')?.children.length); await p.waitForTimeout(700); };
 const 박스들 = () => p.$$eval('.박스들 a span', l => l.map(x => x.innerText.replace(/\n/g, '|'))), 표 = () => p.$$eval('.dpr-t', l => [...l[0].rows].map(r => [...r.cells].map(c => c.innerText.replace(/\s+/g, ' ').trim())));
 const 찍기 = n => process.argv[2] && p.screenshot({ path: path.join(process.argv[2], n + '.png') });
-await 열기('?주문'); let 박 = await 박스들(); await 찍기('주문관리_첫쪽');
+await 열기('?주문'); 재(!(await 박스들())[0].includes('등록 필요') && /아직 업데이트하지/.test(await p.innerText('.폼업뎃')) && await p.evaluate(() => window.__읽기) === 0, '아직 업데이트 전: 상태 없음 · 입력폼 읽기 0');
+const 누름 = async () => { await p.click('.폼업뎃 button'); await p.waitForFunction(() => !document.querySelector('.폼업뎃 button').disabled); return p.innerText('.폼업뎃 span'); };
+재(/ 상태$/.test(await 누름()) && (await 박스들())[0].includes('등록 필요'), '업데이트 누르면 상태와 시각이 나옴: ' + await p.innerText('.폼업뎃 span'));
+const 둔 = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(x => x[0].startsWith('창고:')))); 재(!/본사|가구|FAKE|가짜/.test(둔), '저장한 결과에 거래처·이름 없음');
+await p.evaluate(() => { window.__망가짐 = 'erp_boms'; }); 재(/전 상태 그대로/.test(await 누름()) && (await 박스들())[0].includes('등록 필요') && await p.evaluate(() => JSON.parse(Object.entries(localStorage).find(x => x[0].startsWith('창고:'))[1]).결과표) === 1, '한 표를 못 읽으면 마지막 결과 그대로');
+await 열기('?주문'); 재(await p.evaluate(() => window.__읽기) === 0, '다시 열 때 입력폼 읽기 0'); let 박 = await 박스들(); await 찍기('주문관리_첫쪽');
 재(박[0].startsWith('전체|주문 13줄|정상 11줄|등록 필요'), '전체 박스 = 합계: ' + 박[0]);
 재(박.some(x => x.startsWith('조혼가구')) && 박.some(x => x.startsWith('진아산업')), '명세서 매입처로 박스가 나뉨: ' + 박.map(x => x.split('|')[0]).join(', '));
 await 열기('?주문#' + encodeURIComponent('전체') + '/2026-01'); let 줄들 = await 표(); await 찍기('주문관리_전체_1월');

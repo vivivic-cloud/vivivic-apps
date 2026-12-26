@@ -250,9 +250,9 @@
   addEventListener("vp단품단추준비", () => 단추붙이기());
 
   /* 12-08 [새 지시 발주가능] 사장님(그대로) 「자 이곳에 입력폼 현재 상황과 연동하여 발주부속이 모두 등록 완료된 단푸명 칸에 발주가능 버튼을 만들어주세요」 · 「이 상황은 실시간 연결되어야 합니다」 · 길 「② 구글 로그인」
-     github.io 작은 틀 `발주가능다리.html` 이 입력폼과 같은 로그인(앱 `erp-input`, 벤더피아 아이디 계정 — 0.35.44, 사장님 「입력폼은 벤더피아 아이디로 로그인해야 정보가 보입니다」)으로
-     입력폼 erp_boms/erp_items/erp_materials 실시간 구독(읽기만)을 하고 발주가능 단품코드(소문자)만 보낸다. 로그인 기록은 그 틀(github.io)에만 — 이 쪽에는 코드 목록만 온다.
-     틀에 로그인이 없으면 틀 안 「입력폼 로그인 이어받기」 단추만(까닭은 그 단추 title), 발주가능 단추 없음.
+     12-26 사장님(그대로) 「입력폼도 입력폼업데이트 통해서 새로읽고 그전까지는 마지막 기록을 보게 하면?」 → 실시간이 아니라 「입력폼 업데이트」 를 누를 때만 새로 읽음
+     github.io 작은 틀 `발주가능다리.html`(늘 보임)이 마지막 결과(발주가능 단품코드 · 소문자)와 그 시각을 한 장만 읽어 코드만 보낸다. 누가 다른 데서 눌러도 저절로 새 코드가 온다.
+     새로 읽기 = 틀 안 단추. 입력폼과 같은 로그인(앱 `erp-input`)이 있어야 함 — 없으면 틀 안에 「입력폼 로그인 이어받기」. 로그인 기록은 그 틀(github.io)에만 있고 이 쪽에는 코드 목록만 온다.
      단추 = 카드로 이어진 단품명 칸(단추칸)에만, 누름 동작 없음(지시 없음). */
   const 발주가능 = new Set();
   let 발주받음 = false;
@@ -273,17 +273,16 @@
   {
     const 틀 = document.createElement("iframe");
     틀.src = "https://vivivic-cloud.github.io/vivivic-apps/" + encodeURIComponent("벤더피아연동") + "/" + encodeURIComponent("발주가능다리.html");
-    틀.title = "입력폼 로그인 이어받기";
-    틀.style.cssText = "display:none;width:190px;height:30px;border:0;margin:0 0 0 6px;vertical-align:top;background:transparent";
+    틀.title = "입력폼 업데이트";
+    틀.style.cssText = "display:inline-block;width:460px;max-width:100%;height:30px;border:0;margin:0 0 0 6px;vertical-align:top;background:transparent";
     업체고름.parentNode.appendChild(틀);
     addEventListener("message", (e) => {
       if (e.origin !== "https://vivivic-cloud.github.io" || e.source !== 틀.contentWindow || !e.data || e.data.__vg !== "발주가능") return;
       발주가능.clear();
       if (e.data.상태 === "됨") {
-        틀.style.display = "none";
         (Array.isArray(e.data.코드) ? e.data.코드 : []).forEach((k) => 발주가능.add(String(k).trim().toLowerCase()));
         발주받음 = true;
-      } else { 틀.style.display = "inline-block"; 발주받음 = false; }
+      } else 발주받음 = false;
       발주표시();
     });
   }
