@@ -67,5 +67,6 @@ if(P>10){const 봄=()=>p.evaluate(()=>{추천칠(받은[품목시트]);return Ob
  let z=await 고름('T6-1','X');assert(z.드.includes('추천 X · 6제품 중 6'),'드롭 머리 '+z.드);assert.equal(z.쓴.수,1);assert.equal(z.쓴.값.결보호,'X');assert.equal(z.쓴.값['추천@결보호'],'X');
  s=await 봄();assert.equal(s['T6-1'].추,'');assert.equal(s['T9-1'].추,'추천 X · 6제품 중 6','추천대로 고른 값은 다시 세지 않음');
  z=await 고름('T9-1','O');assert(z.드.includes('1번 중 1번'),z.드);assert.equal(z.쓴.값.결보호,'O');assert.equal(z.쓴.값['추천@결보호'],'X');s=await 봄();assert.equal(s['T10-1'].추,'','다르게 고른 값은 세어져 갈림');
+ {const td=p.locator('#속 tr[data-p="T9-1"] td[data-k="결보호"]');await td.click();await p.keyboard.press('Delete');await p.waitForTimeout(1500);const v=await p.evaluate(()=>[입력['T9-1'].결보호,입력['T9-1']['추천@결보호']]);assert.deepEqual(v,['',''],'값을 지우면 추천 표시도 지움');assert.equal((await 봄())['T10-1'].추,'추천 X · 6제품 중 6');}
  const t0=await p.evaluate(()=>{const a=performance.now();for(let i=0;i<20;i++)추천칠(받은[품목시트]);return (performance.now()-a)/20});console.log('추천 시험 통과 · 다시 칠',t0.toFixed(1)+'ms');}
 assert.deepEqual(errs,{});console.log('통과');await b.close();})().catch(e=>{console.error(e);process.exit(1)});

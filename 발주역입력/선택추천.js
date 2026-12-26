@@ -83,7 +83,8 @@
   뿌리.추천칠 = 칠;
   뿌리.추천머리 = td => { const k = td.dataset.k, r = 추천(td.parentNode.dataset.p, k); if(!r) return ''; const n = 맞는비율(k); return `추천 ${r.v} · ${r.모두}제품 중 ${r.수}` + (n.모두 ? ` · 지금까지 ${n.모두}번 중 ${n.그대로}번 추천대로` : ''); };
   뿌리.추천먼저 = (td, 목) => { const r = 추천(td.parentNode.dataset.p, td.dataset.k); if(!r) return 목; return 목.filter(x => x.v === r.v).map(x => ({ ...x, 글:'추천' })).concat(목.filter(x => x.v !== r.v)); };
-  뿌리.추천붙임 = 목 => 목.flatMap(x => { const r = String(x.v ?? '').trim() && 추천(x.p, x.k); return r ? [x, { p:x.p, k:표식(x.k), v:r.v }] : [x]; });
+  뿌리.추천붙임 = 목 => 목.flatMap(x => { if(!칸들[x.k]) return [x]; const k = 표식(x.k), 빈 = !String(x.v ?? '').trim(), r = 빈 ? null : 추천(x.p, x.k);
+    return r ? [x, { p:x.p, k, v:r.v }] : 원값(x.p, k) !== '' && (빈 || 원값(x.p, x.k).trim() === '') ? [x, { p:x.p, k, v:'' }] : [x]; });   /* 값을 지우면 표시도 지움 · 추천 없이 새로 넣은 값에 옛 표시가 안 붙게 */
 
   /* 재기 — 크롬 콘솔에서 추천재기() · 읽기만 함. 제품 하나(또는 품명 앞 두 낱말이 같은 제품들)를 가리고 나머지로 맞혀 봄. 칸 = 저장된 손 값만 */
   뿌리.추천재기 = (칸 = '공정흐름', { 단계 = [['부속명', '두께']], 비율 = .95, 최소제품 = 5 } = {}) => {
