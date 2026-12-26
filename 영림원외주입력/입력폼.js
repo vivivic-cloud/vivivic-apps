@@ -209,6 +209,7 @@ function connectDb(){
         return function(){uns.forEach(function(u){u();});};},
       countHas:function(name,field){return F.getCountFromServer(F.query(F.collection(fs,name),F.where(field,'>',''))).then(function(sn){return sn.data().count;});},   /* v583 글이 든 문서 수 */
       countEq:function(name,field,v){return F.getCountFromServer(F.query(F.collection(fs,name),F.where(field,Array.isArray(v)?'in':'==',v))).then(function(sn){return sn.data().count;});},
+      벤더피아창고:{db:fs,doc:F.doc,onSnapshot:F.onSnapshot},   /* v596 공용 「벤더피아 업데이트」(shared/벤더피아업데이트.js) 가 목록 때를 지켜봄 */
       readCol:function(path){return Promise.all(돈모(path).map(function(x){return F.getDocs(x.q).then(function(sn){return 돈줄(path,x,sn).map(function(d){return Object.assign({id:d.id},d.data());});});})).then(function(a){return [].concat.apply([],a);});},
       pubSet:function(path,pairs){var a=[];pairs.forEach(function(x){a.push(new (Function.prototype.bind.apply(F.FieldPath,[null].concat(x[0])))(),x[1]===undefined?F.deleteField():x[1]);});   /* v304 값 undefined = 그 칸 지움 */return 돈못(path,F.updateDoc.apply(null,[돈ref(path)].concat(a)));},   /* v287 공개 창고(artifacts) 문서 — 칸 경로([칸,…])마다 값, 바뀐 칸만 · 문서 없으면 실패 */   /* v235 벤더피아 자료 읽기만(세트구성품등록) */
       readDoc:function(path){return F.getDoc(돈ref(path)).then(function(d){return d.exists()?d.data():null;});},
@@ -3910,6 +3911,13 @@ function vpLoad(){
   },function(e){VP.busy=null;VP.err='벤더피아 상품목록을 읽지 못했습니다: '+errText(e);});
   return VP.busy;
 }
+/* v596 공용 「벤더피아 업데이트」 — 제목 옆. 화면을 옮기면 지켜보기를 끊음 */
+var vpUpOff=null;
+function vpUpdate(at,after){
+  if(vpUpOff){vpUpOff();vpUpOff=null;}
+  if(!at||!window.VP업데이트||!db||!db.벤더피아창고)return;
+  vpUpOff=window.VP업데이트.달기(at,Object.assign({바뀜:function(){if(!at.isConnected){vpUpOff();vpUpOff=null;VP.goods=null;return;}VP.goods=null;vpLoad().then(after);}},db.벤더피아창고));
+}
 function setDup(v,id){var k=vpKey(v.pcode);return k&&(data.setitems||[]).some(function(r){return r.id!==id&&r.status!=='오류'&&vpKey(r.pcode)===k;})?'같은 세트품번이 이미 저장되어 있습니다 — 저장하지 않았습니다.':'';}
 function setFillRow(o){   /* 양식·붙여넣기 줄: 세트구성품번 ⇄ 세트구성품명 (벤더피아 단품목록) */
   if(!VP.goods)return;
@@ -5320,7 +5328,7 @@ function vpBoxFn(s,say){   /* 「벤더피아에서 불러오기」 — 묶음 �
     else{showBulk(s,ps.map(function(p,i){return {line:i+1,vals:vpVals(p)};}),say);say('벤더피아에서 '+ps.length+'건을 읽었습니다 — 아래 일괄 업로드 목록에서 확인하세요.');}
     pick={};box.hidden=true;draw();
   });
-  return {box:box,toggle:function(){box.hidden=!box.hidden;if(!box.hidden){draw();vpLoad().then(draw);qIn.focus();}}};
+  return {box:box,draw:draw,toggle:function(){box.hidden=!box.hidden;if(!box.hidden){draw();vpLoad().then(draw);qIn.focus();}}};
 }
 function purDup(v,id){return (data.purprices||[]).some(function(r){return r.id!==id&&r.status!=='오류'&&purKey(r)===purKey(v);})?'같은 구매거래처·품번·적용시작일이 이미 저장되어 있습니다 — 저장하지 않았습니다.':'';}
 function purFill(v,keep){var m=purPlate(v.code);if(!m&&keep)return;m=m||{};v.name=m.name||'';v.spec=m.spec||'';v.unit=m.unit||'';}   /* v117 keep = 목록 밖 품번이면 사람이 친 품명·규격·단위를 둠 */
@@ -6834,7 +6842,7 @@ function renderVpNames(){
     h('div',{class:'actions'},dl,msg),
     h('div',{class:'stkbar'},h('label',{class:'vpnq'},'찾기',qIn),h('label',{},'판매상태',stSel),allBtn),
     info,hbarFor(tw),tw,more));   /* v276 표 위 가로 스크롤 줄 */
-  draw();vpLoad().then(draw);
+  draw();vpLoad().then(draw);vpUpdate(mainEl.querySelector('h2'),draw);
 }
 /* ---------- v227 업체 링크 코드 뺌 (사장님 「업체링크,페이지 모두삭제」 · 분배 방 11-13 「남은 링크 관련 코드를 폼에서 뺍니다」) ----------
    v126~v222 의 발주서관리·발주서(조립업체 발주 링크)·업체별 링크 세 화면과, 폼이 열릴 때 링크 자료(erp_pobox·asmbox 내용·podocs·podocs_pub·pointok·poconfirm·poship·poin·podlv·prodconfirm·asmpo)를
@@ -7142,6 +7150,7 @@ function renderStep(){
   if(pdFn)pdFn.refresh();
   if(prFn)prFn.refresh();
   if(pnFn)pnFn.refresh();
+  if(vpFn)vpUpdate(mainEl.querySelector('.stephead h2'),vpFn.draw);   /* v596 세트구성품등록 */
   guideStep(s,say,bomFn||ifFn||iwFn||imFn||wpFn||(ip&&ip.fn),ip);   /* v38 미등록 안내: 등록할 단계면 칸 채움·돌아가기 줄, 돌아온 단계면 다시 고르기 */
   if(sheetDraw)sheetDraw();
   renderList();

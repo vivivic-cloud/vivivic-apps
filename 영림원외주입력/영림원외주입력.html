@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v595 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v596 -->
 <!-- v595(12-26): 사장님 「2안 제품등록까지 합치기」 · 「두화면전체」 · 「기본디자인 틀은 바꾸지마」 — 왼쪽 메뉴 = 홈·제품등록·발주납품·기본자료·전체 다섯 묶음(폰 = 맨 위 한 줄, 영림원품목등록과 같음) · 첫 화면 = 홈(할 일과 건수, 자료는 count() 만) · 화면·# 주소·권한·저장 그대로 · 폰: 거래명세서 오른쪽 두 칸이 금액을 덮던 것 · 발주대기 목록 칸 크기 -->
 <!-- v594(12-26): 사장님 12-26 「부드럽게 는 왜 적용 안되는거야」 — 메뉴·탭을 바꿀 때 화면이 뚝 바뀌던 것을 스르르 올라오게, 줄·단추 위에 올릴 때 색도 스르르(표움직임.js v4). -->
 <!-- v593(12-26): 사장님 「이 뒤로가기가 언젠가 부터 이렇게 더블로 생겼어 이런거 다 찾아서 단순 뒤로가기만 되게 만들어」 — 거래처 박스 안 「⌂ 거래처 홈」 뺌, 「← 뒤로」 하나(한 단계씩). 거래처 처음으로는 바로 아래 경로 글의 거래처 이름. 입력폼.js 만 -->
@@ -617,7 +617,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v595</span>
+    <span class="ver">v596</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="navup" aria-controls="nav">메뉴</button>   <!-- v587 폰만 — 메뉴 목록으로 -->
     <a class="btn small" id="todobtn" href="../할일관리/">할일관리</a>   <!-- v553 사장님 12-12 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 그 자리 = 할일관리(같은 탭) -->
@@ -665,7 +665,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
 <script src="명세묶음.js?v=563"></script><script src="거래명세서.js?v=596"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
-<script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=595"></script>
+<script src="../발주역입력/벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script><script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=596"></script>
 <script src="../발주역입력/칸넓이.js?v=7"></script><script src="../발주역입력/드롭끝.js?v=4"></script><script src="../발주역입력/표입력.js?v=22"></script>   <!-- v379 거래처 체크 고르기 창 -->   <!-- v352 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table', 묶음:() => document.body.dataset.step || '', 꾹:true });</script>
 <script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=2"></script>

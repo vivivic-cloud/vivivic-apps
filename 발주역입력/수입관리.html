@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.33.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.34.0
+     v1.34.0(12-26): 사장님 「단품명 뻘건건 뭐냐」 · 「그럼 전에 받아둔 목록을 새로고침해도 계속쓴다는 말이야?」 · 「그럼 이버튼을 동일한 곳에서 동일하게 각자 사용하게 하면 되잖아」 · 「어디서 누가 업데이트했던 동일하게 적용되게」 · 「버튼 쓰는곳 벤더피아 연동까지 다 찾아서 수정해」
+       — 「벤더피아 업데이트」 = 공용 단추(shared/벤더피아업데이트.js): 단품·재고·상품을 모두 새로 받아 공용 창고에 저장하고 다시 읽음. 단품 이름만 이 화면에 받던 옛 길은 없앰. 빨강 뜻(그 단품코드가 든 판매중 상품이 없음)은 그대로.
      v1.33.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 품목목록·구매입고 표에 머리 정렬 · 칸 옮기기 · 찾기, 발주서·CI 표에 머리 정렬(업체 양식 그대로라 칸은 안 옮김) · 모든 표 줄무늬 · 줄 높이 · 움직임(공용 표기능.js · 표움직임.js, 맨 끝 두 줄).
      v1.32.0(12-25): 위 말씀(「뒤로가기 버튼 하나로 돌아가게만」)대로 맨 위 메뉴 줄과 「← 외주자료 입력폼」 도 이 쪽에서만 뺌 — 업체 목록의 「← 뒤로」 = 외주자료 입력폼.
      v1.31.0(12-25): 사장님 「야 수입관리 메뉴 그냥 뒤로가기 버튼 하나로 돌아가게만 해 메뉴 나오는버튼 두개 만들지 말고」 — 「← 업체」 「← HAPPYCO」 … 대신 「← 뒤로」 하나(한 단계 앞), 옆은 지금 자리 글.
@@ -88,7 +90,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, collection, getDocs, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, collection, getDocs, setDoc, deleteField, onSnapshot } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -100,7 +102,7 @@
     const app = initializeApp(설정);
     const auth = getAuth(app);
     window.db = getFirestore(app);
-    window.fbRead = { doc, getDoc, collection, getDocs, setDoc, deleteField };
+    window.fbRead = { doc, getDoc, collection, getDocs, setDoc, deleteField, onSnapshot };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -249,9 +251,9 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.33.0</div>
+  <div class="badge">v1.34.0</div>
 </header>
-<div class="제목줄"><h1>수입관리</h1><button type="button" class="chip" id="벤업" disabled>벤더피아 업데이트</button></div>
+<div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
 <div class="업뎃줄"><span id="벤상태" role="status"></span></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
@@ -261,7 +263,7 @@ html,body{height:100%;overflow:hidden}
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
 <script src="단품검색.js?v=1"></script>
-<script src="벤더피아실시간.js?v=12-25"></script>
+<script src="벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script>
 <script src="수입단서.js?v=2"></script>
 <script src="입고차수.js?v=1"></script>
 <script src="수입묶음.js?v=2"></script>
@@ -307,10 +309,9 @@ window.목록읽기 = async function(){
     /* v1.26.0 거래처 → [{차수, PO:[{이름, 드라이브}], CI:[…]}] — 이 문서에 있는 거래처만 보임 */
     getDoc(doc(window.db, ...창고자리, '_서류2026폴더')).then(d => { 서류 = (d.exists() && d.data().거래처) || {}; 그리기(); 내용읽기(); }, () => { 목상태('수입서류 목록을 읽지 못했습니다'); });
     /* v1.3.0 벤더피아 단품관리 사본(납품내역_단품목록) 단품명 → 단품코드들 — 받으면 다시 그림 */
-    VP단품단추.읽기({ db: window.db, ...window.fbRead }).then(() => {
-      맵짓기(VP단품단추.단품목록().map(d => [d.코드, d.이름]), '사본');
-      document.getElementById('벤업').disabled = false;
-    }, () => 벤상태('벤더피아 단품 사본을 읽지 못했습니다', true));
+    const 벤읽기 = 다시 => VP단품단추.읽기({ db: window.db, ...window.fbRead }, 다시).then(() => 맵짓기(VP단품단추.단품목록().map(d => [d.코드, d.이름])), () => 벤상태('벤더피아 단품 목록을 읽지 못했습니다', true));
+    벤읽기();
+    VP업데이트.달기(document.querySelector('h1'), { db: window.db, ...window.fbRead, 바뀜: () => 벤읽기(true), 끝: 답 => { if(답.됨) 로그인됨({ 로그인: true }); } });
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e&&(e.code||e.message))||''); }
 };
 
@@ -319,39 +320,24 @@ document.getElementById('속').addEventListener('click', e => { const b = e.targ
 /* v1.6.0 점 셈 — 공용 단추 파일이 칠한 뒤(점 자료가 늦게 와도) 표 위에 */
 function 점셈보임(){ const el = document.getElementById('점셈'), c = VP단품단추.셈(); if(el && c.조혼 !== undefined) el.textContent = ` · 점 조혼 ${c.조혼} · 카탈로그 ${c.카탈로그} · 서류 ${c.서류}`; }
 addEventListener('vp단품칠함', 점셈보임);
-/* 단품명 → 단품코드들. 출처 = 사본(납품내역_단품목록) 또는 실시간(벤더피아 업데이트) */
-function 맵짓기(줄, 출처, 받은때){
+/* 단품명 → 단품코드들 (공용 창고 납품내역_단품목록) */
+function 맵짓기(줄){
   단품명맵 = new Map(); 코드명 = new Map(줄.map(([코드, 이름]) => [String(코드 ?? '').trim(), String(이름 ?? '').trim()]));
   for(const [코드, 이름] of 줄){ const k = 이름키(이름); if(!k || !String(코드 ?? '').trim()) continue; if(!단품명맵.has(k)) 단품명맵.set(k, []); if(!단품명맵.get(k).includes(코드)) 단품명맵.get(k).push(코드); }
-  const 올린때 = 출처 === '사본' ? (((VP단품단추.정보() || {})['납품내역_단품목록'] || {}).올린때 || '') : (받은때 || '');
-  const 때 = 올린때 ? new Date(typeof 올린때 === 'object' && 올린때.toDate ? 올린때.toDate() : 올린때) : null;
-  벤상태(`벤더피아 단품 ${줄.length.toLocaleString()}개 · ${출처 === '사본' ? '사본' : '방금 벤더피아에서 받음'}${때 && !isNaN(때) ? ' · ' + 때.toLocaleString('ko-KR') : ''}`);
   그리기();
 }
 function 벤상태(말, 틀){ const el = document.getElementById('벤상태'); el.textContent = 말; el.classList.toggle('틀', !!틀); }
-/* 벤더피아 업데이트 — 확장 다리에 「다시」(캐시 버리고 단품관리 새로 받음). 답이 늦으면(화면 없는 받기) 120초까지 기다림 */
-function 다리묻기(다시 = true){
+/* 벤더피아 로그인 여부 — 확장 다리에 물음(송금 계좌 원본 링크). 120초까지 기다림 */
+function 다리묻기(){
   return new Promise(풀 => {
     if(!document.documentElement.hasAttribute('data-벤더피아단품')) return 풀({ 로그인:null, 까닭:'벤더피아연동 확장이 없는 브라우저' });
     const 표 = '수입관리' + Date.now();
     const 끝 = setTimeout(() => { removeEventListener('message', 듣기); 풀({ 로그인:null, 까닭:'확장 답 없음(120초)' }); }, 120000);
     function 듣기(e){ if(e.source !== window || !e.data || e.data.__vp !== '단품목록답' || e.data.표 !== 표) return; clearTimeout(끝); removeEventListener('message', 듣기); 풀(e.data.답 || { 로그인:null, 까닭:'답 빔' }); }
     addEventListener('message', 듣기);
-    window.postMessage({ __vp:'단품목록', 표, 다시 }, location.origin);
+    window.postMessage({ __vp:'단품목록', 표 }, location.origin);
   });
 }
-document.getElementById('벤업').onclick = async () => {
-  const 단 = document.getElementById('벤업'); 단.disabled = true; 벤상태('벤더피아에서 단품관리를 새로 받는 중…');
-  try{
-    const [답] = await Promise.all([다리묻기().then(답 => { 로그인됨(답); return 답; }), VP단품단추.읽기({ db: window.db, ...window.fbRead }, true).catch(() => {})]);
-    if(답 && 답.로그인 === true && Array.isArray(답.줄) && 답.줄.length) 맵짓기(답.줄, '실시간', 답.받은때);
-    else {
-      맵짓기(VP단품단추.단품목록().map(d => [d.코드, d.이름]), '사본');
-      const 왜 = 답 && 답.로그인 === false ? '벤더피아 로그인 필요' : (답 && 답.까닭) || '답 없음';
-      벤상태(document.getElementById('벤상태').textContent + ` — 실시간 못 받음: ${왜} (사본만 다시 읽음)`, true);
-    }
-  } finally { 단.disabled = false; }
-};
 /* v1.18.0 자리 = 주소 끝 #업체/박스 — 박스는 그냥 링크라 뒤로 가기·새 창이 됨 */
 const 자리글 = (업체, 박스, 날) => '#' + [업체, 박스, 날].filter(Boolean).map(encodeURIComponent).join('/');
 function 자리읽기(){
@@ -381,7 +367,7 @@ function 내용읽기(){
     return 줄.map(x => ({ 거래처: 거, ...(v.파일들 || [])[x.f], 값: x.값, 가림: x.가림, 합: x.합, 단품: x.단품 }));
   }, () => []);
   const 연 = getDoc(doc(window.db, ...창고자리, '_단품연결')).then(d => { const v = d.exists() ? d.data() : {}; 단연결 = v.링크 || {}; 명연결 = v.명칭 || {}; }, () => 벤상태('사람이 고른 단품 연결을 읽지 못했습니다', true));
-  Promise.all([연, ...Object.keys(서류 || {}).map(한)]).then(([, ...r]) => { 내용 = r.flat(); 그리기(); 다리묻기(false).then(로그인됨); });
+  Promise.all([연, ...Object.keys(서류 || {}).map(한)]).then(([, ...r]) => { 내용 = r.flat(); 그리기(); 다리묻기().then(로그인됨); });
 }
 /* v1.15.0 줄 ↔ 벤더피아 단품 — 단품 = {상, 코드[], 후보['a+b'], 까닭, 열쇠} (tools/수입서류단품.py) */
 /* v1.24.0 사람이 체크한 것(명칭) > 서류에 적힌 코드(v1.25.0) > 한꺼번에 연결(줄) > 도구가 맞다고 본 것 > 구매입고 단서. 사람 것은 코드들 [] = 「아무것도 아님」 */

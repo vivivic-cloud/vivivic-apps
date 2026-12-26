@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 발주준비 — 벤더피아 구매발주를 발주처(구매사) 박스 → 월 박스로 나눠, 영림원에 발주를 넣기 전에 등록이 필요한 단품·자재를 본다. 읽기만.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.4.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.0
+     v1.5.0(12-26): 사장님 「그럼 이버튼을 동일한 곳에서 동일하게 각자 사용하게 하면 되잖아」 · 「어디서 누가 업데이트했던 동일하게 적용되게」 · 「버튼 쓰는곳 벤더피아 연동까지 다 찾아서 수정해」
+       — 제목 옆 공용 「벤더피아 업데이트」(shared/벤더피아업데이트.js). 주문관리도 같음. 발주·주문 줄 자체는 이 단추로 안 바뀜.
      v1.4.0(12-26): 사장님 「벤더피아연동에 주문관리 메뉴만들어서 현재 화면 동일한 내용으로 목록화 해주고 2026년1월1일 부터 들어온 주문 의 상품명(코드)와 이곳의 단품과 연결시킬 준비해」 — `?주문` = 주문관리(같은 화면, 자료만 주문).
        자료 = 창고 `벤더피아연동_주문관리/{2026-01}` {월, 합계:{주문, 정상, 취소등, 확인}, 줄:[{사(벤더피아 매입처), 번, 명, 건(정상 주문 줄), 량(정상 주문수량 × 상품 1개당 단품 수), 취(취소·교환·반품·AS 줄), 확(확인 필요 줄)}]}
          · `벤더피아연동_주문상품/{2026-01_1}` {월, 줄:[{번, 상:[{명, 코, 건, 량, 확}]}]}(월을 열 때만 읽음). 만드는 셈 = 주문묶기.js. 금액·고객 정보 없음.
@@ -26,7 +28,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, query, where, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -37,7 +39,7 @@
     };
     const app = initializeApp(설정), auth = getAuth(app), 폼auth = getAuth(initializeApp(설정, 'erp-input')), 폼db = getFirestore(폼auth.app);
     window.db = getFirestore(app);
-    window.fbRead = { collection, getDocs, query, where };
+    window.fbRead = { collection, getDocs, query, where, doc, onSnapshot };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -141,7 +143,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.4.0</div>
+  <div class="badge">v1.5.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a></nav>
 <div class="제목줄"><h1>발주준비</h1></div>
@@ -151,6 +153,7 @@ html,body{height:100%;overflow:hidden}
 </div>
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-17b"></script>
+<script src="벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script>
 <script src="../shared/담당자자료.js?v=1"></script>
 <script src="칸넓이.js?v=7"></script>
 <script>칸넓이.달기(document.getElementById('속'), { 열쇠:'발주역입력_발주준비_칸넓이' + location.search, 묶음: () => '발주준비' });</script>
@@ -184,7 +187,9 @@ window.목록읽기 = async function(){
     document.getElementById('목상태').style.display = 'none';
     자리읽기();
     상태읽기(); if(주문) 명세읽기();
-    VP단품단추.읽기({ db: window.db, collection, getDocs }).then(() => VP단품단추.칠하기(document.getElementById('속'))).catch(e => console.warn('단품단추', e));
+    const 벤읽기 = 다시 => VP단품단추.읽기({ db: window.db, collection, getDocs }, 다시).then(() => VP단품단추.칠하기(document.getElementById('속'))).catch(e => console.warn('단품단추', e));
+    벤읽기();
+    VP업데이트.달기(document.querySelector('h1'), { db: window.db, ...window.fbRead, 바뀜: () => { 벤읽기(true); if(주문){ 명세로그인 = null; 명세읽기(); } } });
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e && (e.code || e.message)) || ''); }
 };
 function 부속표(품){

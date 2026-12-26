@@ -727,6 +727,7 @@ const 한벌돌리기 = (단품곁다리) => {
   const 단품목록칸 = "납품내역_단품목록";
   const 단품목록묶음 = 1000;
   let 단품목록올리는중 = false;
+  const 단품올림 = { 칸: 단품목록칸, 앞: "단품_", 수칸: "단품수", 파일: "벤더피아연동 단품관리(자동)", 딱: "단품목록", 없음: "단품코드·단품명 칸 없음" };
   /* 줄들 → 문서별 `줄` 배열들 (제품목록 `올리기` 와 같은 꼴·차례. 같은 이름이면 코드 차례로 굳힌다 — 견주기가 흔들리지 않게) */
   function 단품목록짓기(머리, 줄들, 재고, 옛양품) {
     const ci = 머리.indexOf("단품코드"), ni = 머리.indexOf("단품명"), si = 머리.indexOf("판매상태");
@@ -758,7 +759,7 @@ const 한벌돌리기 = (단품곁다리) => {
     if (단품목록올리는중) { 단품목록또 = [머리, 줄들]; return; }
     단품목록올리는중 = true;
     try { await 창고목록올리기((옛) => 단품목록짓기(머리, 줄들, stockByCode, stockByCode ? null : 옛양품읽기(옛)),
-      { 칸: 단품목록칸, 앞: "단품_", 수칸: "단품수", 파일: "벤더피아연동 단품관리(자동)", 딱: "단품목록", 없음: "단품코드·단품명 칸 없음" }); }
+      단품올림); }
     finally { 단품목록올리는중 = false; }
     if (단품목록또) { const [h, 줄] = 단품목록또; 단품목록또 = null; 단품목록올리기(h, 줄); }
   }
@@ -766,8 +767,10 @@ const 한벌돌리기 = (단품곁다리) => {
      새 = {수, 문서들} 또는 (옛 → {수, 문서들}) · 딱지 = `{딱}:올림/같음/안올림/못올림 …`
      0.34.83 한 화면에서 같은 칸을 두 번 올리면(단품목록: 목록 뒤·재고 뒤) 두 번째는 창고를 다시 안 읽고 처음 읽은 것(+쓴 것)과 견준다 — 읽기 +0 */
   const 창고옛 = new Map();                            // 칸 → (문서 이름 → 칸)
-  async function 창고목록올리기(새, { 칸, 앞, 수칸, 파일, 딱, 없음 }) {
+  async function 창고목록올리기(새, { 칸, 앞, 수칸, 파일, 딱, 없음, 꼭 }) {
+    /* 꼭 = 12-26 「벤더피아 업데이트」: 그사이 다른 컴퓨터가 썼을 수 있어 창고를 다시 읽고, 같은 문서도 모두 쓴다(마지막에 누른 것이 통째로 남음). 됐으면 true */
     try {
+      if (꼭) 창고옛.delete(칸);
       const tok = await 서류표();
       const 뿌리 = `projects/${서류.PROJ}/databases/(default)/documents`;
       const 자리 = `${뿌리}/artifacts/${서류.PROJ}/public/data/${칸}`;
@@ -785,17 +788,17 @@ const 한벌돌리기 = (단품곁다리) => {
         창고옛.set(칸, 옛);
       }
       if (typeof 새 === "function") 새 = 새(옛);
-      if (!새 || !새.수) return window.VP말?.(`${딱}:안올림 ${없음}`);
+      if (!새 || !새.수) { window.VP말?.(`${딱}:안올림 ${없음}`); return false; }
       /* 진짜 단품관리는 5,000개 남짓(10-29). 100개 아래면 반쪽 목록이거나 시험 흉내 쪽이다 — 창고에 안 쓴다
          (10-29 창고를 가로채지 않는 옛 시험이 가짜 단품 셋을 진짜 창고에 써 버렸다) */
-      if (새.수 < 100) return window.VP말?.(`${딱}:안올림 ${새.수}개 — 너무 적음`);
+      if (새.수 < 100) { window.VP말?.(`${딱}:안올림 ${새.수}개 — 너무 적음`); return false; }
       /* 벤더피아가 반쪽만 준 목록으로 창고를 비우지 않는다 — 전보다 절반 아래로 줄면 안 올린다 */
       const 옛수 = Number((옛.get("_정보") || {})[수칸]) || 0;
-      if (옛수 && 새.수 < 옛수 / 2) return window.VP말?.(`${딱}:안올림 ${새.수}개(전 ${옛수}) — 너무 줄었음`);
+      if (옛수 && 새.수 < 옛수 / 2) { window.VP말?.(`${딱}:안올림 ${새.수}개(전 ${옛수}) — 너무 줄었음`); return false; }
       const 쓰기 = [];
       새.문서들.forEach((줄, i) => {
         const 이름 = 앞 + (i + 1), 전 = 옛.get(이름);
-        if (전 && JSON.stringify(전.줄 || []) === JSON.stringify(줄)) return;
+        if (!꼭 && 전 && JSON.stringify(전.줄 || []) === JSON.stringify(줄)) return;
         쓰기.push({ update: { name: `${자리}/${이름}`,
           fields: { 줄: { arrayValue: { values: 줄.map((s) => ({ stringValue: s })) } } } } });
       });
@@ -804,7 +807,7 @@ const 한벌돌리기 = (단품곁다리) => {
         const k = 번호꼴.exec(이름);
         if (k && Number(k[1]) > 새.문서들.length) 쓰기.push({ delete: `${자리}/${이름}` });
       }
-      if (!쓰기.length && 옛.has("_정보")) return window.VP말?.(`${딱}:같음 ${새.수}개 · 쓰기0`);
+      if (!쓰기.length && 옛.has("_정보")) { window.VP말?.(`${딱}:같음 ${새.수}개 · 쓰기0`); return true; }
       쓰기.push({ update: { name: `${자리}/_정보`, fields: {
         올린때: { stringValue: new Date().toISOString() }, [수칸]: { integerValue: String(새.수) },
         문서수: { integerValue: String(새.문서들.length) }, 파일: { stringValue: 파일 } } } });
@@ -816,8 +819,10 @@ const 한벌돌리기 = (단품곁다리) => {
       for (const 이름 of [...옛.keys()]) { const k = 번호꼴.exec(이름); if (k && Number(k[1]) > 새.문서들.length) 옛.delete(이름); }
       옛.set("_정보", { ...(옛.get("_정보") || {}), [수칸]: 새.수 });
       window.VP말?.(`${딱}:올림 ${새.수}개 · 문서${쓰기.length - 1}+정보`);
+      return true;
     } catch (e) {
       window.VP말?.(`${딱}:못올림 ` + (e && e.message ? e.message : e));
+      return false;
     }
   }
 
@@ -832,6 +837,7 @@ const 한벌돌리기 = (단품곁다리) => {
      ⚠ 매출처마다 한 줄인 같은 상품코드는 하나로(단품코드는 첫 줄 것, 판매상태는 중지 아닌 것이 있으면 그것). */
   const 상품목록칸 = "납품내역_상품목록";
   let 상품목록올리는중 = false;
+  const 상품올림 = { 칸: 상품목록칸, 앞: "상품_", 수칸: "상품수", 파일: "벤더피아연동 상품관리(자동)", 딱: "상품목록", 없음: "상품코드·상품명·단품코드 칸 없음" };
   /* 창고에 있던 「중지」 줄 그대로(문자열) */
   const 옛중지줄 = (옛) => [].concat(...[...옛.entries()].filter(([이름]) => /^상품_\d+$/.test(이름)).map(([, d]) => d.줄 || []))
     .map((x) => String(x).split("\t")).filter((a) => a[0] && a[2] === "중지");
@@ -862,8 +868,59 @@ const 한벌돌리기 = (단품곁다리) => {
     while (상품목록올리는중) await new Promise((r) => setTimeout(r, 200));
     상품목록올리는중 = true;
     try { await 창고목록올리기(덧줄 === null ? (옛) => 상품목록짓기(머리, 줄들, 옛중지줄(옛)) : 상품목록짓기(머리, 줄들, 덧줄),
-      { 칸: 상품목록칸, 앞: "상품_", 수칸: "상품수", 파일: "벤더피아연동 상품관리(자동)", 딱: "상품목록", 없음: "상품코드·상품명·단품코드 칸 없음" }); }
+      상품올림); }
     finally { 상품목록올리는중 = false; }
+  }
+
+  /* ── 「벤더피아 업데이트」 (12-26, 0.35.72) — 단품·재고·상품(판매중·중지)을 모두 새로 받아 공용 창고 두 칸에 저장 ──
+     사장님(그대로): 「그럼 이버튼을 동일한 곳에서 동일하게 각자 사용하게 하면 되잖아」 · 「어디서 누가 업데이트했던 동일하게 적용되게」 · 「버튼 쓰는곳 벤더피아 연동까지 다 찾아서 수정해」
+     부르는 곳 둘: 이 화면 제목 옆 단추 · 깃 페이지의 같은 단추(shared/벤더피아업데이트.js → vp-data.js 「목록갱신」).
+     화면에서 고른 거르개와 상관없이 늘 전체 목록을 받는다. 두 칸은 다 받은 뒤 잇달아 저장한다. */
+  let 갱신중 = null;
+  const 갱신듣기 = new Set(), 알림 = (말) => { for (const f of 갱신듣기) f(말); };     // 두 쪽이 겹쳐 눌러도 받기는 한 번, 진행 글은 둘 다
+  const 목록갱신 = (듣기 = () => {}) => (갱신듣기.add(듣기), 갱신중 ||= (async () => {
+    const 첫 = await (await VP_DATA.받기(단품길, { credentials: "include" })).text();
+    if (!new DOMParser().parseFromString(첫, "text/html").getElementById("btnSearch")) return { 됨: false, 까닭: "벤더피아 로그인이 필요합니다" };
+    await VP_DATA.clearCache();
+    const 다받기 = async (이름, url, 값, cfg = PAGES[url], 날 = { from: "2000-01-01" }) => {
+      let 머리 = [];
+      const 줄 = [];
+      await fetchList(cfg, url, 값, 날, (h, rows, 받은, 전체) => {
+        머리 = h; for (const x of rows) 줄.push(x);
+        알림(`${이름} ${Math.min(받은, 전체).toLocaleString()} / ${전체.toLocaleString()}`);
+      });
+      return { 머리, 줄 };
+    };
+    const 단 = await 다받기("단품", 단품길, "");
+    const 재 = await 다받기("재고", STOCK_URL, "전체", { ...PAGES[STOCK_URL], fixed: { ddlSearchType: "ALL" } }, {});
+    const 판 = await 다받기("판매중 상품", 곁다리길, "1");
+    const 중 = await 다받기("중지 상품", 곁다리길, "2");
+    if (중.줄.length && 중.머리.join("\t") !== 판.머리.join("\t")) throw new Error("상품관리 표의 칸이 바뀌었습니다");
+    const 재고 = new Map(), ci = 재.머리.indexOf("단품코드"), qi = 재.머리.indexOf("양품수"), si = 판.머리.indexOf("판매상태");
+    for (const x of 재.줄) if (x[ci].trim()) 재고.set(codeKey(x[ci]), (재고.get(codeKey(x[ci])) || 0) + toNumber(x[qi]));
+    if (si >= 0) 중.줄 = 중.줄.map((x) => { const y = [...x]; y[si] = "중지"; return y; });
+    알림("저장하는 중…");
+    while (단품목록올리는중 || 상품목록올리는중) await new Promise((r) => setTimeout(r, 200));
+    const 됨 = await 창고목록올리기(단품목록짓기(단.머리, 단.줄, 재고), { ...단품올림, 꼭: true })
+      && await 창고목록올리기(상품목록짓기(판.머리, [...판.줄, ...중.줄]), { ...상품올림, 꼭: true });
+    return 됨 ? { 됨 } : { 됨: false, 까닭: "받은 목록을 저장하지 못했습니다" };
+  })().finally(() => { 갱신중 = null; 갱신듣기.clear(); }));
+  if (!곁다리) {
+    window.VP목록갱신 = 목록갱신;
+    const 통 = root.querySelector("h1").appendChild(document.createElement("span"));
+    통.className = "vp-업데이트";
+    통.innerHTML = '<button type="button">벤더피아 업데이트</button><span role="status"></span>';
+    const [단추, 글] = 통.children;
+    단추.addEventListener("click", async () => {
+      단추.disabled = true; 글.textContent = "벤더피아에서 받는 중…";
+      const 답 = await 목록갱신((t) => { 글.textContent = t; }).catch((e) => ({ 됨: false, 까닭: "받지 못했습니다 " + (e && e.message || e) }));
+      단추.disabled = false; 글.textContent = 답.됨 ? "업데이트했습니다" : 답.까닭;
+      if (답.됨 && 조회함) {      // 보던 목록도 방금 받은 것으로
+        await load();
+        if (page.stock === "link" || page.stock === "parts") await loadStock().catch(() => {});
+        if (page.link) await loadLinked().catch(() => {});
+      }
+    });
   }
 
   /* 이 단품(들)의 차수 줄 — 없으면 빈 배열. 같은 차수가 둘 오면 수량을 더한다. */

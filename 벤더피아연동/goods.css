@@ -479,3 +479,9 @@
 }
 /* 11-17 [새 지시 모든표 양식] 단품등록 「단품코드 참고」 = 배송관리 꼴 표(`table.vp-촘촘`) — 복사 단추를 줄 25px 안에 작게 */
 #vp-root table.vp-촘촘 button.vp-등록복사 { flex: none; width: auto; max-width: 100%; margin: 0; padding: 0 4px; border-radius: 3px; font: inherit; font-size: 11px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+/* 12-26 「벤더피아 업데이트」 — 깃 페이지의 같은 단추(shared/벤더피아업데이트.js)와 같은 꼴 */
+#vp-root .vp-업데이트 { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; vertical-align: middle; }
+#vp-root .vp-업데이트 button { width: auto; height: 26px; margin: 0; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; cursor: pointer; }
+#vp-root .vp-업데이트 button:hover { background: var(--fill); }
+#vp-root .vp-업데이트 button:disabled { color: var(--muted); cursor: wait; }
+#vp-root .vp-업데이트 span { font-size: 11.5px; font-weight: 600; color: var(--muted); }

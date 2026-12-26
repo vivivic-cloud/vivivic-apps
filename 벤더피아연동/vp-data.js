@@ -536,12 +536,20 @@ const VP_DATA = (() => {
   if (typeof addEventListener === "function" && typeof location === "object" && /^https:\/\/(www\.)?vendorpia\.com$/.test(location.origin)) {
     const 깃집 = "https://vivivic-cloud.github.io";
     const 연쪽 = () => { try { const o = window.top.opener; return o && !o.closed ? o : null; } catch (e) { return null; } };
-    const 인사 = () => { const o = 연쪽(); if (o) try { o.postMessage({ __vp: "단품창" }, 깃집); } catch (e) {} };
+    /* 갱신 = 이 쪽에서 목록을 새로 받을 수 있음(goods.js `VP목록갱신`) · 로그인칸 = 벤더피아 로그인 화면 (12-26 공용 「벤더피아 업데이트」) */
+    const 인사말 = () => ({ __vp: "단품창", 갱신: typeof window.VP목록갱신 === "function", 로그인칸: !!document.getElementById("txtID") });
+    const 인사 = () => { const o = 연쪽(); if (o) try { o.postMessage(인사말(), 깃집); } catch (e) {} };
     인사(); setInterval(인사, 2000);
     addEventListener("message", (e) => {
       if (e.origin !== 깃집 || !e.data || !e.source) return;
-      if (e.data.__vp === "단품안녕") { try { e.source.postMessage({ __vp: "단품창" }, 깃집); } catch (er) {} return; }
+      if (e.data.__vp === "단품안녕") { try { e.source.postMessage(인사말(), 깃집); } catch (er) {} return; }
       const 표 = String(e.data.표 || "").slice(0, 40);
+      if (e.data.__vp === "목록갱신") {      // 단품·재고·상품을 모두 새로 받아 공용 창고에 저장(goods.js) — 이 길로는 진행 글과 됨·까닭만 건넨다
+        const 답 = (x) => { try { e.source.postMessage({ __vp: "목록갱신답", 표, ...x }, 깃집); } catch (er) {} };
+        if (typeof window.VP목록갱신 !== "function") { 답({ 됨: false, 까닭: "벤더피아 단품관리 화면이 아닙니다" }); return; }
+        window.VP목록갱신((말) => 답({ 말 })).then(답, (er) => 답({ 됨: false, 까닭: String(er && er.message || er).slice(0, 80) }));
+        return;
+      }
       if (e.data.__vp === "구매입고찾기") {
         const 답 = (x) => { try { e.source.postMessage({ __vp: "구매입고답", 표, ...x }, 깃집); } catch (er) {} };
         구매입고받기((Array.isArray(e.data.구매사들) ? e.data.구매사들 : []).map(String)).then(답, (er) => 답({ 로그인: null, 줄: [], 까닭: String(er && er.message || er).slice(0, 80) }));

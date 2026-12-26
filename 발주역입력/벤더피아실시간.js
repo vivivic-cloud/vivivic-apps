@@ -13,23 +13,28 @@
      VP실시간.됨()              — 마지막 답이 로그인·목록이었나(작은 표시용).
      VP실시간.입고(구매사들) → Promise<{로그인, 줄, 까닭}>   — (12-23 수입관리) 그 구매사들의 구매입고. 누름 안에서 부른다. 줄 = [구매사명, PO번호, 입고일자, 단품코드, 단품명, 발주수량, 입고수량, 구매발주명]
                                   ⚠ 단가가 들었다 — 받은 쪽은 화면에만 두고 창고·브라우저 저장소에 남기지 않는다.
+     VP실시간.갱신(알림(글)) → Promise<{됨, 까닭}>   — (12-26 공용 「벤더피아 업데이트」, shared/벤더피아업데이트.js) 그 탭의 단품관리(goods.js `VP목록갱신`)에 단품·재고·상품을 모두 새로 받아
+                                  공용 창고에 저장하게 한다. 누름 안에서 부른다. 탭이 없으면 열고(끝나면 닫음), 로그인 화면이면 로그인할 때까지 5분 기다린다.
      VP실시간.낱말(검색어)      — 벤더피아에 보낼 낱말들(긴 낱말 → 긴 한글 조각). */
 (() => {
   if (window.VP실시간) return;
   const 벤더피아집 = /^https:\/\/(www\.)?vendorpia\.com$/;
   const 창이름 = 'vp단품관리', 단품관리주소 = 'https://vendorpia.com/System/Master/goods.aspx';
   let 창 = null, 창집 = 'https://vendorpia.com', 인사때 = 0, 열었나 = false, 마지막 = null;
-  const 기다림 = new Map(), 알림들 = new Set();
+  let 갱신창 = null;   /* 목록을 새로 받을 수 있는 쪽(단품관리·상품관리·재고조회)이 떠 있는 창 */
+  const 기다림 = new Map(), 알림들 = new Set(), 인사들 = new Set();
   addEventListener('message', e => {
     if (!벤더피아집.test(e.origin) || !e.data || !e.source) return;
     if (e.data.__vp === '단품창') {
       const 처음 = !인사때 || 창 !== e.source;
       창 = e.source; 창집 = e.origin; 인사때 = Date.now();
+      if (e.data.갱신) 갱신창 = e.source; else if (갱신창 === e.source) 갱신창 = null;
+      인사들.forEach(f => f(e.data));
       try { sessionStorage.setItem(탭표, String(인사때)); } catch (er) {}
       if (처음) 알림들.forEach(f => { try { f(); } catch (er) {} });
       return;
     }
-    if (e.data.__vp === '단품찾기답' || e.data.__vp === '구매입고답') { const f = 기다림.get(e.data.표); if (f) f(e.data); }
+    if (e.data.__vp === '단품찾기답' || e.data.__vp === '구매입고답' || e.data.__vp === '목록갱신답') { const f = 기다림.get(e.data.표); if (f) f(e.data); }
   });
   const 이어짐 = () => { try { return !!창 && !창.closed && 인사때 > 0; } catch (e) { return false; } };
   const 확장있나 = () => document.documentElement.hasAttribute('data-벤더피아연동');
@@ -86,5 +91,49 @@
       try { 창.postMessage({ __vp: '구매입고찾기', 표, 구매사들 }, 창집); } catch (e) { 끝({ 로그인: null, 줄: [], 까닭: '벤더피아 탭과 이어지지 않음' }); }
     });
   }
-  window.VP실시간 = { 열기, 찾기, 입고, 낱말, 이어짐, 됨: () => 마지막 === '됨', 로그인필요: () => 마지막 === '로그인', 이으면: f => 알림들.add(f) };
+  /* 숨은 탭은 되풀이 타이머가 1분까지 늦어지므로 기다림은 타이머가 아니라 벤더피아 탭이 2초마다 보내는 인사에 맞춘다 */
+  function 갱신창기다리기(위, 알림) {
+    return new Promise(풀 => {
+      let 딴쪽 = 0;
+      const 끝 = 까닭 => { clearTimeout(시); 인사들.delete(본); 풀(까닭); };
+      const 시 = setTimeout(() => 끝('벤더피아 단품관리가 열리지 않았습니다'), 300000);
+      const 본 = d => {
+        if (갱신창) return 끝('');
+        if (d.로그인칸) { 딴쪽 = 0; 알림('열린 벤더피아 창에서 로그인해 주세요. 로그인하면 이어서 받습니다', true); return; }
+        if (!딴쪽) { 딴쪽 = Date.now(); return; }
+        if (Date.now() - 딴쪽 > 6000) { 딴쪽 = 0; try { 위.location.href = 단품관리주소; } catch (e) {} }   /* 로그인 뒤 첫 화면 등 — 단품관리로 */
+      };
+      인사들.add(본);
+    });
+  }
+  async function 갱신(알림 = () => {}) {
+    if (!확장있나()) return { 됨: false, 까닭: '이 기기에는 벤더피아연동이 없어 새로 받을 수 없습니다. 벤더피아연동이 있는 크롬에서 눌러 주세요' };
+    let 위 = null, 연 = false;
+    if (!갱신창 || 갱신창.closed) {
+      갱신창 = null;
+      위 = 이어짐() ? 창.top : window.open('', 창이름);
+      if (!위) return { 됨: false, 까닭: '벤더피아 창이 막혔습니다. 팝업을 허용해 주세요' };
+      try { 연 = 위.location.href === 'about:blank'; } catch (e) {}
+      위.location.href = 단품관리주소;
+      try { sessionStorage.setItem(탭표, String(Date.now())); } catch (e) {}
+      const 까닭 = await 갱신창기다리기(위, 알림);
+      if (까닭) return { 됨: false, 까닭 };
+    }
+    알림('벤더피아에서 받는 중…');
+    const 답 = await new Promise(풀 => {
+      const 표 = Math.random().toString(36).slice(2);
+      let 시 = 0;
+      const 끝 = x => { 기다림.delete(표); clearTimeout(시); 풀(x); };
+      const 살아 = () => { clearTimeout(시); 시 = setTimeout(() => 끝({ 됨: false, 까닭: '벤더피아 창에서 답이 없습니다. 다시 눌러 주세요' }), 120000); };
+      기다림.set(표, d => { if (d.말) { 살아(); 알림(d.말); } else 끝({ 됨: d.됨 === true, 까닭: d.까닭 || '' }); });
+      살아();
+      try { 갱신창.postMessage({ __vp: '목록갱신', 표 }, 창집); } catch (e) { 끝({ 됨: false, 까닭: '벤더피아 창과 이어지지 않았습니다' }); }
+    });
+    if (연 && 답.됨) {
+      try { sessionStorage.removeItem(탭표); } catch (e) {}
+      위.close(); 창 = 갱신창 = null; 인사때 = 0;
+    }
+    return 답;
+  }
+  window.VP실시간 = { 열기, 찾기, 입고, 갱신, 낱말, 이어짐, 됨: () => 마지막 === '됨', 로그인필요: () => 마지막 === '로그인', 이으면: f => 알림들.add(f) };
 })();
