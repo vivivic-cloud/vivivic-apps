@@ -37,7 +37,7 @@ for(let P = 1000; P < 3000; P += 7) for(const d of [하나, 줄(['a', 135261, 1]
   assert.deepEqual(돌('대기', true, ''), ['경기산업', '7', undefined]); assert.deepEqual(돌('대기', false, '9'), ['AMT', '9', 1]);
   assert.equal(돌('대기', true, '9', '9')[1], '9'); assert.equal(돌('대기', true, '9', '', '조립')[1], '9'); }
 { const u = fs.readFileSync(new URL('../영림원품목등록.js', import.meta.url), 'utf8'), a = u.indexOf('let 폼워크판'), b = u.indexOf('function 워크센터셈(', a);   // 완료 품번 워크센터 = 입력폼 문서
-  const 들 = (완, 결) => new Function('window', '폼결과', '공정기본', '완료잠긴번', '워크센터셈', '재엣규칙', '시간값', '표준값', u.slice(a, b) + ';return 워크센터들("p", "엣지").map(z => z.wc);')({ 폼결과:1 }, { 결과:() => 결 }, '#', () => 완, () => [{ n:1, r:1, wc:'이룸산업' }], () => null, '분', '1');
+  const 들 = (완, 결) => new Function('window', '폼결과', '공정기본', '완료잠긴번', '워크센터셈', '재엣규칙', '시간값', '표준값', '조혼번', '입력', '더럽', '저값', u.slice(a, b) + ';return 워크센터들("p", "엣지").map(z => z.wc);')({ 폼결과:1 }, { 결과:() => 결 }, '#', () => 완, () => [{ n:1, r:1, wc:'이룸산업', 기본:true }], () => null, '분', '1', () => new Set(), {}, new Map(), (p, k, d) => d);
   const 폼 = 상태 => ({ 'p\t엣지\t본사-B공장':{ 상태 } });
   assert.deepEqual(들(true, 폼('완료')), ['본사-B공장']); assert.deepEqual(들(true, 폼('오류')), ['이룸산업']); assert.deepEqual(들(false, 폼('대기')), ['이룸산업']); assert.deepEqual(들(true, {}), ['이룸산업']); }
 console.log('모두 맞음');
