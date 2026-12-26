@@ -1591,7 +1591,7 @@ function show(v){
 /* ---------- field widgets ---------- */
 var uid=0;
 /* 앞 단계 자료에서 만든 고르기 목록(dl-vendors·dl-wc·dl-proc·dl-codes)과, 그 목록을 쓰는 화면 칸들 */
-var LIST_V={},LISTS=new Proxy(LIST_V,{get:function(o,id){(DLMISS[id]||[]).forEach(function(k){quietly(function(){return data[k]==null;})&&needKey(k);});return o[id];}}),LIVE=[],DIRECT='\u0000직접';
+var LIST_V={},LISTS=new Proxy(LIST_V,{get:function(o,id){(DLMISS[id]||[]).forEach(function(k){quietly(function(){return data[k]==null;})&&needKey(k);});if(id==='dl-prods'&&PRODS_OLD){PRODS_OLD=false;o[id]=quietly(function(){return prodReady().map(function(r){return r.code;}).filter(Boolean);});}return o[id];}}),PRODS_OLD=false,LIVE=[],DIRECT='\u0000직접';
 function makeField(f,scope){
   var id='f'+(++uid);
   var wrap=h('div',{class:'f'+(f.wide?' wide':'')});
@@ -2245,7 +2245,7 @@ function listsMake(){
   datalist('dl-itemcodes',(data.items||[]).filter(function(r){return r.status!=='오류'&&!ylwGone(r)&&IF_ASSETS.indexOf(String(r.asset||'').trim())>=0;}).map(function(r){return String(r.code||'').trim();}));   /* v48 · v328 영림원 제품명 코드도움 = 제품·반제품만, 영림원에 없음 뺌 */
   datalist('dl-wcreg',dlMore('dl-wcreg',(data.workcenters||[]).filter(function(r){return r.status!=='오류';}).map(function(r){return String(r.name||'').trim();})));   /* v55 */
   datalist('dl-impvendors',vendList('dl-impvendors','해외매입거래처'));   /* v74 수입처 */
-  datalist('dl-prods',prodReady().map(function(r){return r.code;}));   /* v81 */
+  void(data.items&&data.itemmats&&data.itemwcs&&data.contracts&&data.boms);datalist('dl-prods',[]);PRODS_OLD=true;   /* v81 · v600 생산할 수 있는 품번 = 이 목록을 찾을 때 셈(LISTS) — 품목 1,700개의 앞 단계를 문서가 바뀔 때마다 다 훑어 한 번에 몇 초씩 걸림(생산 메뉴만 씀) */
   datalist('dl-films',uniq(impFilms().map(function(r){return String(r.code||'').trim();})));   /* v74 수입 필름 = 자재소분류 중분류 T엣지필름 · v122 영림원에서 불러온 자재 포함(impFilms) */
   datalist('dl-purvendors',(data.vendors||[]).filter(function(r){return r.status==='완료'&&!ylwGone(r)&&(r.kinds||[]).some(function(k){return k==='국내매입거래처'||k==='해외매입거래처';});}).map(function(r){return String(r.name||'').trim();}));   /* v108 구매거래처 = 501868 코드도움 기준(국내매입·해외매입, 입력작업자/화면별-요령.md 39465c4). v105 더하기는 안 씀 */
   datalist('dl-plates',uniq(purPlates().map(function(r){return String(r.code||'').trim();}).filter(Boolean)));   /* v112 구매 품번 = 영림원 「구매 품번」 코드도움 자산(PUR_ASSETS) · 완료 · 영림원에 없음 뺌 */
