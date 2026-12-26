@@ -4160,7 +4160,8 @@ var BD_RES_ST={'대기':'대기','수정대기':'대기','진행중':'진행중'
 /* v600 결과 칸끼리 견줌 — 창고가 맵 칸 차례를 바꿔 돌려주므로 차례와 상관없이(전: JSON 통째 비교 → 값이 같은 지난 제품 결과까지 다시 씀) */
 function resSame(a,b){a=a||{};b=b||{};return ['상태','이유','때','자재번호'].every(function(k){return a[k]===b[k];});}
 /* v600 등록저장 = 메뉴마다가 아니라 끝에 한 번(rcvRes), 방금 저장한 문서(RES_ONLY: id)의 줄만 · null = 전처럼 모든 줄 */
-var RES_ONLY=null;function resSkip(d){return !!RES_ONLY&&!(d&&RES_ONLY[d.id]);}
+var RES_ONLY=null,RES_KEYS=null;   /* RES_KEYS = 그 문서들의 줄 열쇠 — 다른 줄은 찾아보지도 않음 */
+function resSkip(d){return !!RES_ONLY&&!(d&&RES_ONLY[d.id]);}
 function bdResOf(dd,mat){if(!dd)return null;var o={'상태':BD_RES_ST[dd.status]||'대기','이유':dd.status==='오류'?String(dd.agentNote||'').slice(0,300):'','때':String(dd.doneAt||dd.updatedAt||dd.createdAt||'')};if(mat)o['자재번호']=bdTr(dd.code);return o;}
 /* v305 사장님 11-20 「영림원에서 영림원 등록 대기중 되면 얘도 대기중되고 영림원 입력완료되면 얘도 입력완료되고 이렇게」 —
    이 메뉴를 안 열어도: 보내기를 늘 지켜보고, 어느 메뉴에서든 읽힌 단계(data 있음·읽기 실패 WERR 아님)만 맞춤(안 읽힌 단계 칸은 안 건드림).
@@ -4550,7 +4551,7 @@ function mixResSync(){
   if(!db||!db.pubSet||!BD.docs||['classes','materials','processes','flows'].some(function(k){return data[k]==null||WERR[k];}))return;
   mixVendors(1).forEach(function(V){var id=mixIdOf(V.vn);if(MIX_RES_BUSY[id])return;
     var old=V.d['결과']||{},pairs=[];
-    mixRows(V.d).forEach(function(r){var k=r['열쇠'];MIX_ST.forEach(function(st){if(st==='구매단가'&&(data.purprices==null||WERR.purprices))return;var d=mixStageDoc(st,V.vn,r)||(st==='구매단가'?mixPurHand(V.vn,r):null),v=d?bdResOf(d):null,ov=(old[k]||{})[st]||null;   /* v391 */
+    mixRows(V.d).forEach(function(r){var k=r['열쇠'];if(RES_KEYS&&!RES_KEYS[k])return;MIX_ST.forEach(function(st){if(st==='구매단가'&&(data.purprices==null||WERR.purprices))return;var d=mixStageDoc(st,V.vn,r)||(st==='구매단가'?mixPurHand(V.vn,r):null),v=d?bdResOf(d):null,ov=(old[k]||{})[st]||null;   /* v391 */
       if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k,st],v||undefined]);});});
     if(!pairs.length)return;
     MIX_RES_BUSY[id]=1;
@@ -5004,7 +5005,7 @@ function yinResSync(){
   if(!db||!db.pubSet)return;
   YIN.forEach(function(c){if(YIN_ST[c.id]||data[c.key]==null||WERR[c.key])return;var D=yinDoc(c);if(!D)return;
     var old=D['결과']||{},pairs=[];
-    mixRows(D).forEach(function(r){var k=r['열쇠'],d=yinMine(c,k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
+    mixRows(D).forEach(function(r){var k=r['열쇠'];if(RES_KEYS&&!RES_KEYS[k])return;var d=yinMine(c,k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
     if(!pairs.length)return;YIN_ST[c.id]=1;
     nwPub(c.id,D,pairs).then(function(){var o=D['결과']=D['결과']||{};pairs.forEach(function(x){if(x[1]===undefined)delete o[x[0][1]];else o[x[0][1]]=x[1];});YIN_ST[c.id]=0;},function(e){YIN_ST[c.id]=0;console.warn(c.id+' 결과 못 씀',e);});});
 }
@@ -5122,7 +5123,7 @@ function iwResSync(){
   if(!db||!db.pubSet||IWIN_RES_BUSY||data.itemwcs==null||WERR.itemwcs)return;
   var D=iwInDocOf();if(!D)return;
   var old=D['결과']||{},pairs=[];
-  mixRows(D).forEach(function(r){var k=r['열쇠'],d=iwInMine(k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
+  mixRows(D).forEach(function(r){var k=r['열쇠'];if(RES_KEYS&&!RES_KEYS[k])return;var d=iwInMine(k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
   if(!pairs.length)return;
   IWIN_RES_BUSY=1;
   nwPub(IWIN_ID,D,pairs).then(function(){var o=D['결과']=D['결과']||{};pairs.forEach(function(x){if(x[1]===undefined)delete o[x[0][1]];else o[x[0][1]]=x[1];});IWIN_RES_BUSY=0;},function(e){IWIN_RES_BUSY=0;console.warn('워크센터 결과 못 씀',e);});
@@ -5248,9 +5249,10 @@ function rcvAll(keys,fl){
 /* v600 등록저장 끝(또는 중단)에 한 번 — 이번에 저장한 문서의 결과만 */
 var RCV_AFT=[],RCV_IDS={};
 function rcvRes(){
-  if(!RCV_AFT.length)return;var a=RCV_AFT;RES_ONLY=RCV_IDS;RCV_AFT=[];RCV_IDS={};
+  if(!RCV_AFT.length)return;var a=RCV_AFT;RES_ONLY=RCV_IDS;RES_KEYS={};RCV_AFT=[];RCV_IDS={};
+  RCV_KEYS.forEach(function(k){(data[k]||[]).forEach(function(d){if(RES_ONLY[d.id]&&d.bd)[].concat(d.bd['열쇠']==null?[]:d.bd['열쇠']).forEach(function(x){RES_KEYS[x]=1;});});});
   try{if(a.indexOf('materials')>=0)mixResSync();if(a.indexOf('itemwcs')>=0)iwResSync();if(a.some(function(k){return k!=='materials'&&k!=='itemwcs';}))yinResSync();}
-  catch(e){console.warn('등록저장 결과 못 씀',e);}finally{RES_ONLY=null;}
+  catch(e){console.warn('등록저장 결과 못 씀',e);}finally{RES_ONLY=null;RES_KEYS=null;}
 }
 var RCV_LAST=null,RL_DIRTY=false;function rlFlush(){if(RL_DIRTY){RL_DIRTY=false;refreshLists();}}   /* v578 셈 → 같은 차례 쓰기 (다음 차례면 지움) */
 var RCV_KEYS=['vendors','warehouses','workcenters','classes','depts','items','materials','boms','itemflows','itemmats','itemwcs','contracts','processes','flows','purprices'];   /* v552 받기 상자 셈이 읽는 자료 */
