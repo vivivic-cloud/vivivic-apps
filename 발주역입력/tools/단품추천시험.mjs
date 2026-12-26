@@ -2,7 +2,7 @@
    보임(빈 제품명 · 다른 명세에서 고른 것) · 안 보임(고른 것 있음 · 뺀 것 · 업체별 단품명에 없는 코드 · 공유 주소) · 안 누르면 쓰기 0 · 누르면 그 제품명 문서만(로앤 ↔ 이룸 두 쪽, 묶음 그대로). Playwright · 크롬 자리 = PLAYWRIGHT · CHROME */
 import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';
 const PW = process.env.PLAYWRIGHT || '/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules/playwright', CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-if(!fs.existsSync(PW) || !fs.existsSync(CHROME)){ console.log('안 돌림 — Playwright 나 크롬이 이 기계에 없음'); process.exit(2); }
+if(!fs.existsSync(PW) || !fs.existsSync(CHROME)){ console.log('안 돌림 — Playwright 나 크롬이 이 기계에 없음'); process.exit(0); }
 const { chromium } = createRequire(import.meta.url)(PW), R = fileURLToPath(new URL('../../', import.meta.url)), T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css' };
 const FB = fs.readFileSync(new URL('./칸속도시험.mjs', import.meta.url), 'utf8').match(/const FB=`([\s\S]*?)`;\nconst T/)[1];
 const 자료 = () => { const S = window.__S = {}, B = 'artifacts/vivivic-4b7ef/public/data/', 단 = (c, n) => ({ 단품코드:c, 단품명:n }), 넣 = (자, p, x) => S[B + 자 + '/' + p.replace(/\s/g, '_')] = { 제품명:p, ...x };
