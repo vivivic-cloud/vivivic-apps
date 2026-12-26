@@ -23,10 +23,17 @@
   /* 차례 = 배열 앞 칸부터 큰 것 먼저(다 같으면 원래 차례) */
   const 견줌 = (a, b) => { for(let i = 0; i < a.length; i++) if(a[i] !== b[i]) return b[i] - a[i]; return 0; };
   const 차례 = (들, 잰) => 들.map(x => [x, 잰(x)]).sort((a, b) => 견줌(a[1], b[1])).map(x => x[0]);
+  const 색점 = (가, 나) => { const a = 색(가), b = 색(나); return !a || !b ? 1 : a === b ? 2 : 0; };   /* 같은 색 → 색 모름 → 다른 색 */
+  /* 규격 팝업 명세 줄: 연 제품 이름 ↔ 명세 제품명, 또는 색만 다른 같은 명세 이름에 연결된 우리 제품 이름(「베이비옷장(W)」 에 그로잉핏이 연결 → 「베이비옷장(GIV)」 도 그로잉핏) 중 가장 많이 겹치는 것 */
+  function 명세잼(제들, 연결이름, 이름){
+    const 묶 = new Map(), 열 = p => [...조각(p)].join('|') || p; for(const p of new Set(제들)){ const k = 열(p); (묶.get(k) || 묶.set(k, new Set()).get(k)).add(p); 연결이름(p).forEach(x => 묶.get(k).add(x)); }
+    const 잼 = 만들기([...[...묶.values()].flatMap(s => [...s]), 이름]), 기 = new Map();
+    return p => { const k = 열(p); if(!기.has(k)) 기.set(k, Math.max(0, ...[...(묶.get(k) || [p])].map(x => 잼.점(이름, x)))); return 기.get(k); };
+  }
   /* 규격 팝업 「단품 추가」 목록: 팝업을 연 제품 → 명세 제품명·연 제품 이름과 많이 겹치는 것 → 명세와 색 같은 것 → 원래 차례(사이즈) */
   function 단품차례(목, 줄, 명세){
-    const 소 = c => String(c ?? '').trim().toLowerCase(), 모 = new Set((줄.모들 || []).map(소)), 잼 = 만들기([...목.map(d => d.이름), 명세, 줄.이름 || '']), 색깔 = 색(명세);
-    return 차례(목, d => [+모.has(소(d.코드)), 잼.점(d.이름, 명세) + 잼.점(d.이름, 줄.이름 || ''), +(!!색깔 && 색(d.이름) === 색깔)]);
+    const 소 = c => String(c ?? '').trim().toLowerCase(), 모 = new Set((줄.모들 || []).map(소)), 잼 = 만들기([...목.map(d => d.이름), 명세, 줄.이름 || '']);
+    return 차례(목, d => [+모.has(소(d.코드)), 잼.점(d.이름, 명세) + 잼.점(d.이름, 줄.이름 || ''), 색점(명세, d.이름)]);
   }
-  root.이름맞음 = { 만들기, 색, 조각, 견줌, 차례, 단품차례 };
+  root.이름맞음 = { 만들기, 색, 조각, 견줌, 차례, 색점, 명세잼, 단품차례 };
 })(typeof window === 'undefined' ? globalThis : window);

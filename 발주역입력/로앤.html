@@ -520,13 +520,12 @@ function 누계그리기(){
 const 팝규 = (g, m, 키 = '사규') => { const o = new Map(); for(const v of m.keys()) for(const [x, n] of ((g[키] && g[키].get(v)) || [])) o.set(x, (o.get(x)||0) + n); return o; };
 /* v1.51.0 팝업을 연 줄과 맞는 명세 — 제품명 = 고른 단품(사람·자동)이 그 줄 모품목 · 부속명 = 이 표 품목명 칸에 보이는 부속명(출고줄.셈, 없으면 명세 품목명)이 그 줄 부속명 (영림원품목등록 보링찾기와 같은 짝) */
 /* 12-27 사장님 「…품목명에 그로잉핏이라는 말이 있도 등등 관련 단어가 있는데 왜 상단에 추천 제품이 다른게 있고 그 목록 하단에 목표제품이 나오나」 —
-   차례 = 제품·부속 둘 다 연결된 줄 → 제품이 연결된 명세 제품명 → 이름이 많이 겹치는 것(명세 제품명 또는 거기 연결된 단품 이름, 이름맞음.js) → 색 같은 것 → 부속명 맞는 것 → 사이즈 가까운 것 → 누계 차례 */
+   차례 = 제품·부속 둘 다 연결된 줄 → 제품이 연결된 명세 제품명 → 이름이 많이 겹치는 것(명세 제품명 또는 거기·색만 다른 명세에 연결된 단품 이름, 이름맞음.js) → 색 같은 것 → 부속명 맞는 것 → 사이즈 가까운 것 → 누계 차례 */
 function 팝점(g, m, 잼){
   if(g.원들) return g.원들.map(x => [x, new Map([...m].filter(([v]) => x.사.has(v)))]).filter(x => x[1].size).map(([x, n]) => 팝점(x, n, 잼)).sort(이름맞음.견줌)[0] || [0, 0, 0, 0, 0, 0];   /* 합친 줄 = 원래 줄 중 가장 맞는 것 */
   if(!팝줄) return [0, 0, 0, 0, 0, 0];
-  const 단 = 단들(g.p), 모 = new Set((팝줄.모들 || []).map(소)), 연 = +단.some(d => 모.has(소(d.코드))), 부 = +팝부(g, m, 단), 이 = 팝줄.이름 || '', 색 = 이름맞음.색(이);
-  const 점 = Math.max(...[g.p, ...단.map(d => d.이름)].map(x => 잼.점(이, x))), [c, d] = 규두(팝규격);
-  return [연 && 부, 연, 점, +(!!색 && 이름맞음.색(g.p) === 색), 부, -Math.min(...[...m.keys()].map(v => { const [a, b] = 규두(v); return Math.min(Math.abs(a - c) + Math.abs(b - d), Math.abs(a - d) + Math.abs(b - c)); }))];
+  const 단 = 단들(g.p), 모 = new Set((팝줄.모들 || []).map(소)), 연 = +단.some(d => 모.has(소(d.코드))), 부 = +팝부(g, m, 단), [c, d] = 규두(팝규격);
+  return [연 && 부, 연, 잼(g.p), 이름맞음.색점(팝줄.이름, g.p), 부, -Math.min(...[...m.keys()].map(v => { const [a, b] = 규두(v); return Math.min(Math.abs(a - c) + Math.abs(b - d), Math.abs(a - d) + Math.abs(b - c)); }))];
 }
 function 팝부(g, m, 단){
   if(!팝줄 || !팝줄.부속) return false;
@@ -534,7 +533,7 @@ function 팝부(g, m, 단){
   return [...m.keys()].some(v => { const x = 출고줄.셈(부통.값(), g.p, g.품, 출고줄.사정(v), 부들), 이름 = x.나 ? 나눈 : [g.품]; return x.들.some((y, i) => String(y.v || 이름[i]).trim() === 팝줄.부속) || 부통.줄셈(g.품, { p:g.p }, 출고줄.사정(v)).들.some(y => y.따 && y.v === 팝줄.부속); });
 }
 function 팝그리기(줄들){
-  const 맞은 = [], 잼 = 이름맞음.만들기([...줄들.map(g => g.p), ...Object.keys(연결).flatMap(p => 단들(p).map(d => d.이름)), (팝줄 && 팝줄.이름) || '']);
+  const 맞은 = [], 잼 = 이름맞음.명세잼(줄들.flatMap(g => (g.원들 || [g]).map(x => x.p)), p => 단들(p).map(d => d.이름), (팝줄 && 팝줄.이름) || '');
   for(const g of 줄들){ const m = new Map([...g.사.entries()].filter(([v]) => 규맞(v, 팝규격))); if(m.size) 맞은.push([g, m, 팝점(g, m, 잼)]); }
   맞은.sort((a, b) => 이름맞음.견줌(a[2], b[2]));
   let h = '<table class="dpr-t"><thead><tr><th>출처</th><th>제품명</th><th>품목명</th><th>사이즈</th><th>보링규격</th><th>보링단가</th></tr></thead><tbody>';
