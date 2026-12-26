@@ -111,7 +111,7 @@ def 이름붙이기(파일들, 줄들, 정, 결, 단품, 거=''):
     째 = collections.Counter(); 뜻 = lambda i: (파일들[줄들[i]['f']]['차수'], frozenset(낱말(조[i][0]) - 색), 정[i][2])
     def 홀로(i):
         명, 색들, 코, 열쇠, 홀 = 조[i]
-        if 열쇠.startswith('코드|'): return False
+        if 열쇠.startswith('코드|') or 결[i]['까닭'].startswith('QR 스티커'): return False
         return 홀 or (not 코 and not 색들 and 한표[줄들[i]['f'], 열쇠] > 1) or (len(맞[열쇠]) > 1 and 결[i]['상'] != '맞음')   # 한 표에 같은 이름이 여러 번 = 안 적힌 것이 다름
     같은것 = collections.defaultdict(set)
     for i, x in 조.items():
@@ -156,7 +156,50 @@ def 발주고름(차수, 발주들):
     return 모, 이름
 
 
-def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
+스색 = {'pink': '핑크', 'grey': '그레이', 'gray': '그레이', 'blue': '블루'}
+
+
+def 스티커단품(글, 단품):
+    """QR 스티커 「상품명\t하우저 상품코드」 → 단품 열쇠들 (하우저 코드로 만든 단품 h340872 → 단품명 → 색을 섞어 적은 것은 색마다)"""
+    명, _, 하 = 글.partition('\t'); 하 = 'h' + re.sub(r'\D', '', 하); 명 = re.sub(r'\([A-Za-z_ ]+\)$', '', 명)
+    if 하 in 단품: return [하]
+    같 = [k for k, (_, n) in 단품.items() if 뼈(n) == 뼈(명)]
+    if 같 or '컬러혼적' not in 명: return 같[:1]
+    몸 = 뼈(명.split('(')[0]); return [k for k, (_, n) in 단품.items() if '_' in n and 뼈(n.rsplit('_', 1)[0]) == 몸]
+
+
+def 스티커짝(F, v, 글, 양, 스티커, 단품, 발주들):
+    """디럭스 CI 줄 → None | (코드열쇠[], {코드열쇠: 수량}, 양, 확실한가) — 그 차수 상자 스티커에 있는 단품 가운데 글에 적힌 부위·색 (사장님 12-26 「차수별로 포함된 단품박스에 붙이는 스티커거든? 거기에 단품명 나와 있다」)
+    책상 1세트 = 상판 + 다리(서류에 「수납함(o)」·「소품(o)」 가 적혔으면 수납정리함도). 의자는 색별 수량이 안 적혔으면 같은 차수 구매발주의 합이 같을 때만. 스티커 파일이 없는 차수는 구매발주 수량까지 같아야."""
+    if not re.search(r'XLX|YB606', 글): return None   # 견본(HX-120)
+    있 = 스티커.get(F['차수']); 들 = list(dict.fromkeys(k for x in (있 or [y for z in 스티커.values() for y in z]) for k in 스티커단품(x, 단품)))
+    고 = lambda *말: [k for k in 들 if any(m in 단품[k][1] for m in 말)]
+    번 = lambda x: (re.match(r'\d\d-\d{3}-[A-Za-z]+-\d+', 엔(x)) or [''])[0].lower()
+    발 = collections.Counter()
+    for 이, 줄 in 발주들.items():
+        if 번(이) and 번(이) == 번(F['차수']):
+            for k, q in 줄: 발[k] += q
+    설 = ' '.join(엔(x) for h, x in v.items() if re.search('desc', h, re.I))
+    if re.search(r'spare', 설, re.I):
+        if 'XLX' not in 글: return None
+        코 = 고('2인시공 부품'); 상자 = re.search(r'(\d+)\s*CTNS', '|'.join(map(엔, v.values())), re.I); 양 = int(상자[1]) if 상자 else None   # 벤더피아 입고 = 상자 수
+    elif re.search(r'chair', 설, re.I):
+        쪽 = [k for k in 고('의자') if ('커버' in 단품[k][1]) == bool(re.search('cover', 설, re.I))]
+        적 = {c: int(n) if n else 0 for c, n in ((스색[a.lower()], n) for a, n in re.findall(r'(pink|gr[ea]y|blue)\s*(\d*)', 설, re.I))}
+        나 = {k: n for c, n in 적.items() for k in 쪽 if c in 단품[k][1]} or {k: 발[k] for k in 쪽 if 발[k]}
+        if len(적) == 1 and len(나) == 1 and 양: 나 = {k: 양 for k in 나}
+        return (list(나), 나, 양, True) if 나 and 양 and sum(나.values()) == 양 and (있 or all(발[k] == n for k, n in 나.items())) else (쪽, {}, 양, False) if 쪽 and 양 else None
+    elif re.search(r'desk\s*top', 설, re.I): 코 = 고('상판')
+    elif re.search(r'desk\s*leg', 설, re.I): 코 = 고('다리')
+    elif re.search(r'desk.*w/leg', 설, re.I | re.S):
+        코 = 고('상판', '다리'); 수납 = 고('수납정리함'); 옆 = F['파일'] + F['차수'] + ' '.join(map(엔, v.values()))
+        if len(코) != 2: return None
+        if re.search(r'(수납함|소품)\s*\(?\s*[oOㅇ○]|수납세트', 옆) or (양 and 수납 and 발[수납[0]] == 양 and not re.search(r'소품\s*\(?[xX]', 옆)): 코 = 코 + 수납
+    else: return None
+    return (코, {}, 양, bool(있 or (양 and all(발[k] == 양 for k in 코)))) if 코 else None
+
+
+def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커=None):
     """줄들 [{f, 값}] → [None | {상, 코드, 까닭, 후보}] (같은 차례). 단품 = {코드열쇠: (코드, 이름)} · 발주들 = {발주명: [(코드열쇠, 수량)]}"""
     결 = [None] * len(줄들); 이름들 = collections.defaultdict(list)
     for k, (c, n) in 단품.items(): 이름들[뼈(n)].append(k)
@@ -239,6 +282,12 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거=''):
             결[i] = {'상': '맞음', '코드': 매(코), '후보': ['+'.join(매(둘))] if len(코) == 1 and len(둘) > 1 else [],
                     '까닭': '서류에 적힌 단품코드' + (f' · {발글}에도 있음' if all(산것.get(k) for k in 코) else '')
                     + (' · 같은 세트의 다른 상자도 구매발주에 같은 수량' if len(코) == 1 and len(둘) > 1 else '')}
+            continue
+        스 = 스티커짝(F, v, 글, 양, 스티커, 단품, 발주들) if 스티커 else None
+        if 스:
+            코들, 나눔, 양, 확 = 스; 정[i] = (*정[i][:2], 양, *정[i][3:])
+            결[i] = {'상': '맞음' if 확 else '확인', '코드': 매(코들) if 확 else [], '후보': [] if 확 else 매(코들), '까닭': ('' if 확 else '색을 못 가름 · ') + 'QR 스티커의 단품명과 같음'
+                    + ('' if 스티커.get(차) else '(이 차수는 스티커 파일이 없어 다른 차수 스티커 + 구매발주 수량)'), **({'나눔': {단품[k][0]: n for k, n in 나눔.items()}} if len(나눔) > 1 else {})}
             continue
         이 = {c for t in 제품줄(v, 글칸) for c in 발이.get(t, ())}
         if len(이) == 1:
@@ -323,7 +372,7 @@ def 붙이기(거, 값, 자료):
     단품, 구매, 끝 = 자료; 발주 = {}
     for 사 in 발주처.get(거, []): 발주.update(구매.get(사, {}))
     셈 = collections.Counter()
-    for r, o in zip(값['줄'], 잇기(값['파일들'], 값['줄'], 단품, 발주, 끝, 거)):
+    for r, o in zip(값['줄'], 잇기(값['파일들'], 값['줄'], 단품, 발주, 끝, 거, 거 == 'DELUX' and 값.get('스티커'))):
         r.pop('단품', None)
         if o: r['단품'] = o; 셈[값['파일들'][r['f']]['서류'], o['상']] += 1
     return 셈
@@ -371,6 +420,15 @@ def 시험():
         {'f': 1, '값': {'Description of goods': 'Pa parts\n파하 부속', 'ITEM NO': 'PP-1', 'Qty': '30'}}], 해단, {'26-900-가짜-01': [('TT-9', 30)]}, 거='HAPPYCO')
     assert [(o['상'], o['코드']) for o in r7[:3]] == [('맞음', ['LS-ab']), ('맞음', ['GG_N1', 'GG_N2']), ('맞음', ['LS-ab'])]   # 밑줄·- 만 다른 코드 · 상자로 나뉜 제품 · 발주서 아이템 네임 = CI 설명
     assert r7[3]['상'] != '맞음' and r7[4]['상'] == '없음'                         # 코드는 같아도 색이 다름 · 수량만 같은 딴 제품은 후보 아님
+    스단 = {k: (k, n) for k, n in (('w_t', '위키 책상 (상판_top)'), ('w_l', '위키 책상 (다리_leg)'), ('w_c', '위키 수납정리함_화이트'), ('h112233', '2인시공 부품(AS용)'), ('t_p', '팅 의자_핑크'), ('t_g', '팅 의자_그레이'), ('t_cp', '팅 의자커버_핑크'), ('t_cg', '팅 의자커버_그레이'))}
+    스 = {'26-900-DX-01': ['위키 책상 (상판_top)\t1', '위키 책상 (다리_leg)\t2', '위키 수납정리함_화이트(CASE)\t3', '2인시공 부품\t11-22-33', '팅 의자_핑크\t4', '팅 의자_그레이\t5', '팅의자커버 (컬러혼적)\t6']}
+    스파 = [{**파('CI', ['Description', 'Model', 'Quantity', '(이름 없는 칸)']), '차수': c} for c in ('26-900-DX-01', '26-901-DX-02')]
+    r8 = 잇기(스파, [{'f': f, '값': {'Description': d, 'Model': m, 'Quantity': q, '(이름 없는 칸)': e}} for f, d, m, q, e in (
+        (0, 'DESK\n(W/LEG, W/BOOKSHELF)', 'XLX120', '235', '수납함(o)'), (0, 'DESK\n(W/LEG, W/BOOKSHELF)', 'XLX120', '8', ''), (0, 'SPARE PARTS', 'XLX120', '7 CTNS\n( 122 PCS)', ''), (0, 'CHAIR COVER\nPINK 50/GREY 50', 'YB606B', '100', ''),
+        (0, 'CHAIR', 'YB606B', '100', ''), (0, 'CHAIR', 'YB606B', '90', ''), (0, 'DESK\nSAMPLE', 'HX-120', '1', ''), (1, 'DESK\n(W/LEG, W/BOOKSHELF)', 'XLX120', '240', ''), (1, 'DESK LEG', 'XLX120', '9', ''), (0, 'SPARE PARTS', 'XLX120', 'CTNS\n(  PCS)', ''))], 스단,
+        {'26-900-DX-01': [('t_p', 60), ('t_g', 40)], '26-901-Dx-02': [('w_t', 240), ('w_l', 240)]}, 스티커=스)
+    assert [(o['상'], o['코드']) for o in r8[:4]] == [('맞음', ['w_t', 'w_l', 'w_c']), ('맞음', ['w_t', 'w_l']), ('맞음', ['h112233']), ('맞음', ['t_cp', 't_cg'])] and r8[2]['양'] == 7 and r8[3]['나눔'] == {'t_cp': 50, 't_cg': 50}, r8[:4]
+    assert r8[4]['나눔'] == {'t_p': 60, 't_g': 40} and r8[5]['상'] == '확인' and r8[6]['상'] != '맞음' and r8[7]['코드'] == ['w_t', 'w_l'] and r8[8]['상'] == '확인' and '양' not in r8[9] and '홀' not in r8[0] and r8[0]['명키'] != r8[1]['명키']   # 색 수량 = 구매발주 합이 같을 때만 · 견본 · 스티커 없는 차수 = 구매발주 수량까지
     print('✓ 시험 통과')
 
 

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.38.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.39.0
+     v1.39.0(12-26): 사장님 「디럭스 선적서류 폴더에 큐알큐드 엑셀파일이 있는데 이게 차수별로 포함된 단품박스에 붙이는 스티커거든? 거기에 단품명 나와 있다」 — 디럭스 CI 줄을 QR 스티커 단품명으로 이음(tools/수입서류단품.py). 한 줄에 색마다 적은 수량은 `단품.나눔` 으로 견줌 · 구매입고 차수가 수량만 같은 것인데 발주 제목에 딴 차수가 적혀 있으면 제목을 따름
      v1.38.0(12-26): 사장님 「수입관리업체에 서류관리에 있는 제헤우드 자료이용해서 동일한 제헤우드 박스 만들어줘」 — 제헤우드만 수입서류 폴더가 아니라 서류관리 창고 `docs_files` 를 박스를 열 때 읽음(제헤우드서류.js, 읽기만). 서류관리에 새 서류가 뜨면 여기도 나옴. 업체 박스의 차수 수 = 창고 `_제헤우드차수`.
      v1.37.0(12-26): 사장님 「YIJIAYI 초반 발주서랑 CI 보면 제품명에 해당 사진 있는데 이사진 단품매칭에 제품명 별로 정리해서 사진 보기 만들어줘」 · 「크지않게 작게 형태만 알아볼정도면 된다」 — 단품매칭 제품명 왼쪽에 작은 사진(창고 `_제품사진_<거래처>` · 도구 tools/수입제품사진.py). 누르면 커지는 것 없음.
      v1.36.1(12-26): 빨강 기준을 공용 단추로 옮김(업체별 단품명 · 발주준비 · 주문관리도 같음).
@@ -260,7 +261,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.38.0</div>
+  <div class="badge">v1.39.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -627,7 +628,8 @@ const 입고일말 = 날 => 날.slice(2);   /* 2026-10-22 → 26-10-22 */
 function 차수맞춤(k){
   const 맵 = new Map();
   for(const g of ['CI', 'PO']) for(const d of 보일서류(k, g, '')){
-    const 줄들 = d.몸.filter(x => x.단품 && x.단품.양 > 0).map(x => { const 이 = 줄연결(x); return { 코드들: 이 ? 이.코드들 : [], 양: x.단품.양, 짐작: !!(이 && 이.단서) }; });
+    const 줄들 = d.몸.filter(x => x.단품 && x.단품.양 > 0).flatMap(x => { const 이 = 줄연결(x), 코드들 = 이 ? 이.코드들 : [], 나 = x.단품.나눔, 짐작 = !!(이 && 이.단서);   /* 나눔 = 한 줄에 색마다 적은 수량(「Pink 50 Gray 50」) */
+      return 나 && 코드들.length && 코드들.every(c => 나[c]) ? 코드들.map(c => ({ 코드들: [c], 양: 나[c], 짐작 })) : [{ 코드들, 양: x.단품.양, 짐작 }]; });
     if(!맵.has(d.x0.차수)) 맵.set(d.x0.차수, { 차수: d.x0.차수, 서류들: [] });
     맵.get(d.x0.차수).서류들.push({ 갈: g, 날: d.x0.날짜 || '', 줄들 });
   }
@@ -673,7 +675,8 @@ function 입고쪽(k){
   const h = `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '다시 받기' : '벤더피아에서 불러오기'}</button><span class="표자리" style="padding:0">${글(입고말 || (입고 ? `벤더피아 구매사명 ${[...new Set(줄.map(r => r.사))].join(', ') || (묶음.find(g => g.이름 === k) || {}).구 || k} · 작년 이달부터 ${줄.length.toLocaleString()}건` : '벤더피아에 로그인된 컴퓨터에서 보입니다.'))}</span></div>`;
   if(!입고) return h;
   if(!줄.length) return h + '<div class="state"><div class="big">작년 이달부터 구매입고가 없습니다</div></div>';
-  const 차맵 = 차수맞춤(k); for(const r of 줄) if(!차맵.has(r.po)){ const 차수 = 제목차수(r.제목); if(차수) 차맵.set(r.po, { 차수, 상: '제목' }); }
+  const 차맵 = 차수맞춤(k); for(const r of 줄){ const c = 차맵.get(r.po); if(c && c.상 !== '수량') continue;   /* 수량만 같은 것은 발주 제목에 딴 차수가 적혀 있으면 제목 */
+    const 차수 = 제목차수(r.제목), 서 = c && 차수 && 서류차수(k, { 차수 }); if(차수 && (!c || (서 && 서 !== c.차수))) 차맵.set(r.po, { 차수, 상: '제목' }); }
   if(!날필){   /* v1.27.0 입고일마다 박스 하나 — 최근 것 먼저 · v1.30.0 얇고 긴 박스 목록 */
     const 날들 = new Map(); for(const r of 줄) 날들.set(r.날, [...(날들.get(r.날) || []), r]);
     return h + '<div class="박스판"><div class="긴박스들">' + [...날들].sort((a, b) => b[0].localeCompare(a[0])).map(([날, 들]) => `<a href="${글(자리글(k, '입고', 날))}"><b>${입고일말(날)}</b><span>${차수글(차맵, 들)}</span><small>단품 ${new Set(들.map(r => r.코드)).size}개</small><small>입고 ${들.reduce((a, r) => a + (수로(r.입고) || 0), 0).toLocaleString()}개</small></a>`).join('') + '</div></div>';

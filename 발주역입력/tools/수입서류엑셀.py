@@ -307,11 +307,25 @@ def 드번호(길):   # 드라이브 동기 폴더가 파일마다 적어 둔 �
     return r.stdout.strip() if r.returncode == 0 else ''
 
 
+def 스티커(시트):
+    """상자에 붙이는 QR 스티커 엑셀 → [「상품명 칸 글\t하우저 상품코드」] — 발주서·CI 에는 안 섞고 단품 잇는 단서로만(수입서류단품.py)"""
+    나 = []
+    for _, rows in 시트:
+        옆 = lambda 꼴: next((엔(v) for r in rows for i, x in enumerate(r) if x and not 덮임(x) and re.search(꼴, x) for v in r[i + 1:] if v and not 덮임(v)), '')
+        x = 옆(r'^\s*상품명\s*$') + '\t' + 옆('상품코드')
+        if x[0] != '\t' and x not in 나: 나.append(x)
+    return 나
+
+
 def 읽기(차수들):
     """한 거래처 → (모음, 목록 [{차수, PO:[], CI:[]}], 못 가린 시트들)"""
-    모음 = {'파일들': [], '줄': []}; 목 = [{'차수': c['차수'], 'PO': [], 'CI': []} for c in 차수들]; 못 = []; 본 = set()
+    모음 = {'파일들': [], '줄': [], '스티커': {}}; 목 = [{'차수': c['차수'], 'PO': [], 'CI': []} for c in 차수들]; 못 = []; 본 = set()
     for c, 자 in zip(차수들, 목):
         for 이, 길 in c['엑셀']:
+            if re.search(r'外箱|标签|QR', 이, re.I):
+                for x in 스티커(시트들(길)):
+                    if x not in 모음['스티커'].setdefault(c['차수'], []): 모음['스티커'][c['차수']].append(x)
+                continue
             if 뺀이름.search(이): 못.append((c['차수'], 이, '뺀 이름')); continue
             for 시트, rows in 시트들(길):
                 g = 시트갈래(rows); 파 = 이.split('/')[-1]
@@ -348,6 +362,7 @@ def 시험():
     assert 머리찾기([['QUANTITY', '', 'AMOUNT', 'desc'], ['', '', '', ''], ['base', '70', '27', 'QUANTITY', 'HS CODE', 'item']], 1) is None
     색표 = [['가', '1', '', '2', '3'], ['나', '', '4', '', '4'], ['다', '5', '5', '5', '15']]
     assert 수량합칸(['품명', 'WH', 'BK', 'NO', 'Total'], 색표) == {4} and not 수량합칸(['품명', 'Qty', 'BK', 'Price', 'Total'], [r[:4] + ['99'] for r in 색표])
+    assert 스티커([('桌上', [['', '상품명', 옆합, '가나 책상 (상판)'], ['하우저 상품코드', '', '11-22-33']]), ('빈', [['x']])]) == ['가나 책상 (상판)\t11-22-33']
     assert 금액글뺌('실리콘 패드 2,000개*9위안화') == '실리콘 패드 2,000개' and 금액글뺌('*26차 부터 100 -> 200으로 단가 변경') == '*26차 부터 단가 변경'
     assert 금액뺌('PI/가 PI 20251207_TT1,234.50.xlsx') == 'PI/가 PI 20251207.xlsx' and 차수이름('HAPPYCO', '26-8 - HAPPYCO', '', []) == '해피코 26-8차'
     print('✓ 시험 통과')
