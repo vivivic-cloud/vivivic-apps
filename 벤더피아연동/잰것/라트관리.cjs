@@ -13,6 +13,7 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   /* 가짜 Lot — 단품 L1 에 Lot 하나(둘 다 입고 전), 만들면 는다 */
   const Lot들 = { AAAAAAA: { 메모: 'P-1', 줄: [['001', '생성', '', ''], ['002', '생성', '', '']] } }, 입고들 = [], 출력들 = [];
   let 다음Lot = 1;
+  const 송장물음 = [], 오늘 = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).replace(/-/g, '');
   p.on('pageerror', (e) => 오류.push(String(e)));
   await p.route('**/*', (r) => {
     const u = new URL(r.request().url()), html = (body) => r.fulfill({ contentType: 'text/html; charset=utf-8', body });
@@ -67,6 +68,11 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
         Lot들[g('tbLotNo')] = { 메모: g('tbMemo'), 줄: Array.from({ length: +g('tbSeq') }, (_, i) => [String(i + 1).padStart(3, '0'), '생성', '', '']) };
       }
       return html(`<body><form method="post"><input type="hidden" name="ctl00$Contents$hdMODE" value="NEW"><input id="tbLotNo" name="ctl00$Contents$tbLotNo" value="NEW000${다음Lot++}"><input id="tbSeq" name="ctl00$Contents$tbSeq"><input id="dcStartDt" name="ctl00$Contents$dcStartDt" value="2026-12-23"><input id="tbMemo" name="ctl00$Contents$tbMemo"><input type="image" id="btnSave" name="ctl00$Contents$btnSave"></form></body>`);
+    }
+    if (/LotNoCheckingList/i.test(u.pathname) && r.request().resourceType() !== 'document') {
+      const 찾 = r.request().method() === 'POST' ? 몸().get('ctl00$Contents$txtInvoiceNo') : '';
+      if (찾) 송장물음.push(찾 + '|' + 몸().get('ctl00$Contents$dcStartDt'));
+      return html(`<body><form><input id="dcStartDt" name="ctl00$Contents$dcStartDt"><input id="dcEndDt" name="ctl00$Contents$dcEndDt"><input id="txtInvoiceNo" name="ctl00$Contents$txtInvoiceNo"><input type="image" id="btnSearch" name="ctl00$Contents$btnSearch"></form><table id="oGrid">${머('oGrid', [['memo', 'Lot송장번호'], ['totalQty', '생성']])}${몸줄([...new Set(Object.values(Lot들).map((v) => v.메모).concat('9' + 오늘 + '9', '9' + 오늘 + '10', '19' + 오늘 + '50'))].filter((v) => v.includes(찾)).map((v) => [v, 1]))}</table></body>`);
     }
     if (/goodsLotPopup/i.test(u.pathname)) {
       const m = 몸(), g = (k) => m.get('ctl00$Contents$' + k) || '', 번호 = g('hdLotNo');
@@ -166,15 +172,18 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   await p.click('.vp-바코드칸 td button');
   await p.waitForFunction(() => document.querySelectorAll('.vp-바코드칸 td').length);
   재(await 바표(0) === 'AAAAAAA|2|0|0|2026-12-23|P-1', '단품 = 만든 Lot 목록');
+  await p.waitForFunction(() => document.querySelector('.vp-바코드폼 [name=송장]').value);
+  재(await p.inputValue('.vp-바코드폼 [name=송장]') === '9' + 오늘 + '11' && await p.$eval('.vp-바코드폼 [name=송장]', (x) => x.readOnly), '송장번호 = 매입처번호+오늘+차수(가장 큰 것 다음, 남의 번호는 안 셈), 못 고친다');
   await p.click('.vp-바코드폼 button'); 재(/1~999/.test(await 말글('1~999')), '수량 없이는 안 만든다');
   const 앞보냄 = 보냄.length;
   Lot거절 = true; await p.fill('.vp-바코드폼 [name=수량]', '3'); await p.click('.vp-바코드폼 button');
   재(/만들어지지 않았습니다.\n벤더피아: 송장번호를/.test(await 말글('만들어지지')) && 보냄.length === 앞보냄 + 1, '벤더피아가 안 받으면 까닭을 보인다 · 다시 안 보낸다');
-  Lot거절 = false; await p.fill('.vp-바코드폼 [name=송장]', 'P-2'); await p.click('.vp-바코드폼 button');
+  Lot거절 = false; Lot들.다른 = { 메모: '9' + 오늘 + '11', 줄: [] };   // 그사이 다른 컴퓨터가 11차를 만듦
+  await p.click('.vp-바코드폼 button');
   재(/바코드 3개를 만들었습니다/.test(await 말글('만들었습니다')), '바코드 만들기');
   await p.waitForFunction(() => document.querySelectorAll('.vp-바코드칸 table').length === 2);
   const 새Lot = Object.keys(Lot들).at(-1);
-  재(/^true\|177NEW\d+001\|입고 전\|\/true/.test(await 바표(1)) && 보냄.at(-1).get('ctl00$Contents$tbSeq') === '3' && 보냄.at(-1).get('ctl00$Contents$tbMemo') === 'P-2', '만든 Lot 가 바로 열리고 입고 전인 것이 골라져 있다');
+  재(/^true\|177NEW\d+001\|입고 전\|\/true/.test(await 바표(1)) && 보냄.at(-1).get('ctl00$Contents$tbSeq') === '3' && 보냄.at(-1).get('ctl00$Contents$tbMemo') === '9' + 오늘 + '12', '만든 Lot 가 바로 열리고 입고 전인 것이 골라져 있다');
   await p.waitForFunction(() => !document.querySelector('.vp-입고').disabled);
   await p.click('.vp-입고'); 재(/창고를 골라/.test(await 말글('창고를')) && !물음들.length, '창고를 안 고르면 입고 안 함');
   await p.selectOption('.vp-바코드띠 select', '131');

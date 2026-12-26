@@ -230,7 +230,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     const [목록칸, 상세칸] = 판.children;
     const [새로, 때, 박스들, 상세, 창고칸, 바코드칸] = [".vp-새로", ".vp-때", ".vp-박스들", ".vp-상세", ".vp-창고고르기 select", ".vp-바코드칸"].map((s) => 판.querySelector(s));
     const 공장 = '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>';
-    let 머리 = [], 재고 = [], Lot = [], Lot말 = "", 매입처이름들 = [];   // Lot 한 줄 = [창고, 단품코드, 단품명, 옵션, 수량, 매입처]
+    let 머리 = [], 재고 = [], Lot = [], Lot말 = "", 매입처번호 = new Map();   // 매입처번호 = 이름 → 벤더피아 매입처 코드. Lot 한 줄 = [창고, 단품코드, 단품명, 옵션, 수량, 매입처]
 
     function 표(칸, 머리, 줄들, 열쇠) {
       const 통 = 칸.appendChild(document.createElement("div"));
@@ -320,7 +320,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
         const 소속일 = 소속받기().then(() => "", (e) => " · ⚠ 업체별 단품명을 못 받아 소속 박스가 지금과 다를 수 있습니다: " + e.message);
         const src = await 문서(재고주소, 창고표식), 줄들 = [];
         let 총 = 0;
-        매입처이름들 = [...(src.getElementById("ddlSupplier")?.options || [])].filter((o) => o.value !== "전체").map((o) => o.text.trim());   // 재고가 없는(새로 등록한) 매입처도 박스로
+        매입처번호 = new Map([...(src.getElementById("ddlSupplier")?.options || [])].filter((o) => o.value !== "전체").map((o) => [o.text.trim(), o.value]));   // 재고가 없는(새로 등록한) 매입처도 박스로
         await VP_DATA.list(cfg, 재고주소, "전체", {}, (h, 몫, 받은, 전체) => {
           머리 = h; 총 = 전체; 줄들.push(...몫);
           때.textContent = "재고조회를 받는 중… " + 글수(줄들.length) + " / " + 글수(전체);
@@ -353,7 +353,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     const 재고관리처 = (x) => 관리처(x[칸("단품코드")], x[칸("매입처")]);
     function 박스그리기() {
       const 몫들 = Map.groupBy(재고, 재고관리처);
-      for (const m of [...Lot.map((x) => x.매입처), ...매입처이름들]) if (!몫들.has(m)) 몫들.set(m, []);
+      for (const m of [...Lot.map((x) => x.매입처), ...매입처번호.keys()]) if (!몫들.has(m)) 몫들.set(m, []);
       const 종 = (몫) => new Set(몫.map((x) => x[칸("단품코드")])).size;
       박스들.replaceChildren(...[...몫들].map(([m, 몫]) => [m, 몫, 종(몫)]).sort((a, z) => z[2] - a[2]).map(([m, 몫, n]) =>
         박스(m || "매입처 없음", 공장, 글수(n) + "종 · 양품 " + 글수(몫.reduce((a, x) => a + 수(x[칸("양품수")]), 0)), () => 상세열기(m))));
@@ -427,6 +427,21 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       글.append(doc.getElementById("btnLotDetailSearch").name, "Button");
       const 뒤 = await 문서(주소, "#hdLotNo", { method: "POST", body: 글 });
       return { 줄들: 표줄(뒤, "dGrid").filter((x) => x.lotNo === Lot번호), 창고들: [...뒤.getElementById("ddlWarehouse2").options].filter((o) => o.value !== "-1").map((o) => [o.value, o.text.trim()]) };
+    }
+    /* 송장번호 = 매입처번호 + 오늘년월일 + 오늘 라트발행차수 (12-26 사장님 「송장번호는 매입처번호+오늘년월일+오늘라트발행차수」).
+       차수 = 그 매입처가 오늘 만든 송장번호 가운데 가장 큰 것 + 1 — 벤더피아 「Lot입고확인」 을 송장번호로 조회해 센다(다른 컴퓨터에서 만든 것도 들어간다).
+       shortcut: 두 컴퓨터가 같은 순간에 누르면 같은 번호가 될 수 있다, 겹친 일이 생기면 만든 뒤 다시 세어 본다 */
+    async function 송장번호짓기(m) {
+      const 번호 = 매입처번호.get(m);
+      if (!번호) throw new Error("이 박스는 벤더피아 매입처번호가 없어 송장번호를 만들 수 없습니다.");
+      const 확인길 = "/System/Stock/LotNoCheckingList.aspx", 오늘 = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }), 앞 = 번호 + 오늘.replace(/-/g, "");
+      const doc = await 문서(확인길, "#txtInvoiceNo"), 글 = new URLSearchParams(new FormData(doc.forms[0])), 이름 = (id) => doc.getElementById(id).name;
+      글.set(이름("dcStartDt"), 오늘); 글.set(이름("dcEndDt"), 오늘); 글.set(이름("txtInvoiceNo"), 앞);
+      글.append(이름("btnSearch") + ".x", "5"); 글.append(이름("btnSearch") + ".y", "5");
+      const 뒤 = await 문서(확인길, "#txtInvoiceNo", { method: "POST", body: 글 });
+      if (!뒤.querySelector('#oGrid th[data-ig*=":key:memo:"]')) throw new Error("벤더피아 Lot입고확인 화면이 바뀌어 송장번호를 만들 수 없습니다.");
+      const 차수들 = 표줄(뒤, "oGrid").filter((x) => x.memo.startsWith(앞)).map((x) => Number(x.memo.slice(앞.length))).filter(Number.isInteger);
+      return 앞 + (Math.max(0, ...차수들) + 1);
     }
     async function 바코드만들기(단품, 수량, 송장) {
       const 주소 = Lot주소들(만들기길, 단품, { LotNo: "" }), doc = await 문서(주소, "#tbLotNo");
@@ -553,7 +568,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       const 폼 = document.createElement("form"), 말 = document.createElement("output"), Lot칸 = document.createElement("div"), 줄칸 = document.createElement("div");
       단품뒤로 = () => { if (!일중) 단품목록보기(m); };     // 벤더피아에 쓰는 중에는 안 움직인다
       폼.className = "vp-바코드폼"; 폼.noValidate = true; 폼.autocomplete = "off";
-      폼.innerHTML = `<label>수량 <input name="수량" inputmode="numeric" maxlength="3"></label><label>송장번호 <input name="송장" placeholder="안 적어도 됩니다"></label><button type="submit">바코드 만들기</button>`;
+      폼.innerHTML = `<label>수량 <input name="수량" inputmode="numeric" maxlength="3"></label><label>송장번호 <input name="송장" readonly placeholder="자동"></label><button type="submit">바코드 만들기</button>`;
       바코드칸.replaceChildren(만든것("h2", 단품.명 + " (" + 단품.코드 + (단품.옵션 ? " · " + 단품.옵션 : "") + ")" + (단품.보관 !== m ? " — 보관 " + 단품.보관 : "")), 폼, 말, Lot칸, 줄칸);
       const 알리기 = (글, 종류) => { 말.textContent = 글; 말.dataset.종류 = 종류 || ""; };
       let 일중 = false;
@@ -622,18 +637,20 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       }
       폼.addEventListener("submit", (e) => {
         e.preventDefault();
-        const 수량 = Number(폼.elements.수량.value.trim()), 송장 = 폼.elements.송장.value.trim();
+        const 수량 = Number(폼.elements.수량.value.trim());
         if (!Number.isInteger(수량) || 수량 < 1) { 폼.elements.수량.focus(); return 알리기("수량을 1~999 숫자로 적어 주세요.", "탈"); }
         일하기("바코드를 만드는 중…", async () => {
+          const 송장 = await 송장번호짓기(m);       // 누른 때 다시 센다
           const { Lot번호, 줄들, 만든 } = await 바코드만들기(단품, 수량, 송장);
           폼.reset();
           Lot그리기(줄들);
-          알리기("바코드 " + 글수(만든) + "개를 만들었습니다. (Lot " + Lot번호 + ")", "됨");
+          알리기("바코드 " + 글수(만든) + "개를 만들었습니다. (Lot " + Lot번호 + " · 송장번호 " + 송장 + ")", "됨");
           await Lot열기(Lot번호);
+          폼.elements.송장.value = await 송장번호짓기(m).catch(() => "");
         });
       });
       폼.elements.수량.focus();
-      await 일하기("Lot 를 받는 중…", async () => { Lot그리기(await Lot목록(단품)); 알리기(""); });
+      await 일하기("Lot 를 받는 중…", async () => { Lot그리기(await Lot목록(단품)); 폼.elements.송장.value = await 송장번호짓기(m); 알리기(""); });
     }
 
     창고칸.addEventListener("change", () => 상세그리기());
