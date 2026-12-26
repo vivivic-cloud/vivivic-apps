@@ -87,7 +87,7 @@ document.addEventListener('mousemove', e => {
 let 창 = null, 지금규격 = '', 지금줄 = '', 지금짝 = null;   /* v9 (12-22) 지금짝 = 그 줄 { 모들, 부속 } — 틀이 제품명·부속명 맞는 명세를 맨 위로 */   /* v6 지금줄 = 팝업을 연 줄 품번(로앤 틀 보링규격 누름 → 그 줄 보링수량) */
 let 틀들 = {};   /* 출처 → iframe(지금 쓰는 쪽 — 화면 안 또는 외부 창) */
 let 안틀 = 틀들, 밖 = null;   /* v8 외부 창 */
-const 틀판 = 'l1.63.0-i1.61.0';
+const 틀판 = 'l1.64.0-i1.62.0';
 const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
 const 나눔열쇠 = 열쇠 + '_나눔', 틀최소 = 120;   /* v5 경계 = 로앤 틀 몫(0~1) */
 let 나눔 = (() => { try{ const v = +localStorage.getItem(나눔열쇠); return v > 0 && v < 1 ? v : null; }catch(e){ return null; } })(), 나눔끈 = null;
@@ -163,6 +163,7 @@ function 받기(e){
   if(e.origin !== location.origin || !e.data) return;
   if(e.data.규격팝업준비 && 틀들[e.data.규격팝업준비]) 보냄(e.data.규격팝업준비);
   else if(e.data.엣지팝고름 != null && e.data.규격 === 지금규격){ if(지금줄 && window.엣지팝고름) window.엣지팝고름(지금줄, e.data.엣지팝고름); }   /* v7 (12-17) 영림원품목등록 v2.344.0 이룸 엣지규격 */
+  else if(e.data.경첩팝고름 != null && e.data.규격 === 지금규격){ if(지금줄 && window.경첩팝고름) window.경첩팝고름(지금줄, e.data.경첩팝고름); }   /* v35 (12-27) */
   else if(e.data.보링팝고름 != null && e.data.규격 === 지금규격){ if(지금줄 && window.보링팝고름) window.보링팝고름(지금줄, e.data.보링팝고름); }   /* v6 (12-17) 영림원품목등록 v2.341.0 */
   else if(e.data.규격팝업 && 틀들[e.data.규격팝업] && e.data.규격 === 지금규격){ 줄수[e.data.규격팝업] = e.data.줄수; 틀높이(); }
 }
