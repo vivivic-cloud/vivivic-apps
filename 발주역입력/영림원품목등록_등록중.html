@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 영림원품목등록_등록중 — 영림원품목등록 중 아직 등록이 다 안 끝난 제품만(셈·화면 = 공용 영림원품목등록.js, window.작업쪽).
      분배 방(사장님, 11-29): 「등록 중인 제품」만 다루는 새 작업 페이지(버벅임 해결) — 기존 영림원품목등록은 그대로(완료 보기용).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.269
-     v1.0.269(12-27): 명세의 「측판R」 을 측판R 없이 중측판R 만 있는 제품에서는 중측판R 로 — 보링수량·엣지면 자동
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.270
+     v1.0.270(12-27): 명세의 「측판R」 을 측판R 없이 중측판R 만 있는 제품에서는 중측판R 로 — 보링수량·엣지면 자동
+     v1.0.269(12-27): 공용 영림원품목등록 v2.404.0(내추럴오크 결보호 자동값 · 추천은 이 쪽에 안 보임)
      v1.0.268(12-27): 규격 팝업(로앤 v1.62.0 · 이룸 v1.60.0) = 누른 제품과 이름이 많이 겹치는 명세 먼저 — 규격줄짝에 제품 이름을 같이 보냄
      v1.0.267(12-27): 공용 영림원품목등록 v2.402.0(다시 칠하기 빠르게)
      v1.0.266(12-27): 공용 영림원품목등록 v2.401.0(연결된 제품마다 명세 엣지면·보링수량)
@@ -280,14 +281,14 @@
 <script src="../shared/쓰기지킴.js?v=12-25"></script><script src="../shared/끊김알림.js?v=1"></script><script src="../shared/돈자리.js?v=1"></script><script>쓰기지킴.상태.로그인필요 = true;</script>   <!-- v2.186.0 입력폼 로그인 없으면 쓰기 안 함 -->   <!-- 쓰기 안전장치(옛 판·잦은 쓰기 멈춤) — 모듈보다 먼저 -->
 <script>window.작업쪽 = true;</script>   <!-- 등록중 쪽 갈래(영림원품목등록.js) -->
 <script type="module" src="영림원품목등록_폼.js?v=2.372.0"></script>   <!-- 창고·입력폼 로그인(두 쪽 같이) -->
-<link rel="stylesheet" href="영림원품목등록.css?v=2.399.0">
+<link rel="stylesheet" href="영림원품목등록.css?v=2.404.0">
 </head>
 <body class="받는중">
 <div class="wrap">
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="메뉴접기" onclick="document.body.classList.toggle('메뉴펼침');메뉴글()">메뉴 ▾</button> <a class="chip" id="폼메뉴" hidden style="margin-top:6px;text-decoration:none"></a></div>   <!-- 위 메뉴 접기·펼치기(기존 쪽과 같음) -->
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.0.269</div>
+  <div class="badge">v1.0.270</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="머리줄"><h1>영림원품목등록 등록중</h1><div id="설정" class="탭단추" hidden><div class="설정이름">입력설정</div><div class="기타줄"></div></div></div>
@@ -306,7 +307,7 @@
 <script>칸넓이.달기(document.getElementById('속'), { 열쇠:'영림원품목등록_칸넓이', 묶음: () => { const b = document.querySelector('.탭단추 .chip.on:not([data-t])'); return b ? b.dataset.u : ''; }, 꾹:true });</script>
 <script src="색상두께자재.js?v=9"></script>   <!-- v2.218.0 색상 목록(색상두께자재.목록셈) -->
 <script src="출고줄.js?v=3"></script><script src="부속따름.js?v=2"></script>
-<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.404.0"></script>   <!-- 셈·화면(두 쪽 같이) -->
+<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.405.0"></script>   <!-- 셈·화면(두 쪽 같이) -->
 <script src="../보링변환/보링도면.js?v=3"></script><script src="보링검색.js?v=19"></script>   <!-- v1.0.10 보링수량 검색 -->
 <script src="../shared/폼결과.js?v=6"></script>   <!-- v2.179.0 입력폼 지금 상태 · v4 등록중 쪽 고정 -->
 <script src="영림원품목등록_등록저장.js?v=2.399.0"></script>

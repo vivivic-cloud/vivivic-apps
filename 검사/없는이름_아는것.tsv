@@ -7,3 +7,15 @@
 벤더피아연동/johon-read.js	pageToSupplierMap
 벤더피아연동/johon-read.js	currentFullData
 조혼가구/조혼가구.html	__app_id
+# 화면 안에서 도는 시험 조각(page.evaluate) — 영림원품목등록 화면의 이름을 씀
+발주역입력/tools/칸속도시험.mjs	바꿈
+발주역입력/tools/칸속도시험.mjs	받은
+발주역입력/tools/칸속도시험.mjs	품목시트
+발주역입력/tools/칸속도시험.mjs	공통판
+발주역입력/tools/칸속도시험.mjs	캐시비움
+발주역입력/tools/칸속도시험.mjs	연동칠
+발주역입력/tools/칸속도시험.mjs	칸칠
+발주역입력/tools/칸속도시험.mjs	추천칠
+발주역입력/tools/칸속도시험.mjs	등록잠긴
+발주역입력/tools/칸속도시험.mjs	조혼값
+발주역입력/tools/칸속도시험.mjs	입력
