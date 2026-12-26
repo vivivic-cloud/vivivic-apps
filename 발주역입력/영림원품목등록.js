@@ -4651,13 +4651,14 @@ function 제품오류들(){   /* 메뉴 → 품번 → 까닭(입력폼 오류 �
       else m.set(메 === '워크센터' ? k.split('\t')[0] : k, 왜); } }
   return o; }
 function 제품단계들(){   /* → [{p, 명, 단:[{u, 메, n, 갈, 수:{완료…}, 오:[품번, 까닭]}]}] · 못 읽음 = null */
-  const 품 = 보일품목(); if(!품) return null; const 지 = 제품지도(), 속 = new Map(), 오류 = 제품오류들();
+  const 품 = 보일품목(); if(!품) return null; const 지 = 제품지도(), 속 = new Map(), 오류 = 제품오류들(), 부속 = new Set(품.map(o => o.p));
   for(const [q, p] of 지){ if(!속.has(p)) 속.set(p, []); 속.get(p).push(q); }
   return 품.filter(o => !o.반).map(o => ({ p:o.p, 명:o.명, 단:제품탭들.map(u => { const 메 = 칩탭[u], a = 제품칸[u] && 제품칸[u].get(o.p), 수 = {}, mm = 메뉴칩[메]; let 오 = null;
     for(const q of 속.get(o.p) || []){ const 왜 = 오류[u].get(q), 칩 = 줄칩(메, q); if(왜 !== undefined && !(칩 && 칩[0] !== '오류')){ 수.오류 = (수.오류 || 0) + 1; if(!오) 오 = [q, 왜]; continue; }
-      if(칩) 수[칩[0]] = (수[칩[0]] || 0) + 1; else if(mm && mm.has(q)) 수['저장 전'] = (수['저장 전'] || 0) + 1; }
+      if(칩) 수[칩[0]] = (수[칩[0]] || 0) + 1; else if(mm && mm.has(q)) 수['저장 전'] = (수['저장 전'] || 0) + 1;
+      else if(메 === '외주계약' ? !줄칩('품목', q) && !줄칩('재공품', q) : (메 === '재공품') === !부속.has(q)) 수.빠짐 = (수.빠짐 || 0) + 1; }   /* v2.394.1 입력폼 문서 없는 부속이 있으면 「완료」 아님(같이 쓰는 부속 하나만 완료인 제품) · 외주계약 = 본사 공정은 줄이 없어 품목·재공품 문서로 봄 */
     return { u, 메, n:a ? a.n : 0, 갈:a ? a.갈 : '', 수, 오 }; }) })); }
-const 단계상태 = d => d.수.오류 ? '오류' : d.n ? '확인필요' : ['진행중', '대기', '저장 전', '완료'].find(t => d.수[t]) || '';
+const 단계상태 = d => d.수.오류 ? '오류' : d.n ? '확인필요' : ['진행중', '대기', '저장 전', '완료'].find(t => d.수[t] && !(t === '완료' && d.수.빠짐)) || '';
 /* 제품등록의 등록저장 진행·멈춘 까닭 = 글로(폰은 title 이 안 보임) — 중계가 없으면 못 누르거나 중단된 까닭 */
 function 제품중계칠(){ const el = document.querySelector('#속 .제품중계'), 저 = document.getElementById('등록저장'); if(!el || !저) return;
   const 중 = window.등록중계 && (window.등록중계.흐 || '기존') === 보기흐름 ? window.등록중계 : null, 나쁨 = 중 ? 중.색 === 'bad' : 저.classList.contains('중단') || 저.classList.contains('막힘');
@@ -4665,7 +4666,7 @@ function 제품중계칠(){ const el = document.querySelector('#속 .제품중�
 function 제품등록그리기(){
   const 속 = document.getElementById('속'), 다 = 받음끝 && 제품탭들.every(u => 제품칸[u]) ? 제품단계들() : null;
   if(!다){ 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; if(받음끝) 흐름상태예약(); return; }
-  const 태 = d => 단계상태(d), 갈래 = [['', '전체', () => true], ['확인필요', '확인필요', x => x.단.some(d => d.n)], ['오류', '오류', x => x.단.some(d => d.수.오류)], ['대기', '대기·진행중', x => x.단.some(d => d.수.대기 || d.수.진행중)], ['완료', '완료', x => x.단.every(d => ['완료', ''].includes(태(d))) && x.단.some(d => d.수.완료)]];
+  const 태 = d => 단계상태(d), 갈래 = [['', '전체', () => true], ['확인필요', '확인필요', x => x.단.some(d => d.n)], ['오류', '오류', x => x.단.some(d => d.수.오류)], ['대기', '대기·진행중', x => x.단.some(d => d.수.대기 || d.수.진행중)], ['완료', '완료', x => x.단.every(d => !d.수.빠짐 && ['완료', ''].includes(태(d))) && x.단.some(d => d.수.완료)]];
   const 맞 = 갈래.find(g => g[0] === 제품거름) || 갈래[0], 낱 = 제품찾.toLowerCase().split(/\s+/).filter(Boolean), 줄 = 다.filter(x => 맞[2](x) && 낱.every(w => (x.명 + ' ' + x.p).toLowerCase().includes(w)));
   const 만 = (t, 반, 글자, 붙) => { const e = document.createElement(t); if(반) e.className = 반; if(글자 != null) e.textContent = 글자; Object.assign(e, 붙 || {}); return e; };
   const 칩 = d => { const t = 태(d), 수 = t === '확인필요' ? ' ' + d.n : ''; return 만('span', '단칩 ' + (t.replace(' ', '') || '없음'), d.메 + (t ? ' ' + (t === '확인필요' ? '확인' : t) + 수 : '')); };
