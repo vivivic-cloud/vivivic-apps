@@ -20,7 +20,7 @@ const 짓 = () => { const D = new Map(), V = new Map(), 훅 = { 읽은뒤:null, 
 const 등 = 사이(읽('발주역입력/영림원품목등록_등록저장.js'), '  async function 묶음지움(', "  document.addEventListener('click', e => { const b = e.target.closest");
 const 해 = async (꾸밈, 문서들) => { const S = 짓(), 알 = [], 기 = []; for(const [p, x] of 문서들) S.넣(p, x);
   const 만든 = {}; for(const [p, x] of 문서들) if(!x.__part){ const [c, id] = p.split('/'); (만든[c.slice(4)] ||= []).push(id); }
-  const c = vm.createContext({ F:S.F, fs:{}, window:{}, console:{ warn(){} }, confirm:() => true, alert:t => 알.push(t), 기록:{ 기존:{ 만든 }, 조혼:null }, 공통컬:[], 만든수:() => 1, 다른:() => '조혼', 도는중:'', 도는흐:'',
+  const c = vm.createContext({ F:S.F, fs:{}, window:{}, console:{ warn(){} }, confirm:() => true, alert:t => 알.push(t), 기록:{ 기존:{ 만든 }, 조혼:null }, 공통컬:[], 만든수:() => 1, 앞칸:() => ({}), 다른:() => '조혼', 도는중:'', 도는흐:'',
     시작:async () => true, 시작확인:async () => true, 시작놓기:async () => {}, 폼:async () => {}, 상태갱신:async () => {}, 등록저장칠(){}, 중계(){}, 기록쓰기:async (h, o) => { 기.push(o); } });
   vm.runInContext(등 + ';globalThis.해제=해제', c); 꾸밈(S); await c.해제('기존'); return { S, 알, 기 }; };
 const 셋 = () => [['erp_items/a', { status:'대기', name:'가' }], ['erp_boms/b', { status:'대기', name:'나' }], ['erp_contracts/k', { status:'대기', __parts:['c0'] }], ['erp_contracts/k~c0', { __part:1, head:'k' }], ['erp_contracts/k~c9', { __part:1, head:'k' }]];
