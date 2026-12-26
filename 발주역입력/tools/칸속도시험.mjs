@@ -40,10 +40,12 @@ await p.addInitScript(P=>{const S=window.__S={},B='artifacts/vivivic-4b7ef/publi
  S[B+'발주역입력_업체별단품/_업체목록']={업체들:['시험가구']};S[B+'발주역입력_업체별단품/시험가구']={칸:['단품코드'],줄:ps.map(x=>({v:[x]}))};
  S[B+'발주역입력_영림원품목등록_입력/_x']={값:{}};
  {const V=S[B+'발주역입력_영림원품목등록_입력/_x'].값,m={합판코드:'mat1'};for(let i=0;i<P;i++){V['T'+i+'-0']={...m,...(i<4&&{결보호:'O'})};V['T'+i+'-1']={...m,...(i<6&&{결보호:'X'})};V['T'+i+'-2']={...m,...(i<6&&{결보호:i<4?'X':'O'})};}   /* 추천 시험: 상판 4제품(적음) · 지판 6제품 모두 X · 측판L 갈림 */
-  const 오={합판코드:'pb-00-xx-no'};V['T5-7']={...오,결보호:'O'};V['T6-7']=오;V['T6-8']=오;}
+  const 오={합판코드:'pb-00-xx-no'};V['T5-7']={...오,결보호:'O'};V['T6-7']=오;V['T6-8']=오;
+  if(P>10){const 흐='재단-엣지-보링';for(let i=0;i<7;i++)V['T'+i+'-6']={...m,공정흐름:흐};V['T7-6']={합판코드:'mat2',공정흐름:'재단'};V['T8-6']=m;   /* 이동선반 = 부속명만으로는 갈림 · 자재까지 보면 하나 */
+   for(const x of [3,9]){for(let i=0;i<6;i++)V['T'+i+'-'+x]={합판코드:'pb-18-aa',공정흐름:'재단'};V['T6-'+x]={합판코드:'pb-15-bb',공정흐름:흐};V['T7-'+x]={합판코드:'pb-18-cc'};}}}   /* 측판R · 마이다 = 처음 보는 자재 → 두께로 · 측판은 안 냄 */
  for(let i=0;i<40;i++)S['erp_classes/c'+i]={kind:'제상품',big:'대'+i%2,mid:'대'+i%2+'_중'+i%4,name:'대'+i%2+'_중'+i%4+'_소'+i,status:'완료'};
  ['재단','엣지','보링','조립'].forEach((x,i)=>S['erp_processes/p'+i]={name:x,status:'완료'});S['erp_flows/f1']={name:'재단-엣지-보링',status:'완료'};S['erp_flows/f2']={name:'재단',status:'완료'};S['erp_vendors/v']={name:'시험가구',sangho:'시험가구',status:'완료',kinds:['외주가공거래처']};
- ['mat1','mat2','pb-00-xx-no'].forEach(x=>S['erp_materials/'+x]={code:x,name:x,status:'완료',asset:'원자재'});
+ ['mat1','mat2','pb-00-xx-no','pb-18-aa','pb-15-bb','pb-18-cc'].forEach(x=>S['erp_materials/'+x]={code:x,name:x,status:'완료',asset:'원자재'});
  window.__long=[];new PerformanceObserver(l=>l.getEntries().forEach(e=>window.__long.push([e.startTime,e.duration]))).observe({type:'longtask'});
 },P);
 await p.goto('http://localhost/발주역입력/영림원품목등록.html');await p.waitForTimeout(9000);
@@ -68,5 +70,7 @@ if(P>10){const 봄=()=>p.evaluate(()=>{추천칠(받은[품목시트]);return Ob
  s=await 봄();assert.equal(s['T6-1'].추,'');assert.equal(s['T9-1'].추,'추천 X · 6제품 중 6','추천대로 고른 값은 다시 세지 않음');
  z=await 고름('T9-1','O');assert(z.드.includes('1번 중 1번'),z.드);assert.equal(z.쓴.값.결보호,'O');assert.equal(z.쓴.값['추천@결보호'],'X');s=await 봄();assert.equal(s['T10-1'].추,'','다르게 고른 값은 세어져 갈림');
  {const td=p.locator('#속 tr[data-p="T9-1"] td[data-k="결보호"]');await td.click();await p.keyboard.press('Delete');await p.waitForTimeout(1500);const v=await p.evaluate(()=>[입력['T9-1'].결보호,입력['T9-1']['추천@결보호']]);assert.deepEqual(v,['',''],'값을 지우면 추천 표시도 지움');assert.equal((await 봄())['T10-1'].추,'추천 X · 6제품 중 6');}
+ {const 흐=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#속 td[data-k="공정흐름"]')].map(t=>[t.parentNode.dataset.p,t.dataset.추천||''])));assert.equal(흐['T8-6'],'추천 재단-엣지-보링 · 7제품 중 7');assert.equal(흐['T7-9'],'추천 재단 · 6제품 중 6','자재가 처음이면 두께로');assert.equal(흐['T7-3'],'','측판은 두께만으로 안 냄');assert.equal(흐['T9-7']+흐['T9-6'],'','2.7T 백판넬 · 단서 없음');
+  const td=p.locator('#속 tr[data-p="T8-6"] td[data-k="공정흐름"]');await td.click();await p.keyboard.press('Alt+ArrowDown');await p.waitForTimeout(300);if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-흐름.png'});await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');await p.waitForTimeout(1500);assert.deepEqual(await p.evaluate(()=>[입력['T8-6'].공정흐름,입력['T8-6']['추천@공정흐름']]),['재단-엣지-보링','재단-엣지-보링'],'맨 위 = 추천');}
  const t0=await p.evaluate(()=>{const a=performance.now();for(let i=0;i<20;i++)추천칠(받은[품목시트]);return (performance.now()-a)/20});console.log('추천 시험 통과 · 다시 칠',t0.toFixed(1)+'ms');}
 assert.deepEqual(errs,{});console.log('통과');await b.close();})().catch(e=>{console.error(e);process.exit(1)});
