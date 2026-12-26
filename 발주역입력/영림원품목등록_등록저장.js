@@ -1,4 +1,5 @@
-/* v2.398.0 사장님(12-27) 「입력진행중 품목들 품목등록업로드에서 접히고 새로운 품목들등록저장시 같이 입력폼으로 들어가지 않도록」 — 입력이 시작된 묶음(만든 문서) = 기록.앞 으로 옮겨 두고 새 제품만 새 묶음으로 저장.
+/* v2.399.0 사장님(12-27) 「품목이 많건적건 시간이 너무 오래 걸려」 — 메뉴마다 셈·쓰기·결과 기다림 → 모두 한 번에 셈(등록대기셈.모두) · 앞 단계 먼저 두 묶음으로 나란히 씀 · 결과는 끝에 한 번. 시작 표시·확인·지킴·저장 기록은 그대로.
+   v2.398.0 사장님(12-27) 「입력진행중 품목들 품목등록업로드에서 접히고 새로운 품목들등록저장시 같이 입력폼으로 들어가지 않도록」 — 입력이 시작된 묶음(만든 문서) = 기록.앞 으로 옮겨 두고 새 제품만 새 묶음으로 저장.
    앞 문서는 안 고침·안 지움(해제 = 새 묶음만) · 앞이 다 완료되면 저절로 풀림 · 셈 = 영림원품목등록.js 지킴표 · 입력폼.js RCV_KEEP.
    v2.381.0 사장님(12-25) 저장·통신 문제 1~5번 「확인」 — 해제 = 지우는 순간 상태 다시 봄 · 멈추면 까닭 알림.
    v2.374.0 사장님(12-23) 「보내기 단계가 뭐야」 → 「지금 확인해」 — 보내기 17초 = 보내기 9가지가 셈할 때마다 흐름 셈(표 전체를 흐름별로 6번 다시 셈)을 되풀이 → 보내기다쓰기 동안 한 번(흐름번메모) · 보내기 안 걸린 초를 「걸린」 에 붙임.
@@ -114,7 +115,7 @@ window.폼결과보류풀기 = () => { if(폼결과보류){ 폼결과보류 = fa
   async function 엔진(){ const t0 = Date.now();   /* v2.260.0 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 숨은 창 없음 · 입력폼 코드 한 벌(../영림원외주입력/입력폼.js)을 이 쪽에 머리없이 불러 입력폼 로그인('erp-input')으로 받기 상자 자료만 읽고 셈 → writeBatch */
     const 알림 = (y, ms) => { const 글 = '입력폼 자료 읽는 중 ' + Math.round(ms / 1000) + '초 — ' + y; 중계(글, '못'); const b = document.getElementById('등록저장'); if(b) b.title = 글; };
     if(!window.등록대기셈){ window.입력폼머리없음 = true;
-      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=599'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../영림원외주입력/입력폼.js?v=600'; s.onload = ok; s.onerror = () => no(new Error('입력폼.js 못 읽음')); document.head.appendChild(s); }); }
     if(!window.등록대기셈 || !window.등록대기셈.끝) throw new Error('입력폼.js 판 다름 — 새로고침');
     await window.등록대기셈.준비(60000, (y, ms) => { if(ms > 2000) 알림(y, ms); }); return window.등록대기셈; }
   function 막음(u, 왜){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'); if(b){ b.classList.add('저장막힌'); b.title = 왜; } try{ 시트고름(u); }catch(e){} }
