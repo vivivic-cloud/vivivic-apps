@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- vivic 품목등록1223 (비빅품목등록) — 드라이브 「관리프로그램/발주역입력/업체별단품/비빅품목등록」 엑셀의 모든 시트·모든 표를 정보분류별 메뉴로 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.1
+     v1.5.1(12-27): 사장님 「…표의 상단에 있는검색은 표안의 전체 단어를 포함하면 검색이 되어야 해」 — 표 위 검색 = 낱말이 그 줄 어느 칸에든(차례 상관없음) 모두 있으면 찾음(벤더피아연동과 같음). 검색 칸 아래 업체별 단품명 목록은 안 띄움(단품 추가 칸에서만) · 단품찾기.js v6.
      v1.5.0(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 줄무늬 · 줄 높이(shared/표기능.js) · 움직임. 정렬·칸 옮기기·표 찾기는 안 넣음: 원본 엑셀 범위 그대로(머리 줄·합친 칸이 자료 줄 안에 있고 첫 칸 = 행 번호, 머리 = 열 글자)라 차례를 바꾸면 원본 자리와 어긋남.
      v1.4.0(12-24): 사장님 「1223으로 업데이트해」 — 기준 = TalkFile_vivic 품목등록1223(창고 다시 올림 · 조혼 새 17제품 · 표 500→517) · 제목·배지·쪽길 탭 「vivic 품목등록1223」.
      v1.3.1(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 쪽길에 「생산/구매발주납품관리」 탭(화면·자료 그대로, 입력폼 #pdm 주소).
@@ -114,7 +115,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.5.0</div>
+  <div class="badge">v1.5.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html" class="on">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>vivic 품목등록1223</h1>
@@ -125,7 +126,7 @@ html,body{height:100%;overflow:hidden}
 </div>
 
 <script src="../shared/viggle.js"></script>
-<script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=5"></script>
+<script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=6"></script>
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_비빅품목등록'];
 let 목 = null, 받은 = {}, 고른 = '', 고른시트 = '', 답했나 = false;
