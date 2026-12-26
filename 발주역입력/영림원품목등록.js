@@ -962,7 +962,7 @@ function 고정칠(통 = 받은[품목시트]){   /* v2.241.0 */
   if(!통 || !통.querySelector) return;
   통.querySelectorAll([...색칸].map(k => `td[data-k="${k}"]`).join(',')).forEach(td => { const p = td.parentNode.dataset.p, k = td.dataset.k; if(!p || td.classList.contains('편집중')) return;   /* v2.243.0 백판넬 · v2.244.0 색상 자동 칸 모두 = 제품 색상이 있는데 구매자재설정 그 칸 빈칸 → 빈칸 + 빨강(확인필요) */
     const b = td.classList.contains('엣지막') || (k === '필름코드' && !엣지있음(p)) ? null : 색빈(p, k);
-    if(b){ td.classList.add('꼭'); td.textContent = ''; td.title = td.dataset.알림 = b.왜; td.dataset.백빔 = '1'; }
+    if(b){ td.classList.add('꼭'); 글넣기(td, ''); td.title = td.dataset.알림 = b.왜; td.dataset.백빔 = '1'; }
     else if(td.dataset.백빔){ delete td.dataset.백빔; const c = 색값(p, k); if(c){ td.textContent = c.v; td.title = td.dataset.알림 = c.근거; } if(td.textContent.trim()) td.classList.remove('꼭'); } });   /* v2.244.2 색상표가 다시 채워지면 = 값 다시 보임 · 빨강 풀림 */
   통.querySelectorAll('td[data-k="합판코드"],td[data-k="필름코드"]').forEach(td => { if(td.classList.contains('편집중')) return;
     const p = td.parentNode.dataset.p, f = p ? 고정값(p, td.dataset.k) : null, 손 = f ? 고정손값(p, td.dataset.k) : '', 바 = !!f && 고정바꿈(p, td.dataset.k), 다름 = !!f && !!손 && 손 !== f.v && 바;   /* v2.244.0 주황 = 확인창으로 바꾼 값만 · 옛 손 값 = 참고용(규칙값 보임) */
@@ -1859,7 +1859,7 @@ function 필름칠(){
     const p = td.parentNode.dataset.p, W = 값(p,'엣지W').trim(), D = 값(p,'엣지D').trim();
     const 켬 = td.dataset.반==='1' && 엣지있음(p), 셈 = 켬 ? 필름셈(td.dataset.규, W, D) : null;
     const 못 = !!(셈 && 셈.못), 글자 = 셈 && !못 && (W || D) ? 셈.v : '';
-    td.textContent = 글자; td.classList.toggle('필름못', 못);
+    글넣기(td, 글자); td.classList.toggle('필름못', 못);
     if(못) td.title = 셈.못; else if(글자) td.title = 셈.근거; else td.removeAttribute('title');
   });
   잠김칠(받은[품목시트]);   /* v2.108.1 */
@@ -2013,17 +2013,17 @@ function 보링칠(){
     if(td.classList.contains('편집중')) return;
     const p = td.parentNode.dataset.p, 켬 = 보링있음(p);
     td.classList.toggle('편', 켬); td.classList.toggle('num', 켬); td.classList.toggle('살구', 켬); td.classList.toggle('막음', !켬);
-    if(!켬){ td.classList.remove('저장값','공자동','보링여럿','보링없음'); td.textContent = ''; td.dataset.알림 = td.title = 보링막글; return; }
+    if(!켬){ td.classList.remove('저장값','공자동','보링여럿','보링없음'); 글넣기(td, ''); td.dataset.알림 = td.title = 보링막글; return; }
     delete td.dataset.알림;
     td.classList.remove('공자동','보링여럿','보링없음');
     const 목 = 로앤읽음 ? 보링목록(td) : [];   /* v2.252.0 늘 두 단(로앤 · 보링파일) · v2.247.0 로앤 값 여럿 = 로앤 값 드롭 · 로앤 없음 = 보링파일 참고 드롭(고르면 손 값) */
     td.classList.toggle('드롭칸', 목.length > 0); td.classList.toggle('살구', !목.length);
     const g = 보링고름(p, td.dataset.모, td.dataset.규), 목글 = 목.length ? '\n' + 목.map(x => x.v + ' — ' + x.글).join('\n') : '';   /* v2.297.0 로앤 먼저(잠긴 품번 = 손 먼저) */
-    if(g.팝){ td.textContent = g.v; td.classList.add('저장값'); td.title = '로앤 명세 팝업에서 고른 값 — 최우선(팝업에서 같은 값을 다시 누르면 지움)' + (g.손 ? '\n보링수량 입력값 ' + g.손 + '(안 씀)' : '') + 목글; return; }   /* v2.341.0 */
-    if(g.손 && g.v === g.손){ td.textContent = g.손; td.classList.toggle('저장값', 파랑(p,'보링수량'));
+    if(g.팝){ 글넣기(td, g.v); td.classList.add('저장값'); td.title = '로앤 명세 팝업에서 고른 값 — 최우선(팝업에서 같은 값을 다시 누르면 지움)' + (g.손 ? '\n보링수량 입력값 ' + g.손 + '(안 씀)' : '') + 목글; return; }   /* v2.341.0 */
+    if(g.손 && g.v === g.손){ 글넣기(td, g.손); td.classList.toggle('저장값', 파랑(p,'보링수량'));
       if(!보링숫자(g.손)){ td.classList.remove('저장값'); td.classList.add('보링없음'); td.title = '저장 값 「' + g.손 + '」 — 숫자 아님' + 목글; return; }   /* v2.317.1 저장된 「개당」 등 = 지우지 않고 빨강 */
       td.title = 살말 + 목글; return; }
-    td.classList.remove('저장값'); td.textContent = ''; td.title = 살말;
+    td.classList.remove('저장값'); 글넣기(td, 로앤읽음 && g.a.들.length ? g.v : ''); td.title = 살말;
     if(!로앤읽음) return;
     const { 부속명, 후, 들, 옛, 제없음, 로앤제 } = g.a;
     const 보링흐름 = 흐름공정(원흐름(p).v).공들.some(x => x.includes('보링'));
@@ -2034,7 +2034,7 @@ function 보링칠(){
           + (g.a.비숫.length ? '\n숫자 아닌 보링규격(뺌) — ' + g.a.비숫.join(' / ') : '')
           + (목.length ? '\n보링파일 ' + 목.map(x => x.v + ' (' + x.n + ')').join(' · ') : ''); }
       return; }
-    td.textContent = g.v; td.classList.add('공자동');
+    td.classList.add('공자동');
     if(들.length > 1) td.classList.add('보링여럿');
     const 차들 = [...new Set(후.filter(x => x.차 > 0).map(x => x.품))];
     const 대제 = g.a.대제;
@@ -2246,10 +2246,19 @@ function 폼품분류(p){ if(!p || !window.폼결과 || !폼결과.문서) retur
 function 폼분류판(){ const 결 = window.폼결과 && 폼결과.결과 ? 폼결과.결과('품목') : null; if(!결) return ''; return Object.keys(결).sort().map(k => { const d = 폼결과.문서('품목', k); return k + '=' + (d ? String(d.small ?? '') : ''); }).join('\n'); }
 function 손분류적용(r, pi){ const q = String(r.v[pi] ?? '').trim(); if(!q || r.공묶) return r; const 손 = 품분류칸.map(c => String(원값(q, c) ?? '').trim()); if(!손.some(Boolean)) return r;   /* v2.220.0 품목 분류 손 값 = 자동값보다 먼저(공통 묶음 줄 = 공통반자재 탭) */
   const v = r.v.slice(); 품분류칸.forEach((c, j) => { const i = 품목칸.indexOf(c); if(i >= 0 && 손[j]) v[i] = 손[j]; }); return Object.assign({}, r, { v, 손분류:손 }); }
-function 손분류판(){ const 목 = []; for(const [p, o] of Object.entries(입력 || {})) for(const c of 품분류칸) if(o && o[c] != null) 목.push(p + '\t' + c + '\t' + o[c]);
-  for(const [x, v] of 더럽){ const k = x.split('\t')[1]; if(품분류칸.includes(k)) 목.push(x + '\t' + v + '\t더'); } return 목.sort().join('\n'); }
+function 손분류판(){ const 목 = new Map(); for(const [p, o] of Object.entries(입력 || {})) for(const c of 품분류칸) if(o && o[c] != null) 목.set(열쇠(p, c), o[c]);
+  for(const [x, v] of 더럽) if(품분류칸.includes(x.split('\t')[1])) 목.set(x, v); return [...목].map(x => x.join('\t')).sort().join('\n'); }   /* v2.399.0 저장 전·뒤 = 같은 글(전 = 「더」 표시로 두 번 바뀜) */
+let 손분류본 = '';
+/* v2.399.0 사장님 12-27 「대중소 분류 넣을때도 하나 입력하면 … 화면새로교쳐지고」 — 품목 분류 손 값은 다른 메뉴 셈에 안 쓰임 → 품목 줄 값과 그 표의 분류 칸·신규 표시·줄 표시·품목 단추만 고침(표 안 새로 만듦) */
+function 분류만고침(){
+  손분류본 = 손분류판(); if(!품목원.length || 품목원.some(x => !x)) return; 캐시비움(); 품목조각 = 공통적용(); 캐시비움();
+  const 통 = 받은[품목시트]; if(!통 || !통.querySelectorAll) return;
+  통.querySelectorAll(품분류칸.map(k => `td[data-k="${k}"]`).join(',')).forEach(td => { if(td.classList.contains('편집중')) return; const p = td.parentNode.dataset.p, k = td.dataset.k; 글넣기(td, 값(p, k)); if(td.classList.contains('편')) td.classList.toggle('저장값', 파랑(p, k)); });
+  품목분류칠(통); 잠김칠(통); 못칠();
+  document.querySelectorAll('#고름 .흐름줄 .chip[data-u]').forEach(b => { if(b.dataset.u === 품목시트 && !b.dataset.t) 흐름단추칠(b); });
+  try{ if(window.등록저장칠) 등록저장칠(); }catch(e){} }
 function 공통확인(){   /* 묶음·이름·번호가 바뀌면 품목 줄을 다시 셈 → 모든 탭 */
-  const 판 = JSON.stringify([[...판지도], 공통묶음들(), [...품번바꿈들()], 폼분류판(), 색판(), 손분류판()]);   /* v2.220.0 품목 분류 손 값 */   /* v2.218.0 색상 */ if(판 === 공통판) return false; 공통판 = 판;   /* v2.126.0 품번 바꿈도 */
+  const 판 = JSON.stringify([[...판지도], 공통묶음들(), [...품번바꿈들()], 폼분류판(), 색판()]);   /* v2.220.0 품목 분류 손 값 */   /* v2.218.0 색상 */ if(판 === 공통판){ if(손분류판() !== 손분류본) 분류만고침(); return false; } 공통판 = 판; 손분류본 = 손분류판();   /* v2.126.0 품번 바꿈도 */
   if(!품목원.length || 품목원.some(x => !x)) return false;
   캐시비움(); 품목조각 = 공통적용(); 캐시비움();   /* v2.287.0 품목표 다시 그림 = 아래 고른제품바뀜 → 품목다시 한 번(전 = 여기서 한 번 더) */
   try{ 고른제품바뀜(); }catch(e){ try{ if(받은[품목시트]) 품목표다시(); }catch(e2){} }
@@ -3733,7 +3742,7 @@ function 공정칠(){
   통.querySelectorAll('td.편[data-k="공정흐름"]').forEach(td => {
     const 밖 = 공밖(td.parentNode.dataset.p) && !td.classList.contains('편집중');
     const 자 = !td.classList.contains('편집중') && 공자동(td.parentNode.dataset.p);   /* v2.8.0 */
-    if(!td.classList.contains('편집중')) td.textContent = 자 ? 자.v : 값(td.parentNode.dataset.p, '공정흐름');
+    if(!td.classList.contains('편집중')) 글넣기(td, 자 ? 자.v : 값(td.parentNode.dataset.p, '공정흐름'));
     td.classList.toggle('공자동', !!자);
     td.classList.toggle('목록밖', 밖); if(밖) td.title = '입력폼 공정흐름에 없음'; else if(자) td.title = 자.근거; else td.removeAttribute('title');
   });
@@ -3741,7 +3750,7 @@ function 공정칠(){
     if(제통합줄(p)){ const 손 = !!원값(p, 부흐름칸).trim(); if(제통합흐름(p) && !손){ td.classList.add('공자동'); td.classList.remove('저장값'); td.title = '제품 공정흐름 「' + AMT조립 + '」 — 원래 흐름 「' + (본흐름(p) || '빈칸') + '」'; } }
     else if(!조혼값.has(p)) td.title = '다른 제품도 함께 쓰는 부속 — 그대로 둠'; });
   통.querySelectorAll('td[data-k="' + 제흐름칸 + '"]').forEach(td => { if(td.classList.contains('편집중')) return; const p = td.parentNode.dataset.p, 왜 = 제흐름왜(p);
-    td.textContent = 값(p, 제흐름칸); td.classList.toggle('편', !왜); td.classList.toggle('드롭칸', !왜); td.classList.toggle('막음', !!왜); td.classList.toggle('저장값', 제켬(p)); td.dataset.알림 = 왜; td.title = 왜 || (제켬(p) ? '화면 표시 — 영림원·입력폼 제품 흐름은 「조립」' : ''); });
+    글넣기(td, 값(p, 제흐름칸)); td.classList.toggle('편', !왜); td.classList.toggle('드롭칸', !왜); td.classList.toggle('막음', !!왜); td.classList.toggle('저장값', 제켬(p)); td.dataset.알림 = 왜; td.title = 왜 || (제켬(p) ? '화면 표시 — 영림원·입력폼 제품 흐름은 「조립」' : ''); });
   엣지칠(); 필름칠(); 합판칠(); 보링칠(); 동일칠(); 투입칠(); 기본꼭칠(); 고정칠();   /* v2.241.0 고정칠 · v2.40.0 · v2.41.0 · v2.51.0 · v2.90.0 · v2.96.0 · v2.99.0 */
   const 머 = 통.querySelector('th.단서:not(.소요):not(.두께):not(.엣지):not(.보링)');   /* v2.22.0 입력폼 공정흐름을 못 읽음 = 주황 머리 */
   if(머){ 머.classList.toggle('공정못', !!공정못); 머.title = 공정못 ? '입력폼 공정흐름을 읽지 못함 — ' + 공정못 : '영림원 칸 아님 — BOM 연동용 · 목록 = 입력폼 공정흐름 완료'; }
@@ -3773,12 +3782,14 @@ window.폼공정받음 = (줄, 왜) => {
 };
 function 공정목록구독(){}   /* v2.186.0 공개 사본 안 읽음(로그인 전 = 빈 값) — 사장님(11-28) 「로그인이 될 때까지 안 나오게 하면 되잖아」 → 「바꿔」 */
 
+/* v2.399.0 같은 글이면 안 씀 — 칸 3,200개를 다시 쓰면 값이 같아도 브라우저가 표 전체를 다시 놓음(한 번 약 1초) */
+function 글넣기(td, v){ v = String(v ?? ''); if(td.textContent !== v) td.textContent = v; }
 function 칸칠(){
   const 통 = 받은[품목시트]; if(!통 || !통.querySelector) return;
   통.querySelectorAll('td.편').forEach(td => {
     if(td.classList.contains('편집중')) return;
     const p = td.parentNode.dataset.p, k = td.dataset.k;
-    td.textContent = 값(p,k); td.classList.toggle('저장값', 파랑(p,k));
+    if(k !== '공정흐름' && !(k === '보링수량' && td.dataset.반 === '1')) 글넣기(td, 값(p,k)); td.classList.toggle('저장값', 파랑(p,k));   /* 이 두 칸 글 = 바로 아래 공정칠·보링칠 */
   });
   공정칠();
 }
@@ -4047,8 +4058,8 @@ function 재단률칠(td){   /* v2.109.0 재단편집 값만 · 없으면 빈칸
   if(!td || td.classList.contains('편집중')) return;
   const 번 = td.dataset.번, r = 재단셈(번, td.dataset.모, td.dataset.규);
   td.classList.remove('재단못');
-  if(r.n){ td.textContent = r.n; td.classList.remove('꼭'); td.title = r.근거; return; }
-  td.textContent = '';
+  if(r.n){ 글넣기(td, r.n); td.classList.remove('꼭'); td.title = r.근거; return; }
+  글넣기(td, '');
   if(재단필요(번)){ td.classList.add('꼭'); td.title = '꼭 채울 칸 — ' + r.왜; }
   else { td.classList.remove('꼭'); td.title = r.왜; }
 }
@@ -4213,7 +4224,7 @@ async function 저장(){
       await Promise.all([...조].map(([k, 값]) => setDoc(doc(window.db, ...입력자리, k), { 값, 고친때:지금 }, { merge:true }))); }
     for(const [x,v] of 보낼){ const [p,k] = x.split('\t'); (입력[p] ||= {})[k] = v; if(더럽.get(x)===v) 더럽.delete(x); 못저장.delete(x); } 캐시비움(); 못칠();
     if(!못저장.size) 큰알림(null); 폼상태('저장됨 ' + new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));
-    if(!작업쪽) 다시칠예약();   /* v2.199.0 등록중 쪽 = 값은 이미 화면에 있음(저장 뒤 다시 셈 안 함) · v2.279.0 기존 쪽 = 다시 칠 한 번(늦춤) */
+    if([...보낼.keys()].every(x => 품분류칸.includes(x.split('\t')[1]))) 분류만고침(); else if(!작업쪽) 다시칠예약();   /* v2.399.0 분류 칸만 = 그 칸들만 · v2.199.0 등록중 쪽 = 값은 이미 화면에 있음(저장 뒤 다시 셈 안 함) · v2.279.0 기존 쪽 = 다시 칠 한 번(늦춤) */
   }catch(e){ if(!작업쪽) 다시칠예약();
     const 왜 = (e&&(e.code||e.message))||''; for(const x of 보낼.keys()) 못저장.set(x, '저장 못 함 — ' + 왜); 못칠();   /* v2.288.0 못 쓴 칸 = 빨강 · 친 값은 더럽에 남아 그 칸에 그대로 */ 폼상태('저장하지 못했습니다 ' + 왜, true);
     큰알림('⚠ 저장하지 못했습니다 — 새로고침하지 마십시오. 인터넷을 확인하고 칸을 다시 고치면 다시 저장합니다. ' + 왜);
@@ -4243,7 +4254,7 @@ function 다시칠예약(){ clearTimeout(다시칠틀); 다시칠틀 = setTimeou
 function 바로칸(목){   /* 고친 칸 글만 바로(무거운 다시 칠은 다시칠예약) */
   const 바 = new Set(목.map(x => 열쇠(x.p, x.k)));
   document.querySelectorAll('#속 td.편').forEach(td => { if(td.classList.contains('편집중')) return; const p = td.dataset.p || (td.parentNode && td.parentNode.dataset.p) || '', k = td.dataset.k;
-    if(!k || !바.has(열쇠(p, k))) return; td.textContent = 값(p, k); td.classList.toggle('저장값', 파랑(p, k)); }); 못칠(); }
+    if(!k || !바.has(열쇠(p, k))) return; td.textContent = 값(p, k); td.classList.toggle('저장값', 파랑(p, k)); }); if(목.some(x => 품분류칸.includes(x.k))) 품목분류칠(받은[품목시트]); 못칠(); }
 
 /* ── 엑셀처럼: 누름 = 고름 · 끌기 = 여러 칸 · 두 번 누름/Enter/글 치기 = 고치기 · Ctrl+C/V · Delete ── */
 function 편집달기(통){
@@ -4624,9 +4635,10 @@ function 흐름상태예약(){ if(저장도는()){ 저장중보류.흐름 = true
 const 흐름빨 = ['꼭','목록밖','보링없음','흐름없음'], 흐름주 = ['모자람','동일다름','보링여럿','재단못','필름못','엣지없음'], 흐름노 = ['신규','조립바뀜'];
 function 흐름갈래(u, 탭){ const o = 흐름칸셈(u, 탭); if(!o) return null; const 메 = 칩탭[u];   /* v2.181.0 + 입력폼 받기 못 넘길 줄(빨강 쪽) — 소요자재는 바깥 단추·소요자재 갈래에만 */
   o.폼 = 0; return o; }   /* v2.184.0 확인필요 = 보통 줄의 빨강·주황·노랑만(입력폼 받기 「못 넘길」 수 안 더함) */
+let 흐름짠 = null;
 function 흐름칸셈(u, 탭){
   const d = 계산시트[u], o = { 빨:0, 주:0, 노:0 };
-  if(d){ let 짠 = null; try{ 짠 = 필수빨강(u, d.짜()); }catch(e){ return null; } if(!짠) return null;   /* v2.97.0 */
+  if(d){ let 짠 = 흐름짠 && 흐름짠.get(u) || null; if(!짠){ try{ 짠 = 필수빨강(u, d.짜()); }catch(e){ return null; } if(!짠) return null; if(흐름짠) 흐름짠.set(u, 짠); }   /* v2.399.0 한 번의 흐름상태 안 = 갈래 단추도 같은 셈 */   /* v2.97.0 */
     const 덧 = (c, 목) => !!c.cls && 목.some(k => (' ' + c.cls + ' ').includes(' ' + k + ' '));
     const 메 = 탭메뉴[u], 값 = c => c && typeof c==='object' ? c.v : c;   /* v2.183.0 잠긴 줄(입력폼 대기·진행중·완료 — 고칠 수 없음) = 셈에서 뺌 · 잠김칠과 같은 판단(입력 칸 품번 · 입력 칸 없는 탭 = 칸 값) */
     const 잠줄 = 줄 => !!메 && (줄.some(c => c && typeof c==='object' && c.편) ? 줄.some(c => c && typeof c==='object' && c.편 && c.편.p && 메뉴잠긴번(메, c.편.p)) : 줄.some(c => { const v = 값(c); return v != null && v !== '' && !!메뉴잠긴번(메, String(v).trim()); }));
@@ -4659,21 +4671,21 @@ function 받음보기(){ if(받음끝) return;
   try{ if(받은[품목시트]) 품목표다시(); }catch(e){} try{ 기본꼭칠(); }catch(e){} try{ if(계산시트[고른]) 계산그리기(고른); }catch(e){}
   requestAnimationFrame(() => { document.body.classList.remove('받는중'); 흐름상태예약(); }); }
 setInterval(() => { if(!받음끝) 받음보기(); }, 200);
+function 흐름단추칠(b){
+    const g = 흐름갈래(b.dataset.u, b.dataset.t), n = g ? g.빨 + g.주 + g.노 + g.폼 : null; let 표 = b.querySelector('.흐름표');   /* v2.103.0 갈래 단추도 · v2.180.0 빨·주·노 */
+    if(n == null){ if(표) 표.remove(); return; }
+    if(!표){ 표 = document.createElement('span'); b.appendChild(표); }
+    표.className = '흐름표 ' + (n ? 'bad' + (g.빨 || g.폼 ? '' : g.주 ? ' 주황' : ' 노랑') : 'ok'); 표.textContent = n ? '확인필요 ' + n : '등록가능';   /* v2.146.0 사장님 「영림원품목등록 각 흐름의 확인필요에 확인필요가 몇 칸인지 작성해줘」 */ 표.title = n ? '고칠 칸 ' + n + ' — 빨강 ' + g.빨 + ' · 주황 ' + g.주 + ' · 노랑 ' + g.노 + (g.폼 ? ' · 입력폼 못 넘길 ' + g.폼 + '줄' : '') + (g.빨 ? ' — 누르면 다음 빨강 줄' : '') : '고칠 칸 0(빨강·주황·노랑 없음)';   /* v2.180.0 */
+}
 function 흐름상태(){
   받음보기();
   const 모양 = 자료모양();   /* v2.114.0 자료가 오면(또는 끊기면) 다시 칠함 */
   if(모양 !== 자료모양본){ 자료모양본 = 모양; try{ 기본꼭칠(); }catch(e){} try{ if(계산시트[고른]) 계산그리기(고른); }catch(e){} }
   const 단추들 = [...document.querySelectorAll('#고름 .흐름줄 .chip[data-u]')];
-  const 하나 = b => {
-    const g = 흐름갈래(b.dataset.u, b.dataset.t), n = g ? g.빨 + g.주 + g.노 + g.폼 : null; let 표 = b.querySelector('.흐름표');   /* v2.103.0 갈래 단추도 · v2.180.0 빨·주·노 */
-    if(n == null){ if(표) 표.remove(); return; }
-    if(!표){ 표 = document.createElement('span'); b.appendChild(표); }
-    표.className = '흐름표 ' + (n ? 'bad' + (g.빨 || g.폼 ? '' : g.주 ? ' 주황' : ' 노랑') : 'ok'); 표.textContent = n ? '확인필요 ' + n : '등록가능';   /* v2.146.0 사장님 「영림원품목등록 각 흐름의 확인필요에 확인필요가 몇 칸인지 작성해줘」 */ 표.title = n ? '고칠 칸 ' + n + ' — 빨강 ' + g.빨 + ' · 주황 ' + g.주 + ' · 노랑 ' + g.노 + (g.폼 ? ' · 입력폼 못 넘길 ' + g.폼 + '줄' : '') + (g.빨 ? ' — 누르면 다음 빨강 줄' : '') : '고칠 칸 0(빨강·주황·노랑 없음)';   /* v2.180.0 */
-  };
   const 번 = Object.values(어긋).some(x => x.length) ? 흐름번셈() : null;
   단추들.forEach(b => { if(b.dataset.t) return; const 예 = (어긋[칩탭[b.dataset.u]] || []).filter(x => 흐름속(번, 보기흐름, x[0])).map(x => x[1]);   /* v2.204.0 보내기 ↔ 입력폼 어긋남 = 단추 주황 · 마우스 = 줄 수·예 */
     b.classList.toggle('어긋', 예.length > 0); if(예.length) b.title = '입력폼과 어긋남 ' + 예.length + '줄 — ' + 예.slice(0, 5).join(' · ') + (예.length > 5 ? ' …' : ''); else if((b.title || '').startsWith('입력폼과 어긋남')) b.removeAttribute('title'); });
-  단추들.forEach(하나);   /* 한 차례에 모두(캐시를 같이 씀 — 나눠 돌리면 단추마다 다시 셈해 더 느림) */
+  흐름짠 = new Map(); try{ 단추들.forEach(흐름단추칠); } finally{ 흐름짠 = null; }   /* 한 차례에 모두(캐시를 같이 씀 — 나눠 돌리면 단추마다 다시 셈해 더 느림) */
   try{ if(window.등록저장칠) 등록저장칠(); }catch(e){}   /* v2.199.0 계산 끝 = 등록저장 풀림 */
   try{ 새로고침칠(); }catch(e){}
   try{ 폼남은칠(); }catch(e){ console.warn('폼남은', e); }
