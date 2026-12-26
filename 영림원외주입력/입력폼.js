@@ -208,7 +208,7 @@ function connectDb(){
           function(e){if(fail)return;fail=true;if(err)err(e);});});
         return function(){uns.forEach(function(u){u();});};},
       countHas:function(name,field){return F.getCountFromServer(F.query(F.collection(fs,name),F.where(field,'>',''))).then(function(sn){return sn.data().count;});},   /* v583 글이 든 문서 수 */
-      countEq:function(name,field,v){return F.getCountFromServer(F.query(F.collection(fs,name),F.where(field,Array.isArray(v)?'in':'==',v))).then(function(sn){return sn.data().count;});},
+      countEq:function(name,field,v){return F.getCountFromServer(F.query(F.collection(fs,name),F.where(field,'==',v))).then(function(sn){return sn.data().count;});},
       벤더피아창고:{db:fs,doc:F.doc,onSnapshot:F.onSnapshot},   /* v596 공용 「벤더피아 업데이트」(shared/벤더피아업데이트.js) 가 목록 때를 지켜봄 */
       readCol:function(path){return Promise.all(돈모(path).map(function(x){return F.getDocs(x.q).then(function(sn){return 돈줄(path,x,sn).map(function(d){return Object.assign({id:d.id},d.data());});});})).then(function(a){return [].concat.apply([],a);});},
       pubSet:function(path,pairs){var a=[];pairs.forEach(function(x){a.push(new (Function.prototype.bind.apply(F.FieldPath,[null].concat(x[0])))(),x[1]===undefined?F.deleteField():x[1]);});   /* v304 값 undefined = 그 칸 지움 */return 돈못(path,F.updateDoc.apply(null,[돈ref(path)].concat(a)));},   /* v287 공개 창고(artifacts) 문서 — 칸 경로([칸,…])마다 값, 바뀐 칸만 · 문서 없으면 실패 */   /* v235 벤더피아 자료 읽기만(세트구성품등록) */
@@ -1565,7 +1565,7 @@ function h(tag,props){
   return e;
 }
 /* lucide 선 아이콘(원자료 경로 그대로) — 단추 안에만 쓴다 */
-var ICONS={home:['M3 11l9-8 9 8v10h-6v-6H9v6H3z'],download:['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4','m7 10 5 5 5-5','M12 15V3'],
+var ICONS={download:['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4','m7 10 5 5 5-5','M12 15V3'],
   fileup:['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z','M14 2v6h6','M12 18v-6','m9 15 3-3 3 3'],
   plus:['M5 12h14','M12 5v14'],
   users:['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2','M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0','M22 21v-2a4 4 0 0 0-3-3.87','M16 3.13a4 4 0 0 1 0 7.75'],   /* v115 담당자 관리 */
@@ -2020,8 +2020,7 @@ function counts(key){
    ⚠ 링크 박스 내용은 최근 90일 발주서로 다시 짜인다(그보다 오래된 발주는 링크에서 빠짐). 브라우저 저장(캐시) 없음. */
 var WERR={},RECENT_DAYS=90,OPEN_ST=['대기','진행중','오류','수정대기','발주대기'],WATCH={},WDEF=null,CNT={},CNTQ={},OLD={};
 var WIN={imporders:1,imppays:1,impinvs:1,impbls:1,impins:1,purreqs:1,purapprs:1,purords:1,purchases:1,purdelvs:1,pomods:1,purcalcs:1,prods:1,proddlvs:1,prodmoves:1};
-var BASE_KEYS=STEPS.filter(function(s){return !s.hidden&&!s.page;}).map(function(s){return s.key;}).concat('bdreg','bdmix');   /* v595 메뉴 묶음과 따로 — 전 「기본입력」 박스와 같은 메뉴 */
-var PER_MENU={classes:function(){return BASE_KEYS.indexOf(cur)>=0;},stocks:function(){return cur==='stocks'||cur==='pdm';}};   /* v512 본사 생산 발주대기 = 생산처 재고(vbStkOf) */
+var PER_MENU={classes:function(){return navBoxOf(cur)==='base';},stocks:function(){return cur==='stocks'||cur==='pdm';}};   /* v512 본사 생산 발주대기 = 생산처 재고(vbStkOf) */
 ['imporders','imppays','impinvs','impbls','impins'].forEach(function(k){PER_MENU[k]=function(){return (BYKEY[cur]||{}).page==='수입';};});
 ['purreqs','purapprs','purcalcs'].forEach(function(k){PER_MENU[k]=function(){return (BYKEY[cur]||{}).page==='구매'||(k!=='purcalcs'&&(cur==='pdm'||cur==='vappr'));};});   /* v255 구매발주요청 상태(구매요청·품의)를 구매발주납품 관리에서도 봄 */
 PER_MENU.prodmoves=function(){return (BYKEY[cur]||{}).page==='생산'||cur==='pdm';};   /* v494 본사 영림원등록대기 */
@@ -2114,23 +2113,19 @@ function oldBox(s){
 }
 /* v120 맨 위 메뉴 = 박스. 사장님 말씀 「현재 입력폼 12345678~11 로 연결나눠진 기본입력 들을 기본입력 박스안에 순서대로 정렬 되게 해줘 나머지 박스도 영림원 의 입력 흐름에 맞는 순서를 정해서 박스 클릭시 해당 입력의 나열이 보이도록 해줘」
    박스 순서 = NAV_BOXES. 박스를 누르면 목록이 펼쳐짐(한 번에 하나) · 지금 메뉴의 박스는 열림(navOpen=null) · 보이는 메뉴 없는 박스는 숨김(v115 권한) */
-/* v595 사장님 12-25 「2안 제품등록까지 합치기」 — 묶음 = 하는 일 다섯(홈 · 제품등록 · 발주납품 · 기본자료 · 전체). 영림원품목등록 쪽길도 같은 다섯(주소 = #묶음=<id>). 화면 이름·# 주소·권한은 그대로, 자리만 옮김.
-   groups = [작은 제목, [메뉴 열쇠 또는 {t:이름, href:다른 쪽}]] · items() = 메뉴 열쇠만(전과 같은 쓰임) */
-var YR_URL='../발주역입력/영림원품목등록.html',yrTab=function(t){return {t:t,href:YR_URL+'?여기=1#탭='+encodeURIComponent(t)};},pg=function(t,f){return {t:t,href:'../발주역입력/'+f+'.html'};};
 var NAV_BOXES=[
-  {id:'홈',title:'홈',icon:'home',groups:[['',['home']]]},
-  {id:'제품등록',title:'제품등록',icon:'box',groups:[['',[{t:'제품등록',href:YR_URL}]],['영림원 입력',['items','materials','boms','itemflows','itemmats','itemwcs','contracts']],['등록 결과',['pgb']]]},   /* pgb = v382 사장님 「그러지 말고 제품별 박스를 만들어 줘」 */
-  {id:'발주납품',title:'발주납품',icon:'sheet',groups:[['거래처',['pdm','vappr',pg('발주준비','발주준비')]],   /* pdm = v230·v579 · vappr = v266 · 발주서관리(podocs)·생산/외주 발주서 = v223 사장님 「저 메뉴를 없애 달라고」 메뉴만 뺀 그대로 */
-    ['구매',['purprices','purreqs','purapprs','purords','purchases','purdelvs','pomods','purcalcs']],['생산/외주',['prods','proddlvs']],
-    ['수입',['imporders','imppays','impinvs','impbls','impins',pg('수입관리','수입관리')]],['재고',['stocks']]]},
-  {id:'기본자료',title:'기본자료',icon:'layers',groups:[['기초',['depts','vendors','warehouses',yrTab('본사창고관리'),'workcenters',yrTab('공정별/품목별 워크센터 기본값'),'classes','flows']],
-    ['자재',['bdreg','bdmix',yrTab('구매자재설정'),yrTab('자재매칭'),yrTab('공통반자재'),yrTab('원부자재')]],
-    ['단가와 연결',[yrTab('가공단가관리'),'setitems','vpnames','samei']]]},   /* setitems = v235 · vpnames = v263 · samei = v506 명세 품명 ↔ 등록 품목 */
-  {id:'전체',title:'전체',icon:'sheet',groups:[['에이엠티출고조사',[pg('재단 세부내역','재단'),pg('이룸산업 출고내역','이룸산업'),pg('로앤 출고내역','로앤'),pg('에이엠티 그외가공','에이엠티가공'),pg('업체별 단품명','업체별단품')]],
-    ['발주역입력',[pg('조혼가구 출고내역','조혼출고'),pg('코티 출고내역','코티출고'),pg('보드/엣지 매입현황','보드매입현황'),pg('조혼가구부속명','조혼가구부속명'),pg('품목등록test서버용','품목등록test서버용'),pg('vivic 품목등록1223','비빅품목등록')]],
-    ['할 일',[{t:'할일관리',href:'../할일관리/'},pg('질문표','질문표')]],['관리자',['staff','ids']]]},   /* v255 사장님 「입력폼에 관리자메뉴를 만들어」 */
-  {id:'vperm',옮김:1,title:'관리자',icon:'users',groups:[['',['vperm']]]}];   /* v588 「거래처별 발주권한관리」 메뉴만 뺌(쓰는 곳 = v422 에서 숨긴 구매발주요청 칸뿐 · 화면·#vperm 주소·자료는 그대로) */
-NAV_BOXES.forEach(function(b){b.items=function(){return [].concat.apply([],b.groups.map(function(g){return g[1];})).filter(function(x){return typeof x==='string';});};});
+  {id:'base',title:'기본입력',icon:'layers',items:function(){var a=STEPS.filter(function(s){return !s.hidden&&!s.page;}).map(function(s){return s.key;});   /* v324 「영림원 기본정보 입력」·「제품 등록 점검표」 지움 */a.splice(a.indexOf('materials')+1,0,'bdreg','bdmix');return a;}},   /* v281 구매자재 일괄등록 = 5 자재등록 다음 */
+  {id:'pgb',title:'제품별',icon:'box',items:function(){return ['pgb'];}},   /* v382 사장님 「그러지 말고 제품별 박스를 만들어 줘」 */
+  {id:'구매',title:PAGE_NAMES['구매'],icon:'sheet',items:function(){return ['purprices','purreqs','purapprs','purords','purchases','purdelvs','pomods','purcalcs'];}},   /* v126 발주서관리 */   /* v223 사장님 「발주3건은 그대로 두고 저 메뉴를 없애 달라고」 — 메뉴 목록에서만 뺌. 화면(renderPodocs)·박스 동기화(refreshAll)·#podocs/번호 주소·업체별 링크는 그대로 */
+  {id:'수입',title:PAGE_NAMES['수입'],icon:'import',items:function(){return ['imporders','imppays','impinvs','impbls','impins'];}},
+  {id:'생산',title:PAGE_NAMES['생산'],icon:'layers',items:function(){return ['prods','proddlvs'];}},   /* v223 「생산/외주 발주서」 메뉴만 뺌(asmBoxSync·업체별 링크 그대로) */
+  /* v224 사장님 「업체별 링크 메뉴도 삭제」 — 메뉴 박스 뺌 · v226 업체 링크 페이지 파일 지움 · v227 화면 코드도 뺌 */
+  {id:'pdm',옮김:1,title:'생산/구매발주납품관리',icon:'box',items:function(){return ['pdm'];}},   /* v230 사장님 「구매발주납품 관리 메뉴를 만들어서 그안에 테스트에 사용된 모든 거래처 박스를 만들어줘」 */
+  {id:'vappr',title:'구매/발주 품의',icon:'sheet',items:function(){return ['vappr'];}},   /* v266 구매발주요청 품의 */
+  {id:'samei',title:'동일품',icon:'sheet',items:function(){return ['samei'];}},   /* v506 명세 품명 ↔ 등록 품목 */
+  {id:'물류',title:'물류',icon:'layers',items:function(){return ['setitems','vpnames','stocks'];}},   /* v235 세트구성품등록 · v263 2. 벤더피아 상품명연결 · v588 재고현황 박스를 합침 */
+  {id:'admin',title:'관리자',icon:'users',items:function(){return ['staff','ids'];}},   /* v255 사장님 「입력폼에 관리자메뉴를 만들어 이곳에서 현재의 담당자관리/거래처별 발주권한관리/아이디관리 를 할 수 있도록」 — 담당자 관리(#staff)를 이 박스 안으로 옮김(화면·기능 그대로) */
+  {id:'vperm',옮김:1,title:'관리자',icon:'users',items:function(){return ['vperm'];}}];   /* v588 「거래처별 발주권한관리」 메뉴만 뺌(쓰는 곳 = v422 에서 숨긴 구매발주요청 칸뿐 · 화면·#vperm 주소·자료는 그대로) */
 var NARROW=function(){return !!(window.matchMedia&&matchMedia('(max-width:820px)').matches);};   /* v164 */
 var navOpen=NARROW()?'':null;   /* null = 지금 메뉴의 박스 · '' = 모두 닫음 · 박스 id */
 function navBoxOf(k){for(var i=0;i<NAV_BOXES.length;i++)if(NAV_BOXES[i].items().indexOf(k)>=0)return NAV_BOXES[i].id;return '';}
@@ -2142,7 +2137,7 @@ function navShut(){cur='';if(!NARROW())try{history.replaceState(null,'',location
 function renderNav(){
   var cntText=function(c){return c.total?('대기 '+c['대기']+' · 완료 '+c['완료']+(c['수정대기']?' · 수정대기 '+c['수정대기']:'')+(c['오류']?' · 오류 '+c['오류']:'')):'아직 없음';};
   var last=STOCKS?stkLast():'';
-  var seeK=function(k){return k==='home'?!!ME:isAdmKey(k)?!!(ME&&ME.admin):canMenu(menuOf(k),'r');};   /* v115 보기 권한 · 담당자 관리는 관리자만 */
+  var seeK=function(k){return isAdmKey(k)?!!(ME&&ME.admin):canMenu(menuOf(k),'r');};   /* v115 보기 권한 · 담당자 관리는 관리자만 */
   var item=function(k,i){
     var s=BYKEY[k]||{},num,title=s.title,sub;
     if(k==='stocks'){num=ico('box');title='[물류] 재고현황';sub=STOCKS==null?(WATCH.erp_stocks?'불러오는 중':''):last?stkTime(last):'아직 없음';}   /* v225 재고는 그 메뉴에서만 읽음 */
@@ -2159,23 +2154,21 @@ function renderNav(){
     else{num=s.page?String(i):String(s.n);var cc=counts(k);sub=cc==null?'불러오는 중':cntText(cc);}   /* v225 */
     return h('button',{type:'button',on:{click:function(){go(k);}},'aria-current':k===cur?'step':null},
       h('span',{class:'num'},num),h('span',{},h('div',{class:'nt'},title),h('div',{class:'ns'},sub)));};
-  var link=function(x){return h('button',{type:'button',on:{click:function(){location.href=x.href;}}},h('span',{class:'num'},ico('sheet')),h('span',{},h('div',{class:'nt'},x.t)));};   /* v595 다른 쪽 */
   var curBox=navBoxOf(cur),open=navOpen==null?curBox:navOpen,out=[];
-  Array.prototype.forEach.call(document.querySelectorAll('.쪽길 a[data-box]'),function(a){var on=a.dataset.box===(open||curBox);a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   NAV_BOXES.forEach(function(b){
     if(b.옮김)return;   /* v579 사장님 12-23 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동」 — 왼쪽 메뉴에서만 뺌 · 화면·권한·#pdm 주소·질문 자리는 그대로(들어오는 길 = 발주역입력 쪽길 · 머리 「발주역입력」 메뉴) */
-    var gs=b.groups.map(function(g){return [g[0],g[1].filter(function(x){return typeof x!=='string'||seeK(x);})];}).filter(function(g){return g[1].length;}),ks=[].concat.apply([],gs.map(function(g){return g[1];}));if(!ks.length)return;
+    var ks=b.items().filter(seeK);if(!ks.length)return;
     var isOpen=open===b.id,n=0;
     out.push(h('button',{type:'button',class:'navck navbox'+(b.id===curBox?' here':''),'aria-expanded':isOpen?'true':'false',
-      on:{click:function(){if(ks.length===1){if(cur===ks[0]){navOpen=NARROW()?'':b.id;renderNav();toMain();}else go(ks[0]);return;}   /* v587 화면이 하나뿐인 메뉴 = 한 번에 엶 */
+      on:{click:function(){if(ks.length===1&&!isOpen){if(cur===ks[0]){navOpen=NARROW()?'':b.id;renderNav();toMain();}else go(ks[0]);return;}   /* v587 화면이 하나뿐인 메뉴 = 한 번에 엶 */
         navOpen=isOpen?'':b.id;if(cur&&(isOpen||b.id!==curBox))navShut();else renderNav();}}},   /* v256 메뉴 닫음·다른 메뉴로 옮김 = 작업페이지도 감춤 */
-      h('span',{class:'num'},ico(b.icon)),h('span',{},h('div',{class:'nt'},b.title)),ks.length===1?null:h('span',{class:'navarr','aria-hidden':'true'},isOpen?'▾':'▸')));
-    if(isOpen&&ks.length>1)out.push(h('div',{class:'navlist'},[].concat.apply([],gs.map(function(g){n=0;return [g[0]?h('div',{class:'topnavgrp'},g[0]):null].concat(g[1].map(function(k){if(typeof k!=='string')return link(k);n++;return item(k,n);}));}))));
+      h('span',{class:'num'},ico(b.icon)),h('span',{},h('div',{class:'nt'},b.title)),h('span',{class:'navarr','aria-hidden':'true'},isOpen?'▾':'▸')));
+    if(isOpen)out.push(h('div',{class:'navlist'},ks.map(function(k){n++;return item(k,n);})));
   });
   navEl.replaceChildren.apply(navEl,out);
 }
 function renderSum(){
-  if(!cur||cur==='home'||cur==='stocks'||cur==='vpnames'||cur==='bdreg'||cur==='bdmix'||isAdmKey(cur)||cur==='pdm'||cur==='pgb'||cur==='vappr'||cur==='samei'||cur==='podocs'||cur==='asmpo'||cur==='links'||!canMenu(menuOf(cur),'r')){sumEl.replaceChildren();return;}   /* v115 담당자 관리도 */   /* v102 재고 조회는 대기·완료 문서가 없다 */
+  if(!cur||cur==='stocks'||cur==='vpnames'||cur==='bdreg'||cur==='bdmix'||isAdmKey(cur)||cur==='pdm'||cur==='pgb'||cur==='vappr'||cur==='samei'||cur==='podocs'||cur==='asmpo'||cur==='links'||!canMenu(menuOf(cur),'r')){sumEl.replaceChildren();return;}   /* v115 담당자 관리도 */   /* v102 재고 조회는 대기·완료 문서가 없다 */
   var t={'대기':0,'진행중':0,'완료':0,'오류':0,'수정대기':0};
   var pg=(BYKEY[cur]||{}).page||'';   /* v75 맨 위 요약 = 지금 페이지 것만(1~11단계에 수입을 섞지 않음) */
   STEPS.filter(function(s){return (s.page||'')===pg;}).forEach(function(s){var c=counts(s.key);if(c)STATUS.forEach(function(k){t[k]+=c[k];});});
@@ -7015,7 +7008,7 @@ var qnaEl=document.getElementById('qna');   /* v553(12-12) 사장님 「답없�
 function qnaName(k){var s=BYKEY[k]||{},m={staff:'담당자 관리',vperm:'거래처별 발주권한관리',ids:'아이디관리',vpnames:'벤더피아 상품명연결',vappr:'구매/발주 품의',bdreg:'구매자재 일괄등록',bdmix:MIX_SRC,pdm:'생산/구매발주납품관리',stocks:'물류 · [물류] 재고현황'};
   return m[k]||((s.n&&!s.page?s.n+'. ':'')+(s.title||k));}
 function qnaTree(){var out=[];
-  NAV_BOXES.forEach(function(b){b.items().forEach(function(k){var nm=qnaName(k);out.push({자리:'입력폼/'+k,자리이름:'입력폼 › '+(b.title===nm||k==='home'?nm:b.title+' › '+nm),감:function(){go(k);}});});});
+  NAV_BOXES.forEach(function(b){b.items().forEach(function(k){var nm=qnaName(k);out.push({자리:'입력폼/'+k,자리이름:'입력폼 › '+(b.title===nm?nm:b.title+' › '+nm),감:function(){go(k);}});});});
   Array.prototype.forEach.call(document.querySelectorAll('#topnav a[href^="../"]'),function(a){var f=decodeURIComponent(a.getAttribute('href')).replace(/^.*\//,'').replace(/\.html$/,'');
     out.push({자리:'발주역입력/'+f,자리이름:'발주역입력 › '+a.textContent.trim(),감:function(){location.href=a.getAttribute('href');}});});
   return out;}
@@ -7027,8 +7020,8 @@ window.qnaReady=qnaReady;   /* 로그인 길(connectDb)은 이 묶음 밖 */
 /* v587 이 메뉴와 이어지는 영림원품목등록 탭(그쪽 「폼메뉴표」와 짝) */
 var YR_TAB={items:'품목등록업로드',materials:'자재등록(재공품)',boms:'BOM등록업로드',itemflows:'품목별공정흐름유형등록',itemmats:'제품별공정별소요자재등록',itemwcs:'제품별공정별워크센터등록',contracts:'외주계약등록',warehouses:'본사창고관리'};
 /* v587 같은 메뉴 묶음의 앞·다음 단계로 바로 */
-function stepNear(k){var b=BASE_KEYS.indexOf(k)>=0?BASE_KEYS:[].concat.apply([],NAV_BOXES.map(function(x){return x.groups.map(function(g){return g[1];});})).filter(function(g){return g.indexOf(k)>=0;})[0];if(!b)return '';   /* v595 번호 단계(1~13)는 메뉴 묶음이 갈려도 번호 차례 · 나머지는 같은 작은 묶음 안 */
-  var ks=b.filter(function(x){return BYKEY[x]&&BYKEY[x].fields&&canMenu(menuOf(x),'r');}),i=ks.indexOf(k);if(i<0||ks.length<2)return '';
+function stepNear(k){var b=NAV_BOXES.filter(function(x){return x.items().indexOf(k)>=0;})[0];if(!b)return '';
+  var ks=b.items().filter(function(x){return BYKEY[x]&&BYKEY[x].fields&&canMenu(menuOf(x),'r');}),i=ks.indexOf(k);if(i<0||ks.length<2)return '';
   var bt=function(x,l,r){return x?h('button',{type:'button',class:'btn small',on:{click:function(){go(x);}}},l+(BYKEY[x].page?'':BYKEY[x].n+'. ')+BYKEY[x].title+r):h('span');};
   return h('div',{class:'stepnear'},bt(ks[i-1],'← ',''),bt(ks[i+1],'',' →'));}
 function renderStep(){
@@ -7036,7 +7029,6 @@ function renderStep(){
   document.body.setAttribute('data-step',cur);   /* v208 지금 단계 = 모양(CSS)만 가르는 표지 */
   qnaDraw();   /* v369 질문 */
   if(!cur){erpClear();staffDraw=null;form=null;mainEl.replaceChildren();return;}   /* v256 펼친 메뉴 없음 = 메뉴만 */
-  if(cur==='home'){renderHome();return;}   /* v595 */
   if(cur==='staff'){renderStaff();return;}   /* v115 */
   if(cur==='vperm'){renderVperm();return;}if(cur==='ids'){renderIds();return;}   /* v255 관리자 메뉴 */
   if(!ME){erpWait();return;}
@@ -8933,48 +8925,6 @@ BYKEY.pdm={key:'pdm',n:'',title:'생산/구매발주납품관리'};
 BYKEY.vappr={key:'vappr',n:'',title:'구매/발주 품의'};   /* v266 */
 BYKEY.samei={key:'samei',n:'',title:'동일품'};   /* v506 */
 BYKEY.pgb={key:'pgb',n:'',title:'제품별'};   /* v382 */
-/* ---------- v595 홈 ----------
-   사장님 12-25 「2안」 — 첫 화면에 할 일과 건수. 등록 자료는 안 읽음(v583 그대로): 이미 읽은 메뉴는 그 자료로, 나머지는 상태별 count() 만(5분에 한 번).
-   확인필요 = 영림원품목등록이 셈해 이 브라우저에 남긴 마지막 수(localStorage 「영림원품목등록.확인필요」 {n,때}) · 자주 쓰는 화면 = 이 브라우저에서 고른 횟수 · 별(★) 거래처 = erp_pdmfav */
-BYKEY.home={key:'home',n:'',title:'홈'};
-var HM={},HM_USE='입력폼.자주쓰는메뉴',HM_ST=[['오류','영림원 오류'],['대기','영림원 입력대기']],homeDraw=null;
-function homeUse(k){if(머리없음||k==='home'||!BYKEY[k])return;try{var o=JSON.parse(localStorage.getItem(HM_USE)||'{}');o[k]=(+o[k]||0)+1;localStorage.setItem(HM_USE,JSON.stringify(o));}catch(e){}}
-function homeCnt(k){   /* {오류, 대기} · 아직 못 셈 = null */
-  if(quietly(function(){return data[k];})!=null){var c=counts(k);return {'오류':c['오류'],'대기':c['대기']+c['수정대기']};}
-  var m=HM[k]||(HM[k]={});
-  if(db&&db.countEq&&!m.q&&!(m.t&&Date.now()-m.t<300000)){m.q=1;
-    Promise.all([db.countEq('erp_'+k,'status','오류'),db.countEq('erp_'+k,'status',['대기','수정대기'])]).then(function(n){m.v={'오류':n[0],'대기':n[1]};m.bad=false;},function(e){m.bad=true;console.warn('홈 건수 못 셈',k,e);})
-      .then(function(){m.q=0;m.t=Date.now();if(homeDraw)homeDraw();});}
-  return m.v||(m.bad?{bad:true}:null);}
-function renderHome(){
-  erpClear();staffDraw=null;
-  var box=h('div',{class:'hm'}),todo=document.getElementById('todobtn');
-  var row=function(t,n,bad,f,kids){return h('div',{class:'hmrow'},h('button',{type:'button',on:{click:f}},h('b',{},t),n==null?null:h('span',{class:'chip '+(n==='…'?'':bad&&n!=='0'?'오류':'대기')},n),h('span',{'aria-hidden':'true'},'›')),kids);};
-  var see=function(k){return isAdmKey(k)?!!(ME&&ME.admin):canMenu(menuOf(k),'r');};
-  function draw(){
-    if(!box.isConnected&&homeDraw===draw&&cur!=='home'){homeDraw=null;return;}
-    var ck=null;try{ck=JSON.parse(localStorage.getItem('영림원품목등록.확인필요')||'null');}catch(e){}
-    var out=[h('h3',{},'할 일')],qn=todo&&todo.querySelector('.qna-todo-n');
-    if(ck&&ck.n!=null){var d=new Date(ck.때),p=function(x){return String(x).padStart(2,'0');};out.push(row('제품등록 확인필요',(+ck.n).toLocaleString(),1,function(){location.href=YR_URL;},h('small',{},(d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes())+' 셈')));}
-    else out.push(row('제품등록',null,0,function(){location.href=YR_URL;}));
-    var ks=STEPS.filter(function(s){return see(s.key);});
-    HM_ST.forEach(function(x){var tot=0,wait=0,bad=0,kids=[];ks.forEach(function(s){var c=homeCnt(s.key);if(!c){wait++;return;}if(c.bad){bad++;return;}var n=c[x[0]];if(!n)return;tot+=n;
-        kids.push(h('button',{type:'button',class:'btn small',on:{click:function(){go(s.key);}}},s.title+' '+n.toLocaleString()));});
-      if(!ks.length)return;
-      out.push(row(x[1],wait&&!tot?'…':tot.toLocaleString()+(wait?'…':'')+(bad?' (못 읽은 메뉴 '+bad+')':''),x[0]==='오류',function(){go(x[0]==='대기'&&see('vappr')?'vappr':'pgb');},kids.length?h('div',{class:'hmkids'},kids):null));});
-    out.push(row('할일관리',qn&&!qn.hidden?qn.textContent:null,0,function(){location.href='../할일관리/';}));
-    var fav=(PDM_FAV||[]).filter(function(d){return d.on===true&&d.vendor;}).map(function(d){return d.vendor;}).sort(function(a,b){return a.localeCompare(b,'ko');}),use={};
-    try{use=JSON.parse(localStorage.getItem(HM_USE)||'{}')||{};}catch(e){}
-    var top=Object.keys(use).filter(function(k){return BYKEY[k]&&NAV_BOXES.some(function(b){return !b.옮김&&b.items().indexOf(k)>=0;})&&see(k);}).sort(function(a,b){return use[b]-use[a];}).slice(0,5);
-    if(see('pdm')||top.length){out.push(h('h3',{},'자주 쓰는 화면'));
-      if(see('pdm')&&top.indexOf('pdm')<0)out.push(row(BYKEY.pdm.title,null,0,function(){go('pdm');}));
-      top.forEach(function(k){out.push(row(qnaName(k),null,0,function(){go(k);}));});
-      if(see('pdm'))fav.forEach(function(v){out.push(row('★ '+v,null,0,function(){go('pdm');if(PDM_GO)PDM_GO(v);}));});}
-    box.replaceChildren.apply(box,out);}
-  mainEl.replaceChildren(h('section',{class:'card'},h('div',{class:'stephead'},h('h2',{},'홈')),box));
-  homeDraw=draw;draw();if(see('pdm'))pdmFavWatch(function(){if(homeDraw===draw)draw();});
-  if(todo&&!todo._hm){todo._hm=1;new MutationObserver(function(){if(homeDraw&&cur==='home')homeDraw();}).observe(todo,{childList:true,subtree:true,attributes:true});}}
-
 /* v322 사장님 11-21 「입력폼 구매발주납품관리에 나타나는 T거래처 모두 삭제해주고, 지금 영림원에 등록완료되어 입력폼에 등록완료로 된 T거래처 제외 외주가공·해외매입·국내매입 거래처 모두 나타나게 해줘」
    거래처 박스 = 폼 1 거래처등록(erp_vendors) 완료·영림원에 있음(ylwGone 아님)·거래처종류 외주가공/해외매입/국내매입 중 하나 · 이름이 T 로 시작하면 뺌(화면만, 자료 그대로). 옛 고정 목록(T 14곳) 없앰. */
 var PDM_KINDS=['외주가공거래처','해외매입거래처','국내매입거래처'],PDM_ON='';
@@ -11012,8 +10962,8 @@ function erpMenus(){
   return out;
 }
 var MENUS=erpMenus();
-function menuOf(k){if(k==='home')return k;if(k==='vpnames')return 'p:물류';if(k==='pgb')return 'items';if(k==='bdreg'||k==='bdmix')return 'materials';if(k==='stocks'||isAdmKey(k)||k==='pdm'||k==='vappr')return k;if(k==='samei')return 'pdm';var s=BYKEY[k];if(!s)return k;if(s.page)return PERM_SPLIT[s.page]?k:'p:'+s.page;return s.shownIn||k;}
-function canMenu(k,op){if(!ME)return false;if(k==='home')return op==='r';if(ME.admin===true)return true;
+function menuOf(k){if(k==='vpnames')return 'p:물류';if(k==='pgb')return 'items';if(k==='bdreg'||k==='bdmix')return 'materials';if(k==='stocks'||isAdmKey(k)||k==='pdm'||k==='vappr')return k;if(k==='samei')return 'pdm';var s=BYKEY[k];if(!s)return k;if(s.page)return PERM_SPLIT[s.page]?k:'p:'+s.page;return s.shownIn||k;}
+function canMenu(k,op){if(!ME)return false;if(ME.admin===true)return true;
   var p=permOf(ME.perms,k);return !!(p&&p[op]);}
 /* 컬렉션 권한 = 그 컬렉션을 가진 메뉴 중 하나라도. erp_imports(불러오기 요청)는 어느 메뉴든 · v167 erp_rates(영림원 환율정보)는 수입·구매 메뉴 보기·저장 */
 function colPerms(perms){
@@ -11024,11 +10974,11 @@ function colPerms(perms){
 function canCol(col,op){if(!ME)return false;if(ME.admin===true)return true;var c=colPerms(ME.perms||{})[col];return !!(c&&c[op]);}
 window.ERP_CAN=canCol;
 function anyPerm(perms){return Object.keys(perms||{}).some(function(k){var p=perms[k]||{};return p.r||p.w||p.d;});}
-function erpClear(){bulk=null;listBox=null;listBox2=null;sheetDraw=null;impDraw=null;ifRefresh=null;stkDraw=null;pdmDraw=null;pgbDraw=null;homeDraw=null;pdmStop();}   /* v236 pdmStop = 링크 읽기 끊음 */
+function erpClear(){bulk=null;listBox=null;listBox2=null;sheetDraw=null;impDraw=null;ifRefresh=null;stkDraw=null;pdmDraw=null;pgbDraw=null;pdmStop();}   /* v236 pdmStop = 링크 읽기 끊음 */
 function erpWait(){erpClear();staffDraw=null;mainEl.replaceChildren(h('section',{class:'card'},h('p',{class:'msg'},'불러오는 중')));}
 /* 지금 메뉴를 못 보면 볼 수 있는 첫 메뉴로 */
 function erpFixCur(){
-  if(!cur||cur==='home'||cur==='pdm')return;   /* v256 펼친 메뉴 없음은 그대로 · v579 발주납품관리 = 권한 없으면 다른 메뉴로 안 넘기고 「권한이 없습니다」 */
+  if(!cur||cur==='pdm')return;   /* v256 펼친 메뉴 없음은 그대로 · v579 발주납품관리 = 권한 없으면 다른 메뉴로 안 넘기고 「권한이 없습니다」 */
   if(isAdmKey(cur)?ME&&ME.admin:canMenu(menuOf(cur),'r'))return;
   var m=MENUS.filter(function(x){return canMenu(x.k,'r');})[0];if(!m)return;
   var k=m.k.indexOf('p:')===0?STEPS.filter(function(s){return s.page===m.k.slice(2);})[0].key:m.k;
@@ -11156,30 +11106,26 @@ function staffRepoTable(){
     ['구글시트 양식 웹앱(Apps Script)','영향 없음(드라이브만 씀)','—'],
     ['자료 보호','늘지 않음 — 파이어베이스 키는 원래 공개 값, 자료는 저장소 규칙이 지킴','저장소 규칙 배포(위)']]);
 }
-function go(k,hold){if(!hold)homeUse(k);if(BYKEY[k]&&BYKEY[k].shownIn)k=BYKEY[k].shownIn;var add=NARROW()&&!hold&&location.hash!=='#'+k;cur=k;wSync();navOpen=NARROW()?'':null;   /* v587 hold = 뒤로가기·처음 열기(기록 칸을 새로 안 쌓음) */
+function go(k,hold){if(BYKEY[k]&&BYKEY[k].shownIn)k=BYKEY[k].shownIn;var add=NARROW()&&!hold&&location.hash!=='#'+k;cur=k;wSync();navOpen=NARROW()?'':null;   /* v587 hold = 뒤로가기·처음 열기(기록 칸을 새로 안 쌓음) */
   if(hold!=='back')try{history[add?'pushState':'replaceState'](null,'','#'+k);}catch(e){location.hash=k;}renderNav();renderSum();renderStep();if(ME)toMain();else MAIN_LATE=true;}
 var MAIN_LATE=false;   /* 권한을 읽기 전에 연 메뉴 = 읽은 뒤 화면 맨 위로 */
 if(!머리없음)window.addEventListener('popstate',function(e){if(e.state&&e.state.pdm)return;   /* v587 메뉴 사이 뒤로가기 · 발주납품관리 안쪽은 위 v253 그대로 */
   var k='';try{k=decodeURIComponent(location.hash.slice(1));}catch(x){}
-  if(!k&&NARROW())k='home';   /* v595 첫 화면 = 홈 */
-  if(boxHash(k)){openBox(boxHash(k));return;}
-  if(k===cur&&!navOpen)return;
-  if(k&&(NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn)))go(k,'back');});
-/* v595 #묶음=<id> = 그 묶음의 메뉴 목록을 폄(쪽길 다섯 낱말 · 영림원품목등록에서 넘어올 때) */
-function boxHash(k){var m=/^묶음=(.+)$/.exec(k||'');return m&&NAV_BOXES.some(function(b){return !b.옮김&&b.id===m[1];})?m[1]:'';}
-function openBox(id){if(id==='홈'){go('home','back');return;}cur='';navOpen=id;renderNav();renderSum();renderStep();window.scrollTo(0,0);}
-function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리없음 = 목록은 셈 직전에 한 번(rlFlush) — 문서 알림마다 수천 줄 목록을 다시 만들던 것 뺌 */   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();if(homeDraw&&cur==='home')homeDraw();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();quietly(podModSync);}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
+  if(k===cur)return;
+  if(k&&(NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn)))go(k,'back');
+  else if(!k&&NARROW()){cur='';navOpen='';renderNav();renderSum();renderStep();window.scrollTo(0,0);}});
+function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리없음 = 목록은 셈 직전에 한 번(rlFlush) — 문서 알림마다 수천 줄 목록을 다시 만들던 것 뺌 */   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();quietly(podModSync);}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
 
 /* ---------- boot ---------- */
 
 /* v256 사장님 「입력폼 기본화면에 선택된 입력페이지가 기본으로 펼쳐져 있지 않도록 해주세요.」 — 처음 열면 메뉴만. 주소 #메뉴(메뉴를 고를 때마다 폼이 적음)도 펼치지 않고 뺌(임시: 폼 밖에서 #… 로 여는 링크 없음) */
 /* v372 사장님(11-28) 「질문에 해당 부분 링크도 걸어 줄 수 있냐. 지금은 새로고침하면 메인 페이지로 돌아와서…」 — 주소 #메뉴 가 메뉴 박스에 있는 메뉴면 그 메뉴로 엶(새로고침·질문 링크). 그 밖 # 는 전처럼 뺌. 첫 화면 = 메뉴만(v256)은 # 없을 때 그대로 */
-var BOOT_K=(function(){var k='';try{k=decodeURIComponent(location.hash.slice(1));}catch(e){}var ok=NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn);return ok||boxHash(k)?k:'home';})();   /* v595 # 없으면 홈 */
-if(!머리없음)try{if(location.hash&&BOOT_K==='home')history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
+var BOOT_K=(function(){var k='';try{k=decodeURIComponent(location.hash.slice(1));}catch(e){}var ok=NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn);return ok?k:'';})();
+if(!머리없음)try{if(location.hash&&!BOOT_K)history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
 dbP=connectDb();   /* v28: 발주 상품검색이 첫 화면부터 기다릴 수 있게 먼저 */
 renderNav=(function(f){return function(){return quietly(f);};})(renderNav);renderSum=(function(f){return function(){return quietly(f);};})(renderSum);   /* v583 메뉴 줄·요약 건수는 자료를 부르지 않음(안 읽은 자료 = count()) */
 if(!머리없음){renderNav();renderSum();renderStep();refreshLists();}
-if(BOOT_K&&!머리없음){if(boxHash(BOOT_K))openBox(boxHash(BOOT_K));else go(BOOT_K,BOOT_K==='home'?'back':'boot');}   /* v372 */
+if(BOOT_K&&!머리없음)go(BOOT_K,'boot');   /* v372 */
 if(!머리없음)(function(){var a=document.getElementById('pdmtop');if(!a)return;   /* v579 머리 「발주역입력」 메뉴 › 생산/구매발주납품관리 — 같은 쪽 # 이라 저절로 안 열림 */
   a.addEventListener('click',function(e){if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();a.closest('.pickmenu').hidden=true;document.querySelector('#topnav button').setAttribute('aria-expanded','false');go('pdm');});})();
 
