@@ -44,6 +44,8 @@
 #vp-root .vp-바코드칸 { margin-top: 8px; }
 #vp-root .vp-바코드칸 > * { flex-shrink: 0; }
 #vp-root .vp-바코드칸 > div { flex-shrink: 1; }
+#vp-root .vp-바코드칸:has(> .vp-바코드폼) { overflow: auto; }
+#vp-root .vp-바코드칸 > .vp-바코드폼 ~ div, #vp-root .vp-바코드칸 > .vp-바코드폼 ~ div > * { flex-shrink: 0; }
 #vp-root .vp-바코드칸 td button { padding: 0; border-radius: 0; background: none; color: #337ea9; font: inherit; font-weight: 700; }
 #vp-root .vp-바코드칸 input:not([type="checkbox"]), #vp-root .vp-바코드칸 select { display: inline-block; width: auto; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; }
 #vp-root .vp-바코드칸 input[type="checkbox"] { display: inline-block; width: 16px; height: 16px; margin: 0; padding: 0; vertical-align: middle; }
