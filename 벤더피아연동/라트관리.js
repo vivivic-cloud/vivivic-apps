@@ -52,6 +52,8 @@
 #vp-root .vp-바코드폼 label, #vp-root .vp-바코드띠 label { margin: 0; }
 #vp-root .vp-바코드폼 input[name="수량"] { width: 80px; }
 #vp-root .vp-바코드폼 button, #vp-root .vp-바코드띠 .vp-입고 { padding: 9px 16px; background: #37352f; color: #fff; font-size: 13px; }
+#vp-root .vp-바코드띠 .vp-초기화 { color: #d44c47; }
+#vp-root .vp-바코드칸 td svg { display: block; }
 #vp-root .vp-바코드칸 :disabled { opacity: .5; }
 #vp-root .vp-바코드칸 output { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; white-space: pre-line; }
 #vp-root .vp-바코드칸 output:empty { display: none; }
@@ -232,7 +234,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     const 공장 = '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>';
     let 머리 = [], 재고 = [], Lot = [], Lot말 = "", 매입처번호 = new Map();   // 매입처번호 = 이름 → 벤더피아 매입처 코드. Lot 한 줄 = [창고, 단품코드, 단품명, 옵션, 수량, 매입처]
 
-    function 표(칸, 머리, 줄들, 열쇠) {
+    function 표(칸, 머리, 줄들, 열쇠, 그림칸) {
       const 통 = 칸.appendChild(document.createElement("div"));
       통.className = "vp-표통";
       const t = 통.appendChild(document.createElement("table"));
@@ -248,7 +250,9 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       줄(t.createTHead(), 머리, "th");
       const 몸 = t.createTBody();
       줄들.forEach((x) => 줄(몸, x, "td"));
-      window.VP표.넓이틀(t, 머리, 열쇠).맞춤(줄들);
+      const 판 = window.VP표.넓이틀(t, 머리, 열쇠);
+      if (그림칸) 판.자동[머리.indexOf(그림칸)] = 420;      // 그림은 글로 넓이를 못 잰다
+      판.맞춤(줄들);
       return 몸;
     }
     const 창고표식 = '[name$="$ddlWarehouse"]';
@@ -402,7 +406,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
        · 만들기 = 벤더피아 Lot 등록 창(goodsLotAddPopup.aspx)의 폼 그대로 + 수량·송장번호. Lot번호는 그 창이 정한 것.
        · 입고·라벨 = 단품 Lot목록 쪽(goodsLotPopup.aspx)을 숨은 틀로 열어 바코드에 체크하고 그 쪽의 단추를 누른다(표가 Infragistics 라 글로 못 흉내 낸다).
        · 둘 다 하기 전에 다시 읽어 막고, 한 뒤 다시 읽어 **들어간 것만** 됐다고 한다. 저절로 다시 하지 않는다.
-       ⚠ Lot 입고 = 예외입고가 생기고 재고조회 수량이 는다(구매입고와 겹치면 두 번). 기록을 지워도 재고는 안 준다. 「초기화」·「삭제」 는 일부러 안 넣었다. */
+       ⚠ Lot 입고 = 예외입고가 생기고 재고조회 수량이 는다(구매입고와 겹치면 두 번). 기록을 지워도 재고는 안 준다. 그래서 「초기화」(Lot 통째 지움, 12-26)는 **모두 입고 전일 때만** 눌린다 — 벤더피아 원래 단추는 입고된 Lot 도 막지 않는다. */
     const 단품길 = "/System/Master/goodsLot.aspx", Lot길 = "/System/Master/goodsLotPopup.aspx", 만들기길 = "/System/Master/goodsLotAddPopup.aspx";
     let 단품들 = null;                       // [{no, 코드, 명, 옵션, Lot수, 매입처(= 박스), 보관(= 벤더피아 매입처)}] — 새로 받기 때 비운다
     let 회사 = "", 바뀜 = false, 바코드번 = 0;   // 바코드번 = 화면을 옮기면 늦게 온 답을 버리는 번호
@@ -483,6 +487,13 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
         document.body.appendChild(틀);
         await 열림;
         let w = await 준비();
+        if (!seqs) {                         // 초기화 = 왼쪽 Lot 목록에서 그 Lot 하나만 체크
+          const Lot줄들 = w.$find("oGrid").get_rows();
+          let 고름 = 0;
+          for (let i = 0; i < Lot줄들.get_length(); i++) if (Lot줄들.get_row(i).get_cellByColumnKey("lotNo").get_value() === Lot번호) { Lot줄들.get_row(i).get_cellByColumnKey("CHK").set_value(true); 고름++; }
+          if (고름 !== 1) throw new Error("Lot 목록이 달라졌습니다. 단품을 다시 열어 주세요.");
+          return { 틀, w };
+        }
         w.document.getElementById("hdLotNo").value = Lot번호;
         열림 = 틀로드(틀);
         w.document.getElementById("btnLotDetailSearch").click();
@@ -497,10 +508,8 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
         return { 틀, w };
       } catch (e) { 틀.remove(); throw e; }
     }
-    async function 입고하기(단품, Lot번호, seqs, 창고) {
-      const 고른 = (줄들) => 줄들.filter((x) => seqs.includes(x.seqNo));
-      const 앞 = 고른((await 바코드들(단품, Lot번호)).줄들);
-      if (앞.length !== seqs.length || 앞.some((x) => x.warehouseCd || x.InOutTypeNm !== "생성")) throw new Error("그사이 바뀐 바코드가 있어 입고하지 않았습니다. Lot 를 다시 눌러 주세요.");
+    /* 체크한 틀에서 진짜 단추를 한 번 누르고 저장이 끝나길 기다린다. 돌려주는 값 = 탈 글("" = 없음). 묻는글 = 이 확인 창에만 「예」 */
+    async function 진짜단추(단품, Lot번호, seqs, 단추, 앞일, 묻는글) {
       let 탈 = "", 보냄 = false;
       await VP_DATA.잡기(async () => {
         let 틀;
@@ -508,20 +517,38 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
           const 열린 = await 체크한틀(단품, Lot번호, seqs, true), w = 열린.w, 알림들 = [];
           틀 = 열린.틀;
           w.alert = (m) => { 알림들.push(String(m)); };
-          w.confirm = (m) => { 알림들.push(String(m)); return false; };
-          const 창고칸2 = w.document.getElementById("ddlWarehouse2");
-          창고칸2.value = 창고;
-          if (창고칸2.value !== 창고) throw new Error("고른 창고가 벤더피아에 없습니다.");
+          w.confirm = (m) => { if (묻는글?.test(m)) return true; 알림들.push(String(m)); return false; };
+          앞일?.(w);
           w.document.forms[0].addEventListener("submit", () => { 보냄 = true; });
           const 끝 = 틀로드(틀);
           끝.catch(() => {});
-          w.document.getElementById("btnInComeAll_Lot").click();
+          w.document.getElementById(단추).click();
           for (let i = 0; i < 20 && !보냄 && !알림들.length; i++) await new Promise((ok) => setTimeout(ok, 100));
           if (알림들.length) throw new Error("벤더피아: " + 알림들[0]);
           await 끝;
-          보냄 = true;
         } catch (e) { 탈 = e.message; }
         finally { 틀?.remove(); }
+      });
+      return 탈;
+    }
+    const 입고전 = (x) => x.InOutTypeNm === "생성" && !x.warehouseCd;
+    async function 초기화하기(단품, Lot번호) {
+      const 앞 = (await 바코드들(단품, Lot번호)).줄들;
+      if (!앞.length || !앞.every(입고전)) throw new Error("그사이 입고된 바코드가 있어 초기화하지 않았습니다. Lot 를 다시 눌러 주세요.");
+      const 탈 = await 진짜단추(단품, Lot번호, null, "btnClear", null, /초기화/);
+      let 줄들;
+      try { 줄들 = await Lot목록(단품); } catch (e) { throw new Error("초기화됐는지 확인하지 못했습니다. 단품을 다시 열어 Lot 목록을 봐 주세요."); }
+      if (줄들.some((x) => x.lotNo === Lot번호)) throw new Error("초기화되지 않았습니다." + (탈 ? "\n" + 탈 : ""));
+      return 줄들;
+    }
+    async function 입고하기(단품, Lot번호, seqs, 창고) {
+      const 고른 = (줄들) => 줄들.filter((x) => seqs.includes(x.seqNo));
+      const 앞 = 고른((await 바코드들(단품, Lot번호)).줄들);
+      if (앞.length !== seqs.length || !앞.every(입고전)) throw new Error("그사이 바뀐 바코드가 있어 입고하지 않았습니다. Lot 를 다시 눌러 주세요.");
+      const 탈 = await 진짜단추(단품, Lot번호, seqs, "btnInComeAll_Lot", (w) => {
+        const 창고칸2 = w.document.getElementById("ddlWarehouse2");
+        창고칸2.value = 창고;
+        if (창고칸2.value !== 창고) throw new Error("고른 창고가 벤더피아에 없습니다.");
       });
       let 뒤;
       try { 뒤 = 고른((await 바코드들(단품, Lot번호)).줄들); }
@@ -529,6 +556,21 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       const 된 = 뒤.filter((x) => x.warehouseCd === 창고).length;
       if (된) 바뀜 = true;
       if (된 !== seqs.length) throw new Error(된 ? 글수(seqs.length) + "개 가운데 " + 글수(된) + "개만 입고됐습니다." : "입고되지 않았습니다." + (탈 ? "\n" + 탈 : ""));
+    }
+    /* 바코드 그림(Code128) — 스캐너로 찍으면 바코드 번호 그대로. 그림 글(JsBarcode)은 입력폼과 같은 파일을 처음 쓸 때 한 번 받는다 */
+    let 그림글 = null;
+    const 그림받기 = () => (그림글 ||= new Promise((됨, 안됨) => {
+      if (window.JsBarcode) return 됨();
+      const sc = document.createElement("script");
+      sc.src = "https://vivivic-cloud.github.io/vivivic-apps/" + encodeURIComponent("영림원외주입력") + "/" + encodeURIComponent("라이브러리") + "/JsBarcode.code128.min.js";
+      sc.onload = 됨; sc.onerror = () => { 그림글 = null; 안됨(new Error("바코드 그림을 받지 못했습니다.")); };
+      document.head.appendChild(sc);
+    }));
+    /* 입고 창고 = 박스(매입처)가 곧 자기 창고 (12-26 사장님 「지금 박스로 나눠놓은 기준 자기 창고」). 벤더피아에는 매입처별 창고가 없어 0.본사로 저장한다.
+       단품의 양품이 0.본사에는 없고 다른 창고에만 있으면(쇼룸·반품 등) 저절로 정하지 않고 고르게 한다 → null */
+    function 자기창고(단품, 창고들) {
+      const 있는 = 재고.filter((x) => 코드키(x[칸("단품코드")]) === 코드키(단품.코드) && 수(x[칸("양품수")]) > 0).map((x) => x[칸("창고")]);
+      return (!있는.length || 있는.includes("0.본사")) && 창고들.find(([, t]) => t === "0.본사") || null;
     }
     let 라벨틀 = null;
     async function 라벨출력(단품, Lot번호, seqs) {
@@ -578,7 +620,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
         상세칸.querySelectorAll("button, input, select").forEach((x) => { x.disabled = true; });
         try { await 일(); } catch (e) { 알리기(e.message, "탈"); }
         일중 = false;
-        상세칸.querySelectorAll("button, input, select").forEach((x) => { x.disabled = false; });
+        상세칸.querySelectorAll("button, input, select").forEach((x) => { x.disabled = "막힘" in x.dataset; });
       }
       function Lot그리기(줄들) {
         단품.Lot수 = 줄들.length;
@@ -599,17 +641,25 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
         줄칸.appendChild(만든것("h2", "Lot " + Lot번호 + " — 바코드 " + 글수(줄들.length) + "개"));
         const 띠 = 줄칸.appendChild(document.createElement("div"));
         띠.className = "vp-바코드띠";
-        띠.innerHTML = `<label><input type="checkbox"> 모두</label><button type="button">라벨 출력</button><select></select><button type="button" class="vp-입고">입고</button><span></span>`;
-        const [모두, 라벨, 창고, 입고, 셈] = [...띠.querySelectorAll("input, button, select, span")];
-        창고.replaceChildren(new Option("입고할 창고 고르기", ""), ...창고들.map(([v, t]) => new Option(t, v)));
-        const 몸 = 표(줄칸, ["선택", "바코드", "상태", "창고"], 줄들.map((x) => ["", x.barcode, x.InOutTypeNm === "생성" ? "입고 전" : x.InOutTypeNm, x.warehouseNm]), "vp열넓이:바코드줄");
+        띠.innerHTML = `<label><input type="checkbox"> 모두</label><button type="button">라벨 출력</button><select></select><button type="button" class="vp-입고">입고</button><button type="button" class="vp-초기화">초기화</button><span></span>`;
+        const [모두, 라벨, 창고, 입고, 초기화, 셈] = [...띠.querySelectorAll("input, button, select, span")];
+        const 자기 = m && 자기창고(단품, 창고들), 모든창고 = () => 창고.replaceChildren(new Option("입고할 창고 고르기", ""), ...창고들.map(([v, t]) => new Option(t, v)));
+        if (자기) 창고.replaceChildren(new Option(m + " 창고", 자기[0]), new Option("다른 창고 보기…", "모두")); else 모든창고();
+        창고.addEventListener("change", () => { if (창고.value === "모두") 모든창고(); });
+        if (!줄들.length || !줄들.every(입고전)) { 초기화.dataset.막힘 = ""; 초기화.disabled = true; 초기화.title = "입고한 바코드가 있으면 초기화할 수 없습니다. 지워도 재고가 줄지 않기 때문입니다."; }
+        const 몸 = 표(줄칸, ["선택", "바코드", "바코드 그림", "상태", "창고"], 줄들.map((x) => ["", x.barcode, "", x.InOutTypeNm === "생성" ? "입고 전" : x.InOutTypeNm, x.warehouseNm]), "vp열넓이:바코드줄그림", "바코드 그림");
         const 칸들 = [...몸.rows].map((tr, i) => {
-          const c = 만든것("input", "", { type: "checkbox", checked: 줄들[i].InOutTypeNm === "생성" && !줄들[i].warehouseCd });
+          const c = 만든것("input", "", { type: "checkbox", checked: 입고전(줄들[i]) });
           tr.cells[0].replaceChildren(c);
           tr.addEventListener("click", (e) => { if (e.target !== c && !c.disabled) { c.checked = !c.checked; 세기(); } });
           c.addEventListener("change", 세기);
           return c;
         });
+        그림받기().then(() => [...몸.rows].forEach((tr, i) => {
+          const 그림 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          JsBarcode(그림, 줄들[i].barcode, { format: "CODE128", width: 2, height: 44, margin: 20, marginTop: 6, marginBottom: 6, displayValue: false });
+          tr.cells[2].replaceChildren(그림);
+        })).catch((e) => [...몸.rows].forEach((tr) => { tr.cells[2].textContent = e.message; }));
         const 고른 = () => 줄들.filter((x, i) => 칸들[i].checked);
         function 세기() { 셈.textContent = 글수(고른().length) + "개 고름"; 모두.checked = 칸들.every((c) => c.checked); }
         모두.addEventListener("change", () => { 칸들.forEach((c) => { c.checked = 모두.checked; }); 세기(); });
@@ -619,12 +669,22 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
           if (!몫.length) return 알리기("라벨을 출력할 바코드를 골라 주세요.", "탈");
           일하기("라벨 출력을 여는 중…", async () => { await 라벨출력(단품, Lot번호, 몫); 알리기("라벨 " + 글수(몫.length) + "장을 출력 프로그램으로 보냈습니다. 창이 안 뜨면 이 컴퓨터에 벤더피아 출력 프로그램이 있는지 확인해 주세요."); });
         });
+        초기화.addEventListener("click", () => {
+          if (!confirm("Lot " + Lot번호 + " 의 바코드 " + 글수(줄들.length) + "개를 모두 지울까요?\n\n고른 것만이 아니라 이 Lot 전체가 지워지고, 되돌릴 수 없습니다.\n이미 붙인 라벨은 쓸 수 없게 됩니다.\n입고 전이라 재고는 바뀌지 않습니다.")) return;
+          일하기("초기화하는 중…", async () => {
+            const 남은 = await 초기화하기(단품, Lot번호);
+            줄칸.textContent = "";
+            Lot그리기(남은);
+            알리기("Lot " + Lot번호 + " 를 초기화했습니다. 바코드 " + 글수(줄들.length) + "개를 지웠습니다.", "됨");
+            폼.elements.송장.value = await 송장번호짓기(m).catch(() => "");
+          });
+        });
         입고.addEventListener("click", () => {
-          const 몫 = 고른(), 창고명 = 창고.selectedOptions[0].text;
+          const 몫 = 고른(), 창고명 = 창고.selectedOptions[0].text, 벤더창고 = 창고들.find(([v]) => v === 창고.value)?.[1];
           if (!몫.length) return 알리기("입고할 바코드를 골라 주세요.", "탈");
-          if (몫.some((x) => x.InOutTypeNm !== "생성" || x.warehouseCd)) return 알리기("이미 입고한 바코드가 들어 있습니다. 「입고 전」만 골라 주세요.", "탈");
+          if (!몫.every(입고전)) return 알리기("이미 입고한 바코드가 들어 있습니다. 「입고 전」만 골라 주세요.", "탈");
           if (!창고.value) { 창고.focus(); return 알리기("입고할 창고를 골라 주세요.", "탈"); }
-          if (!confirm("「" + 창고명 + "」에 " + 글수(몫.length) + "개를 입고할까요?\n\n재고가 " + 글수(몫.length) + "개 늘어납니다.\n구매입고로 이미 넣은 물건이면 재고가 두 번 잡힙니다.\n입고한 뒤에는 기록을 지워도 재고가 줄지 않습니다.")) return;
+          if (!confirm("「" + 창고명 + "」에 " + 글수(몫.length) + "개를 입고할까요?\n" + (벤더창고 !== 창고명 ? "(벤더피아에는 「" + 벤더창고 + "」로 저장됩니다)\n" : "") + "\n재고가 " + 글수(몫.length) + "개 늘어납니다.\n구매입고로 이미 넣은 물건이면 재고가 두 번 잡힙니다.\n입고한 뒤에는 기록을 지워도 재고가 줄지 않습니다.")) return;
           일하기("입고하는 중…", async () => {
             const 값 = 창고.value;
             let 탈 = null;

@@ -13,12 +13,13 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   /* 가짜 Lot — 단품 L1 에 Lot 하나(둘 다 입고 전), 만들면 는다 */
   const Lot들 = { AAAAAAA: { 메모: 'P-1', 줄: [['001', '생성', '', ''], ['002', '생성', '', '']] } }, 입고들 = [], 출력들 = [];
   let 다음Lot = 1;
-  const 송장물음 = [], 오늘 = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).replace(/-/g, '');
+  const 지운것 = [], 송장물음 = [], 오늘 = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).replace(/-/g, '');
   p.on('pageerror', (e) => 오류.push(String(e)));
   await p.route('**/*', (r) => {
     const u = new URL(r.request().url()), html = (body) => r.fulfill({ contentType: 'text/html; charset=utf-8', body });
     if (u.hostname === 'vivivic-cloud.github.io' && decodeURIComponent(u.pathname).endsWith('/라트관리.js')) return r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: 글('라트관리.js') });
     if (u.hostname === 'vivivic-cloud.github.io' && u.pathname.endsWith('/menu.css')) return r.fulfill({ contentType: 'text/css; charset=utf-8', body: 글('menu.css') });
+    if (/JsBarcode/.test(u.pathname)) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, '../../영림원외주입력/라이브러리/JsBarcode.code128.min.js'), 'utf8') });
     if (u.pathname === '/zzprint') { 출력들.push(u.searchParams.get('q')); return r.fulfill({ body: '' }); }
     /* 가짜 업체별 단품명 — 외주가구: L9(본사 창고 보관)·c5(표엔 본사, 벤더피아는 「나」 = 묵은 표)·c3(제 매입처) */
     if (u.hostname === 'identitytoolkit.googleapis.com') return r.fulfill({ headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: '{"idToken":"t"}' });
@@ -81,13 +82,14 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
         입고들.push([번호, 몫.join(), w]);
         for (const x of Lot들[번호].줄) if (몫.includes(x[0])) x.splice(1, 3, '입고', w === '131' ? '테스트창고' : '?', w);
       }
+      if (m.has('ctl00$Contents$btnClear.x')) { 지운것.push(g('고른Lot')); delete Lot들[g('고른Lot')]; }
       const 열림 = 번호 && Lot들[번호] ? Lot들[번호].줄 : [];
-      return html(`<body><form method="post"><input type="hidden" id="hdLotNo" name="ctl00$Contents$hdLotNo" value="${번호}"><input type="hidden" id="고른" name="ctl00$Contents$고른"><select id="ddlWarehouse2" name="ctl00$Contents$ddlWarehouse2"><option value="-1">선택하세요</option><option value="100">0.본사</option><option value="131">테스트창고</option></select><input type="submit" id="btnLotDetailSearch" name="ctl00$Contents$btnLotDetailSearch" value="Button"><input type="image" id="btnInComeAll_Lot" name="ctl00$Contents$btnInComeAll_Lot"><button type="button" id="btnPrint" onclick="fetch('/zzprint?q=' + document.getElementById('hdLotNo').value + ':' + 체크.join())">p</button></form>
+      return html(`<body><form method="post"><input type="hidden" id="hdLotNo" name="ctl00$Contents$hdLotNo" value="${번호}"><input type="hidden" id="고른" name="ctl00$Contents$고른"><select id="ddlWarehouse2" name="ctl00$Contents$ddlWarehouse2"><option value="-1">선택하세요</option><option value="100">0.본사</option><option value="131">테스트창고</option></select><input type="submit" id="btnLotDetailSearch" name="ctl00$Contents$btnLotDetailSearch" value="Button"><input type="image" id="btnInComeAll_Lot" name="ctl00$Contents$btnInComeAll_Lot"><input type="hidden" id="고른Lot" name="ctl00$Contents$고른Lot"><input type="image" id="btnClear" name="ctl00$Contents$btnClear" onclick="return !!document.getElementById('고른Lot').value && confirm('선택하신 Lot을 초기화 하시겠습니까?')"><button type="button" id="btnPrint" onclick="fetch('/zzprint?q=' + document.getElementById('hdLotNo').value + ':' + 체크.join())">p</button></form>
         <table id="oGrid">${머('oGrid', [['CHK', ''], ['RNUM', 'NO'], ['lotNo', 'Lot 번호'], ['qty', '생성'], ['InCnt', '입고'], ['OutCnt', '출고'], ['regDt', '생성일'], ['memo', '송장번호']])}${몸줄(Object.entries(Lot들).map(([n, v], i) => ['', i + 1, n, v.줄.length, v.줄.filter((x) => x[3]).length, 0, '2026-12-23', v.메모]))}</table>
         <table id="dGrid">${머('dGrid', [['CHK', ''], ['RNUM', 'NO'], ['lotNo', 'Lot번호'], ['seqNo', '일련번호'], ['barcode', '바코드'], ['InOutTypeNm', '구분'], ['warehouseNm', '재고위치'], ['warehouseCd', '창고코드']])}${몸줄(열림.map((x, i) => ['', i + 1, 번호, x[0], '177' + 번호 + x[0], x[1], x[2], x[3]]))}</table>
         <script>var 체크 = [], 줄 = ${JSON.stringify(열림)};
           window.$ = (s) => document.querySelectorAll(s);
-          window.$find = () => ({ get_rows: () => ({ get_length: () => 줄.length, get_row: (i) => ({ get_cellByColumnKey: (k) => ({ get_value: () => ({ lotNo: ${JSON.stringify(번호)}, seqNo: 줄[i][0] })[k], set_value: () => { 체크.push(줄[i][0]); document.getElementById('고른').value = 체크.join(); } }) }) }) });
+          window.$find = (표) => 표 === 'oGrid' ? { get_rows: () => ({ get_length: () => ${Object.keys(Lot들).length}, get_row: (i) => ({ get_cellByColumnKey: () => ({ get_value: () => ${JSON.stringify(Object.keys(Lot들))}[i], set_value: () => { document.getElementById('고른Lot').value += ${JSON.stringify(Object.keys(Lot들))}[i]; } }) }) }) } : ({ get_rows: () => ({ get_length: () => 줄.length, get_row: (i) => ({ get_cellByColumnKey: (k) => ({ get_value: () => ({ lotNo: ${JSON.stringify(번호)}, seqNo: 줄[i][0] })[k], set_value: () => { 체크.push(줄[i][0]); document.getElementById('고른').value = 체크.join(); } }) }) }) });
         </script></body>`);
     }
     if (/LotNoBarCodeStockList/i.test(u.pathname)) {
@@ -183,9 +185,15 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   재(/바코드 3개를 만들었습니다/.test(await 말글('만들었습니다')), '바코드 만들기');
   await p.waitForFunction(() => document.querySelectorAll('.vp-바코드칸 table').length === 2);
   const 새Lot = Object.keys(Lot들).at(-1);
-  재(/^true\|177NEW\d+001\|입고 전\|\/true/.test(await 바표(1)) && 보냄.at(-1).get('ctl00$Contents$tbSeq') === '3' && 보냄.at(-1).get('ctl00$Contents$tbMemo') === '9' + 오늘 + '12', '만든 Lot 가 바로 열리고 입고 전인 것이 골라져 있다');
+  재(/^true\|177NEW\d+001\|\|입고 전\|\/true/.test(await 바표(1)) && 보냄.at(-1).get('ctl00$Contents$tbSeq') === '3' && 보냄.at(-1).get('ctl00$Contents$tbMemo') === '9' + 오늘 + '12', '만든 Lot 가 바로 열리고 입고 전인 것이 골라져 있다');
   await p.waitForFunction(() => !document.querySelector('.vp-입고').disabled);
-  await p.click('.vp-입고'); 재(/창고를 골라/.test(await 말글('창고를')) && !물음들.length, '창고를 안 고르면 입고 안 함');
+  await p.waitForSelector('.vp-바코드칸 td svg rect');
+  재(await p.$$eval('.vp-바코드칸 td svg', (l) => l.length === 3 && l.every((x) => x.getBoundingClientRect().width <= x.closest('td').clientWidth)), '입고 전부터 바코드마다 그림, 잘리지 않는다');
+  재(await p.$eval('.vp-바코드띠 select', (x) => [...x.options].map((o) => o.text + '=' + o.value).join()) === '매 창고=100,다른 창고 보기…=모두', '입고 창고 = 박스 이름(자기 창고) 하나');
+  await p.click('.vp-입고'); 재(물음들.length === 1 && /「매 창고」에 3개/.test(물음들[0]) && /벤더피아에는 「0.본사」로 저장/.test(물음들[0]) && !입고들.length, '확인 창에 벤더피아에 저장되는 창고도 보인다');
+  물음들.length = 0;
+  await p.selectOption('.vp-바코드띠 select', '모두');
+  await p.click('.vp-입고'); 재(/창고를 골라/.test(await 말글('창고를')) && !물음들.length, '다른 창고를 펼치고 안 고르면 입고 안 함');
   await p.selectOption('.vp-바코드띠 select', '131');
   await p.click('.vp-바코드칸 table >> nth=1 >> tbody tr >> nth=2');       // 셋째 줄 빼기
   await p.click('.vp-입고');
@@ -196,15 +204,26 @@ const 글 = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   await p.waitForFunction(() => !document.querySelector('.vp-입고').disabled);
   await p.click('.vp-입고');
   재(/「테스트창고」에 2개 입고했습니다/.test(await 말글('입고했습니다')) && JSON.stringify(입고들) === JSON.stringify([[새Lot, '001,002', '131']]), '입고 = 고른 두 개만 한 번: ' + JSON.stringify(입고들));
-  재(await 바표(1) === `false|177${새Lot}001|입고|테스트창고/false|177${새Lot}002|입고|테스트창고/true|177${새Lot}003|입고 전|`, '입고 뒤 상태를 다시 읽어 보인다');
+  재(await 바표(1) === `false|177${새Lot}001||입고|테스트창고/false|177${새Lot}002||입고|테스트창고/true|177${새Lot}003||입고 전|`, '입고 뒤 상태를 다시 읽어 보인다');
   await p.waitForFunction(() => !document.querySelector('.vp-입고').disabled);
-  await p.selectOption('.vp-바코드띠 select', '131'); await p.click('.vp-바코드띠 input');
+  재(await p.$eval('.vp-초기화', (x) => x.disabled && /재고가 줄지/.test(x.title)), '입고한 바코드가 있는 Lot 는 초기화가 안 눌린다');
+  await p.selectOption('.vp-바코드띠 select', '모두'); await p.selectOption('.vp-바코드띠 select', '131'); await p.click('.vp-바코드띠 input');
   await p.click('.vp-입고'); 재(/이미 입고한 바코드/.test(await 말글('이미')) && 입고들.length === 1, '이미 입고한 것은 막는다');
   Lot들[새Lot].줄[2] = ['003', '입고', '외주', '101'];              // 그사이 딴 데서 입고됨
   await p.click('.vp-바코드칸 table >> nth=1 >> tbody tr >> nth=0'); await p.click('.vp-바코드칸 table >> nth=1 >> tbody tr >> nth=1'); await p.click('.vp-입고');
   재(/그사이 바뀐/.test(await 말글('그사이')) && 입고들.length === 1, '그사이 바뀐 바코드면 안 한다');
   if (process.env.VP_PIC3) await p.screenshot({ path: process.env.VP_PIC3 });
   await p.waitForFunction(() => !document.querySelector('.vp-입고').disabled);
+  /* ── 초기화 (12-26) ── */
+  const 여는 = async () => { await p.click('.vp-바코드칸 table >> nth=0 >> tbody tr >> nth=0'); await p.waitForFunction(() => /AAAAAAA/.test(document.querySelectorAll('.vp-바코드칸 h2')[2]?.textContent) && !document.querySelector('.vp-초기화').disabled); };
+  await 여는(); 허락 = false; await p.click('.vp-초기화');
+  재(/AAAAAAA 의 바코드 2개를 모두 지울까요/.test(물음들.at(-1)) && !지운것.length, '초기화 = 먼저 묻고, 취소하면 안 지운다');
+  허락 = true; Lot들.AAAAAAA.줄[0] = ['001', '입고', '외주', '101']; await p.click('.vp-초기화');
+  재(/그사이 입고된/.test(await 말글('그사이 입고된')) && !지운것.length, '그사이 입고됐으면 안 지운다');
+  await p.waitForFunction(() => !document.querySelector('.vp-입고').disabled);
+  Lot들.AAAAAAA.줄[0] = ['001', '생성', '', '']; await 여는(); await p.click('.vp-초기화');
+  재(/초기화했습니다. 바코드 2개/.test(await 말글('초기화했습니다')) && 지운것.join() === 'AAAAAAA' && !/AAAAAAA/.test(await 바표(0)), '초기화 = 그 Lot 하나만 지우고 목록에서 사라진 것을 확인: ' + 지운것);
+  await p.waitForFunction(() => !document.querySelector('.vp-뒤로').disabled && !document.querySelector('.vp-바코드폼 button').disabled);
   const 재고물음 = 연쪽.filter((x) => /\/StockList/.test(x)).length;
   await p.click('.vp-뒤로'); await p.waitForSelector('.vp-단품찾기'); 재(!(await p.$('.vp-바코드폼')), '「← 뒤로」 = 단품 → 단품 목록');
   await p.click('.vp-뒤로'); await p.waitForFunction(() => !document.querySelector('.vp-새로').disabled);
