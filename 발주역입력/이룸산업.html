@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 이룸산업 — 이룸산업 「N월 이룸 엣지 출고 총내역」(PDF, 월별)을 달마다 표로 본다.
      사장님 11-18: 「폴더에 이룸산업 파일도 월별로 목록이 나타나게 해줘. 기능 넣지 말고 목록만 일단 나타나게 해줘.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.62.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.63.0
+     v1.63.0(12-27): 사장님 「통계를 계산해서 선택을 추천해주는 방식」 · 「점차 적용 범위를 넓히면서 계속 작업해」 — 단품을 안 고른 제품명에, 다른 명세의 같은 제품명에서 고른 단품을 회색 점선 「추천 …」 으로 보임(단품추천.js v1). 누르면 고른 것으로 저장, 안 누르면 아무것도 안 바뀜.
      v1.62.2(12-27): 출고줄.js v6 — 나눈 줄에서 사람이 고른 쪽과 같은 좌우 이름을 반대 칸에 또 넣지 않음(측판L 을 골랐으면 반대 칸 = 측판R).
      v1.62.1(12-27): 부속명통일.js v25 · 부속따름.js v4 · 출고줄.js v5 — 가로세로만 바뀐 사이즈·크기 없는 줄은 사이즈 하나로 봄 · 맞는 부속이 한쪽뿐이면 위·아래에 같은 이름을 안 넣음 · 따른 값으로 나뉜 줄에서 한쪽만 고르면 나머지 한쪽도 같이 남음 · 재단에서 사이즈마다 고른 값도 따름.
      v1.62.0(12-27): 규격 팝업의 경첩 줄을 누르면 팝업을 연 줄 「경첩보링수량」 에 들어감(영림원품목등록 v2.407.0)
@@ -275,7 +276,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.62.2</div>
+  <div class="badge">v1.63.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html" class="on">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>이룸산업 출고내역</h1>
@@ -292,7 +293,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <script src="단품자동.js?v=37"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.5 품목명 분할·부속명 드롭 공용(조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=7"></script>
-<script src="단품검색.js?v=1"></script><script src="이름맞음.js?v=2"></script><script src="단품찾기.js?v=6"></script><script src="보이는줄.js?v=2"></script><script src="계산확인.js?v=1"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
+<script src="단품서로.js?v=2"></script><script src="단품추천.js?v=1"></script><script src="단품검색.js?v=1"></script><script src="이름맞음.js?v=2"></script><script src="단품찾기.js?v=6"></script><script src="보이는줄.js?v=2"></script><script src="계산확인.js?v=1"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
 
 <script>
 /* 규격 팝업(영림원품목등록 규격찾기.js) — 누계만 · 규격 ±2mm(가로·세로 각각, 뒤바뀜 포함) 줄만 · 칸 = 출처·제품명·품목명·사이즈 */
@@ -340,7 +341,7 @@ window.목록읽기 = async function(){
     부통.시작(window.db, window.fbRead);
     메모.시작(window.db, window.fbRead);   /* v1.7.0 */   /* v1.6.0 · v1.6.1 · v1.6.5 공용 */
     달고름(팝업 || decodeURIComponent(location.hash.slice(1)) === '누계' ? '누계' : 달들[달들.length-1]);   /* 규격 팝업 = 누계만 */
-    자단.듣기(window.db, window.fbRead); 다달읽기();   /* 단품자동 v1 */   /* v1.9.0 */
+    자단.듣기(window.db, window.fbRead); 단추천.듣기(window.db, window.fbRead); 다달읽기();   /* 단품자동 v1 */   /* v1.9.0 */
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e&&(e.code||e.message))||''); }
 };
 
@@ -675,13 +676,16 @@ function 제품다시그림(제품들){
   if(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input')) 자동다시 = true; else 다시그림();   /* v1.9.0 단품이 바뀌면 자동 따라감(검색 중이면 끝난 뒤) */
 }
 let 자동다시 = false;
-function 단품더하기(제, d){ for(const p of 같은제(제)) if(!단품있나(p, d.코드)) 바꾸기(p, s => { s.단품들.push({코드:d.코드, 이름:d.이름}); s.뺀들 = (s.뺀들||[]).filter(c => 소(c) !== 소(d.코드)); }); }
+function 단품들더하기(제, 들){ for(const p of 같은제(제)){ const 새 = 들.filter(d => !단품있나(p, d.코드)); if(새.length) 바꾸기(p, s => { for(const d of 새){ s.단품들.push({코드:d.코드, 이름:d.이름}); s.뺀들 = (s.뺀들||[]).filter(c => 소(c) !== 소(d.코드)); } }); } }
+function 단품더하기(제, d){ 단품들더하기(제, [d]); }
 function 단품빼기(제, 코드){ for(const p of 같은제(제)) if(p === 제 || 단들(p).some(d => 소(d.코드) === 소(코드))) 바꾸기(p, s => { s.단품들 = s.단품들.filter(d => d.코드!==코드); s.뺀들 = [...(s.뺀들||[]).filter(c => 소(c) !== 소(코드)), 코드]; }); }   /* 단품자동 v1 뺀 단품(사람·자동) = 뺀단품들 */
 
+/* v1.63.0 단품추천.js — 다른 명세의 같은 제품명에서 고른 단품(보이기만). 사람이 단품을 뺀 제품명에는 안 냄 */
+const 단추천 = 단품추천.만들기({ 짝:'로앤', 쪽들:['로앤', '재단', '에이엠티'], 고른:p => 단들(p), 막음:p => !연결읽음 || !!((연결[p] && 연결[p].뺀들) || []).length, 더하기:단품들더하기, 다시:() => 제품다시그림([]) });
 const 추가단추 = '<button type="button" class="추가">단품 추가</button>';
 function 단품줄(p){
-  const e = 연결[p]; if(!e) return '';
-  return e.단품들.map(d => `<div class="dp"><button type="button" class="dn" data-c="${글(d.코드)}" title="${글(d.이름)} ${글(d.코드)}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button><button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`).join('') + 자동줄(p);
+  const e = 연결[p]; if(!e) return 단추천.줄(p);
+  return e.단품들.map(d => `<div class="dp"><button type="button" class="dn" data-c="${글(d.코드)}" title="${글(d.이름)} ${글(d.코드)}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button><button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`).join('') + 자동줄(p) + 단추천.줄(p);
 }
 /* 단품자동 v1 — 자동 단품 단추 = 점선·옅은 글(부속명통일 자동과 같은 모양) · 까닭 = 마우스 · × = 뺀단품들 */
 function 자동줄(p){
