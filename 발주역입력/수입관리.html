@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.35.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.36.0
+     v1.36.0(12-26): 사장님 「구매입고- 월별 상세 페이지에 관련 실제 CI 서류 정리 목록 보이게 해줘」 — 입고일 상세의 단품 표 아래 「실제 CI」: 그 입고와 이어진 차수마다 CI 쪽과 같은 표(원본 칸 그대로 · 가림 · 원본 열기). 발주 제목에서 옮긴 차수는 `서류차수` 로 서류 이름을 찾음.
      v1.35.0(12-26): 사장님 「아니 이게 판매중인 단품에도 이렇게 되어 있다니까?」 · 「이 이유를 원인부터 찾으라고」 — 빨간 단품명 = 단품 자체 판매상태가 「중지」이고 판매중 상품도 없을 때만(전에는 그 단품이 든 판매중 상품이 없으면 빨강). 공용 단추 `단품상태로`.
      v1.34.0(12-26): 사장님 「단품명 뻘건건 뭐냐」 · 「그럼 전에 받아둔 목록을 새로고침해도 계속쓴다는 말이야?」 · 「그럼 이버튼을 동일한 곳에서 동일하게 각자 사용하게 하면 되잖아」 · 「어디서 누가 업데이트했던 동일하게 적용되게」 · 「버튼 쓰는곳 벤더피아 연동까지 다 찾아서 수정해」
        — 「벤더피아 업데이트」 = 공용 단추(shared/벤더피아업데이트.js): 단품·재고·상품을 모두 새로 받아 공용 창고에 저장하고 다시 읽음. 단품 이름만 이 화면에 받던 옛 길은 없앰. 빨강 뜻(그 단품코드가 든 판매중 상품이 없음)은 그대로.
@@ -239,6 +240,8 @@ html,body{height:100%;overflow:hidden}
 .긴박스들{display:grid;gap:6px;max-width:960px}
 .긴박스들 a{display:grid;grid-template-columns:76px minmax(0,1fr) 72px 92px;align-items:center;column-gap:10px;min-height:44px;padding:8px 14px;border:1px solid #e2e2df;border-radius:12px;background:#fff;color:#111110;font-size:15px;line-height:1.3;text-decoration:none}.긴박스들 a>b{white-space:nowrap}
 .긴박스들 a:hover,.긴박스들 a:focus-visible{border-color:#111110}.긴박스들 a>small{color:#6f6f6b;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.입고CI{border-top:2px solid var(--vg-ink);margin-top:28px;padding-top:12px}.입고CI h2{position:sticky;left:0;width:max-content;margin:0;font-size:15px;font-weight:800}
+.씨차{position:sticky;left:0;width:max-content;max-width:calc(100vw - 42px);padding-top:12px}.씨없음{position:sticky;left:0;width:max-content;max-width:calc(100vw - 42px);font-size:12.5px;color:var(--vg-body);padding:8px 0 4px}.씨없음 a{margin-left:8px;white-space:nowrap}
 .차수{display:block;width:fit-content;margin:2px 0;font-size:13px;color:#111110}.차수 span{display:inline-block}
 .차수.수량,.차수.제목{border-radius:4px;padding:1px 6px;margin-left:-6px}.차수.수량{background:#FFF5D6;color:#7A5B00}.차수.제목{background:#ECEFF3;color:#3F4B5B}
 @media (max-width:600px){.긴박스들 a{grid-template-columns:72px minmax(0,1fr) 76px;padding:8px 12px}.긴박스들 a>b,.긴박스들 a>span{grid-row:1/3}.긴박스들 a>small{grid-column:3}}
@@ -252,7 +255,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.35.0</div>
+  <div class="badge">v1.36.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -487,9 +490,10 @@ function 머리줄(x0){
   for(let i = 0; i < x0.열.length; i++){ let 폭 = 1; while(이은.has(x0.열[i + 폭])) 폭++; h += `<th${폭 > 1 ? ` colspan="${폭}"` : ''}>${/^\(이름 없는 칸\)/.test(x0.열[i]) ? '' : 글(x0.열[i].replace(/ \(\d+\)$/, ''))}</th>`; i += 폭 - 1; }
   return h;
 }
-function 내용표(k, g, 앞글){
-  const 단쓸 = 단필; let h = '', 앞 = '', 표수 = 0;
-  for(const { x0, 날, 몸, 열, 칸들 } of 보일서류(k, g, 월필)){
+function 표들글(들, 단쓸){
+  let h = '', 앞 = '', 표수 = 0;
+  for(const { x0, 날, 몸, 열, 칸들 } of 들){
+    const g = x0.서류;
     const 머 = [x0.차수, 갈래말[g], x0.날짜 || (날 ? `날짜 못 읽음(같은 차수 서류 날짜 ${날})` : '날짜 없음'), (x0.파일 || '').split('/').pop().replace(/\.\w+$/, ''), x0.시트].filter(Boolean).join(' · '), 제목 = 글(머) + 원본길(x0), 단 = 몸.some(x => x.단품);
     const 보일 = 몸.map((x, i) => i).filter(i => { const n = 단쓸 && 그룹(몸[i]); return !단쓸 || (n && 보일묶(n, 단쓸)); }); if(!보일.length) continue;
     const 줄들 = 보일.map((i, n) => '<tr>' + (단 ? 단품칸(몸[i]) : '') + 칸들[i].map((a, j) => {
@@ -498,6 +502,10 @@ function 내용표(k, g, 앞글){
       return `<td${폭 > 1 ? ` rowspan="${폭}"` : ''}` + a.글; }).join('') + '</tr>').join('');
     h += (제목 === 앞 ? '' : `<div class="문머리">${제목}</div>`) + '<table class="dpr-t"><thead><tr>' + (단 ? '<th>벤더피아 단품</th>' : '') + 머리줄(x0) + '</tr></thead><tbody>' + 줄들 + '</tbody></table>' + 계좌줄(x0); 앞 = 제목; 표수++;
   }
+  return { h, 표수 };
+}
+function 내용표(k, g, 앞글){
+  const { h, 표수 } = 표들글(보일서류(k, g, 월필), 단필);
   return '<div class="표통">' + 앞글 + h + (표수 ? '' : `<div class="state"><div class="big">${!내용 ? '서류 내용을 읽는 중입니다…' : 앞글 ? '이 조건에 맞는 줄이 없습니다' : `폴더에 이 업체의 ${갈래말[g]} 원본 엑셀이 없습니다`}</div></div>`) + '</div>';
 }
 /* v1.18.0 단품매칭 — 한 묶음 = 같은 제품명(v1.24.0 대표키). 상 = 모든 줄이 한 단품이면 맞음, 일부만·섞임이면 확인 */
@@ -601,9 +609,30 @@ function 제목차수(t){
   return m ? `${m[1] === 'HPC' ? '해피코' : m[1]} ${m[2]}차`.trim() : '';
 }
 const 차수말 = { 맞음: () => '', 일부: c => `${c.모두}개 중 ${c.같은}개 맞음`, 수량: () => '수량만 같음 · 확인 전', 제목: () => '발주 제목' }, 차수순 = Object.keys(차수말);
-function 차수글(차맵, 들, 긴){
+function 차수들(차맵, 들){
   const 것 = new Map(); for(const r of 들){ const c = 차맵.get(r.po), 열 = c && 짧은차수(c.차수), 앞 = c && 것.get(열); if(c && (!앞 || 차수순.indexOf(c.상) < 차수순.indexOf(앞.상))) 것.set(열, c); }
-  return [...것.values()].map(c => `<small class="차수 ${c.상}" title="${글(c.차수)}"><b>${글(긴 ? c.차수 : 짧은차수(c.차수))}</b> <span>${차수말[c.상](c)}</span></small>`).join('');
+  return [...것.values()];
+}
+function 차수글(차맵, 들, 긴){
+  return 차수들(차맵, 들).map(c => `<small class="차수 ${c.상}" title="${글(c.차수)}"><b>${글(긴 ? c.차수 : 짧은차수(c.차수))}</b> <span>${차수말[c.상](c)}</span></small>`).join('');
+}
+/* v1.36.0 발주 제목에서 옮긴 차수(「해피코 26-30차」 「26-118-DELUX-06」 「세라믹 26-1차」) → 이 업체의 서류 차수 이름. 하나로 못 정하면 '' */
+function 서류차수(k, c){
+  const 이름들 = ((서류 || {})[k] || []).map(a => a.차수); if(이름들.includes(c.차수)) return c.차수;
+  const 고름 = t => 맨(t).toLowerCase().replace(/[（）]/g, a => a === '（' ? '(' : ')').replace(/-0+(\d)/g, '-$1'), 찾 = 고름(c.차수), 번 = 찾.match(/\d[\d-]*차$/);
+  const 맞 = 이름들.filter(a => { const b = 고름(a); return 번 ? new RegExp('(^|[^\\d-])' + 번[0]).test(b) : b.startsWith(찾) && !/^\d/.test(b.slice(찾.length)); });
+  return 맞.length === 1 ? 맞[0] : '';
+}
+/* v1.36.0 그 입고일에 이어진 차수마다 실제 CI — CI 쪽과 같은 표 */
+function 입고CI(k, 차맵, 그날){
+  const 못찾음 = new Set(그날.filter(r => !차맵.has(r.po)).map(r => r.po)).size, 짧 = 글자 => `<div class="씨없음">${글(글자)}</div>`;
+  let h = '<h2>실제 CI</h2>'; if(!내용) return h + 짧('서류 내용을 읽는 중입니다…');
+  for(const c of 차수들(차맵, 그날)){
+    const 차 = 서류차수(k, c), 들 = 차 ? 보일서류(k, 'CI', '').filter(d => d.x0.차수 === 차) : [], 있는 = new Set(들.map(d => d.x0.파일)), 남은 = 차 ? 원본파일(k, 'CI').filter(d => d.x0.차수 === 차 && !있는.has(d.x0.파일)) : [];
+    h += `<div class="씨차">${차수글(new Map([[0, 차 ? { ...c, 차수: 차 } : c]]), [{ po: 0 }], true)}</div>` + 표들글(들, '').h
+      + 남은.map(d => `<div class="씨없음">${글(d.x0.파일.split('/').pop())}${원본길(d.x0)}</div>`).join('') + (들.length || 남은.length ? '' : 짧('이 차수의 CI 가 없습니다'));
+  }
+  return h + (못찾음 ? 짧(못찾음 === new Set(그날.map(r => r.po)).size ? '이어진 서류 차수가 없어 CI 를 보일 수 없습니다' : `서류 차수를 못 찾은 발주 ${못찾음}개`) : '');
 }
 function 입고쪽(k){
   const 줄 = 내입고(k);
@@ -617,9 +646,8 @@ function 입고쪽(k){
   }
   const 그날 = 줄.filter(r => r.날 === 날필);
   if(!그날.length) return h + '<div class="state"><div class="big">이 날짜의 구매입고가 없습니다</div></div>';
-  const 차 = 차수글(차맵, 그날, true);
-  return h + (차 ? `<div class="표자리">${차}</div>` : '') + '<div class="표통"><table class="dpr-t"><thead><tr><th>단품명</th><th>발주수량</th><th>입고수량</th></tr></thead><tbody>'
-    + 그날.map(r => `<tr><td>${VP단품단추.단추글(r.코드, r.이름)}</td><td class="num">${글(r.발주)}</td><td class="num">${글(r.입고)}</td></tr>`).join('') + '</tbody></table></div>';
+  return h + '<div class="표통"><table class="dpr-t"><thead><tr><th>단품명</th><th>발주수량</th><th>입고수량</th></tr></thead><tbody>'
+    + 그날.map(r => `<tr><td>${VP단품단추.단추글(r.코드, r.이름)}</td><td class="num">${글(r.발주)}</td><td class="num">${글(r.입고)}</td></tr>`).join('') + '</tbody></table><div class="입고CI">' + 입고CI(k, 차맵, 그날) + '</div></div>';
 }
 /* 업체 박스 · 업체 안 세 박스 */
 const 그림 = { 업체: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>', 입고: '<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/>',
@@ -668,6 +696,6 @@ function 그리기(){
 }
 </script>
 <script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=2"></script>
-<script>{ const 서류표 = () => 박 === 'PO' || 박 === 'CI'; window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_수입관리_표기능', 표:'table.dpr-t', 묶음:t => 서류표() ? [업, 박, t.previousElementSibling && t.previousElementSibling.textContent, [...document.querySelectorAll('#속 table.dpr-t')].indexOf(t)].join('|') : 박, 옮김뺌:서류표, 찾기뺌:서류표, 지킴:true, 입력뺌:true, 단추:'#벤상태', 단추꼴:'chip' }); }</script>
+<script>{ const 서류표 = t => 박 === 'PO' || 박 === 'CI' || !!t.closest('.입고CI'); window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_수입관리_표기능', 표:'table.dpr-t', 묶음:t => 서류표(t) ? [업, 박, t.previousElementSibling && t.previousElementSibling.textContent, [...document.querySelectorAll('#속 table.dpr-t')].indexOf(t)].join('|') : 박, 옮김뺌:서류표, 찾기뺌:서류표, 지킴:true, 입력뺌:true, 단추:'#벤상태', 단추꼴:'chip' }); }</script>
 </body>
 </html>
