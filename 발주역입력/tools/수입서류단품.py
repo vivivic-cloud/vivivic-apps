@@ -164,21 +164,39 @@ def 스티커단품(글, 단품):
     명, _, 하 = 글.partition('\t'); 하 = 'h' + re.sub(r'\D', '', 하); 명 = re.sub(r'\([A-Za-z_ ]+\)$', '', 명)
     if 하 in 단품: return [하]
     같 = [k for k, (_, n) in 단품.items() if 뼈(n) == 뼈(명)]
+    if not 같 and re.search(r'_AS ?부품', 명): 같 = [k for k, (_, n) in 단품.items() if n.endswith(' AS') and n.startswith(명.split('_')[0])]   # 「위니_AS 부품_01」 = 「위니의자 AS」
     if 같 or '컬러혼적' not in 명: return 같[:1]
     몸 = 뼈(명.split('(')[0]); return [k for k, (_, n) in 단품.items() if '_' in n and 뼈(n.rsplit('_', 1)[0]) == 몸]
+
+
+def 에르고짝(v, 글, 양, 들, 있, 단품, 발):
+    """ERGOTEK 줄 → 스티커짝 과 같은 꼴. 서류의 색 이름이 단품과 다름: 의자 BEIGE = 피치 · PURPLE = 라벤더, 책상 BEIGE = 크림(스티커 시트 이름 「340898_米色椅」 와 구매입고 수량으로 확인).
+    그 차수 스티커에 있거나 구매발주 수량이 같으면 맞음, 아니면 후보만(3차 = CI 는 흰 책상, 스티커는 크림)."""
+    if re.search(r'bookshelf|footrest|sample', re.sub('without bookshelf', '', 글, flags=re.I), re.I): return None
+    의 = bool(re.search(r'chair|M111', 글, re.I)); 부 = re.search(r'spare|replacement', 글, re.I); 커 = 의 and re.search('cover', 글, re.I)
+    if not 의 and not re.search(r'desk|table|E510', 글, re.I): return None
+    색들 = {'beige': '피치', 'purple': '라벤더', 'gr[ae]y': '그레이'} if 의 else {'white': '화이트', 'beige|cream': '크림'}; 색 = next((b for a, b in 색들.items() if re.search(a, 글, re.I)), '')
+    if 부:
+        이름들 = ['위니의자 AS' if 의 else '키디책상 AS']; 상자 = re.search(r'(?:^|\|)\s*(\d+)\s*\(\s*\d+ *PCS', '|'.join(map(엔, v.values())), re.I); 양 = int(상자[1]) if 상자 else 양   # 「1 (10PCS)」 = 1상자
+    elif 의: 이름들 = [('위니 의자커버_' if 커 else '위니 어린이 의자_') + c for c in ([색] if 색 else 색들.values() if 커 else [])]
+    else: 이름들 = ['키디 어린이 책상 ' + p + 색 for p in (['상판_'] if re.search(r'\btop\b', 글, re.I) else ['다리_'] if re.search(r'\bleg\b', 글, re.I) else ['상판_', '다리_'])] if 색 else []
+    코 = [k for n in 이름들 for k, (_, m) in 단품.items() if m == n]
+    if not 코 or len(코) != len(이름들): return None
+    return 코, {}, 양, bool((색 or 부) and ((있 and all(k in 들 for k in 코)) or (양 and all(발[k] == 양 for k in 코))))
 
 
 def 스티커짝(F, v, 글, 양, 스티커, 단품, 발주들):
     """디럭스 CI 줄 → None | (코드열쇠[], {코드열쇠: 수량}, 양, 확실한가) — 그 차수 상자 스티커에 있는 단품 가운데 글에 적힌 부위·색 (사장님 12-26 「차수별로 포함된 단품박스에 붙이는 스티커거든? 거기에 단품명 나와 있다」)
     책상 1세트 = 상판 + 다리(서류에 「수납함(o)」·「소품(o)」 가 적혔으면 수납정리함도). 의자는 색별 수량이 안 적혔으면 같은 차수 구매발주의 합이 같을 때만. 스티커 파일이 없는 차수는 구매발주 수량까지 같아야."""
-    if not re.search(r'XLX|YB606', 글): return None   # 견본(HX-120)
     있 = 스티커.get(F['차수']); 들 = list(dict.fromkeys(k for x in (있 or [y for z in 스티커.values() for y in z]) for k in 스티커단품(x, 단품)))
     고 = lambda *말: [k for k in 들 if any(m in 단품[k][1] for m in 말)]
-    번 = lambda x: (re.match(r'\d\d-\d{3}-[A-Za-z]+-\d+', 엔(x)) or [''])[0].lower()
+    번 = lambda x: (m := re.match(r'(\d\d-\d{3})-[A-Za-z]+-0*(\d+)', 엔(x))) and m.groups()   # 「26-002-ERGOTEK-01」 = 「26-002-ERG-01」
     발 = collections.Counter()
     for 이, 줄 in 발주들.items():
         if 번(이) and 번(이) == 번(F['차수']):
             for k, q in 줄: 발[k] += q
+    if any('위니' in 단품[k][1] for k in 들): return 에르고짝(v, 글, 양, 들, 있, 단품, 발)
+    if not re.search(r'XLX|YB606', 글): return None   # 견본(HX-120)
     설 = ' '.join(엔(x) for h, x in v.items() if re.search('desc', h, re.I))
     if re.search(r'spare', 설, re.I):
         if 'XLX' not in 글: return None
@@ -283,10 +301,10 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
                     '까닭': '서류에 적힌 단품코드' + (f' · {발글}에도 있음' if all(산것.get(k) for k in 코) else '')
                     + (' · 같은 세트의 다른 상자도 구매발주에 같은 수량' if len(코) == 1 and len(둘) > 1 else '')}
             continue
-        스 = 스티커짝(F, v, 글, 양, 스티커, 단품, 발주들) if 스티커 else None
+        스 = 스티커짝(F, v, 글 + 덧, 양, 스티커, 단품, 발주들) if 스티커 else None
         if 스:
             코들, 나눔, 양, 확 = 스; 정[i] = (*정[i][:2], 양, *정[i][3:])
-            결[i] = {'상': '맞음' if 확 else '확인', '코드': 매(코들) if 확 else [], '후보': [] if 확 else 매(코들), '까닭': ('' if 확 else '색을 못 가름 · ') + 'QR 스티커의 단품명과 같음'
+            결[i] = {'상': '맞음' if 확 else '확인', '코드': 매(코들) if 확 else [], '후보': [] if 확 else 매(코들), '까닭': ('' if 확 else '그 차수 스티커·수량으로는 못 가름 · ') + 'QR 스티커의 단품명과 같음'
                     + ('' if 스티커.get(차) else '(이 차수는 스티커 파일이 없어 다른 차수 스티커 + 구매발주 수량)'), **({'나눔': {단품[k][0]: n for k, n in 나눔.items()}} if len(나눔) > 1 else {})}
             continue
         이 = {c for t in 제품줄(v, 글칸) for c in 발이.get(t, ())}
@@ -372,7 +390,7 @@ def 붙이기(거, 값, 자료):
     단품, 구매, 끝 = 자료; 발주 = {}
     for 사 in 발주처.get(거, []): 발주.update(구매.get(사, {}))
     셈 = collections.Counter()
-    for r, o in zip(값['줄'], 잇기(값['파일들'], 값['줄'], 단품, 발주, 끝, 거, 거 == 'DELUX' and 값.get('스티커'))):
+    for r, o in zip(값['줄'], 잇기(값['파일들'], 값['줄'], 단품, 발주, 끝, 거, 거 in ('DELUX', 'ERGOTEK') and 값.get('스티커'))):
         r.pop('단품', None)
         if o: r['단품'] = o; 셈[값['파일들'][r['f']]['서류'], o['상']] += 1
     return 셈
@@ -429,6 +447,12 @@ def 시험():
         {'26-900-DX-01': [('t_p', 60), ('t_g', 40)], '26-901-Dx-02': [('w_t', 240), ('w_l', 240)]}, 스티커=스)
     assert [(o['상'], o['코드']) for o in r8[:4]] == [('맞음', ['w_t', 'w_l', 'w_c']), ('맞음', ['w_t', 'w_l']), ('맞음', ['h112233']), ('맞음', ['t_cp', 't_cg'])] and r8[2]['양'] == 7 and r8[3]['나눔'] == {'t_cp': 50, 't_cg': 50}, r8[:4]
     assert r8[4]['나눔'] == {'t_p': 60, 't_g': 40} and r8[5]['상'] == '확인' and r8[6]['상'] != '맞음' and r8[7]['코드'] == ['w_t', 'w_l'] and r8[8]['상'] == '확인' and '양' not in r8[9] and '홀' not in r8[0] and r8[0]['명키'] != r8[1]['명키']   # 색 수량 = 구매발주 합이 같을 때만 · 견본 · 스티커 없는 차수 = 구매발주 수량까지
+    에단 = {k: (k, n) for k, n in (('e_p', '위니 어린이 의자_피치'), ('e_l', '위니 어린이 의자_라벤더'), ('k_tw', '키디 어린이 책상 상판_화이트'), ('k_lw', '키디 어린이 책상 다리_화이트'), ('k_tc', '키디 어린이 책상 상판_크림'), ('k_lc', '키디 어린이 책상 다리_크림'), ('AS2', '위니의자 AS'), ('AS1', '키디책상 AS'))}
+    에스 = {'26-902-EE-03': ['위니 어린이 의자_피치\t1', '키디 어린이 책상 상판_크림\t2', '키디 어린이 책상 다리_크림\t3', '위니_AS 부품_01\t4']}
+    에파 = [{**파('CI', ['Goods', 'Color', 'Qty']), '차수': c} for c in ('26-902-EE-03', '26-903-EE-01')]
+    r9 = 잇기(에파, [{'f': f, '값': {'Goods': g, 'Color': c, 'Qty': q}} for f, g, c, q in ((0, 'M111S, CHAIR', 'BEIGE', '60'), (0, 'M111S, CHAIR', 'PURPLE', '45'), (0, 'E510S, DESK TABLE TOP', 'WHITE', '8'), (0, 'E510S table, without bookshelf', 'Beige', '9'),
+        (0, 'M111S, Replacement Parts', '', '3'), (1, 'E510S, DESK', 'WHITE', '21'), (1, 'DESK SPARE PARTS(F.O.C)', '', '1\n(10PCS)'), (1, 'E510S, BOOKSHELF', 'WHITE', '21'))], 에단, {'26-903-E-01': [('k_tw', 21), ('k_lw', 21), ('AS1', 1)]}, 스티커=에스)
+    assert [(o['상'], o['코드']) for o in r9[:7]] == [('맞음', ['e_p']), ('확인', []), ('확인', []), ('맞음', ['k_tc', 'k_lc']), ('맞음', ['AS2']), ('맞음', ['k_tw', 'k_lw']), ('맞음', ['AS1'])] and r9[6]['양'] == 1 and r9[7]['상'] != '맞음', r9
     print('✓ 시험 통과')
 
 
