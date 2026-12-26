@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.36.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.37.0
+     v1.37.0(12-26): 사장님 「YIJIAYI 초반 발주서랑 CI 보면 제품명에 해당 사진 있는데 이사진 단품매칭에 제품명 별로 정리해서 사진 보기 만들어줘」 · 「크지않게 작게 형태만 알아볼정도면 된다」 — 단품매칭 제품명 왼쪽에 작은 사진(창고 `_제품사진_<거래처>` · 도구 tools/수입제품사진.py). 누르면 커지는 것 없음.
      v1.36.1(12-26): 빨강 기준을 공용 단추로 옮김(업체별 단품명 · 발주준비 · 주문관리도 같음).
      v1.36.0(12-26): 사장님 「구매입고- 월별 상세 페이지에 관련 실제 CI 서류 정리 목록 보이게 해줘」 — 입고일 상세의 단품 표 아래 「실제 CI」: 그 입고와 이어진 차수마다 CI 쪽과 같은 표(원본 칸 그대로 · 가림 · 원본 열기). 발주 제목에서 옮긴 차수는 `서류차수` 로 서류 이름을 찾음.
      v1.35.0(12-26): 사장님 「아니 이게 판매중인 단품에도 이렇게 되어 있다니까?」 · 「이 이유를 원인부터 찾으라고」 — 빨간 단품명 = 단품 자체 판매상태가 「중지」이고 판매중 상품도 없을 때만(전에는 그 단품이 든 판매중 상품이 없으면 빨강). 공용 단추 `단품상태로`.
@@ -217,12 +218,14 @@ html,body{height:100%;overflow:hidden}
 .찾은{flex:1 0 100%;max-height:320px;overflow-y:auto}
 /* 단품매칭 — 서류상 제품명 하나 = 한 묶음: 굵은 제품명 아래 세로줄로 단품들이 딸림 */
 .묶{display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:auto 1fr;column-gap:18px;padding:9px 4px 7px;border-top:1px solid #C7C7C3}
+.묶.사진{grid-template-columns:56px minmax(0,1fr) 270px;column-gap:12px}.묶.사진 h3,.묶.사진 .체들{grid-column:2}.묶.사진 .곳{grid-column:3}
+.묶 .작은사진{grid-column:1;grid-row:1/3;width:56px;height:56px;object-fit:contain}
 .묶 h3{grid-column:1;font-size:12.5px;line-height:1.4;font-weight:800;color:var(--vg-ink);overflow-wrap:anywhere}
 .묶 h3 small{font-weight:600;font-size:10.5px;color:var(--vg-muted);margin-left:6px}
 .묶 .체들{grid-column:1;margin:3px 0 0 3px;padding-left:9px;border-left:3px solid #C7C7C3}
 .묶.맞음 .체들{border-left-color:var(--vg-ink)}.묶.단서 .체들{border-left-color:#E0B93A}.묶.없음 .체들{border-left-color:var(--vg-red)}
 .묶 .곳{grid-column:2;grid-row:1/3;font-size:11px;line-height:1.45;color:var(--vg-muted)}.묶 .곳 summary{cursor:pointer}
-@media (max-width:600px){.묶{display:block}.묶 .곳{margin:2px 0 0 15px}}
+@media (max-width:600px){.묶{display:block}.묶 .곳{margin:2px 0 0 15px}.묶.사진{display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto 1fr}.묶.사진 .작은사진{grid-row:1/4}.묶.사진 .곳{grid-column:2;grid-row:3}}
 @media (pointer:coarse){.체들,.체줄{min-height:30px}.체들{padding-right:34px}.체밑 .상{line-height:30px}.체줄 label{height:30px;padding:0 9px 0 4px}.체줄 .vp-goods-list button{padding:7px 0}.체줄>small{padding:8px 0}.체줄 input{width:15px;height:15px}.더단품{width:30px;height:30px}.체밑 summary,.글단추{padding:7px 2px}}
 .거르기{flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-bottom:8px}
 .거르기.한줄{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.거르기.한줄::-webkit-scrollbar{display:none}.거르기.한줄>*{flex:0 0 auto}
@@ -256,7 +259,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.36.1</div>
+  <div class="badge">v1.37.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -542,7 +545,16 @@ function 매칭자료(k){
   }
   const 답 = { 들: 들.sort((a, b) => a.명.localeCompare(b.명, 'ko', { numeric: true })), 맵 }; 매칭앞.곳.set(k, 답); return 답;
 }
+/* v1.37.0 서류 엑셀에서 뽑은 제품 사진 — 사진을 올린 업체만, 그 업체 단품매칭을 열 때 한 번 읽음 */
+const 사진업체 = ['YIJIAYI'], 제품사진 = {};
+function 사진읽기(k){
+  if(!사진업체.includes(k) || 제품사진[k]) return; 제품사진[k] = {};
+  const { doc, getDoc } = window.fbRead;
+  getDoc(doc(window.db, ...창고자리, '_제품사진_' + k)).then(d => { if(d.exists()){ 제품사진[k] = d.data(); if(업 === k) 그리기(); } }, () => { delete 제품사진[k]; 벤상태('제품 사진을 읽지 못했습니다', true); });
+}
 function 매칭쪽(k){
+  if(내용) 사진읽기(k);
+  const { 사진 = {}, 명: 사진명 = {} } = 제품사진[k] || {};
   const 들 = 내용 ? 매칭들(k) : [], 셈 = { 맞음: 0, 단서: 0, 확인: 0, 없음: 0 }; for(const n of 들) 셈[n.상]++;
   let h = 칩들(셈, `모든 명칭 ${들.length}`) + `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '구매입고 다시 받기' : '구매입고로 후보 찾기'}</button><span class="표자리" style="padding:0">${글(입고말 || (입고 ? '이름이 맞는 후보 중 구매입고 수량도 같은 것은 노란색입니다' : '벤더피아에 로그인된 컴퓨터에서 됩니다'))}</span></div>`
     + (단필 === '단서' && 셈.단서 ? `<div class="표자리"><button type="button" class="chip" data-단서취소="1">구매입고로 연결한 ${셈.단서}개 모두 취소</button></div>` : '')
@@ -555,7 +567,8 @@ function 매칭쪽(k){
       const 줄 = [...곳].map(([c, a]) => `<div>${글(c)} · ${글([...a].join(', '))}</div>`);
       return 줄.length ? `<div><b>${갈래말[g]}</b></div>${줄.slice(0, 2).join('')}${줄.length > 2 ? `<details><summary>외 ${줄.length - 2}개 차수</summary>${줄.slice(2).join('')}</details>` : ''}` : '';
     }, 딴 = [...n.명들].filter(m => m !== n.명);
-    h += `<section class="묶 ${n.상}"><h3>${글(n.명)}${n.홀 ? '<small>색이나 제품군이 서류에 안 적혀 이 차수에만 연결됨</small>' : ''}</h3>${체들(n, 5)}`
+    const 그림 = 사진[사진명[n.키들.find(a => 사진명[a])]];
+    h += `<section class="묶 ${n.상}${사진업체.includes(k) ? ' 사진' : ''}">${그림 ? `<img class="작은사진" src="${글(그림)}" alt="제품 사진">` : ''}<h3>${글(n.명)}${n.홀 ? '<small>색이나 제품군이 서류에 안 적혀 이 차수에만 연결됨</small>' : ''}</h3>${체들(n, 5)}`
       + `<div class="곳">${곳글('PO')}${곳글('CI')}${딴.length ? `<details><summary>서류에 다르게 적힌 꼴 ${딴.length}가지</summary>${딴.map(m => `<div>${글(m)}</div>`).join('')}</details>` : ''}</div></section>`;
   }
   return h + (내용 ? (들.length ? '' : '<div class="state"><div class="big">글로 옮긴 서류가 없는 업체입니다</div></div>') : '<div class="state"><div class="big">서류 내용을 읽는 중입니다…</div></div>') + '</div>';
