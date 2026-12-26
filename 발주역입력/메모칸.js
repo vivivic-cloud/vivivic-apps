@@ -3,6 +3,7 @@
    쓰는 법: <script src="메모칸.js?v=1"></script> · const 메모 = 메모칸.만들기({ 자리:[…창고 모음 길…], 띠: 글 => … }) · 메모.시작(window.db, window.fbRead) · 메모.칸('제품'|'품목', 열쇠, 덧속성)
    열쇠: 제품 = 제품명(앞뒤 빈칸 뺀 글자) · 품목 = 제품명 + 탭 + 품목명 — 같은 열쇠면 모든 달·누계에 같은 메모.
    11-25 사장님 「에이엠티출고조사 메모는 메모량에 따라 열바뀜이 되어 해당칸의 높이가 자동조절되어야 합니다.」 — 칸 = textarea(cols 20, 열 너비 그대로) · 글이 길면 줄바꿈 · 높이 = 글만큼(치는 동안·저장된 글 모두, 표가 새로 그려지면 저절로) · Enter = 저장(줄은 저절로 바뀜).
+   v7(12-27): 칸들(z, [열쇠…], 덧) = 누계에서 합친 줄 — 글이 서로 다른 메모마다 칸 하나(마우스 = 원래 줄), 없으면 첫 열쇠 칸 하나.
    v6(12-27): 값(z, k) = 지금 메모 글 · 만들기({…, 처음:() => …}) = 창고 글을 처음 읽었을 때 한 번(누계묶음.js — 메모가 다른 줄은 안 합침).
    v5(12-14): 다시칠(줄들) 더함 — 로앤·이룸 보이는 줄만 그리기(보이는줄.js)에서 다시 넣는 줄의 메모 값을 지금 값으로. 재단은 안 씀(전과 같음).
    v4(11-25): 사장님 「메모는 그냥 메모한 자리만 유일하면 됩니다」 — 칸 묶음 이름을 쓰는 쪽이 정함(로앤·이룸·재단 = 누계제품·누계품목 {제품명⇥품목명} · 월제품·월품목 {달⇥줄 번호⇥제품명}) · 옛 제품·품목 묶음은 창고에 남김(안 보임).
@@ -51,6 +52,8 @@
     let 틀 = 0;
     new MutationObserver(목 => { if(틀) return; if(!목.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches('textarea.메모') || n.querySelector && n.querySelector('textarea.메모'))))) return;
       틀 = requestAnimationFrame(() => { 틀 = 0; 높이맞춤(); }); }).observe(document.body, { childList:true, subtree:true });
+    const 한칸 = (z, k, 말) => { const v = (값[z] || {})[k] || '';
+      return `<textarea class="메모${v?' 있음':''}" rows="1" cols="20" autocomplete="off" data-z="${z}" data-k="${글(k)}"${말 ? ` title="${글(말)}"` : ''}>${글(v).replace(/>/g,'&gt;')}</textarea>`; };
     return {
       시작(d, f){ db = d; fb = f;
         f.onSnapshot(f.doc(d, ...o.자리, '_전체'), s => { const x = (s.exists() && s.data()) || {};
@@ -60,8 +63,12 @@
       잠김(덧, 말){ return `<td class="메모칸 메모잠김"${덧||''}${말 ? ` title="${글(말)}"` : ''}></td>`; },   /* v3 같은 제품 둘째 줄부터 — 입력 막음·회색 */
       칸(z, k, 덧){
         if(!k) return `<td class="메모칸"${덧||''}></td>`;
-        const v = (값[z] || {})[k] || '';
-        return `<td class="메모칸"${덧||''}><textarea class="메모${v?' 있음':''}" rows="1" cols="20" autocomplete="off" data-z="${z}" data-k="${글(k)}">${글(v).replace(/>/g,'&gt;')}</textarea></td>`;
+        return `<td class="메모칸"${덧||''}>${한칸(z, k)}</td>`;
+      },
+      칸들(z, ks, 덧){
+        const 본 = new Set(), 찬 = ks.filter(k => { const v = (값[z] || {})[k]; if(!v || 본.has(v)) return false; 본.add(v); return true; });
+        if(찬.length < 2) return this.칸(z, 찬[0] || ks[0], 덧);
+        return `<td class="메모칸"${덧||''}>${찬.map(k => 한칸(z, k, k.split('\t').join(' · ') + '\n' + 값[z][k])).join('')}</td>`;
       },
     };
   }
