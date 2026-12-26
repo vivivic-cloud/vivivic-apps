@@ -38,7 +38,7 @@ function 다시셈(){   /* 보는 줄이 바뀜(흐름 전환 · 완료 제품 �
   캐시비움(); 계산자리 = ''; 품목열쇠 = ''; BOM거름 = ''; for(const k in 확인차례) delete 확인차례[k];
   document.querySelectorAll('#고름 .흐름줄 .chip.저장막힌').forEach(b => { b.classList.remove('저장막힌'); b.removeAttribute('title'); });
   고른제품바뀜();
-  for(const u of 흐름메뉴){ const d = 계산시트[u]; if(!d) continue; let 짠 = null; try{ 짠 = d.짜(); }catch(e){}
+  for(const u of 흐름메뉴){ const d = 계산시트[u]; if(!d) continue; let 짠 = null; try{ 짠 = d.짜(); if(u===공소시트) 짠 = 소요폼줄(짠); }catch(e){}
     document.querySelectorAll(`#고름 .chip[data-t][data-u="${CSS.escape(u)}"]`).forEach(b => { b.textContent = 짠 ? `${b.dataset.t} ${(짠[b.dataset.t] || []).length}` : b.dataset.t; }); }
   흐름상태예약(); try{ 등록저장칠(); }catch(e){} }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#흐름전환 .chip'); if(b) 흐름전환(b.dataset.흐); });
@@ -1639,7 +1639,7 @@ function 필수빨강(u, 짠){
 function 계산그리기(u){ try{ return 흐름메뉴.includes(u) ? 계산그리기속(u) : 전체로(() => 계산그리기속(u)); } finally{ if(못저장.size) 못칠(); 단가띠칠(); } }   /* v2.288.0 다시 그려도 저장 못 한 칸 빨강 그대로 */   /* v2.224.0 설정 탭 = 두 흐름 같은 값 */
 let 통일표못 = false;
 function 계산그리기속(u){
-  const 속 = document.getElementById('속'), d = 계산시트[u], 짠 = 필수빨강(u, d.짜());   /* v2.97.0 */
+  const 속 = document.getElementById('속'), d = 계산시트[u], 셈 = 필수빨강(u, d.짜()), 짠 = u===공소시트 ? 소요폼줄(셈) : 셈;   /* v2.97.0 · v2.396.0 */
   if(!짠){ 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; return; }
   const 탭들 = Object.keys(d.탭); if(!탭들.includes(계산탭[u])) 계산탭[u] = 탭들[0];
   const t = 계산탭[u], 열 = d.탭[t], 칸 = (d.머리||[]).concat(열.칸), 필 = new Set((d.머리필||[]).concat(열.필)), 자 = u + '\t' + t;
@@ -3873,9 +3873,33 @@ function BOM줄짜기(칸){   /* 조립 줄(제품마다) 뒤에 그 반제품�
     for(const r of 줄){ const s = String(r.v[bi]??'').trim(); r.v = r.v.slice(); r.v[hi] = s ? (모들.has(s) ? '1' : '0') : ''; } }
   return 줄;
 }
+/* v2.396.0 등록 완료(입력폼 「완료」) 품번 = BOM·소요자재 화면만 입력폼 문서 값 그대로 — 자동 규칙은 완료 품번에서 멈춰(완료잠긴번) 셈 값이 비거나 다름 · 보내기(BOM줄짜기·짜)는 안 바꿈 */
+const 폼완문 = (n, p) => { const d = window.폼로그인 && window.폼결과 ? 폼결과.문서(n, p) : null; return d && d.status === '완료' && !d.ylwGone ? d : null; };
+function 소요폼줄(짠){ if(!짠) return 짠;
+  const 묶 = new Map(), 머리 = new Map(), 줄 = [];
+  for(const r of 짠.소요자재){ const p = 칸글(r[1]); if(!묶.has(p)) 묶.set(p, []); 묶.get(p).push(r); }
+  for(const r of 짠.공정){ const p = 칸글(r[1]); if(!머리.has(p)) 머리.set(p, r.slice(0, 8)); }
+  for(const [p, 머] of 머리){ const d = 폼완문('소요자재', p); if(!d || !(d.mats || []).length){ 줄.push(...(묶.get(p) || [])); continue; }
+    for(const m of d.mats){ const 뒤 = '@' + m.proc + '@' + m.ccode, 편 = (k, v) => ({ v:v ?? '', 편:{ p, k:k + 뒤 } });   /* 편 = 이 줄이 잠긴 품번 줄임을 잠김칠이 아는 자리(완료라 못 고침) */
+      줄.push(머.slice(0, 7).concat([d.flow, m.order, m.proc, m.cname, m.ccode, m.cspec, m.inunit, m.qn, m.qd, 편('조달', m.supply), m.asset, m.srev, m.inLoss, m.outLoss, 편('위치', m.pos), 편('특이', m.note)])); } }
+  return Object.assign({}, 짠, { 소요자재:줄 }); }
+const BOM폼칸 = { 표시순서:'order', 공정:'proc', 하위품명:'cname', 하위품번:'ccode', 하위규격:'cspec', 하위BOM차수:'cver', 투입단위:'inunit', '소요량(분자)':'qn', '소요량(분모)':'qd', 사내Loss율:'inLoss', 사외Loss율:'outLoss', 적용시작일:'from', 적용종료일:'to', 조립위치:'pos', 비고:'note', 비고1:'note1', 비고2:'note2', 비고3:'note3', 비고4:'note4', 비고5:'note5', 기준단위:'baseUnit', 품목자산분류:'asset' };
+function BOM화면줄(칸){ const 짠 = BOM줄짜기(칸); if(!짠) return 짠;
+  const mi = 칸.indexOf('모품목번호'), 묶 = new Map(), 글 = r => String(r.v[mi] ?? '').trim();
+  for(const r of 짠){ const p = r.m || 글(r); if(!묶.has(p)) 묶.set(p, []); 묶.get(p).push(r); }
+  for(const o of 보일품목() || []) if(!묶.has(o.p)) 묶.set(o.p, []);
+  const 밖 = [], 놓음 = new Set();
+  const 놓기 = p => { if(놓음.has(p)) return; 놓음.add(p); const rs = 묶.get(p), 제 = 폼완문('BOM', p); if(!제){ 밖.push(...rs); return; }
+    const 번들 = new Set(((폼완문('소요자재', p) || {}).procs || []).map(x => String(x.pcode || '').trim()).filter(Boolean)); for(const r of rs) if(글(r)) 번들.add(글(r)); 번들.delete(p); 번들.add(p);   /* 앞 공정 재공품 → 자신 */
+    for(const q of 번들){ const d = 폼완문('BOM', q); if(!d){ 밖.push(...rs.filter(r => 글(r) === q)); continue; }
+      const 겉 = { 모품목명:d.pname, 모품목번호:d.pcode, 모품목규격:d.pspec, 모품목BOM차수:d.pver, 모품목단위:d.punit };
+      for(const y of d.rows || []) 밖.push({ v:칸.map(k => k in 겉 ? 겉[k] : k === '하위유무' ? (y.hasSub ? '1' : '0') : k in BOM폼칸 ? y[BOM폼칸[k]] ?? '' : ''), m:p, 폼:true, 재모:q !== p }); }
+    for(const y of 제.rows || []) if(묶.has(y.ccode)) 놓기(y.ccode); };   /* 제품 바로 아래 그 반제품 */
+  for(const p of 묶.keys()) 놓기(p);
+  return 밖; }
 function BOM다시(){
   if(!BOM원 || !받은[BOM시트]) return;
-  const 짠 = BOM줄짜기(BOM원.칸); if(!짠) return;
+  const 짠 = BOM화면줄(BOM원.칸); if(!짠) return;
   if(JSON.stringify(짠.map(r => r.v))===BOM거름) return;   /* 같으면 안 만듦 */
   const 옛 = 받은[BOM시트], 자리 = [옛.scrollLeft, 옛.scrollTop];
   받은[BOM시트] = 표만들기(BOM원.칸, [], BOM시트);
@@ -4424,7 +4448,7 @@ function 한제품번호(칸 = 품목칸, 줄0 = null){   /* 품목 줄 → 제�
 function 표만들기(칸, 줄, 이름){
   const 통 = document.createElement('div');
   if(이름===BOM시트){   /* v2.20.0 줄 = BOM줄짜기(품목등록업로드 화면 값만) — 받은 BOM 시트 줄은 안 씀 */
-    const mi = 칸.indexOf('모품목번호'), 짠 = BOM줄짜기(칸);
+    const mi = 칸.indexOf('모품목번호'), 짠 = BOM화면줄(칸);
     BOM원 = { 칸 }; 줄 = 짠 || []; BOM거름 = 짠 ? JSON.stringify(짠.map(r => r.v)) : '';
     const 보일 = 한제품번호() || new Set(); 줄 = 줄.filter(r => 보일.has(r.m || String(r.v[mi]??'').trim()));   /* v2.50.0 재공품 모품목 줄 = 반제품(r.m)으로 거름 */   /* v2.16.0 한 제품만 — 짜기 뒤에 거름 */
   }
@@ -4527,11 +4551,11 @@ function 표만들기(칸, 줄, 이름){
   if(이름===BOM시트){
     const 몫 = k => 칸.indexOf(k), mi = 몫('모품목번호'), gi = 몫('공정'), i번 = 몫('하위품번');
     const trs = 통.querySelectorAll('tbody tr'); 연동줄 = [];
-    줄.forEach((r, n) => { if(r.가공) 연동줄.push({ tr:trs[n], m:r.m, gi, 필:r.필, 공:r.공, 빈:r.빈 }); trs[n].dataset.행 = r.가공 ? (r.행 || (r.필 ? '엣지' : '재단')) : '조립'; });   /* v2.50.0 재공 */   /* v2.26.0 행 = BOM빈칠 까닭 */   /* v2.11.0 공정 칸 · v2.20.0 필 = 필름 줄 */
+    줄.forEach((r, n) => { if(r.폼) return; if(r.가공) 연동줄.push({ tr:trs[n], m:r.m, gi, 필:r.필, 공:r.공, 빈:r.빈 }); trs[n].dataset.행 = r.가공 ? (r.행 || (r.필 ? '엣지' : '재단')) : '조립'; });   /* v2.50.0 재공 */   /* v2.26.0 행 = BOM빈칠 까닭 */   /* v2.11.0 공정 칸 · v2.20.0 필 = 필름 줄 */
     const i모명 = 몫('모품목명'); 모줄 = [];   /* v2.12.0 */
-    if(i모명>=0) 줄.forEach((r, n) => { if(r.재모) return; const td = trs[n].cells[i모명]; 모줄.push({ td, 명:String(r.v[i모명]??'').trim(), 원:td.getAttribute('title')||'' }); });
+    if(i모명>=0) 줄.forEach((r, n) => { if(r.재모 || r.폼) return; const td = trs[n].cells[i모명]; 모줄.push({ td, 명:String(r.v[i모명]??'').trim(), 원:td.getAttribute('title')||'' }); });
     const i자 = 몫('소요량(분자)'), i모 = 몫('소요량(분모)'); 조립줄 = [];   /* v2.3.0 투입수량 짝 = 조립 줄 */
-    줄.forEach((r, n) => { if(String(r.v[gi]??'').trim()!=='조립') return;
+    줄.forEach((r, n) => { if(r.폼 || String(r.v[gi]??'').trim()!=='조립') return;
       조립줄.push({ tr:trs[n], m:String(r.v[mi]??'').trim(), 번:String(r.v[i번]??'').trim(), 합:r.합, 자:String(r.v[i자]??''), 모:String(r.v[i모]??''), i자, i모 }); });
     if(!연동중) setTimeout(연동칠);   /* v2.287.0 연동칠 안에서 그린 BOM = 그 연동칠이 이어서 칠함 */
   }
