@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<!-- 발주역입력 / 코티 출고내역 — 코티퍼 월 정산 엑셀(나스 「비빅/거래처정산」)의 거래처원장을 날짜별 줄로 본다. 겉꼴 = 에이엠티가공.html(월 버튼·찾기·합계·단가막·계산확인).
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.0
+     v1.0.0(12-26): 사장님 「코티도 만들어줘」 — 2026년 1~11월. 누계 = 제품명·규격마다 수량 합계·단가·합계금액(쉼표·괄호·띄어쓰기만 다른 이름은 한 줄, 조혼출고 와 같은 규칙). 단품 연결 없음.
+     ⚠ 창고(발주역입력_코티출고 · 금액과 비고 = erp_prices/코티출고_{달})에서 **읽기만** 한다. 넣는 것 = tools/코티정산읽기.py. 비고에 고객 이름이 있어 승인된 로그인에만 보인다. 공개 저장소라 업무 값은 이 파일에 없다. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>코티 출고내역 — 발주역입력</title>
+<script src="공유.js?v=1"></script>
+<script src="../shared/담당자자료.js?v=1"></script>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    const app = initializeApp({
+        apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
+        authDomain: "vivivic-4b7ef.firebaseapp.com",
+        projectId: "vivivic-4b7ef",
+        storageBucket: "vivivic-4b7ef.firebasestorage.app",
+        messagingSenderId: "830175660542",
+        appId: "1:830175660542:web:9054030480c8280af8d8af"
+    });
+    const auth = getAuth(app);
+    const 자리 = collection(getFirestore(app), 'artifacts', 'vivivic-4b7ef', 'public', 'data', '발주역입력_코티출고');
+    let 읽음 = false;
+    onAuthStateChanged(auth, async u => {
+        if (읽음) return;
+        try {
+            if (!u) { await signInAnonymously(auth); return; }
+            읽음 = true;
+            const [q, 온] = await Promise.all([getDocs(자리), 담당자자료.모음('코티출고')]);   /* 금액·비고 = 담당자 전용 칸 */
+            window.목록받음(q.docs.filter(d => !d.id.startsWith('_')).map(d => 온.get(d.id) || d.data()));
+        } catch (e) { window.목록못읽음('창고를 읽지 못했습니다', (e && (e.code || e.message)) || ''); }
+    });
+</script>
+
+<style>
+/* 재단.html · 옛 vivic품목등록1209.html 과 같은 값 — 값을 새로 짓지 마라. */
+:root{
+  --vg-bg:#fff; --vg-ink:#111110; --vg-body:#1A1A19;
+  --vg-muted:#9C9C98; --vg-edge:#E2E2DF; --vg-fill:#F4F4F2; --vg-red:#FF3B30;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--vg-bg);color:var(--vg-body);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:13px;color:var(--vg-muted)}
+.logo b{font-size:15px;font-weight:800;letter-spacing:3.2px;color:var(--vg-ink);margin-right:4px}
+.badge{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--vg-ink);
+  border:1px solid var(--vg-ink);border-radius:999px;padding:3px 9px}
+.쪽길{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:0;padding:8px 0 0;border-bottom:1px solid var(--vg-edge)}
+.쪽길 a{white-space:nowrap;font-size:13px;font-weight:600;color:var(--vg-muted);text-decoration:none;padding:4px 0 7px;margin-bottom:-1px;border-bottom:2px solid transparent}
+.쪽길 a:hover{color:var(--vg-ink)}
+.쪽길 a.on{color:var(--vg-ink);font-weight:800;border-bottom-color:var(--vg-ink)}
+.쪽길 .묶음{display:flex;flex-wrap:wrap;column-gap:16px;align-items:flex-end;padding:0 10px;background:var(--vg-fill);border-radius:6px 6px 0 0}.쪽길 .묶음>b{align-self:center;font-size:11px;font-weight:800;color:var(--vg-ink);padding:4px 0 6px}
+.쪽길 a.폼길{margin-left:auto;align-self:center;color:#fff;background:var(--vg-ink);border-radius:4px;padding:3px 10px;margin-bottom:3px;border-bottom:0}.쪽길 a.폼길:hover{color:#fff;opacity:.85}
+.쪽길+h1{padding-top:14px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:var(--vg-ink);padding:4px 0 12px}
+.months{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.45;padding:5px 12px;background:#fff;
+  border:1px solid var(--vg-edge);color:var(--vg-body);cursor:pointer;font-variant-numeric:tabular-nums;transition:all .12s;position:relative}
+.chip::after{content:"";position:absolute;inset:-8px -3px}
+.chip:hover{background:var(--vg-fill)}
+.chip.on{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}
+/* 쪽은 화면 높이 — 화면 전체 막대 없이 표 상자 안에서만 위아래·옆으로 민다(가로 막대가 늘 보는 화면 아래). */
+html,body{height:100%;overflow:hidden}
+.wrap{height:100%;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
+.wrap::-webkit-scrollbar{display:none}
+.wrap>*{flex-shrink:0}
+.wrap>#속{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:12px}
+#속>.표통{flex:1 1 auto;min-height:0}
+@media (max-width:600px),(max-height:600px){.wrap>#속{flex:1 0 auto} #속>.표통{flex:1 0 240px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}}
+.표통{overflow:auto;-webkit-overflow-scrolling:touch;background:var(--vg-bg)}
+@supports not selector(::-webkit-scrollbar){.표통{scrollbar-width:thin;scrollbar-color:#C7C7C3 var(--vg-fill)}}
+.표통::-webkit-scrollbar{width:10px;height:10px}
+.표통::-webkit-scrollbar-track,.표통::-webkit-scrollbar-corner{background:var(--vg-fill)}
+.표통::-webkit-scrollbar-thumb{background:#C7C7C3;border-radius:10px}
+/* 표 — 재단.html 셀 모양(v1.1.0) 그대로 */
+.dpr-t{width:max-content;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;
+  border-top:1px solid #C7C7C3;border-left:1px solid #C7C7C3}
+.dpr-t th,.dpr-t td{border-right:1px solid #D6D6D3;border-bottom:1px solid #D6D6D3;white-space:nowrap}
+.dpr-t th{font-size:11.5px;font-weight:800;line-height:1.3;color:var(--vg-ink);text-align:center;vertical-align:middle;
+  padding:4px 5px;background:var(--vg-fill);border-bottom:1px solid #C7C7C3}
+.dpr-t td{font-size:11.5px;line-height:1.3;color:var(--vg-body);padding:2px 5px;vertical-align:top;background:var(--vg-bg)}
+.dpr-t td.num{text-align:right}
+.dpr-t .dpr-k{position:sticky;left:0;z-index:1;font-weight:700;color:var(--vg-ink)}
+.dpr-t th.dpr-k{background:var(--vg-fill)}
+.dpr-t thead th{position:sticky;top:0;z-index:2}
+.dpr-t thead th.dpr-k{z-index:3}
+.state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
+.state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
+.state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
+.dpr-t tr.합 td{position:sticky;bottom:0;z-index:2;font-weight:800;color:var(--vg-ink);background:var(--vg-fill);border-top:1px solid #C7C7C3}
+.dpr-t tr.합 td.dpr-k{z-index:3}
+#찾기{align-self:flex-start;width:240px;max-width:100%;height:28px;margin-top:10px;padding:1px 6px;font:inherit;font-size:12px;border:1px solid #C7C7C3;border-radius:4px}
+@media (max-width:600px){#찾기{font-size:16px;height:44px} .chip::after{inset:-8px -3px}
+  .dpr-t .긴{white-space:normal;min-width:150px;max-width:150px}}   /* 폰 = 붙박이 제품명이 화면을 다 차지하지 않게 */
+</style>
+<script src="단가막.js?v=2"></script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
+  <div class="badge">v1.0.0</div>
+</header>
+<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html" class="on">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<h1>코티 출고내역</h1>
+<div class="months" id="고름"></div>
+<input id="찾기" type="search" placeholder="찾기" aria-label="찾기" autocomplete="off" hidden>
+<div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
+<div id="속"></div>
+</div>
+
+<!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
+<script src="../shared/viggle.js"></script>
+<script src="계산확인.js?v=1"></script>
+
+<script>
+const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const 수 = v => { const t = String(v ?? '').replace(/,/g,''); return /^-?\d+(\.\d+)?$/.test(t) ? +t : null; };
+const 칸 = ['출고일','구분','제품명','규격','수량','단가','금액','비고','원본 파일'], 머리 = { '단가':'단가(VAT별도)', '금액':'금액(VAT별도)' };
+const 숫자칸 = new Set(['수량','단가','금액']), 금액칸 = new Set(['단가','금액']), 붙박이 = '제품명';
+const 차례 = [붙박이, ...칸.filter(k => k !== 붙박이)];   /* 옆으로 밀어도 제품명이 남게 맨 앞 */
+const 찾기 = document.getElementById('찾기'), 속 = document.getElementById('속'), 상태 = document.getElementById('목상태');
+const 달글 = m => +m.slice(5) + '월', 수글 = x => x.toLocaleString('ko-KR');
+let 줄들 = [], 고른 = '전체', 답했나 = false, 틀만 = false;   /* 틀만 = 계산이 틀린 줄만 보기 */
+const 출고냐 = r => r['구분'] !== '매입 공제';   /* 매입 공제 = 우리가 코티에 판 것(마이너스) — 금액 합계엔 들고(정산 합계와 같음) 수량 합계엔 안 듦 */
+const 틀린글 = r => 계산확인.틀림(r['수량'], r['단가'], r['금액']);
+const 틀린수 = 들 => Object.fromEntries(들.map(m => [m, 줄들.filter(r => r.달 === m && 틀린글(r)).length]));
+
+window.목록못읽음 = (큰, 까닭) => { 답했나 = true; 상태.hidden = false;
+  상태.innerHTML = `<div class="big">${글(큰)}</div>` + (까닭 ? `<div class="why">${글(까닭)}</div>` : ''); };
+setTimeout(() => { if(!답했나) window.목록못읽음('창고에 닿지 못했습니다'); }, 20000);
+
+window.목록받음 = 달문서들 => {
+  달문서들.sort((a, b) => a.달 < b.달 ? -1 : 1);
+  줄들 = 달문서들.flatMap(d => d.줄.map(r => { const o = { 달:d.달 }; d.칸.forEach((k, i) => o[k] = r.v[i]); return o; }));
+  if(!줄들.length){ window.목록못읽음('창고에 코티 출고내역이 없습니다'); return; }
+  답했나 = true; 상태.hidden = true; 찾기.hidden = false;
+  document.getElementById('고름').innerHTML = ['전체', ...달문서들.map(d => d.달), '누계'].map(m => `<button class="chip${m === 고른 ? ' on' : ''}" data-m="${글(m)}">${/^\d/.test(m) ? 달글(m) : m}</button>`).join('');
+  계산확인.단추(틀린수(달문서들.map(d => d.달)));
+  그리기();
+};
+document.getElementById('고름').onclick = e => { const b = e.target.closest('.chip'); if(b) 달고름(b.dataset.m); };
+function 달고름(m, 만 = false){ 고른 = m; 틀만 = 만; document.querySelectorAll('#고름 .chip').forEach(x => x.classList.toggle('on', x.dataset.m === m)); 그리기(); }
+찾기.oninput = 그리기;
+
+function 그리기(){
+  계산확인.알림(틀린수(/^\d/.test(고른) ? [고른] : [...new Set(줄들.map(r => r.달))]), 틀만, 달고름);
+  const 낱 = 찾기.value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean);
+  const 보임 = 줄들.filter(r => { if(고른 !== '전체' && 고른 !== '누계' && r.달 !== 고른) return false; if(틀만 && !틀린글(r)) return false;
+    const g = 칸.map(k => r[k]).join(' ').toLowerCase().replace(/\s+/g, ''); return 낱.every(w => g.includes(w)); });
+  if(!보임.length){ 속.innerHTML = '<div class="state"><div class="big">맞는 줄 없음</div></div>'; return; }
+  if(고른 === '누계'){ 누계그리기(보임); return; }
+  const cls = k => (k === 붙박이 ? 'dpr-k 긴' : '') + (숫자칸.has(k) ? ' num' : '') + (금액칸.has(k) ? ' 단가막' : '');
+  const 합 = k => (k === '수량' ? 보임.filter(출고냐) : 보임).reduce((a, r) => a + (수(r[k]) || 0), 0).toLocaleString('ko-KR');
+  속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr>' + 차례.map(k => `<th class="${k === 붙박이 ? 'dpr-k 긴' : ''}">${머리[k] || k}</th>`).join('') + '</tr></thead><tbody>'
+    + 보임.map(r => { const 틀 = 틀린글(r); return '<tr>' + 차례.map(k => 틀 && k === '금액' ? `<td class="${cls(k)} 틀림" data-계산="${틀}">${글(r[k])}</td>` : `<td class="${cls(k)}">${글(r[k])}</td>`).join('') + '</tr>'; }).join('')
+    + '<tr class="합" data-표막>' + 차례.map(k => `<td class="${cls(k)}">${k === 붙박이 ? '합계 ' + 보임.length + '줄' : k === '수량' || k === '금액' ? 합(k) : ''}</td>`).join('') + '</tr></tbody></table></div>';
+}
+
+/* 누계 — 찾기에 걸린 줄만 묶어 더한다(목록 합계와 늘 같다). 이름 규칙 = 조혼출고.html 열쇠 + 숫자 사이 쉼표도 무시(1박스=3,500개). */
+const 숫 = c => /\p{N}/u.test(c || ''), 열쇠 = p => String(p ?? '').normalize('NFKC').toLowerCase().replace(/\s+|,/g, '').replace(/[^\p{L}\p{N}]+/gu, (m, i, t) => 숫(t[i - 1]) && 숫(t[i + m.length]) ? m : '');
+function 누계그리기(보임){
+  const 묶 = new Map(); let 총수 = 0, 총금 = 0;
+  for(const r of 보임){
+    const 열 = 열쇠(r['제품명']) + '\t' + 열쇠(r['규격']), q = 수(r['수량']) || 0, 금 = 수(r['금액']); let g = 묶.get(열);
+    if(!g) 묶.set(열, g = { 수:0, 금:null, 틀:0, 단:new Map() });
+    g.p = r['제품명']; g.규 = r['규격']; g.수 += q; if(출고냐(r)) 총수 += q; if(금 !== null){ g.금 = (g.금 || 0) + 금; 총금 += 금; } if(틀린글(r)) g.틀++;
+    if(r['단가']) g.단.set(r['단가'], (g.단.get(r['단가']) || new Set()).add(r.달));
+  }
+  const 단글 = g => g.단.size > 1 ? [...g.단].map(([v, 달]) => [...달].map(m => +m.slice(5)).join('·') + '월 ' + 글(v)).join('<br>') : [...g.단.keys()].map(글).join('');
+  const 끝단 = g => [...g.단.keys()].pop() ?? '';   /* 정렬 = 마지막 달 단가 */
+  const 들 = [...묶.values()].sort((a, b) => (b.금 || 0) - (a.금 || 0) || b.수 - a.수 || a.p.localeCompare(b.p, 'ko'));
+  속.innerHTML = '<div class="표통"><table class="dpr-t"><thead><tr><th class="dpr-k 긴">제품명</th><th>규격</th><th>수량 합계</th><th>단가(VAT별도)</th><th>합계금액(VAT별도)</th></tr></thead><tbody>'
+    + 들.map(g => `<tr><td class="dpr-k 긴">${글(g.p)}</td><td>${글(g.규)}</td><td class="num">${수글(g.수)}</td><td class="num 단가막" data-정렬="${글(끝단(g))}">${단글(g)}</td><td class="num 단가막${g.틀 ? ' 틀림' : ''}"${g.틀 ? ` data-계산="틀린 줄 ${g.틀}개"` : ''}>${g.금 === null ? '' : 수글(g.금)}</td></tr>`).join('')
+    + `<tr class="합" data-표막><td class="dpr-k 긴">누계 ${들.length}줄</td><td></td><td class="num">${수글(총수)}</td><td class="num"></td><td class="num 단가막">${보임.some(r => r['금액']) ? 수글(총금) : ''}</td></tr></tbody></table></div>`;
+}
+</script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=2"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_코티출고_표기능', 표:'table.dpr-t', 찾기뺌:() => true, 입력뺌:true, 단추:'header .badge', 단추꼴:'chip' });</script>
+</body>
+</html>

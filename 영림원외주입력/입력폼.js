@@ -2127,7 +2127,7 @@ var NAV_BOXES=[
     ['자재',['bdreg','bdmix',yrTab('구매자재설정'),yrTab('자재매칭'),yrTab('공통반자재'),yrTab('원부자재')]],
     ['단가와 연결',[yrTab('가공단가관리'),'setitems','vpnames','samei']]]},   /* setitems = v235 · vpnames = v263 · samei = v506 명세 품명 ↔ 등록 품목 */
   {id:'전체',title:'전체',icon:'sheet',groups:[['에이엠티출고조사',[pg('재단 세부내역','재단'),pg('이룸산업 출고내역','이룸산업'),pg('로앤 출고내역','로앤'),pg('에이엠티 그외가공','에이엠티가공'),pg('업체별 단품명','업체별단품')]],
-    ['발주역입력',[pg('조혼가구 출고내역','조혼출고'),pg('보드/엣지 매입현황','보드매입현황'),pg('조혼가구부속명','조혼가구부속명'),pg('품목등록test서버용','품목등록test서버용'),pg('vivic 품목등록1223','비빅품목등록')]],
+    ['발주역입력',[pg('조혼가구 출고내역','조혼출고'),pg('코티 출고내역','코티출고'),pg('보드/엣지 매입현황','보드매입현황'),pg('조혼가구부속명','조혼가구부속명'),pg('품목등록test서버용','품목등록test서버용'),pg('vivic 품목등록1223','비빅품목등록')]],
     ['할 일',[{t:'할일관리',href:'../할일관리/'},pg('질문표','질문표')]],['관리자',['staff','ids']]]},   /* v255 사장님 「입력폼에 관리자메뉴를 만들어」 */
   {id:'vperm',옮김:1,title:'관리자',icon:'users',groups:[['',['vperm']]]}];   /* v588 「거래처별 발주권한관리」 메뉴만 뺌(쓰는 곳 = v422 에서 숨긴 구매발주요청 칸뿐 · 화면·#vperm 주소·자료는 그대로) */
 NAV_BOXES.forEach(function(b){b.items=function(){return [].concat.apply([],b.groups.map(function(g){return g[1];})).filter(function(x){return typeof x==='string';});};});
