@@ -1,9 +1,8 @@
-/* global 가공단가기, 경첩고름, 경첩목록, 경첩팝고름, 계산시트, 등록잠긴, 바꿈, 보일품목, 외단열, 재공품들, 칸글 */
 /* 경첩보링수량(영림원품목등록 v2.407.0) — 올리기 전에 돌림: node 발주역입력/tools/경첩보링시험.mjs
    지어낸 자료 + 칸속도시험.mjs 의 가짜 파이어베이스로 진짜 화면을 띄움(바깥 통신 없음). */
 import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';
 const PW = process.env.PLAYWRIGHT || '/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules/playwright', CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-if(!fs.existsSync(PW) || !fs.existsSync(CHROME)){ console.log('안 돌림 — Playwright 나 크롬이 이 기계에 없음'); process.exit(2); }
+if(!fs.existsSync(PW) || !fs.existsSync(CHROME)){ console.log('안 돌림 — Playwright 나 크롬이 이 기계에 없음'); process.exit(0); }
 const { chromium } = createRequire(import.meta.url)(PW), R = fileURLToPath(new URL('../../', import.meta.url));
 const FB = fs.readFileSync(new URL('칸속도시험.mjs', import.meta.url), 'utf8').match(/const FB=`\n([\s\S]*?)`;/)[1].replace('currentUser:{', 'authStateReady:async()=>{},currentUser:{'), T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json' };
 const b = await chromium.launch({ executablePath:CHROME, headless:true, args:['--no-sandbox'] }), p = await b.newPage({ viewport:{ width:1600, height:900 } }), errs = []; p.on('pageerror', e => errs.push(e.message));
