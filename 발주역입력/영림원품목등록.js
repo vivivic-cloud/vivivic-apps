@@ -2003,7 +2003,8 @@ window.보링팝고름 = 보링팝고름;
 window.규격줄짝 = tr => {
   const td = tr && tr.querySelector('td[data-k="보링수량"][data-반="1"]'); if(!td) return null;
   const p = String(tr.dataset.p ?? '').trim(), 모 = String(td.dataset.모 ?? '').trim(), 부속 = 공모꼬리.get(p + '\t' + 모) || 공꼬리.get(p) || '';
-  return 모 && 부속 ? { 모들:[...new Set([원번(모), 모])], 부속:String(부속).trim() } : null;
+  const pi = 품목칸.indexOf('품번'), 줄 = [].concat(...품목조각.filter(Boolean)).find(r => [원번(모), 모].includes(String(r.v[pi] ?? '').trim()));
+  return 모 && 부속 ? { 모들:[...new Set([원번(모), 모])], 부속:String(부속).trim(), 이름:줄 ? String(줄.v[품목칸.indexOf('품명')] ?? '').trim() : '' } : null;   /* v2.403.0 이름 = 명세 이름 견줌 */
 };
 /* v2.344.0 (12-17) 사장님 「품목등록업로드 사이즈 누르면 나타나는 이룸로앤명세서 팝업에서 이룸 엣지규격값을 누르면 연결된 엣지W 엣지D 값을 채워줘 1면은 1,0 /2면은 2,0 / 3면은 1,2 /4면은 2,2」 —
    규격 팝업(규격찾기.js v7)을 연 줄에 이룸 틀 엣지규격 칸 누름 = 엣지W·엣지D 손 값(직접 친 것과 같은 자리 · 바꿈) · 있던 값도 덮음 · 1~4면 꼴 아니면 안 넣음 · 잠긴 줄·흐름에 엣지 없는 줄 = 칸과 같은 막음 */

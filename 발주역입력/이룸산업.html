@@ -286,7 +286,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <script src="단품자동.js?v=36"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.5 품목명 분할·부속명 드롭 공용(조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=6"></script>
-<script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=6"></script><script src="보이는줄.js?v=2"></script><script src="계산확인.js?v=1"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
+<script src="단품검색.js?v=1"></script><script src="이름맞음.js?v=1"></script><script src="단품찾기.js?v=6"></script><script src="보이는줄.js?v=2"></script><script src="계산확인.js?v=1"></script>   <!-- v1.8.0 누계 단품 찾기 -->   <!-- v1.7.0 메모 열 공용(재단·이룸산업·로앤) -->
 
 <script>
 /* 규격 팝업(영림원품목등록 규격찾기.js) — 누계만 · 규격 ±2mm(가로·세로 각각, 뒤바뀜 포함) 줄만 · 칸 = 출처·제품명·품목명·사이즈 */
@@ -515,17 +515,24 @@ function 누계그리기(){
 /* 12-17 사장님 「품목등록업로드에 사이즈누르면 나타나는 로앤이룸 출고명세 내용에 로앤의 보링규격 이룸의 엣지규격이 나타나게 해줘」 — 맞는 사이즈 줄의 엣지규격(명세 값 그대로 · 여럿 = 주황 + 많은 값, 마우스 = 모두) */
 const 팝규 = (g, m, 키 = '사규') => { const o = new Map(); for(const v of m.keys()) for(const [x, n] of ((g[키] && g[키].get(v)) || [])) o.set(x, (o.get(x)||0) + n); return o; };
 /* v1.49.0 팝업을 연 줄과 맞는 명세 — 제품명 = 고른 단품(사람·자동)이 그 줄 모품목 · 부속명 = 이 표 품목명 칸에 보이는 부속명(출고줄.셈, 없으면 명세 품목명)이 그 줄 부속명 (영림원품목등록 보링찾기와 같은 짝) */
-function 팝맞(g, m){
-  if(g.원들) return g.원들.some(x => { const n = new Map([...m].filter(([v]) => x.사.has(v))); return n.size > 0 && 팝맞(x, n); });   /* 합친 줄 = 원래 줄 중 하나라도 */
+/* 12-27 사장님 「…품목명에 그로잉핏이라는 말이 있도 등등 관련 단어가 있는데 왜 상단에 추천 제품이 다른게 있고 그 목록 하단에 목표제품이 나오나」 —
+   차례 = 제품·부속 둘 다 연결된 줄 → 제품이 연결된 명세 제품명 → 이름이 많이 겹치는 것(명세 제품명 또는 거기 연결된 단품 이름, 이름맞음.js) → 색 같은 것 → 부속명 맞는 것 → 사이즈 가까운 것 → 누계 차례 */
+function 팝점(g, m, 잼){
+  if(g.원들) return g.원들.map(x => [x, new Map([...m].filter(([v]) => x.사.has(v)))]).filter(x => x[1].size).map(([x, n]) => 팝점(x, n, 잼)).sort(이름맞음.견줌)[0] || [0, 0, 0, 0, 0, 0];   /* 합친 줄 = 원래 줄 중 가장 맞는 것 */
+  if(!팝줄) return [0, 0, 0, 0, 0, 0];
+  const 단 = 단들(g.p), 모 = new Set((팝줄.모들 || []).map(소)), 연 = +단.some(d => 모.has(소(d.코드))), 부 = +팝부(g, m, 단), 이 = 팝줄.이름 || '', 색 = 이름맞음.색(이);
+  const 점 = Math.max(...[g.p, ...단.map(d => d.이름)].map(x => 잼.점(이, x))), [c, d] = 규두(팝규격);
+  return [연 && 부, 연, 점, +(!!색 && 이름맞음.색(g.p) === 색), 부, -Math.min(...[...m.keys()].map(v => { const [a, b] = 규두(v); return Math.min(Math.abs(a - c) + Math.abs(b - d), Math.abs(a - d) + Math.abs(b - c)); }))];
+}
+function 팝부(g, m, 단){
   if(!팝줄 || !팝줄.부속) return false;
-  const 단 = 단들(g.p), 모 = new Set((팝줄.모들 || []).map(소)); if(!단.some(d => 모.has(소(d.코드)))) return false;
   const 부들 = 자단.부속들(단), 나눈 = g.품 === '상지판' ? ['상판','지판'] : [g.품 + 'R', g.품 + 'L'];
   return [...m.keys()].some(v => { const x = 출고줄.셈(부통.값(), g.p, g.품, 출고줄.사정(v), 부들), 이름 = x.나 ? 나눈 : [g.품]; return x.들.some((y, i) => String(y.v || 이름[i]).trim() === 팝줄.부속) || 부통.줄셈(g.품, { p:g.p }, 출고줄.사정(v)).들.some(y => y.따 && y.v === 팝줄.부속); });
 }
 function 팝그리기(줄들){
-  const 맞은 = [];
-  for(const g of 줄들){ const m = new Map([...g.사.entries()].filter(([v]) => 규맞(v, 팝규격))); if(m.size) 맞은.push([g, m, 팝맞(g, m)]); }
-  맞은.sort((a, b) => b[2] - a[2]);   /* v1.49.0 제품명·부속명 둘 다 맞는 줄 먼저 · 나머지 = 누계 차례 그대로 */
+  const 맞은 = [], 잼 = 이름맞음.만들기([...줄들.map(g => g.p), ...Object.keys(연결).flatMap(p => 단들(p).map(d => d.이름)), (팝줄 && 팝줄.이름) || '']);
+  for(const g of 줄들){ const m = new Map([...g.사.entries()].filter(([v]) => 규맞(v, 팝규격))); if(m.size) 맞은.push([g, m, 팝점(g, m, 잼)]); }
+  맞은.sort((a, b) => 이름맞음.견줌(a[2], b[2]));
   let h = '<table class="dpr-t"><thead><tr><th>출처</th><th>제품명</th><th>품목명</th><th>사이즈</th><th>엣지규격</th><th>엣지단가</th></tr></thead><tbody>';
   for(const [g, m] of 맞은){
     const 문서 = [...new Set([...g.업.values()].filter(Boolean).map(x => x.문서))];
@@ -726,7 +733,8 @@ function 후보그리기(input){
   const 찾글 = d => (d.이름+' '+d.코드).toLowerCase().replace(/\s+/g,'');   /* 비슷한 순 셈 */
   const 낱 = input.value.toLowerCase().split(/\s+/).filter(Boolean);
   let t = '', 비슷 = false;
-  if(!낱.length) 후보들 = 목.slice();
+  if(팝업 && 팝줄 && !input.dataset.친) 후보들 = 이름맞음.단품차례(목, 팝줄, p);   /* 12-27 규격 팝업 = 연 제품 먼저 */
+  else if(!낱.length) 후보들 = 목.slice();
   else if(input.dataset.친) 후보들 = 단품검색.찾기(자단.모두(p, (vk.dataset.s || '').split('|').filter(Boolean)) || 목, input.value);   /* 친 글 = 업체별 단품명 모든 단품에서 맞는 것만 */
   else 후보들 = 단품검색.찾기(목, input.value);
   if(낱.length && !후보들.length && !input.dataset.친){   /* 칸을 열 때 저절로 든 명세 제품명일 때만 */   /* 다 맞는 것 없음 — 비슷한 순(전과 같은 셈) */
