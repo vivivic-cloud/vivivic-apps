@@ -144,13 +144,13 @@ function spWrap(api,F,fs,pingQ){
       sig=o;return true;});}).then(function(ok){if(ok)(sig||[]).forEach(function(p,i){if(p&&!p.$delete)pingQ(list[i].c,p.$set||p);});return ok;});};
   /* v550 영림원품목등록 등록저장(rcvWrite) — 문서 여럿을 writeBatch 묶음(500쓰기 한도로 나눔)으로. list = [{c, id, nw, doc}] · nw = 새 문서(set) · 아니면 고침(update) — updateAll 의 $set·고침과 같은 꼴(SPL 조각 포함).
      쓰기 전 고칠 문서·새 id 를 묶어 읽어 why(지금 문서 배열) 가 글을 주면 아무것도 안 씀 · 묶음 하나 끝날 때마다 done(그 묶음 list 차례 번호들) */
-  api.batchPut=function(list,why,done){
+  api.batchPut=function(list,why,done,동시){   /* v600 동시 = n: 새 문서 있음 확인 읽기를 빼고(번호가 무작위) n건씩 작은 묶음을 한꺼번에 — 돌려줌·오류 .됨 = 쓴 차례 번호 */
     for(var gi=0;gi<list.length;gi++){var g=erpGuard(list[gi].c,'w');if(g)return g;}
-    return Promise.all(list.map(function(x){return SPL[x.c]?full(null,x.c,x.id):F.getDoc(F.doc(fs,x.c,x.id)).then(function(d){return {x:d.exists()?d.data():null,keys:[]};});})).then(function(rs){
+    return Promise.all(list.map(function(x){return 동시&&x.nw?{x:null,keys:[]}:SPL[x.c]?full(null,x.c,x.id):F.getDoc(F.doc(fs,x.c,x.id)).then(function(d){return {x:d.exists()?d.data():null,keys:[]};});})).then(function(rs){
       var m=why?why(rs.map(function(r){return r.x;})):'';if(m)return Promise.reject(new Error(m));
       var bs=[],b=null,n=0;
       list.forEach(function(x,i){var sp=SPL[x.c],ref=F.doc(fs,x.c,x.id),cut=sp&&(sp.f in x.doc)&&Array.isArray(x.doc[sp.f])?spCut(x.c,x.doc):null,ops=1+(cut?cut.keys.length:0)+(sp?rs[i].keys.length:0);
-        if(!b||n+ops>500){b={w:F.writeBatch(fs),ix:[]};bs.push(b);n=0;}n+=ops;b.ix.push(i);
+        if(!b||n+ops>500||(동시&&b.ix.length>=동시)){b={w:F.writeBatch(fs),ix:[]};bs.push(b);n=0;}n+=ops;b.ix.push(i);
         if(x.nw){if(cut)wr(b.w,x.c,x.id,x.doc,rs[i].keys,'set');else{b.w.set(ref,x.doc);if(sp)dropOld(b.w,x.c,x.id,rs[i].keys);}}
         else{if(sp&&(sp.f in x.doc))wr(b.w,x.c,x.id,x.doc,rs[i].keys,'update');else b.w.update(ref,x.doc);}});
       /* v586 고칠 문서가 든 묶음 = 트랜잭션: 쓰는 그 순간 상태를 다시 보고(why) 입력 작업자가 시작한 건이 있으면 그 묶음을 하나도 안 씀(전: 확인 읽기와 쓰기 사이에 진행중 된 건이 대기로 되돌아감). 새 문서만 든 묶음 = 전처럼 writeBatch */
@@ -160,6 +160,7 @@ function spWrap(api,F,fs,pingQ){
           q.ix.forEach(function(i){var x=list[i],sp=SPL[x.c],ref=F.doc(fs,x.c,x.id),j=old.indexOf(i),ks=j<0?rs[i].keys:now[j].keys;
             if(x.nw){if(sp&&(sp.f in x.doc)&&Array.isArray(x.doc[sp.f]))wr(t,x.c,x.id,x.doc,ks,'set');else t.set(ref,x.doc);}
             else if(sp&&(sp.f in x.doc))wr(t,x.c,x.id,x.doc,ks,'update');else t.update(ref,x.doc);});});});};
+      if(동시){var 됨=[],못=null;return Promise.all(bs.map(function(q){return go(q).then(function(){q.ix.forEach(function(i){됨.push(i);pingQ(list[i].c,list[i].doc);});},function(e){못=못||e;});})).then(function(){if(못){try{못.됨=됨;}catch(e){}throw 못;}return 됨;});}
       return bs.reduce(function(p,q){return p.then(function(){return go(q).then(function(){q.ix.forEach(function(i){pingQ(list[i].c,list[i].doc);});if(done)return done(q.ix);});});},Promise.resolve()).then(function(){return list.length;});
     });};
   return api;
@@ -1542,7 +1543,7 @@ function gateDb(d){
   var w=function(o,ks){var x=Object.assign({},o);ks.forEach(function(k){if(o[k])x[k]=function(){return gateErr()||o[k].apply(o,arguments);};});return x;};
   d.collection=function(n){var c=col(n);if(!on[n])return c;var x=w(c,['add']);x.doc=function(id){return w(c.doc(id),['delete','update','deleteIf','create','updateIf']);};return x;};
   d.updateAll=function(l,f){return (l.some(function(x){return on[x.c];})&&gateErr())||ua(l,f);};
-  d.batchPut=function(l,a,b){return gateErr()||bp(l,a,b);};
+  d.batchPut=function(l,a,b,n){return gateErr()||bp(l,a,b,n);};
   return d;
 }
 var db=null,dbP=null,cur='',form=null;   /* v256 cur '' = 펼친 작업페이지 없음(첫 화면·메뉴 닫음) */
@@ -5216,6 +5217,34 @@ function rcvWrite(key,fl,cb){
     }).then(function(){refreshAll();rlFlush();if(머리없음){items.forEach(function(it){RCV_IDS[it.id]=1;});if(RCV_AFT.indexOf(key)<0)RCV_AFT.push(key);}else Y.after();return {n:items.length};});
   });
 }
+/* v600 등록저장 = 모든 메뉴를 먼저 셈(앞 메뉴 문서를 있는 것으로 치고 다음 메뉴를 셈) → 한꺼번에 씀. 못 넘길 줄이 하나라도 있으면 아무것도 안 씀.
+   돌려줌 {못:{key,n}} 또는 {수:{key:건수}, 만든:{컬렉션:[새 id]}, 물림, 쓰기} · 쓰기 = 기준정보·품목·재공품 먼저, 나머지는 그 뒤(품목 없는 BOM 이 남지 않게) · 셈만 하고 안 쓰면 물림() */
+var RCV_FIRST=['vendors','warehouses','workcenters','classes','depts','items','materials','processes','flows','purprices'];
+function rcvAll(keys,fl){
+  RCV_LAST=null;var L=[],곳={},수={},만={},done={},옛=[];
+  var 물림=function(){L.forEach(function(o){if(done[o.it.id])return;var a=data[o.it.k];if(o.it.nw){if(a)data[o.it.k]=a.filter(function(d){return d.id!==o.it.id;});}});
+    옛.slice().reverse().forEach(function(z){if(done[z.id])return;Object.keys(z.d).forEach(function(k){if(!(k in z.o))delete z.d[k];});Object.assign(z.d,z.o);});refreshAll();};
+  try{
+    for(var i=0;i<keys.length;i++){var key=keys[i];rlFlush();var Y=rcvGo(key,fl);
+      if(!Y||(key==='materials'&&!Y.셈))throw new Error('입력폼 '+key+' 받기 상자 못 읽음');
+      if(Y.못){물림();return {못:{key:key,n:Y.못}};}
+      수[key]=Y.넘;if(!Y.넘)continue;if(Y.막)throw new Error(Y.막);
+      Y.pre();var B=bdDocs(Y.V,Y.G);
+      B.items.forEach(function(it,j){var doc=B.docs[j],앞=곳[it.id];
+        if(앞)Object.assign(앞.doc,doc);else L.push(곳[it.id]={it:it,doc:doc,key:key});   /* 앞 메뉴가 만든·고친 문서(같이 쓰는 분류 등)를 또 고침 = 한 번에 */
+        if(it.nw){dataPut(it.k,Object.assign({id:it.id},doc),{id:it.id});(만[it.k]=만[it.k]||[]).push(it.id);}
+        else{var d=(data[it.k]||[]).filter(function(x){return x.id===it.id;})[0];if(d){옛.push({id:it.id,d:d,o:Object.assign({},d)});Object.assign(d,doc);}}});
+      refreshAll();}
+  }catch(e){물림();throw e;}
+  var 묶=function(a){if(!a.length)return Promise.resolve();
+    return db.batchPut(a.map(function(o){return {c:'erp_'+o.it.k,id:o.it.id,nw:o.it.nw,doc:o.doc};}),function(cur,ix){var q=(ix||a.map(function(_,i){return i;})).map(function(i,j){return {o:a[i],c:cur[j]};}).filter(function(z){return !z.o.it.nw;});
+      return bdCurWhy(q.map(function(z){return z.o.it;}),q.map(function(z){return z.c;}));},null,20)
+      .then(function(됨){됨.forEach(function(i){done[a[i].it.id]=1;});},function(e){(e&&e.됨||[]).forEach(function(i){done[a[i].it.id]=1;});throw e;});};
+  return {수:수,만든:만,물림:물림,쓰기:function(){
+    var 끝=function(){L.forEach(function(o){if(!done[o.it.id])return;RCV_IDS[o.it.id]=1;if(RCV_AFT.indexOf(o.key)<0)RCV_AFT.push(o.key);});};
+    return 묶(L.filter(function(o){return RCV_FIRST.indexOf(o.it.k)>=0;})).then(function(){return 묶(L.filter(function(o){return RCV_FIRST.indexOf(o.it.k)<0;}));})
+      .then(function(){끝();return L.length;},function(e){끝();물림();var x=e instanceof Error?e:new Error(String(e));x.안씀=L.filter(function(o){return !done[o.it.id];}).map(function(o){return o.it.id;});throw x;});}};
+}
 /* v600 등록저장 끝(또는 중단)에 한 번 — 이번에 저장한 문서의 결과만 */
 var RCV_AFT=[],RCV_IDS={};
 function rcvRes(){
@@ -5238,6 +5267,7 @@ window.등록대기셈={
   준비:function(ms,tick){var t0=Date.now();if(머리없음&&(!머리켬||머리쉼)){var 이어=머리켬;머리켬=true;머리쉼=false;wSync();if(이어)RL_DIRTY=true;}return new Promise(function(ok,no){(function w(){var m=readMsg();if(m)return no(new Error(m));var y=rcvWhy();if(!y)return ok(true);if(머리연결끝&&!db)return no(new Error(y));if(tick)try{tick(y,Date.now()-t0);}catch(e){}if(Date.now()-t0>(ms||60000))return no(new Error('입력폼 여는 중 멈춤 — '+y));setTimeout(w,200);})();});},
   셈:function(key,fl){rlFlush();var Y=rcvGo(key,fl);RCV_LAST={key:key,fl:fl,Y:Y};Promise.resolve().then(function(){RCV_LAST=null;});return Y?{넘:Y.넘,못:Y.못,막:Y.막||'',셈:key!=='materials'||Y.셈}:null;},
   쓰기:rcvWrite,
+  모두:rcvAll,
   결과:rcvRes,
   끝:function(){if(!머리없음)return;rcvRes();머리쉼=true;wSync();NW.main=null;NW.parts={};NW.bad={};delete RERR['영림원품목등록 보내기'];BD.err='';BD.docs=null;BD.base=null;},   /* v585 보내기는 다음 준비 때 새로 읽으므로 실패 표시도 지움 · v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) · v577 사장님(12-21) 등록저장 느림 → 입력폼 자료 15가지는 창을 닫을 때까지 계속 지켜봄(다음 누름 = 바뀐 문서만 받음) · 보내기(BD·NW)만 끊고 다음 준비 때 새로 읽음 */
   문서:function(key,fl){rlFlush();var Y=rcvGo(key,fl);if(!Y)return null;Y.pre();var B=bdDocs(Y.V,Y.G);return B.items.map(function(it,i){return {k:it.k,id:it.id,nw:it.nw,doc:B.docs[i]};});}};   /* 문서 = 쓰지 않고 셈만(비교 확인용) */

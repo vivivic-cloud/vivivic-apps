@@ -34,7 +34,9 @@
     o['재공품'] = w;
     셈값 = o; 문서값 = 문;
   }
-  function 알림(){ 셈(); 듣는이.forEach(function(f){ try{ f(); }catch(e){ console.warn('폼결과', e); } }); }
+  var 묵음 = true;   /* v6 셈은 쓸 때 한 번(문서 알림마다 10가지 자료를 통째로 다시 셈하지 않음) */
+  function 봄(){ if(묵음){ 묵음 = false; 셈(); } }
+  function 알림(){ 묵음 = true; 듣는이.forEach(function(f){ try{ f(); }catch(e){ console.warn('폼결과', e); } }); }
   function 끔(){ 끄기.forEach(function(f){ try{ f(); }catch(e){} }); 끄기 = []; 문서 = {}; 최신 = {}; 계조각 = null; }
   function 시작(){
     Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]).then(function(m){
@@ -60,14 +62,14 @@
     }).catch(function(e){ console.warn('폼결과 불러오기', e); });
   }
   if(document.readyState === 'complete') setTimeout(시작, 0); else window.addEventListener('load', function(){ setTimeout(시작, 0); });
-  window.폼결과 = { 로그인:function(){ return !!window.폼로그인; }, 결과:function(n){ return 셈값 ? 셈값[n] || null : null; }, 듣기:function(f){ 듣는이.push(f); }, 다:function(){ return 셈값; },
+  window.폼결과 = { 로그인:function(){ return !!window.폼로그인; }, 결과:function(n){ 봄(); return 셈값 ? 셈값[n] || null : null; }, 듣기:function(f){ 듣는이.push(f); }, 다:function(){ 봄(); return 셈값; },
     바뀜:function(){ return Object.keys(최신).some(function(c){ return 문서[c] && 글(최신[c]) !== 글(문서[c]); }); },   /* v4 */
     새로받기:function(){ if(!F || !fs || !window.폼로그인) return Promise.resolve(null);
       return Promise.all(Object.keys(표).map(function(n){ return 표[n]; }).concat(재표).map(function(c){
         return F.getDocs(F.query(F.collection(fs, c), F.where('bd.출처', '==', SRC))).then(function(sn){ return [c, sn.docs.map(function(d){ return Object.assign({ id:d.id }, d.data()); })]; }); })); },
     다름:function(목){ if(!목) return false; 목.forEach(function(x){ 최신[x[0]] = x[1]; }); return 목.some(function(x){ return 글(x[1]) !== 글(문서[x[0]]); }); },
     넣기:function(목){ if(!목) return; 목.forEach(function(x){ 문서[x[0]] = x[1]; 최신[x[0]] = x[1]; }); 알림(); },
-    문서:function(n, k){ return 문서값 && 문서값[n] ? 문서값[n][k] || null : null; },
+    문서:function(n, k){ 봄(); return 문서값 && 문서값[n] ? 문서값[n][k] || null : null; },
     /* v5(11-30) 외주계약 그 거래처(vendor) 입력폼 계약 줄 — 출처 영림원품목등록 · 오류 문서 뺌 · 조각 rows 포함(조각 i 차례) · 못 읽음 = null
        계약행(v) = [{r:row, 상태}] (문서 만든 차례 · 줄 차례) · 계약줄(v) = {'pcode\tproc': 상태} — 한 줄이 여러 문서면 진행중 > 대기 > 완료 */
     계약행:function(v){ var 목 = 문서['erp_contracts']; if(!목 || !계조각) return null; var 트 = function(x){ return String(x == null ? '' : x).trim(); }, 밖 = [];
