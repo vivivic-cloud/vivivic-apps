@@ -344,7 +344,54 @@ def 읽기(차수들):
     return 모음, [c for c in 목 if c['PO'] or c['CI']], 못
 
 
+베이지아차수 = {21: '25-181-AMT-12-B (포니엘 25-5차)', 22: '25-182-AMT-13-B (포니엘 25-6차)', 23: '25-183-AMT-14-B (포니엘 25-7차)', 25: '26-017-AMT-02-B (포니엘 26-2차)',
+             27: '26-062-AMT-03-B (포니엘 26-3차)', 28: '26-098-AMT-05 (포니엘 26-5차)', 29: '26-150-AMT-06 (포니엘 26-6차)'}   # 공장 송장 번호 F-0NN → 차수. 파일에 안 적혀 있어 제조번호·송금 영수증·폴더로 맞춤(12-26). 새 번호는 여기에 더함
+
+
+def 베이지아(중국):
+    """드라이브 「중국/베이지아」(포니엘 침대) → 읽기() 와 같은 꼴. 발주서 = PDF(PO_…), CI = 이름에 装箱单 이 있는 F-0NN(形式发票 만 있는 것은 계약금용 견적이라 안 씀), 스티커 = QR 엑셀.
+    사장님 12-26 「디럭스와 같은 방식의 큐알이 있고 그외 다른 연결점이 없는것들은 이렇게 연결해줘」 → 박스 새로 만들기 「네」"""
+    import pdfplumber
+    모음 = {'파일들': [], '줄': [], '스티커': {}}; 목 = {}; 스 = {}; 못 = []
+    길들 = [(os.path.relpath(엔(os.path.join(p, f)), 엔(중국)), os.path.join(p, f)) for p, _, fs in os.walk(중국) if re.search('/(베이지아|제헤우드)(/|$)', 엔(p)) for f in fs if f[0] not in '.~']   # 26-3차 발주서는 제헤우드/분류전 에 있음
+    칸 = lambda 차: 목.setdefault(차, {'차수': 차, 'PO': [], 'CI': []})
+    def 싣기(차, g, 이, 길, rows, 날, 시트):
+        for _, 머리, 줄, _위 in 뽑기(rows):
+            앞 = len(모음['줄']); 담기({'차수': 차, '서류': g, '날짜': 날, '날짜출처': '서류', '파일': 이, '시트': 시트}, 머리, 줄, 모음); 크 = next((c for c, m in enumerate(머리) if m and m.startswith('SIZE')), None)
+            for r, x in zip(줄, 모음['줄'][앞:]):   # 담기() 는 해피코 때문에 숫자뿐인 크기 칸을 가림 — 여기는 정말 크기(2385*1370*830)
+                if 크 is not None and 머리[크] in x['가림'] and re.fullmatch(r'\d{3,4}(\*\d{3,4}){2}', r[크]): x['가림'].remove(머리[크]); x['값'][머리[크]] = r[크]
+        칸(차)[g].append({'이름': 이, '드라이브': 드번호(길)})
+    for 이, 길 in sorted(길들, key=lambda x: (x[0].endswith('.pdf'), x[0])):   # 같은 송장이면 엑셀 먼저
+        파 = 이.split('/')[-1]; 발 = re.search(r'PO_.*(?:poniel|포니엘)', 파, re.I); 송 = re.match(r'(?:TalkFile_)?F-0(\d\d).*装箱单', 파) if 이.startswith('베이지아/') else None
+        if 'QR' in 파 and (m := re.search(r'포니엘 (2\d)-0*(\d+)차', 파)):
+            스[f'(포니엘 {m[1]}-{m[2]}차)'] = [x for n, rows in 시트들(길) if n != '템플릿' for x in [스티커칸(rows)] if x]
+        elif 발 and 이.endswith('.pdf'):
+            with pdfplumber.open(길) as d: 글 = d.pages[0].extract_text(); 표들 = [[re.sub(r'(?<=세)\n(?=트)|(?<=하)\n(?=프가드)', '', c or '').replace('\n', ' ') for c in r] for t in d.pages[0].extract_tables() for r in t]
+            번, 차 = re.search(r'PO NO\s+(2\d-\d{3}-AMT-\d+(?:-B)?)', 글), re.search(r'(2\d)-0*(\d+)', re.sub(r'2\d-\d{3}-AMT-\d+', '', 파)); 날 = 날짜((re.search(r'Order Date\s+(\S+)', 글) or ['', ''])[1])
+            싣기(f'{번[1]} (포니엘 {차[1]}-{차[2]}차)', 'PO', 이, 길, 표들, 날, '발주서')
+        elif 송:
+            차 = 베이지아차수.get(int(송[1]))
+            if not 차: print('⚠ 베이지아 — 차수를 모르는 송장', 이); continue
+            if 칸(차)['CI']: continue
+            if 이.endswith('.pdf'):
+                with pdfplumber.open(길) as d: 글 = d.pages[0].extract_text(); rows = [[(c or '').replace('\n', ' ') for c in r] for r in d.pages[0].extract_tables()[0]]
+            else: rows = next(r for _, r in 시트들(길) if 시트갈래(r) == 'CI'); 글 = '\n'.join(v for r in rows for v in r if v)
+            m = re.search(r'FURNITURE\s+(2\d)\d+\s+([A-Za-z]{3})[a-z]*\.?\s*(\d\d?)', 글)
+            싣기(차, 'CI', 이, 길, rows, 날짜(f'{m[2]} {m[3]} 20{m[1]}') if m else '', 'CI')
+    for 차 in 목:
+        if (k := 차[차.index('('):]) in 스: 모음['스티커'][차] = 스[k]
+    몇 = lambda 차: [int(n) for n in re.findall(r'\d+', 차[차.index('('):])]; 차례 = sorted(range(len(모음['파일들'])), key=lambda f: 몇(모음['파일들'][f]['차수']))
+    모음['줄'] = [{**r, 'f': i} for i, f in enumerate(차례) for r in 모음['줄'] if r['f'] == f]; 모음['파일들'] = [모음['파일들'][f] for f in 차례]
+    return 모음, sorted(목.values(), key=lambda c: 몇(c['차수'])), 못
+
+
+def 스티커칸(rows):   # 베이지아 QR = 왼쪽 「상품명」 옆이 비고 그 밑이나 오른쪽에 이름 → 표 안의 글로 찾음
+    글들 = [엔(v) for r in rows for v in r if v and not 덮임(v)]; 명 = next((v for v in 글들 if v.startswith('포니엘 침대')), '')
+    return 명 and 명 + '\t' + next((v for v in 글들 if re.fullmatch(r'\d\d-\d\d-\d\d', v)), '')
+
+
 def 시험():
+    assert 스티커칸([['상품명', 옆합], ['포니엘 침대 SS (협)', ''], ['', '41-94-27']]) == '포니엘 침대 SS (협)\t41-94-27' and not 스티커칸([['상품명', '하우저']])
     머 = ['품명', 'code', 'Qty', 'Color', 'Price', '', '']
     t = [머, ['가나', 'a_1', '3', '흑', '9', '메모', '5'], [위합, 'a_2', '0', '백', '9', '', ''], ['다라', 'a_3', '', '백', '9', '', '7'], ['TOTAL', '', '3', '', '27', '', ''], ['라마', 'a_4', '0', '적', '', '', ''], ['AS', '', '2', '', '4', '', ''], ['Inspection Fee', '', '', '', '140', '', '']]
     [(_, 머리, 줄, _위)] = 뽑기(t); assert [r[1] for r in 줄] == ['a_1', 'a_2', 'a_3', 'a_4', ''], 줄   # 수량 0·빈칸 줄도, 합계 밑의 0 줄·보상 줄도 · 검수비는 뺌
@@ -373,9 +420,10 @@ def main():
     뒤 = lambda 이름: sys.argv[sys.argv.index(이름) + 1] if 이름 in sys.argv else ''
     씀, 백업 = '--씀' in sys.argv, 뒤('--백업')
     if len(sys.argv) < 2 or 씀 and not 백업: print(__doc__); sys.exit(1)
-    거래처 = 걷기(json.load(open(os.path.expanduser(sys.argv[1]), encoding='utf-8'))); 다 = {}
-    for 거, 차수들 in 거래처.items():
-        다[거] = 모음, 목, 못 = 읽기(차수들)
+    설정 = json.load(open(os.path.expanduser(sys.argv[1]), encoding='utf-8')); 거래처 = 걷기(설정); 다 = {}
+    for 거, 차수들 in [*거래처.items(), ('베이지아', None)]:
+        다[거] = 모음, 목, 못 = 읽기(차수들) if 차수들 else 베이지아(설정['비빅폴더']['뿌리'].split('/관리프로그램')[0] + '/중국')
+        차수들 = 차수들 or 목
         셈 = collections.Counter(모음['파일들'][r['f']]['서류'] for r in 모음['줄'])
         print(f'{거}: 차수 {len(목)} · 발주서 {sum(len(c["PO"]) for c in 목)}개 {셈["PO"]}줄 · CI {sum(len(c["CI"]) for c in 목)}개 {셈["CI"]}줄')
         for g, 말 in (('PO', '발주서'), ('CI', 'CI')):

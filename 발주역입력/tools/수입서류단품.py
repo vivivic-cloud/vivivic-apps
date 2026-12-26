@@ -385,12 +385,30 @@ def 자료읽기(t):
     return 단품, 구매, 끝
 
 
+포니엘구성 = {'AMT-S03-01': {'SS (헤드/풋)': 2, 'SS (협)': 1, 'SS (바닥판)': 1, '철물 (기본형-7P)': 1}, 'AMT-S03-03': {'SS (포켓 안전가드)': 1, '철물 (포켓가드용-3P)': 1},
+          'AMT-S03-04': {'SS (헤드/풋)': 1, 'SS (협)': 2, 'SS (바닥판)': 1, 'SS (하프 안전가드)': 1, '철물 (기본형-7P)': 1, '철물 (포켓가드용-3P)': 1}}   # 발주서 remark(「깔판+협+후드2」) + 벤더피아 구매발주 8건의 수량과 모두 맞음(12-26)
+
+
+def 포니엘짝(파일들, 줄들, 단품, 스티커):
+    """베이지아 — 서류의 AMT-S03-0N = QR 스티커에 적힌 포니엘 단품 묶음. 그 차수 스티커에 없는 단품이 끼면 후보만. 스티커 없는 차수(25년)는 같은 코드라 그대로"""
+    찾 = {n: c for c, n in 단품.values()}; 결 = []
+    for r in 줄들:
+        F, v = 파일들[r['f']], r['값']; 코 = next((k for x in v.values() for k in 포니엘구성 if k == 엔(x)), '')
+        if not 코: 결.append(None); continue
+        양 = next((수(x) for h, x in v.items() if re.search('qty|quantity', h, re.I)), None); 이름들 = {'포니엘 침대 ' + n: q for n, q in 포니엘구성[코].items()}
+        코들 = [찾[n] for n in 이름들 if n in 찾]; 있 = 스티커.get(F['차수'])
+        확 = len(코들) == len(이름들) and (not 있 or set(이름들) <= {x.split('\t')[0] for x in 있}); 명 = ' '.join(엔(next((x for h, x in v.items() if 'NAME' in h), '')).split())
+        결.append({'상': '맞음' if 확 else '확인', '코드': 코들 if 확 else [], '후보': [] if 확 else 코들, '까닭': 'QR 스티커의 단품명과 같음', '양': 양, '명': ' · '.join(x for x in (명, 코) if x), '명키': 'b' + 코.lower().replace('-', ''),
+                  '열쇠': 'b' + hashlib.sha1('|'.join([F['차수'], F['서류'], F['파일'], 코]).encode()).hexdigest()[:16], **({'나눔': {찾[n]: q * 양 for n, q in 이름들.items()}} if 확 and 양 else {})})
+    return 결
+
+
 def 붙이기(거, 값, 자료):
     """값['줄'] 마다 `단품` 을 새로 붙임 → 셈 {(서류, 상): 줄 수}"""
     단품, 구매, 끝 = 자료; 발주 = {}
     for 사 in 발주처.get(거, []): 발주.update(구매.get(사, {}))
     셈 = collections.Counter()
-    for r, o in zip(값['줄'], 잇기(값['파일들'], 값['줄'], 단품, 발주, 끝, 거, 거 in ('DELUX', 'ERGOTEK') and 값.get('스티커'))):
+    for r, o in zip(값['줄'], 포니엘짝(값['파일들'], 값['줄'], 단품, 값['스티커']) if 거 == '베이지아' else 잇기(값['파일들'], 값['줄'], 단품, 발주, 끝, 거, 거 in ('DELUX', 'ERGOTEK') and 값.get('스티커'))):
         r.pop('단품', None)
         if o: r['단품'] = o; 셈[값['파일들'][r['f']]['서류'], o['상']] += 1
     return 셈
@@ -453,6 +471,9 @@ def 시험():
     r9 = 잇기(에파, [{'f': f, '값': {'Goods': g, 'Color': c, 'Qty': q}} for f, g, c, q in ((0, 'M111S, CHAIR', 'BEIGE', '60'), (0, 'M111S, CHAIR', 'PURPLE', '45'), (0, 'E510S, DESK TABLE TOP', 'WHITE', '8'), (0, 'E510S table, without bookshelf', 'Beige', '9'),
         (0, 'M111S, Replacement Parts', '', '3'), (1, 'E510S, DESK', 'WHITE', '21'), (1, 'DESK SPARE PARTS(F.O.C)', '', '1\n(10PCS)'), (1, 'E510S, BOOKSHELF', 'WHITE', '21'))], 에단, {'26-903-E-01': [('k_tw', 21), ('k_lw', 21), ('AS1', 1)]}, 스티커=에스)
     assert [(o['상'], o['코드']) for o in r9[:7]] == [('맞음', ['e_p']), ('확인', []), ('확인', []), ('맞음', ['k_tc', 'k_lc']), ('맞음', ['AS2']), ('맞음', ['k_tw', 'k_lw']), ('맞음', ['AS1'])] and r9[6]['양'] == 1 and r9[7]['상'] != '맞음', r9
+    포단 = {str(i): (str(i), '포니엘 침대 ' + n) for i, n in enumerate(dict.fromkeys(n for a in 포니엘구성.values() for n in a))}
+    r10 = 포니엘짝([{'차수': 'a', '서류': 'CI', '파일': 'x'}, {'차수': 'b', '서류': 'CI', '파일': 'x'}], [{'f': f, '값': {'Description of Goods': g, 'Quantity': q}} for f, g, q in ((0, 'AMT-S03-01', '50'), (0, 'AMT-S03-04', '5'), (1, 'AMT-S03-04', '5'), (0, 'BED', ''))], 포단, {'b': ['포니엘 침대 SS (협)\t1']})
+    assert [o and o['상'] for o in r10] == ['맞음', '맞음', '확인', None] and r10[0]['나눔']['0'] + r10[1]['나눔']['0'] == 105 and r10[0]['나눔']['1'] + r10[1]['나눔']['1'] == 60, r10
     print('✓ 시험 통과')
 
 
