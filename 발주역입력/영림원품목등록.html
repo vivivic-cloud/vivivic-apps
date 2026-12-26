@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 영림원품목등록 — 「품목등록test서버용」 엑셀의 시트 셋(품목등록업로드 · BOM등록업로드 · 원부자재) 목록.
      시트 단추(업체별단품.html 의 업체 단추와 같은 꼴) → 그 시트 표(머리 줄 칸 그대로, 모든 줄).
      사장님 11-18: 「이 파일 시트 모두 표기해야겠다. 영림원품목등록 이라는 메뉴를 만들어서 세 가지 시트가 모두 나오는 페이지로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.392.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.393.0
+     v2.393.0(12-26): 분배 방 「수성 갤러리판을 새 품번 반제품으로」(사장님 「이건 수성으로 가서 가공하는건데」 · 「이 가공품이 다성으로 가는거야」) — 단가표 줄(부속 없음)에 「공정」 이 있으면 그 판을 품목 줄(반제품)로 보냄: 흐름 = 그 공정 · 소요 = 원장 · 외주계약 = 그 단가표 거래처 단가 · 도어 BOM 에는 판만.
      v2.392.0(12-26): 사장님 「그럼 다 포함으로 하고 나중에 세부 수정하자」 — 외주계약등록 부가세포함여부 처음 값 = 곡면엣지·우라홈·조혼가공통합도 ✓(NC멤브레인만 빈칸 · 손 값 먼저 · 등록된 줄 그대로).
      v2.391.0(12-26): 사장님 「확인」 — 틀린 숫자·날짜(소요량·외주단가·적용시작일·공정차수·재공품 규격·가공단가관리 단가) = 빨강 · 등록저장 막음.
      v2.390.0(12-26): 사장님 「앞으로로 입력폼에서 이렇게 적용되게 수정해줘 조립단가도 부가세 포함인데」 — 외주계약등록 부가세포함여부 처음 값 = 재단·엣지·보링류·조립 ✓(손 값 먼저 · 등록된 줄 = 입력폼 값 그대로).
@@ -651,7 +652,7 @@
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="제품으로" hidden>← 제품등록</button> <button class="chip" id="메뉴접기" onclick="document.body.classList.toggle('메뉴펼침');메뉴글()">메뉴 ▾</button> <a class="chip" id="폼메뉴" hidden style="margin-top:6px;text-decoration:none"></a> <button class="chip" id="엑셀내려" style="margin-top:6px">엑셀 내려받기</button> <button class="chip" id="엑셀올려" style="margin-top:6px">엑셀 올리기</button> <button class="chip" id="구글시트" style="margin-top:6px">구글 시트</button></div>   <!-- v2.359.0 엑셀 = 품목엑셀.js · v2.348.0 위 메뉴 접기·펼치기(모든 폭) -->
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v2.392.0</div>
+  <div class="badge">v2.393.0</div>
   <a id="질문표링크" href="질문표.html?표=기존품목등록" target="_blank" rel="noopener" style="font-size:12px;color:#2383e2">질문표</a>
 </header>
 <nav class="쪽길" aria-label="메뉴"><a href="../영림원외주입력/영림원외주입력.html#home">홈</a><a href="영림원품목등록.html" class="on" aria-current="page">제품등록</a><a href="../영림원외주입력/영림원외주입력.html#묶음=발주납품">발주납품</a><a href="../영림원외주입력/영림원외주입력.html#묶음=기본자료">기본자료</a><a href="../영림원외주입력/영림원외주입력.html#묶음=전체">전체</a></nav>   <!-- v2.388.0 다섯 묶음 = 입력폼과 같음(발주역입력의 다른 쪽 = 전체) -->
@@ -672,7 +673,7 @@
 <script src="색상두께자재.js?v=9"></script>   <!-- v2.218.0 색상 목록(색상두께자재.목록셈) -->
 <script src="업체단품고름.js?v=13"></script>   <!-- v2.262.0 새 업체별단품 줄 부속명·합판코드 → 품번(품목등록test서버용과 같이 씀) -->
 <script src="출고줄.js?v=3"></script>
-<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.392.0"></script>   <!-- 셈·화면(두 쪽 같이) -->
+<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.393.0"></script>   <!-- 셈·화면(두 쪽 같이) -->
 <script src="단가막.js?v=2"></script>   <!-- v2.346.1 규격 팝업 틀 금액 칸 흐림 풀기 = 이 창 벤더피아 로그인 -->
 <script src="품목엑셀.js?v=2"></script>   <!-- v2.359.0 엑셀 내려받기 · 올리기 -->
 <script src="규격찾기.js?v=33"></script>   <!-- v2.325.0 규격 칸 ▾ → 로앤·이룸 누계 사이즈 팝업 -->
