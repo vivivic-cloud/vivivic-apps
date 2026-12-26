@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 영림원품목등록_등록중 — 영림원품목등록 중 아직 등록이 다 안 끝난 제품만(셈·화면 = 공용 영림원품목등록.js, window.작업쪽).
      분배 방(사장님, 11-29): 「등록 중인 제품」만 다루는 새 작업 페이지(버벅임 해결) — 기존 영림원품목등록은 그대로(완료 보기용).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.251
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.253
+     v1.0.253(12-26): 공용 영림원품목등록 v2.389.0(폰 부속 줄 = 부속명만 보임)
+     v1.0.252(12-26): 공용 영림원품목등록 v2.388.0(제품등록 화면은 이 쪽에 없음 — 화면 그대로)
      v1.0.251(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 · 「부드러운 움직임 빼먹지마」 — 모든 탭·창의 표 다시 점검: 찾기로 숨은 줄에 값이 들어가던 것 · 기록 표 밀린 칸 · 폰 좁은 칸 정렬 고침, 입력 표에도 찾기 한 칸, 원부자재 줄무늬·줄 높이, 움직임 = 표움직임.js v3(원부자재·합친 칸 포함) · 공용 영림원품목등록.js v2.386.0. v1.0.250 은 다른 방이 씀.
      v1.0.249(12-25): 사장님 「미리보기 기능들 적용안된 표 많은데? 너 입력폼 영림원 품목등록 전체표 다 본거니?」 — 정렬 없던 탭(기본값·본사창고·질문·기록·자재매칭·가공단가 등)도 머리 눌러 정렬 · 칸 옮기기 · 찾기 한 칸 · 표 모양(shared/표기능.js) · 공용 영림원품목등록.js v2.384.0. v1.0.248 은 다른 방이 씀.
      v1.0.247(12-25): 쪽길에서 이 쪽을 뺌(파일·주소는 그대로 — 보드매입현황이 씀)
@@ -262,14 +264,14 @@
 <script src="../shared/쓰기지킴.js?v=12-25"></script><script src="../shared/끊김알림.js?v=1"></script><script src="../shared/돈자리.js?v=1"></script><script>쓰기지킴.상태.로그인필요 = true;</script>   <!-- v2.186.0 입력폼 로그인 없으면 쓰기 안 함 -->   <!-- 쓰기 안전장치(옛 판·잦은 쓰기 멈춤) — 모듈보다 먼저 -->
 <script>window.작업쪽 = true;</script>   <!-- 등록중 쪽 갈래(영림원품목등록.js) -->
 <script type="module" src="영림원품목등록_폼.js?v=2.372.0"></script>   <!-- 창고·입력폼 로그인(두 쪽 같이) -->
-<link rel="stylesheet" href="영림원품목등록.css?v=3.382.0">
+<link rel="stylesheet" href="영림원품목등록.css?v=2.389.0">
 </head>
 <body class="받는중">
 <div class="wrap">
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="메뉴접기" onclick="document.body.classList.toggle('메뉴펼침');메뉴글()">메뉴 ▾</button> <a class="chip" id="폼메뉴" hidden style="margin-top:6px;text-decoration:none"></a></div>   <!-- 위 메뉴 접기·펼치기(기존 쪽과 같음) -->
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.0.251</div>
+  <div class="badge">v1.0.253</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <div class="머리줄"><h1>영림원품목등록 등록중</h1><div id="설정" class="탭단추" hidden><div class="설정이름">입력설정</div><div class="기타줄"></div></div></div>
@@ -288,10 +290,10 @@
 <script>칸넓이.달기(document.getElementById('속'), { 열쇠:'영림원품목등록_칸넓이', 묶음: () => { const b = document.querySelector('.탭단추 .chip.on:not([data-t])'); return b ? b.dataset.u : ''; }, 꾹:true });</script>
 <script src="색상두께자재.js?v=9"></script>   <!-- v2.218.0 색상 목록(색상두께자재.목록셈) -->
 <script src="출고줄.js?v=3"></script>
-<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.386.0"></script>   <!-- 셈·화면(두 쪽 같이) -->
+<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.389.0"></script>   <!-- 셈·화면(두 쪽 같이) -->
 <script src="../보링변환/보링도면.js?v=3"></script><script src="보링검색.js?v=19"></script>   <!-- v1.0.10 보링수량 검색 -->
 <script src="../shared/폼결과.js?v=5b"></script>   <!-- v2.179.0 입력폼 지금 상태 · v4 등록중 쪽 고정 -->
-<script src="영림원품목등록_등록저장.js?v=2.387.0"></script>
+<script src="영림원품목등록_등록저장.js?v=2.389.0"></script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['.탭단추 .chip[data-u]']);</script><script src="../shared/질문.js?v=11"></script><script>질문.스스로('발주역입력/영림원품목등록_등록중','발주역입력 › 영림원품목등록 등록중');</script>   <!-- 질문(입력폼 v369, 11-28) -->
 <script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=2"></script>
 <script>window.표기능.달기(document.getElementById('속'), { 열쇠:'영림원품목등록_표기능', 표:'table.dpr-t', 묶음:() => { const b = document.querySelector('.탭단추 .chip.on:not([data-t])'); return b ? b.dataset.u : ''; }, 정렬뺌:t => 고른 === 방법 || 정렬탭(표탭(t)), 옮김뺌:t => 고른 === 방법 || !!t.querySelector('td.편') || 흐름메뉴.includes(표탭(t)), 입력뺌:true, 찾기입력:true, 단추:'#폼메뉴', 단추꼴:'chip' });</script>   <!-- 12-24 모든 표의 움직임 = 외부 소스 Motion 원본(MIT) -->

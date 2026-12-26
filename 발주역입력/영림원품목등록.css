@@ -56,7 +56,7 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:va
 #고름 .갈래목 .chip{padding:0 5px;font-size:10px;line-height:1.35}   /* v2.85.0 갈래 단추 크기 — 뒤 v2.84 줄이 덮던 것을 다시 */
 #고름 .갈래 .갈래선{width:5px;margin:0 2px 0 2px}
 #고름 .흐름화살{font-size:8px;letter-spacing:-1px}
-#등록저장.저장완료{background:#C8E6C9;border-color:#66BB6A}#등록저장.중단{background:#FFCDD2;border-color:#E53935}#등록저장:disabled{opacity:.5;cursor:not-allowed}#고름 .흐름줄 .chip.저장막힌{outline:2px solid #E53935}   /* v2.103.0 갈래 상태 표시 — 흐름 줄 한 화면(단추 크기 그대로) */
+#등록저장.저장완료,.제품저장.저장완료{background:#C8E6C9;border-color:#66BB6A}#등록저장.중단,.제품저장.중단{background:#FFCDD2;border-color:#E53935}#등록저장:disabled,.제품저장:disabled{opacity:.5;cursor:not-allowed}#고름 .흐름줄 .chip.저장막힌{outline:2px solid #E53935}   /* v2.103.0 갈래 상태 표시 — 흐름 줄 한 화면(단추 크기 그대로) */
 .chip{border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.45;padding:5px 12px;background:#fff;
   border:1px solid var(--vg-edge);color:var(--vg-body);cursor:pointer;font-variant-numeric:tabular-nums;transition:all .12s;position:relative}
 .chip::after{content:"";position:absolute;inset:-8px -3px}
@@ -208,7 +208,7 @@ td.고정다름{color:#e65100 !important}   /* v2.241.0 서랍재·속고 고정
 td.손자동다름{color:#e65100 !important}   /* v2.335.0 손 값 ≠ 자동 셈(마우스 = 자동 값) · 표시만 */
 .dpr-t td .고드롭{font:inherit;font-size:10.5px;width:18px;height:16px;padding:0;margin:0 0 0 4px;border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-bg);color:var(--vg-muted);cursor:pointer;vertical-align:middle}.dpr-t td .고드롭::before{content:'▾'}.dpr-t td .고드롭:hover{color:var(--vg-ink);border-color:#C7C7C3}@media (max-width:600px){.dpr-t td .고드롭{width:24px;height:22px}}   /* v2.262.0 품번 없는 줄 부속명·합판코드 ▾ = 품목등록test서버용과 같은 꼴 */
 #메뉴접기{align-self:flex-start;margin-top:6px}
-body:not(.메뉴펼침) .wrap>:is(header,.쪽길,.머리줄,#고름),body:not(.메뉴펼침) #속>.months{display:none}   /* v2.348.0 사장님 「모바일환경 … 상부의 메뉴들을 모두 가리고 펼칠 수 있게」 · 「일반 화면에도 적용」 · 「입력설정 화면까지 모두요」 */
+body:not(.메뉴펼침) .wrap>:is(header,.머리줄,#고름),body:not(.메뉴펼침) #속>.months{display:none}   /* v2.348.0 사장님 「모바일환경 … 상부의 메뉴들을 모두 가리고 펼칠 수 있게」 · 「일반 화면에도 적용」 · 「입력설정 화면까지 모두요」 */
 /* v2.367.0 외주계약등록 AMT통합가공 — 넣을 곳 한 칸 · 자동 칸 표시 */
 .dpr-t td.AMT나눔칸::before,.dpr-t td.AMT자동:not(.편집중)::before,.dpr-t td.AMT넣기:not(.편집중)::before{font-size:10.5px;font-weight:500;color:var(--vg-muted);margin-right:5px}
 .dpr-t td.AMT나눔칸::before{content:'자동으로 나뉨'}.dpr-t td.AMT자동:not(.편집중)::before{content:'명세에서 자동'}
@@ -220,6 +220,8 @@ body:not(.메뉴펼침) .wrap>:is(header,.쪽길,.머리줄,#고름),body:not(.�
 @media (max-width:600px),(max-height:600px){
   .dpr-t .dpr-k{right:0}   /* 품명이 뒤쪽 열이라 처음에 안 보이던 것 = 오른쪽 끝에 붙어 늘 보임 · 지나가면 왼쪽에 붙음 */
   .dpr-t tbody td.dpr-k{box-shadow:inset 1px 0 0 var(--vg-edge)}
+  .dpr-t:not([data-정렬됨]) tr:not(.앞보임) > td .제품앞{display:none}   /* v2.389.0 부속 줄 = 부속명만(정렬하면 제품 줄과 떨어지므로 전체 품명) */
+  .표찾기:has(input:not(:placeholder-shown)) ~ * .dpr-t tr > td .제품앞{display:inline}   /* 찾는 중 = 제품 줄이 안 보일 수 있어 전체 품명 */
 }
 @media (max-width:600px){
   .dpr-t tbody td.dpr-k{white-space:normal;word-break:break-all}   /* 뒤쪽 부속명까지 보이게 */
@@ -239,3 +241,13 @@ body:not(.메뉴펼침) .wrap>:is(header,.쪽길,.머리줄,#고름),body:not(.�
   .규팝 .규닫{flex-basis:38px;height:38px;font-size:20px;line-height:36px}
   .bs-찾{font-size:16px}.bs-바{padding:9px 6px}.bs-닫{min-width:44px;min-height:44px}
 }
+/* v2.388.0 제품등록 = 제품마다 일곱 단계(12-25 사장님 「2안」) · 쪽길 다섯 묶음은 메뉴를 접어도 보임 */
+.wrap>.쪽길{order:-3}
+.제품통{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}.제품위{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:8px}.제품거름{display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;flex:1 1 320px}.제품금{width:1px;height:18px;background:var(--vg-edge)}#제품으로{margin-top:6px}.제품위 input{font:inherit;font-size:13px;flex:0 1 220px;min-width:0;padding:6px 12px;border:1px solid var(--vg-edge);border-radius:999px;background:#fff;color:inherit}.제품중계{font-size:12px;color:var(--vg-muted);white-space:pre-line;overflow-wrap:anywhere}.제품중계.bad{flex-basis:100%;color:#c62828}
+.제품들{overflow:auto;flex:1 1 0;min-height:240px}.제품칸{border-bottom:1px solid var(--vg-edge)}.제품칸.폄{background:var(--vg-fill)}
+.제품얼굴{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 6px;align-items:baseline}.제품얼굴:focus-visible{outline:2px solid var(--vg-ink);outline-offset:-2px}.제품얼굴>b{font-size:14px;font-weight:700;color:var(--vg-ink);overflow-wrap:anywhere}.제품얼굴>small{font-size:11px;color:var(--vg-muted);overflow-wrap:anywhere}
+.단칩들{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.단칩{font-size:11px;font-weight:700;line-height:17px;padding:0 6px;border-radius:8px;border:1px solid var(--vg-edge);background:#fff;color:var(--vg-muted);white-space:nowrap}
+.단칩.확인필요{background:#e53935;border-color:#e53935;color:#fff}.단칩.오류{background:#fff;border-color:#e53935;color:#c62828}.단칩.대기{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.단칩.진행중{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.단칩.완료{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}
+.단계들{padding:0 6px 10px}.단계행{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--vg-edge)}.단계글{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;font-size:12.5px;color:var(--vg-muted);overflow-wrap:anywhere}.단계글>b{font-size:13.5px;color:var(--vg-ink)}.단계왜{color:#c62828}.단계행 .chip{flex:none}
+@media (max-width:600px){.제품위 input{flex:1 1 100%;font-size:16px;padding:9px 14px}.제품거름{flex-basis:100%}.제품거름 .chip,.단계행 .chip,#제품으로{padding:9px 12px}.제품얼굴{grid-template-columns:minmax(0,1fr);padding:12px 4px}}
+@media (max-width:600px),(max-height:600px){.제품들{flex:none;overflow:visible}}
