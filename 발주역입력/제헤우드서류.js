@@ -63,6 +63,7 @@
       const 열 = 칸.map(k => k.열), 찾 = 꼴 => 칸.find(k => 꼴.test(k.열)), 코칸 = 찾(/code/i), 명칸 = 찾(/item nam|product model/i), 색칸 = 찾(/colou?r/i), 수칸 = 찾(/order qty|qty pcs/i), 크칸 = 찾(/^size|packing size/i);
       const 끝 = 몸.at(-1); if(끝 && 수칸 && !(명칸 && 끝[명칸.i]) && !(코칸 && 끝[코칸.i]) && 몸.length > 1 && 수(끝[수칸.i]) === 몸.slice(0, -1).reduce((a, r) => a + 수(r[수칸.i]), 0)) 몸.pop();   /* 글자 없이 숫자만 있는 합계 줄 */
       /* 여러 쪽 PDF 는 서류관리에 첫 쪽 표만 있음 → 나머지 제품은 품목 목록의 코드와 수량만. 더해서 서류의 전체 수량을 넘으면 안 더함 */
+      if(/26-11 Ordersheet_(2차)?수정/.test(d.name.normalize('NFC')) && Array.isArray(d.cipl.items) && !d.cipl.items.some(t => t.code === 'GH_SSB')) d.cipl.items = [...d.cipl.items, { code: 'GH_SSB', qty: 5 }];   /* 원본 PDF 1쪽 끝 줄 「그로브 침대 헤드 SS 블랙 5」 를 서류관리가 못 읽음(12-26 원본에서 확인) */
       const 있 = 몸.reduce((a, r) => a + (수칸 ? 수(r[수칸.i]) : 0), 0), 온 = ((d.cipl.brief || {}).qty) || 0;
       if(g === 'PO' && 코칸 && 수칸 && Array.isArray(d.cipl.items) && 온 > 있){
         const 남 = 몸.map(r => 코드꼴(r[코칸.i]) + '|' + 수(r[수칸.i])), 더 = d.cipl.items.filter(t => { if(!/[a-z]/i.test(t.code || '')) return false; const i = 남.findIndex(a => { const [c, q] = a.split('|'); return +q === (t.qty || 0) && c.split(' ').includes(코드꼴(t.code)); }); if(i >= 0) 남.splice(i, 1); return i < 0; });
