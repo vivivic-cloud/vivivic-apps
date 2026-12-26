@@ -19,7 +19,7 @@ for(let P = 1000; P < 3000; P += 7) for(const d of [하나, 줄(['a', 135261, 1]
   for(const s of [[], ['시험대(W)'], ['없음']]) assert.ok(찾(new Set(s), 목).v === '' && 찾(new Set(s), 목).왜); }
 { const a = t.indexOf('let 공규칙 = null;'), b = t.indexOf('\n/* v2.7.0 목록에 없는', a);   // AMT통합가공 = 부속명 자동 규칙에 안 배움(번짐 · 원래 자동값 사라짐 둘 다)
   const 손 = { a1:'AMT통합가공', b1:'재단-엣지', b2:'AMT통합가공' }, 꼬 = new Map([['a1','서랍재W'], ['a2','서랍재W'], ['b1','지판'], ['b2','지판'], ['b3','지판'], ['c1','문'], ['c2','문']]);
-  const 자 = new Function('원값', '값', '공꼬리', '공정목록', '바탕', 'AMT통합인', '본사재단', 'let 본재중 = false;\n' + t.slice(a, b) + '\nreturn 공자동;')(p => 손[p] || '', p => 손[p] || '', 꼬, ['AMT통합가공', '재단-엣지', '재단'], x => x, v => v === 'AMT통합가공', p => p === 'c1' ? {} : null);
+  const 자 = new Function('원값', '값', '공꼬리', '공정목록', '바탕', 'AMT통합인', '본사재단', 'let 본재중 = false; const 셈기억 = new Map();\n' + t.slice(a, b) + '\nreturn 공자동;')(p => 손[p] || '', p => 손[p] || '', 꼬, ['AMT통합가공', '재단-엣지', '재단'], x => x, v => v === 'AMT통합가공', p => p === 'c1' ? {} : null);
   assert.equal(자('a2'), null); assert.equal(자('b3').v, '재단-엣지');
   assert.equal(자('c1').v, '재단'); assert.equal(자('c2'), null); }   // v2.377.0 현진 구매+가공 재단 자재 = 본사 재단
 { const a = t.indexOf('function 서랍엣('), b = t.indexOf('\nfunction 동일값(', a), 꼬 = new Map([['w','서랍재W'], ['d','서랍재D'], ['두','서랍재W'], ['완','서랍재W'], ['속','속고'], ['마','마이다']]);   // 서랍재W·D 빈칸 = W1·D0 · 손 값·완료·다른 부속 그대로

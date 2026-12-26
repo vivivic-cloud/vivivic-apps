@@ -2042,7 +2042,9 @@ function 보링목록(td){
   const 규수 = 두수(td.dataset.규), 돌 = (x, y) => (규수 && Math.abs(x - 규수[0]) + Math.abs(y - 규수[1]) > Math.abs(y - 규수[0]) + Math.abs(x - 규수[1])) ? [y, x] : [x, y];   /* v2.254.0 이 줄 가로·세로 순서로 */
   const 위 = a.전들.map(([v, n]) => { const 줄 = a.후.filter(x => x.규 === v);   /* v2.337.0 드롭 = 모든 로앤 값(제품명 맞는 값만 아님) */
     return { v:String(v), n, 글:[...new Set(줄.map(x => { const q = 두수(x.품) || [0, 0], [w, d] = 돌(q[0], q[1]); return w + '*' + d; }))].join(' · '), title:[...new Set(줄.map(x => x.제 + ' · ' + x.품 + ' · ' + x.달))].join('\n') }; });
-  const 참 = (window.보링검색 && window.보링검색.참고 && window.보링검색.참고(td.dataset.규, a.부속명, 값(p,'보드두께'))) || [], 묶 = new Map();
+  const 두 = 값(p,'보드두께'), 참열 = '참\t' + td.dataset.규 + '\t' + a.부속명 + '\t' + 두; let 참 = 보링찾기캐시.get(참열);   /* v2.402.0 */
+  if(!참){ 참 = (window.보링검색 && window.보링검색.참고 && window.보링검색.참고(td.dataset.규, a.부속명, 두)) || []; if(참.length) 보링찾기캐시.set(참열, 참); }
+  const 묶 = new Map();
   for(const f of 참){ const k = String(Math.round(f.수 * 10) / 10); if(!묶.has(k)) 묶.set(k, []); 묶.get(k).push(f); }
   const 파글 = f => { const [w, d] = 돌(f.W, f.H); return w + '*' + d + '*' + f.T + (f.쪽 ? ' ' + f.쪽 : ''); };   /* v2.315.6 두 장 파일 위·아래 판 = 상·하 */
   const 아래 = [...묶.entries()].sort((x, y) => y[1].length - x[1].length || +x[0] - +y[0]).map(([v, fs]) => ({ v, n:fs.length,
@@ -2050,7 +2052,7 @@ function 보링목록(td){
     다름:fs.every(f => f.미) }));   /* v2.315.6 확인 안 된 값(두 장 애매·단서 없음·짝) = 주황 왼쪽 줄 · 까닭 = 마우스 */
   return 위.concat(아래);
 }
-document.addEventListener('보링참고읽음', () => { try{ 보링칠(); }catch(e){} });
+document.addEventListener('보링참고읽음', () => { 보링찾기캐시.clear(); try{ 보링칠(); }catch(e){} });
 function 보링칠(){
   const 통 = 받은[품목시트]; if(!통 || !통.querySelector) return;
   통.querySelectorAll('td[data-k="보링수량"][data-반="1"]').forEach(td => {
@@ -2491,10 +2493,13 @@ const 값원 = (p,k) => { if(k === 제흐름칸) return 원값(p, k) || '조립'
    ① 같은 제품 측판R·측판L·중측판 규격이 같으면(돌려도 같음, 1~2mm 다름은 아님) 중측판 엣지W·엣지D·엣지두께·보드두께 = 측판 값(측판R·L 값이 같을 때만) · 공정흐름 = 재단-엣지-우라홈-보링
    ② 부속명 상판·지판·도어R·도어L·도어 = 엣지W 2 · 엣지D 2 · 엣지두께 1 */
 const 부속2 = ['상판','지판','도어R','도어L','도어'], 부속2값 = { 엣지W:'2', 엣지D:'2', 엣지두께:'1' };
+let 중측찾 = null, 중측판 = [];
 function 중측판짝(p){ if(!품목칸) return null; const pi = 품목칸.indexOf('품번'), mi = 품목칸.indexOf('모품목(상위 품번)'), gi = 품목칸.indexOf('규격'), 트 = (r, i) => String(r.v[i] ?? '').trim();
-  const 줄 = [].concat(...품목조각.filter(Boolean)), 나 = 줄.find(r => 트(r, pi)===p); if(!나) return null;
+  if(!중측찾 || 중측판.length !== 품목조각.length || 중측판.some((x, i) => x !== 품목조각[i])){ 중측판 = 품목조각.slice(); 중측찾 = { 번:new Map(), 모:new Map() };   /* v2.402.0 품번·모품목으로 바로 찾음(칸마다 표 전체를 훑던 것) */
+    for(const r of [].concat(...품목조각.filter(Boolean))){ const q = 트(r, pi), m = 트(r, mi); if(!중측찾.번.has(q)) 중측찾.번.set(q, r); (중측찾.모.get(m) || 중측찾.모.set(m, []).get(m)).push(r); } }
+  const 나 = 중측찾.번.get(p); if(!나) return null;
   const m = 트(나, mi), 크 = r => (트(r, gi).match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number), k0 = 크(나); if(k0.length < 2) return null;
-  const 짝 = t => 줄.find(r => 트(r, mi)===m && 공꼬리.get(트(r, pi))===t), R = 짝('측판R'), L = 짝('측판L'); if(!R || !L) return null;
+  const 짝 = t => 중측찾.모.get(m).find(r => 공꼬리.get(트(r, pi))===t), R = 짝('측판R'), L = 짝('측판L'); if(!R || !L) return null;
   const kR = 크(R), kL = 크(L); if(kR.length < 2 || kL.length < 2 || !규같음(kR, k0) || !규같음(kL, k0)) return null;
   return { R:트(R, pi), L:트(L, pi), 규:트(나, gi) }; }
 function 부속규칙(p, k){ return 부속규칙앞(p, k) || 시트속성(p, k); }   /* v2.264.0 보드두께·엣지두께·결보호 = 맨 끝 차례 */
@@ -2874,8 +2879,12 @@ function 보낸값칠(줄들, 머, 메, 머리수){
       td.title = '입력폼 진행중·완료 — 보낸 값: ' + (글(m.v) || '(빈칸)') + (td.dataset.보낸말 ? '\n' + td.dataset.보낸말 : ''); });
   });
 }
+/* v2.402.0 한 번 다시 칠할 때 표 전체 잠김 검사를 다섯 번 하던 것 → 끝에 한 번(칸칠 동안 모아 둠) */
+let 잠김모음 = null, 잠김안모음 = false;
+function 잠김모아(f){ if(잠김모음 || 잠김안모음) return f(); 잠김모음 = new Set(); try{ return f(); } finally{ const 들 = 잠김모음; 잠김모음 = null; for(const x of 들) 잠김칠(x); } }
 function 잠김칠(표){   /* v2.327.0 흐름 탭 정렬 — 칠하기·완료 접기·작업거름은 원래 줄 차례(원줄)로 · 끝에 지금 정렬대로 화면 차례만 */
   if(!표 || !표.querySelectorAll) return; if(표.tagName !== 'TABLE') 표 = 표.querySelector('table'); if(!표 || !표.tBodies[0]) return;
+  if(잠김모음){ 잠김모음.add(표); return; }
   if(흐름메뉴.includes(표탭(표))) 원차달기(표); try{ 잠김칠속(표); } finally { try{ 줄정렬(표); }catch(e){ console.warn('줄정렬', e); } } }
 function 잠김칠속(표){
   const 줄들 = 원줄(표), 입력열 = new Set(), 메 = 탭메뉴[표.dataset.탭 || ''] || '';   /* v2.169.0 계산 탭 = 그 탭 메뉴 잠금 */
@@ -3836,7 +3845,8 @@ function 공정목록구독(){}   /* v2.186.0 공개 사본 안 읽음(로그인
 
 /* v2.399.0 같은 글이면 안 씀 — 칸 3,200개를 다시 쓰면 값이 같아도 브라우저가 표 전체를 다시 놓음(한 번 약 1초) */
 function 글넣기(td, v){ v = String(v ?? ''); if(td.textContent !== v) td.textContent = v; }
-function 칸칠(){
+function 칸칠(){ return 잠김모아(칸칠속); }   /* v2.402.0 */
+function 칸칠속(){
   const 통 = 받은[품목시트]; if(!통 || !통.querySelector) return;
   통.querySelectorAll('td.편').forEach(td => {
     if(td.classList.contains('편집중')) return;
