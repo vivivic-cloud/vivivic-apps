@@ -4953,7 +4953,7 @@ function yinPlan(c,fl){
     return s.saveCheck?s.saveCheck(v,id):'';};
   var imDupOf=function(v,id){var a=dupIds(imKey,function(r){return r.status!=='오류';}).get(imKey(v))||[];return a.some(function(r){return r.id!==id;})?imDup(v,id):'';};   /* imDup 과 같은 조건 · 글은 imDup 그대로 */
   yinFlowRows(c,D,fl).forEach(function(r){
-    var R=yinRowVals(c,r),o={r:r,v:R.v,tmp:R.tmp,cur:mine(r['열쇠'],allF)},cur=o.cur;
+    var R=yinRowVals(c,r),o={r:r,v:R.v,tmp:R.tmp,cur:mine(r['열쇠'],RCV_KEEP&&c.key==='contracts'?function(d){return !RCV_KEEP[d.id]&&(!allF||allF(d));}:allF)},cur=o.cur;
     if(F&&cur&&cur.bd['지문']!==r['지문']&&yinSameRows(s,o.v.rows,cur.rows)){o.st=cur.status||'대기';if(cur.status==='완료')out.have++;out.rows.push(o);return;}
     if(c.key==='contracts'&&!(cur&&cur.bd['지문']===r['지문'])){var ad=yinAddRows(o.v,cur,(R.src[c.rows]||[]).map(function(x){return x&&x['추가']===true;}),someF);   /* v392·v394 이미 있는 거래처 계약 = 없는 줄만 추가 */
       if(ad){if(!ad.rows.length){o.st=(cur||ad.base).status||'대기';if(o.st==='완료')out.have++;out.rows.push(o);return;}o.v=Object.assign({},o.v,{rows:ad.rows});o.add=ad.rows.length;}}
@@ -5190,7 +5190,11 @@ function wipGo(fl){
     막:regBlocked()?REGB_T:(noPerm.length?noPerm.map(function(k){return BYKEY[k].title;}).join(' · ')+' 쓰기 권한 없음':''),
     V:{vn:V.vn,pan:V.d['보내기']['판'],src:WIP_SRC},G:P,pre:function(){},after:function(){mixResSync();}};
 }
-function rcvGo(key,fl){var cm=key==='warehouses'||key==='workcenters';return key==='materials'?wipGo(fl):key==='itemwcs'?iwGo(fl):yinGo(key,cm?null:fl);}
+/* v599 영림원품목등록 v2.398.0 — 입력이 시작된 앞 묶음 문서(RCV_KEEP: id) = 어떤 셈이 나와도 안 고침. 외주계약은 같은 거래처라도 새 문서로(yinPlan) · 등록저장 밖(null) = 전과 같음 */
+var RCV_KEEP=null;
+function rcvGo(key,fl){var cm=key==='warehouses'||key==='workcenters',Y=key==='materials'?wipGo(fl):key==='itemwcs'?iwGo(fl):yinGo(key,cm?null:fl);
+  if(Y&&RCV_KEEP)Y.G.forEach(function(g){var a=g.go.filter(function(x){return !(x.st.doc&&RCV_KEEP[x.st.doc.id]);});Y.넘-=g.go.length-a.length;g.go=a;});
+  return Y;}
 /* 쓰기 = 받기 상자 「등록대기」 와 같은 문서(bdDocs · 쓰기 직전 확인 bdCurWhy) · db.batchPut(writeBatch, 500쓰기 한도로 나눔) · 묶음마다 cb({컬렉션:[새 문서 id]}) */
 function rcvWrite(key,fl,cb){
   var L=RCV_LAST;RCV_LAST=null;if(!(L&&L.key===key&&L.fl===fl))rlFlush();var Y=L&&L.key===key&&L.fl===fl?L.Y:rcvGo(key,fl);   /* v578 바로 앞(같은 동기 차례) 셈 결과 = 그대로(셈 두 번 안 함) */
@@ -5218,6 +5222,7 @@ function rcvWhy(){   /* v551 기다리는 까닭(빈 글 = 다 읽음) */
   return k.length?'입력폼 자료 읽는 중: '+k.map(function(x){return (BYKEY[x]||{}).title||x;}).join('·'):'';
 }
 window.등록대기셈={
+  지킴:function(ids){RCV_KEEP=null;if(ids)ids.forEach(function(k){(RCV_KEEP=RCV_KEEP||{})[k]=1;});RCV_LAST=null;},
   왜:rcvWhy,
   준비:function(ms,tick){var t0=Date.now();if(머리없음&&(!머리켬||머리쉼)){var 이어=머리켬;머리켬=true;머리쉼=false;wSync();if(이어)RL_DIRTY=true;}return new Promise(function(ok,no){(function w(){var m=readMsg();if(m)return no(new Error(m));var y=rcvWhy();if(!y)return ok(true);if(머리연결끝&&!db)return no(new Error(y));if(tick)try{tick(y,Date.now()-t0);}catch(e){}if(Date.now()-t0>(ms||60000))return no(new Error('입력폼 여는 중 멈춤 — '+y));setTimeout(w,200);})();});},
   셈:function(key,fl){rlFlush();var Y=rcvGo(key,fl);RCV_LAST={key:key,fl:fl,Y:Y};Promise.resolve().then(function(){RCV_LAST=null;});return Y?{넘:Y.넘,못:Y.못,막:Y.막||'',셈:key!=='materials'||Y.셈}:null;},

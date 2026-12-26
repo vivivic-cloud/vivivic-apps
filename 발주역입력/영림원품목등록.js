@@ -2728,11 +2728,12 @@ function 단추잠김(td){   /* v2.168.0 공통 「공통」(풀기)·「묶기�
 /* v2.187.0 사장님 「영림원품목등록 등록완료 건 — 완료 건 접기로 안 보이게 해 줘」 — 입력폼 완료(줄 칩 완료) 줄 = tr.완료접 · 접힘이면 hidden(표입력 위아래 옮김이 건너뜀).
    품목등록업로드 = 반제품 완료 줄 접힘 · 제품 줄은 그 제품과 반제품 줄 모두 완료일 때만. 보이기만(보내기·잠금·확인필요 셈 그대로). 기본 접힘 · 이 기기 기억 */
 let 완료접힘 = !작업쪽;   /* v2.225.0 열 때는 늘 숨김(기기 기억 없앰) */
-function 완료접칠(줄들, 칩메){
-  const 완 = tr => (tr.dataset.등원 || tr.dataset.등상) === '완료', 표 = (tr, v) => { tr.classList.toggle('완료접', v); tr.hidden = 완료접힘 && v; };
+function 완료접칠(줄들, 칩메){ let 머 = null;
+  const 완 = tr => (tr.dataset.등원 || tr.dataset.등상) === '완료', 중 = tr => 머 && 머.dataset.등상 === '등록중' && 등록막힘.has(tr.dataset.등원) && !BOM풀림(tr.dataset.p),   /* v2.398.0 사장님 「입력진행중 품목들 품목등록업로드에서 접히고」 — 등록중 제품 = 제품 줄만(오류·풀린 부속은 보임) */
+    표 = (tr, v) => { tr.classList.toggle('완료접', v); tr.hidden = 완료접힘 && v; };
   if(!칩메){ 줄들.forEach(tr => { const 공 = !!tr.querySelector('td.공완'); if(공 || tr.classList.contains('완료접')) 표(tr, 공); }); return; }   /* v2.278.0 공통반자재 완료 묶음 */
-  if(칩메 === '품목'){ let 머 = null, 무 = []; const 끝 = () => { if(머) 표(머, 완(머) && 무.every(완) && 제품완료(머.dataset.p)); };   /* v2.187.1 제품 줄 = 그 제품 보내기 조각 모든 줄 폼결과 완료 */
-    줄들.forEach(tr => { if(tr.classList.contains('출처줄')) return; if(tr.classList.contains('제품줄')){ 끝(); 머 = tr; 무 = []; } else { 무.push(tr); 표(tr, 완(tr)); } }); 끝(); }
+  if(칩메 === '품목'){ let 무 = []; const 끝 = () => { if(머) 표(머, 완(머) && 무.every(완) && 제품완료(머.dataset.p)); };   /* v2.187.1 제품 줄 = 그 제품 보내기 조각 모든 줄 폼결과 완료 */
+    줄들.forEach(tr => { if(tr.classList.contains('출처줄')) return; if(tr.classList.contains('제품줄')){ 끝(); 머 = tr; 무 = []; } else { 무.push(tr); 표(tr, 완(tr) || 중(tr)); } }); 끝(); }
   else 줄들.forEach(tr => { if(!tr.classList.contains('출처줄')) 표(tr, 완(tr)); }); }
 /* v2.187.1 분배 방(사장님 「연동이다 연동 — 그렇게 연동되게 하라는 거야」) — 제품 완료 = 그 제품 보내기 조각(품목·재공품·BOM·공정흐름·소요자재·워크센터)의 모든 줄 열쇠가 폼결과(입력폼 지금 상태) 완료(재공품 = 단계 모두) · 저장 없음 · 로그인 전 = 완료 없음(품목등록test서버용 v1.8.0 과 같은 판단) */
 const 제품메뉴 = ['품목', '재공품', 'BOM', '공정흐름', '소요자재', '워크센터'];
@@ -2779,7 +2780,7 @@ function 완료접바꿈(){ 완료접힘 = !완료접힘;
   if(!완료접힘 && 뺀제품.size){ 뺀제품 = new Set(); 다시셈(); }   /* v2.225.0 「완료 보기」 누를 때 셈 */
   document.querySelectorAll('tr.완료접').forEach(tr => { tr.hidden = 완료접힘; }); Object.values(받은).forEach(x => x && x.querySelectorAll && x.querySelectorAll('tr.완료접').forEach(tr => { tr.hidden = 완료접힘; })); 완료접단추(); }
 function 완료접단추(){ const b = document.getElementById('완료접기'); if(!b) return; b.classList.toggle('on', !완료접힘);
-  b.title = (완료접힘 ? '입력폼 완료 줄 숨김' : '입력폼 완료 줄 보임') + ' — 이 탭 ' + document.querySelectorAll('#속 tr.완료접').length.toLocaleString() + '줄' + (뺀제품.size ? ' · 완료 제품 ' + 뺀제품.size : '') + (document.querySelector('#속 td.공완머') ? ' · 공통 묶음 ' + document.querySelectorAll('#속 td.공완머').length : ''); }
+  b.title = (완료접힘 ? '입력폼 완료·등록중 줄 숨김' : '입력폼 완료·등록중 줄 보임') + ' — 이 탭 ' + document.querySelectorAll('#속 tr.완료접').length.toLocaleString() + '줄' + (뺀제품.size ? ' · 완료 제품 ' + 뺀제품.size : '') + (document.querySelector('#속 td.공완머') ? ' · 공통 묶음 ' + document.querySelectorAll('#속 td.공완머').length : ''); }
 /* v2.320.0 사장님 「대기만 새 규칙」 ④ — 진행중·완료 열쇠(보내기 옛 줄을 지키는 줄)의 화면 값이 보낸 값과 다르면 그 칸 주황(td.보낸다름) · 마우스 = 보낸 값.
    줄 ↔ 보내기 줄 = 머리 칸 이름이 보내기 칸 이름과 같은 열쇠 칸(품번·제품번호·모품목번호·자재번호·외주거래처·공정)으로 · 안 칸(BOM 하위·소요자재 공정/소요자재·외주계약 공정별계약) = 하위품번·표시순서·공정·공정순서·자재번호·제품번호·공정차수로.
    끝난 제품(보내기 조각을 안 받은 것)은 견줄 보낸 값이 없어 안 칠함 · 확인필요 셈에 안 넣음. */
@@ -3372,18 +3373,18 @@ function 계약폼맞춤(줄){ const 폼 = new Map(), 결 = (window.폼결과 &&
       const 일 = 일순위(p, 공); if(!손(r[3]) && !(일 && (일.손 || 일.바꿈 || 일.품기본))) 넣(3, y.v); } } }
 /* v2.320.0 사장님 「대기만 새 규칙」 ③ — 워크센터 보내기 열쇠 = 제품번호⇥공정⇥워크센터. 대기 문서의 옛 열쇠(옛 1순위 워크센터)가 새 셈에 없고 같은 제품번호⇥공정의 새 줄(옛 보내기에 없는 열쇠)이 있으면
    새 줄을 그 옛 열쇠로 보냄 → 입력폼이 그 대기 문서를 새 값으로 고침(옛 1순위 문서가 남아 새 1순위와 「중복된 우선순위」로 멈추지 않음). 진행중·완료 열쇠는 그대로(막키) · 그 제품·공정의 다른 열쇠 새 줄은 뺌. */
-function 대기열쇠넘김(줄, 옛, 결){
+function 대기열쇠넘김(줄, 옛, 결){ const 지 = 지킴표(), 지킴인 = k => 옛지킴('워크센터', 결[k]) || !!(지 && 지.지킴(k, 결[k]));   /* v2.398.0 */
   const 새열쇠 = new Set(줄.map(x => x.열쇠)), 옛열쇠 = new Set(옛.map(x => x.열쇠)), 앞 = k => String(k).split('\t').slice(0, 2).join('\t'), 쓴 = new Set();
   const 바꿈 = new Map();
-  for(const o of 옛){ if(새열쇠.has(o.열쇠) || 잠상태('워크센터', 결[o.열쇠]) !== '대기' || 옛지킴('워크센터', 결[o.열쇠])) continue;
+  for(const o of 옛){ if(새열쇠.has(o.열쇠) || 잠상태('워크센터', 결[o.열쇠]) !== '대기' || 지킴인(o.열쇠)) continue;
     const n = 줄.find(x => !쓴.has(x.열쇠) && !옛열쇠.has(x.열쇠) && 앞(x.열쇠) === 앞(o.열쇠)); if(!n) continue; 쓴.add(n.열쇠); 바꿈.set(n.열쇠, o.열쇠); }
   /* 진행중·완료 제품·공정 = 보낸 줄만(옛지킴 열쇠는 막키가 옛 줄로 둠) — 새 셈이 다른 워크센터(다른 열쇠)를 내면 그 새 줄은 안 보냄(입력폼에 같은 순위 둘 = 「중복된 우선순위」로 멈춤) */
-  const 지킨 = new Set(옛.filter(o => 옛지킴('워크센터', 결[o.열쇠])).map(o => 앞(o.열쇠)));
+  const 지킨 = new Set(옛.filter(o => 지킴인(o.열쇠)).map(o => 앞(o.열쇠)));
   if(지킨.size) 줄 = 줄.filter(x => 옛열쇠.has(x.열쇠) || !지킨.has(앞(x.열쇠)));
   if(!바꿈.size) return 줄;
   return 줄.map(x => { const k = 바꿈.get(x.열쇠); if(!k) return x; const y = Object.assign({}, x, { 열쇠:k }); delete y.지문; y.지문 = JSON.stringify(Object.assign({}, y, { 지문:undefined })); return y; });
 }
-function 외계약합침(줄, 옛, 결){
+function 외계약합침(줄, 옛, 결){ const 지킴인 = v => 옛지킴('외주계약', 결[v]) || !!(window.등록지킴 && (외계약행(v) || []).length);   /* v2.398.0 입력 중 묶음이 있으면 계약이 있는 거래처는 모두 입력폼 줄 + 새 줄 */
   const 옛맵 = new Map(옛.map(x => [x.열쇠, x])), 새열쇠 = new Set(줄.map(x => x.열쇠));
   const 맞춤 = (x, o) => { const 행 = 외계약행(o.열쇠); if(!행) return o;
     const 옛줄 = (o.외주계약등록 || {}).공정별계약 || [], 새줄 = x ? ((x.외주계약등록 || {}).공정별계약 || []) : [], 옛m = new Map(옛줄.map(z => [외계약키(z), z])), 새m = new Map(새줄.map(z => [외계약키(z), z]));
@@ -3392,8 +3393,8 @@ function 외계약합침(줄, 옛, 결){
     합.push(...추);
     if(!추.length && JSON.stringify(합) === JSON.stringify(옛줄)) return o;
     const 새 = Object.assign({}, o, { 외주계약등록:Object.assign({}, o.외주계약등록, { 공정별계약:합 }) }); delete 새.지문; delete 새.추가; if(추.length) 새.추가 = 추.length; 새.지문 = 짧은지문(같은꼴(Object.assign({}, 새, { 지문:undefined }))); return 새; };   /* v2.319.0 */
-  const 밖 = 줄.map(x => { const o = 옛맵.get(x.열쇠); return o && 옛지킴('외주계약', 결[x.열쇠]) ? 맞춤(x, o) : x; });   /* v2.320.0 진행중·완료 거래처만 입력폼 계약 줄 그대로(대기 = 새 셈) */
-  for(const x of 옛) if(!새열쇠.has(x.열쇠) && 옛지킴('외주계약', 결[x.열쇠])) 밖.push(맞춤(null, x));
+  const 밖 = 줄.map(x => { const o = 옛맵.get(x.열쇠); return o && 지킴인(x.열쇠) ? 맞춤(x, o) : x; });   /* v2.320.0 진행중·완료 거래처만 입력폼 계약 줄 그대로(대기 = 새 셈) */
+  for(const x of 옛) if(!새열쇠.has(x.열쇠) && 지킴인(x.열쇠)) 밖.push(맞춤(null, x));
   return 밖;
 }
 /* v2.204.0 보내기 ↔ 입력폼 어긋남(열 때·새로고침 — 흐름 단추 주황 · 마우스 = 줄 수·예) = 입력폼 문서 열쇠가 저장된 보내기에 없음 · 외주계약 = 거래처 계약 줄(제품번호+공정)과 저장된 보내기 줄이 다름 */
@@ -3483,7 +3484,8 @@ function 보내기틀(이름, 짜기){
     준비(){ return !!(window.폼로그인 && S.머!==undefined && S.조!==null && !S.남 && S.옛판!==undefined); },   /* v2.199.0 셈할 자료 다 받음 */
     셈(){ return 전체로(() => this.셈속()); },   /* v2.224.0 셈 = 늘 전체(화면 흐름과 상관없음) */
     셈속(){ if(!this.준비()) return null;   /* v2.199.0 보낼 줄(잠긴 줄 = 옛 그대로까지) — 쓰기와 같은 셈 · 쓰지 않음 */
-      let 줄; try{ 줄 = 짜기(); }catch(e){ console.warn('보내기 셈 못 함', 이름, e); return null; } if(!줄) return null;
+      let 줄; try{ 줄 = 짜기(); }catch(e){ console.warn('보내기 셈 못 함', 이름, e); return null; } if(!줄) return null; const 지킴 = 지킴표();   /* v2.398.0 */
+      if(지킴 && 이름 === '외주계약') 줄 = 줄.map(r => Object.assign({}, r, { 외주계약등록:Object.assign({}, r.외주계약등록, { 공정별계약:r.외주계약등록.공정별계약.filter(z => !지킴.계약뺌(z.제품번호)) }) })).filter(r => r.외주계약등록.공정별계약.length);
       줄.forEach(r => { r.지문 = JSON.stringify(Object.assign({}, r, { 지문:undefined })); if(이름==='외주계약') r.지문 = 짧은지문(같은꼴(Object.assign({}, r, { 지문:undefined }))); });   /* v2.319.0 외주계약 지문 = 칸 이름 차례(같은꼴) — 창고가 돌려주는 칸 차례가 열 때마다 달라 같은 내용도 지문이 달랐음 */   /* 외주계약 = 거래처 한 줄에 모든 제품 계약이 들어 지문(줄 JSON)이 머리 문서를 키움 → 짧게 */
       const 옛 = 보내기모음(이름, S.머, S.조);
       const 옛자리 = new Map();
@@ -3496,14 +3498,15 @@ function 보내기틀(이름, 짜기){
         const 분만 = x => { if(이름 !== '품목') return false; const n = 새맵0.get(x.열쇠), 폼 = 폼품분류(x.열쇠); if(!n || !폼 || !n.품목등록 || !x.품목등록) return false;   /* v2.194.0 잠긴 품목 줄 = 분류만 다르고 새 분류 = 입력폼 문서면 새 줄 */
           const a = n.품목등록, b = x.품목등록, 분 = c => /^품목(대|중|소)분류$/.test(c); if([a.품목대분류, a.품목중분류, a.품목소분류].join('>') !== 폼.join('>')) return false;
           return Object.keys(a).every(c => 분(c) || a[c] === b[c]) && Object.keys(b).every(c => c in a) && JSON.stringify(n.임시 || []) === JSON.stringify(x.임시 || []); };
+        if(지킴 && 나눔키[이름] && 이름 !== '외주계약' && 이름 !== '창고' && 이름 !== '워크센터등록') 줄 = 줄.filter(x => 결들(결[x.열쇠]).length || !지킴.막새(품키(x.열쇠)));
         if(이름 === '외주계약') 줄 = 외계약합침(줄, 옛, 결);   /* v2.204.0 잠긴 거래처 = 입력폼 계약 줄 그대로 */
         if(이름 === '워크센터') 줄 = 대기열쇠넘김(줄, 옛, 결);   /* v2.320.0 열쇠에 워크센터가 든 메뉴 — 대기 옛 줄 자리 = 새 1순위 줄 */
         const 셈열쇠 = new Set(줄.map(x => x.열쇠));
-        const 막키 = new Set(이름 === '외주계약' ? [] : 옛.filter(x => { const st = 잠상태(이름, 결[x.열쇠]); return st && (옛지킴(이름, 결[x.열쇠]) || !셈열쇠.has(x.열쇠)) && !풀림(x.열쇠, st) && !폼같음(x.열쇠) && !분만(x); }).map(x => x.열쇠));   /* v2.320.0 대기 = 새로 셈한 줄(새 셈에 없는 대기 줄 = 전처럼 옛 줄 남김 — 대상 밖 제품 등) */   /* v2.169.0 열쇠마다(메뉴마다 — 같은 조각의 풀린 줄은 고쳐 보냄) */
+        const 막키 = new Set(이름 === '외주계약' ? [] : 옛.filter(x => { if(지킴 && 지킴.지킴(x.열쇠, 결[x.열쇠])) return true; const st = 잠상태(이름, 결[x.열쇠]); return st && (옛지킴(이름, 결[x.열쇠]) || !셈열쇠.has(x.열쇠)) && !풀림(x.열쇠, st) && !폼같음(x.열쇠) && !분만(x); }).map(x => x.열쇠));   /* v2.320.0 대기 = 새로 셈한 줄(새 셈에 없는 대기 줄 = 전처럼 옛 줄 남김 — 대상 밖 제품 등) */   /* v2.169.0 열쇠마다(메뉴마다 — 같은 조각의 풀린 줄은 고쳐 보냄) */
         if(막키.size){ const 옛맵 = new Map(옛.filter(x => 막키.has(x.열쇠)).map(x => [x.열쇠, x])), 새열쇠 = new Set(줄.map(x => x.열쇠)), 새맵 = new Map(줄.map(x => [x.열쇠, x]));
           줄 = 줄.map(x => 막키.has(x.열쇠) ? 옛맵.get(x.열쇠) : x); for(const x of 옛) if(막키.has(x.열쇠) && !새열쇠.has(x.열쇠)) 줄.push(x);
           for(const x of 옛맵.values()) 옛자리.set(x, 옛키(x));
-          if(이름 === '소요자재') 줄 = 줄.map(x => { if(!막키.has(x.열쇠)) return x; const y = 조달만고침(x, 새맵.get(x.열쇠)); if(y !== x) 옛자리.set(y, 옛자리.get(x)); return y; }); } }
+          if(이름 === '소요자재') 줄 = 줄.map(x => { if(!막키.has(x.열쇠) || (지킴 && 지킴.지킴(x.열쇠, 결[x.열쇠]))) return x; const y = 조달만고침(x, 새맵.get(x.열쇠)); if(y !== x) 옛자리.set(y, 옛자리.get(x)); return y; }); } }
       if(보내기흐름 && 이름 !== '창고' && 이름 !== '워크센터등록'){ const 옛조 = new Map(); if(S.조) for(const [id, v] of S.조) for(const x of ((v && v.줄) || [])) 옛조.set(x.열쇠, id);
         줄 = 흐름합침(이름, 줄, 옛, 보내기흐름, 흐름번셈(), 옛조, 옛자리, 결과모음(S)); }   /* v2.224.0 */
       return { 줄, 옛, 옛자리 }; },
@@ -3540,6 +3543,19 @@ function 보내기틀(이름, 짜기){
 }
 const 임시들 = (o, 필) => 필.filter(k => !String(o[k] ?? '').trim());
 const 확정 = () => { const 품 = 보일품목(); return 품 && 공정읽음 && !품.some(o => !o.확) ? 품 : null; };
+/* v2.398.0 등록저장 때 입력 중인 앞 묶음(window.등록지킴 — 등록저장.js 지킴셈) 안 건드리기
+   지킴(k, 결) = 입력폼 문서가 있는 줄 → 보낸 줄 그대로 · 막새(c) = 그 품번을 쓰는 제품이 모두 입력 중 → 문서 없는 줄도 안 보냄(새 제품이 같이 쓰는 부속은 보냄) */
+function 소유제품(){ const 모 = new Map(), 더 = (c, m) => { if(!모.has(c)) 모.set(c, new Set()); 모.get(c).add(m); }, I = k => 품목칸.indexOf(k), pi = I('품번'), ai = I('품목자산분류'), mi = I('모품목(상위 품번)'), 보 = 한제품번호() || new Set(), 글 = (r, i) => i < 0 ? '' : String(r.v[i] ?? '').trim();
+  for(const r of [].concat(...품목조각)){ const p = 글(r, pi), m = 글(r, ai) === '반제품' ? 글(r, mi) : p; if(p && 보.has(m)) 더(p, m); }
+  for(const z of (재공품들() || [])) if(z.번) for(const m of (모.get(z.p) || [z.p])) 더(z.번, m);
+  return 모; }
+function 지킴표(){ const g = window.등록지킴; if(!g) return null; if(g.표) return g.표;
+  const 모 = 전체로(소유제품), 제 = new Set(); for(const c of g.품){ const a = 모.get(c); if(a && a.size === 1) 제.add([...a][0]); }
+  const 막새 = c => { const a = 모.get(c); return !!a && [...a].every(m => 제.has(m)); };
+  return g.표 = { 막새, 지킴:(k, 결) => { const c = String(k).split('\t')[0]; return 결들(결).length > 0 && (g.번.has(c) || 막새(c)); }, 계약뺌:c => g.번.has(c) || 막새(c), 제 }; }
+/* 입력 중인 묶음 말고 등록저장할 품목 수 */
+window.등록새제품 = g => { const 결 = window.폼결과 && 폼결과.결과('품목'), 품 = 보일품목(); if(!결 || !품) return 0; const 모 = 소유제품(), 제 = new Set(); for(const c of g.품){ const a = 모.get(c); if(a && a.size === 1) 제.add([...a][0]); }
+  return 품.filter(o => !결들(결[o.p]).length && ![...(모.get(o.p) || [])].every(m => 제.has(m))).length; };
 const 보내기들 = {
   재공품:보내기틀('재공품', () => 재공품줄들()),   /* v2.105.0 나눔 문서로 */
   워크센터:보내기틀('워크센터', () => 워크센터줄들()),
@@ -4670,7 +4686,7 @@ function 폼남은속(흐){   /* v2.248.0 흐 = 그 흐름 줄만(제품지도 =
   const 대 = {}, 대관 = {}, 전 = {}, 전관 = {}, 예 = {}, 열쇠들 = {}; let 오류 = 0;
   const 더 = (o, n, x) => { o[n] = (o[n] || 0) + 1; if(x != null){ (예[n] ||= []); if(예[n].length < 3) 예[n].push(x); } };
   const 품경 = new Set(); for(const z of ((보내기들.품목 && 보내기들.품목.모음()) || [])){ const r = z.품목등록 || {}; const 경 = [r.품목대분류, r.품목중분류, r.품목소분류].map(v => String(v ?? '').trim()); if(경[2]) 품경.add(경.join('>')); }   /* v2.212.2 분류 = 지금 목록 품목(저장된 품목 보내기) 대·중·소 경로와 같으면 관계있음 */
-  const 만든 = new Set([].concat(...Object.values((흐 ? ((window.__등록저장 && __등록저장.기록) || {}).만든 : (window.__등록저장 && __등록저장.만든모두)) || {})));   /* v2.212.1 지금 등록저장 기록이 만든 문서(같이 넘긴 분류·부서 포함) = 관계있음 */
+  const 만든 = new Set([].concat(...Object.values((window.__등록저장 && (흐 ? __등록저장.내만든 : __등록저장.만든모두)) || {})));   /* v2.212.1 지금 등록저장 기록이 만든 문서(같이 넘긴 분류·부서 포함) = 관계있음 */
   const 남 = new Set(흐 ? [].concat(...Object.values((window.__등록저장 && __등록저장.만든모두) || {})).filter(id => !만든.has(id)) : []);   /* v2.248.1 흐름별 셈 = 다른 흐름 등록저장 기록이 만든 문서는 안 셈 */
   for(const [c, 목] of Object.entries(열)){ const n = 폼남은표[c] || c;
     for(const d of 목){ if(남.has(d.id)) continue; const bd = d.bd || {}, 우리 = bd.출처 === '영림원품목등록' && bd.열쇠 != null;
