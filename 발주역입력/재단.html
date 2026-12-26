@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 재단 — 에이엠티 「재단 세부내역」(상세내역서 PDF, 월별)을 달마다 표로 본다.
      사장님 11-16: 「월별 재단내역이 목록으로 보이는 페이지를 만들어라.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.18.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.19.1
+     v1.19.1(12-27): 누계 재단수량 = 「₩ 110」·「-24개」 도 셈(전엔 빠져 달별 수량을 더한 것과 달랐음). 저장된 명세 글자 그대로.
+     v1.19.0(12-27): 사장님 「누계는 중복없는거잖아」 — 단품이나 메모만 다른 줄도 누계에서 한 줄로(누계묶음.js v2). 단품이 다르면 「단품 다름」 + 원래 제품명마다 단품을 따로 보이고 그 제품명에만 고름 · 메모는 다른 것마다 칸 하나 · 저장 값 그대로.
      v1.18.0(12-27): 사장님 「…표의 상단에 있는검색은 표안의 전체 단어를 포함하면 검색이 되어야 해」 — 표 위 검색 = 낱말이 그 줄 어느 칸에든(차례 상관없음) 모두 있으면 찾음(벤더피아연동과 같음). 검색 칸 아래 업체별 단품명 목록은 안 띄움(단품 추가 칸에서만) · 단품찾기.js v6.
      v1.17.0(12-27): 사장님 「…누계에서 계속 반복적으로 나오지? 누계는 중복없는거잖아」 — 누계에서 제품명 띄어쓰기만 다른 같은 품목 줄을 한 줄로(누계묶음.js v1, 로앤·이룸과 같음). 재단수량은 더함 · 단품이나 메모가 서로 다르면 따로 · 부속명이 「같은 품목명 = 모든 제품」 값이라 품목명 글자가 다른 줄은 안 합침.
      v1.16.1(12-27): 부속따름.js v2 — 「지판(bottom)」 처럼 영어 풀이만 다른 품목명도 같은 줄로 봄.
@@ -285,7 +287,7 @@ html[data-표무늬] .dpr-t tr[data-덩]>td:not(.dpr-k){background-image:linear-
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.18.0</div>
+  <div class="badge">v1.19.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html" class="on">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>재단 세부내역</h1>
@@ -296,8 +298,8 @@ html[data-표무늬] .dpr-t tr[data-덩]>td:not(.dpr-k){background-image:linear-
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
-<script src="부속따름.js?v=2"></script><script src="부속명통일.js?v=22"></script><script src="누계묶음.js?v=1"></script><script src="../shared/입력폼업데이트.js?v=2"></script>   <!-- v1.10.0 품목명 분할·부속명 드롭 공용(이룸산업·로앤과 같은 코드) -->
-<script src="메모칸.js?v=6"></script>
+<script src="부속따름.js?v=2"></script><script src="부속명통일.js?v=23"></script><script src="누계묶음.js?v=2"></script><script src="../shared/입력폼업데이트.js?v=2"></script>   <!-- v1.10.0 품목명 분할·부속명 드롭 공용(이룸산업·로앤과 같은 코드) -->
+<script src="메모칸.js?v=7"></script>
 <script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=6"></script><script src="보이는줄.js?v=2"></script>   <!-- v1.10.8 누계 단품 찾기 -->   <!-- v1.10.0 메모 열 공용(재단·이룸산업·로앤) -->
 
 <script>
@@ -476,9 +478,9 @@ function 누계그리기(){
       if(Q첫[n]){ const x = 수량수(Q[n]); if(x !== null) g.합 += x; }
     });
   }
-  const 묶은 = 누계묶음.묶기([...묶.values()], { 품같음:true, 사들:() => [], 단:p => ((연(p) || {}).단품들 || []).map(d => String(d.코드).toLowerCase()), 메모:g => ['누계제품', '누계품목'].map(z => 메모.값(z, g.p + '\t' + g.품)) });   /* v1.17.0 */
-  묶제 = new Map(); for(const g of 묶은) for(const x of g.원들 || []) for(const y of g.원들) if(x.p !== y.p) (묶제.get(x.p) || 묶제.set(x.p, new Set()).get(x.p)).add(y.p);
-  const 메모열쇠 = (z, g) => { const 들 = (g.원들 || [g]).map(x => x.p + '\t' + x.품); return 들.find(k => 메모.값(z, k)) || 들[0]; };
+  const 묶은 = 누계묶음.묶기([...묶.values()], { 품같음:true, 사들:() => [], 단:p => ((연(p) || {}).단품들 || []).map(d => String(d.코드).toLowerCase()) });   /* v1.17.0 */
+  묶제 = 누계묶음.묶제(묶은);
+  const 메모들 = (z, g) => 메모.칸들(z, (g.원들 || [g]).map(x => x.p + '\t' + x.품));
   const 줄들 = 묶은.sort((a,b) => b.합-a.합 || a.p.localeCompare(b.p, 'ko') || a.품.localeCompare(b.품, 'ko'));
   const 총 = 줄들.reduce((a,g) => a + g.합, 0);
   let h = '<table class="dpr-t"><thead><tr><th class="dpr-k">제품명</th><th>메모</th><th>품목명</th><th data-k="메모#2">메모</th><th>사이즈</th><th>입고처</th><th>재단수량</th></tr></thead><tbody>';
@@ -488,7 +490,7 @@ function 누계그리기(){
     const 업글 = 업들.map(([원,x]) => x ? x.이름 : 원).join(' · ');
     const 업td = 없.length ? `<td class="업체없음" title="${글('업체별 단품명 거래처 없음 — 입고처 '+없.join(', '))}">${글(업글)}</td>`
                           : `<td title="${글('입고처 '+업들.map(([원]) => 원).join(', '))}">${글(업글)}</td>`;
-    h += `<tr data-key="${글(g.p + '\t' + g.품)}"><td class="dpr-k pc">${글(g.p)}${단품칸(g.p, 문서)}</td>${메모.칸('누계제품', 메모열쇠('누계제품', g))}${부통.품목칸(g.품, '', 자동(g.p, g.품))}${메모.칸('누계품목', 메모열쇠('누계품목', g))}${사이즈칸(g.사)}${업td}${부통.수량칸(g.품, g.합, 수글)}</tr>`;
+    h += `<tr data-key="${글(g.p + '\t' + g.품)}"><td class="dpr-k pc">${글(g.p)}${누계묶음.단품칸들(g, p => 단품칸(p, 문서))}</td>${메모들('누계제품', g)}${부통.품목칸(g.품, '', 자동(g.p, g.품))}${메모들('누계품목', g)}${사이즈칸(g.사)}${업td}${부통.수량칸(g.품, g.합, 수글)}</tr>`;
   }
   h += '<tr class="합"><td class="dpr-k">총 합 계</td>' + '<td class="빔"></td>'.repeat(5) + '<td class="num">' + 수글(총) + '</td></tr>';
   h += '</tbody></table>'; h = 보이는줄.글정렬(h, '누계');
@@ -691,8 +693,9 @@ function 품목속(p, m, k){
   if(z && z.자동) return `<div class="품줄"><span class="pn 속자동" title="${글('품목명 ' + m + ' → 자동 — ' + (z.말 || ''))}">${글(z.자동)}</span>${표}</div>`;
   return `<div class="품줄"><span class="pn">${글(v.부속[m] || m)}</span>${표}</div>`;
 }
-/* v1.8.1 실제 재단수량은 「30개」「20매」 꼴 — 숫자 뒤 단위(개·매)를 떼어 수량으로 읽고, 단위는 나뉜 칸 숫자 뒤에 그대로 보인다. 「-」「₩ 110」 은 숫자 아님 */
-const 수량꼴 = q => { const m = String(q??'').replace(/[,\s]/g,'').match(/^(\d+)(개|매)?$/); return m ? {n:+m[1], 단위:m[2]||''} : null; };
+/* v1.8.1 실제 재단수량은 「30개」「20매」 꼴 — 숫자 뒤 단위(개·매)를 떼어 수량으로 읽고, 단위는 나뉜 칸 숫자 뒤에 그대로 보인다. 「-」 은 숫자 아님.
+   v1.19.1(12-27) 「₩ 110」(칸 서식이 돈으로 된 수량) = 110 · 「-24개」 = -24 — 전엔 누계에서 빠져 달별 수량을 더한 것과 달랐음. 월별·누계가 이 셈 하나를 같이 씀 */
+const 수량꼴 = q => { const m = String(q??'').replace(/[,\s]/g,'').replace(/[−–]/g,'-').match(/^(-?)[₩￦]?(-?\d+)(개|매)?$/); return m && !(m[1] && m[2][0] === '-') ? {n:+(m[1] + m[2]), 단위:m[3]||''} : null; };
 const 수량수 = q => { const x = 수량꼴(q); return x ? x.n : null; };
 /* v1.10.0 재단수량(월별) — 누계에서 나눈 품목명이면 위수/나머지(이룸산업·로앤 월별 수량과 같은 셈, 보기만) */
 function 수량td(q, m, rs){
