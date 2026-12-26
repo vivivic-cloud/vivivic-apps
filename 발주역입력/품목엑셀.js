@@ -142,7 +142,6 @@
       알림창('값을 넣는 중입니다…'); await 쉼(30); 캐시비움(); 칸칠(); const t = 표줄(), 쓸 = new Map(), 겹 = new Set();
       for(const x of 이번){ const tr = t.get(x.행), td = td찾(tr, x.칸); if(!tr || !td){ 낼못(x, '품번이 없어 넣을 자리가 없음'); continue; }
         if(!td.classList.contains('편') || tr.dataset.p.startsWith('#')){ 낼못(x, td.dataset.알림 || td.title || '지금 못 바꾸는 칸'); continue; }
-        if(x.칸 === '보링수량'){ const g = 보링고름(tr.dataset.p, td.dataset.모, td.dataset.규); if(g.팝 || (g.a && g.a.들.length && !g.a.옛 && !g.a.전들.some(([v]) => v === x.v))){ 낼못(x, '로앤 값 ' + g.v + ' 이 먼저'); continue; } }
         x.p = tr.dataset.p; x.k = td.dataset.k; const 키 = x.p + '\t' + x.k, 앞 = 쓸.get(키) || []; if(앞.length && 앞[0].v !== x.v) 겹.add(키); 쓸.set(키, 앞.concat(x)); }
       for(const 키 of 겹){ 쓸.get(키).forEach(x => 낼못(x, '같은 품번(공통반자재) 줄끼리 값이 다름')); 쓸.delete(키); }
       if(!쓸.size) continue; 바꿈([...쓸.values()].map(a => ({ p:a[0].p, k:a[0].k, v:a[0].v }))); 캐시비움();
