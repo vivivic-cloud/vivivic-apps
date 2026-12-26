@@ -1,4 +1,4 @@
-/* 선택추천.js v3 — 과거 선택을 단서별로 미리 세어 두고, 표만 찾아 추천한다. 보여 주기만 하고 값을 넣지 않는다.
+/* 선택추천.js v4 — 과거 선택을 단서별로 미리 세어 두고, 표만 찾아 추천한다. 보여 주기만 하고 값을 넣지 않는다.
    배움(기록) 한 건 = { 제품, 단서:{…}, 값, 무게 }  무게 = 등록 완료 2 · 사람이 고른 값 1 · 자동으로 따라온 값은 넣지 않음
    단계 = 단서를 자세한 것부터 묶은 목록. 자세한 묶음에 자료가 모자라면 다음 묶음으로 물러난다.
    한 제품이 같은 값을 여러 줄에 써도 한 번만 센다(많이 만든 제품에 끌려가지 않게). */
@@ -56,7 +56,7 @@
 (function(뿌리){
   if(typeof document === 'undefined') return;
   const 시험수 = 5, 통과 = .95;   /* 부속마다: 그 제품만 가리고, 또 품명 앞 두 낱말이 같은 제품을 다 가리고 맞혀 봐서 둘 다 95% 이상인 부속만 냄 */
-  const 문부속 = p => /도어|문짝|^문/.test(공꼬리.get(p) || '');   /* v3 도어류 공정흐름 = 추천 안 냄: 보링 없이 경첩보링만 하는 문이 많아 지난 값이 틀렸을 수 있음(12-27 「재단-엣지-경첩보링」 더함) */
+  const 문부속 = p => /도어|문짝|^문/.test(공꼬리.get(p) || '');   /* v3 도어류 공정흐름 = 지난 선택 통계로는 추천 안 냄(명세 단서로는 냄): 보링 없이 경첩보링만 하는 문이 많아 지난 값이 틀렸을 수 있음(12-27 「재단-엣지-경첩보링」 더함) */
   const 칸들 = {   /* 칸을 더할 때 = 먼저 추천재기() 로 재고, 추천까닭() 으로 지금 빈칸에 뜨는지 봄 */
     결보호:{ 단계:[['부속명', '자재']], 최소제품:5, 비율:.9, 값들:() => 결보호값, 자동:p => (시트속성(p, '결보호') || {}).v || '', 막음:p => 서속결(p, '결보호') },
     공정흐름:{ 단계:[['부속명', '자재'], ['부속명', '두께']], 최소제품:5, 비율:.95, 값들:p => 공정목록.filter(c => c !== AMT조립 && !통합흐름(c) && 백받음(p, c)), 자동:() => '', 막음:p => 문부속(p) || 제통합줄(p) || 공자동(p),
@@ -83,9 +83,14 @@
   function 믿을까(s, k, 부속명, i){   /* 단계마다 부속별로 맞혀 본 비율 — 셈이 바뀌었을 때만 다시 잼 */
     if(!s.믿음){ const 설 = 칸들[k], 줄 = [...s.줄.values()].map(x => x.r).filter(Boolean); s.믿음 = 설.단계.map(단 => [제 => 제, 가족of].map(묶 => 선택추천.재기(줄.map(r => ({ ...r, 제품:묶(r.제품) })), { ...설, 단계:[단] }).부속)); }
     return s.믿음[i].every(x => { const [맞, 냄] = x[부속명] || [0, 0]; return 냄 >= 시험수 && 맞 / 냄 >= 통과; }); }
+  /* v4 명세 단서(명세흐름.js) = 공정흐름에서 지난 선택 통계보다 먼저 · 값이 이미 있는 칸도 명세와 다르면 보임(값은 그대로) · 등록된 줄에는 안 냄.
+     명세와 같은 흐름 = 아무것도 안 보임(통계도 안 봄) · 추천을 보고도 다른 값을 다시 고른 칸(추천@공정흐름) = 그 추천은 다시 안 보임 */
+  function 명세셈(p, k){ const 명세흐름 = window.명세흐름; if(k !== '공정흐름' || !명세흐름 || !명세흐름.준비() || 자리잠김왜(p, k)) return null; const g = 명세흐름.추천(p); if(!g || !g.v) return g; if(!설고를(p).includes(g.v)) return { 왜:'고를 수 없는 흐름' };
+    return 원값(p, k).trim() && 원값(p, 표식(k)).trim() === g.v ? { 왜:'추천을 보고 다른 값을 고름' } : { 추천:{ v:g.v, 명세:g.근거, 글:g.글 } }; }
+  const 설고를 = p => 칸들.공정흐름.값들(p), 까닭글 = r => r.명세 ? r.글 : `${r.모두}제품 중 ${r.수}`;
   const 막힘 = (p, k) => 자리잠김왜(p, k) ? '등록된 줄' : 조혼값.has(p) ? '조혼 줄' : NC흐름(p) ? 'NC멤브레인' : 원값(p, k).trim() !== '' ? '손 값 있음' : 칸들[k].막음(p) || (동일값(p, k) || {}).v ? '규칙·짝 값' : '';
   function 살핌(s, p, k){   /* → { 추천 } 또는 { 왜 } */
-    if(!공꼬리.has(p)) return { 왜:'부속명 없음' }; const 막 = 막힘(p, k); if(막) return { 왜:막 };
+    if(!공꼬리.has(p)) return { 왜:'부속명 없음' }; const 명 = 명세셈(p, k); if(명) return 명; const 막 = 막힘(p, k); if(막) return { 왜:막 };
     const 지금 = String(값(p, k) ?? '').trim(), 설 = 칸들[k]; if(지금 && 설.자동(p) !== 지금) return { 왜:'값 있음' };
     const c = 단서(p), x = s.표.찾기(c, { 고를수있는:new Set(설.값들(p)) }); if(!x) return { 왜:[...s.줄.values()].some(z => z.r && z.r.단서.부속명 === c.부속명) ? '같은 자재·두께로 쓴 제품이 3개 안 됨' : '처음 보는 부속명' };
     if(x.뜻 !== '추천') return { 왜:x.뜻 === '갈림' ? '지난 값이 갈림' : '자료 5제품 안 됨' };
@@ -95,10 +100,10 @@
   function 칠(통, 목){ if(!통 || !통.querySelectorAll || !준비()) return; const 만 = 목 && new Set(목.map(x => x.p));
     for(const k in 칸들){ if(목 && !목.some(x => x.k === k)) continue; const s = 세기(k);
       통.querySelectorAll(`td[data-k="${k}"]`).forEach(td => { const p = td.parentNode.dataset.p; if(만 && !만.has(p)) return;
-        const r = td.classList.contains('편') ? 살핌(s, p, k).추천 : null, 말 = r ? `추천 ${r.v} · ${r.모두}제품 중 ${r.수}` : ''; if((td.dataset.추천 || '') === 말) return; if(말) td.dataset.추천 = 말; else delete td.dataset.추천; }); } }
+        const r = td.classList.contains('편') ? 살핌(s, p, k).추천 : null, 말 = r ? `추천 ${r.v} · ${까닭글(r)}` : ''; if((td.dataset.추천 || '') === 말) return; if(말) td.dataset.추천 = 말; else delete td.dataset.추천; }); } }
   function 맞는비율(k){ let 모두 = 0, 그대로 = 0; for(const p in 입력){ const r = 원값(p, 표식(k)).trim(), v = 원값(p, k).trim(); if(!r || !v) continue; 모두++; if(r === v) 그대로++; } return { 모두, 그대로 }; }
   뿌리.추천칠 = 칠;
-  뿌리.추천머리 = td => { const k = td.dataset.k, r = 추천(td.parentNode.dataset.p, k); if(!r) return ''; const n = 맞는비율(k); return `추천 ${r.v} · ${r.모두}제품 중 ${r.수}` + (n.모두 ? ` · 지금까지 ${n.모두}번 중 ${n.그대로}번 추천대로` : ''); };
+  뿌리.추천머리 = td => { const k = td.dataset.k, r = 추천(td.parentNode.dataset.p, k); if(!r) return ''; const n = 맞는비율(k); return `추천 ${r.v} · ${r.명세 ? r.명세.join(' · ') : 까닭글(r)}` + (n.모두 ? ` · 지금까지 ${n.모두}번 중 ${n.그대로}번 추천대로` : ''); };
   뿌리.추천먼저 = (td, 목) => { const r = 추천(td.parentNode.dataset.p, td.dataset.k); if(!r) return 목; return 목.filter(x => x.v === r.v).map(x => ({ ...x, 글:'추천' })).concat(목.filter(x => x.v !== r.v)); };
   뿌리.추천붙임 = 목 => 목.flatMap(x => { if(!칸들[x.k]) return [x]; const k = 표식(x.k), 빈 = !String(x.v ?? '').trim(), r = 빈 ? null : 추천(x.p, x.k);
     return r ? [x, { p:x.p, k, v:r.v }] : 원값(x.p, k) !== '' && (빈 || 원값(x.p, x.k).trim() === '') ? [x, { p:x.p, k, v:'' }] : [x]; });   /* 값을 지우면 표시도 지움 · 추천 없이 새로 넣은 값에 옛 표시가 안 붙게 */
