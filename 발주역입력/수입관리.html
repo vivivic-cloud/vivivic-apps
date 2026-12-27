@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.46.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.47.0
+     v1.47.0(12-27): 사장님 「발주서만들기 단품을 고르면 해당 서류제품명이 나타나고 이에 포함된 다른 단품도 보여줘서 추가하게 해야지」
+       — 찾기 = 벤더피아 단품. 고르면 이어진 서류제품명 한 줄이 생기고 같은 제품명의 다른 단품은 체크로 추가. 수량은 서류제품명 줄에 하나(단품을 여러 개 골라도 발주서 수량은 그대로)
+       — 「단품연결 안된건 벤더피아단품 추가로 연결되게해주고」: 그 줄에서 단품매칭과 같은 찾기·체크(`체들` → `_단품연결`)
+       — 「CBM도 수량 넣으면 계산되게 해주고」: 개당 = 원본 발주서 cbm 칸, 비었으면 최근 패킹리스트(창고 `_제품부피`, tools/수입제품부피.py). 없는 제품은 안 채우고 이름을 알림. 새 발주서 cbm·cbm합 칸(원본에서 숨긴 열)에도 같은 값
      v1.46.0(12-27): 사장님 「발주서 만드는 단계부터 해야해」 · 「해피코 양식 발주서 완전동일하게 만들어야해」 · 「니가 만드는게 아니고 발주제품 고르면 그렇게 만들어지게 만들어야지」 · 「복잡하네」
        — 「영림원 입력 시험」 → 「발주부터 입고까지」: 1단계 = 제품·수량을 고르면 업체 원본 엑셀(erp_prices, 담당자만)에 수량·날짜만 바꿔 넣은 발주서(발주서틀.js). 고른 것이 품목등록·수입Order 값으로 이어짐. 단계는 한 번에 하나만 보임
      v1.45.0(12-27): 사장님 「이흐름에 따라 입고 넣을 수 있는 업체 한차수 만 내가 테스트 해볼게 어느업체 어떤차수인지 알려주고 이 입력을 위한 박스를 수입관리 업체별 박스에 만들어줘」
@@ -273,7 +277,9 @@ html,body{height:100%;overflow:hidden}
 .영칸 .빈{color:var(--vg-red);font-weight:600}
 .발칸{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:10px 0}.발칸 label{font-size:13px;font-weight:700;color:var(--vg-ink)}.발칸 .넓{grid-column:1/-1}
 .발칸 input,.발칸 textarea,.발찾{display:block;width:100%;min-height:40px;margin-top:4px;padding:8px 10px;font:inherit;font-size:16px;font-weight:400;border:1px solid var(--vg-edge);border-radius:8px;background:#fff}
-.dpr-t.발표{table-layout:fixed;width:100%;min-width:0}.발표 th:last-child{width:92px}.발표 td{vertical-align:middle;white-space:normal;overflow-wrap:anywhere}.발표 td *{white-space:normal}.발표 td>b{display:block;font-weight:600;white-space:normal}.발표 input{width:76px;min-height:40px;padding:6px 8px;font:inherit;font-size:16px;text-align:right;border:1px solid var(--vg-edge);border-radius:8px}.발표 tr.고름 td{background:var(--vg-fill)}.발표 tr[hidden]{display:none}
+.dpr-t.발표{table-layout:fixed;width:100%;min-width:0}#속 .발표 th:last-child{width:96px}.발표 td{vertical-align:middle;white-space:normal;overflow-wrap:anywhere}.발표 td *{white-space:normal}.발표 td>b{display:block;font-weight:600}.발표 td>small{display:block}.발표 input[type=text]{width:76px;min-height:40px;padding:6px 8px;font:inherit;font-size:16px;text-align:right;border:1px solid var(--vg-edge);border-radius:8px}
+.발표 .단고{display:flex;align-items:flex-start;gap:8px;padding:6px 0}.발표 .단고 input{width:20px;height:20px;margin:0;flex:none}.발표 .발뺌{display:block;min-height:32px;padding:4px 0;font:inherit;font-size:13px;color:var(--vg-body);background:none;border:0;text-decoration:underline;cursor:pointer}
+.발후보{max-height:300px;overflow:auto;margin-top:6px;border:1px solid var(--vg-edge);border-radius:8px}.발후보[hidden]{display:none}.발후보 button{display:block;width:100%;min-height:44px;padding:8px 10px;font:inherit;font-size:14px;text-align:left;color:var(--vg-ink);background:#fff;border:0;border-bottom:1px solid var(--vg-edge);cursor:pointer;overflow-wrap:anywhere}.발후보 button:hover,.발후보 button:focus-visible{background:var(--vg-fill)}.발후보 small{display:block;font-size:12.5px;color:#6f6f6b}.발후보 p{padding:10px}
 .발끝{position:sticky;bottom:0;background:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0}.발끝 button{min-height:44px;padding:10px 18px;font:inherit;font-weight:700;color:#fff;background:var(--vg-ink);border:0;border-radius:8px;cursor:pointer}.발끝 button:disabled{opacity:.4}.months a.chip{text-decoration:none}.단계줄{padding-bottom:12px}
 @media (max-width:600px){.영칸{grid-template-columns:96px minmax(0,1fr)}}
 .dpr-t tr.묶머리 td span{font-weight:600;color:var(--vg-muted);margin-left:8px}
@@ -283,7 +289,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.46.0</div>
+  <div class="badge">v1.47.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -300,7 +306,7 @@ html,body{height:100%;overflow:hidden}
 <script src="입고차수.js?v=1"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=4"></script>
-<script src="../shared/담당자자료.js?v=2"></script><script src="발주서틀.js?v=1"></script>
+<script src="../shared/담당자자료.js?v=2"></script><script src="발주서틀.js?v=2"></script>
 <script src="칸넓이.js?v=7"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
 <script>
@@ -309,6 +315,7 @@ let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단
 let 업 = '', 박 = '', 날필 = '', 차필 = '';   /* v1.18.0 지금 업체 · 박스(입고·PO·CI·단품, 업 없이 '품목') — 주소 끝 #업체/박스 */
 let 입고 = null, 입고말 = '', 입고중 = false;   /* 벤더피아 구매입고 — 이 변수에만 둔다(창고·브라우저 저장소 금지). 단가는 받지 않음 */
 let 내용 = null, 단필 = false, 벤로 = false;   /* 내용 = `_서류내용_*` 줄 */
+let 부피들 = {};   /* v1.47.0 업체 → {열쇠: {개당, 근거}} */
 let 영입 = null;   /* v1.45.0 업체 → {차수, 단계:[{이름, 화면, 칸:[{이름, 값, 볼}], 표:{열, 줄:[{값:[]}], 복사:[{이름, 칸:[]}]}, 다음}]} — 창고 `_영림원입력` */
 let 입고순 = {};   /* v1.19.0 업체 → {수: 최근 1년 구매입고 건수, 끝: 마지막 입고일} — 창고 `_입고순` */
 let 단연결 = {}, 명연결 = {}, 코드명 = new Map();   /* v1.15.0 사람이 고른 단품 {줄 열쇠: {코드들, 때}} · 단품코드 → 단품명 */
@@ -418,6 +425,7 @@ function 내용읽기(){
     for(let i = 2; i <= (v.조각 || 1); i++){ const e = await getDoc(doc(window.db, ...창고자리, `_서류내용_${거}~${i}`)); 줄.push(...(e.exists() ? e.data().줄 || [] : [])); }
     return 줄.map(x => ({ 거래처: 거, ...(v.파일들 || [])[x.f], 값: x.값, 가림: x.가림, 합: x.합, 단품: x.단품, 표: x.f }));
   }, () => []);
+  getDoc(doc(window.db, ...창고자리, '_제품부피')).then(d => { 부피들 = (d.exists() && d.data().업체) || {}; 그리기(); }, () => 벤상태('제품별 CBM을 읽지 못했습니다', true));
   getDoc(doc(window.db, ...창고자리, '_영림원입력')).then(d => { 영입 = (d.exists() && d.data().업체) || {}; 그리기(); }, () => 벤상태('영림원 입력 시험 자료를 읽지 못했습니다', true));
   const 연 = getDoc(doc(window.db, ...창고자리, '_단품연결')).then(d => { const v = d.exists() ? d.data() : {}; 단연결 = v.링크 || {}; 명연결 = v.명칭 || {}; }, () => 벤상태('사람이 고른 단품 연결을 읽지 못했습니다', true));
   Promise.all([연, ...Object.keys(서류 || {}).filter(k => k !== 제헤우드서류.이름).map(한)]).then(([, ...r]) => { 폴더내용 = r.flat(); 내용맞추기(); 다리묻기().then(로그인됨); });
@@ -737,7 +745,7 @@ const 발주자리 = k => '발주역입력_수입관리_발주서_' + k, 발주�
 const 발줄들 = (k, 틀) => { const 본 = new Map(); for(const x of 내용 || []) if(x.거래처 === k && x.서류 === 'PO' && x.차수 === `${발주틀[k].앞} ${틀}차`){ const 키 = 발주서틀.열쇠(x.값['code#'], x.값['ITEM NAME/COLOR\n(KRO)']); if(키.trim() && !본.has(키)) 본.set(키, x); } return 본; };
 function 발주시작(k, 그대로){
   const 정 = 발주틀[k], 틀 = 그대로 ? 정.시험 : 정.새, [해, 번] = 정.새.split('-');
-  return { 틀, ...(그대로 ? { 차수: 틀, ...정.틀[틀] } : { 차수: `${해}-${Number(번) + 1}`, 발주일: '', 상차일: '', 용적: '', 체크: 정.틀[정.시험].체크 }), 양: 그대로 ? Object.fromEntries([...발줄들(k, 틀)].filter(([, x]) => 수로(x.값['ORDER\nQTY'])).map(([키, x]) => [키, 수로(x.값['ORDER\nQTY'])])) : {}, 찾: '', 만: false };
+  return { 틀, ...(그대로 ? { 차수: 틀, ...정.틀[틀] } : { 차수: `${해}-${Number(번) + 1}`, 발주일: '', 상차일: '', 용적: '', 체크: 정.틀[정.시험].체크 }), 양: 그대로 ? Object.fromEntries([...발줄들(k, 틀)].filter(([, x]) => 수로(x.값['ORDER\nQTY'])).map(([키, x]) => [키, 수로(x.값['ORDER\nQTY'])])) : {}, 단: {} };
 }
 function 발주(k){
   if(!발주들[k]){ try{ 발주들[k] = JSON.parse(localStorage.getItem(발주자리(k))); }catch(e){} if(!발주들[k] || !발주틀[k].틀[발주들[k].틀]) 발주들[k] = 발주시작(k); }
@@ -745,32 +753,52 @@ function 발주(k){
 }
 const 발주적기 = k => { try{ localStorage.setItem(발주자리(k), JSON.stringify(발주들[k])); }catch(e){} };
 const 발단품 = x => ((그룹(x) || {}).체크 || []);
-const 발고름 = k => { const 발 = 발주(k); return [...발줄들(k, 발.틀)].filter(([키]) => 발.양[키] > 0).map(([키, x]) => ({ x, 양: 발.양[키], 코드들: 발단품(x) })); };
+/* 발.양 = {서류제품 열쇠: 수량(0 = 골랐고 수량 전)} · 발.단 = {열쇠: 고른 단품코드들}, 없으면 이어진 단품 모두. 수량은 서류제품 한 줄에 하나뿐이라 단품을 여러 개 골라도 안 늘어남 */
+const 발담김 = k => { const 발 = 발주(k), 줄 = 발줄들(k, 발.틀); return Object.keys(발.양).filter(키 => 줄.has(키)).map(키 => { const x = 줄.get(키), 모두 = 발단품(x), 단 = (발.단 || {})[키]; return { 키, x, 양: 발.양[키], 모두, 코드들: 단 ? 모두.filter(c => 단.includes(c)) : 모두 }; }); };
+const 발고름 = k => 발담김(k).filter(r => r.양 > 0);
+const 개부 = (k, r) => { const 원 = Number(r.x.값['cbm (2)']); return 원 > 0 ? { 개당: 원, 근거: '발주서' } : (부피들[k] || {})[r.키]; };
+const 소수 = (n, 자) => n.toLocaleString('ko', { maximumFractionDigits: 자 });
+function 부피셈(k){ const 고 = 발고름(k), 없 = 고.filter(r => !개부(k, r)).map(r => r.x.값[발명]); return { 합: 고.reduce((a, r) => a + (개부(k, r) || { 개당: 0 }).개당 * r.양, 0), 없, 수: 고.length }; }
+/* 머리 부피(ABT … cbm) = 직접 적은 값, 없으면 합계. CBM 모르는 제품이 있으면 적게 나오므로 비워 두고 알림 */
+const 머리부피 = k => { const 발 = 발주(k), 셈 = 부피셈(k); return 발.용적 || (셈.수 && !셈.없.length ? String(Math.round(셈.합)) : ''); };
+const 줄부피 = (k, r) => { const 부 = 개부(k, r); return 부 ? `${r.양 ? `<b>${소수(부.개당 * r.양, 3)} CBM</b><br>` : ''}개당 ${부.개당} (${글(부.근거)})` : 'CBM 자료 없음'; };
+const 부피글 = k => { const { 합, 없, 수 } = 부피셈(k); return !수 ? '' : `전체 ${소수(합, 2)} CBM` + (없.length ? ` (CBM 자료가 없어 빠진 제품: ${없.join(', ')}. 위 부피 칸은 직접 적어 주세요)` : ''); };
 /* 고른 것으로 품목등록·수입Order 값을 만듦. 그 뒤 단계는 받은 서류가 있어야 해서 시험 차수만 값이 있음 */
 function 단계들(k){
   const 발 = 발주(k), 고 = 발고름(k), 시험 = 발.차수 === 발주틀[k].시험, 원 = 영입[k].단계, 줄 = 고.flatMap(r => r.코드들.map(c => ({ c, 명: 코드명.get(c) || '', 양: r.양 })));
-  const 안 = 고.filter(r => !r.코드들.length).map(r => r.x.값['ITEM NAME/COLOR\n(KRO)']), 덧 = 안.length ? [`단품이 연결되지 않아 빠진 제품: ${안.join(', ')}. 「단품매칭」에서 연결해 주세요.`] : [];
+  const 안 = 고.filter(r => !r.코드들.length).map(r => r.x.값['ITEM NAME/COLOR\n(KRO)']), 덧 = 안.length ? [`영림원에 넣을 단품이 없어 빠진 제품: ${안.join(', ')}. 「발주서 만들기」에서 단품을 고르거나 「단품매칭」에서 연결해 주세요.`] : [];
   const 옛 = new Map(원[0].표.줄.map(r => [r.값[1], r.값])), 볼 = { 'P/O Date': 발.발주일, 'P/O No.': `HPC ${발.차수}` };
   return 원.map((d, i) => i === 0 ? { ...d, 표: { ...d.표, 줄: [...new Map(줄.map(r => [r.c, r])).values()].map(r => ({ 값: 옛.get(r.c) || [r.명, r.c, '', '', '상품', 'EA', '', '사용', '외자'] })) }, 다음: [...덧, ...(시험 ? d.다음 : ['영림원에 이미 있는 품목은 빼고 등록합니다. 품목소분류가 빈 줄은 영림원에서 골라 주세요.'])] }
     : i === 1 ? { ...d, 칸: d.칸.map(c => c.이름 in 볼 ? { ...c, 값: 볼[c.이름] } : c.이름 === '환율' ? { ...c, 볼: c.볼.replace(/\d{4}-\d\d-\d\d/, 발.발주일 || '발주일') } : c), 표: { ...d.표, 줄: 줄.map(r => ({ 값: [r.c, r.명, 'EA', '발주서 PRICE 칸', String(r.양), 발.상차일] })) }, 다음: [...덧, ...d.다음] }
     : 시험 ? d : { 이름: d.이름, 화면: d.화면, 다음: ['발주한 뒤 업체에서 서류가 와야 넣을 수 있는 단계입니다. 지금은 시험 차수(26-25차)만 값이 있습니다.'] });
 }
 function 발주쪽(k){
-  const 발 = 발주(k), 줄 = 발줄들(k, 발.틀), 수 = 발고름(k);
+  const 발 = 발주(k), 줄 = 발줄들(k, 발.틀), 담 = 발담김(k), 수 = 발고름(k);
   if(!줄.size) return '<p>발주서 제품 목록을 읽는 중입니다…</p>';
-  const 칸 = (열, 이름, 꼴) => `<label>${이름}<input data-발="${열}" ${꼴} value="${글(발[열])}"></label>`;
+  const 칸 = (열, 이름, 꼴, 값 = 발[열]) => `<label>${이름}<input data-발="${열}" ${꼴} value="${글(값)}"></label>`;
   return `<div class="months"><button type="button" class="chip" data-발시작="새">새로 시작</button><button type="button" class="chip" data-발시작="시험">${발주틀[k].시험}차와 같은 내용 넣기</button></div>
-<div class="발칸">${칸('차수', '차수', 'inputmode="numeric" autocomplete="off"')}${칸('발주일', '발주일', 'type="date"')}${칸('상차일', '상차요청일', 'type="date"')}${칸('용적', '부피(CBM)', 'inputmode="decimal" autocomplete="off"')}<label class="넓">필수 체크사항<textarea data-발="체크" rows="2">${글(발.체크)}</textarea></label></div>
-<input type="search" class="발찾" data-발찾 autocomplete="off" placeholder="제품명이나 단품코드 찾기" aria-label="제품 찾기" value="${글(발.찾)}">
-<div class="months"><button type="button" class="chip${발.만 ? ' on' : ''}" aria-pressed="${!!발.만}" data-발만>고른 것만 보기</button></div>
-<div class="표통"><table class="dpr-t 영입표 발표"><thead><tr><th>제품</th><th>수량</th></tr></thead><tbody>${[...줄].map(([키, x]) => { const 명 = x.값['ITEM NAME/COLOR\n(KRO)'], 단 = 발단품(x), 양 = 발.양[키] || ''; return `<tr data-발줄="${글(키)}" data-찾글="${글([명, x.값['ITEM NAME\n(ENG)'], x.값['code#'], ...단, ...단.map(c => 코드명.get(c))].join(' ').toLowerCase())}"${양 ? ' class="고름"' : ''}><td><b>${글(명)}</b>${단.map(c => VP단품단추.단추글(c, 코드명.get(c) || c)).join('') || '<small>단품 연결 안 됨</small>'}</td><td><input type="text" inputmode="numeric" autocomplete="off" data-발양="${글(키)}" value="${양}" aria-label="${글(명)} 수량"></td></tr>`; }).join('')}</tbody></table></div>
-<div class="발끝"><button type="button" data-발만들기${수.length ? '' : ' disabled'}>발주서 만들기</button><span id="발셈">${발셈글(수)}</span></div>`;
+<div class="발칸">${칸('차수', '차수', 'inputmode="numeric" autocomplete="off"')}${칸('발주일', '발주일', 'type="date"')}${칸('상차일', '상차요청일', 'type="date"')}${칸('용적', '부피(CBM)', 'inputmode="decimal" autocomplete="off"', 머리부피(k))}<label class="넓">필수 체크사항<textarea data-발="체크" rows="2">${글(발.체크)}</textarea></label></div>
+<input type="search" class="발찾" data-발찾 autocomplete="off" placeholder="단품명이나 단품코드로 찾아 추가" aria-label="발주할 단품 찾기"><div class="발후보" hidden></div>
+${담.length ? `<div class="표통"><table class="dpr-t 영입표 발표"><thead><tr><th>서류제품명과 단품</th><th>수량</th></tr></thead><tbody>${담.map(r => { const 명 = r.x.값[발명], 키 = 글(r.키);
+    return `<tr><td><b>${글(명)}</b><small>${글(r.x.값['ITEM NAME\n(ENG)'])}</small>${그룹(r.x) && (!r.모두.length || 머문.has(그룹(r.x).키)) ? `<small>${r.모두.length ? '연결한 단품입니다. 더 연결하려면 +를 누르세요.' : '단품 연결 안 됨. 벤더피아 단품을 찾아 체크하면 연결됩니다.'}</small>${체들(그룹(r.x), 3, true)}` : !r.모두.length ? '<small>단품 연결 안 됨</small>' : r.모두.length === 1 ? 발단추(r.모두[0]) : `<small>이 제품에 포함된 단품입니다. 넣을 단품을 체크하세요.</small>${r.모두.map(c => `<div class="단고"><input type="checkbox" data-발단="${키}" data-코드="${글(c)}"${r.코드들.includes(c) ? ' checked' : ''} aria-label="${글(코드명.get(c) || c)} 추가"><div>${발단추(c)}</div></div>`).join('')}`}</td><td><input type="text" inputmode="numeric" autocomplete="off" data-발양="${키}" value="${r.양 || ''}" aria-label="${글(명)} 수량"><button type="button" class="발뺌" data-발뺌="${키}" aria-label="${글(명)} 빼기">빼기</button><small data-줄부피="${키}">${줄부피(k, r)}</small></td></tr>`; }).join('')}</tbody></table></div>` : ''}
+<p id="부피합" role="status">${글(부피글(k))}</p>
+<div class="발끝"><button type="button" data-발만들기${수.length ? '' : ' disabled'}>발주서 만들기</button><span id="발셈" role="status">${발셈글(수)}</span></div>`;
 }
-const 발셈글 = 수 => 수.length ? `${수.length}개 제품, 모두 ${수.reduce((a, r) => a + r.양, 0).toLocaleString()}개` : '수량을 넣으면 만들 수 있습니다';
-function 발거름(){ const 발 = 발주(업), 말 = 발.찾.toLowerCase().split(/\s+/).filter(Boolean); for(const tr of document.querySelectorAll('#속 [data-발줄]')) tr.hidden = (발.만 && !(발.양[tr.dataset.발줄] > 0)) || !말.every(a => tr.dataset.찾글.includes(a)); }
+const 발명 = 'ITEM NAME/COLOR\n(KRO)', 발단추 = c => VP단품단추.단추글(c, 코드명.get(c) || c);
+const 발셈글 = 수 => 수.length ? `${수.length}개 제품, 모두 ${수.reduce((a, r) => a + r.양, 0).toLocaleString()}개` : '단품을 고르고 수량을 넣으면 만들 수 있습니다';
+/* 단품 하나가 서류제품 여러 개에 이어졌으면 줄이 따로 나와 고를 수 있음 · 단품이 없는 서류제품은 제품명으로 */
+function 발후보(글자){
+  const 상자 = document.querySelector('#속 .발후보'), 발 = 발주(업), 목록 = [];
+  for(const [키, x] of 발줄들(업, 발.틀)){ const 명 = x.값[발명], 뒤 = `${명} ${x.값['ITEM NAME\n(ENG)'] || ''}`, 단 = 발단품(x); for(const c of 단.length ? 단 : ['']) 목록.push({ 키, c, 명, 단명: c && (코드명.get(c) || c), 이름: `${c ? 코드명.get(c) || '' : ''} ${뒤}`, 코드: `${c} ${x.값['code#'] || ''}` }); }
+  const 맞 = 단품검색.찾기(목록, 글자), 담 = new Map(발담김(업).map(r => [r.키, r.코드들]));
+  상자.innerHTML = 맞.map(d => `<button type="button" data-발넣기="${글(d.키)}" data-코드="${글(d.c)}">${글(d.c ? `${d.단명} (${d.c})` : d.명)}<small>${d.c ? '서류제품명: ' + 글(d.명) : '단품 연결 안 됨'}${담.has(d.키) && (!d.c || 담.get(d.키).includes(d.c)) ? ' · 이미 고름' : ''}</small></button>`).join('')
+    || '<p>해피코 서류제품에 연결된 단품 중에는 없습니다. 서류제품명으로 찾아 고르면 그 줄에서 단품을 연결할 수 있습니다.</p>';
+  상자.hidden = false;
+}
 async function 발주서만들기(k){
-  const 발 = 발주(k), 정 = 발주틀[k], 처음 = 정.틀[발.틀], 점 = d => d.replace(/-/g, '.');
+  const 발 = 발주(k), 정 = 발주틀[k], 처음 = 정.틀[발.틀], 용적 = 머리부피(k), 점 = d => d.replace(/-/g, '.');
   if(!/^\d\d-\d+$/.test(발.차수) || !발.발주일 || !발.상차일) throw new Error('차수(예: 26-29)와 발주일, 상차요청일을 넣어 주세요');
+  const 빈 = 발담김(k).filter(r => !(r.양 > 0)).map(r => r.x.값[발명]); if(빈.length) throw new Error(`수량을 넣지 않은 제품이 있습니다: ${빈.join(', ')}`);
   if(!벤로) throw new Error('발주서에는 단가가 들어갑니다. 벤더피아에 로그인된 크롬에서 만들어 주세요');
   const 창 = await 담당자자료.창고(); if(!창) throw new Error('발주서에는 단가가 들어갑니다. 외주자료 입력폼에 로그인한 뒤 다시 눌러 주세요');
   const s = await 창.F.getDoc(창.F.doc(창.fs, 'erp_prices', `${정.앞}발주서_${발.틀}`)).catch(() => null); if(!s || !s.exists()) throw new Error('원본 발주서를 읽지 못했습니다. 입력폼에서 승인된 계정인지 확인해 주세요');
@@ -778,9 +806,9 @@ async function 발주서만들기(k){
   const 바뀐 = {};
   if(발.상차일 !== 처음.상차일) 바뀐.Q8 = `${점(발.상차일)} (상차요청일)`;
   if(발.발주일 !== 처음.발주일) 바뀐.Q9 = 점(발.발주일);
-  if(발.차수 !== 발.틀 || 발.용적 !== 처음.용적) 바뀐.Q10 = [` HPC ${발.차수} `, 발.용적 ? `(ABT ${발.용적} cbm)` : ''];
+  if(발.차수 !== 발.틀 || 용적 !== 처음.용적) 바뀐.Q10 = [` HPC ${발.차수} `, 용적 ? `(ABT ${용적} cbm)` : ''];
   if(발.체크 !== 처음.체크) 바뀐.B11 = 발.체크;
-  const 묶 = 발주서틀.만들기(XLSX, s.data(), new Map(Object.entries(발.양)), 바뀐, [발.틀, 발.차수]);
+  const 묶 = 발주서틀.만들기(XLSX, s.data(), new Map(Object.entries(발.양)), 바뀐, [발.틀, 발.차수], 발.차수 === 발.틀 ? {} : Object.fromEntries(발고름(k).map(r => [r.키, (개부(k, r) || {}).개당])));   /* 같은 차수를 다시 만들 땐 원본 그대로 */
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([묶], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = `HPC-${발.차수}차_${발.발주일.replace(/-/g, '')}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   return a.download;
 }
@@ -795,18 +823,30 @@ function 영림원쪽(k){
     + (d.표 ? `<div class="months">${d.표.복사.map((b, j) => `<button type="button" class="chip" data-복표="${i},${j}">${글(b.이름)}</button>`).join('')}</div><div class="표통"><table class="dpr-t 영입표"><thead><tr>${d.표.열.map(h => `<th>${글(h)}</th>`).join('')}</tr></thead><tbody>${d.표.줄.map(r => `<tr>${r.값.map(v => `<td>${글(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '')
     + (d.다음 || []).map(t => `<p>${글(t)}</p>`).join(''))) + 끝 + '</section></div>';
 }
+function 부피칠(){
+  const 담 = new Map(발담김(업).map(r => [r.키, r])); for(const a of document.querySelectorAll('#속 [data-줄부피]')) a.innerHTML = 줄부피(업, 담.get(a.dataset.줄부피));
+  document.getElementById('부피합').textContent = 부피글(업); document.querySelector('#속 [data-발="용적"]').value = 머리부피(업);
+}
 document.getElementById('속').addEventListener('input', e => {
   const t = e.target, 발 = 업 && 발주들[업]; if(!발) return;
-  if(t.dataset.발) 발[t.dataset.발] = t.value.trim();
-  else if(t.dataset.발양 !== undefined){ const n = 수로(t.value.replace(/[^\d]/g, '')); if(n) 발.양[t.dataset.발양] = n; else delete 발.양[t.dataset.발양]; t.closest('tr').classList.toggle('고름', !!n); const 수 = 발고름(업); document.getElementById('발셈').textContent = 발셈글(수); document.querySelector('[data-발만들기]').disabled = !수.length; }
-  else if(t.dataset.발찾 !== undefined){ 발.찾 = t.value; 발거름(); }
+  if(t.dataset.발){ 발[t.dataset.발] = t.value.trim(); if(t.dataset.발 === '용적') 발.용손 = !!발.용적; }
+  else if(t.dataset.발양 !== undefined){ const n = 수로(t.value.replace(/[^\d]/g, '')); 발.양[t.dataset.발양] = n; if(!발.용손) 발.용적 = ''; 부피칠(); const 수 = 발고름(업); document.getElementById('발셈').textContent = 발셈글(수); document.querySelector('[data-발만들기]').disabled = !수.length; }
+  else if(t.dataset.발단){ (발.단 = 발.단 || {})[t.dataset.발단] = [...document.querySelectorAll('#속 [data-발단]')].filter(a => a.dataset.발단 === t.dataset.발단 && a.checked).map(a => a.dataset.코드); }
+  else if(t.dataset.발찾 !== undefined) return 발후보(t.value);
   else return;
   발주적기(업);
 });
+document.getElementById('속').addEventListener('focusin', e => { if(e.target.dataset.발찾 !== undefined) 발후보(e.target.value); });
+document.addEventListener('click', e => { const 상자 = document.querySelector('#속 .발후보'); if(상자 && !e.target.closest('.발찾,.발후보')) 상자.hidden = true; });
 document.getElementById('속').addEventListener('click', async e => {
-  const b = e.target.closest('[data-발시작],[data-발만],[data-발만들기]'); if(!b) return;
+  const b = e.target.closest('[data-발시작],[data-발넣기],[data-발뺌],[data-발만들기]'); if(!b) return;
   if(b.dataset.발시작){ if(Object.keys(발주(업).양).length && !confirm('지금 넣은 수량과 날짜를 지우고 다시 채울까요?')) return; 발주들[업] = 발주시작(업, b.dataset.발시작 === '시험'); 발주적기(업); return 그리기(); }
-  if(b.dataset.발만 !== undefined){ 발주(업).만 = !발주(업).만; 발주적기(업); b.classList.toggle('on', 발주(업).만); b.setAttribute('aria-pressed', 발주(업).만); return 발거름(); }
+  if(b.dataset.발넣기){
+    const 발 = 발주(업), 키 = b.dataset.발넣기, c = b.dataset.코드, 앞 = 발담김(업).find(r => r.키 === 키); 발.단 = 발.단 || {};
+    if(!앞){ 발.양[키] = 0; if(!발.용손) 발.용적 = ''; } if(c) 발.단[키] = [...new Set([...(앞 ? 앞.코드들 : []), c])];
+    발주적기(업); 그리기(); const i = [...document.querySelectorAll('#속 [data-발양]')].find(a => a.dataset.발양 === 키); if(i) i.focus(); return;
+  }
+  if(b.dataset.발뺌){ const 발 = 발주(업); if(!발.용손) 발.용적 = ''; delete 발.양[b.dataset.발뺌]; delete (발.단 || {})[b.dataset.발뺌]; 발주적기(업); return 그리기(); }
   b.disabled = true; const 셈 = document.getElementById('발셈'); 셈.textContent = '만드는 중입니다…';
   try{ 셈.textContent = `만들었습니다: ${await 발주서만들기(업)}`; }catch(x){ 셈.textContent = x.message; } b.disabled = false;
 });
@@ -823,7 +863,6 @@ function 그리기(){
   document.getElementById('길').innerHTML = `<a href="${글(앞)}">← 뒤로</a>` + 여기.join(' · ');   /* v1.31.0 뒤로 하나 = 한 단계 앞 · v1.32.0 업체 목록에서는 입력폼 */
   if(!품목쪽){
     속.innerHTML = !업 ? 첫쪽() : ({ 입고: 입고쪽, PO: 서류쪽, CI: 서류쪽, 단품: 매칭쪽, 영림원: 영림원쪽 }[박] || 업체쪽)(업, 박);
-    if(document.querySelector('#속 .발표')) 발거름();
     if(단품명맵) VP단품단추.칠하기(속);
     return;
   }

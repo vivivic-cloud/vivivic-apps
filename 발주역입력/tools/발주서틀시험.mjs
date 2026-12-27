@@ -12,4 +12,7 @@ assert(답.includes('<c r="Q8" s="9" t="inlineStr"><is><t xml:space="preserve">a
 const 토막 = 시트고침(xml, 줄(3, 0), { Q8: ['가', '<나'] }, ['', '', '', '<r><rPr><sz val="18"/></rPr><t>a</t></r><r><rPr><sz val="14"/></rPr><t xml:space="preserve">b </t></r><phoneticPr fontId="3"/>']).xml;
 assert(토막.includes('<is><r><rPr><sz val="18"/></rPr><t xml:space="preserve">가</t></r><r><rPr><sz val="14"/></rPr><t xml:space="preserve">&lt;나</t></r></is>'));
 assert.throws(() => 시트고침(xml, [{ 행: 99, 단가: 1, 양: 1 }], {}));
+const 빈부 = xml.replace('<c r="S17" s="4"><v>0.5</v></c><c r="T17" s="4"><f>S17*P17</f><v>0</v></c>', '<c r="S17" s="4"/><c r="T17" s="4"/>').replace('T16:T17)', 'T16:T16)');
+const 부 = 시트고침(빈부, [{ 행: 16, 단가: 5, 양: 3, 부피: 9 }, { 행: 17, 단가: 7, 양: 4, 부피: 0.2 }], {}).xml;
+assert(부.includes('<c r="S17" s="4"><v>0.2</v></c><c r="T17" s="4"><f>S17*P17</f><v>0.8</v></c>') && 부.includes('<f>SUBTOTAL(9,T16:T17)</f><v>2.3</v>') && 부.includes('<c r="S16" s="4"><v>0.5</v></c>'));
 console.log('됨');
