@@ -65,4 +65,11 @@ const 보내기 = async (n, 못) => { const F = 가짜(못), 쓸 = Array.from({ 
     function verPad(v){return bdTr(v);}function ylwGone(){return false;}function bdOld(){return 0;}` + 사이(폼, 'function mixRows(', '\n') + 사이(폼, 'function iwKey(', 'function iwRankDup(').replace(/function iwDup[\s\S]*?(?=function iwRank\()/, '') + 사이(폼, 'function iwRankDup(', '/* v57') + 사이(폼, 'var IWIN_ID=', 'var iwInDraw=') + 사이(폼, 'function iwInDocOf(', 'var IWIN_RES_BUSY'), c);
   const P = vm.runInContext('iwInPlan()', c); assert.equal(P.go.length, 399); assert.equal(P.have, 1); assert.deepEqual([...P.skip.map(o => o.r.열쇠 + ':' + o.why)], ['N0:중복된 우선순위 (1)이(가) 입력되었습니다.', 'N0b:중복된 우선순위 (1)이(가) 입력되었습니다.', 'O6b:중복된 우선순위 (1)이(가) 입력되었습니다.']);
   assert(읽음 < 3000 * 10, '워크센터 전체 훑기 10번 안쪽, 지금 ' + Math.round(읽음 / 3000)); }
+/* 7. 보내기 = 번호·순서만 바뀐 조각은 안 씀, 내용이 바뀐·새 조각만 씀(v2.419.0) */
+{ const 고 = (이름, 옛, 새, 뺌 = null) => vm.runInNewContext('(() => {const 같은꼴 = ' + 사이(표, 'const 같은꼴 = ', '\n').slice('const 같은꼴 = '.length) + 사이(표, "칸들 = 이름==='외주계약'", '        .map(([k, v]) => [doc(window.db, ...보내기자리, 이름, ').replace(/^/, 'const ') + ';return 쓸.map(x => x[0]).join();})()', { 이름, 뺌, S:{ 조:new Map(옛) }, 조각:new Map(새) });
+  const a = { 열쇠:'a', 품목:{ 가:1, 나:2 } }, a2 = { 품목:{ 나:2, 가:1 }, 열쇠:'a' }, b = { 열쇠:'b' };
+  const 옛 = [['그대로', { 줄:[a, b], 차례:[0, 1] }], ['번호', { 줄:[a, b], 차례:[2, 3] }], ['순서', { 줄:[a, b], 차례:[4, 5] }], ['값', { 줄:[a], 차례:[6] }], ['줄빠짐', { 줄:[a, b], 차례:[7, 8] }], ['번호없음', { 줄:[a] }], ['끝남', { 줄:[a], 차례:[9] }]];
+  assert.equal(고('BOM', 옛, [['그대로', { 줄:[a2, b], 차례:[0, 1] }], ['번호', { 줄:[a, b], 차례:[-7, 3.5] }], ['순서', { 줄:[b, a], 차례:[4, 5] }], ['값', { 줄:[{ ...a, 품목:{ 가:9, 나:2 } }], 차례:[6] }], ['줄빠짐', { 줄:[a], 차례:[7] }], ['번호없음', { 줄:[a], 차례:[8] }], ['끝남', { 줄:[b], 차례:[9] }], ['새것', { 줄:[a], 차례:[10] }]], new Set(['끝남'])), '값,줄빠짐,번호없음,새것');
+  const 선 = (단가, i) => ({ 열쇠:'가공처', 줄:{ 외주단가:단가 }, i });
+  assert.equal(고('외주계약', [['번호', { 선:[선('1', 0), 선('2', 1)] }], ['단가', { 선:[선('1', 2)] }]], [['번호', { 선:[선('2', 9), 선('1', -4)] }], ['단가', { 선:[선('3', 2)] }], ['새것', { 선:[선('1', 5)] }]]), '단가,새것'); }
 console.log('저장속도시험 통과');
