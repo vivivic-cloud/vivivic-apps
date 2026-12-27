@@ -516,6 +516,47 @@ const VP_DATA = (() => {
     catch (e) { 까닭 ||= "구매발주명을 받지 못함"; }
     return { 로그인: true, 줄, 까닭 };
   }
+  /* 12-28 [수입관리 발주추천] `{__vp:"발주자료찾기", 표, 구매사들, 코드들}` → `{__vp:"발주자료답", 표, 로그인, 부, 단, 발주, 끝}`. 조회만. 단가·고객은 안 건넨다.
+     부 = 출고 기간의 첫날들(1·2·3·4·6·12개월 전) · 단 = {단품코드: [양품수(창고 합, 재고조회에 없으면 null), 기간마다 출고수량…]}(물은 코드만)
+     발주 = 아직 안 들어온 구매발주 [{제목, 도착(입고예정일), 단: {코드: 남은 수}}] · 제목들 = 최근 1년 구매발주명(차수를 정할 때 씀)
+     출고 = 출고조회(송장등록일) 매입처 전체 — 같은 단품이 예전 매입처 이름으로 나간 줄도 있어 매입처로 거르면 빠진다. 한 번에 반년을 물으면 40초라 두 달씩. */
+  async function 발주자료받기(구매사들, 코드들, 알림) {
+    const 맨 = (t) => String(t || "").replace(/\s+/g, ""), 수 = (t) => Number(String(t || "").replace(/,/g, "")) || 0, 원하는 = new Set(구매사들.map(맨)), 오늘 = new Date();
+    const 달전 = (n) => { const d = new Date(오늘.getFullYear(), 오늘.getMonth() - n, 1); d.setDate(Math.min(오늘.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return ymd(d); };
+    const 부 = [1, 2, 3, 4, 6, 12].map(달전), 단 = Object.fromEntries(코드들.map((c) => [c, [null, ...부.map(() => 0)]])), 발주 = new Map(), 제목들 = new Set();
+    const 화면 = async (url) => {
+      처음문서들.delete(url); const src = await 처음문서(url, "사람"); 처음문서들.delete(url);
+      if (!src.getElementById("btnSearch")) throw Object.assign(new Error("로그인"), { 로그인: false });
+      const 틀 = 질문틀({ nameCol: "단품명", noDates: /StockList/.test(url) }, url, src, "", "사람"), 고 = [...src.querySelectorAll("select")].find((s) => /ddlSupplier$/.test(s.name));
+      return { 묻기: async (from, to, texts, 칸들) => {
+        const r = await 틀.query({ from, to, sel: {} }, "700", texts);
+        if (r.rows.length && 칸들.some((h) => !r.heads.includes(h))) throw new Error("벤더피아 표의 칸이 바뀌었습니다.");
+        if (r.total > r.rows.length) throw new Error("벤더피아 목록 " + r.total + "건 가운데 " + r.rows.length + "건만 받음");
+        return r.rows.map((x) => Object.fromEntries(칸들.map((h) => [h, x[r.heads.indexOf(h)]])));
+      }, 사들: [...고.options].filter((o) => 원하는.has(맨(o.text))).map((o) => o.value) };
+    };
+    foreground++;
+    try {
+      if (코드들.length) {
+      알림("양품수량을 받는 중…");
+      const 재 = await 화면("/System/Stock/StockList.aspx");
+      for (const 사 of 재.사들) for (const r of await 재.묻기("", "", { ddlSupplier: 사, ddlStatus: "전체" }, ["단품코드", "양품수"])) if (단[r.단품코드]) 단[r.단품코드][0] = (단[r.단품코드][0] || 0) + 수(r.양품수);
+      }
+      알림("구매발주를 받는 중…");
+      const 구 = await 화면("/System/Purchase/POList.aspx"), 반 = ymd(new Date(new Date(부[4] + "T00:00:00").getTime() - 864e5));
+      for (const 사 of 구.사들) for (const [from, to] of [[부[5], 반], [부[4], ymd(오늘)]]) for (const r of await 구.묻기(from, to, { ddlSupplier: 사 }, ["PO번호", "구매발주명", "입고일", "단품코드", "발주수량", "입고수량", "입고여부"])) {
+        제목들.add(r.구매발주명); const 남 = 수(r.발주수량) - 수(r.입고수량); if (r.입고여부 === "Y" || 남 <= 0) continue;
+        const k = r.PO번호 + "|" + r.입고일; if (!발주.has(k)) 발주.set(k, { 제목: r.구매발주명, 도착: r.입고일, 단: {} }); const m = 발주.get(k).단; m[r.단품코드] = (m[r.단품코드] || 0) + 남;
+      }
+      if (!코드들.length) return { 로그인: true, 부, 단, 발주: [...발주.values()], 제목들: [...제목들] };   /* 차수만 볼 때 = 구매발주만 */
+      const 출 = await 화면("/System/Stock/DeliveryQty.aspx"), 끝들 = [ymd(오늘), ...[부[0], 부[1], 부[2], 부[3], 부[4], 달전(8), 달전(10)].map((d) => ymd(new Date(new Date(d + "T00:00:00").getTime() - 864e5)))], 첫들 = [...부.slice(0, 5), 달전(8), 달전(10), 부[5]];
+      for (let i = 0; i < 첫들.length; i++) {
+        알림("출고수량을 받는 중… " + (i + 1) + "/" + 첫들.length);
+        for (const r of await 출.묻기(첫들[i], 끝들[i], {}, ["단품코드", "합계"])) if (단[r.단품코드]) 부.forEach((b, j) => { if (첫들[i] >= b) 단[r.단품코드][j + 1] += 수(r.합계); });
+      }
+      return { 로그인: true, 부, 단, 발주: [...발주.values()], 제목들: [...제목들] };
+    } catch (e) { if (e.로그인 === false) return { 로그인: false }; throw e; } finally { foreground--; }
+  }
   async function 발주명들(구매사들, from, to) {
     const url = "/System/Purchase/POList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2, serverSelect: ["구매사명", "ddlSupplier"] }, 이름 = new Map(), 앞 = new Date(from);
     앞.setMonth(앞.getMonth() - 6);
@@ -553,6 +594,11 @@ const VP_DATA = (() => {
       if (e.data.__vp === "구매입고찾기") {
         const 답 = (x) => { try { e.source.postMessage({ __vp: "구매입고답", 표, ...x }, 깃집); } catch (er) {} };
         구매입고받기((Array.isArray(e.data.구매사들) ? e.data.구매사들 : []).map(String)).then(답, (er) => 답({ 로그인: null, 줄: [], 까닭: String(er && er.message || er).slice(0, 80) }));
+        return;
+      }
+      if (e.data.__vp === "발주자료찾기") {
+        const 답 = (x) => { try { e.source.postMessage({ __vp: "발주자료답", 표, ...x }, 깃집); } catch (er) {} }, 글들 = (v) => (Array.isArray(v) ? v : []).map(String).slice(0, 2000);
+        발주자료받기(글들(e.data.구매사들), 글들(e.data.코드들), (말) => 답({ 말 })).then(답, (er) => 답({ 로그인: null, 까닭: String(er && er.message || er).slice(0, 80) }));
         return;
       }
       if (e.data.__vp !== "단품찾기") return;

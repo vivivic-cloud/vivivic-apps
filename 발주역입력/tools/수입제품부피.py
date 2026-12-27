@@ -11,6 +11,7 @@ import sys, os, re, glob, json, urllib.parse, unicodedata, collections, openpyxl
 from 수입서류엑셀 import 창고, 부름, 토큰, 값싸기, 값풀기, 뿌리, 문서들읽기
 
 뺌 = {'ob1460w'}   # 26-2차 = 상판이 아니라 책상 한 벌의 부피
+색만다름 = {'E-al52ok': 'E-al21wt', 'OB1260B': 'OB1260W', 'OB1460B': 'OB1460C', 'OB1460W': 'OB1460C', 'OL-60wt': 'OL-60bk'}   # 제 값이 없는 제품 → 색만 다른 같은 제품(이름·크기를 사람이 견줌)
 엔 = lambda s: unicodedata.normalize('NFC', s)
 맞 = lambda v: re.sub(r'[\s()/_\-·,]', '', unicodedata.normalize('NFKC', str(v or ''))).lower()
 수 = lambda v: v if isinstance(v, (int, float)) and v > 0 else 0
@@ -35,11 +36,12 @@ def 고르기(줄들, 실린):
     답, 셈 = {}, collections.Counter(맞(c) for c, _ in 줄들)
     for 코드, 이름 in 줄들:
         c, n = 맞(코드), 맞(이름)
-        if c in 뺌: continue
-        같 = ([p for p in 실린 if p[1] == c] if 셈[c] == 1 else []) or [p for p in 실린 if n and p[2].endswith(n)]
+        같 = [] if c in 뺌 else ([p for p in 실린 if p[1] == c] if 셈[c] == 1 else []) or [p for p in 실린 if n and p[2].endswith(n)]
         if 같:
             차, _, _, 양, 부 = max(같, key=lambda p: (p[3] >= 10, p[0]))
             답['\t'.join(re.sub(r'\s+', '', v or '') for v in (코드, 이름))] = {'개당': round(부 / 양, 4), '근거': f'{차[0]}-{차[1]}차 패킹리스트'}
+        elif 코드 in 색만다름:
+            for v in 고르기([(색만다름[코드], '')], 실린).values(): 답['\t'.join(re.sub(r'\s+', '', x or '') for x in (코드, 이름))] = {'개당': v['개당'], '근거': f"{v['근거']}의 색만 다른 {색만다름[코드]}"}
     return 답
 
 
@@ -51,7 +53,7 @@ def main():
     t = 토큰(); 문 = 문서들읽기(창고, t); 줄들 = []
     파일들 = 문['_서류내용_HAPPYCO']['파일들']; 쓸 = {i for i, f in enumerate(파일들) if f['서류'] == 'PO' and f['차수'] in ('해피코 26-25차', '해피코 26-28차')}   # 수입관리.html `발주틀` 의 원본
     for 이 in sorted(k for k in 문 if k.startswith('_서류내용_HAPPYCO')): 줄들 += [(r['값'].get('code#', ''), r['값'].get('ITEM NAME/COLOR\n(KRO)', '')) for r in 문[이]['줄'] if r['f'] in 쓸]
-    줄들 = list(dict.fromkeys(줄들)); 답 = 고르기(줄들, 실린것(폴더)); print('발주서 제품', len(줄들), '· 패킹리스트에서 찾음', len(답))
+    줄들 = list(dict.fromkeys(줄들)); 답 = 고르기(줄들, 실린것(폴더)); [print(k.split(chr(9))[0], v) for k, v in 답.items() if '색만' in v['근거']]; print('발주서 제품', len(줄들), '· 패킹리스트에서 찾음', len(답))
     if '--씀' not in sys.argv: return
     길 = f'{뿌리}/{창고}/_제품부피'; 값 = {'업체': {'HAPPYCO': 답}}
     부름(f'https://firestore.googleapis.com/v1/{뿌리}:commit', {'writes': [{'update': {'name': 길, 'fields': {k: 값싸기(v) for k, v in 값.items()}}}]}, t)
