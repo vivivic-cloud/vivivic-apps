@@ -72,6 +72,9 @@
       const 위 = (s.위 || []).flatMap(r => r.c || []).map(t => (String(t).match(/invoice date\s*[:：]?\s*(.*)/i) || [])[1]).find(날짜);
       /* CI 날짜 = INVOICE DATE 와 파일 이름 날짜 중 늦은 것 — 앞 차수 CI 를 고쳐 쓰며 INVOICE DATE 를 안 바꾼 것이 있음(26-03 · 06 · 15차) */
       const 앞 = { 거래처: 이름, 차수: c.차수, 서류: g, 날짜: g === 'CI' ? [날짜(위), 날짜(d.name.replace(/2016(?=\.)/, '2026'))].sort().at(-1) || 날짜(d.cipl.invoiceDate) : 날짜(d.cipl.brief && d.cipl.brief.orderDate) || 날짜(d.name), 파일, 시트: s.name, 열 };
+      /* 이슈날짜 칸에 보일 것 — 이 파일에 적힌 INVOICE DATE(파일 이름 날짜와 같은 것 먼저, 아니면 늦은 것) · 발주서는 주문일. 없으면 '' 이고 파일 이름 날짜만 */
+      const 적 = g === 'CI' ? (d.cipl.sheets || []).flatMap(t => (t.위 || []).flatMap(r => r.c || [])).map(t => 날짜((String(t).match(/invoice date\s*[:：]?\s*(.*)/i) || [])[1])).concat(날짜(d.cipl.invoiceDate)).filter(Boolean).sort() : [날짜(d.cipl.brief && d.cipl.brief.orderDate)].filter(Boolean);
+      앞.이름날 = 날짜(d.name.replace(/2016(?=\.)/, '2026')); 앞.발행 = 적.includes(앞.이름날) ? 앞.이름날 : 적.at(-1) || '';
       for(const r of 몸){
         const 값 = {}, 가림 = [], v = k => k ? String(r[k.i] ?? '').trim() : '';
         for(const k of 칸){ const t = v(k); if(!t) continue; if(k.돈) 가림.push(k.열); else 값[k.열] = t; }
