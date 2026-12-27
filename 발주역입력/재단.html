@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 재단 — 에이엠티 「재단 세부내역」(상세내역서 PDF, 월별)을 달마다 표로 본다.
      사장님 11-16: 「월별 재단내역이 목록으로 보이는 페이지를 만들어라.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.23.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.23.1
+     v1.23.1(12-27): 사장님 12-27 「모든 표모양 버튼 삭제하고 표는 중간, 줄무늬 있음으로 선택해놔」 — 「표 모양」 단추 없앰, 줄 높이 보통·줄무늬 켬으로 고정(표기능.js v3).
      v1.23.0(12-27): 사장님 「로앤이룸에이엠티 명세서에 단품추가 칸을 긴 바형태가 아닌 원제품명 옆에+ 버튼을 두고 이것으로 검색선택이 가능하게 해주고 모든 선택목록이 현재 검색중인 내용을 가리지 않도록 나타나게 해줘」 — 제품명 바로 옆 「+」 → 표 밖 찾기 창(고르기창.js), 단품·부속명·합판코드 목록 = 그 줄 아래(자리가 모자라면 표를 밀고, 그래도 모자라면 줄 위). 고르는 규칙·저장 그대로.
      v1.22.0(12-27): 단품을 안 고른 제품명에서 「단품 추가」 를 열면 이름·사이즈·색이 맞는 단품이 위로(단품추천.js v2 처음차례). 글을 치면 전 차례 그대로.
      v1.21.0(12-27): 사장님 「통계를 계산해서 선택을 추천해주는 방식」 · 「점차 적용 범위를 넓히면서 계속 작업해」 — 단품을 안 고른 제품명에, 다른 명세의 같은 제품명에서 고른 단품을 회색 점선 「추천 …」 으로 보임(단품추천.js v1). 누르면 고른 것으로 저장, 안 누르면 아무것도 안 바뀜.
@@ -290,7 +291,7 @@ html[data-표무늬] .dpr-t tr[data-덩]>td:not(.dpr-k){background-image:linear-
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.23.0</div>
+  <div class="badge">v1.23.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html" class="on">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>재단 세부내역</h1>
@@ -809,6 +810,6 @@ const 단창 = 고르기창.단품({ 그림:후보글, 고름:고르기, 본:() 
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_재단_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#고름 .chip']);</script><script src="../shared/질문.js?v=11"></script><script>질문.스스로('발주역입력/재단','발주역입력 › 재단');</script>   <!-- 질문(입력폼 v369, 11-28) -->
-<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=2"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_재단_표기능', 표:'table.dpr-t', 정렬뺌:() => true, 찾기뺌:() => true, 입력뺌:true, 단추:'#고름', 단추꼴:'chip' });</script>   <!-- 12-25 정렬 = 보이는줄.js 규칙 -->
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=3"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_재단_표기능', 표:'table.dpr-t', 정렬뺌:() => true, 찾기뺌:() => true, 입력뺌:true });</script>   <!-- 12-25 정렬 = 보이는줄.js 규칙 -->
 </body>
 </html>

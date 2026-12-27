@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 품목등록test서버용 — 영림원품목등록 「품목등록업로드」 의 기본 자료(엑셀 「품목등록test서버용」 의 품목등록업로드 줄, 창고 발주역입력_영림원품목등록 그대로)를 제품마다 묶어 본다.
      사장님 11-25(그대로): 「품목등록업로드의 기본자료가되는 엑셀자료를 새페이지로 만들어 주세요 해주세요. 각제품 이하 반제품들은 제품의 하위 토글로 접혀있게 만들어 주세요 제품명 앞에 체크표시를 두어 체크시 해당 제품에대한 반제품 등의 정보가 품목등록업로드에 나타나게 해주세요. 품목등록업로드에 매칭시 불필요한 자료는 임의로 참고 하지 않습니다.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.38.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.38.1
+     v1.38.1(12-27): 사장님 12-27 「모든 표모양 버튼 삭제하고 표는 중간, 줄무늬 있음으로 선택해놔」 — 「표 모양」 단추 없앰, 줄 높이 보통·줄무늬 켬으로 고정(표기능.js v3).
      v1.38.0(12-27): 「테스트 서버용에 조혼생산제품 정보의 제품과 동일한 품목이 있다면 비활성화 해서 체크가 되않게 막아줘」 · 「등록완료된 제품인데 막지 않고 있어」 — 조혼생산제품정보에서 고른 단품과 품번이 같은 제품 = (또는 품명이 똑같은) 체크 막음(칩 「조혼통합가공」) · 입력폼 품목 완료 제품 = 체크 막음 · 로그인 전·상태 읽는 중에도 새 체크 막음
      v1.37.1(12-27): 사장님 「…표의 상단에 있는검색은 표안의 전체 단어를 포함하면 검색이 되어야 해」 — 표 위 검색 = 낱말이 그 줄 어느 칸에든(차례 상관없음) 모두 있으면 찾음(벤더피아연동과 같음). 검색 칸 아래 업체별 단품명 목록은 안 띄움(단품 추가 칸에서만) · 단품찾기.js v6.
      v1.37.0(12-26): 사장님 「확인」(품목등록test서버용이 열 때 받는 자료를 줄일까요?) — 보내기 조각을 통째로 받지 않고 결과·바뀐 조각 줄만 받음(잠받기). 보이는 내용·잠금 기준 그대로.
@@ -202,7 +203,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.38.0</div>
+  <div class="badge">v1.38.1</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html" class="on">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>품목등록test서버용</h1>
@@ -756,6 +757,6 @@ async function 조각빼기(p){
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_품목등록test서버용_칸넓이' });</script>
 <script src="../shared/질문.js?v=11"></script><script>질문.스스로('발주역입력/품목등록test서버용','발주역입력 › 품목등록test서버용');</script>   <!-- 질문(입력폼 v369, 11-28) -->
-<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=2"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'품목등록test서버용_표기능', 표:'table.dpr-t', 옮김뺌:() => true, 찾기뺌:() => true, 입력뺌:true, 딸림:tr => tr.dataset.m != null, 뒤:t => 찾기달기(t.closest('.표통')) });</script>   <!-- 12-24 모든 표의 움직임 = 외부 소스 Motion 원본(MIT) -->
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=3"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'품목등록test서버용_표기능', 표:'table.dpr-t', 옮김뺌:() => true, 찾기뺌:() => true, 입력뺌:true, 딸림:tr => tr.dataset.m != null, 뒤:t => 찾기달기(t.closest('.표통')) });</script>   <!-- 12-24 모든 표의 움직임 = 외부 소스 Motion 원본(MIT) -->
 </body>
 </html>

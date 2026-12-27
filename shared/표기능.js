@@ -1,13 +1,13 @@
-/* 표기능.js v2 (12-25) — 두 프로그램의 모든 표가 같이 쓰는 기능. 사장님 「미리보기 기능들 적용안된 표 많은데?」
+/* 표기능.js v3 (12-25) — 두 프로그램의 모든 표가 같이 쓰는 기능. 사장님 「미리보기 기능들 적용안된 표 많은데?」
    표를 그리는 코드는 그대로 두고, 그려진 표(DOM)에 붙는다. 표가 다시 그려져도 고른 정렬·칸 차례·찾는 글을 다시 입힌다. 자료·저장은 안 건드림(화면 차례만).
      정렬    머리 누름 = 오름 → 내림 → 원래. 빈칸은 늘 아래 · 숫자는 수로 · 합친 칸(rowspan)과 펼친 줄은 한 덩이로 · 합계·소계·구역 줄은 제자리(그 사이에서만)
              입력 칸이 든 표 = 머리를 누른 때 차례를 지킴(값을 넣어도 줄이 안 옮겨 감) · 그 표에 치는 중이면 다 친 뒤에
      칸 옮기기 머리를 옆으로 끎(폰 = 0.3초 누르고 끎) · 첫 칸과 붙박이 칸은 제자리 · 이 기기에 기억(localStorage)
      찾기    줄이 20 이 넘고 찾기 칸이 없던 표 위에 한 칸 — 띄어 쓴 낱말이 모두 든 줄만 보임
      합계    .stkbox(재고현황) 맨 아래 — 보이는 줄만 더함
-     표 모양 줄 높이(촘촘·보통·넓게) · 줄무늬 · 칸 차례 처음대로 — 단추 하나, 이 기기에 기억
+     표 모양 = 늘 줄 높이 보통(중간) · 줄무늬 켬. 고르는 단추 없음, 예전에 기기에 남은 고름(표기능_모양)은 안 읽음 — 사장님 12-27 「모든 표모양 버튼 삭제하고 표는 중간, 줄무늬 있음으로 선택해놔」
      입력    칸(input·select)이 든 표: 엑셀 여러 칸 붙여넣기 · 파란 점 끌어 채우기 · Enter 와 ↑↓ = 위아래 줄 같은 칸 · Ctrl+Z = 붙여넣기·채우기 되돌리기
-   쓰는 법: 표기능.달기(뿌리, { 표:고를 표, 묶음:() => 화면 이름, 열쇠:'localStorage 이름', 정렬뺌:t=>, 옮김뺌:t=>, 찾기뺌:t=>, 입력뺌:t=>, 딸림:tr=>위 줄에 딸린 줄인지, 뒤:t=>차례가 바뀐 뒤, 단추:'이 요소 뒤에 「표 모양」', 좁은단추:'폰에서는 이 메뉴 끝에' })
+   쓰는 법: 표기능.달기(뿌리, { 표:고를 표, 묶음:() => 화면 이름, 열쇠:'localStorage 이름', 정렬뺌:t=>, 옮김뺌:t=>, 찾기뺌:t=>, 입력뺌:t=>, 딸림:tr=>위 줄에 딸린 줄인지, 뒤:t=>차례가 바뀐 뒤 })
      표 하나만 빼기 = <table data-표기능="없음">. 표를 그린 바로 뒤 자리를 재는 코드는 표기능.바로() 를 먼저 부른다.
    ⚠ 줄·칸 차례를 DOM 에서 읽어 저장하는 표에는 달지 말 것. 칸을 번호로 고치는 코드는 표기능.원칸(tr)[번호](원래 칸 차례)를 쓴다.
    ⚠ class 를 안 붙임(칸넓이·표입력이 class 를 지켜봄) — data-표정렬·data-찾기밖·data-원칸 만. */
@@ -17,7 +17,6 @@
   const 원차 = new WeakMap(), 원칸 = new WeakMap(), 머리원 = new WeakMap();   /* 줄 → 원래 차례 · 칸 → 원래 칸 차례 · 표 → 원래 머리 이름들 */
   const 읽 = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } };
   const 씀 = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
-  const 모양 = Object.assign({ 높이:'보통', 무늬:true }, 읽('표기능_모양', {}));
 
   const 꼴 = document.createElement('style');
   꼴.textContent =
@@ -26,15 +25,10 @@
     /* ↑ :active 가 있어야 폰 브라우저가 머리를 누를 수 있는 칸으로 봄 — 없으면 좁은 머리를 누를 때 아래 줄 칸이 눌림 */
     '@media (hover:hover){th[data-표정렬]:hover{color:var(--ink,#111110)}}' +
     'html[data-표무늬] :where(table:not(.표기능밖)>tbody>tr:nth-child(even of :not([hidden]):not([data-찾기밖]))>td){background-image:linear-gradient(rgba(30,60,120,.035),rgba(30,60,120,.035))}' +
-    'html[data-표높이="촘촘"] :is(.tw,.표통,.표)>table>tbody>tr>td{padding-top:1px!important;padding-bottom:1px!important}' +
-    'html[data-표높이="넓게"] :is(.tw,.표통,.표)>table>tbody>tr>td{padding-top:10px!important;padding-bottom:10px!important}' +
     'tr:has(>td input.pk:checked)>td{background-image:linear-gradient(rgba(35,131,226,.12),rgba(35,131,226,.12))}' +
     'table>tfoot[data-표합]>tr>td{position:sticky;bottom:0;z-index:2;background:var(--fill2,#f4f4f2);font-weight:800;border-top:1px solid var(--line,#ddd)}' +
     '.표찾기{display:flex;align-items:center;gap:8px;margin:8px 0;flex:none}.표찾기 input{font:inherit;font-size:13px;min-height:36px;flex:1 1 auto;min-width:0;max-width:320px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--line,#ddd);border-radius:8px;background:#fff;color:inherit}.표찾기 span{font-size:12px;color:var(--muted,#787774);white-space:nowrap}' +
     '@media (pointer:coarse){.표찾기 input{font-size:16px;min-height:44px}}' +
-    '.표모양{position:relative;display:inline-block}.표모양창{position:fixed;z-index:130;background:#fff;color:#111110;border:1px solid #ddd;border-radius:12px;box-shadow:0 10px 30px #0003;padding:10px;display:grid;gap:8px;font-size:13px}.표모양창[hidden]{display:none}' +
-    '.표모양창 div{display:flex;gap:4px;align-items:center}.표모양창 b{font-weight:600;min-width:52px}.표모양창 button{font:inherit;min-height:36px;padding:0 12px;border:1px solid #ddd;border-radius:8px;background:#fff;color:inherit;cursor:pointer}.표모양창 button[aria-pressed=true]{background:#E8F1FD;border-color:#2383e2;font-weight:700}' +
-    '@media (pointer:coarse){.표모양창 button{min-height:44px}}' +
     'body.표칸끄는중{cursor:grabbing;user-select:none;-webkit-user-select:none}body.표칸끄는중 *{cursor:grabbing!important}' +
     '.표채움점{position:fixed;z-index:40;width:11px;height:11px;margin:-6px 0 0 -6px;border-radius:50%;background:#2383e2;border:2px solid #fff;box-shadow:0 0 0 1px #2383e2;cursor:crosshair;touch-action:none}.표채움점::before{content:"";position:absolute;inset:-11px}.표채움점[hidden]{display:none}' +
     '.표채움줄{position:fixed;z-index:39;border:2px dashed #2383e2;border-radius:3px;pointer-events:none}.표채움줄[hidden]{display:none}';
@@ -173,7 +167,6 @@
     뿌리.addEventListener('click', e => 정렬누름(e, false));
     document.addEventListener('pointerup', e => { if(끈톡 && performance.now() - 끈톡 < 300 && e.target.closest && e.target.closest('.칸끈,.열손') && Math.hypot(e.clientX - 끈자리[0], e.clientY - 끈자리[1]) < 6) setTimeout(() => 정렬누름(e, true), 0); }, true);   /* 폰 = 넓이 손잡이(28px)를 짧게 누름도 정렬 — 좁은 칸은 머리가 다 손잡이 · click 이 아니라 pointerup: 꾹 아닌 쪽은 칸넓이가 touchstart 를 막아 click 이 안 옴 */
     if(!d.입력뺌 || d.입력뺌 !== true) 입력달기(d);
-    if(d.단추) 모양단추(d);
     살피기(d); return { 다시:() => 살피기(d) }; }
   let 막누름 = false, 끈눌림 = false, 끈톡 = 0, 끈자리 = [0, 0];
   addEventListener('pointerdown', e => { 막누름 = false; { const k = e.target.closest && e.target.closest('.칸끈,.열손'); 끈눌림 = !!k; 끈톡 = k && e.pointerType === 'touch' ? performance.now() : 0; 끈자리 = [e.clientX, e.clientY]; } 끌기시작(e); }, true);
@@ -266,15 +259,7 @@
   addEventListener('click', e => { const x = e.target; if(!x.matches || !x.matches('td input.pk')) return; const t = x.closest('table'); if(e.shiftKey && 앞체크 && 앞체크.t === t && 앞체크.x.isConnected){ const a = [...t.querySelectorAll('tbody tr:not([data-찾기밖]) input.pk')], i = a.indexOf(앞체크.x), j = a.indexOf(x); a.slice(Math.min(i, j), Math.max(i, j) + 1).forEach(y => { if(y !== x && y.checked !== x.checked) y.click(); }); } 앞체크 = { t, x }; });
 
   /* ── 표 모양 ── */
-  function 모양칠(){ document.documentElement.dataset.표높이 = 모양.높이; if(모양.무늬) document.documentElement.dataset.표무늬 = ''; else delete document.documentElement.dataset.표무늬; }
-  function 모양단추(d){ const 옆 = document.querySelector(d.단추); if(!옆) return; const b = document.createElement('button'), 창 = document.createElement('div'); b.type = 'button'; b.className = d.단추꼴 || 'btn small'; b.textContent = '표 모양'; b.style.marginTop = 옆.style.marginTop; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false'); 창.className = '표모양창'; 창.hidden = true; 창.setAttribute('role', 'dialog'); 창.setAttribute('aria-label', '표 모양');
-    const 그림 = () => { const 단 = (글, 켬, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = 글; if(켬 != null) x.setAttribute('aria-pressed', String(켬)); x.onclick = () => { f(); 씀('표기능_모양', 모양); 모양칠(); 그림(); dispatchEvent(new Event('resize')); }; return x; }, 줄 = (이, ...x) => { const p = document.createElement('div'); if(이){ const h = document.createElement('b'); h.textContent = 이; p.append(h); } p.append(...x); return p; };
-      창.replaceChildren(줄('줄 높이', ...['촘촘', '보통', '넓게'].map(v => 단(v, 모양.높이 === v, () => { 모양.높이 = v; }))), 줄('줄무늬', 단('켬', 모양.무늬, () => { 모양.무늬 = true; }), 단('끔', !모양.무늬, () => { 모양.무늬 = false; })), 줄('', 단('칸 차례 처음대로', null, () => { 달린.forEach(x => { try{ localStorage.removeItem(x.열쇠 + '_차례'); }catch(e){} 살피기(x); }); }))); };
-    const 닫 = () => { 창.hidden = true; b.setAttribute('aria-expanded', 'false'); };
-    b.addEventListener('click', e => { e.stopPropagation(); if(!창.hidden){ 닫(); return; } 그림(); 창.hidden = false; b.setAttribute('aria-expanded', 'true'); const r = b.getBoundingClientRect(), w = 창.offsetWidth; 창.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'; 창.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - 창.offsetHeight - 8)) + 'px'; });
-    창.addEventListener('click', e => e.stopPropagation()); document.addEventListener('click', 닫); document.addEventListener('keydown', e => { if(e.key === 'Escape' && !창.hidden){ 닫(); b.focus(); } }); document.body.append(창);
-    const 좁 = matchMedia('(max-width:600px)'), 놓 = () => { const m = 좁.matches && d.좁은단추 && document.querySelector(d.좁은단추); if(m) m.append(b); else 옆.after(b); }; 놓(); 좁.addEventListener('change', 놓); }
-  모양칠();
+  document.documentElement.dataset.표높이 = '보통'; document.documentElement.dataset.표무늬 = '';
 
   window.표기능 = { 달기, 원칸:원래칸, 바로:() => 달린.forEach(살피기),
     살핌:() => 달린.flatMap(d => [...d.뿌리.querySelectorAll(d.표)].filter(t => t.getClientRects().length).map(t => ({ 이름:이름(d, t), 줄:t.tBodies[0] ? t.tBodies[0].rows.length : 0, 정렬:!밖표(t) && !!t.querySelector('thead [data-표정렬],thead .lsh-sort'), 옮김:!밖표(t) && !!옮길수(d, t), 찾기:!!(찾기들.get(곳(d, t)) || {}).바?.isConnected, 입력:넣는표(t) }))) };
