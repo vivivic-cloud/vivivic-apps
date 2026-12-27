@@ -28,7 +28,7 @@
   /* 합친 줄의 단품 칸 — 단품이 다르면 원래 제품명마다 따로(고른 단품은 그 제품명에만 들어감) · 칸(p) = 쪽의 단품칸 */
   const 글 = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
   const 제들 = g => [...new Set((g.원들 || [g]).map(x => x.p))];
-  const 단품칸들 = (g, 칸) => !g.단다름 ? 칸(g.p) : `<div style="color:#B25E00;font-size:10.5px;font-weight:700" title="${글('띄어쓰기만 다른 제품명에 단품이 다르게 연결되어 있음\n' + 제들(g).join('\n'))}">단품 다름</div>` + 제들(g).map(p => `<div style="color:var(--vg-muted);font-size:10.5px;margin-top:3px" title="여기서 고른 단품은 이 제품명에만 들어감">「${글(p)}」</div>` + 칸(p)).join('');
+  const 단품칸들 = (g, 칸) => !g.단다름 ? 칸(g.p) : `<div style="color:#B25E00;font-size:10.5px;font-weight:700" title="${글('띄어쓰기만 다른 제품명에 단품이 다르게 연결되어 있음\n' + 제들(g).join('\n'))}">단품 다름</div>` + 제들(g).map(p => `<div style="display:inline-block;color:var(--vg-muted);font-size:10.5px;margin-top:3px" title="여기서 고른 단품은 이 제품명에만 들어감">「${글(p)}」</div>` + 칸(p)).join('');
   /* 단품을 고르면 같이 들어갈 제품명 — 단품이 다른 묶음은 빼고 */
   function 묶제(들){ const o = new Map(); for(const g of 들) if(g.원들 && !g.단다름) for(const x of 제들(g)) for(const y of 제들(g)) if(x !== y) (o.get(x) || o.set(x, new Set()).get(x)).add(y);
     for(const g of 들) if(g.단다름) for(const p of 제들(g)) o.delete(p); return o; }

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 로앤 — 로앤 「N월 보링 출고 총내역」(PDF 「26년 N월 총출고내역(로앤-보링)」, 월별)을 달마다 표로 본다.
      사장님 11-18: 「로앤도 해줘」(이룸산업 출고내역과 똑같이 — 월별 목록만, 기능 없음).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.67.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.68.0
+     v1.68.0(12-27): 사장님 「로앤이룸에이엠티 명세서에 단품추가 칸을 긴 바형태가 아닌 원제품명 옆에+ 버튼을 두고 이것으로 검색선택이 가능하게 해주고 모든 선택목록이 현재 검색중인 내용을 가리지 않도록 나타나게 해줘」 — 제품명 바로 옆 「+」 → 표 밖 찾기 창(고르기창.js), 단품·부속명·합판코드 목록 = 그 줄 아래(자리가 모자라면 표를 밀고, 그래도 모자라면 줄 위). 고르는 규칙·저장 그대로.
      v1.67.0(12-27): 사장님 「합판코드선택에 등록완료된 보드자재가 모두 안나타 나는거 같은데 … 품목명에 pb,md 등이 들어있으면 모두 나타나게 해줘」 — 합판코드 고르기 = 전 목록·차례 그대로 + 자재매칭에 안 이어진 등록완료 보드자재 모두(단품자동.js v38).
      v1.66.0(12-27): 단품을 안 고른 제품명에서 「단품 추가」 를 열면 이름·사이즈·색이 맞는 단품이 위로(단품추천.js v2 처음차례). 글을 치면 전 차례 그대로.
      v1.65.0(12-27): 사장님 「통계를 계산해서 선택을 추천해주는 방식」 · 「점차 적용 범위를 넓히면서 계속 작업해」 — 단품을 안 고른 제품명에, 다른 명세의 같은 제품명에서 고른 단품을 회색 점선 「추천 …」 으로 보임(단품추천.js v1). 누르면 고른 것으로 저장, 안 누르면 아무것도 안 바뀜.
@@ -237,10 +238,8 @@ html,body{height:100%;overflow:hidden}
 #고름{display:contents}
 /* 제품명 칸 벤더피아 단품 검색 — 재단.html(v1.2.0~v1.8.3) 과 같은 값 */
 .dpr-t td.pc .vk{margin:2px 0 1px}
-.vk input,.vk button{display:block;width:100%;min-width:150px;height:20px;padding:1px 5px;font:inherit;font-size:11.5px;line-height:16px;
+.vk button{display:block;width:100%;min-width:150px;height:20px;padding:1px 5px;font:inherit;font-size:11.5px;line-height:16px;
   color:var(--vg-body);border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-fill);outline:none;text-align:left;-webkit-appearance:none}
-.vk input:focus{border-color:var(--vg-ink);background:var(--vg-bg)}
-.vk input::placeholder{color:var(--vg-muted)}
 .vk button{background:var(--vg-bg);border-color:#C7C7C3;font-weight:700;color:var(--vg-ink);cursor:pointer;overflow:hidden;text-overflow:ellipsis}
 .vk .cd,.vpd .cd{font-size:10.5px;font-weight:500;color:var(--vg-muted);margin-left:5px}
 .vpd{position:fixed;z-index:50;background:var(--vg-bg);border:1px solid #C7C7C3;border-radius:6px;
@@ -260,14 +259,11 @@ html,body{height:100%;overflow:hidden}
 .팝업쪽 td[data-보팝],.팝업쪽 td[data-경팝]{cursor:pointer}
 .vk .dp .대표{flex:0 0 22px;width:22px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
 .vk .dp .대표.on{color:#E65100;border-color:#E65100;font-weight:700}   /* v1.45.0 대표 제품명 */
-.vk .더{margin-top:2px}
-.vk .추가{font-weight:600;color:var(--vg-muted);background:var(--vg-fill);border-color:var(--vg-edge)}
 .vpd div.got{color:var(--vg-muted)}
 /* 출고업체명이 업체별 단품명 거래처와 짝이 없음 — 까닭은 마우스 */
 .dpr-t td.업체없음{background:#FFF1E0}
 .dpr-t td.여럿{background:#FFF1E0}
 .띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
-@media (max-width:600px){.vk input{font-size:16px;height:26px}}
 /* 규격 팝업 — 누계만 */
 html.팝업쪽 header,html.팝업쪽 .쪽길,html.팝업쪽 h1,html.팝업쪽 #고름{display:none}
 html.팝업쪽 .wrap{max-width:none;padding:0}
@@ -285,7 +281,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.67.0</div>
+  <div class="badge">v1.68.0</div>
 </header>
 <nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1223</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
@@ -297,8 +293,8 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
 <script src="출고줄.js?v=6"></script>   <!-- 줄의 분할·부속명 규칙(영림원품목등록과 같은 파일) -->
-<script src="부속따름.js?v=4"></script><script src="부속명통일.js?v=26"></script><script src="누계묶음.js?v=2"></script>
-<script src="표입력.js?v=22"></script><script src="../shared/입력폼업데이트.js?v=2"></script><script src="../shared/구매처.js?v=3" data-업데이트="h1"></script>   <!-- 12-14 합판코드 고르기 창 · 등록완료 자재 + 거래처 -->
+<script src="부속따름.js?v=4"></script><script src="고르기창.js?v=1"></script><script src="부속명통일.js?v=27"></script><script src="누계묶음.js?v=3"></script>
+<script src="표입력.js?v=23"></script><script src="../shared/입력폼업데이트.js?v=2"></script><script src="../shared/구매처.js?v=3" data-업데이트="h1"></script>   <!-- 12-14 합판코드 고르기 창 · 등록완료 자재 + 거래처 -->
 <script src="단품자동.js?v=38"></script>   <!-- 단품자동 v1 제품명 단품 자동 선택(로앤·이룸 같은 코드) -->
 <!-- v1.6.0 품목명 분할·부속명 드롭 공용(이룸산업·조혼가구부속명과 같은 코드) -->
 <script src="메모칸.js?v=7"></script>
@@ -346,7 +342,7 @@ window.목록읽기 = async function(){
     document.getElementById('목상태').style.display='none';
     document.getElementById('고름').innerHTML = 달들.map(d => `<button class="chip" data-m="${d}">${달글(d)}</button>`).join('') + '<button class="chip" data-m="누계">누계</button>';
     document.querySelectorAll('#고름 .chip').forEach(b => b.onclick = () => 달고름(b.dataset.m));
-    업체단품.듣기(window.db, window.fbRead, () => { 자단.바뀜(); if(후보칸) 후보그리기(후보칸); document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); });   /* v1.9.1 고른 단품 주황 다시 */
+    업체단품.듣기(window.db, window.fbRead, () => { 자단.바뀜(); 단창.다시(); document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); });   /* v1.9.1 고른 단품 주황 다시 */
     부통.시작(window.db, window.fbRead);
     메모.시작(window.db, window.fbRead);   /* v1.7.0 */   /* v1.6.0 */
     달고름(팝업 || decodeURIComponent(location.hash.slice(1)) === '누계' ? '누계' : 달들[달들.length-1]);   /* 규격 팝업 = 누계만 */
@@ -429,10 +425,9 @@ function 그리기(d){
   h += '</tbody></table>';
   계산확인.알림(틀린수([d.달]), 틀만, 달고름);
   { const 넣음 = 보이는줄.넣기(속, h, { 본:고른 + (틀만 ? ' 틀린 줄만' : ''), 고침:다시중, 살림:줄살림, 정렬전 });   /* v1.23.0 보이는 줄만 그림 — 다시그림 = 바뀐 줄만(전 줄만고침) */
-    if(넣음 !== '새로'){ if(넣음 === '고침' && window.단품찾기 && 단품찾기.다시) 단품찾기.다시(); 후보닫기(); return; } }
+    if(넣음 !== '새로'){ if(넣음 === '고침' && window.단품찾기 && 단품찾기.다시) 단품찾기.다시(); 단창.이음(); return; } }
   if(window.단품찾기) 단품찾기.달기(속, { 전체:true });   /* v1.9.4 월별 명세도 누계와 같은 찾기(공용 단품찾기.js) */
-  후보닫기();
-  속.querySelector('.표통').addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리(후보칸); });   /* 표를 밀면 후보 목록이 칸을 따라간다 */
+  단창.이음();
 }
 
 /* ════ v1.3.0 누계 — 9달 출고내역을 제품명(앞뒤 빈칸 뺀 글자) + 품목명(v1.3.1, 품목의 첫 사이즈 앞)마다 한 줄 — 둘 다 같아야 한 줄. 보링 가공비 합이 큰 차례(같으면 수량 · 제품명).
@@ -519,11 +514,11 @@ function 누계그리기(){
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
   계산확인.알림(틀린수(달들), false, 달고름);
   { const 넣음 = 보이는줄.넣기(속, h, { 본:고른, 고침:다시중, 살림:줄살림, 정렬전 });   /* v1.23.0 보이는 줄만 그림 — 다시그림 = 바뀐 줄만(전 줄만고침) */
-    if(넣음 !== '새로'){ if(넣음 === '고침' && window.단품찾기 && 단품찾기.다시) 단품찾기.다시(); 후보닫기(); 부통.닫기(); return; } }
+    if(넣음 !== '새로'){ if(넣음 === '고침' && window.단품찾기 && 단품찾기.다시) 단품찾기.다시(); 단창.이음(); 부통.닫기(); return; } }
   if(window.단품찾기) 단품찾기.달기(속, { 전체:true });   /* v1.8.0 · v1.8.4 누계 모든 칸 글자 */
-  후보닫기(); 부통.닫기();
+  단창.이음(); 부통.닫기();
   const 통 = 속.querySelector('.표통'); if(자){ 통.scrollLeft = 자[0]; 통.scrollTop = 자[1]; }
-  통.addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리(후보칸); 부통.닫기(); });
+  통.addEventListener('scroll', () => 부통.자리());
 }
 /* 규격 팝업 표 — 누계 줄(같은 묶음·차례) 중 사이즈가 규격에 맞는 것 · 제품명 = 누계 단품칸 · 품목명 = 누계 부통.품목칸 · 사이즈 = 맞는 사이즈만(여럿이면 마우스) */
 /* 12-17 사장님 「품목등록업로드에 사이즈누르면 나타나는 로앤이룸 출고명세 내용에 로앤의 보링규격 이룸의 엣지규격이 나타나게 해줘」 — 맞는 사이즈 줄의 보링규격(명세 값 그대로 · 여럿 = 주황 + 많은 값, 마우스 = 모두) */
@@ -553,11 +548,11 @@ function 팝그리기(줄들){
   }
   h += '</tbody></table>'; h = 보이는줄.글정렬(h, 팝규격);
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 ? [옛.scrollLeft, 옛.scrollTop] : null;
-  if(줄만고침(속, h)){ 후보닫기(); 부통.닫기(); 팝알림(맞은.length); return; }
+  if(줄만고침(속, h)){ 단창.이음(); 부통.닫기(); 팝알림(맞은.length); return; }
   속.innerHTML = '<div class="표통">' + h + '</div>'; 속.querySelector('.표통').dataset.본 = 고른; 보이는줄.머리(속.querySelector('.표통'), 누계그리기); if(window.표기능) window.표기능.바로();
-  후보닫기(); 부통.닫기();
+  단창.이음(); 부통.닫기();
   const 통 = 속.querySelector('.표통'); if(자){ 통.scrollLeft = 자[0]; 통.scrollTop = 자[1]; }
-  통.addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리(후보칸); 부통.닫기(); });
+  통.addEventListener('scroll', () => 부통.자리());
   팝알림(맞은.length);
 }
 /* v1.6.0 사장님 「로앤출고내역의 품목명도 이룸산업의 그것과 동일하게 만들어줘」 — 공용 부속명통일.js(이룸산업 v1.6.5 와 같은 코드): 누계 품목명 분할·부속명 드롭·수량 나눔 · 월별 명세 품목명·수량·보링 가공비 따라감.
@@ -568,7 +563,7 @@ const 부통 = 부속통일.만들기({ 자리:부통자리, 다시그림: () =>
 const 메모 = 메모칸.만들기({ 자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_메모'], 처음: () => { if(고른 === '누계') 다시그림(); }, 띠: 말 => 띠(말) });   /* v1.7.0 */
 /* 단품 자동·선택목록·합판코드 칸 — 공용 단품자동.js v29(로앤·이룸 같은 코드). 단품만 두 쪽이 같이 쓰고 부속명·분할·합판은 쪽마다 따로 */
 const 자단 = 단품자동.만들기({ 짝달자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸'], 연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_단품'], 짝연결자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_이룸_단품'], 합판자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_로앤_합판'], 문이름: p => 문이름(p), 연결: () => 연결읽음 ? 연결 : null, 띠: 말 => 띠(말), 다시그림: () => 다시그림(),
-  다시: () => { if(!(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input'))) document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); },
+  다시: () => { if(!단창.검색중()) document.querySelectorAll('#속 .vk').forEach(v => { const dl = v.querySelector('.dl'); if(dl) dl.innerHTML = 단품줄(v.dataset.p); }); },
   줄들: () => 자단줄들(), 단: p => 단들(p), 부속값: () => 부통.값(), 줄셈: (p, 품, 사) => 부통.줄셈(품, { p, 사 }, 사), 묶원: (p, 품) => 묶원.get(p + '\t' + 품) });
 function 자단줄들(){ { if(!달들.length || !달들.every(m => 받은[m])) return null; const o = [];
     for(const m of 달들){ const d = 받은[m], 칸 = d.칸 || [], pi = 칸.indexOf('제품명'), qi = 칸.indexOf('품목'), ui = 칸.indexOf('출고업체명'); if(pi < 0 || qi < 0) continue;
@@ -675,7 +670,7 @@ function 제품다시(p, 그림안함){
   if(!그림안함) 제품다시그림([p]);
 }
 function 제품다시그림(제품들){
-  if(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input')) 자동다시 = true; else 다시그림();   /* v1.10.0 단품이 바뀌면 자동 따라감(검색 중이면 끝난 뒤) */
+  if(단창.검색중()) 자동다시 = true; else 다시그림();   /* v1.10.0 단품이 바뀌면 자동 따라감(검색 중이면 끝난 뒤) */
 }
 let 자동다시 = false;
 /* v1.45.0 (12-17) 사장님 「로앤명세에 자동으로 온 제품명을 하나 선택하여 대표로 만들고 그 값이 오게 해야겠어요」 —
@@ -702,7 +697,6 @@ function 단품빼기(제, 코드){ for(const p of 같은제(제)) if(p === 제 
 
 /* v1.65.0 단품추천.js — 다른 명세의 같은 제품명에서 고른 단품(보이기만). 사람이 단품을 뺀 제품명에는 안 냄 */
 const 단추천 = 단품추천.만들기({ 짝:'이룸', 쪽들:['이룸', '재단', '에이엠티'], 고른:p => 단들(p), 막음:p => !연결읽음 || !!((연결[p] && 연결[p].뺀들) || []).length, 더하기:단품들더하기, 다시:() => 제품다시그림([]) });
-const 추가단추 = '<button type="button" class="추가">단품 추가</button>';
 function 단품줄(p){
   const e = 연결[p]; if(!e) return 단추천.줄(p);
   const 전 = 업체단품.목록(업체단품.문서들()), 코들 = 전 ? new Set(전.map(x => String(x.코드).toLowerCase())) : null;   /* v1.9.1 업체별 단품명에 없는 고른 단품 = 주황(지우지 않음) */
@@ -712,61 +706,22 @@ function 단품줄(p){
 function 자동줄(p){
   return 자동보임(p).map(d => { const 밖 = 자단.안맞음(p, d.코드); return `<div class="dp"><button type="button" class="dn 자동${밖 ? ' 밖' : ''}" data-c="${글(d.코드)}" title="${글(밖 ? '자동 — 지금은 사이즈가 다 맞지 않음' : '자동 — 사이즈가 모두 같은 같은 거래처 단품 하나')}">${글(d.이름||d.코드)}<span class="cd">${글(d.코드)}</span></button>${대표단추(p, d.코드)}<button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`; }).join('');
 }
-function 단품칸(p, 업들, 줄){ return `<div class="vk" data-p="${글(p)}" data-u="${글((업들||[]).join('|'))}"${줄 ? ` data-s="${글(줄.사들.join('|'))}"` : ''}><div class="dl">${단품줄(p)}</div><div class="더">${추가단추}</div></div>`; }
+function 단품칸(p, 업들, 줄){ return `${단창.단추(p, 업들, 줄 && 줄.사들)}<div class="vk" data-p="${글(p)}" data-u="${글((업들||[]).join('|'))}"${줄 ? ` data-s="${글(줄.사들.join('|'))}"` : ''}><div class="dl">${단품줄(p)}</div></div>`; }   /* 「+」 = 제품명 글 바로 뒤 */
 
-let 후보 = null, 후보칸 = null, 후보들 = [];
-function 후보닫기(){
-  if(후보){ 후보.remove(); 후보=null; }
-  const 더 = 후보칸 && 후보칸.closest('.더'); 후보칸 = null;
-  if(더) 더.innerHTML = 추가단추;
-}
-const 화면끝 = () => window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
-function 후보자리(input, 맞추기){
-  const 폭 = Math.min(380, innerWidth-16), 바랄 = 280, 최소 = 160;
-  let r = input.getBoundingClientRect();
-  if(맞추기 && !팝업) for(const 통 of [input.closest('.표통'), document.querySelector('.wrap')]){   /* 규격 팝업 = 팝후보자리가 함 */
-    const 모자람 = r.bottom + 10 + 최소 - (화면끝() - 8);
-    if(모자람 <= 0 || !통) break;
-    통.scrollTop += Math.ceil(모자람); r = input.getBoundingClientRect();
-  }
-  const 왼 = Math.max(8, Math.min(r.left, innerWidth-폭-8)), 위 = r.bottom + 10;
-  const 높 = Math.max(60, Math.min(바랄, 화면끝() - 8 - 위));
-  Object.assign(후보.style,{left:왼+'px',top:위+'px',width:폭+'px',maxHeight:높+'px'});
-  if(팝업) queueMicrotask(() => 팝후보자리(input, 맞추기));   /* 규격 팝업: 글 채운 뒤 틀 안에 다 들게(아래 모자라면 위로) */
-}
-/* 규격 팝업 틀은 높이가 작아 아래로만 열면 로앤·이룸 경계에서 목록이 잘림 → 목록 높이(최대 280)가 아래에 안 들면 더 넓은 쪽(위)으로 · 늘 틀 안 · 넘치면 목록 안 스크롤 */
-function 팝후보자리(input, 맞추기){
-  if(!후보 || 후보칸 !== input) return;
-  const 끝 = 화면끝(), 통 = input.closest('.표통');
-  후보.style.maxHeight = 'none'; const 바람 = Math.min(280, 후보.scrollHeight);
-  let r = input.getBoundingClientRect(), 아래 = 끝 - 8 - (r.bottom + 10), 윗칸 = r.top - 10 - 8;
-  if(맞추기 && 통){   /* 열 때만: 칸이 안 보이면 보이게 · 위·아래 둘 다 모자라면 칸을 머리 밑으로 올려 아래 자리 넓힘(표 밀림 한도 안) */
-    const 머 = 통.querySelector('thead tr:last-child th'), 머끝 = Math.max(8, 머 ? 머.getBoundingClientRect().bottom + 2 : 8);
-    const 둘다 = 아래 < 바람 && 윗칸 < 바람, 목표 = 둘다 ? 머끝 : Math.min(Math.max(r.top, 머끝), 끝 - 8 - r.height);
-    if(둘다 || r.top < 머끝 || r.bottom > 끝 - 8){ 통.scrollTop += r.top - 목표; r = input.getBoundingClientRect(); 아래 = 끝 - 8 - (r.bottom + 10); 윗칸 = r.top - 10 - 8; }
-  }
-  let 위, 높;
-  if(아래 >= 바람 || 아래 >= 윗칸){ 높 = Math.max(40, Math.min(바람, 아래)); 위 = Math.max(0, Math.min(r.bottom + 10, 끝 - 8 - 높)); }
-  else { 높 = Math.max(40, Math.min(바람, 윗칸)); 위 = Math.max(8, r.top - 10 - 높); }
-  Object.assign(후보.style, { top:위+'px', maxHeight:높+'px' });
-}
-function 후보그리기(input){
-  const vk = input.closest('.vk'), p = vk.dataset.p;
-  if(!후보){ 후보 = document.createElement('div'); 후보.className='vpd'; document.body.appendChild(후보);
-    후보.addEventListener('pointerdown', e => e.preventDefault());
-    후보.addEventListener('click', e => { const d = e.target.closest('div[data-i]'); if(d && 후보칸) 고르기(후보칸, d.dataset.i); }); }
-  const 새로 = 후보칸 !== input; 후보칸 = input; 후보자리(input, 새로);
+let 후보들 = [];
+function 후보글(input){
+  const p = input.dataset.p;
   후보들 = [];
   /* 후보 = 테스트서버용에 부속 사이즈가 있는 업체별 단품명 단품(조혼생산제품 뺌) 중 이 줄 사이즈가 맞는 것, 이 제품명 사이즈가 많이 맞는 차례(단품자동 v29) */
-  const 목 = 자단.목록(p, (vk.dataset.s || '').split('|').filter(Boolean));
-  if(!목){ 후보.innerHTML = '<div class="msg">업체별 단품명을 읽는 중…</div>'; return; }
+  const 목 = 자단.목록(p, (input.dataset.s || '').split('|').filter(Boolean));
+  if(!목) return '<div class="msg">업체별 단품명을 읽는 중…</div>';
   const 찾글 = d => (d.이름+' '+d.코드).toLowerCase().replace(/\s+/g,'');   /* 비슷한 순 셈 */
   const 낱 = input.value.toLowerCase().split(/\s+/).filter(Boolean);
   let t = '', 비슷 = false;
   if(팝업 && 팝줄 && !input.dataset.친) 후보들 = 이름맞음.단품차례(목, 팝줄, p);   /* 12-27 규격 팝업 = 연 제품 먼저 */
   else if(input.dataset.처음 && !input.dataset.친) 후보들 = 단품추천.처음차례(목, p, { 줄들:(자단줄들() || []).map(([q, m, 사]) => [q, m, 사]), 부:단 => 자단.부속들(단), 고른:단들 });   /* v1.66.0 */
   else if(!낱.length) 후보들 = 목.slice();
-  else if(input.dataset.친) 후보들 = 단품검색.찾기(자단.모두(p, (vk.dataset.s || '').split('|').filter(Boolean)) || 목, input.value);   /* 친 글 = 업체별 단품명 모든 단품에서 맞는 것만 */
+  else if(input.dataset.친) 후보들 = 단품검색.찾기(자단.모두(p, (input.dataset.s || '').split('|').filter(Boolean)) || 목, input.value);   /* 친 글 = 업체별 단품명 모든 단품에서 맞는 것만 */
   else 후보들 = 단품검색.찾기(목, input.value);
   if(낱.length && !후보들.length && !input.dataset.친){   /* 칸을 열 때 저절로 든 명세 제품명일 때만 */   /* 다 맞는 것 없음 — 비슷한 순(전과 같은 셈) */
     const 조 = [...new Set(input.value.toLowerCase().match(/[가-힣]+|[0-9]+|[a-z]+/g)||[])].filter(w=>w.length>=2);
@@ -779,47 +734,23 @@ function 후보그리기(input){
   if(비슷) t += '<div class="msg">다 맞는 단품 없음 — 비슷한 순</div>';
   if(!후보들.length) t += '<div class="msg">맞는 단품 없음</div>';
   t += 후보들.map((d,i) => `<div data-i="${i}" class="${i===0?'on':''}${단품있나(p,d.코드)||자동있나(p,d.코드)?' got':''}"${d.말?` title="${글(d.말)}"`:''}>${단품있나(p,d.코드)||자동있나(p,d.코드)?'✓ ':''}${글(d.이름)}<span class="cd">${글(d.코드)} · ${글(d.업체)}${d.덧 ? ' · ' + 글(d.덧) : ''}</span></div>`).join('');
-  후보.innerHTML = t;
+  return t;
 }
 function 고르기(input, i){
-  const p = input.closest('.vk').dataset.p, x = 후보들[+i]; if(!x) return;
-  단품더하기(p, x);
-  if(후보칸 === input) 후보그리기(input);
+  const x = 후보들[+i]; if(x) 단품더하기(input.dataset.p, x);
 }
 document.addEventListener('click', e => {
   const t = e.target;
-  const 추 = t.closest('.vk .추가');
-  if(추){ const 더 = 추.parentElement;
-    더.innerHTML = '<input type="search" placeholder="단품 검색" autocomplete="off" enterkeyhint="search">';
-    더.querySelector('input').focus(); return; }
   const 대 = t.closest('.vk .대표');
   if(대){ 대표바꾸기(대.closest('.vk').dataset.p, 대.dataset.c); return; }
   const x = t.closest('.vk .dx');
   if(x){ const p = x.closest('.vk').dataset.p; if(confirm('삭제하겠습니까?')) 단품빼기(p, x.dataset.c); }
 });
 function 검색어(p){ return String(p).replace(/\s+/g,' ').trim(); }
-document.addEventListener('focusin', e => {
-  const input = e.target; if(!input.matches('.vk input')) return;
-  if(!input.value){
-    const p = input.closest('.vk').dataset.p;
-    if(!단들(p).length) input.dataset.처음 = '1';   /* v1.66.0 */
-    input.value = 연결[p] && 연결[p].단품들[0] ? 연결[p].단품들[0].이름 : 검색어(p);   /* 기본 = 고른 단품명(첫 단품), 없으면 제품명 */
-    input.select();
-    const 막기 = ev => ev.preventDefault();
-    input.addEventListener('mouseup', 막기, {once:true}); setTimeout(() => input.removeEventListener('mouseup', 막기), 600);
-  }
-  후보그리기(input);
-});
-document.addEventListener('input', e => { if(e.target.matches('.vk input')){ e.target.dataset.친 = '1'; 후보그리기(e.target); } });
-document.addEventListener('focusout', e => { if(e.target.matches('.vk input')) setTimeout(() => { if(후보칸===e.target && document.activeElement!==e.target) 후보닫기(); if(자동다시 && !(document.activeElement && document.activeElement.matches && document.activeElement.matches('.vk input'))){ 자동다시 = false; 다시그림(); } }, 0); });
-document.addEventListener('keydown', e => {
-  if(!e.target.matches('.vk input')) return;
-  if(e.key==='Escape'){ e.target.blur(); }
-  else if(e.key==='Enter' && 후보들.length && e.target.value.trim()){ e.preventDefault(); 고르기(e.target, 0); }
-});
-window.addEventListener('resize', 후보닫기);
-document.querySelector('.wrap').addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리(후보칸); });
-if(window.visualViewport) for(const ev of ['resize','scroll']) visualViewport.addEventListener(ev, () => { if(후보 && 후보칸) 후보자리(후보칸); });
+/* 제품명 옆 「+」 = 표 밖 찾기 창(고르기창.js). 처음 글 = 고른 단품명(첫 단품), 없으면 제품명 · 처음 = 단품을 안 고른 제품명(단품추천.js 처음차례) */
+const 단창 = 고르기창.단품({ 그림:후보글, 고름:고르기, 본:() => 고른 + '\t' + 팝규격,
+  처음:p => { const 첫 = 연결[p] && 연결[p].단품들[0]; return { 글:첫 ? 첫.이름 : 검색어(p), 처음:!단들(p).length }; },
+  닫힘:() => { if(자동다시){ 자동다시 = false; 다시그림(); } } });
 </script>
 <script src="칸넓이.js?v=7"></script>   <!-- v1.8.5 모든 표 칸 넓이 조절 -->
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->

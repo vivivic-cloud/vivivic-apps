@@ -1,6 +1,7 @@
 /* 발주역입력 표 입력 — 모든 입력 표가 같게 움직이는 공통 파일(11-21 — 보드매입현황 v1.41.0 · 영림원품목등록 v2.35.0 부터)
    사장님(그대로): 「그냥 입력값 플러스 버튼으로 드레그 하면 복사되게 하고 방향키로 이동시 즉시 입력가능 상황 만들어 주세요.
                   그리고 한번 입련된건 기억해서 드롭다운 목록에 나타나게 해주세요」
+   v23(12-27): 고르기 창 자리 = 고르기창.js 를 부른 쪽(로앤 · 이룸산업)이면 그 줄 아래·위(줄을 안 덮음). 그 밖의 쪽은 전과 같음.
    v22(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 표기능.js 찾기로 가려진 줄(data-찾기밖)도 숨은 줄로 봄(붙여넣기·채우기·↑↓ 가 건너뜀).
    v20(12-22): 대신(td, {열기, 글쇠}) — 목록 열기(▾·Alt+↓·폰 다시 누름)와 친 글쇠를 쪽에 알려 줌(안 받으면 전과 같음) · 고르기 창 앵커가 표 칸이면 닫은 뒤 초점 = 그 칸.
    v19(12-22): 사장님 「화면에 안보이는 다른 품목 즉 제공품이 붙여넣어짐」 — 정렬로 가운데 줄만 자리를 바꾸면(첫·끝 줄 그대로) 옛 줄 차례를 써 다른 줄이 복사·채우기 되던 것 → 모든 줄을 견줌.
@@ -596,7 +597,8 @@
   const 창 = 만들('div', '표입력목록 표입력창'); let 창상 = null;
   창.addEventListener('mousedown', e => { if(e.target.tagName !== 'INPUT') e.preventDefault(); });
   function 창닫기(){ 창.style.display = 'none'; 창상 = null; }
-  function 창자리(){ if(!창상) return; const { t:위끝, b:끝 } = 거친() ? 보틀() : { t:0, b:보틀().b };   /* v16 */
+  function 창자리(처음){ if(!창상) return; if(window.고르기창 && 창상.앵커.closest('.표통')){ 고르기창.놓기(창, 창상.앵커, 처음 === true); return; }   /* v23 명세 세 쪽 = 그 줄을 안 덮음 */
+    const { t:위끝, b:끝 } = 거친() ? 보틀() : { t:0, b:보틀().b };   /* v16 */
     창.style.maxHeight = Math.max(120, Math.min(420, 끝 - 위끝 - 8)) + 'px';
     const q = 창상.앵커.getBoundingClientRect(), w = 창.offsetWidth, h = 창.offsetHeight; let x, y = Math.max(위끝 + 4, Math.min(q.top, 끝 - h - 4));
     if(q.right + 10 + w <= innerWidth) x = q.right + 10; else if(q.left - 10 - w >= 0) x = q.left - 10 - w;
@@ -625,7 +627,7 @@
       if(e.key === 'Escape'){ e.preventDefault(); const a = 창상.앵커; 창닫기(); 창초점(a); return; }
       if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); 창상.고 = Math.max(0, Math.min(창상.보.length - 1, 창상.고 + (e.key === 'ArrowDown' ? 1 : -1))); 창그림(); const 고 = 창.querySelector('.지금'); if(고) 고.scrollIntoView({ block:'nearest' }); return; }
       if(e.key === 'Enter'){ e.preventDefault(); const x = 창상.보[창상.고 >= 0 ? 창상.고 : 0]; if(x) 창고름(x); } });
-    창그림(); 창.scrollTop = 0;
+    창그림(); 창자리(true); 창.scrollTop = 0;
     if(!matchMedia('(pointer:coarse)').matches) 창상.찾.focus({ preventScroll:true }); }
   const 창초점 = a => { if(a.tagName === 'TD'){ if(지금) 초점(); return; } try{ a.focus({ preventScroll:true }); }catch(_){} };
   function 창고름(x){ const f = 창상.고름, a = 창상.앵커; 창닫기(); if(!거친()) 창초점(a); if(f) f(String(x.v), x); }

@@ -19,6 +19,7 @@
      → { 듣기(db, fb), 셈(p, 품) → z|null, 비움(사이즈도) }. 테스트서버용 = 창고 발주역입력_영림원품목등록 품목등록업로드 조각(품목등록test서버용 화면과 같은 자료, onSnapshot).
      ① 제품 짝 = 고른 단품코드 = 제품 품번 · 단품명 = 제품 품명 · 제품명 = 제품 품명 ② 확정 부속명 = 그 제품 아래 반제품 중 품번 있는 줄의 품명 마지막 「_」 뒤
      ③ 그 줄 모든 사이즈(첫 숫자*숫자) ↔ 부속 규격 ±2mm(돌려도) — 맞는 부속명 하나 = z.자동 · 아니면 z.목록 = 그 제품 부속명 · 제품 짝 없음 = z.목록 = 모든 확정 부속명. */
+/* v27(12-27): 부속명 목록 = 고르기창.js 로 그 줄 아래·위(줄을 안 덮음 · 그 파일이 없는 쪽은 전 자리) · 자리() = 표를 밀 때 따라감(칸이 표 밖으로 나가면 닫힘). */
 /* v26(12-27): ±2mm(가로세로 바뀐 것까지) 사이즈도 하나로 봄 — 「755*198 / 756*198」. 고른 단품에서 두 사이즈의 부속명이 다르면(1mm 차이 좌우 등) · 사람이 서로 다르게 골랐으면 나눠 둠. */
 /* v25(12-27, 재단 v1.20.0): 재단도 사이즈가 둘 이상인 칸을 사이즈마다 나눔 — 만들기({…, 옛값:true}) 면 사이즈마다 사람 값(출고분할·출고부속)이 없을 때 옛 품목명 값(분할·부속, 그대로 둠)을 보임(들[].옛).
      가로세로만 바뀐 사이즈(760*445 · 445*760)와 「크기 하나 + 크기 없음」 은 사이즈 하나로 봄(줄사들) — 고르면 그 글자 모두에 씀(원들 셋째 = 원래 사이즈 글자). 사람이 서로 다르게 고른 것끼리는 안 합침.
@@ -136,7 +137,7 @@
 .dpr-t td.pm .맞단.못{color:#B25E00}
 .dpr-t tr.연결없음 td:not(.업체없음):not(.여럿):not(.틀림){background:#FFF0EE}
 .dpr-t tr.연결없음 td.dpr-k{box-shadow:inset 3px 0 0 #E5484D}
-.dpr-t tr.연결없음 .속명.빈,.dpr-t tr.단품없음 .vk .추가{border:1px solid #E5484D;color:#C81E14}
+.dpr-t tr.연결없음 .속명.빈,.dpr-t tr.단품없음 .단더:not(.켜짐){border:1px solid #E5484D;color:#C81E14}
 .dpr-t tr.연결없음 td.빈,.dpr-t tr.연결없음 .반.빈{color:#C81E14}
 .dpr-t tr.연결없음 td.틀림{box-shadow:inset 0 0 0 1.5px #C81E14}`;   /* v16 계산 틀림(⚠)은 테를 둘러 줄 붉은색과 가름 */
     document.head.appendChild(st);
@@ -146,7 +147,7 @@
 
   function 만들기(o){
     모양();
-    let 값 = {분할:{}, 부속:{}, 출고분할:{}, 출고부속:{}}, db = null, fb = null, 창 = null;
+    let 값 = {분할:{}, 부속:{}, 출고분할:{}, 출고부속:{}}, db = null, fb = null, 창 = null, 창앵 = null;
     const 부값 = k => 값.부속[k] || '';
     const 줄표 = new Map();   /* v4 줄 열쇠 → z(그 줄 드롭 목록) */
     const 단표 = new Map();   /* v13 출고 부속명 단추 → { m, 줄, 사, 반 } */
@@ -264,6 +265,8 @@
     }
     const 측판먼저 = (m, 목) => { if(!String(m).normalize('NFC').replace(/\s/g, '').includes('가와')) return 목; const 측 = v => String(v).includes('측판'), 새 = [...목.filter(측), ...목.filter(v => !측(v))]; 새.후 = 목.후; return 새; };   /* v21 */
     function 닫기(){ if(창){ 창.remove(); 창 = null; } }
+    function 자리(){ if(!창) return; const 통 = 창앵.isConnected && 창앵.closest('.표통'); if(!통 || !window.고르기창){ 닫기(); return; }
+      const r = 창앵.getBoundingClientRect(), t = 통.getBoundingClientRect(); if(r.bottom < t.top || r.top > t.bottom || r.right < t.left || r.left > t.right) 닫기(); else 고르기창.놓기(창, 창앵); }
     function 열기(b){
       닫기();
       const 줄 = b.dataset.b != null ? 단표.get(b.dataset.b) : null;
@@ -271,12 +274,13 @@
       const d = document.createElement('div'); d.className = 'vpd'; d.dataset.k = k;
       const 후 = 목.후 || new Set();
       d.innerHTML = (지금 ? `<div class="act" data-v="" title="풀기">×</div>` : '') + 목.map(v => { const c = [v===지금 ? 'on' : '', 후.has(v) ? '후' : ''].filter(Boolean).join(' '); return `<div data-v="${글(v)}"${c ? ` class="${c}"` : ''}>${글(v)}</div>`; }).join('');
-      document.body.appendChild(d); 창 = d;
+      document.body.appendChild(d); 창 = d; 창앵 = b;
+      if(window.고르기창){ d.style.minWidth = '160px'; 고르기창.놓기(d, b, true); } else {
       const q = b.getBoundingClientRect(), 끝 = 화면끝(); d.style.maxHeight = Math.max(80, Math.min(360, 끝 - 8)) + 'px';
       const w = d.offsetWidth, h = d.offsetHeight;
       let x = q.right + 10, y = Math.max(4, Math.min(q.top, 끝 - h - 4));   /* 칸 옆 10px(오른쪽, 자리 없으면 왼쪽) */
       if(x + w > innerWidth - 4) x = q.left - 10 - w >= 4 ? q.left - 10 - w : Math.max(4, innerWidth - w - 4);
-      d.style.left = x + 'px'; d.style.top = y + 'px';
+      d.style.left = x + 'px'; d.style.top = y + 'px'; }
       d.addEventListener('mousedown', e => e.preventDefault());
       d.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if(!it) return; 닫기(); if(줄) 줄쓰기(줄, it.dataset.v || ''); else 쓰기('부속', k, it.dataset.v || null); });
     }
@@ -318,7 +322,7 @@
         }, () => {}); },
       값: () => 값, 줄셈, 사람줄, 사이즈수: (m, 줄) => 사묶들(m, 줄).length, 다시,
       빈부속: (m, 줄) => 줄사들(m, 줄).some(s => 줄셈(m, 줄, s).들.some(x => !x.v)),   /* v16 */
-      닫기,
+      닫기, 자리,
       위수, 나눈이름,
       /* 고치는 품목 칸 — 「분할」 · 나뉘면 위·아래 + 「⋈」 · 칸마다 아래 부속명 드롭 */
       품목칸(m, 덧cls, z, 줄){
