@@ -1,4 +1,4 @@
-/* 담당자자료.js v1 (12-23) — 금액이 든 온전한 문서 = 담당자 전용 칸 erp_prices/{이름}_{달}. 저장소 규칙이 입력폼 승인된 로그인만 읽게 한다.
+/* 담당자자료.js v2 (12-23 · v2 12-27 창고() = 입력폼 로그인 창고 {F, fs} | null) — 금액이 든 온전한 문서 = 담당자 전용 칸 erp_prices/{이름}_{달}. 저장소 규칙이 입력폼 승인된 로그인만 읽게 한다.
    사장님 「벤더피아 로그인되고 입력폼에 승인된사람ㅁ만」 · 「다 닫아요」. 열린 자리(artifacts)의 같은 문서 = 금액 칸만 빈칸.
    벤더피아 로그인 = 화면 조건(단가막.js 흐림). 로그인·로그아웃은 안 함(입력폼 앱 이름 'erp-input' 로그인을 같이 씀).
    담당자자료.문서(이름, 달, 열린읽기) → 문서 스냅샷 · 담당자자료.모음(이름) → Map(달 → 자료), 승인 안 됐으면 빈 Map */
@@ -12,6 +12,7 @@ window.담당자자료 = (() => {
     return auth.currentUser && !auth.currentUser.isAnonymous ? { F, fs:F.getFirestore(app) } : null;
   })().catch(() => null);
   return {
+    창고: () => 약,
     async 문서(이름, 달, 열린읽기){
       const x = await 약;
       if(x) try{ const s = await x.F.getDoc(x.F.doc(x.fs, 'erp_prices', 이름 + '_' + 달)); if(s.exists()) return s; }catch(e){}
