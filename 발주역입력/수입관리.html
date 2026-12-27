@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
      판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.44.0
+     v1.45.0(12-27): 사장님 「이흐름에 따라 입고 넣을 수 있는 업체 한차수 만 내가 테스트 해볼게 어느업체 어떤차수인지 알려주고 이 입력을 위한 박스를 수입관리 업체별 박스에 만들어줘」
+       — 업체 박스 안 「영림원 입력 시험」(#업체/영림원): 창고 `_영림원입력`.업체[k] 의 단계를 차례대로, 값은 누르면 복사 · 서류에서 못 찾은 값은 빈칸 + 볼 서류. 단가·금액은 창고에 없음(누구나 읽힘) → 원본을 보라고만.
      v1.44.0(12-27): 사장님 「단품명매칭 한번 연결하면 동일한 서류제품명이라면 동시적용되게 해야지 이걸 일일이 하게 만드냐」 — 차수마다 따로 나오던 같은 제품명을 한 줄로(수입묶음.js v3). 한 서류에 같은 이름이 여러 줄인 것·이미 서로 다른 단품에 이어진 것만 따로
      v1.43.1(12-27): 사장님 12-27 「모든 표모양 버튼 삭제하고 표는 중간, 줄무늬 있음으로 선택해놔」 — 「표 모양」 단추 없앰, 줄 높이 보통·줄무늬 켬으로 고정(표기능.js v3).
      v1.43.0(12-27): 사장님 「서류에 색상과 1T 18T용등 근거로 선택상위에 보이게 해줘」 — 엣지필름 줄은 색·두께·폭이 모두 같은 단품을 단품 목록 맨 위에(수입단서.js v3 `엣지필름`). 고르는 것은 사람이
@@ -260,6 +262,14 @@ html,body{height:100%;overflow:hidden}
 .원본들{padding:0 0 10px;font-size:12.5px}.원본들 summary{cursor:pointer;font-weight:800;color:var(--vg-ink);padding:6px 0}
 .원본들 li{list-style:none;padding:4px 0;border-top:1px solid var(--vg-edge);overflow-wrap:anywhere}.원본들 li b{margin-right:6px}.원본들 li span{color:var(--vg-muted);margin-left:6px}.원본들 li a{margin-left:6px;color:var(--vg-ink);font-weight:700}
 @media (max-width:600px){}
+/* v1.45.0 영림원 입력 시험 */
+.영단{max-width:960px;border-top:2px solid var(--vg-ink);padding:12px 0 22px}.영단 h2{font-size:16px;font-weight:800;color:var(--vg-ink)}
+.영단 p{font-size:13px;padding:4px 0;overflow-wrap:anywhere}.영단 .표통{margin-top:8px}.영단 .months{padding-top:8px}
+.영칸{display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:12px;align-items:center;min-height:36px;border-bottom:1px solid var(--vg-edge);font-size:14px}
+.영칸 dt{font-weight:700;color:var(--vg-ink)}.영칸 dd{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;padding:4px 0;overflow-wrap:anywhere}.영칸 small{font-size:12px;color:#6f6f6b}
+.복사{font:inherit;font-weight:600;color:var(--vg-ink);background:var(--vg-fill);border:0;border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;overflow-wrap:anywhere}.복사:hover{background:var(--vg-edge)}
+.영칸 .빈{color:var(--vg-red);font-weight:600}
+@media (max-width:600px){.영칸{grid-template-columns:96px minmax(0,1fr)}}
 .dpr-t tr.묶머리 td span{font-weight:600;color:var(--vg-muted);margin-left:8px}
 </style>
 </head>
@@ -267,7 +277,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.44.0</div>
+  <div class="badge">v1.45.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -292,6 +302,7 @@ let 목 = null, 묶음 = [], 보일열 = [], 답했나 = false, 지금 = '', 단
 let 업 = '', 박 = '', 날필 = '', 차필 = '';   /* v1.18.0 지금 업체 · 박스(입고·PO·CI·단품, 업 없이 '품목') — 주소 끝 #업체/박스 */
 let 입고 = null, 입고말 = '', 입고중 = false;   /* 벤더피아 구매입고 — 이 변수에만 둔다(창고·브라우저 저장소 금지). 단가는 받지 않음 */
 let 내용 = null, 단필 = false, 벤로 = false;   /* 내용 = `_서류내용_*` 줄 */
+let 영입 = null;   /* v1.45.0 업체 → {차수, 단계:[{이름, 화면, 칸:[{이름, 값, 볼}], 표:{열, 줄:[{값:[]}], 복사:[{이름, 칸:[]}]}, 다음}]} — 창고 `_영림원입력` */
 let 입고순 = {};   /* v1.19.0 업체 → {수: 최근 1년 구매입고 건수, 끝: 마지막 입고일} — 창고 `_입고순` */
 let 단연결 = {}, 명연결 = {}, 코드명 = new Map();   /* v1.15.0 사람이 고른 단품 {줄 열쇠: {코드들, 때}} · 단품코드 → 단품명 */
 const 갈래말 = { PO: '발주서(PO)', CI: 'CI' };   /* v1.26.0 둘은 늘 따로 — 한 화면에 섞지 않음 */
@@ -400,6 +411,7 @@ function 내용읽기(){
     for(let i = 2; i <= (v.조각 || 1); i++){ const e = await getDoc(doc(window.db, ...창고자리, `_서류내용_${거}~${i}`)); 줄.push(...(e.exists() ? e.data().줄 || [] : [])); }
     return 줄.map(x => ({ 거래처: 거, ...(v.파일들 || [])[x.f], 값: x.값, 가림: x.가림, 합: x.합, 단품: x.단품, 표: x.f }));
   }, () => []);
+  getDoc(doc(window.db, ...창고자리, '_영림원입력')).then(d => { 영입 = (d.exists() && d.data().업체) || {}; 그리기(); }, () => 벤상태('영림원 입력 시험 자료를 읽지 못했습니다', true));
   const 연 = getDoc(doc(window.db, ...창고자리, '_단품연결')).then(d => { const v = d.exists() ? d.data() : {}; 단연결 = v.링크 || {}; 명연결 = v.명칭 || {}; }, () => 벤상태('사람이 고른 단품 연결을 읽지 못했습니다', true));
   Promise.all([연, ...Object.keys(서류 || {}).filter(k => k !== 제헤우드서류.이름).map(한)]).then(([, ...r]) => { 폴더내용 = r.flat(); 내용맞추기(); 다리묻기().then(로그인됨); });
 }
@@ -701,15 +713,30 @@ function 입고쪽(k){
 const 그림 = { 업체: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>', 입고: '<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/>',
   서류: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6"/><path d="M8 13h8"/><path d="M8 17h8"/>', 단품: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>', 품목: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>' };
 const 박스 = (길, 그, 이름, 작은) => `<a href="${글(길)}"><svg viewBox="0 0 24 24" aria-hidden="true">${그림[그]}</svg><span>${글(이름)}<small>${글(작은)}</small></span></a>`;
-const 박스이름 = { 입고: '구매입고', PO: 갈래말.PO, CI: 갈래말.CI, 단품: '단품매칭' }, 업체말 = k => k || '(구매사명 없음)';
+const 박스이름 = { 입고: '구매입고', PO: 갈래말.PO, CI: 갈래말.CI, 단품: '단품매칭', 영림원: '영림원 입력 시험' }, 업체말 = k => k || '(구매사명 없음)';
 function 첫쪽(){
   const 들 = 박스묶음().sort((a, b) => { const x = 입고순[a.이름] || { 수: 0, 끝: '' }, y = 입고순[b.이름] || { 수: 0, 끝: '' }; return y.수 - x.수 || y.끝.localeCompare(x.끝); });
   return `<div class="박스판"><div class="박스들">${들.map(g => 박스(자리글(g.이름), '업체', g.이름, `차수 ${서류[g.이름].length || 제수}개`)).join('')}${박스('#/품목', '품목', '품목목록', `전체 ${목.줄.length.toLocaleString()}줄`)}</div></div>`;
 }
 function 업체쪽(k){
   const 들 = 내용 ? 매칭들(k) : null, 된 = 들 && 들.filter(n => n.상 === '맞음' || n.상 === '단서').length;
-  return '<div class="박스판"><div class="박스들">' + 박스(자리글(k, '입고'), '입고', '구매입고', '벤더피아 · 입고일별') + ['PO', 'CI'].map(g => 박스(자리글(k, g), '서류', 갈래말[g], 서류 ? `차수 ${((서류 || {})[k] || []).filter(c => (c[g] || []).length).length}개 · 차수별` : '읽는 중…')).join('') + 박스(자리글(k, '단품'), '단품', '단품매칭', !들 ? '읽는 중…' : 들.length ? `명칭 ${들.length}개 중 ${된}개 연결` : '글로 옮긴 서류 없음') + '</div></div>';
+  return '<div class="박스판"><div class="박스들">' + 박스(자리글(k, '입고'), '입고', '구매입고', '벤더피아 · 입고일별') + ['PO', 'CI'].map(g => 박스(자리글(k, g), '서류', 갈래말[g], 서류 ? `차수 ${((서류 || {})[k] || []).filter(c => (c[g] || []).length).length}개 · 차수별` : '읽는 중…')).join('') + 박스(자리글(k, '단품'), '단품', '단품매칭', !들 ? '읽는 중…' : 들.length ? `명칭 ${들.length}개 중 ${된}개 연결` : '글로 옮긴 서류 없음') + (영입 && 영입[k] ? 박스(자리글(k, '영림원'), '품목', 박스이름.영림원, 영입[k].차수) : '') + '</div></div>';
 }
+/* v1.45.0 영림원 입력 시험 — 사람이 영림원에 직접 넣을 값. 여기서 영림원으로 보내는 것은 없음 */
+function 영림원쪽(k){
+  const 것 = 영입 && 영입[k]; if(!것) return `<div class="state"><div class="big">${영입 ? '이 업체는 아직 입력 시험 자료가 없습니다' : '읽는 중…'}</div></div>`;
+  const 복 = 값 => `<button type="button" class="복사" data-복="${글(값)}" title="누르면 복사">${글(값)}</button>`;
+  const 원 = ['PO', 'CI'].map(g => { const p = 원본파일(k, g).find(d => d.x0.차수 === 것.차수), 길 = p && 원본길(p.x0); return 길 ? `${갈래말[g]} ${길}` : ''; }).filter(Boolean).join(' · ');
+  return `<div class="박스판"><p class="표자리">${글(것.차수)} · 값을 누르면 복사됩니다${원 ? ' · ' + 원 : ''}</p>` + 것.단계.map((d, i) => `<section class="영단"><h2>${i + 1}. ${글(d.이름)}</h2><p>${글(d.화면)}</p><dl>`
+    + (d.칸 || []).map(c => `<div class="영칸"><dt>${글(c.이름)}</dt><dd>${c.값 ? 복(c.값) : '<span class="빈">빈칸</span>'}${c.볼 ? `<small>${글(c.볼)}</small>` : ''}</dd></div>`).join('') + '</dl>'
+    + (d.표 ? `<div class="months">${d.표.복사.map((b, j) => `<button type="button" class="chip" data-복표="${i},${j}">${글(b.이름)}</button>`).join('')}</div><div class="표통"><table class="dpr-t 영입표"><thead><tr>${d.표.열.map(h => `<th>${글(h)}</th>`).join('')}</tr></thead><tbody>${d.표.줄.map(r => `<tr>${r.값.map(v => `<td>${글(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '')
+    + (d.다음 || []).map(t => `<p>${글(t)}</p>`).join('') + '</section>').join('') + '</div>';
+}
+document.getElementById('속').addEventListener('click', async e => {
+  const b = e.target.closest('[data-복],[data-복표]'); if(!b) return;
+  let 말 = b.dataset.복; if(말 === undefined){ const [i, j] = b.dataset.복표.split(',').map(Number), 표 = 영입[업].단계[i].표; 말 = 표.줄.map(r => 표.복사[j].칸.map(n => r.값[n]).join('\t')).join('\r\n'); }   /* 영림원 표는 줄 사이 CRLF 라야 여러 줄로 들어감 */
+  try{ await navigator.clipboard.writeText(말); 벤상태(`복사했습니다: ${b.textContent}`); }catch(x){ 벤상태('복사하지 못했습니다. 글자를 직접 골라 복사해 주세요', true); }
+});
 /* 업체 = 수입서류 폴더에 있는 거래처만 */
 const 박스묶음 = () => Object.keys(서류 || {}).map(n => 묶음.find(g => g.이름 === n) || { 이름: n, 줄: [] });
 function 그리기(){
@@ -717,7 +744,7 @@ function 그리기(){
   const 앞 = !업 && !품목쪽 ? '../영림원외주입력/영림원외주입력.html' : 날필 || 차필 ? 자리글(업, 박) : 박스이름[박] ? 자리글(업) : '#', 여기 = 품목쪽 ? ['품목목록'] : [글(업), 박스이름[박], 글(차필 || (날필 && 입고일말(날필)))].filter(Boolean);
   document.getElementById('길').innerHTML = `<a href="${글(앞)}">← 뒤로</a>` + 여기.join(' · ');   /* v1.31.0 뒤로 하나 = 한 단계 앞 · v1.32.0 업체 목록에서는 입력폼 */
   if(!품목쪽){
-    속.innerHTML = !업 ? 첫쪽() : ({ 입고: 입고쪽, PO: 서류쪽, CI: 서류쪽, 단품: 매칭쪽 }[박] || 업체쪽)(업, 박);
+    속.innerHTML = !업 ? 첫쪽() : ({ 입고: 입고쪽, PO: 서류쪽, CI: 서류쪽, 단품: 매칭쪽, 영림원: 영림원쪽 }[박] || 업체쪽)(업, 박);
     if(단품명맵) VP단품단추.칠하기(속);
     return;
   }
@@ -742,6 +769,6 @@ function 그리기(){
 }
 </script>
 <script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=3"></script>
-<script>{ const 서류표 = t => 박 === 'PO' || 박 === 'CI' || !!t.closest('.입고CI'); window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_수입관리_표기능', 표:'table.dpr-t', 묶음:t => 서류표(t) ? [업, 박, t.previousElementSibling && t.previousElementSibling.textContent, [...document.querySelectorAll('#속 table.dpr-t')].indexOf(t)].join('|') : 박, 옮김뺌:서류표, 찾기뺌:서류표, 지킴:true, 입력뺌:true }); }</script>
+<script>{ const 서류표 = t => 박 === 'PO' || 박 === 'CI' || !!t.closest('.입고CI'); window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_수입관리_표기능', 표:'table.dpr-t:not(.영입표)', 묶음:t => 서류표(t) ? [업, 박, t.previousElementSibling && t.previousElementSibling.textContent, [...document.querySelectorAll('#속 table.dpr-t')].indexOf(t)].join('|') : 박, 옮김뺌:서류표, 찾기뺌:서류표, 지킴:true, 입력뺌:true }); }</script>
 </body>
 </html>
