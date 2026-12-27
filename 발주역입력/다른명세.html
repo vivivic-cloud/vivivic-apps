@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 다른명세 — 영림원품목등록 규격 팝업(규격찾기.js) 안에만 뜨는 틀. 로앤·이룸 말고 다른 가공업체 명세 중 그 사이즈(±2mm, 가로세로 뒤바뀜 포함) 줄.
-     올린다: v1.1.1
+     올린다: v1.1.2
+     v1.1.2(12-27): 사장님 「이게 팝업에서 에이엠티 로 나왔는데 이게 에이엠티 그외가공 누계에도 검색이 안되는건데?」 — 업체 칸 = 「에이엠티 재단」·「에이엠티 그외가공」.
      v1.1.1(12-27): 그외가공 작업 종류 글(「가공」)이 사이즈 칸에 나오던 것 → 품목 칸.
      v1.1.0(12-27): 사장님 「에이엠티 팝업도 단품명 선택하게 하고연결 로앤이룸 선택단품과 동일한 제품명이면 전염되게해  에이엠티 팝업에 단가도 보여줘」 —
        에이엠티 줄 제품명 옆 「+」·× = 재단·에이엠티 그외가공 쪽과 같은 저장 자리 · 안 고른 제품명 = 재단·그외가공 → 로앤·이룸에서 고른 단품을 점선으로 보이기만(단품서로.js 이음)
@@ -97,7 +98,7 @@ function 그리기(처음){
   const 순 = 이름맞음.차례(들, g => [-차례.indexOf(g.업체), 잼 ? 잼.점(g.제, 이름) : 0, 잼 ? 이름맞음.색점(이름, g.제) : 0, g.n]);   /* 업체끼리 모으고 그 안은 연 제품 이름과 많이 겹치는 것 먼저 */
   document.getElementById('속').innerHTML = (못저장 ? `<div class="글 못">${글(못저장)}</div>` : '') + (못.length ? `<div class="글 못">읽지 못한 명세 — ${글(못.join(' · '))}</div>` : '') + (순.length ? '<table class="dpr-t"><thead><tr><th class="dpr-k">업체</th><th>제품명</th><th>품목</th><th>사이즈</th><th>수량</th><th>단가(VAT포함)</th><th>단가</th></tr></thead><tbody>' +
     순.map(g => { const 단 = [...g.단들].sort((a, b) => b[1] - a[1]), 날 = [...g.날들].sort(), 단칸 = `<td class="num 단가막"${단.length > 1 ? ` title="${글(단.map(([v, n]) => 수글(v) + ' ×' + n).join('\n'))}"` : ''}>${단.length ? 수글(단[0][0]) : ''}</td>`, 빈 = '<td class="num"></td>';
-      return `<tr title="${글(날[0] + (날.length > 1 ? ' ~ ' + 날[날.length - 1] : '') + ' · ' + g.n + '줄')}"><td class="dpr-k">${글(g.업체)}</td><td class="pc">${글(g.제)}${g.쪽 ? 단품칸(g.쪽, g.제) : ''}</td><td>${글(g.품)}</td><td>${글(g.사)}</td><td class="num">${수글(g.수)}</td>${g.쪽 ? 단칸 + 빈 : 빈 + 단칸}</tr>`; }).join('') + '</tbody></table>' : '');
+      return `<tr title="${글(날[0] + (날.length > 1 ? ' ~ ' + 날[날.length - 1] : '') + ' · ' + g.n + '줄')}"><td class="dpr-k">${글(g.업체 + ({ 재단:' 재단', 에이엠티:' 그외가공' }[g.쪽] || ''))}</td><td class="pc">${글(g.제)}${g.쪽 ? 단품칸(g.쪽, g.제) : ''}</td><td>${글(g.품)}</td><td>${글(g.사)}</td><td class="num">${수글(g.수)}</td>${g.쪽 ? 단칸 + 빈 : 빈 + 단칸}</tr>`; }).join('') + '</tbody></table>' : '');
   if(처음) document.getElementById('속').scrollTop = 0; 단창.이음();
   if(parent !== window) parent.postMessage({ 규격팝업:출처, 줄수:순.length + (못.length ? 1 : 0), 규격 }, location.origin);
 }
