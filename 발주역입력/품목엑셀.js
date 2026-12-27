@@ -75,7 +75,7 @@
   const 엑꼴 = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 제품인 = r => 칸값(r, '품목자산분류') === '제품', 제키 = r => 원번(칸값(r, 제품인(r) ? '품번' : 모칸));
   const 줄들 = () => [].concat(...품목조각).filter(r => !r.조혼), 자재글 = m => m.code + (m.name ? ' · ' + m.name : '');
   const 준비안됨 = () => !window.폼로그인 ? '입력폼 로그인이 필요합니다' : !(window.폼결과 && 폼결과.다()) || !뺌정함 || 입력새 === null || !품목조각.length || 품목조각.some(x => !x) || !등록자재번 || !공정목록.length || !색설정.목록 || !폼품목분류 || !로앤읽음 ? '자료를 읽는 중입니다. 잠시 뒤 다시 눌러 주십시오' : '';
-  const 등록전 = c => !!c && !등록잠긴번(c) && !제품완료(c);
+  const 등록전 = (c, 명) => !!c && !등록잠긴번(c) && !제품완료(c) && !조혼겹(c, 명);
   function 목록들(){ const 분 = j => [...new Set(폼품목분류.map(x => x[j]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
     return { 올:['O'], 부:[...단품고.등약().keys()].sort((a, b) => a.localeCompare(b, 'ko')), 색:색설정.목록.map(c => c.이름), 대:분(0), 중:분(1), 소:분(2), 합:자재목록.합판.map(자재글), 필:자재목록.필름.map(자재글), 공:공정목록.slice(), 엣:엣지수.slice(), 결:결보호값.slice() }; }
   /* 등록 전 제품만 고른 것으로 치고 화면 표를 그려 봄(화면에 안 붙임 · 저장 없음) — 품번 없는 줄은 임시 품번으로 셈 · 끝나면 원래 값으로 다시 그림 */
@@ -87,7 +87,7 @@
   const td찾 = (tr, k) => tr && tr.querySelector(k === '투입수량' ? 'td[data-k^="투입수량@"]' : `td[data-k="${k}"]`);
   async function 양식(시트){
     const 왜 = 준비안됨(); if(왜) return void 알림창(왜); 등록잠금셈(); 알림창(시트 ? '시트를 만드는 중입니다…' : '엑셀을 만드는 중입니다…'); await 쉼(50);
-    const X = await 엑셀부품(), 들 = 줄들(), 제 = 들.filter(제품인).filter(r => 등록전(칸값(r, '품번'))), 순 = 제.map(제키); if(!순.length) return void 알림창('등록 전 제품이 없습니다');
+    const X = await 엑셀부품(), 들 = 줄들(), 제 = 들.filter(제품인).filter(r => 등록전(칸값(r, '품번'), 칸값(r, '품명'))), 순 = 제.map(제키); if(!순.length) return void 알림창('등록 전 제품이 없습니다');
     const tr들 = 그려봄(순), 묶 = new Map(순.map(c => [c, []])), 목 = 목록들(), 합이 = new Map(자재목록.합판.concat(자재목록.필름).map(m => [m.code, 자재글(m)])), 고 = 고른제품 || new Set();
     for(const r of 들) if(묶.has(제키(r))) 제품인(r) ? 묶.get(제키(r)).unshift(r) : 묶.get(제키(r)).push(r);
     const 줄 = [].concat(...묶.values()).map(r => { const tr = tr들.get(String(r.행)), 제 = 제품인(r), 번 = 칸값(r, '품번'), z = { v:[String(r.행), 제 ? 번 : 칸값(r, 모칸), 번, 칸값(r, '품명'), 칸값(r, '규격')], s:Array(참고).fill(제 ? 꼴.제 : 꼴.참), 보:[] }, 흐td = td찾(tr, '공정흐름'), 흐빈 = !제 && !!흐td && 흐td.classList.contains('편') && !글(흐td.textContent), 놓 = (v, s) => { z.v.push(v); z.s.push(s); };
@@ -118,7 +118,7 @@
     const 줄 = () => new Map(줄들().map(r => [String(r.행), r])), 처 = 줄(); let 할 = [];
     for(const x of 고침){ const r = 처.get(x.행), c = r && 제키(r);
       if(!r || (제품인(r) ? 칸값(r, '품번') : 칸값(r, 모칸)) !== x.제품){ 낼못(x, '테스트서버용에 이 줄이 없음(그사이 바뀜)'); continue; }
-      if(!등록전(칸값(r, 제품인(r) ? '품번' : 모칸))){ 낼못(x, '이미 등록 대기·진행중·완료인 제품'); continue; }
+      if(!등록전(칸값(r, 제품인(r) ? '품번' : 모칸), 제품인(r) ? 칸값(r, '품명') : '')){ 낼못(x, '이미 등록 대기·진행중·완료이거나 조혼생산제품정보에 있는 제품'); continue; }
       if(x.칸 === '올리기' && !제품인(r)){ 낼못(x, '제품 줄에만 넣는 칸'); continue; }
       if(x.칸 === '부속명' && 칸값(r, '품번') && 칸값(r, '품명').endsWith('_' + x.v)) continue;   /* 전에 올린 파일을 이어 쓰고 다시 올림 */
       if(x.칸 === '부속명' && (제품인(r) || 칸값(r, '품번') || !단품고.드롭(r, '부'))){ 낼못(x, '품번이 정해진 줄은 부속명을 여기서 못 바꿈'); continue; }

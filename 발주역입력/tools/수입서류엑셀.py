@@ -38,6 +38,7 @@ import 수입서류단품 as 단품도구
          (re.compile(r'(20\d\d)[.\-/](\d{1,2})[.\-/](\d{1,2})'), lambda m: (m[1], m[2], m[3])),
          (re.compile(r'(20\d\d)年(\d{1,2})月(\d{1,2})'), lambda m: (m[1], m[2], m[3])),
          (re.compile(r'\b(\d{1,2})-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*-(\d{2,4})\b', re.I), lambda m: (m[3] if len(m[3]) == 4 else '20' + m[3], str(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].index(m[2][:3].lower()) + 1), m[1])),
+         (re.compile(r'\b(\d{1,2})(?:st|nd|rd|th)?[\s,.]+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.]+(20\d\d)', re.I), lambda m: (m[3], str(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].index(m[2][:3].lower()) + 1), m[1])),   # 디럭스 「1st,Jun,2026」 · CASO 「30  Oct , 2025」
          (re.compile(r'\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[.\-/ ]+(\d{1,2})[.\-/, ]+(20\d\d)', re.I), lambda m: (m[3], str(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].index(m[1][:3].lower()) + 1), m[2]))]
 
 
@@ -242,7 +243,8 @@ def 위날짜(위):
             for w in [m[1]] + r[i + 1:] + 밑:
                 d = 날짜(w)
                 if d: return d
-    return ''
+    홑 = {날짜(v) for r in 위 for v in r if re.fullmatch(r'\s*20\d\d[.\-/]\d{1,2}[.\-/]\d{1,2}(\s+00:00:00)?\s*', v or '')}   # YIJIAYI CI = 이름표 없이 날짜만 적힌 칸. 하나뿐일 때만
+    return 홑.pop() if len(홑) == 1 else ''
 
 
 def 차수이름(거, 폴더, 하위차, 이름들):
@@ -391,6 +393,8 @@ def 스티커칸(rows):   # 베이지아 QR = 왼쪽 「상품명」 옆이 비�
 
 
 def 시험():
+    assert [날짜(x) for x in ('1st,Jun,2026', '30  Oct , 2025', '23th,Dec,2025', 'Apr 20.2026')] == ['2026-06-01', '2025-10-30', '2025-12-23', '2026-04-20']
+    assert 위날짜([['CI', '2026.05.05']]) == '2026-05-05' and not 위날짜([['2026.05.05', '2026.05.26']])
     assert 스티커칸([['상품명', 옆합], ['포니엘 침대 SS (협)', ''], ['', '41-94-27']]) == '포니엘 침대 SS (협)\t41-94-27' and not 스티커칸([['상품명', '하우저']])
     머 = ['품명', 'code', 'Qty', 'Color', 'Price', '', '']
     t = [머, ['가나', 'a_1', '3', '흑', '9', '메모', '5'], [위합, 'a_2', '0', '백', '9', '', ''], ['다라', 'a_3', '', '백', '9', '', '7'], ['TOTAL', '', '3', '', '27', '', ''], ['라마', 'a_4', '0', '적', '', '', ''], ['AS', '', '2', '', '4', '', ''], ['Inspection Fee', '', '', '', '140', '', '']]

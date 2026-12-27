@@ -14,6 +14,8 @@
     return m ? `${m[1]}-${m[2].padStart(2, '0')}` : '';
   }
   const 차수말 = n => `${이름} ${n}차`;
+  /* 서류관리가 옛날에 읽어 표 위 글이 없는 CI — 원본 엑셀 CI 시트의 INVOICE DATE 를 직접 보고 적음(12-27). 새로 읽힌 서류는 여기 안 적어도 됨 */
+  const 원본발행 = { 'ZEHE-ING26-72026.04.27-CI&PL...xls': '2026-03-26', '날짜수정.ZEHE-ING26-162026.08.15-CI&PL...xls': '2026-08-15', 'ZEHE-ING26-182026.08.31-CI&PL...xls': '2026-08-25', 'ZEHE-ING26-192026.09.10-CI&PL...xls': '2026-09-10', 'ZEHE-ING26-202026.9.17-CI&PL...xls': '2026-09-17', 'ZEHE-ING26-212026.09.18-CI&PL...xls': '2026-09-18', 'ZEHE-ING26-232026.10.16-CI&PL...xlsx': '2026-10-16' };
   const 날짜 = s => { const m = String(s || '').match(/(20\d\d)[.\-/]?(\d{1,2})[.\-/]?(\d{1,2})(?!\d)/); return m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31 ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : ''; };
   const 열쇠 = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for(const c of s){ const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } return 'z' + (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0'); };
   const 뼈 = s => 코드꼴(s).toLowerCase().replace(/[^0-9a-z가-힣]/g, ''), 수 = s => Number(String(s ?? '').replace(/[^\d.]/g, '')) || 0;
@@ -72,6 +74,9 @@
       const 위 = (s.위 || []).flatMap(r => r.c || []).map(t => (String(t).match(/invoice date\s*[:：]?\s*(.*)/i) || [])[1]).find(날짜);
       /* CI 날짜 = INVOICE DATE 와 파일 이름 날짜 중 늦은 것 — 앞 차수 CI 를 고쳐 쓰며 INVOICE DATE 를 안 바꾼 것이 있음(26-03 · 06 · 15차) */
       const 앞 = { 거래처: 이름, 차수: c.차수, 서류: g, 날짜: g === 'CI' ? [날짜(위), 날짜(d.name.replace(/2016(?=\.)/, '2026'))].sort().at(-1) || 날짜(d.cipl.invoiceDate) : 날짜(d.cipl.brief && d.cipl.brief.orderDate) || 날짜(d.name), 파일, 시트: s.name, 열 };
+      /* 이슈날짜 칸에 보일 것 — 이 파일에 적힌 INVOICE DATE(파일 이름 날짜와 같은 것 먼저, 아니면 늦은 것) · 발주서는 주문일. 없으면 '' 이고 파일 이름 날짜만 */
+      const 적 = g === 'CI' ? (d.cipl.sheets || []).flatMap(t => (t.위 || []).flatMap(r => r.c || [])).map(t => 날짜((String(t).match(/invoice date\s*[:：]?\s*(.*)/i) || [])[1])).concat(날짜(d.cipl.invoiceDate)).filter(Boolean).sort() : [날짜(d.cipl.brief && d.cipl.brief.orderDate)].filter(Boolean);
+      앞.이름날 = 날짜(d.name.replace(/2016(?=\.)/, '2026')); 앞.발행 = 적.includes(앞.이름날) ? 앞.이름날 : 적.at(-1) || (g === 'CI' && 원본발행[d.name.replace(/\s+/g, '')]) || '';
       for(const r of 몸){
         const 값 = {}, 가림 = [], v = k => k ? String(r[k.i] ?? '').trim() : '';
         for(const k of 칸){ const t = v(k); if(!t) continue; if(k.돈) 가림.push(k.열); else 값[k.열] = t; }
