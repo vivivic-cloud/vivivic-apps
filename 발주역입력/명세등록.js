@@ -31,7 +31,7 @@
     for(const 부 of 이름들){
       let 든 = 제들.flatMap(z => z.부속.filter(d => 끝(d.name) === 부).map(d => ({ 이름:z.이름 + ' - ' + 부, 품목:d })));
       const 꼭 = 든.filter(x => 맞음(x.품목.spec, 사)); if(꼭.length) 든 = 꼭;
-      const 전 = 제들.filter(z => !z.품목 || !든.length).map(z => ({ 이름:z.이름 + ' - ' + 부, 품목:null }));
+      const 전 = 제들.filter(z => !z.품목 || !든.length).map(z => ({ 이름:z.이름 + ' - ' + 부, 품목:null, 없음:!!z.품목 }));
       밖.push(...든, ...전);
     }
     return 밖;
@@ -49,7 +49,7 @@
     let 볼 = [];
     if((행.번 || []).length) 볼 = await Promise.all(행.번.map(async c => { const d = await 품목(c), n = d ? d.name : 트(c), i = n.lastIndexOf('_'); return { 이름:i > 0 ? n.slice(0, i) + ' - ' + n.slice(i + 1) : n, 품목:d }; }));
     else { if(!(행.제품 || []).length) return '연결 안 됨'; 볼 = 고르기(행, await Promise.all(행.제품.map(제품)), 사글); }
-    return 묶기(await Promise.all(볼.map(async x => [x.이름, x.못 ? (x.품목 ? 상황({ 품목:x.품목, 워:[] }) : '등록 전') + ' · 부속 연결 안 됨' : 상황(x.품목 ? { 품목:x.품목, ...(await 공정(x.품목.code)) } : {}, 업체)])));
+    return 묶기(await Promise.all(볼.map(async x => [x.이름, x.없음 ? '입력폼 이 제품에 이 부속명 없음' : x.못 ? (x.품목 ? 상황({ 품목:x.품목, 워:[] }) : '등록 전') + ' · 부속 연결 안 됨' : 상황(x.품목 ? { 품목:x.품목, ...(await 공정(x.품목.code)) } : {}, 업체)])));
   }
 
   function 달기(속, o){
