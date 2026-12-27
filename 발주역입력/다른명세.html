@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 다른명세 — 영림원품목등록 규격 팝업(규격찾기.js) 안에만 뜨는 틀. 로앤·이룸 말고 다른 가공업체 명세 중 그 사이즈(±2mm, 가로세로 뒤바뀜 포함) 줄.
-     올린다: v1.1.0
+     올린다: v1.1.1
+     v1.1.1(12-27): 그외가공 작업 종류 글(「가공」)이 사이즈 칸에 나오던 것 → 품목 칸.
      v1.1.0(12-27): 사장님 「에이엠티 팝업도 단품명 선택하게 하고연결 로앤이룸 선택단품과 동일한 제품명이면 전염되게해  에이엠티 팝업에 단가도 보여줘」 —
        에이엠티 줄 제품명 옆 「+」·× = 재단·에이엠티 그외가공 쪽과 같은 저장 자리 · 안 고른 제품명 = 재단·그외가공 → 로앤·이룸에서 고른 단품을 점선으로 보이기만(단품서로.js 이음)
        · 에이엠티 그외가공 줄 더함(완제품이라 연 제품이 이어졌거나 제품명이 같은 것만) · 「단가(VAT포함)」 = 그 명세 단가 그대로, 재단 명세에는 단가가 없어 빈칸.
@@ -11,7 +12,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>다른 업체 명세 — 발주역입력</title>
-<script src="../shared/담당자자료.js?v=2"></script><script src="단가막.js?v=2"></script><script src="이름맞음.js?v=2"></script><script src="다른명세줄.js?v=2"></script>
+<script src="../shared/담당자자료.js?v=2"></script><script src="단가막.js?v=2"></script><script src="이름맞음.js?v=2"></script><script src="다른명세줄.js?v=3"></script>
 <script src="업체단품목록.js?v=12-23"></script><script src="단품서로.js?v=3"></script><script src="단품검색.js?v=1"></script><script src="고르기창.js?v=1"></script>
 <script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치 — 모듈보다 먼저 -->
 <script type="module">
