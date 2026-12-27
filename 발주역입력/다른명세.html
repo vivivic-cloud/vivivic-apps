@@ -1,17 +1,31 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 다른명세 — 영림원품목등록 규격 팝업(규격찾기.js) 안에만 뜨는 틀. 로앤·이룸 말고 다른 가공업체 명세 중 그 사이즈(±2mm, 가로세로 뒤바뀜 포함) 줄.
-     판 번호: v1.0.0
+     올린다: v1.1.0
+     v1.1.0(12-27): 사장님 「에이엠티 팝업도 단품명 선택하게 하고연결 로앤이룸 선택단품과 동일한 제품명이면 전염되게해  에이엠티 팝업에 단가도 보여줘」 —
+       에이엠티 줄 제품명 옆 「+」·× = 재단·에이엠티 그외가공 쪽과 같은 저장 자리 · 안 고른 제품명 = 재단·그외가공 → 로앤·이룸에서 고른 단품을 점선으로 보이기만(단품서로.js 이음)
+       · 에이엠티 그외가공 줄 더함(완제품이라 연 제품이 이어졌거나 제품명이 같은 것만) · 「단가(VAT포함)」 = 그 명세 단가 그대로, 재단 명세에는 단가가 없어 빈칸.
      v1.0.0(12-27): 사장님 「품목등록업로드 규격 클릭시 나타나는 로앤이룸명세서 팝업에 에이엠티의 명세도 나타나게 해줘」 · 「그외 조혼 경기등의 가공업체에 관련 사이즈가 있다면 이들도 나타나게 해줘」.
-     자료(읽기만) = 담당자 전용 칸 erp_prices: 재단_* · 조혼출고_* · 코티출고_* · 명세서_{경기산업|진아산업|다성씨앤씨|현진산업}_* · 영림원폼__진아거래명세2025. 저장 없음. -->
+     자료(읽기만) = 담당자 전용 칸 erp_prices: 재단_* · 조혼출고_* · 코티출고_* · 명세서_{경기산업|진아산업|다성씨앤씨|현진산업}_* · 영림원폼__진아거래명세2025 · 에이엠티가공_*. 저장 = 에이엠티 줄 단품 연결만. -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>다른 업체 명세 — 발주역입력</title>
-<script src="../shared/담당자자료.js?v=2"></script><script src="단가막.js?v=2"></script><script src="이름맞음.js?v=2"></script><script src="다른명세줄.js?v=1"></script>
+<script src="../shared/담당자자료.js?v=2"></script><script src="단가막.js?v=2"></script><script src="이름맞음.js?v=2"></script><script src="다른명세줄.js?v=2"></script>
+<script src="업체단품목록.js?v=12-23"></script><script src="단품서로.js?v=3"></script><script src="단품검색.js?v=1"></script><script src="고르기창.js?v=1"></script>
+<script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치 — 모듈보다 먼저 -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+  import { getFirestore, collection, doc, setDoc, deleteField, onSnapshot } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+  const app = initializeApp({ apiKey:"AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs", authDomain:"vivivic-4b7ef.firebaseapp.com", projectId:"vivivic-4b7ef",
+    storageBucket:"vivivic-4b7ef.firebasestorage.app", messagingSenderId:"830175660542", appId:"1:830175660542:web:9054030480c8280af8d8af" }), auth = getAuth(app);
+  window.db = getFirestore(app); window.fbRead = { collection, doc, setDoc, deleteField, onSnapshot };
+  let 읽음 = false; onAuthStateChanged(auth, u => { if(읽음) return; if(!u){ signInAnonymously(auth).catch(() => {}); return; } 읽음 = true; 연결듣기(); });
+</script>
 <style>
 /* 로앤.html 규격 팝업과 같은 값 */
-:root{--vg-bg:#fff;--vg-ink:#111110;--vg-body:#1A1A19;--vg-muted:#9C9C98;--vg-fill:#F4F4F2;--vg-red:#FF3B30}
+:root{--vg-bg:#fff;--vg-ink:#111110;--vg-body:#1A1A19;--vg-muted:#9C9C98;--vg-edge:#E2E2DF;--vg-fill:#F4F4F2;--vg-red:#FF3B30}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--vg-bg);color:var(--vg-body);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif}
 .표통{height:100%;overflow:auto}
@@ -26,6 +40,24 @@ html,body{height:100%;overflow:hidden;background:var(--vg-bg);color:var(--vg-bod
 .dpr-t td.num{text-align:right}
 .dpr-t .dpr-k{position:sticky;left:0;z-index:1;font-weight:700;color:var(--vg-ink)}
 .dpr-t th.dpr-k{z-index:3}
+/* 제품명 칸 단품 — 로앤.html 과 같은 값 */
+.dpr-t td.pc .vk{margin:2px 0 1px}
+.vk button{display:block;width:100%;min-width:150px;height:20px;padding:1px 5px;font:inherit;font-size:11.5px;line-height:16px;
+  color:var(--vg-body);border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-fill);outline:none;text-align:left;-webkit-appearance:none}
+.vk button{background:var(--vg-bg);border-color:#C7C7C3;font-weight:700;color:var(--vg-ink);cursor:pointer;overflow:hidden;text-overflow:ellipsis}
+.vk .cd,.vpd .cd{font-size:10.5px;font-weight:500;color:var(--vg-muted);margin-left:5px}
+.vpd{position:fixed;z-index:50;background:var(--vg-bg);border:1px solid #C7C7C3;border-radius:6px;
+  box-shadow:0 4px 14px rgba(0,0,0,.12);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.vpd div{padding:4px 8px;font-size:11.5px;line-height:1.3;border-bottom:1px solid #EDEDEA;cursor:pointer;white-space:nowrap}
+.vpd div:hover,.vpd div.on{background:var(--vg-fill)}
+.vpd div.msg{color:var(--vg-muted);cursor:default}
+.vpd div.msg.bad{color:var(--vg-red)}
+.vk .dp{display:flex;align-items:center;gap:8px;margin-top:2px}
+.vk .dp .dn{flex:1 1 auto;width:auto;cursor:default}
+.vk .dp .dx{flex:0 0 20px;width:20px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
+.vk .dp .dx:hover{color:var(--vg-red);border-color:var(--vg-red)}
+.vpd div.got{color:var(--vg-muted)}
+.vk .dn.따름{border-style:dashed;border-color:#C7C7C3;color:var(--vg-muted);font-weight:500}
 .글{font-size:12px;padding:6px 8px;color:var(--vg-muted)}
 .글.못{color:var(--vg-red);font-weight:700}
 </style>
@@ -36,25 +68,49 @@ html,body{height:100%;overflow:hidden;background:var(--vg-bg);color:var(--vg-bod
 const 출처 = '그외', 차례 = ['에이엠티','조혼가구','코티퍼','경기산업','진아산업','다성씨앤씨','현진산업'];
 let 규격 = new URLSearchParams(location.search).get('규격') || '', 팝줄 = null, 줄들 = null, 못 = [];
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'), 수글 = n => n == null ? '' : n.toLocaleString('ko-KR');
-function 그리기(){
-  if(!줄들) return; const 이름 = (팝줄 && 팝줄.이름) || '', 들 = 다른명세줄.찾기(줄들, 규격), 잼 = 이름 ? 이름맞음.만들기([이름, ...들.map(g => g.제)]) : null;
+/* 단품 연결 — 저장 자리 = 재단 줄은 재단 쪽, 그외가공 줄은 그외가공 쪽 문서 */
+const 서들 = {}, 열 = 단품서로.열쇠, 소 = c => String(c ?? '').trim().toLowerCase(), 쪽글 = { 재단:'재단 세부내역', 에이엠티:'에이엠티 그외가공', 로앤:'로앤', 이룸:'이룸산업' };
+const 자리 = { 재단:['발주역입력_단품연결', p => p.replace(/\//g, '／')], 에이엠티:['발주역입력_에이엠티가공_단품', p => 열(p).replace(/\//g, '／')] };
+let 못저장 = '', 후보들 = [], 단품들음 = false;
+const 이어짐 = () => Object.keys(쪽글).every(n => 서들[n] && 서들[n].읽음()), 연 = (쪽, p) => 이어짐() ? 단품서로.이음(서들, 쪽, p) : { 들:[], 따름:'' };   /* 네 자리를 다 읽은 뒤에만 고르게 */
+function 연결듣기(){ for(const n of Object.keys(쪽글)){ 서들[n] = 단품서로.듣기(window.db, window.fbRead, n, () => { if(이어짐()) 그리기(); }); 서들[n].약.then(() => { if(이어짐()) 그리기(); }); } }
+function 바꾸기(쪽, p, 들){   /* shortcut: 재단 문서의 품목별 연결 칸은 안 고침 — 없는 코드는 재단 쪽이 거르고 다음 저장 때 지움 */
+  const { doc, setDoc, deleteField } = window.fbRead, [칸, 문] = 자리[쪽], 첫 = 들[0];
+  setDoc(doc(window.db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', 칸, 문(p)), { 제품명:p, 단품들:들.map(d => ({ 단품코드:d.코드, 단품명:d.이름 })),
+    ...(쪽 === '재단' ? { 단품코드:첫 ? 첫.코드 : deleteField(), 단품명:첫 ? 첫.이름 : deleteField() } : {}), 고친때:new Date().toISOString() }, { merge:true })
+    .then(() => { 못저장 = ''; 그리기(); }, e => { 못저장 = '저장하지 못했습니다 ' + ((e && (e.code || e.message)) || ''); 그리기(); }); }
+function 단품칸(쪽, p){ if(!이어짐() || !열(p)) return ''; const { 들, 따름 } = 연(쪽, p);
+  return 단창.단추(p, [쪽]) + `<div class="vk" data-p="${글(p)}" data-u="${쪽}"><div class="dl">` + 들.map(d => `<div class="dp"><button type="button" class="dn${따름 ? ' 따름' : ''}" title="${글(d.이름)} ${글(d.코드)}${따름 ? ` — ${쪽글[따름]}에서 고른 단품` : ''}">${글(d.이름 || d.코드)}<span class="cd">${글(d.코드)}</span></button><button type="button" class="dx" data-c="${글(d.코드)}" title="삭제">×</button></div>`).join('') + '</div></div>'; }
+document.addEventListener('click', e => { const x = e.target.closest('.vk .dx'); if(!x) return; const { p, u } = x.closest('.vk').dataset; if(confirm('삭제하겠습니까?')) 바꾸기(u, p, 연(u, p).들.filter(d => d.코드 !== x.dataset.c)); });
+const 단창 = 고르기창.단품({ 본:() => 규격, 닫힘:() => {}, 처음:p => ({ 글:p.replace(/\s+/g, ' ').trim() }),
+  그림:input => { 후보들 = []; if(!단품들음){ 단품들음 = true; 업체단품.듣기(window.db, window.fbRead, () => 단창.다시()); }   /* 「+」 를 처음 누를 때만 읽음 */
+    const { p, u, 친 } = input.dataset, 목 = 업체단품.목록(업체단품.문서들()); if(!목) return '<div class="msg">업체별 단품명을 읽는 중…</div>';
+    후보들 = 친 ? 단품검색.찾기(목, input.value) : 이름맞음.단품차례(목, 팝줄 || {}, p); const 있 = new Set(연(u, p).들.map(d => 소(d.코드)));
+    return (후보들.length ? '' : '<div class="msg">맞는 단품 없음</div>') + 후보들.map((d, i) => { const 든 = 있.has(소(d.코드)); return `<div data-i="${i}" class="${i ? '' : 'on'}${든 ? ' got' : ''}">${든 ? '✓ ' : ''}${글(d.이름)}<span class="cd">${글(d.코드)} · ${글(d.업체)}</span></div>`; }).join(''); },
+  고름:(input, i) => { const x = 후보들[+i], { p, u } = input.dataset, { 들 } = 연(u, p); if(x && !들.some(d => 소(d.코드) === 소(x.코드))) 바꾸기(u, p, [...들, { 코드:x.코드, 이름:x.이름 }]); } });
+/* 그외가공(완제품) 줄 = 연 제품이 이어진 제품명 · 또는 규격이 맞은 재단 줄과 같은 제품명 */
+function 찾은줄(){ const 모 = new Set(((팝줄 && 팝줄.모들) || []).map(소)), 재 = new Set(다른명세줄.찾기(줄들, 규격).filter(g => g.쪽 === '재단').map(g => 열(g.제)));
+  return 다른명세줄.찾기(줄들, 규격, p => 열(p) && (재.has(열(p)) || 연('에이엠티', p).들.some(d => 모.has(소(d.코드))))); }
+function 그리기(처음){
+  if(!줄들) return; const 이름 = (팝줄 && 팝줄.이름) || '', 들 = 찾은줄(), 잼 = 이름 ? 이름맞음.만들기([이름, ...들.map(g => g.제)]) : null;
   const 순 = 이름맞음.차례(들, g => [-차례.indexOf(g.업체), 잼 ? 잼.점(g.제, 이름) : 0, 잼 ? 이름맞음.색점(이름, g.제) : 0, g.n]);   /* 업체끼리 모으고 그 안은 연 제품 이름과 많이 겹치는 것 먼저 */
-  document.getElementById('속').innerHTML = (못.length ? `<div class="글 못">읽지 못한 명세 — ${글(못.join(' · '))}</div>` : '') + (순.length ? '<table class="dpr-t"><thead><tr><th class="dpr-k">업체</th><th>제품명</th><th>품목</th><th>사이즈</th><th>수량</th><th>단가</th></tr></thead><tbody>' +
-    순.map(g => { const 단 = [...g.단들].sort((a, b) => b[1] - a[1]), 날 = [...g.날들].sort();
-      return `<tr title="${글(날[0] + (날.length > 1 ? ' ~ ' + 날[날.length - 1] : '') + ' · ' + g.n + '줄')}"><td class="dpr-k">${글(g.업체)}</td><td>${글(g.제)}</td><td>${글(g.품)}</td><td>${글(g.사)}</td><td class="num">${수글(g.수)}</td><td class="num 단가막"${단.length > 1 ? ` title="${글(단.map(([v, n]) => 수글(v) + ' ×' + n).join('\n'))}"` : ''}>${단.length ? 수글(단[0][0]) : ''}</td></tr>`; }).join('') + '</tbody></table>' : '');
-  document.getElementById('속').scrollTop = 0;
+  document.getElementById('속').innerHTML = (못저장 ? `<div class="글 못">${글(못저장)}</div>` : '') + (못.length ? `<div class="글 못">읽지 못한 명세 — ${글(못.join(' · '))}</div>` : '') + (순.length ? '<table class="dpr-t"><thead><tr><th class="dpr-k">업체</th><th>제품명</th><th>품목</th><th>사이즈</th><th>수량</th><th>단가(VAT포함)</th><th>단가</th></tr></thead><tbody>' +
+    순.map(g => { const 단 = [...g.단들].sort((a, b) => b[1] - a[1]), 날 = [...g.날들].sort(), 단칸 = `<td class="num 단가막"${단.length > 1 ? ` title="${글(단.map(([v, n]) => 수글(v) + ' ×' + n).join('\n'))}"` : ''}>${단.length ? 수글(단[0][0]) : ''}</td>`, 빈 = '<td class="num"></td>';
+      return `<tr title="${글(날[0] + (날.length > 1 ? ' ~ ' + 날[날.length - 1] : '') + ' · ' + g.n + '줄')}"><td class="dpr-k">${글(g.업체)}</td><td class="pc">${글(g.제)}${g.쪽 ? 단품칸(g.쪽, g.제) : ''}</td><td>${글(g.품)}</td><td>${글(g.사)}</td><td class="num">${수글(g.수)}</td>${g.쪽 ? 단칸 + 빈 : 빈 + 단칸}</tr>`; }).join('') + '</tbody></table>' : '');
+  if(처음) document.getElementById('속').scrollTop = 0; 단창.이음();
   if(parent !== window) parent.postMessage({ 규격팝업:출처, 줄수:순.length + (못.length ? 1 : 0), 규격 }, location.origin);
 }
-addEventListener('message', e => { if(e.origin !== location.origin || !e.data || typeof e.data.규격팝업규격 !== 'string') return; 규격 = e.data.규격팝업규격; 팝줄 = e.data.줄 || null; 그리기(); });
+addEventListener('message', e => { if(e.origin !== location.origin || !e.data || typeof e.data.규격팝업규격 !== 'string') return; 규격 = e.data.규격팝업규격; 팝줄 = e.data.줄 || null; 그리기(true); });
 if(parent !== window) parent.postMessage({ 규격팝업준비:출처 }, location.origin);
 (async () => {
   const x = await 담당자자료.창고(); if(!x){ 줄들 = []; 못 = ['입력폼 로그인 필요']; 그리기(); return; }
   const { F, fs } = x, 모 = F.collection(fs, 'erp_prices'), 칸 = 앞 => F.getDocs(F.query(모, F.where(F.documentId(), '>=', 앞), F.where(F.documentId(), '<', 앞 + '\uf8ff'))).then(q => q.docs.map(d => ({ 달:d.id.slice(-7), ...d.data() }))), D = 다른명세줄;
-  const 일 = [['에이엠티', 칸('재단_2').then(ds => ds.flatMap(D.재단))], ['조혼가구', 칸('조혼출고_').then(ds => ds.flatMap(d => D.출고(d, '조혼가구')))], ['코티퍼', 칸('코티출고_').then(ds => ds.flatMap(d => D.출고(d, '코티퍼')))],
+  const 일 = [['에이엠티', 칸('재단_2').then(ds => ds.flatMap(D.재단))], ['에이엠티 그외가공', 칸('에이엠티가공_2').then(ds => ds.flatMap(D.가공))], ['조혼가구', 칸('조혼출고_').then(ds => ds.flatMap(d => D.출고(d, '조혼가구')))], ['코티퍼', 칸('코티출고_').then(ds => ds.flatMap(d => D.출고(d, '코티퍼')))],
     ...['경기산업', '진아산업', '다성씨앤씨', '현진산업'].map(n => [n, 칸('명세서_' + n + '_').then(ds => ds.flatMap(d => D.명세서(d, n)))]),
     ['진아산업 2025년', F.getDoc(F.doc(fs, 'erp_prices', '영림원폼__진아거래명세2025')).then(d => d.exists() ? D.거래명세(d.data(), '진아산업') : [])]];
   const 답 = await Promise.allSettled(일.map(z => z[1])); 못 = 일.filter((_, i) => 답[i].status === 'rejected').map(z => z[0]); 줄들 = 답.flatMap(a => a.status === 'fulfilled' ? a.value : []); 그리기();
 })();
 </script>
+<script src="칸넓이.js?v=7"></script><script>칸넓이.달기(document.body, { 열쇠:'발주역입력_다른명세_칸넓이_팝업' });</script>
 </body>
 </html>
