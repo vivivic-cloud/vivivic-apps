@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
      판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.47.0
+     v1.49.0(12-28): 사장님 「발주일은 오늘 자동선택되어 있게 하고 상차요청일은 오늘이 기본값(이는 서류 정리를 하다가 다음날로 넘어갔을경우 현재일로 넘어가야함) 30일후가 기본값으로」
+       — 발주일 = 오늘(한국), 상차요청일 = 발주일 + 30일. 자정이 지나면 따라 바뀌고, 직접 고른 날짜는 그대로 둠
      v1.48.0(12-27): 사장님 「…1-HT14An 를 선택했으면 이 품명의 서류상 제품명에 해당 하는 모든 단품이 다 나와야 되는거 아니야? 그리고 시비엠이 상단 시비엠 칸에 표기가 되어야 확인해 가면서 수량을 넣지」
        — 서류에 코드가 하나만 적혀 상판만 이어져 있었음 → 같은 제품의 다른 부위(상판·선반우라지판·측판 / 선반·측판 / 상부장·하부장)를 `짝단품` 이 함께 냄. 부피 칸은 표 위에 붙어 다니며 지금까지 합계를 보임(CBM 자료 없는 제품은 빠진 개수)
      v1.47.0(12-27): 사장님 「발주서만들기 단품을 고르면 해당 서류제품명이 나타나고 이에 포함된 다른 단품도 보여줘서 추가하게 해야지」
@@ -293,7 +295,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.48.0</div>
+  <div class="badge">v1.49.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -756,6 +758,10 @@ function 발주(k){
   return 발주들[k];
 }
 const 발주적기 = k => { try{ localStorage.setItem(발주자리(k), JSON.stringify(발주들[k])); }catch(e){} };
+/* v1.49.0 날짜를 안 골랐으면('' 로 저장) 볼 때마다 셈 → 자정이 지나면 저절로 넘어감. 고른 날짜만 저장됨 */
+const 발날 = 발 => { const 발주일 = 발.발주일 || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); return { 발주일, 상차일: 발.상차일 || new Date(Date.parse(발주일) + 30 * 86400e3).toISOString().slice(0, 10) }; };
+function 날칠(){ if(!업 || !발주들[업]) return; for(const [열, 값] of Object.entries(발날(발주들[업]))){ const t = document.querySelector(`#속 [data-발="${열}"]`); if(t && t !== document.activeElement && t.value !== 값) t.value = 값; } }
+setInterval(날칠, 30000); document.addEventListener('visibilitychange', 날칠); document.getElementById('속').addEventListener('focusout', () => setTimeout(날칠));
 const 발단품 = x => ((그룹(x) || {}).체크 || []);
 /* 발.양 = {서류제품 열쇠: 수량(0 = 골랐고 수량 전)} · 발.단 = {열쇠: 고른 단품코드들}, 없으면 이어진 단품 모두. 수량은 서류제품 한 줄에 하나뿐이라 단품을 여러 개 골라도 안 늘어남 */
 /* v1.48.0 같은 제품의 나머지 부위 단품 = 단품명에서 부위 글자만 다른 것. 서류에는 한 줄(코드 하나)이라 연결은 하나뿐이지만 해피코 구매발주는 늘 같은 수량으로 함께 나감. 저장은 안 하고 고를 수 있게만 냄. 그로브 다리(3/3)는 따로 발주해 안 냄 */
@@ -783,20 +789,20 @@ const 줄부피 = (k, r) => { const 부 = 개부(k, r); return 부 ? `${r.양 ? 
 const 부피글 = k => { const { 없 } = 부피셈(k); return 없.length ? `CBM 자료가 없는 제품 ${없.length}개는 빠짐` : ''; };
 /* 고른 것으로 품목등록·수입Order 값을 만듦. 그 뒤 단계는 받은 서류가 있어야 해서 시험 차수만 값이 있음 */
 function 단계들(k){
-  const 발 = 발주(k), 고 = 발고름(k), 시험 = 발.차수 === 발주틀[k].시험, 원 = 영입[k].단계, 줄 = 고.flatMap(r => r.코드들.map(c => ({ c, 명: 코드명.get(c) || '', 양: r.양 })));
+  const 본 = 발주(k), 발 = { ...본, ...(본.만든 && 본.만든.차수 === 본.차수 ? 본.만든 : 발날(본)) }, 고 = 발고름(k), 시험 = 발.차수 === 발주틀[k].시험, 원 = 영입[k].단계, 줄 = 고.flatMap(r => r.코드들.map(c => ({ c, 명: 코드명.get(c) || '', 양: r.양 })));
   const 안 = 고.filter(r => !r.코드들.length).map(r => r.x.값['ITEM NAME/COLOR\n(KRO)']), 덧 = 안.length ? [`영림원에 넣을 단품이 없어 빠진 제품: ${안.join(', ')}. 「발주서 만들기」에서 단품을 고르거나 「단품매칭」에서 연결해 주세요.`] : [];
   const 여럿 = 고.filter(r => r.코드들.length > 1).map(r => r.x.값[발명]);
   const 옛 = new Map(원[0].표.줄.map(r => [r.값[1], r.값])), 볼 = { 'P/O Date': 발.발주일, 'P/O No.': `HPC ${발.차수}` };
   return 원.map((d, i) => i === 0 ? { ...d, 표: { ...d.표, 줄: [...new Map(줄.map(r => [r.c, r])).values()].map(r => ({ 값: 옛.get(r.c) || [r.명, r.c, '', '', '상품', 'EA', '', '사용', '외자'] })) }, 다음: [...덧, ...(시험 ? d.다음 : ['영림원에 이미 있는 품목은 빼고 등록합니다. 품목소분류가 빈 줄은 영림원에서 골라 주세요.'])] }
-    : i === 1 ? { ...d, 칸: d.칸.map(c => c.이름 in 볼 ? { ...c, 값: 볼[c.이름] } : c.이름 === '환율' ? { ...c, 볼: c.볼.replace(/\d{4}-\d\d-\d\d/, 발.발주일 || '발주일') } : c), 표: { ...d.표, 줄: 줄.map(r => ({ 값: [r.c, r.명, 'EA', '발주서 PRICE 칸', String(r.양), 발.상차일] })) }, 다음: [...덧, ...(여럿.length ? [`단품을 여러 개로 나눠 넣는 제품: ${여럿.join(', ')}. 발주서 단가는 제품 하나의 값이라, 단품마다 그대로 넣으면 금액이 늘어납니다. 단품들의 단가 합이 발주서 단가가 되게 나눠 주세요.`] : []), ...d.다음] }
+    : i === 1 ? { ...d, 칸: d.칸.map(c => c.이름 in 볼 ? { ...c, 값: 볼[c.이름] } : c.이름 === '환율' ? { ...c, 볼: c.볼.replace(/\d{4}-\d\d-\d\d/, 발.발주일) } : c), 표: { ...d.표, 줄: 줄.map(r => ({ 값: [r.c, r.명, 'EA', '발주서 PRICE 칸', String(r.양), 발.상차일] })) }, 다음: [...덧, ...(여럿.length ? [`단품을 여러 개로 나눠 넣는 제품: ${여럿.join(', ')}. 발주서 단가는 제품 하나의 값이라, 단품마다 그대로 넣으면 금액이 늘어납니다. 단품들의 단가 합이 발주서 단가가 되게 나눠 주세요.`] : []), ...d.다음] }
     : 시험 ? d : { 이름: d.이름, 화면: d.화면, 다음: ['발주한 뒤 업체에서 서류가 와야 넣을 수 있는 단계입니다. 지금은 시험 차수(26-25차)만 값이 있습니다.'] });
 }
 function 발주쪽(k){
-  const 발 = 발주(k), 줄 = 발줄들(k, 발.틀), 담 = 발담김(k), 수 = 발고름(k);
+  const 발 = 발주(k), 줄 = 발줄들(k, 발.틀), 담 = 발담김(k), 수 = 발고름(k), 날 = 발날(발);
   if(!줄.size) return '<p>발주서 제품 목록을 읽는 중입니다…</p>';
   const 칸 = (열, 이름, 꼴, 값 = 발[열]) => `<label>${이름}<input data-발="${열}" ${꼴} value="${글(값)}"></label>`;
   return `<div class="months"><button type="button" class="chip" data-발시작="새">새로 시작</button><button type="button" class="chip" data-발시작="시험">${발주틀[k].시험}차와 같은 내용 넣기</button></div>
-<div class="발칸">${칸('차수', '차수', 'inputmode="numeric" autocomplete="off"')}${칸('발주일', '발주일', 'type="date"')}${칸('상차일', '상차요청일', 'type="date"')}<label class="넓">필수 체크사항<textarea data-발="체크" rows="2">${글(발.체크)}</textarea></label></div>
+<div class="발칸">${칸('차수', '차수', 'inputmode="numeric" autocomplete="off"')}${칸('발주일', '발주일', 'type="date"', 날.발주일)}${칸('상차일', '상차요청일', 'type="date"', 날.상차일)}<label class="넓">필수 체크사항<textarea data-발="체크" rows="2">${글(발.체크)}</textarea></label></div>
 <div class="발부피">${칸('용적', '부피(CBM)', 'inputmode="decimal" autocomplete="off"', 머리부피(k))}<small id="부피합" role="status">${글(부피글(k))}</small></div>
 <input type="search" class="발찾" data-발찾 autocomplete="off" placeholder="단품명이나 단품코드로 찾아 추가" aria-label="발주할 단품 찾기"><div class="발후보" hidden></div>
 ${담.length ? `<div class="표통"><table class="dpr-t 영입표 발표"><thead><tr><th>서류제품명과 단품</th><th>수량</th></tr></thead><tbody>${담.map(r => { const 명 = r.x.값[발명], 키 = 글(r.키);
@@ -815,8 +821,8 @@ function 발후보(글자){
   상자.hidden = false;
 }
 async function 발주서만들기(k){
-  const 발 = 발주(k), 정 = 발주틀[k], 처음 = 정.틀[발.틀], 용적 = 머리부피(k), 점 = d => d.replace(/-/g, '.');
-  if(!/^\d\d-\d+$/.test(발.차수) || !발.발주일 || !발.상차일) throw new Error('차수(예: 26-29)와 발주일, 상차요청일을 넣어 주세요');
+  const 본 = 발주(k), 발 = { ...본, ...발날(본) }, 정 = 발주틀[k], 처음 = 정.틀[발.틀], 용적 = 머리부피(k), 점 = d => d.replace(/-/g, '.');
+  if(!/^\d\d-\d+$/.test(발.차수)) throw new Error('차수(예: 26-29)를 넣어 주세요');
   const 빈 = 발담김(k).filter(r => !(r.양 > 0)).map(r => r.x.값[발명]); if(빈.length) throw new Error(`수량을 넣지 않은 제품이 있습니다: ${빈.join(', ')}`);
   if(!벤로) throw new Error('발주서에는 단가가 들어갑니다. 벤더피아에 로그인된 크롬에서 만들어 주세요');
   const 창 = await 담당자자료.창고(); if(!창) throw new Error('발주서에는 단가가 들어갑니다. 외주자료 입력폼에 로그인한 뒤 다시 눌러 주세요');
@@ -829,6 +835,7 @@ async function 발주서만들기(k){
   if(발.체크 !== 처음.체크) 바뀐.B11 = 발.체크;
   const 묶 = 발주서틀.만들기(XLSX, s.data(), new Map(Object.entries(발.양)), 바뀐, [발.틀, 발.차수], 발.차수 === 발.틀 ? {} : Object.fromEntries(발고름(k).map(r => [r.키, (개부(k, r) || {}).개당])));   /* 같은 차수를 다시 만들 땐 원본 그대로 */
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([묶], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = `HPC-${발.차수}차_${발.발주일.replace(/-/g, '')}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  본.만든 = { 차수: 발.차수, 발주일: 발.발주일, 상차일: 발.상차일 }; 발주적기(k);   /* 만든 발주서와 수입Order 단계의 날짜가 자정 뒤에도 같게 */
   return a.download;
 }
 /* 사람이 영림원에 직접 넣을 값. 여기서 영림원으로 보내는 것은 없음 */
@@ -848,7 +855,7 @@ function 부피칠(){
 }
 document.getElementById('속').addEventListener('input', e => {
   const t = e.target, 발 = 업 && 발주들[업]; if(!발) return;
-  if(t.dataset.발){ 발[t.dataset.발] = t.value.trim(); if(t.dataset.발 === '용적') 발.용손 = !!발.용적; }
+  if(t.dataset.발){ 발[t.dataset.발] = t.value.trim(); if(t.dataset.발 === '용적') 발.용손 = !!발.용적; else if(/일$/.test(t.dataset.발)){ delete 발.만든; 날칠(); } }
   else if(t.dataset.발양 !== undefined){ const n = 수로(t.value.replace(/[^\d]/g, '')); 발.양[t.dataset.발양] = n; if(!발.용손) 발.용적 = ''; 부피칠(); const 수 = 발고름(업); document.getElementById('발셈').textContent = 발셈글(수); document.querySelector('[data-발만들기]').disabled = !수.length; }
   else if(t.dataset.발단){ (발.단 = 발.단 || {})[t.dataset.발단] = [...document.querySelectorAll('#속 [data-발단]')].filter(a => a.dataset.발단 === t.dataset.발단 && a.checked).map(a => a.dataset.코드); }
   else if(t.dataset.발찾 !== undefined) return 발후보(t.value);
