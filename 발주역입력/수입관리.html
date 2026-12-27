@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
      판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.47.0
+     v1.48.0(12-27): 사장님 「…1-HT14An 를 선택했으면 이 품명의 서류상 제품명에 해당 하는 모든 단품이 다 나와야 되는거 아니야? 그리고 시비엠이 상단 시비엠 칸에 표기가 되어야 확인해 가면서 수량을 넣지」
+       — 서류에 코드가 하나만 적혀 상판만 이어져 있었음 → 같은 제품의 다른 부위(상판·선반우라지판·측판 / 선반·측판 / 상부장·하부장)를 `짝단품` 이 함께 냄. 부피 칸은 표 위에 붙어 다니며 지금까지 합계를 보임(CBM 자료 없는 제품은 빠진 개수)
      v1.47.0(12-27): 사장님 「발주서만들기 단품을 고르면 해당 서류제품명이 나타나고 이에 포함된 다른 단품도 보여줘서 추가하게 해야지」
        — 찾기 = 벤더피아 단품. 고르면 이어진 서류제품명 한 줄이 생기고 같은 제품명의 다른 단품은 체크로 추가. 수량은 서류제품명 줄에 하나(단품을 여러 개 골라도 발주서 수량은 그대로)
        — 「단품연결 안된건 벤더피아단품 추가로 연결되게해주고」: 그 줄에서 단품매칭과 같은 찾기·체크(`체들` → `_단품연결`)
@@ -276,9 +278,11 @@ html,body{height:100%;overflow:hidden}
 .복사{font:inherit;font-weight:600;color:var(--vg-ink);background:var(--vg-fill);border:0;border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;overflow-wrap:anywhere}.복사:hover{background:var(--vg-edge)}
 .영칸 .빈{color:var(--vg-red);font-weight:600}
 .발칸{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:10px 0}.발칸 label{font-size:13px;font-weight:700;color:var(--vg-ink)}.발칸 .넓{grid-column:1/-1}
+.발부피{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 0;background:#fff}.발부피 label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--vg-ink);white-space:nowrap}.발부피 input{width:110px;min-height:40px;padding:8px 10px;font:inherit;font-size:16px;font-weight:700;border:1px solid var(--vg-edge);border-radius:8px;background:#fff}.발부피 small{font-size:12px;color:var(--vg-red)}
+@media (max-width:600px),(max-height:600px){#속>.박스판:has(.발부피){overflow:visible}}   /* 폰은 바깥(.wrap)이 밀려서, 여기가 overflow 면 안 붙음 */
 .발칸 input,.발칸 textarea,.발찾{display:block;width:100%;min-height:40px;margin-top:4px;padding:8px 10px;font:inherit;font-size:16px;font-weight:400;border:1px solid var(--vg-edge);border-radius:8px;background:#fff}
 .dpr-t.발표{table-layout:fixed;width:100%;min-width:0}#속 .발표 th:last-child{width:96px}.발표 td{vertical-align:middle;white-space:normal;overflow-wrap:anywhere}.발표 td *{white-space:normal}.발표 td>b{display:block;font-weight:600}.발표 td>small{display:block}.발표 input[type=text]{width:76px;min-height:40px;padding:6px 8px;font:inherit;font-size:16px;text-align:right;border:1px solid var(--vg-edge);border-radius:8px}
-.발표 .단고{display:flex;align-items:flex-start;gap:8px;padding:6px 0}.발표 .단고 input{width:20px;height:20px;margin:0;flex:none}.발표 .발뺌{display:block;min-height:32px;padding:4px 0;font:inherit;font-size:13px;color:var(--vg-body);background:none;border:0;text-decoration:underline;cursor:pointer}
+.발표 .단고{display:flex;align-items:flex-start;gap:8px;padding:6px 0}.발표 .단고>div{min-width:0}.발표 .단고 button{white-space:normal;overflow-wrap:anywhere}.발표 .단고 input{width:20px;height:20px;margin:0;flex:none}.발표 .발뺌{display:block;min-height:32px;padding:4px 0;font:inherit;font-size:13px;color:var(--vg-body);background:none;border:0;text-decoration:underline;cursor:pointer}
 .발후보{max-height:300px;overflow:auto;margin-top:6px;border:1px solid var(--vg-edge);border-radius:8px}.발후보[hidden]{display:none}.발후보 button{display:block;width:100%;min-height:44px;padding:8px 10px;font:inherit;font-size:14px;text-align:left;color:var(--vg-ink);background:#fff;border:0;border-bottom:1px solid var(--vg-edge);cursor:pointer;overflow-wrap:anywhere}.발후보 button:hover,.발후보 button:focus-visible{background:var(--vg-fill)}.발후보 small{display:block;font-size:12.5px;color:#6f6f6b}.발후보 p{padding:10px}
 .발끝{position:sticky;bottom:0;background:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0}.발끝 button{min-height:44px;padding:10px 18px;font:inherit;font-weight:700;color:#fff;background:var(--vg-ink);border:0;border-radius:8px;cursor:pointer}.발끝 button:disabled{opacity:.4}.months a.chip{text-decoration:none}.단계줄{padding-bottom:12px}
 @media (max-width:600px){.영칸{grid-template-columns:96px minmax(0,1fr)}}
@@ -289,7 +293,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.47.0</div>
+  <div class="badge">v1.48.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -754,22 +758,37 @@ function 발주(k){
 const 발주적기 = k => { try{ localStorage.setItem(발주자리(k), JSON.stringify(발주들[k])); }catch(e){} };
 const 발단품 = x => ((그룹(x) || {}).체크 || []);
 /* 발.양 = {서류제품 열쇠: 수량(0 = 골랐고 수량 전)} · 발.단 = {열쇠: 고른 단품코드들}, 없으면 이어진 단품 모두. 수량은 서류제품 한 줄에 하나뿐이라 단품을 여러 개 골라도 안 늘어남 */
-const 발담김 = k => { const 발 = 발주(k), 줄 = 발줄들(k, 발.틀); return Object.keys(발.양).filter(키 => 줄.has(키)).map(키 => { const x = 줄.get(키), 모두 = 발단품(x), 단 = (발.단 || {})[키]; return { 키, x, 양: 발.양[키], 모두, 코드들: 단 ? 모두.filter(c => 단.includes(c)) : 모두 }; }); };
+/* v1.48.0 같은 제품의 나머지 부위 단품 = 단품명에서 부위 글자만 다른 것. 서류에는 한 줄(코드 하나)이라 연결은 하나뿐이지만 해피코 구매발주는 늘 같은 수량으로 함께 나감. 저장은 안 하고 고를 수 있게만 냄. 그로브 다리(3/3)는 따로 발주해 안 냄 */
+const 부위들 = [/\((선반|측판)\)/, /(상판|선반,\s*우라,\s*지판|측판)/, /([상하])부장/];
+const 부위 = c => { const 명 = 코드명.get(c) || '', i = 부위들.findIndex(a => a.test(명)); return i < 0 ? null : { 짝: i + 명.replace(부위들[i], '').replace(/[\s_-]/g, ''), 곳: 명.match(부위들[i])[1].replace(/\s/g, '') }; };
+let 부위앞 = { 코드명: null, 맵: null };
+function 짝단품(코드들){
+  if(부위앞.코드명 !== 코드명){ const 맵 = new Map(); for(const c of 코드명.keys()){ const b = 부위(c); if(b) 맵.set(b.짝, [...(맵.get(b.짝) || []), { c, 곳: b.곳 }]); } 부위앞 = { 코드명, 맵 }; }
+  const 답 = [...코드들], 앞같음 = (a, b) => { let i = 0; while(i < a.length && a[i] === b[i]) i++; return i; };
+  for(const c of 코드들){
+    const b = 부위(c); if(!b) continue;
+    const 다 = 부위앞.맵.get(b.짝) || [];   /* 같은 부위가 두 코드(HP-ac12d · ac12d-2)면 코드 앞이 더 닮은 것 */
+    for(const 곳 of new Set(다.map(d => d.곳))) if(!답.some(a => { const e = 부위(a); return e && e.짝 === b.짝 && e.곳 === 곳; })) 답.push(다.filter(d => d.곳 === 곳).reduce((a, d) => 앞같음(d.c, c) > 앞같음(a.c, c) ? d : a).c);
+  }
+  return 답;
+}
+const 발담김 = k => { const 발 = 발주(k), 줄 = 발줄들(k, 발.틀); return Object.keys(발.양).filter(키 => 줄.has(키)).map(키 => { const x = 줄.get(키), 이은 = 발단품(x), 모두 = 짝단품(이은), 단 = (발.단 || {})[키]; return { 키, x, 양: 발.양[키], 모두, 코드들: 단 ? 모두.filter(c => 단.includes(c)) : 이은 }; }); };
 const 발고름 = k => 발담김(k).filter(r => r.양 > 0);
 const 개부 = (k, r) => { const 원 = Number(r.x.값['cbm (2)']); return 원 > 0 ? { 개당: 원, 근거: '발주서' } : (부피들[k] || {})[r.키]; };
 const 소수 = (n, 자) => n.toLocaleString('ko', { maximumFractionDigits: 자 });
 function 부피셈(k){ const 고 = 발고름(k), 없 = 고.filter(r => !개부(k, r)).map(r => r.x.값[발명]); return { 합: 고.reduce((a, r) => a + (개부(k, r) || { 개당: 0 }).개당 * r.양, 0), 없, 수: 고.length }; }
-/* 머리 부피(ABT … cbm) = 직접 적은 값, 없으면 합계. CBM 모르는 제품이 있으면 적게 나오므로 비워 두고 알림 */
-const 머리부피 = k => { const 발 = 발주(k), 셈 = 부피셈(k); return 발.용적 || (셈.수 && !셈.없.length ? String(Math.round(셈.합)) : ''); };
+/* v1.48.0 머리 부피(ABT … cbm) = 직접 적은 값, 없으면 지금까지 합계(수량을 넣는 동안 위에 붙어 보임). 화면 값 그대로 발주서에 들어감 */
+const 머리부피 = k => { const 발 = 발주(k), 합 = 부피셈(k).합; return 발.용적 || (합 ? String(Math.round(합 * 10) / 10) : ''); };
 const 줄부피 = (k, r) => { const 부 = 개부(k, r); return 부 ? `${r.양 ? `<b>${소수(부.개당 * r.양, 3)} CBM</b><br>` : ''}개당 ${부.개당} (${글(부.근거)})` : 'CBM 자료 없음'; };
-const 부피글 = k => { const { 합, 없, 수 } = 부피셈(k); return !수 ? '' : `전체 ${소수(합, 2)} CBM` + (없.length ? ` (CBM 자료가 없어 빠진 제품: ${없.join(', ')}. 위 부피 칸은 직접 적어 주세요)` : ''); };
+const 부피글 = k => { const { 없 } = 부피셈(k); return 없.length ? `CBM 자료가 없는 제품 ${없.length}개는 빠짐` : ''; };
 /* 고른 것으로 품목등록·수입Order 값을 만듦. 그 뒤 단계는 받은 서류가 있어야 해서 시험 차수만 값이 있음 */
 function 단계들(k){
   const 발 = 발주(k), 고 = 발고름(k), 시험 = 발.차수 === 발주틀[k].시험, 원 = 영입[k].단계, 줄 = 고.flatMap(r => r.코드들.map(c => ({ c, 명: 코드명.get(c) || '', 양: r.양 })));
   const 안 = 고.filter(r => !r.코드들.length).map(r => r.x.값['ITEM NAME/COLOR\n(KRO)']), 덧 = 안.length ? [`영림원에 넣을 단품이 없어 빠진 제품: ${안.join(', ')}. 「발주서 만들기」에서 단품을 고르거나 「단품매칭」에서 연결해 주세요.`] : [];
+  const 여럿 = 고.filter(r => r.코드들.length > 1).map(r => r.x.값[발명]);
   const 옛 = new Map(원[0].표.줄.map(r => [r.값[1], r.값])), 볼 = { 'P/O Date': 발.발주일, 'P/O No.': `HPC ${발.차수}` };
   return 원.map((d, i) => i === 0 ? { ...d, 표: { ...d.표, 줄: [...new Map(줄.map(r => [r.c, r])).values()].map(r => ({ 값: 옛.get(r.c) || [r.명, r.c, '', '', '상품', 'EA', '', '사용', '외자'] })) }, 다음: [...덧, ...(시험 ? d.다음 : ['영림원에 이미 있는 품목은 빼고 등록합니다. 품목소분류가 빈 줄은 영림원에서 골라 주세요.'])] }
-    : i === 1 ? { ...d, 칸: d.칸.map(c => c.이름 in 볼 ? { ...c, 값: 볼[c.이름] } : c.이름 === '환율' ? { ...c, 볼: c.볼.replace(/\d{4}-\d\d-\d\d/, 발.발주일 || '발주일') } : c), 표: { ...d.표, 줄: 줄.map(r => ({ 값: [r.c, r.명, 'EA', '발주서 PRICE 칸', String(r.양), 발.상차일] })) }, 다음: [...덧, ...d.다음] }
+    : i === 1 ? { ...d, 칸: d.칸.map(c => c.이름 in 볼 ? { ...c, 값: 볼[c.이름] } : c.이름 === '환율' ? { ...c, 볼: c.볼.replace(/\d{4}-\d\d-\d\d/, 발.발주일 || '발주일') } : c), 표: { ...d.표, 줄: 줄.map(r => ({ 값: [r.c, r.명, 'EA', '발주서 PRICE 칸', String(r.양), 발.상차일] })) }, 다음: [...덧, ...(여럿.length ? [`단품을 여러 개로 나눠 넣는 제품: ${여럿.join(', ')}. 발주서 단가는 제품 하나의 값이라, 단품마다 그대로 넣으면 금액이 늘어납니다. 단품들의 단가 합이 발주서 단가가 되게 나눠 주세요.`] : []), ...d.다음] }
     : 시험 ? d : { 이름: d.이름, 화면: d.화면, 다음: ['발주한 뒤 업체에서 서류가 와야 넣을 수 있는 단계입니다. 지금은 시험 차수(26-25차)만 값이 있습니다.'] });
 }
 function 발주쪽(k){
@@ -777,11 +796,11 @@ function 발주쪽(k){
   if(!줄.size) return '<p>발주서 제품 목록을 읽는 중입니다…</p>';
   const 칸 = (열, 이름, 꼴, 값 = 발[열]) => `<label>${이름}<input data-발="${열}" ${꼴} value="${글(값)}"></label>`;
   return `<div class="months"><button type="button" class="chip" data-발시작="새">새로 시작</button><button type="button" class="chip" data-발시작="시험">${발주틀[k].시험}차와 같은 내용 넣기</button></div>
-<div class="발칸">${칸('차수', '차수', 'inputmode="numeric" autocomplete="off"')}${칸('발주일', '발주일', 'type="date"')}${칸('상차일', '상차요청일', 'type="date"')}${칸('용적', '부피(CBM)', 'inputmode="decimal" autocomplete="off"', 머리부피(k))}<label class="넓">필수 체크사항<textarea data-발="체크" rows="2">${글(발.체크)}</textarea></label></div>
+<div class="발칸">${칸('차수', '차수', 'inputmode="numeric" autocomplete="off"')}${칸('발주일', '발주일', 'type="date"')}${칸('상차일', '상차요청일', 'type="date"')}<label class="넓">필수 체크사항<textarea data-발="체크" rows="2">${글(발.체크)}</textarea></label></div>
+<div class="발부피">${칸('용적', '부피(CBM)', 'inputmode="decimal" autocomplete="off"', 머리부피(k))}<small id="부피합" role="status">${글(부피글(k))}</small></div>
 <input type="search" class="발찾" data-발찾 autocomplete="off" placeholder="단품명이나 단품코드로 찾아 추가" aria-label="발주할 단품 찾기"><div class="발후보" hidden></div>
 ${담.length ? `<div class="표통"><table class="dpr-t 영입표 발표"><thead><tr><th>서류제품명과 단품</th><th>수량</th></tr></thead><tbody>${담.map(r => { const 명 = r.x.값[발명], 키 = 글(r.키);
     return `<tr><td><b>${글(명)}</b><small>${글(r.x.값['ITEM NAME\n(ENG)'])}</small>${그룹(r.x) && (!r.모두.length || 머문.has(그룹(r.x).키)) ? `<small>${r.모두.length ? '연결한 단품입니다. 더 연결하려면 +를 누르세요.' : '단품 연결 안 됨. 벤더피아 단품을 찾아 체크하면 연결됩니다.'}</small>${체들(그룹(r.x), 3, true)}` : !r.모두.length ? '<small>단품 연결 안 됨</small>' : r.모두.length === 1 ? 발단추(r.모두[0]) : `<small>이 제품에 포함된 단품입니다. 넣을 단품을 체크하세요.</small>${r.모두.map(c => `<div class="단고"><input type="checkbox" data-발단="${키}" data-코드="${글(c)}"${r.코드들.includes(c) ? ' checked' : ''} aria-label="${글(코드명.get(c) || c)} 추가"><div>${발단추(c)}</div></div>`).join('')}`}</td><td><input type="text" inputmode="numeric" autocomplete="off" data-발양="${키}" value="${r.양 || ''}" aria-label="${글(명)} 수량"><button type="button" class="발뺌" data-발뺌="${키}" aria-label="${글(명)} 빼기">빼기</button><small data-줄부피="${키}">${줄부피(k, r)}</small></td></tr>`; }).join('')}</tbody></table></div>` : ''}
-<p id="부피합" role="status">${글(부피글(k))}</p>
 <div class="발끝"><button type="button" data-발만들기${수.length ? '' : ' disabled'}>발주서 만들기</button><span id="발셈" role="status">${발셈글(수)}</span></div>`;
 }
 const 발명 = 'ITEM NAME/COLOR\n(KRO)', 발단추 = c => VP단품단추.단추글(c, 코드명.get(c) || c);
@@ -789,7 +808,7 @@ const 발셈글 = 수 => 수.length ? `${수.length}개 제품, 모두 ${수.red
 /* 단품 하나가 서류제품 여러 개에 이어졌으면 줄이 따로 나와 고를 수 있음 · 단품이 없는 서류제품은 제품명으로 */
 function 발후보(글자){
   const 상자 = document.querySelector('#속 .발후보'), 발 = 발주(업), 목록 = [];
-  for(const [키, x] of 발줄들(업, 발.틀)){ const 명 = x.값[발명], 뒤 = `${명} ${x.값['ITEM NAME\n(ENG)'] || ''}`, 단 = 발단품(x); for(const c of 단.length ? 단 : ['']) 목록.push({ 키, c, 명, 단명: c && (코드명.get(c) || c), 이름: `${c ? 코드명.get(c) || '' : ''} ${뒤}`, 코드: `${c} ${x.값['code#'] || ''}` }); }
+  for(const [키, x] of 발줄들(업, 발.틀)){ const 명 = x.값[발명], 뒤 = `${명} ${x.값['ITEM NAME\n(ENG)'] || ''}`, 단 = 짝단품(발단품(x)); for(const c of 단.length ? 단 : ['']) 목록.push({ 키, c, 명, 단명: c && (코드명.get(c) || c), 이름: `${c ? 코드명.get(c) || '' : ''} ${뒤}`, 코드: `${c} ${x.값['code#'] || ''}` }); }
   const 맞 = 단품검색.찾기(목록, 글자), 담 = new Map(발담김(업).map(r => [r.키, r.코드들]));
   상자.innerHTML = 맞.map(d => `<button type="button" data-발넣기="${글(d.키)}" data-코드="${글(d.c)}">${글(d.c ? `${d.단명} (${d.c})` : d.명)}<small>${d.c ? '서류제품명: ' + 글(d.명) : '단품 연결 안 됨'}${담.has(d.키) && (!d.c || 담.get(d.키).includes(d.c)) ? ' · 이미 고름' : ''}</small></button>`).join('')
     || '<p>해피코 서류제품에 연결된 단품 중에는 없습니다. 서류제품명으로 찾아 고르면 그 줄에서 단품을 연결할 수 있습니다.</p>';
