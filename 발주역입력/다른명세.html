@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- 발주역입력 / 다른명세 — 영림원품목등록 규격 팝업(규격찾기.js) 안에만 뜨는 틀. 로앤·이룸 말고 다른 가공업체 명세 중 그 사이즈(±2mm, 가로세로 뒤바뀜 포함) 줄.
+     판 번호: v1.0.0
+     v1.0.0(12-27): 사장님 「품목등록업로드 규격 클릭시 나타나는 로앤이룸명세서 팝업에 에이엠티의 명세도 나타나게 해줘」 · 「그외 조혼 경기등의 가공업체에 관련 사이즈가 있다면 이들도 나타나게 해줘」.
+     자료(읽기만) = 담당자 전용 칸 erp_prices: 재단_* · 조혼출고_* · 코티출고_* · 명세서_{경기산업|진아산업|다성씨앤씨|현진산업}_* · 영림원폼__진아거래명세2025. 저장 없음. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>다른 업체 명세 — 발주역입력</title>
+<script src="../shared/담당자자료.js?v=2"></script><script src="단가막.js?v=2"></script><script src="이름맞음.js?v=2"></script><script src="다른명세줄.js?v=1"></script>
+<style>
+/* 로앤.html 규격 팝업과 같은 값 */
+:root{--vg-bg:#fff;--vg-ink:#111110;--vg-body:#1A1A19;--vg-muted:#9C9C98;--vg-fill:#F4F4F2;--vg-red:#FF3B30}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--vg-bg);color:var(--vg-body);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif}
+.표통{height:100%;overflow:auto}
+@supports not selector(::-webkit-scrollbar){.표통{scrollbar-width:thin;scrollbar-color:#C7C7C3 var(--vg-fill)}}
+.표통::-webkit-scrollbar{width:10px;height:10px}
+.표통::-webkit-scrollbar-track,.표통::-webkit-scrollbar-corner{background:var(--vg-fill)}
+.표통::-webkit-scrollbar-thumb{background:#C7C7C3;border-radius:10px}
+.dpr-t{width:max-content;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;border-top:1px solid #C7C7C3;border-left:1px solid #C7C7C3}
+.dpr-t th,.dpr-t td{border-right:1px solid #D6D6D3;border-bottom:1px solid #D6D6D3;white-space:nowrap;font-size:11.5px;line-height:1.3}
+.dpr-t th{font-weight:800;color:var(--vg-ink);text-align:center;padding:4px 5px;background:var(--vg-fill);border-bottom:1px solid #C7C7C3;position:sticky;top:0;z-index:2}
+.dpr-t td{padding:2px 5px;background:var(--vg-bg)}
+.dpr-t td.num{text-align:right}
+.dpr-t .dpr-k{position:sticky;left:0;z-index:1;font-weight:700;color:var(--vg-ink)}
+.dpr-t th.dpr-k{z-index:3}
+.글{font-size:12px;padding:6px 8px;color:var(--vg-muted)}
+.글.못{color:var(--vg-red);font-weight:700}
+</style>
+</head>
+<body>
+<div class="표통" id="속"><div class="글">읽는 중입니다…</div></div>
+<script>
+const 출처 = '그외', 차례 = ['에이엠티','조혼가구','코티퍼','경기산업','진아산업','다성씨앤씨','현진산업'];
+let 규격 = new URLSearchParams(location.search).get('규격') || '', 팝줄 = null, 줄들 = null, 못 = [];
+const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'), 수글 = n => n == null ? '' : n.toLocaleString('ko-KR');
+function 그리기(){
+  if(!줄들) return; const 이름 = (팝줄 && 팝줄.이름) || '', 들 = 다른명세줄.찾기(줄들, 규격), 잼 = 이름 ? 이름맞음.만들기([이름, ...들.map(g => g.제)]) : null;
+  const 순 = 이름맞음.차례(들, g => [-차례.indexOf(g.업체), 잼 ? 잼.점(g.제, 이름) : 0, 잼 ? 이름맞음.색점(이름, g.제) : 0, g.n]);   /* 업체끼리 모으고 그 안은 연 제품 이름과 많이 겹치는 것 먼저 */
+  document.getElementById('속').innerHTML = (못.length ? `<div class="글 못">읽지 못한 명세 — ${글(못.join(' · '))}</div>` : '') + (순.length ? '<table class="dpr-t"><thead><tr><th class="dpr-k">업체</th><th>제품명</th><th>품목</th><th>사이즈</th><th>수량</th><th>단가</th></tr></thead><tbody>' +
+    순.map(g => { const 단 = [...g.단들].sort((a, b) => b[1] - a[1]), 날 = [...g.날들].sort();
+      return `<tr title="${글(날[0] + (날.length > 1 ? ' ~ ' + 날[날.length - 1] : '') + ' · ' + g.n + '줄')}"><td class="dpr-k">${글(g.업체)}</td><td>${글(g.제)}</td><td>${글(g.품)}</td><td>${글(g.사)}</td><td class="num">${수글(g.수)}</td><td class="num 단가막"${단.length > 1 ? ` title="${글(단.map(([v, n]) => 수글(v) + ' ×' + n).join('\n'))}"` : ''}>${단.length ? 수글(단[0][0]) : ''}</td></tr>`; }).join('') + '</tbody></table>' : '');
+  document.getElementById('속').scrollTop = 0;
+  if(parent !== window) parent.postMessage({ 규격팝업:출처, 줄수:순.length + (못.length ? 1 : 0), 규격 }, location.origin);
+}
+addEventListener('message', e => { if(e.origin !== location.origin || !e.data || typeof e.data.규격팝업규격 !== 'string') return; 규격 = e.data.규격팝업규격; 팝줄 = e.data.줄 || null; 그리기(); });
+if(parent !== window) parent.postMessage({ 규격팝업준비:출처 }, location.origin);
+(async () => {
+  const x = await 담당자자료.창고(); if(!x){ 줄들 = []; 못 = ['입력폼 로그인 필요']; 그리기(); return; }
+  const { F, fs } = x, 모 = F.collection(fs, 'erp_prices'), 칸 = 앞 => F.getDocs(F.query(모, F.where(F.documentId(), '>=', 앞), F.where(F.documentId(), '<', 앞 + '\uf8ff'))).then(q => q.docs.map(d => ({ 달:d.id.slice(-7), ...d.data() }))), D = 다른명세줄;
+  const 일 = [['에이엠티', 칸('재단_2').then(ds => ds.flatMap(D.재단))], ['조혼가구', 칸('조혼출고_').then(ds => ds.flatMap(d => D.출고(d, '조혼가구')))], ['코티퍼', 칸('코티출고_').then(ds => ds.flatMap(d => D.출고(d, '코티퍼')))],
+    ...['경기산업', '진아산업', '다성씨앤씨', '현진산업'].map(n => [n, 칸('명세서_' + n + '_').then(ds => ds.flatMap(d => D.명세서(d, n)))]),
+    ['진아산업 2025년', F.getDoc(F.doc(fs, 'erp_prices', '영림원폼__진아거래명세2025')).then(d => d.exists() ? D.거래명세(d.data(), '진아산업') : [])]];
+  const 답 = await Promise.allSettled(일.map(z => z[1])); 못 = 일.filter((_, i) => 답[i].status === 'rejected').map(z => z[0]); 줄들 = 답.flatMap(a => a.status === 'fulfilled' ? a.value : []); 그리기();
+})();
+</script>
+</body>
+</html>
