@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.40.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.40.1
+     v1.40.1(12-27): 사장님 12-27 「모든 표모양 버튼 삭제하고 표는 중간, 줄무늬 있음으로 선택해놔」 — 「표 모양」 단추 없앰, 줄 높이 보통·줄무늬 켬으로 고정(표기능.js v3).
      v1.40.0(12-26): 베이지아(포니엘) 박스 — 사장님 「디럭스와 같은 방식의 큐알이 있고 그외 다른 연결점이 없는것들은 이렇게 연결해줘」, 새 박스 「네」. 자료 = 드라이브 「중국/베이지아」(tools/수입서류엑셀.py `베이지아()`), 단품 = QR 스티커(수입서류단품.py `포니엘짝`)
      v1.39.1(12-26): 제헤우드 26-11차 수정 발주서에서 빠졌던 「그로브 침대 헤드 SS 블랙 5개」 채움(제헤우드서류.js)
      v1.39.0(12-26): 사장님 「디럭스 선적서류 폴더에 큐알큐드 엑셀파일이 있는데 이게 차수별로 포함된 단품박스에 붙이는 스티커거든? 거기에 단품명 나와 있다」 — 디럭스 CI 줄을 QR 스티커 단품명으로 이음(tools/수입서류단품.py). 한 줄에 색마다 적은 수량은 `단품.나눔` 으로 견줌 · 구매입고 차수가 수량만 같은 것인데 발주 제목에 딴 차수가 적혀 있으면 제목을 따름
@@ -263,7 +264,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.40.0</div>
+  <div class="badge">v1.40.1</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -737,7 +738,7 @@ function 그리기(){
   if(단품명맵) VP단품단추.칠하기(document.getElementById('속'));
 }
 </script>
-<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=2"></script>
-<script>{ const 서류표 = t => 박 === 'PO' || 박 === 'CI' || !!t.closest('.입고CI'); window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_수입관리_표기능', 표:'table.dpr-t', 묶음:t => 서류표(t) ? [업, 박, t.previousElementSibling && t.previousElementSibling.textContent, [...document.querySelectorAll('#속 table.dpr-t')].indexOf(t)].join('|') : 박, 옮김뺌:서류표, 찾기뺌:서류표, 지킴:true, 입력뺌:true, 단추:'#벤상태', 단추꼴:'chip' }); }</script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=3"></script>
+<script>{ const 서류표 = t => 박 === 'PO' || 박 === 'CI' || !!t.closest('.입고CI'); window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_수입관리_표기능', 표:'table.dpr-t', 묶음:t => 서류표(t) ? [업, 박, t.previousElementSibling && t.previousElementSibling.textContent, [...document.querySelectorAll('#속 table.dpr-t')].indexOf(t)].join('|') : 박, 옮김뺌:서류표, 찾기뺌:서류표, 지킴:true, 입력뺌:true }); }</script>
 </body>
 </html>
