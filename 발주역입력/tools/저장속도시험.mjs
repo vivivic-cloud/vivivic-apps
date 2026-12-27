@@ -23,4 +23,46 @@ const 돌 = (옛, 줄, 만) => { c.옛 = 옛; c.줄 = 줄; c.만 = 만; return v
 const 줄 = [{ id:'1', k:'가', s:'완료', t:'t1' }, { id:'2', k:'나', s:'대기', t:'t2' }], 가 = { 때:'t1', 이유:'', 상태:'완료' };
 assert.equal(돌({ 가 }, 줄, null), '나', '칸 차례만 다름 = 안 씀');
 assert.equal(돌({ 가:{ ...가, 때:'t0' } }, 줄, null), '가,나'); assert.equal(돌({ 가:{ ...가, 때:'t0' } }, 줄, { 2:1 }), '나', '방금 저장한 줄만');
+
+/* 3. 보낸 묶음 수(v2.417.0 · 입력폼 v602) — 저장소는 묶음을 한 줄로 세워 처리하므로 묶음 수 = 걸리는 때. 아래 한도를 넘으면 다시 느려진 것 */
+const 가짜 = (못 = () => null) => { const S = { 묶:[], 낱:[] }, 써 = (모, 문) => { const e = 못(모, 문); if(e) throw e; };
+  return { S, doc:(db, ...p) => p.join('/'), getDoc:async () => ({ exists:() => false }), deleteField:() => null, FieldPath:function(...a){ this.a = a; },
+    setDoc:async p => { 써('낱', [p]); S.낱.push(p); }, updateDoc:async p => { 써('낱', [p]); S.낱.push(p); }, runTransaction:async () => { throw new Error('새 문서만 있는데 트랜잭션'); },
+    writeBatch:() => { const m = [], b = { set:p => (m.push(p), b), update:p => (m.push(p), b), delete:() => b, commit:async () => { 써('묶', m); S.묶.push(m); } }; return b; } }; };
+const 폼창고 = (F, n, 더 = {}) => { const c = vm.createContext({ F, console, 문서들:Array.from({ length:n }, (_, i) => ({ c:'erp_boms', id:'n' + i, nw:true, doc:Object.assign({ code:'P' + i, bd:{ 열쇠:'P' + i } }, 더) })) });
+  vm.runInContext('var SPL={};function spCut(){}function spPid(){}function erpGuard(){return null;}' + 사이(폼, 'function spWrap(', 'function connectDb('), c);
+  const 묶음 = 폼.match(/return bdCurWhy\(q\.map[^\n]*\},null,(\d+)\)/); assert(묶음, 'rcvAll 묶음 크기');
+  return vm.runInContext(`spWrap({},F,{},function(){}).batchPut(문서들,function(){return '';},null,${묶음[1]})`, c); };
+{ const F = 가짜(); assert.equal((await 폼창고(F, 2191)).length, 2191); assert(F.S.묶.length <= 10, '문서 2,191개 = 묶음 10개 안쪽, 지금 ' + F.S.묶.length); assert(F.S.묶.every(m => m.length <= 500), '한 묶음 500건');
+  assert.equal(new Set(F.S.묶.flat()).size, 2191, '빠짐·겹침 없음'); }
+{ const F = 가짜(); await 폼창고(F, 300, { rows:Array.from({ length:60 }, () => ({ 이름:'가'.repeat(40) })) }); assert(F.S.묶.length > 1, '무거운 문서 = 요청 한도 앞에서 나눔'); }
+{ const F = 가짜((모, m) => m.length > 100 ? new Error('Transaction too big. Decrease transaction size.') : null); assert.equal((await 폼창고(F, 1000)).length, 1000); assert.equal(F.S.묶.flat().length, 1000, '크다고 거절 = 반으로 나눠 다시, 겹침 없음'); }
+{ let n = 0; const F = 가짜(() => ++n === 2 ? new Error('끊김') : null); await assert.rejects(폼창고(F, 1200), e => e.message === '끊김' && e.됨.length === F.S.묶.flat().length && e.됨.length < 1200 && e.됨.length > 0, '중간 실패 = 쓴 문서만 .됨'); }
+
+/* 4. 결과 적기 = 모아서 한꺼번에, 없는 문서 하나가 나머지를 막지 않음 */
+const 결과창고 = async 못 => { const F = 가짜(못), c = vm.createContext({ F, fs:{}, 돈ref:p => p, 돈못:(p, 일) => 일 }), 답 = [];
+  const o = vm.runInContext('(function(){' + 사이(폼, 'var 칸짝=function', 'var pingAny=') + 'return {' + 사이(폼, 'pubSet:function(path,pairs)', 'readDoc:function') + '};})()', c);
+  await new Promise(끝 => { let 남 = 133; const 하나 = v => { 답.push(v); if(!--남) 끝(); }; o.pubSets(Array.from({ length:133 }, (_, i) => ({ p:'조각' + i, a:[[['결과', 'k'], { 상태:'대기' }]], ok:() => 하나(1), no:() => 하나(0) }))); });
+  return { S:F.S, 됨:답.filter(Boolean).length }; };
+{ const r = await 결과창고(); assert(r.S.묶.length <= 4 && !r.S.낱.length && r.됨 === 133, '조각 133개 = 묶음 4개 안쪽'); }
+{ const r = await 결과창고((모, m) => m.includes('조각7') ? new Error('없음') : null), 쓴 = r.S.묶.flat().concat(r.S.낱); assert(r.됨 === 132 && 쓴.length === 132 && new Set(쓴).size === 132, '없는 문서 하나만 못 씀'); }
+assert(!/nwPub[\s\S]{0,400}db\.pubSet\(/.test(사이(폼, 'function nwPub(', 'var BD=')), '결과 = resPut 으로 모음');
+
+/* 5. 보내기 = 메뉴마다 묶음 하나(조각 + 머리), 머리는 조각 뒤 */
+const 보내기 = async (n, 못) => { const F = 가짜(못), 쓸 = Array.from({ length:n }, (_, i) => ['조각' + i, { 줄:[{ 열쇠:i }] }, {}]);
+  await vm.runInNewContext('(async () => {' + 사이(표, 'const 머리쓸 = [', '      return 쓴다') + 'await 쓴다;})()', { ...F, window:{ db:{} }, 보내기자리:['보내기'], 이름:'품목', 새:{}, 지금:'', 쓸, console }); return F.S; };
+{ const S = await 보내기(22); assert(S.묶.length === 1 && !S.낱.length && S.묶[0].length === 23 && S.묶[0].at(-1) === '보내기/품목', '조각 22 + 머리 = 한 묶음'); }
+{ const S = await 보내기(250); assert(S.묶.length === 3 && S.낱.join() === '보내기/품목', '조각이 많으면 나누고 머리는 맨 끝'); }
+{ const S = await 보내기(5, 모 => 모 === '묶' ? new Error('거절') : null); assert(S.낱.length === 6 && S.낱.at(-1) === '보내기/품목', '묶음 거절 = 전처럼 하나씩'); }
+{ const S = await 보내기(0); assert(!S.묶.length && S.낱.join() === '보내기/품목'); }
+
+/* 6. 워크센터 셈 = 줄마다 전체를 훑지 않음(글은 전과 같음) */
+{ let 읽음 = 0; const 산 = Array.from({ length:3000 }, (_, i) => ({ id:'o' + i, code:'O' + i, proc:'재단', wc:'가', rank:'1', bd:{ 출처:'영림원품목등록', 열쇠:'O' + i }, get status(){ 읽음++; return '완료'; } }));
+  const 줄들 = Array.from({ length:400 }, (_, i) => ({ 상태:'보냄', 열쇠:'N' + i, 지문:'f' + i, 제품별공정별워크센터등록:{ 제품번호:'N' + i, 공정:'재단', 워크센터:'가', 우선순위:'1' } }));
+  줄들.push({ 상태:'보냄', 열쇠:'N0b', 지문:'x', 제품별공정별워크센터등록:{ 제품번호:'N0', 공정:'재단', 워크센터:'나', 우선순위:'1' } }, { 상태:'보냄', 열쇠:'다른길', 지문:'y', 제품별공정별워크센터등록:{ 제품번호:'O5', 공정:'재단', 워크센터:'가', 우선순위:'1' } }, { 상태:'보냄', 열쇠:'O6b', 지문:'z', 제품별공정별워크센터등록:{ 제품번호:'O6', 공정:'재단', 워크센터:'나', 우선순위:'1' } });
+  const c = vm.createContext({ data:{ itemwcs:산 }, D:{ id:'_워크센터_영림원품목등록', 보내기:{ 줄:줄들 } } });
+  vm.runInContext(`var BD={docs:[D]},BYKEY={itemwcs:{fields:[]}};function bdTr(v){return String(v==null?'':v).trim();}function isEmpty(v){return bdTr(v)==='';}function scrapCodes(){}function scrapHit(){}function recNeedMiss(){return [];}function normVals(s,v){return v;}function nwFlow(){}function fieldDef(){}function iwCheck(){return '';}
+    function verPad(v){return bdTr(v);}function ylwGone(){return false;}function bdOld(){return 0;}` + 사이(폼, 'function mixRows(', '\n') + 사이(폼, 'function iwKey(', 'function iwRankDup(').replace(/function iwDup[\s\S]*?(?=function iwRank\()/, '') + 사이(폼, 'function iwRankDup(', '/* v57') + 사이(폼, 'var IWIN_ID=', 'var iwInDraw=') + 사이(폼, 'function iwInDocOf(', 'var IWIN_RES_BUSY'), c);
+  const P = vm.runInContext('iwInPlan()', c); assert.equal(P.go.length, 399); assert.equal(P.have, 1); assert.deepEqual([...P.skip.map(o => o.r.열쇠 + ':' + o.why)], ['N0:중복된 우선순위 (1)이(가) 입력되었습니다.', 'N0b:중복된 우선순위 (1)이(가) 입력되었습니다.', 'O6b:중복된 우선순위 (1)이(가) 입력되었습니다.']);
+  assert(읽음 < 3000 * 10, '워크센터 전체 훑기 10번 안쪽, 지금 ' + Math.round(읽음 / 3000)); }
 console.log('저장속도시험 통과');

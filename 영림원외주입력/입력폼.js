@@ -144,15 +144,17 @@ function spWrap(api,F,fs,pingQ){
       sig=o;return true;});}).then(function(ok){if(ok)(sig||[]).forEach(function(p,i){if(p&&!p.$delete)pingQ(list[i].c,p.$set||p);});return ok;});};
   /* v550 영림원품목등록 등록저장(rcvWrite) — 문서 여럿을 writeBatch 묶음(500쓰기 한도로 나눔)으로. list = [{c, id, nw, doc}] · nw = 새 문서(set) · 아니면 고침(update) — updateAll 의 $set·고침과 같은 꼴(SPL 조각 포함).
      쓰기 전 고칠 문서·새 id 를 묶어 읽어 why(지금 문서 배열) 가 글을 주면 아무것도 안 씀 · 묶음 하나 끝날 때마다 done(그 묶음 list 차례 번호들) */
-  api.batchPut=function(list,why,done,동시){   /* v600 동시 = n: 새 문서 있음 확인 읽기를 빼고(번호가 무작위) n건씩 작은 묶음을 한꺼번에 — 돌려줌·오류 .됨 = 쓴 차례 번호 */
+  /* v602 묶음 크기 — 500건을 채워도 저장소의 요청 한도(10MB, 색인 포함)를 넘지 않게 문서 무게를 어림잡아 나눔(칸 하나 = 색인 두 줄) · 그래도 크다고 거절되면(아무것도 안 써진 채) 반으로 나눠 다시 */
+  var 무게=function(o){if(o&&typeof o==='object')return (Array.isArray(o)?o:Object.values(o)).reduce(function(a,x){return a+무게(x);},200);return 300+(typeof o==='string'?o.length*9:0);},묶음무게=6000000;
+  api.batchPut=function(list,why,done,동시){   /* v600 동시 = n: 새 문서 있음 확인 읽기를 빼고(번호가 무작위) n건씩 묶어 한꺼번에(v602 20 → 500: 저장소가 묶음을 한 줄로 세워 처리하므로 묶음 수 = 걸리는 때) — 돌려줌·오류 .됨 = 쓴 차례 번호 */
     for(var gi=0;gi<list.length;gi++){var g=erpGuard(list[gi].c,'w');if(g)return g;}
     return Promise.all(list.map(function(x){return 동시&&x.nw?{x:null,keys:[]}:SPL[x.c]?full(null,x.c,x.id):F.getDoc(F.doc(fs,x.c,x.id)).then(function(d){return {x:d.exists()?d.data():null,keys:[]};});})).then(function(rs){
       var m=why?why(rs.map(function(r){return r.x;})):'';if(m)return Promise.reject(new Error(m));
-      var bs=[],b=null,n=0;
-      list.forEach(function(x,i){var sp=SPL[x.c],ref=F.doc(fs,x.c,x.id),cut=sp&&(sp.f in x.doc)&&Array.isArray(x.doc[sp.f])?spCut(x.c,x.doc):null,ops=1+(cut?cut.keys.length:0)+(sp?rs[i].keys.length:0);
-        if(!b||n+ops>500||(동시&&b.ix.length>=동시)){b={w:F.writeBatch(fs),ix:[]};bs.push(b);n=0;}n+=ops;b.ix.push(i);
+      var 짜=function(ids){var bs=[],b=null,n=0,g=0;
+      ids.forEach(function(i){var x=list[i],w=동시?무게(x.doc):0;var sp=SPL[x.c],ref=F.doc(fs,x.c,x.id),cut=sp&&(sp.f in x.doc)&&Array.isArray(x.doc[sp.f])?spCut(x.c,x.doc):null,ops=1+(cut?cut.keys.length:0)+(sp?rs[i].keys.length:0);
+        if(!b||n+ops>500||(동시&&(b.ix.length>=동시||g+w>묶음무게))){b={w:F.writeBatch(fs),ix:[]};bs.push(b);n=0;g=0;}n+=ops;g+=w;b.ix.push(i);
         if(x.nw){if(cut)wr(b.w,x.c,x.id,x.doc,rs[i].keys,'set');else{b.w.set(ref,x.doc);if(sp)dropOld(b.w,x.c,x.id,rs[i].keys);}}
-        else{if(sp&&(sp.f in x.doc))wr(b.w,x.c,x.id,x.doc,rs[i].keys,'update');else b.w.update(ref,x.doc);}});
+        else{if(sp&&(sp.f in x.doc))wr(b.w,x.c,x.id,x.doc,rs[i].keys,'update');else b.w.update(ref,x.doc);}});return bs;},bs=짜(list.map(function(_,i){return i;}));
       /* v586 고칠 문서가 든 묶음 = 트랜잭션: 쓰는 그 순간 상태를 다시 보고(why) 입력 작업자가 시작한 건이 있으면 그 묶음을 하나도 안 씀(전: 확인 읽기와 쓰기 사이에 진행중 된 건이 대기로 되돌아감). 새 문서만 든 묶음 = 전처럼 writeBatch */
       var go=function(q){var old=q.ix.filter(function(i){return !list[i].nw;});if(!old.length||!why)return q.w.commit();
         return F.runTransaction(fs,function(t){return Promise.all(old.map(function(i){var x=list[i];return SPL[x.c]?full(t,x.c,x.id):t.get(F.doc(fs,x.c,x.id)).then(function(d){return {x:d.exists()?d.data():null,keys:[]};});})).then(function(now){
@@ -160,7 +162,9 @@ function spWrap(api,F,fs,pingQ){
           q.ix.forEach(function(i){var x=list[i],sp=SPL[x.c],ref=F.doc(fs,x.c,x.id),j=old.indexOf(i),ks=j<0?rs[i].keys:now[j].keys;
             if(x.nw){if(sp&&(sp.f in x.doc)&&Array.isArray(x.doc[sp.f]))wr(t,x.c,x.id,x.doc,ks,'set');else t.set(ref,x.doc);}
             else if(sp&&(sp.f in x.doc))wr(t,x.c,x.id,x.doc,ks,'update');else t.update(ref,x.doc);});});});};
-      if(동시){var 됨=[],못=null;return Promise.all(bs.map(function(q){return go(q).then(function(){q.ix.forEach(function(i){됨.push(i);pingQ(list[i].c,list[i].doc);});},function(e){못=못||e;});})).then(function(){if(못){try{못.됨=됨;}catch(e){}throw 못;}return 됨;});}
+      if(동시){var 됨=[],못=null,보=function(q){return go(q).then(function(){q.ix.forEach(function(i){됨.push(i);pingQ(list[i].c,list[i].doc);});},function(e){var k=q.ix.length;
+        if(k>1&&/too (big|large)|exceeds the maximum/i.test(String(e&&e.message||'')))return Promise.all([q.ix.slice(0,k>>1),q.ix.slice(k>>1)].map(function(h){return Promise.all(짜(h).map(보));}));못=못||e;});};
+        return Promise.all(bs.map(보)).then(function(){if(못){try{못.됨=됨;}catch(e){}throw 못;}return 됨;});}
       return bs.reduce(function(p,q){return p.then(function(){return go(q).then(function(){q.ix.forEach(function(i){pingQ(list[i].c,list[i].doc);});if(done)return done(q.ix);});});},Promise.resolve()).then(function(){return list.length;});
     });};
   return api;
@@ -183,6 +187,7 @@ function connectDb(){
       var 돈=window.돈자리,돈ref=function(p){return F.doc(fs,돈.문서길(p));},돈못=function(p,일){return 일.catch(function(e){if(돈.막혔나(e)&&돈.문서길(p)!==p){e=new Error(돈.권한글);e.돈=1;}throw e;});},
         돈모=function(p){var m=돈.모음길(p),C=F.collection(fs,p);if(!m||m['나눔'])return [{q:C,앞:0,열:0}];var a=[{q:F.query(F.collection(fs,'erp_prices'),F.where(F.documentId(),'>=',m['앞']),F.where(F.documentId(),'<',m['앞']+'\uf8ff')),앞:m['앞'].length,열:0}];return m['열린']?[{q:C,앞:0,열:1}].concat(a):a;},
         돈줄=function(p,x,sn){return sn.docs.filter(function(d){return !x['열']||돈.문서길(p+'/'+d.id)===p+'/'+d.id;}).map(function(d){return {id:d.id.slice(x['앞']),data:function(){return d.data();}};});};
+      var 칸짝=function(pairs){var a=[];pairs.forEach(function(x){a.push(new (Function.prototype.bind.apply(F.FieldPath,[null].concat(x[0])))(),x[1]===undefined?F.deleteField():x[1]);});return a;};   /* v304 값 undefined = 그 칸 지움 */
       var pingAny=function(name,o){if(o&&o.status)pingQ(name,o);};
       /* 화면 코드가 쓰는 모양(collection/doc/add/update/delete/onSnapshot)만 맞춘 얇은 껍데기 */
       return spWrap({collection:function(name){return {
@@ -212,7 +217,12 @@ function connectDb(){
       countEq:function(name,field,v){return F.getCountFromServer(F.query(F.collection(fs,name),F.where(field,'==',v))).then(function(sn){return sn.data().count;});},
       벤더피아창고:{db:fs,doc:F.doc,onSnapshot:F.onSnapshot},   /* v596 공용 「벤더피아 업데이트」(shared/벤더피아업데이트.js) 가 목록 때를 지켜봄 */
       readCol:function(path){return Promise.all(돈모(path).map(function(x){return F.getDocs(x.q).then(function(sn){return 돈줄(path,x,sn).map(function(d){return Object.assign({id:d.id},d.data());});});})).then(function(a){return [].concat.apply([],a);});},
-      pubSet:function(path,pairs){var a=[];pairs.forEach(function(x){a.push(new (Function.prototype.bind.apply(F.FieldPath,[null].concat(x[0])))(),x[1]===undefined?F.deleteField():x[1]);});   /* v304 값 undefined = 그 칸 지움 */return 돈못(path,F.updateDoc.apply(null,[돈ref(path)].concat(a)));},   /* v287 공개 창고(artifacts) 문서 — 칸 경로([칸,…])마다 값, 바뀐 칸만 · 문서 없으면 실패 */   /* v235 벤더피아 자료 읽기만(세트구성품등록) */
+      pubSet:function(path,pairs){return 돈못(path,F.updateDoc.apply(null,[돈ref(path)].concat(칸짝(pairs))));},   /* v287 공개 창고(artifacts) 문서 — 칸 경로([칸,…])마다 값, 바뀐 칸만 · 문서 없으면 실패 */   /* v235 벤더피아 자료 읽기만(세트구성품등록) */
+      /* v602 pubSet 여럿을 묶어서 — L = [{p:길, a:칸 짝, ok, no}] · 50장씩 · 묶음이 거절되면(아무것도 안 써짐) 반으로 나눠 다시, 한 장이면 pubSet(없는 문서·권한 없는 문서 하나가 나머지를 막지 않음) */
+      pubSets:function(L){var me=this,go=function(a){if(a.length<2){a.forEach(function(x){me.pubSet(x.p,x.a).then(x.ok,x.no);});return;}
+          var b=F.writeBatch(fs);a.forEach(function(x){b.update.apply(b,[돈ref(x.p)].concat(칸짝(x.a)));});
+          b.commit().then(function(){a.forEach(function(x){x.ok();});},function(){go(a.slice(0,a.length>>1));go(a.slice(a.length>>1));});};
+        for(var i=0;i<L.length;i+=50)go(L.slice(i,i+50));},
       readDoc:function(path){return F.getDoc(돈ref(path)).then(function(d){return d.exists()?d.data():null;});},
       pubMerge:function(path,o){return 돈못(path,F.setDoc(돈ref(path),o,{merge:true}));},   /* v434 거래명세서 결정·확정(바뀐 칸만) */
       pubPut:function(path,o){return 돈못(path,F.setDoc(돈ref(path),o));},   /* v313 공개 창고 문서 통째 씀(없으면 만듦) — 공정흐름 사본 */
@@ -3968,10 +3978,12 @@ function nwDropRows(key,rows){
   return Promise.all(jobs).then(function(){return n;},function(e){console.warn('보내기 줄 빼기 못 함 '+name,e);flash('지운 줄을 영림원품목등록 보내기에서 빼지 못했습니다 — 입력폼에 다시 넘길 줄로 보이면 분배 방에 알려 주세요. '+errText(e),true);return 0;});
 }
 function nwMerge(){if(!BD.base){return;}var ids={},add=[];NW_NAMES.forEach(function(n){var a=nwAssemble(n);if(a){ids[a.id]=1;add.push(a);}});BD.docs=BD.base.filter(function(d){return !ids[d.id];}).concat(add);}
+var RES_BOX=null;   /* v602 등록저장 결과(rcvRes) = 고칠 조각을 모아 한꺼번에(db.pubSets) · 밖(null) = 전처럼 바로 */
+function resPut(p,a){return RES_BOX?new Promise(function(ok,no){RES_BOX.push({p:p,a:a,ok:ok,no:no});}):db.pubSet(p,a);}
 function nwPub(id,D,pairs){
-  if(!D||!D.__nw)return db.pubSet(BD_PATH+'/'+id,pairs);
+  if(!D||!D.__nw)return resPut(BD_PATH+'/'+id,pairs);
   var g={};pairs.forEach(function(x){var pth=D.__nw.where[x[0][1]]||D.__nw.main;(g[pth]=g[pth]||[]).push(x);});
-  return Promise.all(Object.keys(g).map(function(pth){return db.pubSet(pth,g[pth]);}));
+  return Promise.all(Object.keys(g).map(function(pth){return resPut(pth,g[pth]);}));
 }
 var BD={err:'',mode:'last',sent:{},fail:{}},BD_V=null;
 /* v583 보내기 자료도 찾을 때 읽음 — 머리·조각이 다 온 뒤에만 보임(반만 온 옛 꼴로 셈하지 않게) */
@@ -5094,23 +5106,26 @@ var IWIN_ID='_워크센터_영림원품목등록',IWIN_SRC='영림원품목등�
 var iwInDraw=null,IWINS={'기존':{busy:false,msg:'',bad:false,done:false},'조혼':{busy:false,msg:'',bad:false,done:false}};
 function iwInDocOf(){return (BD.docs||[]).filter(function(d){return d.id===IWIN_ID&&d['보내기']&&Array.isArray(d['보내기']['줄']);})[0]||null;}
 function iwInMine(k){return (data.itemwcs||[]).filter(function(x){var b=x.bd;return b&&b['출처']===IWIN_SRC&&b['열쇠']===k;}).sort(bdOld)[0]||null;}
-function iwInPlan(fl){
+function iwInPlan(fl){   /* v602 줄마다 워크센터 전체를 훑던 것(이 문서 · 같은 줄 · 같은 우선순위) → 찾아 둔 표(셈·글 그대로) */
   var D=iwInDocOf(),F=fl?nwFlow():null;if(!D||data.itemwcs==null)return null;
   var s=BYKEY.itemwcs,out={D:D,go:[],skip:[],have:0,rows:[],scrap:[]},S=scrapCodes();
+  var 표=function(a,kf){var m=new Map();a.forEach(function(x){var k=kf(x),z=m.get(k);if(z)z.push(x);else m.set(k,[x]);});return m;},산=data.itemwcs.filter(function(x){return x.status!=='오류'&&!ylwGone(x);}),
+    내표=표(data.itemwcs.filter(function(x){return x.bd&&x.bd['출처']===IWIN_SRC;}),function(x){return x.bd['열쇠'];}),줄표=표(산,iwKey),공정표=표(산,iwProcKey),검사={};
   var rows=mixRows(D).filter(function(r){return !F||nwIn(F,fl,String(r['열쇠']).split('\t')[0]);}).map(function(r){var src=r['제품별공정별워크센터등록']||{},v={},tmp=[];
     s.fields.forEach(function(f){v[f.k]=fieldDef(f);});
     Object.keys(IWIN_K).forEach(function(n){var k=IWIN_K[n],t=bdTr(src[n]);if(t!=='')v[k]=t;else if((r['임시']||[]).indexOf(n)>=0&&!isEmpty(v[k]))tmp.push(n);});
     (r['임시']||[]).forEach(function(n){if(tmp.indexOf(n)<0&&bdTr(src[n])===''&&isEmpty(v[IWIN_K[n]]))tmp.push(n);});
-    v=normVals(s,v);return {r:r,v:v,tmp:tmp,cur:iwInMine(r['열쇠'])};});
+    v=normVals(s,v);return {r:r,v:v,tmp:tmp,cur:(내표.get(r['열쇠'])||[]).slice().sort(bdOld)[0]||null};});
+  var 넘줄=표(rows,function(o){return iwProcKey(o.v);});
   rows.forEach(function(o){
     var why=[],cur=o.cur;
     if(cur&&(cur.bd['지문']===o.r['지문']||!(cur.status==='대기'||cur.status==='오류'))){o.st=cur.status||'대기';if(cur.status==='완료')out.have++;out.rows.push(o);return;}
     var sh=scrapHit('itemwcs',o.v,S);if(sh){o.why=[scrapMsg(sh.code)];o.scrap=sh.doc;o.scode=sh.code;out.scrap.push(o);return;}   /* v390 */
     var miss=recNeedMiss(s,o.v).map(function(f){return f.label;});if(miss.length)why.push('필수 빠짐: '+miss.join('·'));
-    var ck=iwCheck(o.v);if(ck)why.push(ck);
-    var other=(data.itemwcs||[]).filter(function(x){return (!cur||x.id!==cur.id)&&x.status!=='오류'&&!ylwGone(x)&&iwKey(x)===iwKey(o.v);})[0];
+    var cq=JSON.stringify([o.v.code,o.v.proc,o.v.seq,o.v.wc]),ck=cq in 검사?검사[cq]:(검사[cq]=iwCheck(o.v));if(ck)why.push(ck);
+    var other=(줄표.get(iwKey(o.v))||[]).filter(function(x){return !cur||x.id!==cur.id;})[0];
     if(other&&!cur){o.st=other.status||'대기';if(other.status==='완료')out.have++;out.rows.push(o);return;}   /* 다른 길로 이미 있음 */
-    var rd=iwRankDup(o.v,cur?cur.id:null);if(!rd)rows.forEach(function(y){if(y!==o&&iwProcKey(y.v)===iwProcKey(o.v)&&iwRank(y.v)===iwRank(o.v)&&bdTr(y.v.wc)!==bdTr(o.v.wc))rd='중복된 우선순위 ('+iwRank(o.v)+')이(가) 입력되었습니다.';});
+    var pk=iwProcKey(o.v),rd=공정표.has(pk)?iwRankDup(o.v,cur?cur.id:null):'';if(!rd)넘줄.get(pk).forEach(function(y){if(y!==o&&iwRank(y.v)===iwRank(o.v)&&bdTr(y.v.wc)!==bdTr(o.v.wc))rd='중복된 우선순위 ('+iwRank(o.v)+')이(가) 입력되었습니다.';});
     if(rd)why.push(rd);
     o.why=why;out.rows.push(o);
     if(why.length){out.skip.push(o);return;}
@@ -5239,7 +5254,7 @@ function rcvAll(keys,fl){
   }catch(e){물림();throw e;}
   var 묶=function(a){if(!a.length)return Promise.resolve();
     return db.batchPut(a.map(function(o){return {c:'erp_'+o.it.k,id:o.it.id,nw:o.it.nw,doc:o.doc};}),function(cur,ix){var q=(ix||a.map(function(_,i){return i;})).map(function(i,j){return {o:a[i],c:cur[j]};}).filter(function(z){return !z.o.it.nw;});
-      return bdCurWhy(q.map(function(z){return z.o.it;}),q.map(function(z){return z.c;}));},null,20)
+      return bdCurWhy(q.map(function(z){return z.o.it;}),q.map(function(z){return z.c;}));},null,500)
       .then(function(됨){됨.forEach(function(i){done[a[i].it.id]=1;});},function(e){(e&&e.됨||[]).forEach(function(i){done[a[i].it.id]=1;});throw e;});};
   return {수:수,만든:만,물림:물림,쓰기:function(){
     var 끝=function(){L.forEach(function(o){if(!done[o.it.id])return;RCV_IDS[o.it.id]=1;if(RCV_AFT.indexOf(o.key)<0)RCV_AFT.push(o.key);});};
@@ -5251,8 +5266,10 @@ var RCV_AFT=[],RCV_IDS={};
 function rcvRes(){
   if(!RCV_AFT.length)return;var a=RCV_AFT;RES_ONLY=RCV_IDS;RES_KEYS={};RCV_AFT=[];RCV_IDS={};
   RCV_KEYS.forEach(function(k){(data[k]||[]).forEach(function(d){if(RES_ONLY[d.id]&&d.bd)[].concat(d.bd['열쇠']==null?[]:d.bd['열쇠']).forEach(function(x){RES_KEYS[x]=1;});});});
+  var 상=RES_BOX=[];
   try{if(a.indexOf('materials')>=0)mixResSync();if(a.indexOf('itemwcs')>=0)iwResSync();if(a.some(function(k){return k!=='materials'&&k!=='itemwcs';}))yinResSync();}
-  catch(e){console.warn('등록저장 결과 못 씀',e);}finally{RES_ONLY=null;RES_KEYS=null;}
+  catch(e){console.warn('등록저장 결과 못 씀',e);}finally{RES_ONLY=null;RES_KEYS=null;RES_BOX=null;}
+  if(상.length)db.pubSets(상);
 }
 var RCV_LAST=null,RL_DIRTY=false;function rlFlush(){if(RL_DIRTY){RL_DIRTY=false;refreshLists();}}   /* v578 셈 → 같은 차례 쓰기 (다음 차례면 지움) */
 var RCV_KEYS=['vendors','warehouses','workcenters','classes','depts','items','materials','boms','itemflows','itemmats','itemwcs','contracts','processes','flows','purprices'];   /* v552 받기 상자 셈이 읽는 자료 */
