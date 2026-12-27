@@ -291,7 +291,7 @@ html,body{height:100%;overflow:hidden}
 .발칸 input,.발부피 input,.발표 input[type=text]{height:28px;padding:2px 6px;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--vg-edge);border-radius:6px;background:#fff}
 .발칸 input[data-발=차수],.발부피 input{width:60px}.발칸 input[type=date]{width:122px}.발찾줄{display:flex;gap:6px;margin-top:4px;max-width:760px}.발찾줄 select{height:28px;padding:2px 4px;font:inherit;font-size:13px;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.발표 input[type=text]{width:52px;text-align:right}.발부적 input[data-부적=박스]{text-align:left}
 @supports (-webkit-touch-callout:none){.발칸 input,.발부피 input,.발찾줄 .ts-control input,.발찾줄 select,.발표 input[type=text]{font-size:16px!important}.발칸 input[type=date]{width:140px}}   /* 아이폰은 16px 보다 작으면 누를 때 화면이 확대됨 */
-.발부피{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:4px 0;background:#fff}.발칸 #번호말{font-size:12px;color:var(--vg-muted)}.발부피 small{font-size:12px;color:var(--vg-red)}.발부피 #추천말:not(.나쁨){color:var(--vg-muted)}.발부피{flex-wrap:wrap}.발부피 select,.발물음 select{height:28px;padding:2px 4px;font:inherit;font-size:13px;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.발부적{max-height:340px;overflow:auto}.발물음 textarea{width:100%;max-width:760px;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--vg-edge);border-radius:6px}
+.발부피{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:4px 0;background:#fff}.발칸 #번호말{padding:4px 0;border:0;background:none;font:inherit;font-size:12px;color:var(--vg-muted);text-align:left;cursor:pointer}.발칸 #번호말:empty{display:none}.발부피 small{font-size:12px;color:var(--vg-red)}.발부피 #추천말:not(.나쁨){color:var(--vg-muted)}.발부피{flex-wrap:wrap}.발부피 select,.발물음 select{height:28px;padding:2px 4px;font:inherit;font-size:13px;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.발부적{max-height:340px;overflow:auto}.발물음 textarea{width:100%;max-width:760px;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--vg-edge);border-radius:6px}
 @media (max-width:600px),(max-height:600px){#속>.박스판:has(.발부피){overflow:visible}}   /* 폰은 바깥(.wrap)이 밀려서, 여기가 overflow 면 안 붙음 */
 .발표 td.단칸{min-width:0;max-width:none}#속 .발표 td.단칸 *{white-space:nowrap;flex-wrap:nowrap}/* 폰 = 단품을 보면서 넣게 수량 칸이 오른쪽에 붙음 */
 @media (max-width:600px){.발표 th:nth-child(3),.발표 td:nth-child(3){position:sticky;right:0;z-index:1;box-shadow:-1px 0 0 #D6D6D3}.발표 thead th:nth-child(3){z-index:3}}.발표 .발뺌{width:24px;height:22px;padding:0;font:inherit;font-size:16px;line-height:1;color:var(--vg-body);background:none;border:0;border-radius:4px;cursor:pointer}.발표 .발뺌:hover{background:var(--vg-edge)}
@@ -797,7 +797,7 @@ const 차상 = {};   /* 업체 → 중 · 됨 · 폰(확장 없음 = 마지막�
 const 이때 = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19), 짧은때 = t => t.slice(5, 16).replace('T', ' ');
 const 큰차수 = 제목들 => { const 끝 = {}; for(const t of 제목들){ const m = 제목차수(t).match(/(\d\d)-(\d+)차$/); if(m) 끝[m[1]] = Math.max(끝[m[1]] || 0, Number(m[2])); } return 끝; };
 const 못받은말 = 답 => 답.로그인 === false ? '벤더피아 로그인이 필요합니다' : `벤더피아에서 받지 못했습니다: ${답.까닭 || '답 없음'}`;
-const 번호말 = k => { const c = 차상[k]; return 발주(k).차수 || c === '됨' ? '' : c === '중' ? '불러오는 중' : c === '폰' ? ((발자료[k] || {}).끝때 ? `${짧은때(발자료[k].끝때)} 기준` : '컴퓨터에서 먼저 불러와 주세요') : c || '차수 칸을 누르면 불러옵니다'; };
+const 번호말 = k => { const c = 차상[k]; return 발주(k).차수 || c === '됨' ? '' : c === '중' ? '불러오는 중' : c === '폰' ? ((발자료[k] || {}).끝때 ? `${짧은때(발자료[k].끝때)} 기준` : '컴퓨터에서 먼저 불러와 주세요') : c || '불러오기'; };
 const 차수칠 = k => { const a = document.getElementById('번호말'); if(a && 업 === k){ a.textContent = 번호말(k); 날칠(); const t = document.querySelector('#속 [data-발="차수"]'); if(!t.value) t.value = 발날(발주(k), k).차수; } };
 const 발자료적기 = k => { const { doc, setDoc } = window.fbRead; return setDoc(doc(window.db, ...창고자리, '_발주자료_' + k), 발자료[k]).catch(() => 벤상태('벤더피아 발주 자료를 저장하지 못했습니다', true)); };
 async function 차수받기(k){
@@ -868,7 +868,7 @@ function 발주쪽(k){
   const 발 = 발주(k), 줄 = 발줄들(k, 발.틀), 담 = 발담김(k), 수 = 발고름(k), 날 = 발날(발, k);
   if(!줄.size) return '<p>발주서 제품 목록을 읽는 중입니다…</p>';
   const 칸 = (열, 이름, 꼴, 값 = 발[열]) => `<label>${이름}<input data-발="${열}" ${꼴} value="${글(값)}"></label>`;
-  return `<div class="발칸"><h2>1. 발주</h2><button type="button" class="chip" data-발시작="새">새로 시작</button><select data-발복사 aria-label="발주복사"></select>${칸('차수', '차수', 'inputmode="numeric" autocomplete="off"', 날.차수)}<small id="번호말" role="status">${글(번호말(k))}</small>${칸('발주일', '발주일', 'type="date"', 날.발주일)}${칸('상차일', '상차요청일', 'type="date"', 날.상차일)}</div>
+  return `<div class="발칸"><h2>1. 발주</h2><button type="button" class="chip" data-발시작="새">새로 시작</button><select data-발복사 aria-label="발주복사"></select>${칸('차수', '차수', 'inputmode="numeric" autocomplete="off"', 날.차수)}<button type="button" id="번호말" aria-live="polite">${글(번호말(k))}</button>${칸('발주일', '발주일', 'type="date"', 날.발주일)}${칸('상차일', '상차요청일', 'type="date"', 날.상차일)}</div>
 ${발.빠짐 && 발.빠짐.length ? `<p>${글(발.빠짐말 || '못 가져온 제품')}: ${글(발.빠짐.join(', '))}</p>` : ''}<div class="발부피">${칸('용적', '부피(CBM)', 'inputmode="decimal" autocomplete="off"', 머리부피(k))}<button type="button" class="chip" data-발추천${추천중 ? ' disabled' : ''}>발주추천</button><select data-발달 aria-label="출고 기간">${출고달.map(m => `<option value="${m}"${m === (발.달 || 2) ? ' selected' : ''}>출고 ${m === 12 ? '1년' : m + '개월'}</option>`).join('')}</select>${부피없음(k).length ? `<button type="button" class="chip${부피칸 ? ' on' : ''}" data-발부피칸 aria-expanded="${부피칸}">CBM 없음 ${부피없음(k).filter(r => !적은부피(r.적)).length}</button>` : ''}<small id="추천말" role="status"${추천말나쁨 ? ' class="나쁨"' : ''}>${글(추천말)}</small><small id="부피합" role="status">${글(부피글(k))}</small></div>${부피칸 ? 부피칸들(k) : ''}
 <div class="발찾줄"><select data-발찾법 aria-label="찾는 방법"><option value="단품">벤더피아 단품명</option><option value="서류"${발찾법 === '서류' ? ' selected' : ''}>서류제품명</option></select><input type="text" data-발찾 placeholder="찾기" aria-label="발주할 제품 찾기"></div>
 ${담.length ? `<div class="표통"><table class="dpr-t 발표"><thead><tr><th aria-label="빼기"></th><th>벤더피아 단품</th><th>수량</th><th>서류제품명</th><th>CBM</th><th>개당 CBM</th><th>영문명</th></tr></thead><tbody>${담.map(r => { const 명 = r.x.값[발명], 키 = 글(r.키), 부 = 개부(k, r), 고침 = 그룹(r.x) && (!r.모두.length || 머문.has(그룹(r.x).키));
@@ -999,7 +999,7 @@ document.getElementById('속').addEventListener('input', e => {
   else return;
   발주적기(업);
 });
-document.getElementById('속').addEventListener('click', e => { if(e.target.dataset.발 === '차수' && !e.target.value) 차수받기(업); });
+document.getElementById('속').addEventListener('click', e => { if(e.target.id === '번호말' || e.target.dataset.발 === '차수' && !e.target.value) 차수받기(업); });
 document.getElementById('속').addEventListener('change', e => { if(e.target.dataset.부적) 부피적기(e.target); });
 document.getElementById('속').addEventListener('click', async e => {
   const b = e.target.closest('[data-발시작],[data-발뺌],[data-발만들기],[data-발추천],[data-발부피칸],[data-보냄]'); if(!b) return;
