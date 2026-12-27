@@ -35,7 +35,7 @@ import 수입서류단품 as 단품도구
 합계말 = re.compile(r'total|合计|總計|总计|小计|합계', re.I)
 머리말 = re.compile(r'goods|marks|c/t|meas|cbm|n\.w|g\.w|unit|price|amount|fob|qty|quantity|수량|数量|pcs|product|desc|제품명|품명|品名|code|color|컬러|size|사이즈|尺寸|model|item', re.I)
 날짜꼴 = [(re.compile(r'(?<!\d)(20\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)'), lambda m: (m[1], m[2], m[3])),
-         (re.compile(r'(20\d\d)[.\-/](\d{1,2})[.\-/](\d{1,2})'), lambda m: (m[1], m[2], m[3])),
+         (re.compile(r'(20\d\d)[.\-/]+(\d{1,2})[.\-/]+(\d{1,2})'), lambda m: (m[1], m[2], m[3])),
          (re.compile(r'(20\d\d)年(\d{1,2})月(\d{1,2})'), lambda m: (m[1], m[2], m[3])),
          (re.compile(r'\b(\d{1,2})-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*-(\d{2,4})\b', re.I), lambda m: (m[3] if len(m[3]) == 4 else '20' + m[3], str(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].index(m[2][:3].lower()) + 1), m[1])),
          (re.compile(r'\b(\d{1,2})(?:st|nd|rd|th)?[\s,.]+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.]+(20\d\d)', re.I), lambda m: (m[3], str(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].index(m[2][:3].lower()) + 1), m[1])),   # 디럭스 「1st,Jun,2026」 · CASO 「30  Oct , 2025」
@@ -394,6 +394,7 @@ def 스티커칸(rows):   # 베이지아 QR = 왼쪽 「상품명」 옆이 비�
 
 def 시험():
     assert [날짜(x) for x in ('1st,Jun,2026', '30  Oct , 2025', '23th,Dec,2025', 'Apr 20.2026')] == ['2026-06-01', '2025-10-30', '2025-12-23', '2026-04-20']
+    assert 위날짜([['Order Date', '2026..09.04', '', '   2025-11-28']]) == '2026-09-04'   # HAPPYCO 26-25차 = 점 두 개, 옆은 인쇄 밖 옛 메모
     assert 위날짜([['CI', '2026.05.05']]) == '2026-05-05' and not 위날짜([['2026.05.05', '2026.05.26']])
     assert 스티커칸([['상품명', 옆합], ['포니엘 침대 SS (협)', ''], ['', '41-94-27']]) == '포니엘 침대 SS (협)\t41-94-27' and not 스티커칸([['상품명', '하우저']])
     머 = ['품명', 'code', 'Qty', 'Color', 'Price', '', '']
