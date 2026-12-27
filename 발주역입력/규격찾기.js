@@ -1,3 +1,4 @@
+/* v36 (12-27) 사장님 「…로앤이룸명세서 팝업에 에이엠티의 명세도 나타나게 해줘」 · 「그외 조혼 경기등의 가공업체에 관련 사이즈가 있다면 이들도 나타나게 해줘」 — 셋째 틀 다른명세.html(맞는 줄 있을 때만 보임 · 보기만) */
 /* 규격찾기.js v8(머리 ⧉ = 외부 창 · 아래 「v8」) · v5 — 품목등록업로드 반제품 「규격」 칸 글 끝 ▾ → 로앤·이룸 출고내역 누계 중 그 사이즈 줄 팝업 (영림원품목등록 v2.325.0 · 12-14)
    사장님(그대로): 「품목등록업로드 규격칸을 버튼으로 만들어 주고 누르면 로앤 이룸 출고내역 누계에 해당 사이즈가 검색된결과들의 제품명칸과 품목명칸 사이즈칸이 작은 팝업으로 나타나게 해줘
      이곳에서 누계와 동일한 단품추가, 품목명 분할,선택 이 동일하게 가능해야해」 · 「가로세로 각각 2mm 오차내, 가로세로 뒤바귐인정」
@@ -87,10 +88,11 @@ document.addEventListener('mousemove', e => {
 let 창 = null, 지금규격 = '', 지금줄 = '', 지금짝 = null;   /* v9 (12-22) 지금짝 = 그 줄 { 모들, 부속 } — 틀이 제품명·부속명 맞는 명세를 맨 위로 */   /* v6 지금줄 = 팝업을 연 줄 품번(로앤 틀 보링규격 누름 → 그 줄 보링수량) */
 let 틀들 = {};   /* 출처 → iframe(지금 쓰는 쪽 — 화면 안 또는 외부 창) */
 let 안틀 = 틀들, 밖 = null;   /* v8 외부 창 */
-const 틀판 = 'l1.64.3-i1.62.3';
-const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html']], 줄수 = {};
-const 나눔열쇠 = 열쇠 + '_나눔', 틀최소 = 120;   /* v5 경계 = 로앤 틀 몫(0~1) */
-let 나눔 = (() => { try{ const v = +localStorage.getItem(나눔열쇠); return v > 0 && v < 1 ? v : null; }catch(e){ return null; } })(), 나눔끈 = null;
+const 틀판 = 'l1.64.3-i1.62.3-g1.0.0';
+const 출처들 = [['로앤', '로앤.html'], ['이룸', '이룸산업.html'], ['그외', '다른명세.html']], 줄수 = {};   /* v36 그외 = 에이엠티 재단·조혼·경기·진아·다성·현진(보기만) */
+const 나눔열쇠 = 열쇠 + '_나눔', 틀최소 = 120;   /* v5 경계 = 로앤 : 이룸 에서 로앤 몫(0~1) · v36 그외 = 팝업 전체에서 그외 틀 몫 */
+const 그외열쇠 = 열쇠 + '_나눔그외', 몫읽기 = k => { try{ const v = +localStorage.getItem(k); return v > 0 && v < 1 ? v : null; }catch(e){ return null; } };
+let 나눔 = 몫읽기(나눔열쇠), 그외몫 = 몫읽기(그외열쇠), 끈들 = [];   /* 끈 i = 틀 i+1 위 경계 */
 function 기억(){ try{ const v = JSON.parse(localStorage.getItem(열쇠) || 'null'); if(v && [v.x, v.y, v.w, v.h].every(n => typeof n === 'number' && isFinite(n))) return v; }catch(e){} return null; }
 function 기억함(){ if(!창) return; const r = 창.getBoundingClientRect(); try{ localStorage.setItem(열쇠, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) })); }catch(e){} }
 function 놓기(v){
@@ -123,7 +125,7 @@ function 만들기(){
       if(d.includes('n')){ h = Math.max(최소[1], r.height - dy); y = r.bottom - h; }
       놓기({ x, y, w, h }); }); }));
   for(const [출, 길] of 출처들){
-    if(출 !== 출처들[0][0]){ 나눔끈 = document.createElement('div'); 나눔끈.className = '규나눔'; 창.querySelector('.규몸').appendChild(나눔끈); 나눔끈.addEventListener('pointerdown', 나눔끌기); }
+    if(출 !== 출처들[0][0]){ const 끈 = document.createElement('div'); 끈.className = '규나눔'; 창.querySelector('.규몸').appendChild(끈); 끈들.push(끈); 끈.addEventListener('pointerdown', e => 나눔끌기(e, 끈)); }
     const f = document.createElement('iframe'); f.title = 출; f.dataset.출 = 출;
     f.src = 길 + '?팝업=1&규격=' + encodeURIComponent(지금규격) + '&판=' + 틀판;   /* 틀판 = 로앤·이룸 쪽을 고칠 때 같이 올림(옛 사본 안 씀) */
     창.querySelector('.규몸').appendChild(f); 틀들[출] = f;
@@ -137,25 +139,26 @@ function 끌기(e, 잡, 움직임){
 }
 function 틀높이(){
   if(!창) return;
-  const 있 = 출처들.filter(([출]) => 줄수[출] > 0).map(([출]) => 출), 모름 = 출처들.some(([출]) => 줄수[출] == null);
+  const 있 = 출처들.filter(([출]) => 줄수[출] > 0).map(([출]) => 출), 모름 = 줄수.로앤 == null || 줄수.이룸 == null;
   for(const [출] of 출처들){ const f = 틀들[출];
-    f.hidden = !모름 && 있.length > 0 && !(줄수[출] > 0);
+    f.hidden = 출 === '그외' ? !(줄수[출] > 0) : !모름 && 있.length > 0 && !(줄수[출] > 0);   /* 그외 = 줄이 있을 때만(읽는 동안 로앤·이룸 안 기다림) */
     f.style.flexGrow = String(줄수[출] > 0 ? 줄수[출] + 2 : 1); }
-  const [a, b] = 출처들.map(([출]) => 틀들[출]), 둘 = !a.hidden && !b.hidden;
-  if(나눔끈) 나눔끈.hidden = !둘;
+  const [a, b, c] = 출처들.map(([출]) => 틀들[출]), 둘 = !a.hidden && !b.hidden, 셋째 = !c.hidden && !(a.hidden && b.hidden), g = f => +f.style.flexGrow, 넣 = (f, x) => { f.style.flexGrow = String(Math.max(1, Math.round(x * 1000))); };
+  if(끈들.length){ 끈들[0].hidden = !둘; 끈들[1].hidden = !셋째; }
+  const 앞줄 = (a.hidden ? 0 : g(a)) + (b.hidden ? 0 : g(b)), 그외 = 셋째 ? (그외몫 != null ? 그외몫 : Math.min(0.5, Math.max(0.3, g(c) / (앞줄 + g(c))))) : 0, 남 = 1 - 그외;
   if(둘){   /* v5 옮긴 경계 = 그 비율 · 아니면 줄 수 비율(한 쪽 30% 아래로 안 줄임) */
-    const ga = +a.style.flexGrow, gb = +b.style.flexGrow, 몫 = 나눔 != null ? 나눔 : Math.min(0.7, Math.max(0.3, ga / (ga + gb)));
-    a.style.flexGrow = String(Math.round(몫 * 1000)); b.style.flexGrow = String(1000 - Math.round(몫 * 1000));
-  }
+    const 몫 = 나눔 != null ? 나눔 : Math.min(0.7, Math.max(0.3, g(a) / (g(a) + g(b)))); 넣(a, 남 * 몫); 넣(b, 남 * (1 - 몫)); }
+  else if(셋째) 넣(a.hidden ? b : a, 남);
+  if(셋째) 넣(c, 그외);
 }
-function 나눔끌기(e){
+function 나눔끌기(e, 끈){
   if(e.button !== 0) return; e.preventDefault(); e.stopPropagation();
-  const [a, b] = 출처들.map(([출]) => 틀들[출]), ha = a.getBoundingClientRect().height, 합 = ha + b.getBoundingClientRect().height, 시 = e.clientY;
-  const 최 = Math.min(틀최소, 합 / 2);
-  끌기(e, 나눔끈, ev => {
-    const h = Math.min(합 - 최, Math.max(최, ha + ev.clientY - 시));
-    나눔 = h / 합; a.style.flexGrow = String(Math.round(나눔 * 1000)); b.style.flexGrow = String(1000 - Math.round(나눔 * 1000));
-    try{ localStorage.setItem(나눔열쇠, String(Math.round(나눔 * 1000) / 1000)); }catch(x){}
+  const [a, b, c] = 출처들.map(([출]) => 틀들[출]), 높 = f => f.hidden ? 0 : f.getBoundingClientRect().height, 시 = e.clientY, 끝쪽 = 끈 === 끈들[1];
+  const ha = 끝쪽 ? 높(a) + 높(b) : 높(a), 합 = ha + (끝쪽 ? 높(c) : 높(b)), 최소앞 = Math.min(끝쪽 && !a.hidden && !b.hidden ? 틀최소 * 2 : 틀최소, 합 / 2), 최소뒤 = Math.min(틀최소, 합 / 2);
+  끌기(e, 끈, ev => {
+    const h = Math.min(합 - 최소뒤, Math.max(최소앞, ha + ev.clientY - 시)), 몫 = Math.round((끝쪽 ? 1 - h / 합 : h / 합) * 1000) / 1000;
+    if(끝쪽) 그외몫 = 몫; else 나눔 = 몫; 틀높이();
+    try{ localStorage.setItem(끝쪽 ? 그외열쇠 : 나눔열쇠, String(몫)); }catch(x){}
   });
 }
 function 보냄(출){ const f = 틀들[출]; if(f && f.contentWindow) try{ f.contentWindow.postMessage({ 규격팝업규격: 지금규격, 줄: 지금짝 }, location.origin); }catch(e){} }
