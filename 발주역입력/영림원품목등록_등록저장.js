@@ -132,7 +132,7 @@ window.폼결과보류풀기 = () => { if(폼결과보류){ 폼결과보류 = fa
     /* v2.357.1 사장님(12-21) 「완료제품을 다시계산할 필요가 없지?」 → 확인: 완료다넣기(뺀 완료 제품 넣고 화면 다시 셈, 최대 30초) 안 부름 — 보내기 셈은 원래 완료 제품 포함(전체로) · 입력폼에 문서 있는 줄은 안 넘김 · 완료 제품 빨강은 더 이상 막지 않음 */
     document.querySelectorAll('#고름 .흐름줄 .chip.저장막힌').forEach(b => b.classList.remove('저장막힌'));
     for(const [u] of 메뉴){ const b = document.querySelector('#고름 .흐름줄 .chip[data-u="' + CSS.escape(u) + '"]:not([data-t])'), 표 = b && b.querySelector('.흐름표');
-      if(표 && 표.classList.contains('bad') && !표.classList.contains('주황') && !표.classList.contains('노랑')){ 막음(u, '등록저장 막음 — ' + 표.textContent); return; } }   /* 빨강만(주황·노랑 = 그대로 넘길 수 있음) */
+      if(표 && 표.classList.contains('bad') && !표.classList.contains('주황') && !표.classList.contains('노랑')){ 막음(u, '등록저장 막음 — ' + 표.textContent); const 글 = u === '품목등록업로드' && window.품목막힌글 ? 품목막힌글() : ''; if(글) alert(글); return; } }   /* 빨강만(주황·노랑 = 그대로 넘길 수 있음) */
     if(window.작업쪽){ 도는중 = '확인 중'; 등록저장칠(); let 다 = false;   /* v2.199.0 분배 방 「등록저장 직전엔 입력폼 상태를 한 번 새로 받아 비교 — 다르면 빨강으로 막고 새로고침 필요」 */
       try{ 다 = await 폼새로다름(); }catch(e){ 다 = true; 새로필요 = '입력폼 못 읽음'; } 도는중 = ''; 등록저장칠(); if(다) return; }
     if(!단품업체){ 막음('품목등록업로드', '등록저장 막음 — 업체별 단품명 못 읽음'); return; }   /* v2.298.0 단품명 매칭을 모르면 보내지 않음 */

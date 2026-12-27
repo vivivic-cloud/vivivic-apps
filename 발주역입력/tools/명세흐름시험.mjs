@@ -45,4 +45,8 @@ if(process.env.SHOT){ await p.addStyleTag({ content:'.표통{visibility:visible!
 await p.evaluate(() => { 등록잠긴.set('T0-1', '완료'); 추천칠(받은[품목시트]); }); assert.equal((await 봄())['T0-1'], '', '등록된 줄'); await p.evaluate(() => { 등록잠긴.delete('T0-1'); 추천칠(받은[품목시트]); });
 await p.evaluate(async () => { 바꿈(추천붙임([{ p:'T0-1', k:'공정흐름', v:'재단-엣지' }, { p:'T1-1', k:'공정흐름', v:'재단-엣지-보링' }])); await new Promise(r => setTimeout(r, 1500)); 추천칠(받은[품목시트]); }); s = await 봄();
 assert.equal(s['T0-1'], '', '추천대로 고름'); assert.equal(s['T1-1'], '', '추천을 보고 다른 값을 고름'); assert.equal(await p.evaluate(() => 값('T1-1', '공정흐름')), '재단-엣지-보링');
+/* v2.421.0 품목등록업로드 표 = 막힌 칸 회색 말고 색 없음 · 막힌 까닭 글 */
+const 색 = await p.evaluate(() => { const 표 = document.querySelector('#속 table.품표'), 다름 = new Set(); let 회 = 0; for(const td of 표.querySelectorAll('tbody tr[data-p] > td')){ const s = getComputedStyle(td), 막 = td.matches('.막음,.잠김,tr.등록줄>td'), g = [s.backgroundColor, s.backgroundImage.replace(/^linear-gradient\(rgba\(30, 60, 120, 0\.035\).*$/, 'none')/* 모든 표 공통 줄무늬 */, s.outlineStyle, s.boxShadow].join(' ');
+  if(막) 회++; if(g !== (막 ? 'rgb(239, 239, 236)' : 'rgb(255, 255, 255)') + ' none none none') 다름.add(td.className + ' ' + g); } return { 표시:표.querySelectorAll('td.꼭').length, 회, 다름:[...다름], 빨:흐름칸셈(품목시트).빨, 숫자:표.querySelectorAll('.열빨').length, 글:품목막힌글(999) }; });
+assert.deepEqual(색.다름, []); assert.ok(색.회 > 0 && 색.표시 > 0 && 색.빨 > 0, '막기 셈은 그대로'); assert.equal(색.숫자, 0); assert.match(색.글, / — .*(보드두께|결보호)/);
 assert.deepEqual(틀림, []); console.log('명세흐름시험 통과'); await b.close();
