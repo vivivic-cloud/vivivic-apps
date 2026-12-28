@@ -61,6 +61,12 @@
     for(const l of (CI.length ? CI : 차.서류들).flatMap(a => a.줄들)) if(!l.짐작 && l.코드들.some(c => 받은.has(c))){ 모두 += l.양; if(!l.코드들.some(c => 온.has(c))) 빠 += l.양; }
     return 빠 > 모두 / 2;
   }
-  const 것 = { 찾기, 끝났나, 덜왔나 };
+  /* v5 (12-28) 사장님 「수입서류 ci는 실제 받은 수량 입니다」 — 벤더피아 입고가 모자라도 받은 차수인가. CI 만 나오고 아직 배로 오는 차수는 아님:
+     CI 뒤로 이 차수 입고가 하나라도 있고 CI 가 35일 지났거나(컨테이너가 둘이면 며칠 차이), 입고가 없어도 CI 가 90일 지남(끝난 차수 150여 개의 CI→입고는 거의 다 7~57일) */
+  function 받았나(차, 날들, 오늘){
+    const CI날 = 차.서류들.filter(a => a.갈 === 'CI' && a.날).map(a => a.날).sort().at(-1), 지남 = CI날 ? (Date.parse(오늘) - Date.parse(CI날)) / 864e5 : 0;
+    return 지남 > 90 || (지남 > 35 && 날들.some(d => d >= CI날));
+  }
+  const 것 = { 찾기, 끝났나, 덜왔나, 받았나 };
   if(typeof module !== 'undefined') module.exports = 것; else window.입고차수 = 것;
 })();
