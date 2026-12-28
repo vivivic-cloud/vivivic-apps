@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.65.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.66.0
+     v1.66.0(12-28): 사장님 「수입관리 발주시 차수 자동으로 기본입력 안하나요?」 · 「그럼 발주를 시작하면 - 제품선택등 ...이것부터 불러와」 — 저장된 자료로 차수를 바로 채움(옆에 「언제 기준」). 제품을 고르거나 수량을 넣으면 벤더피아 차수부터 받아 맞춤. 직접 적은 차수는 그대로
      v1.65.1(12-28): CI 날짜가 입고일보다 뒤로 적힌 차수(DELUX 26-06차)도 받은 차수로 봄
      v1.65.0(12-28): 사장님 「수입서류 ci는 실제 받은 수량 입니다」 — CI 대로 받았는데 벤더피아 입고가 모자라거나 없는 차수 = 완료 + 「벤더피아 입력 빠짐」(입고차수.js `받았나`: 일부가 들어왔거나 CI 가 90일 지남) · 그 차수의 안 닫힌 구매발주는 「입고전」·발주추천 기발주에서 뺌
      v1.64.2(12-28): 끝난 차수를 저장할 때 `손` 차수가 겹쳐 쌓이던 것
@@ -337,7 +338,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.65.1</div>
+  <div class="badge">v1.66.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -866,25 +867,29 @@ function 발주(k){
 const 발주적기 = k => { try{ localStorage.setItem(발주자리(k), JSON.stringify(발주들[k])); }catch(e){} };
 /* v1.49.0 날짜를 안 골랐으면('' 로 저장) 볼 때마다 셈 → 자정이 지나면 저절로 넘어감. 고른 날짜만 저장됨 */
 /* v1.54.0 차수도 안 적었으면 볼 때마다 셈 = 그 해(발주일)의 가장 큰 차수 + 1. 발주서 파일과 벤더피아 구매발주(창고 `_발주자료_업체`) 둘 다 봄 */
-const 차상 = {};   /* 업체 → 중 · 됨 · 폰(확장 없음 = 마지막에 받은 것) · 까닭 글(못 받음) */
+const 차중 = {}, 차상 = {};   /* 업체 → 중 · 됨 · 폰(확장 없음 = 마지막에 받은 것) · 까닭 글(못 받음) */
 const 이때 = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19), 짧은때 = t => t.slice(5, 16).replace('T', ' ');
 const 큰차수 = 제목들 => { const 끝 = {}; for(const t of 제목들){ const m = 제목차수(t).match(/(\d\d)-(\d+)차$/); if(m) 끝[m[1]] = Math.max(끝[m[1]] || 0, Number(m[2])); } return 끝; };
 const 못받은말 = 답 => 답.로그인 === false ? '벤더피아 로그인이 필요합니다' : `벤더피아에서 받지 못했습니다: ${답.까닭 || '답 없음'}`;
-const 번호말 = k => { const c = 차상[k]; return 발주(k).차수 || c === '됨' ? '' : c === '중' ? '불러오는 중' : c === '폰' ? ((발자료[k] || {}).끝때 ? `${짧은때(발자료[k].끝때)} 기준` : '컴퓨터에서 먼저 불러와 주세요') : c || '불러오기'; };
-const 차수칠 = k => { const a = document.getElementById('번호말'); if(a && 업 === k){ a.textContent = 번호말(k); 날칠(); const t = document.querySelector('#속 [data-발="차수"]'); if(!t.value) t.value = 발날(발주(k), k).차수; } };
+/* v1.66.0 저장된 것으로 채운 번호면 「언제 기준」 을 옆에 */
+const 번호말 = k => { const c = 차상[k], 저 = (발자료[k] || {}).끝때; return 발주(k).차수 || c === '됨' ? '' : [저 && `${짧은때(저)} 기준`, c === '중' ? '불러오는 중' : c === '폰' ? (저 ? '' : '컴퓨터에서 먼저 불러와 주세요') : c || (저 ? '' : '불러오기')].filter(Boolean).join(' · '); };
+const 차수칠 = k => { const a = document.getElementById('번호말'); if(a && 업 === k){ a.textContent = 번호말(k); 날칠(); const t = document.querySelector('#속 [data-발="차수"]'); if(!t.value) t.value = 발날(발주(k), k).차수; 확단추칠(k); const o = document.querySelector('#속 [data-볼차] option[value=""]'); if(o) o.textContent = 작성말(k); } };
 const 발자료적기 = k => { const { doc, setDoc } = window.fbRead; return setDoc(doc(window.db, ...창고자리, '_발주자료_' + k), 발자료[k]).catch(() => 벤상태('벤더피아 발주 자료를 저장하지 못했습니다', true)); };
 async function 차수받기(k){
   if(차상[k] === '중') return;
   if(!document.documentElement.hasAttribute('data-벤더피아연동')){ 차상[k] = '폰'; return 차수칠(k); }
   if(!VP실시간.이어짐() && !(navigator.userActivation || {}).isActive) return;   /* 누름 밖에서는 벤더피아 탭을 못 엶 */
-  차상[k] = '중'; 차수칠(k);
+  차상[k] = '중'; 차수칠(k); let 끝남; 차중[k] = new Promise(풀 => 끝남 = 풀);
   const 답 = await VP실시간.발주자료([...구매사들(k)], []).catch(e => ({ 까닭: String(e && e.message || e) }));
   if(답.로그인 === true){ 발자료[k] = { ...발자료[k], 끝: 큰차수(답.제목들), 끝때: 이때() }; 차상[k] = '됨'; 발자료적기(k); } else 차상[k] = 못받은말(답);
-  차수칠(k);
+  차수칠(k); 끝남();
 }
+/* v1.66.0 발주를 시작하면(제품 고름·수량) 벤더피아 최신 차수부터. 못 받았거나 받은 지 10분 지났을 때만 */
+const 시작차수 = k => { if(차상[k] !== '됨' || Date.now() - Date.parse(발자료[k].끝때 + '+09:00') > 10 * 60e3) 차수받기(k); };
+if(window.VP실시간) VP실시간.이으면(() => { if(업 && 차상[업] !== '됨' && document.querySelector('#속 [data-발찾]')) 차수받기(업); });
 const 오늘날 = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 function 다음차수(k, 발주일){ const 해 = 발주일.slice(2, 4), 번 = t => { const m = String(t).match(/(\d\d)-(\d+)차?$/); return m && m[1] === 해 ? Number(m[2]) : 0; }; return `${해}-${Math.max(0, ((발자료[k] || {}).끝 || {})[해] || 0, ...((서류 || {})[k] || []).map(c => 번(c.차수)), ...Object.keys(확정(k)).map(번), ...(내용 || []).filter(x => x.거래처 === k).map(x => 번(x.차수))) + 1}`; }
-const 발날 = (발, k = 업) => { const 발주일 = 발.발주일 || 오늘날(); return { 차수: 발.차수 || (차상[k] === '됨' || (차상[k] === '폰' && (발자료[k] || {}).끝때) ? 다음차수(k, 발주일) : ''), 발주일, 상차일: 발.상차일 || new Date(Date.parse(발주일) + 30 * 86400e3).toISOString().slice(0, 10) }; };
+const 발날 = (발, k = 업) => { const 발주일 = 발.발주일 || 오늘날(); return { 차수: 발.차수 || ((발자료[k] || {}).끝때 ? 다음차수(k, 발주일) : ''), 발주일, 상차일: 발.상차일 || new Date(Date.parse(발주일) + 30 * 86400e3).toISOString().slice(0, 10) }; };
 function 날칠(){ if(!업 || !발주들[업]) return; for(const [열, 값] of Object.entries(발날(발주들[업]))){ const t = document.querySelector(`#속 [data-발="${열}"]`); if(t && t !== document.activeElement && t.value !== 값) t.value = 값; } }
 setInterval(날칠, 30000); document.addEventListener('visibilitychange', 날칠); document.getElementById('속').addEventListener('focusout', () => setTimeout(날칠));
 const 발단품 = x => ((그룹(x) || {}).체크 || []);
@@ -1005,7 +1010,7 @@ function 발넣기(키, c){
   const 발 = 발주(업), 앞 = 발담김(업).find(r => r.키 === 키); 발.단 = 발.단 || {};
   if(!앞){ 발.양[키] = 0; if(!발.용손) 발.용적 = ''; } const 모두 = 짝단품(발단품(발줄들(업, 발.틀).get(키)));
   if(!앞){ if(모두.length) 발.단[키] = 모두; } else if(c) 발.단[키] = [...new Set([...앞.코드들, c])];
-  발주적기(업); 그리기(); const i = [...document.querySelectorAll('#속 [data-발양]')].find(a => a.dataset.발양 === 키); if(i) i.focus();
+  발주적기(업); 그리기(); 시작차수(업); const i = [...document.querySelectorAll('#속 [data-발양]')].find(a => a.dataset.발양 === 키); if(i) i.focus();
 }
 const 발넣은것 = 발 => JSON.stringify([발.양, 발.단 || {}]);
 function 추천넣기(k){
@@ -1019,6 +1024,7 @@ async function 추천하기(k, 다시){
   const 코드들 = [...new Set([...발줄들(k, 발.틀).values()].flatMap(x => 짝단품(발단품(x))))];
   if(!다시 && (지난 > 30 * 60e3 || 코드들.some(c => !앞.단[c]))){   /* 그새 연결이 바뀐 단품은 받은 자료에 없음 */
     추천중 = k; const 단추 = () => document.querySelector('#속 [data-발추천]'); if(단추()) 단추().disabled = true;
+    차수받기(k); if(차상[k] === '중') await 차중[k];   /* 출고수량(1분쯤)보다 차수 먼저 */
     const 답 = await VP실시간.발주자료([...구매사들(k)], 코드들, t => 말로(t)).catch(e => ({ 까닭: String(e && e.message || e) }));
     추천중 = ''; if(단추()) 단추().disabled = false;
     if(답.로그인 === true){
@@ -1078,7 +1084,8 @@ const 확정 = k => 확정들[k] || {}, 확정순 = k => Object.keys(확정(k)).
 const 볼차 = k => { const 골 = 볼차들[k], 지금차 = 발날(발주(k), k).차수; return 확정(k)[골] ? 골 : 골 === undefined && 확정(k)[지금차] ? 지금차 : ''; };
 const 볼확정 = k => { const c = 볼차(k); return c ? { ...확정(k)[c], 차수: c } : null; };
 const 단계고름 = k => { const 확 = 볼확정(k); return 확 ? 확.제품.map(p => ({ 양: p.양, 코드들: p.코드들, x: { 값: { [발명]: p.명 } } })) : 발고름(k); };
-const 차수고름 = k => { const 들 = 확정순(k), 지금차 = 발날(발주(k), k).차수, 볼 = 볼차(k); return 들.length ? `<select class="볼차" data-볼차 aria-label="차수">${확정(k)[지금차] ? '' : `<option value="">${글(지금차 ? 지금차 + '차 ' : '')}작성 중</option>`}${들.map(c => `<option value="${글(c)}"${c === 볼 ? ' selected' : ''}>${글(c)}차 확정</option>`).join('')}</select>` : ''; };
+const 작성말 = k => { const c = 발날(발주(k), k).차수; return (c ? c + '차 ' : '') + '작성 중'; };
+const 차수고름 = k => { const 들 = 확정순(k), 지금차 = 발날(발주(k), k).차수, 볼 = 볼차(k); return 들.length ? `<select class="볼차" data-볼차 aria-label="차수">${확정(k)[지금차] ? '' : `<option value="">${글(작성말(k))}</option>`}${들.map(c => `<option value="${글(c)}"${c === 볼 ? ' selected' : ''}>${글(c)}차 확정</option>`).join('')}</select>` : ''; };
 function 확정뒤새로(k){ const 발 = 발주(k); if(발.차수 && 확정(k)[발.차수]){ Object.assign(발, { 차수: '', 발주일: '', 상차일: '' }); delete 발.만든; } return 발; }   /* 확정한 차수에 다른 제품을 채우면 다음 차수로 */
 const 확단추칠 = k => { const b = document.querySelector('#속 [data-확정]'), c = 발날(발주(k), k).차수; if(b){ b.textContent = 확정(k)[c] ? `${c}차 확정됨` : '발주확정'; b.disabled = !!확정(k)[c] || !!확판 || !발고름(k).length; } };
 const 셈말 = t => { const a = document.getElementById('발셈'); if(a) a.textContent = t; };
@@ -1251,7 +1258,7 @@ document.getElementById('속').addEventListener('input', e => {
   발주적기(업);
 });
 document.getElementById('속').addEventListener('click', e => { if(e.target.id === '번호말' || e.target.dataset.발 === '차수' && !e.target.value) 차수받기(업); });
-document.getElementById('속').addEventListener('change', e => { if(e.target.dataset.볼차 !== undefined){ 볼차들[업] = e.target.value; e.target.blur(); return 그리기(); } if(e.target.dataset.환율 !== undefined) return 환적기(e.target.value); if(e.target.dataset.단가칸 !== undefined){ 단판.줄[e.target.dataset.단가칸].단가 = Number(e.target.value.replace(/,/g, '')) || 0; return; } if(e.target.dataset.확칸){ 확판[e.target.dataset.확칸] = e.target.value.trim(); return; } if(e.target.dataset.부적) 부피적기(e.target); else if(e.target.dataset.품칸) 품적기(e.target); });
+document.getElementById('속').addEventListener('change', e => { if(e.target.dataset.볼차 !== undefined){ 볼차들[업] = e.target.value; e.target.blur(); return 그리기(); } if(e.target.dataset.환율 !== undefined) return 환적기(e.target.value); if(e.target.dataset.단가칸 !== undefined){ 단판.줄[e.target.dataset.단가칸].단가 = Number(e.target.value.replace(/,/g, '')) || 0; return; } if(e.target.dataset.확칸){ 확판[e.target.dataset.확칸] = e.target.value.trim(); return; } if(e.target.dataset.발양 !== undefined) 시작차수(업); if(e.target.dataset.부적) 부피적기(e.target); else if(e.target.dataset.품칸) 품적기(e.target); });
 document.getElementById('속').addEventListener('click', async e => {
   const b = e.target.closest('[data-발시작],[data-발뺌],[data-발만들기],[data-발추천],[data-발부피칸],[data-보냄],[data-확정],[data-확닫],[data-확등록],[data-확다시],[data-확취소],[data-확볼],[data-입보],[data-환조]'); if(!b) return;
   if(b.dataset.환조 !== undefined) return 환적기(null);
@@ -1268,7 +1275,7 @@ document.getElementById('속').addEventListener('click', async e => {
     const 복 = navigator.clipboard.writeText(말); try{ await 복; 벤상태('복사했습니다. 대화방에 붙여 넣어 주세요'); location.href = b.dataset.보냄; }catch(x){ 벤상태('복사하지 못했습니다. 글자를 직접 골라 복사해 주세요', true); } return; }
   if(b.dataset.발시작){ if(Object.keys(발주(업).양).length && !confirm('지금 넣은 수량과 날짜를 지우고 다시 채울까요?')) return; 발주들[업] = 발주시작(업); 발주적기(업); 그리기(); return 차수받기(업); }
   if(b.dataset.발뺌){ const 발 = 발주(업); if(!발.용손) 발.용적 = ''; delete 발.양[b.dataset.발뺌]; delete (발.단 || {})[b.dataset.발뺌]; 발주적기(업); return 그리기(); }
-  b.disabled = true; const 셈 = document.getElementById('발셈'); 셈.textContent = '만드는 중입니다…';
+  b.disabled = true; const 셈 = document.getElementById('발셈'); 셈.textContent = '만드는 중입니다…'; if(차상[업] === '중') await 차중[업];   /* 옛 번호로 발주서를 만들지 않게 */
   try{ 셈.textContent = `만들었습니다: ${await 발주서만들기(업)}`; }catch(x){ 셈.textContent = x.message; } b.disabled = false;
 });
 document.getElementById('속').addEventListener('click', async e => {
