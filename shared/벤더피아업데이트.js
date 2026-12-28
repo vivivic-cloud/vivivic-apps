@@ -45,7 +45,7 @@
       단.disabled = true; 말('벤더피아를 여는 중…');
       const 답 = await window.VP실시간.갱신(말).catch((e) => ({ 됨: false, 까닭: String((e && e.message) || e) }));
       단.disabled = false;
-      if (답.됨) { 말('업데이트했습니다'); setTimeout(() => { 말(목록때()); 적용(); }, 1500); }
+      if (답.됨) { 말('업데이트했습니다' + (답.까닭 ? '. ' + 답.까닭 : ''), !!답.까닭); setTimeout(() => { if (!답.까닭) 말(목록때()); 적용(); }, 1500); }
       else 말(답.까닭 || '벤더피아에서 받지 못했습니다', true);
       if (끝) 끝(답);
     });
