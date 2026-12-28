@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 다른명세 — 영림원품목등록 규격 팝업(규격찾기.js) 안에만 뜨는 틀. 로앤·이룸 말고 다른 가공업체 명세 중 그 사이즈(±2mm, 가로세로 뒤바뀜 포함) 줄.
-     올린다: v1.1.2
+     올린다: v1.2.0
+     v1.2.0(12-28): 사장님 「로앤이룸에이엠티 팝업명세서 부속명 분리 기능 어디갔어」 — 에이엠티 재단 줄 품목 칸 = 재단 세부내역 누계와 같은 분할·부속명 고르기(부속명통일.js · 저장 자리·꼴도 같음). 그외가공 = 완제품 줄이라 없음.
      v1.1.2(12-27): 사장님 「이게 팝업에서 에이엠티 로 나왔는데 이게 에이엠티 그외가공 누계에도 검색이 안되는건데?」 — 업체 칸 = 「에이엠티 재단」·「에이엠티 그외가공」.
      v1.1.1(12-27): 그외가공 작업 종류 글(「가공」)이 사이즈 칸에 나오던 것 → 품목 칸.
      v1.1.0(12-27): 사장님 「에이엠티 팝업도 단품명 선택하게 하고연결 로앤이룸 선택단품과 동일한 제품명이면 전염되게해  에이엠티 팝업에 단가도 보여줘」 —
@@ -15,6 +16,7 @@
 <title>다른 업체 명세 — 발주역입력</title>
 <script src="../shared/담당자자료.js?v=2"></script><script src="단가막.js?v=2"></script><script src="이름맞음.js?v=2"></script><script src="다른명세줄.js?v=3"></script>
 <script src="업체단품목록.js?v=12-23"></script><script src="단품서로.js?v=3"></script><script src="단품검색.js?v=1"></script><script src="고르기창.js?v=1"></script>
+<script src="출고줄.js?v=6"></script><script src="부속따름.js?v=4"></script><script src="부속명통일.js?v=27"></script>
 <script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치 — 모듈보다 먼저 -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
@@ -75,7 +77,8 @@ const 서들 = {}, 열 = 단품서로.열쇠, 소 = c => String(c ?? '').trim().
 const 자리 = { 재단:['발주역입력_단품연결', p => p.replace(/\//g, '／')], 에이엠티:['발주역입력_에이엠티가공_단품', p => 열(p).replace(/\//g, '／')] };
 let 못저장 = '', 후보들 = [], 단품들음 = false;
 const 이어짐 = () => Object.keys(쪽글).every(n => 서들[n] && 서들[n].읽음()), 연 = (쪽, p) => 이어짐() ? 단품서로.이음(서들, 쪽, p) : { 들:[], 따름:'' };   /* 네 자리를 다 읽은 뒤에만 고르게 */
-function 연결듣기(){ for(const n of Object.keys(쪽글)){ 서들[n] = 단품서로.듣기(window.db, window.fbRead, n, () => { if(이어짐()) 그리기(); }); 서들[n].약.then(() => { if(이어짐()) 그리기(); }); } }
+function 연결듣기(){ for(const n of Object.keys(쪽글)){ 서들[n] = 단품서로.듣기(window.db, window.fbRead, n, () => { 자셈.비움(); if(이어짐()) 그리기(); }); 서들[n].약.then(() => { 자셈.비움(); if(이어짐()) 그리기(); }); }
+  부통.시작(window.db, window.fbRead); 자셈.듣기(window.db, window.fbRead); 남따름.듣기(window.db, window.fbRead); }
 function 바꾸기(쪽, p, 들){   /* shortcut: 재단 문서의 품목별 연결 칸은 안 고침 — 없는 코드는 재단 쪽이 거르고 다음 저장 때 지움 */
   const { doc, setDoc, deleteField } = window.fbRead, [칸, 문] = 자리[쪽], 첫 = 들[0];
   setDoc(doc(window.db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', 칸, 문(p)), { 제품명:p, 단품들:들.map(d => ({ 단품코드:d.코드, 단품명:d.이름 })),
@@ -90,15 +93,31 @@ const 단창 = 고르기창.단품({ 본:() => 규격, 닫힘:() => {}, 처음:p
     후보들 = 친 ? 단품검색.찾기(목, input.value) : 이름맞음.단품차례(목, 팝줄 || {}, p); const 있 = new Set(연(u, p).들.map(d => 소(d.코드)));
     return (후보들.length ? '' : '<div class="msg">맞는 단품 없음</div>') + 후보들.map((d, i) => { const 든 = 있.has(소(d.코드)); return `<div data-i="${i}" class="${i ? '' : 'on'}${든 ? ' got' : ''}">${든 ? '✓ ' : ''}${글(d.이름)}<span class="cd">${글(d.코드)} · ${글(d.업체)}</span></div>`; }).join(''); },
   고름:(input, i) => { const x = 후보들[+i], { p, u } = input.dataset, { 들 } = 연(u, p); if(x && !들.some(d => 소(d.코드) === 소(x.코드))) 바꾸기(u, p, [...들, { 코드:x.코드, 이름:x.이름 }]); } });
+/* v1.2.0 에이엠티 재단 줄의 분할·부속명 — 재단.html 의 부통·자셈·남따름·자동·누줄 과 같은 규칙·저장 자리(발주역입력_재단_품목명/_전체). 거기를 고치면 여기도 같이.
+   사이즈가 하나뿐인 제품·품목 = 품목명 값(모든 제품 같이), 둘 이상 = 이 제품·사이즈 값 */
+const 재단단품 = p => 이어짐() ? 연('재단', p).들 : [];
+const 자셈 = 부속통일.자동만들기({ 단품:재단단품, 다시: () => 그리기(), 줄들: () => 줄들 && 줄들.filter(z => z.쪽 === '재단' && z.제).map(z => [z.제, z.품, z.사글]) });
+const 부들 = p => { const z = 자셈.셈(p, ''); return (z && z.부들) || []; };
+const 남따름 = 부속따름.만들기({ 쪽:'재단', 다시: () => 그리기() });
+const 부통 = 부속통일.만들기({ 자리:['artifacts','vivivic-4b7ef','public','data','발주역입력_재단_품목명'], 다시그림: () => 그리기(), 띠: 말 => { if(말 !== 못저장){ 못저장 = 말; 그리기(); } },
+  옛값:true, 출고:부들, 목록: () => 자셈.모든(), 단품별: p => 재단단품(p).map(d => ({ 이름:d.이름 || d.코드, 부들:자셈.부속들([d]) })),
+  자동끔: (p, m) => { const 하 = 부들(p); return 자셈.사이즈글(p, m).some(s => !하.some(x => x.규 && 부속통일.사차(출고줄.두수(s), x.규) <= 2)); },
+  남따름:{ 듣기(){}, 찾기: (값, p, m, 사) => 남따름.찾기(null, p, m, 사) } });
+const 자동 = (p, 품) => { const z = 자셈.셈(p, 품), 들 = 자셈.사이즈글(p, 품).map(s => 남따름.찾기(null, p, 품, s)).filter(Boolean); if(!z || !들.length || 들.some(t => t.갈)) return z;
+  const 이름 = [...new Set(들.map(t => ['', '위', '아래'].map(반 => t.부[반]).filter(Boolean).join(' · ')))]; if(이름.length !== 1 || !이름[0]) return z;
+  return { ...z, 자동:이름[0], 말:'같은 제품명·품목명·사이즈 줄을 따름(저장 안 함)\n' + 부속따름.몇줄(들.flatMap(t => t.근)) }; };
+function 품목칸(g){ if(g.쪽 !== '재단' || !g.제 || !g.품) return `<td>${글(g.품)}</td>`;
+  const 사들 = 자셈.사이즈글(g.제, g.품), 줄 = { p:g.제, 사들 }; if(부통.사이즈수(g.품, 줄) > 1 || 사들.some(s => 부통.사람줄(g.제, g.품, s))) return 부통.품목칸(g.품, '', null, { p:g.제, 사들:부통.같은사들(g.품, 줄, g.사) });
+  return 부통.품목칸(g.품, '', 자동(g.제, g.품)); }
 /* 그외가공(완제품) 줄 = 연 제품이 이어진 제품명 · 또는 규격이 맞은 재단 줄과 같은 제품명 */
 function 찾은줄(){ const 모 = new Set(((팝줄 && 팝줄.모들) || []).map(소)), 재 = new Set(다른명세줄.찾기(줄들, 규격).filter(g => g.쪽 === '재단').map(g => 열(g.제)));
   return 다른명세줄.찾기(줄들, 규격, p => 열(p) && (재.has(열(p)) || 연('에이엠티', p).들.some(d => 모.has(소(d.코드))))); }
 function 그리기(처음){
-  if(!줄들) return; const 이름 = (팝줄 && 팝줄.이름) || '', 들 = 찾은줄(), 잼 = 이름 ? 이름맞음.만들기([이름, ...들.map(g => g.제)]) : null;
+  if(!줄들) return; 부통.닫기(); const 이름 = (팝줄 && 팝줄.이름) || '', 들 = 찾은줄(), 잼 = 이름 ? 이름맞음.만들기([이름, ...들.map(g => g.제)]) : null;
   const 순 = 이름맞음.차례(들, g => [-차례.indexOf(g.업체), 잼 ? 잼.점(g.제, 이름) : 0, 잼 ? 이름맞음.색점(이름, g.제) : 0, g.n]);   /* 업체끼리 모으고 그 안은 연 제품 이름과 많이 겹치는 것 먼저 */
   document.getElementById('속').innerHTML = (못저장 ? `<div class="글 못">${글(못저장)}</div>` : '') + (못.length ? `<div class="글 못">읽지 못한 명세 — ${글(못.join(' · '))}</div>` : '') + (순.length ? '<table class="dpr-t"><thead><tr><th class="dpr-k">업체</th><th>제품명</th><th>품목</th><th>사이즈</th><th>수량</th><th>단가(VAT포함)</th><th>단가</th></tr></thead><tbody>' +
     순.map(g => { const 단 = [...g.단들].sort((a, b) => b[1] - a[1]), 날 = [...g.날들].sort(), 단칸 = `<td class="num 단가막"${단.length > 1 ? ` title="${글(단.map(([v, n]) => 수글(v) + ' ×' + n).join('\n'))}"` : ''}>${단.length ? 수글(단[0][0]) : ''}</td>`, 빈 = '<td class="num"></td>';
-      return `<tr title="${글(날[0] + (날.length > 1 ? ' ~ ' + 날[날.length - 1] : '') + ' · ' + g.n + '줄')}"><td class="dpr-k">${글(g.업체 + ({ 재단:' 재단', 에이엠티:' 그외가공' }[g.쪽] || ''))}</td><td class="pc">${글(g.제)}${g.쪽 ? 단품칸(g.쪽, g.제) : ''}</td><td>${글(g.품)}</td><td>${글(g.사)}</td><td class="num">${수글(g.수)}</td>${g.쪽 ? 단칸 + 빈 : 빈 + 단칸}</tr>`; }).join('') + '</tbody></table>' : '');
+      return `<tr title="${글(날[0] + (날.length > 1 ? ' ~ ' + 날[날.length - 1] : '') + ' · ' + g.n + '줄')}"><td class="dpr-k">${글(g.업체 + ({ 재단:' 재단', 에이엠티:' 그외가공' }[g.쪽] || ''))}</td><td class="pc">${글(g.제)}${g.쪽 ? 단품칸(g.쪽, g.제) : ''}</td>${품목칸(g)}<td>${글(g.사)}</td><td class="num">${수글(g.수)}</td>${g.쪽 ? 단칸 + 빈 : 빈 + 단칸}</tr>`; }).join('') + '</tbody></table>' : '');
   if(처음) document.getElementById('속').scrollTop = 0; 단창.이음();
   if(parent !== window) parent.postMessage({ 규격팝업:출처, 줄수:순.length + (못.length ? 1 : 0), 규격 }, location.origin);
 }
@@ -110,7 +129,7 @@ if(parent !== window) parent.postMessage({ 규격팝업준비:출처 }, location
   const 일 = [['에이엠티', 칸('재단_2').then(ds => ds.flatMap(D.재단))], ['에이엠티 그외가공', 칸('에이엠티가공_2').then(ds => ds.flatMap(D.가공))], ['조혼가구', 칸('조혼출고_').then(ds => ds.flatMap(d => D.출고(d, '조혼가구')))], ['코티퍼', 칸('코티출고_').then(ds => ds.flatMap(d => D.출고(d, '코티퍼')))],
     ...['경기산업', '진아산업', '다성씨앤씨', '현진산업'].map(n => [n, 칸('명세서_' + n + '_').then(ds => ds.flatMap(d => D.명세서(d, n)))]),
     ['진아산업 2025년', F.getDoc(F.doc(fs, 'erp_prices', '영림원폼__진아거래명세2025')).then(d => d.exists() ? D.거래명세(d.data(), '진아산업') : [])]];
-  const 답 = await Promise.allSettled(일.map(z => z[1])); 못 = 일.filter((_, i) => 답[i].status === 'rejected').map(z => z[0]); 줄들 = 답.flatMap(a => a.status === 'fulfilled' ? a.value : []); 그리기();
+  const 답 = await Promise.allSettled(일.map(z => z[1])); 못 = 일.filter((_, i) => 답[i].status === 'rejected').map(z => z[0]); 줄들 = 답.flatMap(a => a.status === 'fulfilled' ? a.value : []); 자셈.비움(true); 그리기();
 })();
 </script>
 <script src="칸넓이.js?v=7"></script><script>칸넓이.달기(document.body, { 열쇠:'발주역입력_다른명세_칸넓이_팝업' });</script>
