@@ -609,6 +609,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 @media (pointer:coarse){.표입력목록 div:not(.업줄):not(.목머리):not(.창머리):not(.창빈){padding:11px 12px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<link rel="stylesheet" href="../발주역입력/쪽길.css?v=1">
 </head>
 <body>
 <header class="topbar">
@@ -621,16 +622,16 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
     <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
       <div class="pickmenu topnavmenu" role="menu" hidden>
-      <div class="topnavgrp" role="presentation">에이엠티출고조사</div>   <!-- v335 · v587 이름·차례 = 발주역입력 쪽길과 같게 -->
+      <div class="topnavgrp" role="presentation">명세서 관리</div>   <!-- 12-28 이름·차례 = 발주역입력 쪽길과 같게 -->
       <a class="btn small topnavin" role="menuitem" href="../발주역입력/재단.html">재단 세부내역</a>
       <a class="btn small topnavin" role="menuitem" href="../발주역입력/이룸산업.html">이룸산업 출고내역</a>
       <a class="btn small topnavin" role="menuitem" href="../발주역입력/로앤.html">로앤 출고내역</a>
       <a class="btn small topnavin" role="menuitem" href="../발주역입력/에이엠티가공.html">에이엠티 그외가공</a>
-      <a class="btn small topnavin" role="menuitem" href="../발주역입력/업체별단품.html">업체별 단품명</a>
+      <a class="btn small topnavin" role="menuitem" href="../발주역입력/조혼출고.html">조혼가구 출고내역</a>
+      <a class="btn small topnavin" role="menuitem" href="../발주역입력/코티출고.html">코티 출고내역</a>
+      <a class="btn small topnavin" role="menuitem" href="../발주역입력/보드매입현황.html">보드/엣지 매입현황</a>
       <div class="topnavsep" role="presentation"></div>
-      <a class="btn small" role="menuitem" href="../발주역입력/조혼출고.html">조혼가구 출고내역</a>
-      <a class="btn small" role="menuitem" href="../발주역입력/코티출고.html">코티 출고내역</a>
-      <a class="btn small" role="menuitem" href="../발주역입력/보드매입현황.html">보드/엣지 매입현황</a>
+      <a class="btn small" role="menuitem" href="../발주역입력/업체별단품.html">업체별 단품명</a>
       <a class="btn small" role="menuitem" href="../발주역입력/조혼가구부속명.html">조혼가구부속명</a>
       <a class="btn small" role="menuitem" href="../발주역입력/영림원품목등록.html">영림원품목등록</a>
       <a class="btn small" role="menuitem" id="pdmtop" href="#pdm">생산/구매발주납품관리</a>   <!-- v579 -->
@@ -648,7 +649,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
   var o=false;try{o=localStorage.getItem(K)==='1';}catch(e){}set(o);
   b.addEventListener('click',function(){var n=!document.body.classList.contains('navoff');set(n);try{localStorage.setItem(K,n?'1':'0');}catch(e){}});})();</script>
 <div class="wrap">
-  <nav class="쪽길" aria-label="발주역입력"><span class="묶음"><b>에이엠티출고조사</b><a href="../발주역입력/재단.html">재단 세부내역</a><a href="../발주역입력/이룸산업.html">이룸산업 출고내역</a><a href="../발주역입력/로앤.html">로앤 출고내역</a><a href="../발주역입력/에이엠티가공.html">에이엠티 그외가공</a><a href="../발주역입력/업체별단품.html">업체별 단품명</a></span><a href="../발주역입력/조혼출고.html">조혼가구 출고내역</a><a href="../발주역입력/보드매입현황.html">보드/엣지 매입현황</a><a href="../발주역입력/조혼가구부속명.html">조혼가구부속명</a><a href="../발주역입력/영림원품목등록.html">영림원품목등록</a><a href="#pdm" class="on">생산/구매발주납품관리</a><a href="../발주역입력/품목등록test서버용.html">품목등록test서버용</a><a href="../발주역입력/비빅품목등록.html">vivic 품목등록1227</a><a href="../발주역입력/수입관리.html">수입관리</a><a class="폼길" href="영림원외주입력.html">← 외주자료 입력폼</a></nav>   <!-- v579 발주역입력 쪽길과 같은 차례 · #pdm 에서만 보임 -->
+  <nav class="쪽길" aria-label="발주역입력"><a href="../발주역입력/재단.html" class="명세" role="button" aria-expanded="false" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="../발주역입력/재단.html" class="공">재단 세부내역</a><a href="../발주역입력/이룸산업.html" class="공">이룸산업 출고내역</a><a href="../발주역입력/로앤.html" class="공">로앤 출고내역</a><a href="../발주역입력/에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="../발주역입력/조혼출고.html">조혼가구 출고내역</a><a href="../발주역입력/코티출고.html">코티 출고내역</a><a href="../발주역입력/보드매입현황.html">보드/엣지 매입현황</a></span><a href="../발주역입력/업체별단품.html" class="공">업체별 단품명</a><a href="../발주역입력/조혼가구부속명.html">조혼가구부속명</a><a href="../발주역입력/영림원품목등록.html">영림원품목등록</a><a href="#pdm" class="on">생산/구매발주납품관리</a><a href="../발주역입력/품목등록test서버용.html">품목등록test서버용</a><a href="../발주역입력/비빅품목등록.html">vivic 품목등록1227</a><a href="../발주역입력/수입관리.html">수입관리</a><a class="폼길" href="영림원외주입력.html">← 외주자료 입력폼</a></nav>   <!-- v579 발주역입력 쪽길과 같은 차례 · #pdm 에서만 보임 -->
   <div class="pagehead">
     <h1>외주자료 입력폼</h1>
     <div class="sum" id="sum" aria-live="polite"></div>

@@ -152,7 +152,7 @@
 <title>로앤 출고내역 — 발주역입력</title>
 <script>try{ if(new URLSearchParams(location.search).get('팝업') === '1') document.documentElement.classList.add('팝업쪽'); }catch(e){}</script>   <!-- 규격 팝업(영림원품목등록 규격찾기.js) -->
 <script src="업체단품목록.js?v=12-23"></script>
-<script src="공유.js?v=1"></script>   <!-- v1.7.4 공유용 주소 ?공유=에이엠티 -->
+<script src="공유.js?v=2"></script>   <!-- v1.7.4 공유용 주소 ?공유=에이엠티 -->
 <script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치(옛 판·잦은 쓰기 멈춤) — 모듈보다 먼저 -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
@@ -277,6 +277,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
 </style>
 <script src="../shared/담당자자료.js?v=2"></script><script src="단가막.js?v=2"></script>   <!-- v1.42.0 금액 칸 흐림 -->
+<link rel="stylesheet" href="쪽길.css?v=1">
 </head>
 <body>
 <div class="띠" id="띠" hidden></div>
@@ -285,7 +286,7 @@ html.팝업쪽 #속>.표통{flex:1 1 auto;max-height:none}
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
   <div class="badge">v1.69.0</div>
 </header>
-<nav class="쪽길"><span class="묶음"><b>에이엠티출고조사</b><a href="재단.html">재단 세부내역</a><a href="이룸산업.html">이룸산업 출고내역</a><a href="로앤.html" class="on">로앤 출고내역</a><a href="에이엠티가공.html">에이엠티 그외가공</a><a href="업체별단품.html">업체별 단품명</a></span><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
+<nav class="쪽길 열림"><a href="재단.html" class="명세 on" role="button" aria-expanded="true" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공 on">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>로앤 출고내역</h1>
 <div class="months"><div id="고름"></div></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
