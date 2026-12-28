@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
      판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.56.0
+     v1.57.0(12-28): 사장님 「그럼 이 시비엠없음 33  이버튼은 단품매칭 메뉴로 보내줘」 — 「CBM 없음」 단추와 그 표·업체에 보낼 글을 「발주」 에서 「단품매칭」 으로. 적은 값은 그대로 발주 부피·발주추천에 쓰임
      v1.56.0(12-28): 사장님 「발주서 시아이박스 서류관리 박스 하나로 통합하고 들어가면 차수별 박스 나오고 입고까지 완료안된 박스의 차수만 보여줘 나머지차수는 완료되ㄴ 차수 보기로 나타나게 해줘 차수별박스에는 발주서 CI 탭을 나눠서 보여줘 구매입고는 입고 발주/입고는 발주 바긋로 만들고 발주가 맨처음 서류관리가 두번째 입고가 세번째 단품매칭이 마지막에 막스로 나오게 해줘」
        — 주소 #업체/서류 · #업체/서류/차수(/PO·CI). 옛 #업체/PO·CI 주소도 열림. 입고 완료 = `입고끝`, 벤더피아에서 불러올 때 창고 `_입고차수` 에 적어 폰에서도 같게
      v1.50.0(12-28): 사장님 「발주서만들기는 -발주 로 변경하고 이 발주부터 어쩌구저쩌구 박스명은 - 발주/입고 로 바꿔 프로그램에 설명문 눈에보이게 넣지마」 · 「필수 체크사항  삭제해」 · 「날짜등 입력칸 왜이리 크냐 주변텍스트에 맞게 입력칸 조절좀 하자」 · 「이거 한줄에 표기해 열좀 정신없게 나누지마」 — 화면에 설명문 없음(상태 글만). 영림원 단계의 설명은 마우스 올리면 보임(title)
@@ -295,7 +296,7 @@ a.chip{text-decoration:none}
 .발칸 input,.발부피 input,.발표 input[type=text]{height:28px;padding:2px 6px;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--vg-edge);border-radius:6px;background:#fff}
 .발칸 input[data-발=차수],.발부피 input{width:60px}.발칸 input[type=date]{width:122px}.발찾줄{display:flex;gap:6px;margin-top:4px;max-width:760px}.발찾줄 select{height:28px;padding:2px 4px;font:inherit;font-size:13px;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.발표 input[type=text]{width:52px;text-align:right}.발부적 input[data-부적=박스]{text-align:left}
 @supports (-webkit-touch-callout:none){.발칸 input,.발부피 input,.발찾줄 .ts-control input,.발찾줄 select,.발표 input[type=text]{font-size:16px!important}.발칸 input[type=date]{width:140px}}   /* 아이폰은 16px 보다 작으면 누를 때 화면이 확대됨 */
-.발부피{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:4px 0;background:#fff}.발칸 #번호말{padding:4px 0;border:0;background:none;font:inherit;font-size:12px;color:var(--vg-muted);text-align:left;cursor:pointer}.발칸 #번호말:empty{display:none}.발부피 small{font-size:12px;color:var(--vg-red)}.발부피 #추천말:not(.나쁨){color:var(--vg-muted)}.발부피{flex-wrap:wrap}.발부피 select,.발물음 select{height:28px;padding:2px 4px;font:inherit;font-size:13px;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.발부적{max-height:340px;overflow:auto}.발물음 textarea{width:100%;max-width:760px;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--vg-edge);border-radius:6px}
+.발부피{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:4px 0;background:#fff}.발칸 #번호말{padding:4px 0;border:0;background:none;font:inherit;font-size:12px;color:var(--vg-muted);text-align:left;cursor:pointer}.발칸 #번호말:empty{display:none}.발부피 small{font-size:12px;color:var(--vg-red)}.발부피 #추천말:not(.나쁨){color:var(--vg-muted)}.발부피{flex-wrap:wrap}.발부피 select,.발물음 select{height:28px;padding:2px 4px;font:inherit;font-size:13px;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.발물음{flex-shrink:0}.발물음 textarea{width:100%;max-width:760px;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--vg-edge);border-radius:6px}
 @media (max-width:600px),(max-height:600px){#속>.박스판:has(.발부피){overflow:visible}}   /* 폰은 바깥(.wrap)이 밀려서, 여기가 overflow 면 안 붙음 */
 .발표 td.단칸{min-width:0;max-width:none}#속 .발표 td.단칸 *{white-space:nowrap;flex-wrap:nowrap}/* 폰 = 단품을 보면서 넣게 수량 칸이 오른쪽에 붙음 */
 @media (max-width:600px){.발표 th:nth-child(3),.발표 td:nth-child(3){position:sticky;right:0;z-index:1;box-shadow:-1px 0 0 #D6D6D3}.발표 thead th:nth-child(3){z-index:3}}.발표 .발뺌{width:24px;height:22px;padding:0;font:inherit;font-size:16px;line-height:1;color:var(--vg-body);background:none;border:0;border-radius:4px;cursor:pointer}.발표 .발뺌:hover{background:var(--vg-edge)}
@@ -316,7 +317,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.56.0</div>
+  <div class="badge">v1.57.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -431,7 +432,7 @@ function 계좌줄(x){
   const 원 = x.서류 === 'CI' && 원본(x); if(!원) return '';
   return '<div class="계좌줄">송금 계좌 ' + (벤로 ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(원.드라이브)}/view" target="_blank" rel="noopener">원본 서류 열기</a>` : '<span class="가림">000,000,000</span><small>벤더피아 로그인하면 열림</small>') + '</div>';
 }
-document.getElementById('속').addEventListener('click', e => { const b = e.target.closest('[data-단]'); if(!b) return; 단필 = !단필; 머문.clear(); 그리기(); });
+document.getElementById('속').addEventListener('click', e => { const b = e.target.closest('[data-단]'); if(!b) return; 단필 = !단필; 부피칸 = false; 머문.clear(); 그리기(); });
 document.getElementById('속').addEventListener('click', e => { if(e.target.closest('[data-완보]')){ 완보 = !완보; 그리기(); } });
 /* v1.38.0 제헤우드 = 서류관리 자료. 박스를 열 때 한 번만 읽고(약 320건), 단품 목록이 새로 오면 다시 맞춤. 읽는 동안 `내용` 은 null */
 let 폴더내용 = null, 제문서 = null, 제중 = false, 제수 = 0;
@@ -674,7 +675,9 @@ function 매칭쪽(k){
   if(내용) 사진읽기(k);
   const { 사진 = {}, 명: 사진명 = {} } = 제품사진[k] || {};
   const 들 = 내용 ? 매칭들(k) : [];
-  let h = 확인칩(들.filter(n => 확인필요(n.상)).length) + `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '구매입고 다시 받기' : '구매입고로 후보 찾기'}</button><span class="표자리" style="padding:0">${글(입고말)}</span></div>`
+  const 없 = 내용 && 발주틀[k] ? 부피없음(k) : [], 부단추 = 없.length ? `<button type="button" class="chip${부피칸 ? ' on' : ''}" data-발부피칸 aria-expanded="${부피칸}">CBM 없음 ${없.filter(r => !적은부피(r.적)).length}</button>` : '';
+  const 칩 = 확인칩(들.filter(n => 확인필요(n.상)).length, 부단추); if(부단추 && 부피칸) return 칩 + 부피칸들(k);
+  let h = 칩 + `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '구매입고 다시 받기' : '구매입고로 후보 찾기'}</button><span class="표자리" style="padding:0">${글(입고말)}</span></div>`
     + `<div class="표통">${들.length ? `<div class="묶머리${사진업체.includes(k) ? ' 묶 사진' : ''}">${사진업체.includes(k) ? '<span></span>' : ''}<span>서류상 제품명</span><span>벤더피아 단품명</span></div>` : ''}`;
   for(const n of 들){
     if(!보일묶(n, 단필)) continue;
@@ -903,7 +906,7 @@ function 발주쪽(k){
   if(!줄.size) return '<p>발주서 제품 목록을 읽는 중입니다…</p>';
   const 칸 = (열, 이름, 꼴, 값 = 발[열]) => `<label>${이름}<input data-발="${열}" ${꼴} value="${글(값)}"></label>`;
   return `<div class="발칸"><h2>1. 발주</h2><button type="button" class="chip" data-발시작="새">새로 시작</button><select data-발복사 aria-label="발주복사"></select>${칸('차수', '차수', 'inputmode="numeric" autocomplete="off"', 날.차수)}<button type="button" id="번호말" aria-live="polite">${글(번호말(k))}</button>${칸('발주일', '발주일', 'type="date"', 날.발주일)}${칸('상차일', '상차요청일', 'type="date"', 날.상차일)}</div>
-${발.빠짐 && 발.빠짐.length ? `<p>${글(발.빠짐말 || '못 가져온 제품')}: ${글(발.빠짐.join(', '))}</p>` : ''}<div class="발부피">${칸('용적', '부피(CBM)', 'inputmode="decimal" autocomplete="off"', 머리부피(k))}<button type="button" class="chip" data-발추천${추천중 ? ' disabled' : ''}>발주추천</button><select data-발달 aria-label="출고 기간">${출고달.map(m => `<option value="${m}"${m === (발.달 || 2) ? ' selected' : ''}>출고 ${m === 12 ? '1년' : m + '개월'}</option>`).join('')}</select>${부피없음(k).length ? `<button type="button" class="chip${부피칸 ? ' on' : ''}" data-발부피칸 aria-expanded="${부피칸}">CBM 없음 ${부피없음(k).filter(r => !적은부피(r.적)).length}</button>` : ''}<small id="추천말" role="status"${추천말나쁨 ? ' class="나쁨"' : ''}>${글(추천말)}</small><small id="부피합" role="status">${글(부피글(k))}</small></div>${부피칸 ? 부피칸들(k) : ''}
+${발.빠짐 && 발.빠짐.length ? `<p>${글(발.빠짐말 || '못 가져온 제품')}: ${글(발.빠짐.join(', '))}</p>` : ''}<div class="발부피">${칸('용적', '부피(CBM)', 'inputmode="decimal" autocomplete="off"', 머리부피(k))}<button type="button" class="chip" data-발추천${추천중 ? ' disabled' : ''}>발주추천</button><select data-발달 aria-label="출고 기간">${출고달.map(m => `<option value="${m}"${m === (발.달 || 2) ? ' selected' : ''}>출고 ${m === 12 ? '1년' : m + '개월'}</option>`).join('')}</select><small id="추천말" role="status"${추천말나쁨 ? ' class="나쁨"' : ''}>${글(추천말)}</small><small id="부피합" role="status">${글(부피글(k))}</small></div>
 <div class="발찾줄"><select data-발찾법 aria-label="찾는 방법"><option value="단품">벤더피아 단품명</option><option value="서류"${발찾법 === '서류' ? ' selected' : ''}>서류제품명</option></select><input type="text" data-발찾 placeholder="찾기" aria-label="발주할 제품 찾기"></div>
 ${담.length ? `<div class="표통"><table class="dpr-t 발표"><thead><tr><th aria-label="빼기"></th><th>벤더피아 단품</th><th>수량</th><th>서류제품명</th><th>CBM</th><th>개당 CBM</th><th>영문명</th></tr></thead><tbody>${담.map(r => { const 명 = r.x.값[발명], 키 = 글(r.키), 부 = 개부(k, r), 고침 = 그룹(r.x) && (!r.모두.length || 머문.has(그룹(r.x).키));
     return `<tr data-key="${키}"><td><button type="button" class="발뺌" data-발뺌="${키}" aria-label="${글(명)} 빼기">×</button></td><td class="단칸">${고침 ? (r.모두.length ? '' : '단품 연결 안 됨') + 체들(그룹(r.x), 3, true) : r.모두.map(c => `<div class="체줄${r.코드들.includes(c) ? ' 켬' : ''}">${r.모두.length > 1 ? `<label><input type="checkbox" data-발단="${키}" data-코드="${글(c)}"${r.코드들.includes(c) ? ' checked' : ''} aria-label="${글(코드명.get(c) || c)} 추가"></label>` : ''}${발단추(c)}</div>`).join('') || '단품 연결 안 됨'}</td><td class="num"><input type="text" inputmode="numeric" autocomplete="off" data-발양="${키}" value="${r.양 || ''}" aria-label="${글(명)} 수량"></td><td>${글(명)}</td><td class="num" data-줄부피="${키}">${줄부피(k, r)}</td><td class="num"${부 ? ` title="${글(부.근거)}"` : ''}>${부 ? 부.개당 + (부.계산 ? ' <small>박스 계산</small>' : '') : '없음'}</td><td>${글(r.x.값['ITEM NAME\n(ENG)'])}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
@@ -1038,7 +1041,7 @@ document.getElementById('속').addEventListener('change', e => { if(e.target.dat
 document.getElementById('속').addEventListener('click', async e => {
   const b = e.target.closest('[data-발시작],[data-발뺌],[data-발만들기],[data-발추천],[data-발부피칸],[data-보냄]'); if(!b) return;
   if('발추천' in b.dataset) return 추천하기(업);
-  if('발부피칸' in b.dataset){ 부피칸 = !부피칸; 물을것 = 물글 = null; return 그리기(); }
+  if('발부피칸' in b.dataset){ 부피칸 = !부피칸; 단필 = false; 물을것 = 물글 = null; return 그리기(); }
   if(b.dataset.보냄){ const 말 = document.querySelector('#속 [data-물글]').value.trim(); if(!말) return 벤상태('물어볼 제품을 골라 주세요', true);
     const 복 = navigator.clipboard.writeText(말); try{ await 복; 벤상태('복사했습니다. 대화방에 붙여 넣어 주세요'); location.href = b.dataset.보냄; }catch(x){ 벤상태('복사하지 못했습니다. 글자를 직접 골라 복사해 주세요', true); } return; }
   if(b.dataset.발시작){ if(Object.keys(발주(업).양).length && !confirm('지금 넣은 수량과 날짜를 지우고 다시 채울까요?')) return; 발주들[업] = 발주시작(업); 발주적기(업); 그리기(); return 차수받기(업); }
