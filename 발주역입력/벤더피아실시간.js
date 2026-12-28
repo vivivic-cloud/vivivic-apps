@@ -21,6 +21,7 @@
   if (window.VP실시간) return;
   const 벤더피아집 = /^https:\/\/(www\.)?vendorpia\.com$/;
   const 창이름 = 'vp단품관리', 단품관리주소 = 'https://vendorpia.com/System/Master/goods.aspx';
+  if (window.name === 창이름) window.name = '';   /* 12-28 벤더피아 탭에서 메인 박스(수입관리·주문관리)로 넘어온 쪽 — 이름이 남으면 `window.open('', 창이름)` 이 벤더피아 탭 대신 이 쪽을 잡아 못 이어짐 */
   let 창 = null, 창집 = 'https://vendorpia.com', 인사때 = 0, 열었나 = false, 마지막 = null;
   let 갱신창 = null;   /* 목록을 새로 받을 수 있는 쪽(단품관리·상품관리·재고조회)이 떠 있는 창 */
   const 기다림 = new Map(), 알림들 = new Set(), 인사들 = new Set();
