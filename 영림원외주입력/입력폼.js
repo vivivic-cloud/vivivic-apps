@@ -2423,7 +2423,7 @@ function psBox(onPick){
   var stat=h('span',{class:'msg','aria-live':'polite'});
   var sup=h('select',{'aria-label':'발주처'},(P?P.SUPPLIERS:[]).map(function(x){return h('option',{value:x[1]},x[0]);}));
   sup.value=PS.sup;
-  var fr=h('iframe',{class:'psframe',title:'발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=528'});
+  var fr=h('iframe',{class:'psframe',title:'발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=603'});
   var ready=false;
   function push(){
     var w=fr.contentWindow;
@@ -9348,15 +9348,53 @@ function hqPickRow(){var k=HQ_PICK;if(!k)return null;var c0=String(k.ingCode||''
   var c=hqSt(x.code);return tb(h('tr',{},h('td',{},x.code),h('td',{title:c?null:'입력폼 품목 없음'},x.name,c?h('span',{class:'등칩','data-등상':c[0],title:c[1]},c[0]):null),h('td',{},x.wc),h('td',{},x.cls)));}
 function hqFrame(){   /* 공용 검색칸 iframe — 한 번 만들어 다시 그려도 그대로(옮기면 다시 읽힘) */
   if(HQ_FR)return HQ_FR;HQ_FREADY=false;
-  var fr=h('iframe',{class:'psframe',title:'조립발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=528'});   /* v522 부속 바 목록 · v523 폰 가로 스크롤 */   /* v420 부속카드 규격 자리 고정 */   /* v411 옛 공용 html 캐시 때문에 v409 칩 목록이 안 뜸 → 주소에 판 번호 */
+  var fr=h('iframe',{class:'psframe',title:'조립발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=603'});   /* v522 부속 바 목록 · v523 폰 가로 스크롤 */   /* v420 부속카드 규격 자리 고정 */   /* v411 옛 공용 html 캐시 때문에 v409 칩 목록이 안 뜸 → 주소에 판 번호 */
   fr.addEventListener('load',function(){HQ_FREADY=true;hqPush();});HQ_FR=fr;psLoad().then(hqPush);return fr;}
+/* v603 사장님 12-28 「고른부속상품 박스 명칭을 상세설정 으로 바꾸고 이곳에서 작업업체 변경되도록」 — 생산 박스 검색칸(조립발주·거래처 공정 박스) 아래 박스 = 「상세설정」 · 고른 상품과 부속마다 공정별 작업업체 드롭.
+   작업업체 = 12 제품별공정별워크센터(erp_itemwcs) 그 품번 · 가장 큰 공정차수 줄의 워크센터. 목록 = 워크센터등록 완료(T 시험 뺌).
+   바꾸면 = 12 메뉴 「수정」과 같은 길(editPatch): 완료 → 수정대기(입력 작업자가 영림원에서 고침) · 대기·오류 = 그 줄만 고쳐 대기. 처리 중(수정대기·진행중·수정 오류) = 잠금.
+   이미 나간 발주(erp_prods)는 제 줄에 업체를 따로 품어 안 바뀜 · 발주대기 목록에 이미 담은 줄도 그대로 · 외주계약(단가)은 안 바꿈.
+   vbIwOk = 완료 + 업체 수정 중인 줄(새 업체로 셈) — 완료만 보면 수정이 끝날 때까지 품목이 생산 박스에서 사라짐. */
+var VB_SET='상세설정',VB_SET_WC=false;   /* 작업업체 변경 = 사장님 답(등록까지 · 이번 발주만) 기다림 → true 로 켬 */
+function vbIwOk(d){return !!d&&!ylwGone(d)&&(d.status==='완료'||((d.status==='수정대기'||d.status==='진행중')&&hasEdit(d)));}
+function vbSetWc(){var t=purTrim,s=BYKEY.itemwcs,L={'수정대기':'대기','진행중':'진행중','오류':'오류','대기':'대기'};
+  return {줄:function(code){var c=t(code),a=(data.itemwcs||[]).filter(function(d){return d&&d.id&&t(d.code)===c&&!ylwGone(d);}),rv=a.reduce(function(m,d){var r=verPad(t(d.rev))||'00';return r>m?r:m;},'');
+      var ws=uniq((data.workcenters||[]).filter(function(w){return w&&w.status==='완료'&&!ylwGone(w)&&t(w.name)&&!/^T/.test(t(w.name));}).map(function(w){return t(w.name);})).sort(function(x,y){return x.localeCompare(y,'ko');});
+      return a.filter(function(d){return (verPad(t(d.rev))||'00')===rv;}).sort(function(x,y){return (Number(x.seq)||0)-(Number(y.seq)||0)||Number(iwRank(x))-Number(iwRank(y));}).map(function(d){
+        var w=t(d.wc),np=!canCol('erp_itemwcs','w'),lk=np||hasEdit(d)||d.status==='진행중';
+        return {id:d.id,공정:t(d.proc),업체:w,목록:ws.indexOf(w)<0?[w].concat(ws):ws,상태:L[d.status]||'',잠금:lk,왜:np?'저장 권한 없음':hasEdit(d)?editLabs(s,d.edit.changed)+' 수정 '+d.status:t(d.agentNote)};});},
+    바꿈:function(id,wc,top){vbSetWcGo(id,t(wc),top);}};}
+function vbSetRedo(){[HQ_FR].concat(Array.prototype.slice.call(document.querySelectorAll('.vbprod iframe.psframe'))).forEach(function(f){try{var b=f&&f.contentWindow&&f.contentWindow.발주상품고르기보기,e=f&&f.contentWindow.document.activeElement;if(e&&e.blur)e.blur();if(b&&b.부속다시)b.부속다시();}catch(e){}});}
+function vbSetWcGo(id,wc,top){var t=purTrim,s=BYKEY.itemwcs,r=(data.itemwcs||[]).filter(function(x){return x.id===id;})[0];
+  var no=function(m){vbSetRedo();if(m)flash(m,true);};
+  if(!r||!wc||wc===t(r.wc)){no('');return;}if(!db){no('저장소에 연결되지 않아 저장할 수 없습니다.');return;}
+  var mw=menuWait()||iwSaveCheck({wc:wc},id);if(mw){no(mw);return;}
+  var c=t(r.code),up=uniq((data.boms||[]).filter(function(d){return d&&d.status!=='오류'&&!ylwGone(d)&&t(d.pcode)!==c&&(d.rows||[]).some(function(x){return x&&t(x.ccode)===c;});}).map(function(d){return t(d.pcode);})).filter(function(p){return p!==top;});
+  var fin=r.status==='완료',np=!vbProdPrice(wc,c,r.proc,conToday());
+  if(!confirm((t(r.name)||c)+' · '+t(r.proc)+'\n작업업체 '+t(r.wc)+' → '+wc+(fin?'\n영림원 수정 대기로 저장합니다.':'')+(up.length?'\n이 부속을 쓰는 다른 제품 '+up.length+'개도 함께 바뀝니다.':'')+(np?'\n'+wc+' 외주계약 단가가 없습니다.':''))){no('');return;}
+  var out={},po=null;
+  db.collection('erp_itemwcs').doc(id).updateIf(function(cur){po=null;out.why='';
+    if(!cur||t(cur.wc)!==t(r.wc)){out.why='그 사이 작업업체가 바뀌어 저장하지 않았습니다.';return null;}
+    if(!hasEdit(cur)&&(cur.status==='대기'||cur.status==='오류'))po={wc:wc,status:'대기',agentNote:'',updatedAt:new Date().toISOString()};
+    else po=editPatch(s,cur,Object.assign({},cur,{wc:wc}),out);return po;
+  }).then(function(ok){if(!ok){no(out.why||'저장하지 못했습니다.');return;}
+    var n=(data.itemwcs||[]).filter(function(x){return x.id===id;})[0];if(n)Object.assign(n,po);
+    vbSetRedo();if(typeof pdmDraw==='function')pdmDraw();flash('작업업체 '+wc+' 저장'+(fin?' · 영림원 수정 대기':''));
+  },function(e){no('저장하지 못했습니다. '+errText(e));});}
 var HQ_PS={};
-function hqPush(){var w=HQ_FR&&HQ_FR.contentWindow;if(!HQ_FREADY||!PS.data||!w||!w.발주상품고르기보기)return;var cd=hqCatData(PS.data,PS_HQ_SUP),il=hqIngList();HQ_PS.fw=HQ_FW;if(!vbPickNew(HQ_PS,w,cd,il))return;HQ_FW=w;
+function hqPush(){var w=HQ_FR&&HQ_FR.contentWindow;if(!HQ_FREADY||!PS.data||!w||!w.발주상품고르기보기)return;var cd=hqCatData(PS.data,PS_HQ_SUP),il=hqIngList();HQ_PS.fw=HQ_FW;if(!vbPickNew(HQ_PS,w,cd,il)){if(w.발주상품고르기보기.부속다시)w.발주상품고르기보기.부속다시();return;}HQ_FW=w;
   w.발주상품고르기보기.고르면(function(k){HQ_PICK=k||null;if(HQ_ORD&&HQ_ORD.box.isConnected){var c0=String((k&&k.ingCode)||'').trim();if(c0)hqAdd(c0);return;}var r=document.querySelector('.hqpick');if(r)r.replaceChildren(hqPickRow()||'');});   /* v498 */
-  w.발주상품고르기보기.열기(PS.data,PS_HQ_SUP,Object.assign(hqOpt(true,cd),{ing목록:il,부속:hqParts,바:true}));}
+  w.발주상품고르기보기.열기(PS.data,PS_HQ_SUP,Object.assign(hqOpt(true,cd),{ing목록:il,부속:hqParts,바:true,제목:VB_SET,업체:VB_SET_WC?vbSetWc():null}));}
 /* v413 사장님 「조립발주로 검색된 단품의 부속정보가 입력폼의것이 아닙니다」 — 조립발주 부속카드 자료 = 원장(psLoad) 대신 입력폼 9 BOM등록업로드(erp_boms):
    모품목번호(pcode) = 고른 단품코드(k.ingCode) 문서(오류·영림원에서 지운 것 뺌, BOM차수·공정 순) 의 하위 품목(rows) 줄마다
    하위품명(cname) · 하위품번(ccode) · 하위규격(cspec) · 공정(줄 proc, 없으면 문서 proc) · 소요량 = 분자(qn)/분모(qd). BOM 없음 = 빈 배열(원장으로 대신 안 함). 공용 html 에는 열기 opt.부속 으로만 넘김. */
+/* v603 hqParts 안에 있던 이름 떼기(v415·v417 그대로)를 꺼냄 — 발주대기 「소요자재명」도 같이 씀 */
+function hqNmCut(c,names,ds){var t=purTrim,mine=(data.items||[]).filter(function(x){return x&&t(x.code)===c&&x.status!=='오류';});
+  var pn=names.concat(mine.map(function(x){return t(x.name);}),ds.map(function(d){return t(d.pname);})).filter(Boolean).sort(function(a,b){return b.length-a.length;});
+  var short=function(n){for(var i=0;i<pn.length;i++)if(n.indexOf(pn[i])===0){var r=n.slice(pn[i].length).replace(/^[\s\-_·]+/,'');if(r)return r;}return n;};
+  var cols=mine.map(function(x){var p=t(x.small).split(CLS_SEP),l=t(p[p.length-1]),i=l.lastIndexOf('_');return i>=0?t(l.slice(i+1)):'';}).filter(function(x){return x&&x!=='색상없음';});
+  var noCol=function(n){for(var i=0;i<cols.length;i++){var j=n.lastIndexOf(cols[i]);if(j>=0){var r=n.slice(j+cols[i].length).replace(/^[\s\-_·]+/,'');if(r)return r;}}return short(n);};
+  return {short:short,noCol:noCol};}
 function hqParts(k){var c=String((k&&k.ingCode)||'').trim(),t=function(x){return String(x==null?'':x).trim();};if(!c)return [];
   var ds=(data.boms||[]).filter(function(d){return d&&d.status!=='오류'&&!ylwGone(d)&&t(d.pcode)===c;});
   ds.sort(function(a,b){return verPad(t(a.pver))<verPad(t(b.pver))?-1:verPad(t(a.pver))>verPad(t(b.pver))?1:(t(a.proc)<t(b.proc)?-1:1);});
@@ -9369,12 +9407,10 @@ function hqParts(k){var c=String((k&&k.ingCode)||'').trim(),t=function(x){return
      공정 「재단」 줄 = 원장 · 공정 「엣지」 줄 = 엣지필름(T 시험 공정 T재단·T엣지 같음). 코드 = 줄 ccode · 규격 = 그 자재 문서 spec.
      부속명 표시 = 반자재 품명에서 앞의 제품명(그 단품 품목 품명 · BOM 모품목명 · 고른 이름 중 앞에 붙은 가장 긴 것)과 뒤 구분자(- _ · 빈칸)를 뗀 나머지 — 화면만, 문서 값 그대로. */
   var mat=function(cc){return (data.materials||[]).filter(function(x){return x&&t(x.code)===cc&&x.status!=='오류'&&!ylwGone(x);})[0]||null;};
-  var pn=[t(k.code)].concat((data.items||[]).filter(function(x){return x&&t(x.code)===c&&x.status!=='오류';}).map(function(x){return t(x.name);}),ds.map(function(d){return t(d.pname);})).filter(Boolean).sort(function(a,b){return b.length-a.length;});
-  var short=function(n){for(var i=0;i<pn.length;i++)if(n.indexOf(pn[i])===0){var r=n.slice(pn[i].length).replace(/^[\s\-_·]+/,'');if(r)return r;}return n;};
+  var nm=hqNmCut(c,[t(k.code)],ds),short=nm.short;
   /* v417 사장님 「크림버치_상판     크림버치 이런 정보는 필요없어요」 — 부속명에서 색 이름도 뺌(화면만). 색 = 그 단품 품목(erp_items, 오류 뺌) 품목소분류(small) 소분류 칸의 마지막 「_」 뒤 낱말
      (예 「리빙룸_수납장_발리오크」 → 발리오크 · 「…_색상없음」 = 색 없음). 부속명에 그 색이 있으면 마지막 색 뒤(구분자 - _ · 빈칸 뗌)만, 남는 게 없거나 색이 없으면 위 short 그대로. */
-  var cols=(data.items||[]).filter(function(x){return x&&t(x.code)===c&&x.status!=='오류';}).map(function(x){var p=t(x.small).split(CLS_SEP),l=t(p[p.length-1]),i=l.lastIndexOf('_');return i>=0?t(l.slice(i+1)):'';}).filter(function(x){return x&&x!=='색상없음';});
-  var noCol=function(n){for(var i=0;i<cols.length;i++){var j=n.lastIndexOf(cols[i]);if(j>=0){var r=n.slice(j+cols[i].length).replace(/^[\s\-_·]+/,'');if(r)return r;}}return short(n);};
+  var noCol=nm.noCol;
   var nmOf=function(o){return {코드:o.코드};};   /* v419 사장님 「소요자재 품명이 아닌 품번이 보이게 해주세요」 */
   var cmn={};hqCommon().forEach(function(x){cmn[x.code]=1;});   /* v527 공통부속(v497 기준) = 공통:true · 품번 */
   var out=[],seen={};ds.forEach(function(d){(d.rows||[]).filter(function(r){return r&&(t(r.ccode)||t(r.cname));}).slice().sort(function(a,b){return (Number(a.order)||0)-(Number(b.order)||0);}).forEach(function(r){
@@ -9492,7 +9528,7 @@ function hqvPush(){var w=HQV.fr&&HQV.fr.contentWindow;if(!HQV.ready||!w||!w.발�
   else{var fd=hqvData(HQV.v,hqvForm(HQV.v,HQV.side));w.발주상품고르기보기.열기(fd,HQV.v,hqOpt(false,null));try{var pc=w.document.getElementById('product-name-container');if(pc)pc.style.display='none';}catch(e){}}}
 function hqvSection(v,side){   /* 거래처 박스 안 「품목」 — iframe 은 한 번 만들어 다시 그려도 그대로 */
   HQV={v:v,side:side,fr:null,ready:false,fw:null,pick:null,src:''};
-  var fr=h('iframe',{class:'psframe',title:v+' 품목 검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=528'});
+  var fr=h('iframe',{class:'psframe',title:v+' 품목 검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=603'});
   fr.addEventListener('load',function(){if(HQV.fr!==fr)return;HQV.ready=true;hqvPush();});HQV.fr=fr;psLoad().then(function(){if(HQV.fr===fr)hqvPush();});
   return h('div',{class:'asmin hqvsec'},h('h3',{class:'asmsub'},'품목'),h('div',{class:'hqvpick'}),fr);}
 /* v421 사장님 12-03 「구매 박스에는 해당거래처의 영림원등록 완료된 구매자재가 검색됩니다」 · 본사 「본사창고와 관련없이 모든 등록완료된 구매자재를 보여주세요」 · 「품목을 보여줄때는 현재 본사 생산품 검색 방식이 적용되어야 합니다」
@@ -9534,7 +9570,7 @@ function vbPurUse(){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&
 function vbProdOrdItem(code){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);},c=t(code);
   var it=(data.items||[]).filter(function(x){return ok(x)&&t(x.code)===c;})[0]||(data.materials||[]).filter(function(x){return ok(x)&&t(x.code)===c;})[0]||{};
   var wcV=vbWcV(),vs=[],pm={},add=function(w,p){w=t(w);if(!w||/^T/.test(wcV[w]||w))return;if(vs.indexOf(w)<0)vs.push(w);if(t(p)||!pm[w])pm[w]=t(p)||pm[w]||'';};
-  (data.itemwcs||[]).filter(ok).forEach(function(d){if(t(d.code)===c)add(d.wc,d.proc);});
+  (data.itemwcs||[]).filter(vbIwOk).forEach(function(d){if(t(d.code)===c)add(d.wc,d.proc);});
   (data.contracts||[]).filter(ok).forEach(function(d){(d.rows||[]).forEach(function(r){if(r&&t(r.pcode)===c)add(d.vendor,r.proc);});});
   return {code:c,name:t(it.name)||c,spec:t(it.spec),unit:t(it.unit),vs:vs,pm:pm};}
 function vbProdPrice(wc,code,proc,date){var t=purTrim,b=null;wc=t(wc);code=t(code);proc=t(proc);if(!wc||!code)return null;
@@ -9559,7 +9595,8 @@ function vbStkOf(code,v){var t=purTrim;v=t(v);if(!v)return null;var ds=(STOCKS||
 /* v516 사장님 「재고표기시 단위까지 표기 합니다」 — 재고·필요량 뒤 = 그 자재 기준단위: 입력폼 4 품목등록·5 자재등록 완료 문서 unit → 없으면 영림원 창고별 재고조회(erp_stocks 실재고) 그 품번 줄 「단위」 · 둘 다 없으면 안 붙임(짓지 않음) */
 function vbUnitOf(code){var t=purTrim,c=t(code),u='';(data.materials||[]).concat(data.items||[]).some(function(x){if(x&&x.status==='완료'&&!ylwGone(x)&&t(x.code)===c&&t(x.unit)){u=t(x.unit);return true;}return false;});
   if(!u)(STOCKS||[]).some(function(d){return (d&&d.basis==='실재고'?d.rows||[]:[]).some(function(r){if(t(r['품번'])===c&&t(r['단위'])){u=t(r['단위']);return true;}return false;});});return u;}
-function vbMatCells(r){var ms=vbMatsOf(r.code),ln=function(){return ms.map(function(){return h('div',{});});},a=ms.map(function(m){return h('div',{title:m.code},m.name);}),b=ln(),c=ln();
+function vbMatCells(r){var ms=vbMatsOf(r.code),ln=function(){return ms.map(function(){return h('div',{});});},nc=hqNmCut(purTrim(r.code),[purTrim(r.name)],(data.boms||[]).filter(function(d){return d&&d.status!=='오류'&&!ylwGone(d)&&purTrim(d.pcode)===purTrim(r.code);})),
+  a=ms.map(function(m){var n=purTrim(m.name),it=(data.items||[]).some(function(x){return x&&purTrim(x.code)===m.code;});return h('div',{title:n+' · '+m.code},it?nc.noCol(n):nc.short(n));})   /* v603 사장님 12-28 「소요자재명에 본 제품의 명칭은 빼고 부속명만 나타나게」 — 화면만 · 원자재(보드·필름) 이름의 색은 안 뗌 */,b=ln(),c=ln();
   r.calc=function(){var q=Number(r.qty),hq=String(r.qty==null?'':r.qty).trim()!==''&&isFinite(q);ms.forEach(function(m,j){var s=vbStkOf(m.code,r.vendor),nd=hq?Math.round(q*m.per*1e6)/1e6:null;
     var u=vbUnitOf(m.code),f1=function(x,up){var y=Number((x*10).toFixed(6));return (up?Math.ceil(y):Math.trunc(y))/10;},sd=s==null?null:f1(s,false),ndd=nd==null?null:f1(nd,true);   /* v517 사장님 「필요량은 소수점 1자로 올림으로 표기합니다」 · v518 「생산처 재고는 소수점 1자리 버림으로 표기 합니다」 — 화면만(toFixed(6)로 부동소수 오차 걷음 · 정수는 .0 없이) · 빨강 = 화면에 보이는 버림 재고 < 올림 필요량 */
     b[j].textContent=sd==null?'확인 안 됨':String(sd)+(u?' '+u:'');c[j].textContent=ndd==null?'':String(ndd)+(u?' '+u:'');var low=sd!=null&&ndd!=null&&ndd>sd;b[j].style.color=low?'var(--red)':'';c[j].style.color=low?'var(--red)':'';});};
@@ -9582,9 +9619,13 @@ function vbPartBar(ps,qty){var t=purTrim,q=Number(qty),hq=String(qty==null?'':qt
   var g=ps.filter(function(p){return !p.공통;}),c=ps.filter(function(p){return p.공통;});
   var el=h('div',{},hd('기본 발주 부속'),g.length?tb(g):h('div',{style:'color:#9ca3af;font-size:11px;padding:2px 8px'},'없음'),c.length?[hd(HQ_COMMON),tb(c)]:null);
   return {el:el,upd:function(x){q=Number(x);hq=String(x==null?'':x).trim()!==''&&isFinite(q);cs.forEach(function(a){a[0].textContent=val(a[1]);});}};}
+function vbDue(){var d=new Date();d.setDate(d.getDate()+14);return pdmYmd(d.toISOString());}
+/* v603 사장님 12-28 「외주거래처는 본사 창고일때는 자체생산 으로」 — 현장창고(whSite, 없으면 같은 이름 창고)의 창고그룹이 「본사」인 워크센터(vbAsmIx v427 과 같은 근거)만 보이는 글자 = 「자체생산」 · 저장 값(rows.wc)은 워크센터 이름 그대로(영림원 외주발주가 씀). 본사 워크센터가 둘 이상이면 뒤에 이름 */
+function vbOwn(vs){var t=purTrim,hq=pdmHqWhs(),own=vs.filter(function(v){v=t(v);if(v===PDM_HQ)return true;return (data.workcenters||[]).some(function(w){return hqvOk(w)&&t(w.name)===v&&hq.indexOf(t(w.whSite)||v)>=0;});});
+  return function(v){return own.indexOf(v)<0?v:own.length>1?'자체생산 · '+v:'자체생산';};}
 function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKEY.prods:BYKEY.purchases,O={rows:[],busy:false},box=h('div',{class:'vbord yg'});
   var dateI=h('input',{type:'date',value:conToday()}),btn=h('button',{type:'button',class:'btn primary'},'발주하기');   /* v443 사장님 「구매 입력. 발주하기 버튼 만들어 주세요」 — 옛 「발주」는 필수 칸이 다 찰 때까지 회색(disabled)이라 못 누르는 단추로 보임 → 늘 누름 · 빈 칸이면 저장 않고 그 칸 빨강 + 첫 칸으로 */
-  var curs=uniq(PUR_CURS.concat(IMP_CURS)),sel=function(opts,v){var e=h('select',{},h('option',{value:''},''),opts.map(function(o){return h('option',{value:o},o);}));if(v&&opts.indexOf(v)<0)e.append(h('option',{value:v},v));e.value=v||'';return e;};
+  var curs=uniq(PUR_CURS.concat(IMP_CURS)),sel=function(opts,v,lab){var e=h('select',{},h('option',{value:''},''),opts.map(function(o){return h('option',{value:o},lab?lab(o):o);}));if(v&&opts.indexOf(v)<0)e.append(h('option',{value:v},v));e.value=v||'';return e;};
   var fill=function(r,all){var p=(P?vbProdPrice(r.vendor,r.code,(r.pm||{})[r.vendor],dateI.value):purPriceOf(r.vendor,r.code,dateI.value))||{},a=r.auf||(r.auf={});   /* 등록 단가 넣기 — auf = 저절로 넣은 값. all(새 줄·거래처 바꿈) = 모두 새로(없으면 비움) · 요청일 바꿈 = 빈칸·저절로 넣은 값만(사람이 고친 값은 그대로) */
     (P?['cur','price']:['io','cur','price']).forEach(function(k){var v=t(p[k]);if(all||t(r[k])===''||t(r[k])===a[k]){r[k]=v;a[k]=v;}});};
   /* v496 구매+가공품(r.mix) = 옛 묶음 발주(v365 mixOrdForm)대로 구매발주 두 줄: 가공(이 줄) + 원장(원장 자재번호 · 매입처·단가 = 그 원장 완료 구매단가 mixPurOf · 수량·납기요청일·납품창고 = 이 줄과 같음, 1:1) · 같은 납품창고 문서에 같은 원장·매입처 줄이 있으면 수량 더함 */
@@ -9630,7 +9671,7 @@ function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKE
           P?null:qc,
           fd('duedate',h('input',{type:'date',value:r.duedate})),
           fd('wh',sel(PUR_WHS,r.wh)),   /* v476 납품창고(저장 칸 wh) */
-          fd('vendor',sel(r.vs,r.vendor)),
+          fd('vendor',sel(r.vs,r.vendor,P?vbOwn(r.vs):null)),
           P?null:fd('io',sel(PUR_IOS,r.io)),
           fd('cur',sel(curs,r.cur)),
           fd('price',h('input',{type:'number',step:'any',min:'0',value:r.price}),1),
@@ -9649,7 +9690,7 @@ function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKE
       if(rest.length){O.rows=sv;if(opt.on)opt.on();}O.rows=rest;if(opt.done)opt.done(sn);draw();flash('발주 '+ds.length+'건 발주대기');},
       function(e){O.busy=false;O.rows=O.rows.filter(function(r){return !ds.some(function(d){return d.done&&d.rows.indexOf(r)>=0;});});draw();flash(e&&e.vb?e.message:errText(e),true);});});
   draw();box._docs=function(){return docs().map(function(d){return d.v;});};   /* 콘솔 확인용(화면 없음) */
-  var mk=function(x){var r={key:'o'+(++VB_ORD_N),code:x.code,name:x.name,spec:x.spec,unit:x.unit||'',pm:x.pm||null,vs:x.vs.slice(),mix:x.mix||null,vendor:x.pre&&x.vs.indexOf(x.pre)>=0?x.pre:x.vs.length===1?x.vs[0]:'',qty:'',duedate:'',wh:'',io:'',cur:'',price:''};
+  var mk=function(x){var r={key:'o'+(++VB_ORD_N),code:x.code,name:x.name,spec:x.spec,unit:x.unit||'',pm:x.pm||null,vs:x.vs.slice(),mix:x.mix||null,vendor:x.pre&&x.vs.indexOf(x.pre)>=0?x.pre:x.vs.length===1?x.vs[0]:'',qty:'',duedate:P?vbDue():'',wh:'',io:'',cur:'',price:''};   /* v603 사장님 12-28 「납기요청일은 현재일로부터 2주후로 기본 세팅」 — 생산 발주대기 · 고칠 수 있음 */
     if(opt.asm)r.parts=hqParts({ingCode:x.code,code:x.name});fill(r,true);return r;};
   return {box:box,rows:function(){return O.rows;},add:function(x){O.rows.push(mk(x));draw();},
     auto:function(L){if(O.busy)return;var sig=function(){return JSON.stringify(O.rows.map(function(r){return [r.code,!!r.auto,r.qty,r.wh];}));},b0=sig(),keep=[];   /* v527 공통부속 자동 줄: L=[{x:품목,qty,wh}] · 손으로 고친 수량(own)은 그대로 */
@@ -9662,7 +9703,7 @@ function vbPurPanel(v){var P={pick:null,fw:null,ready:false},list=vbPurList(v),p
   var row=function(){var k=P.pick;if(!k)return null;var c0=String(k.ingCode||'').trim(),x=list.filter(function(y){return y.code===c0;})[0]||{code:c0,name:String(k.code||''),spec:'',src:''},c=hqvSt(x.code);
     return h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},['품번','품명','규격',v===PDM_HQ?'구매거래처':'근거'].map(function(s){return h('th',{},s);}))),
       h('tbody',{},h('tr',{},h('td',{},x.code),h('td',{title:c?null:'입력폼 품목 없음'},x.name,hqvChip(x.code)),h('td',{},x.spec),h('td',{},x.src)))));};
-  var fr=h('iframe',{class:'psframe',title:v+' 구매자재 검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=528'});   /* v441 폰 고르기 창 */   /* v430 쓰임 마우스 글 · v431 쓰임 칸 · v432 겹침 고침 · v433 긴 줄 줄바꿈 — 공용 html 캐시 */
+  var fr=h('iframe',{class:'psframe',title:v+' 구매자재 검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=603'});   /* v441 폰 고르기 창 */   /* v430 쓰임 마우스 글 · v431 쓰임 칸 · v432 겹침 고침 · v433 긴 줄 줄바꿈 — 공용 html 캐시 */
   var push=function(){var w=fr.contentWindow;if(!P.ready||!w||!w.발주상품고르기보기)return;list=vbPurList(v);
     var fd=hqvData(v,list),nm={},use=vbPurUse();list.forEach(function(x){nm[x.name]=(nm[x.name]||0)+1;});
     var ing=list.map(function(x){var c=hqvSt(x.code);return {v:'',t:nm[x.name]>1?x.name+' '+x.code:x.name,code:x.code,st:c?c[0]:'',tip:c?c[1]:'',업:x.vs.slice(),쓰임:use[x.code]||[]};});
@@ -9691,7 +9732,7 @@ function vbProdItems(v){var t=purTrim,ok=function(d){return d&&d.status==='완�
     var x=at[c]||(at[c]={code:c,name:t(d.name)||c,spec:t(d.spec),procs:[],srcs:[]});if(out.indexOf(x)<0)out.push(x);if(p&&x.procs.indexOf(p)<0)x.procs.push(p);if(x.srcs.indexOf(src)<0)x.srcs.push(src);
     var q=parseFloat(arguments[3]);if(p){if(!(p in sq))sq[p]=isNaN(q)?Infinity:q;else if(!isNaN(q)&&q<sq[p])sq[p]=q;}};
   var wcV={};(data.workcenters||[]).filter(hqvOk).forEach(function(w){if(t(w.name))wcV[t(w.name)]=t(w.vendor)||t(w.name);});
-  (data.itemwcs||[]).filter(ok).forEach(function(d){var w=t(d.wc);if(w&&me(wcV[w]||w))add(d.code,nm(d.proc),'제품별공정별워크센터',d.seq);});
+  (data.itemwcs||[]).filter(vbIwOk).forEach(function(d){var w=t(d.wc);if(w&&me(wcV[w]||w))add(d.code,nm(d.proc),'제품별공정별워크센터',d.seq);});
   (data.contracts||[]).filter(ok).forEach(function(d){if(me(d.vendor))(d.rows||[]).forEach(function(r){if(r)add(r.pcode,nm(r.proc),'외주계약등록',r.pseq);});});
   if(!hq)mixRowsOf(v).forEach(function(x){add(((x.r||{})['자재등록']||{})['자재번호'],'',MIX_SRC);});   /* 본사 구매+가공품 = 구매 박스(v496) */
   out.seq=sq;return out.sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.code.localeCompare(b.code);});}
@@ -9706,7 +9747,7 @@ function vbAsmIx(){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&!
   /* v427 사장님 「창고그룹이 본사인 워크센터는 - 본사로 통일해 주세요」 — 워크센터의 현장창고(whSite, 빈칸이면 워크센터와 같은 이름 창고)가 2 창고등록 창고그룹 「본사」(완료·오류 아님·ylwGone 아님 → pdmHqWhs 와 같은 근거) 이면 체크 칸 이름 = 본사(PDM_HQ) */
   var whG={};(data.warehouses||[]).filter(hqvOk).forEach(function(w){if(t(w.name))whG[t(w.name)]=t(w.group);});
   var wcV={};(data.workcenters||[]).filter(hqvOk).forEach(function(w){var n=t(w.name);if(n)wcV[n]=whG[t(w.whSite)||n]==='본사'?PDM_HQ:(t(w.vendor)||n);});
-  (data.itemwcs||[]).filter(ok).forEach(function(d){var w=t(d.wc);if(w&&isA(d.proc))addA(d.code,wcV[w]||(whG[w]==='본사'?PDM_HQ:w));});
+  (data.itemwcs||[]).filter(vbIwOk).forEach(function(d){var w=t(d.wc);if(w&&isA(d.proc))addA(d.code,wcV[w]||(whG[w]==='본사'?PDM_HQ:w));});
   (data.contracts||[]).filter(ok).forEach(function(d){(d.rows||[]).forEach(function(r){if(r&&isA(r.proc))addA(r.pcode,d.vendor);});});
   (data.boms||[]).filter(ok).forEach(function(d){var pc=t(d.pcode);if(pc)(d.rows||[]).forEach(function(r){var c=t(r&&r.ccode);if(c&&c!==pc){var a=up[c]||(up[c]=[]);if(a.indexOf(pc)<0)a.push(pc);}});});
   return {up:up,asm:asm};}
@@ -9725,10 +9766,10 @@ function vbProdSearch(v,list,ix,onPick,cmn){   /* v530 cmn = 조립 박스: 제�
   var row=function(k){if(!k)return null;var c0=purTrim(k.ingCode),x=list.filter(function(y){return y.code===c0;})[0]||{code:c0,name:String(k.code||''),spec:'',procs:[],srcs:[]};
     return h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},['품번','품명','규격','근거'].map(function(n){return h('th',{},n);}))),
       h('tbody',{},h('tr',{},h('td',{},x.code),h('td',{title:hqvSt(x.code)?null:'입력폼 품목 없음'},x.name,hqvChip(x.code)),h('td',{},x.spec),h('td',{},x.srcs.join(' · '))))));};
-  var fr=h('iframe',{class:'psframe',title:v+' 생산 품목 검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=528'});
-  var push=function(){var w=fr.contentWindow;if(!S.ready||!w||!w.발주상품고르기보기)return;var il=ing();if(!vbPickNew(S,w,rows,il))return;
+  var fr=h('iframe',{class:'psframe',title:v+' 생산 품목 검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=603'});
+  var push=function(){var w=fr.contentWindow;if(!S.ready||!w||!w.발주상품고르기보기)return;var il=ing();if(!vbPickNew(S,w,rows,il)){if(w.발주상품고르기보기.부속다시)w.발주상품고르기보기.부속다시();return;}
     w.발주상품고르기보기.고르면(function(k){if(onPick){var c0=purTrim(k&&k.ingCode);if(c0)onPick(c0);return;}pk.replaceChildren(row(k)||'');});
-    w.발주상품고르기보기.열기(rows,v,Object.assign(hqOpt(false,null),{ing목록:il,부속:hqParts,바:true}));};   /* v524 거래처 생산 박스도 부속 바 목록 */
+    w.발주상품고르기보기.열기(rows,v,Object.assign(hqOpt(false,null),{ing목록:il,부속:hqParts,바:true,제목:VB_SET,업체:VB_SET_WC?vbSetWc():null}));};   /* v524 거래처 생산 박스도 부속 바 목록 */
   fr.addEventListener('load',function(){S.ready=true;S.fw=null;push();});   /* 옮겨져 다시 읽혀도 다시 넘김 */
   var el=h('div',{class:'vbpsrch'},pk,fr);el._redo=function(l,x){list=l;ix=x;prep();push();};return el;}
 /* v526 사장님 12-08 「생산- 가공별 박스를 따로 보여주고 - 해당박스클릭시 해당 품목선택만 할 수 있어야 합니다.」
