@@ -9670,7 +9670,7 @@ function vbPartBar(ps,qty){var t=purTrim,q=Number(qty),hq=String(qty==null?'':qt
   return {el:el,upd:function(x){q=Number(x);hq=String(x==null?'':x).trim()!==''&&isFinite(q);cs.forEach(function(a){a[0].textContent=val(a[1]);});}};}
 function vbDue(){var d=new Date();d.setDate(d.getDate()+14);return pdmYmd(d.toISOString());}
 /* v603 사장님 12-28 「외주거래처는 본사 창고일때는 자체생산 으로」 — 현장창고(whSite, 없으면 같은 이름 창고)의 창고그룹이 「본사」인 워크센터(vbAsmIx v427 과 같은 근거)만 보이는 글자 = 「자체생산」 · 저장 값(rows.wc)은 워크센터 이름 그대로(영림원 외주발주가 씀). 본사 워크센터가 둘 이상이면 뒤에 이름 */
-function vbOwn(vs){var t=purTrim,hq=pdmHqWhs(),own=vs.filter(function(v){v=t(v);if(v===PDM_HQ)return true;return (data.workcenters||[]).some(function(w){return hqvOk(w)&&t(w.name)===v&&(t(w.kind)?t(w.kind)==='자체생산':hq.indexOf(t(w.whSite)||v)>=0);});});   /* v611 근거 = 4 워크센터등록 「워크센터구분」(영림원 500226) — 비었을 때만 현장창고 */
+function vbOwn(vs){var t=purTrim,hq=pdmHqWhs(),own=vs.filter(function(v){v=t(v);if(v===PDM_HQ)return true;return (data.workcenters||[]).some(function(w){return hqvOk(w)&&t(w.name)===v&&hq.indexOf(t(w.whSite)||v)>=0;});});   /* v612 사장님 12-28 「(창고가 본사 그룹인지) 이걸봐야 자체생산인지 알 수 있어」 — 워크센터구분으로 가르지 않는다(v611 에서 바꿨다 되돌림) */
   return function(v){return own.indexOf(v)<0?v:own.length>1?'자체생산 · '+v:'자체생산';};}
 /* v609 사장님 12-28 「상세설정에서 필요없는 부속은 삭제 할 수 있게」 — 이번 발주에서만 뺌(품목·BOM·소요자재 문서는 안 고침). r.cut = {부속 품번: 부속명} · 같은 제품 줄이 여럿이면 같은 것을 같이 씀 · 줄이 없어지면 같이 없어짐.
    빠지는 곳 = 발주대기 소요자재 세 칸 · ▸ 부속 · 공통부속 자동 줄 · 저장 문서 erp_prods 「뺀부속」 [{code,name}] → 발주 카드 「뺀 부속」. 영림원 소요자재는 기본 BOM 그대로(사장님 11-10, AGENTS 3-11) */
