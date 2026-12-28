@@ -9670,7 +9670,7 @@ function vbPartBar(ps,qty){var t=purTrim,q=Number(qty),hq=String(qty==null?'':qt
   return {el:el,upd:function(x){q=Number(x);hq=String(x==null?'':x).trim()!==''&&isFinite(q);cs.forEach(function(a){a[0].textContent=val(a[1]);});}};}
 function vbDue(){var d=new Date();d.setDate(d.getDate()+14);return pdmYmd(d.toISOString());}
 /* v603 사장님 12-28 「외주거래처는 본사 창고일때는 자체생산 으로」 — 현장창고(whSite, 없으면 같은 이름 창고)의 창고그룹이 「본사」인 워크센터(vbAsmIx v427 과 같은 근거)만 보이는 글자 = 「자체생산」 · 저장 값(rows.wc)은 워크센터 이름 그대로(영림원 외주발주가 씀). 본사 워크센터가 둘 이상이면 뒤에 이름 */
-function vbOwn(vs){var t=purTrim,hq=pdmHqWhs(),own=vs.filter(function(v){v=t(v);if(v===PDM_HQ)return true;return (data.workcenters||[]).some(function(w){return hqvOk(w)&&t(w.name)===v&&hq.indexOf(t(w.whSite)||v)>=0;});});
+function vbOwn(vs){var t=purTrim,hq=pdmHqWhs(),own=vs.filter(function(v){v=t(v);if(v===PDM_HQ)return true;return (data.workcenters||[]).some(function(w){return hqvOk(w)&&t(w.name)===v&&(t(w.kind)?t(w.kind)==='자체생산':hq.indexOf(t(w.whSite)||v)>=0);});});   /* v611 근거 = 4 워크센터등록 「워크센터구분」(영림원 500226) — 비었을 때만 현장창고 */
   return function(v){return own.indexOf(v)<0?v:own.length>1?'자체생산 · '+v:'자체생산';};}
 /* v609 사장님 12-28 「상세설정에서 필요없는 부속은 삭제 할 수 있게」 — 이번 발주에서만 뺌(품목·BOM·소요자재 문서는 안 고침). r.cut = {부속 품번: 부속명} · 같은 제품 줄이 여럿이면 같은 것을 같이 씀 · 줄이 없어지면 같이 없어짐.
    빠지는 곳 = 발주대기 소요자재 세 칸 · ▸ 부속 · 공통부속 자동 줄 · 저장 문서 erp_prods 「뺀부속」 [{code,name}] → 발주 카드 「뺀 부속」. 영림원 소요자재는 기본 BOM 그대로(사장님 11-10, AGENTS 3-11) */
@@ -9679,10 +9679,12 @@ function vbCutOpt(){return {목록:function(top){return HQ_ORD?HQ_ORD.cutOf(top)
 function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKEY.prods:BYKEY.purchases,O={rows:[],busy:false},box=h('div',{class:'vbord yg'});
   var dateI=h('input',{type:'date',value:conToday()}),btn=h('button',{type:'button',class:'btn primary'},'발주하기');   /* v443 사장님 「구매 입력. 발주하기 버튼 만들어 주세요」 — 옛 「발주」는 필수 칸이 다 찰 때까지 회색(disabled)이라 못 누르는 단추로 보임 → 늘 누름 · 빈 칸이면 저장 않고 그 칸 빨강 + 첫 칸으로 */
   var curs=uniq(PUR_CURS.concat(IMP_CURS)),sel=function(opts,v,lab){var e=h('select',{},h('option',{value:''},''),opts.map(function(o){return h('option',{value:o},lab?lab(o):o);}));if(v&&opts.indexOf(v)<0)e.append(h('option',{value:v},v));e.value=v||'';return e;};
-  var fill=function(r,all){var p=(P?vbAutoPrice(r.vendor,r.code,(r.pm||{})[r.vendor],dateI.value):purPriceOf(r.vendor,r.code,dateI.value))||{},a=r.auf||(r.auf={});   /* 등록 단가 넣기 — auf = 저절로 넣은 값. all(새 줄·거래처 바꿈) = 모두 새로(없으면 비움) · 요청일 바꿈 = 빈칸·저절로 넣은 값만(사람이 고친 값은 그대로) */
-    (P?['cur','price']:['io','cur','price']).forEach(function(k){var v=t(p[k]);if(all||t(r[k])===''||t(r[k])===a[k]){r[k]=v;a[k]=v;if(k==='price')r.src=p.src||'';}});
+  var own=function(r){return P&&!!t(r.vendor)&&vbSetIsOwn(r.vendor);};   /* v611 사장님 12-28 「영림원에 자체생산은 단가입력과 외주계약등록을 안한다」 — 자체생산 줄 = 통화·단가 비우고 막음, 빈칸이어도 발주됨 */
+  var fill=function(r,all){var ow=r.own1=own(r),p=(ow?null:P?vbAutoPrice(r.vendor,r.code,(r.pm||{})[r.vendor],dateI.value):purPriceOf(r.vendor,r.code,dateI.value))||{},a=r.auf||(r.auf={});   /* 등록 단가 넣기 — auf = 저절로 넣은 값. all(새 줄·거래처 바꿈) = 모두 새로(없으면 비움) · 요청일 바꿈 = 빈칸·저절로 넣은 값만(사람이 고친 값은 그대로) */
+    (P?['cur','price']:['io','cur','price']).forEach(function(k){var v=t(p[k]);if(all||ow||t(r[k])===''||t(r[k])===a[k]){r[k]=v;a[k]=v;if(k==='price')r.src=p.src||'';}});
     if(P&&opt.asm&&(t(r.wh)===''||r.wh===a.wh))r.wh=a.wh=vbAsmWh(r.vendor);};   /* v610 납품창고 = 조립업체 창고 · 손으로 고른 창고는 업체를 바꿔도 그대로 */
-  var show=function(r){['cur','price','wh'].forEach(function(j){var e=r.el&&r.el[j];if(e&&e!==document.activeElement){e.value=r[j];vbFitW(e);}});};
+  var lock=function(r){['cur','price'].forEach(function(j){if(P&&r.el&&r.el[j])r.el[j].disabled=!!r.own1;});};
+  var show=function(r){['cur','price','wh'].forEach(function(j){var e=r.el&&r.el[j];if(e&&e!==document.activeElement){e.value=r[j];vbFitW(e);}});lock(r);};
   var ask=function(){var p=P&&vbAsmPriceAsk();if(p)p.then(function(){if(O.busy)return;O.rows.forEach(function(r){fill(r);show(r);});mark();});};
   /* v496 구매+가공품(r.mix) = 옛 묶음 발주(v365 mixOrdForm)대로 구매발주 두 줄: 가공(이 줄) + 원장(원장 자재번호 · 매입처·단가 = 그 원장 완료 구매단가 mixPurOf · 수량·납기요청일·납품창고 = 이 줄과 같음, 1:1) · 같은 납품창고 문서에 같은 원장·매입처 줄이 있으면 수량 더함 */
   var won=function(r){if(!r.mix)return null;var c=t((r.mix.r['원장']||{})['자재번호']),p=c&&mixPurOf(c),vn=p&&t(p.vendor);if(!vn)return null;var q=purPriceOf(vn,c,dateI.value)||p;
@@ -9692,10 +9694,11 @@ function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKE
     if(P&&r.vendor&&!t((r.pm||{})[r.vendor]))e.vendor='공정 확인 안 됨';
     if(isEmpty(r.qty))e.qty='필수 항목입니다.';else if(q)e.qty=q;
     if(!r.duedate)e.duedate='필수 항목입니다.';if(!r.wh)e.wh='필수 항목입니다.';if(!r.vendor)e.vendor='필수 항목입니다.';
+    if(r.own1)return e;   /* v611 자체생산 = 통화·단가 없음 */
     if(isEmpty(r.price))e.price='필수 항목입니다.';else{var pe=impPosErr('단가')(r.price);if(pe)e.price=pe;}
     var re=rateErr(dateI.value,r.cur);if(re)e.cur=re;return e;};
   var docs=function(){if(P)return O.rows.map(function(r){var pr=t((r.pm||{})[r.vendor]);   /* v498 품목 한 줄 = 외주발주 한 문서 */
-      var ck=Object.keys(r.cut||{});return {wh:r.wh,rows:[r],v:Object.assign(ck.length?{뺀부속:ck.map(function(c){return {code:c,name:r.cut[c]};})}:{},{kind:'본사발주',vbDirect:true,reqdate:dateI.value,itemNo:r.code,itemName:r.name,qty:r.qty,dueDate:r.duedate,
+      var ck=Object.keys(r.cut||{});return {wh:r.wh,rows:[r],v:Object.assign(ck.length?{뺀부속:ck.map(function(c){return {code:c,name:r.cut[c]};})}:{},r.own1?{'자체생산':true}:{},{kind:'본사발주',vbDirect:true,reqdate:dateI.value,itemNo:r.code,itemName:r.name,qty:r.qty,dueDate:r.duedate,
         rows:[{itemNo:r.code,itemName:r.name,qty:r.qty,seq:'',proc:pr,wc:r.vendor,wh:r.wh,duedate:r.duedate,cur:r.cur,price:r.price,last:true}]})};});
     var g={},ord=[];O.rows.forEach(function(r){if(!g[r.wh]){g[r.wh]=[];ord.push(r.wh);}g[r.wh].push(r);});   /* 창고(납품처)별 한 문서 */
     return ord.map(function(w){var rs=[],wn=[],put=function(x,gen){var y=rs.filter(function(z){return z.ccode===x.ccode&&z.vendor===x.vendor&&(gen||wn.indexOf(z)>=0);})[0];
@@ -9718,7 +9721,7 @@ function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKE
     var list=h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},hd.map(function(s){return h('th',{},s);}))),
       h('tbody',{},[].concat.apply([],O.rows.map(function(r,i){var m=purPlate(r.code)||{unit:r.unit};r.td={};r.el={};
       var fd=function(k,el,typing){r.el[k]=el;el.addEventListener(typing?'input':'change',function(){r[k]=el.value;
-          if(k==='vendor'){fill(r,true);['io','cur','price','wh'].forEach(function(j){if(r.el[j])r.el[j].value=r[j];});}if(r.calc&&(k==='qty'||k==='vendor'))r.calc();if(k==='qty'&&r.pb)r.pb.upd(r.qty);if(k==='qty'&&r.auto)r.own=true;mark();if(opt.on)opt.on();});
+          if(k==='vendor'){fill(r,true);['io','cur','price','wh'].forEach(function(j){if(r.el[j])r.el[j].value=r[j];});lock(r);}if(r.calc&&(k==='qty'||k==='vendor'))r.calc();if(k==='qty'&&r.pb)r.pb.upd(r.qty);if(k==='qty'&&r.auto)r.own=true;mark();if(opt.on)opt.on();});
         el.addEventListener(typing?'input':'change',function(){Object.keys(r.el).forEach(function(j){vbFitW(r.el[j]);});});var c=h('td',{},el);r.td[k]=c;return c;};
       var mt=P?vbMatCells(r):[],qc=fd('qty',h('input',{type:'number',step:'any',min:'0',value:r.qty}),1),ps=vbPartsOn(r);
       var tg=ps.length?h('button',{type:'button',class:'btn small',on:{click:function(){r.open=!r.open;draw();}}},r.open?'▾':'▸'):null;   /* v527 제품명별 부속 토글 */
@@ -9734,7 +9737,7 @@ function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKE
           fd('cur',sel(curs,r.cur)),
           prc,
           h('td',{},h('button',{type:'button',class:'btn small',title:'줄 삭제',disabled:O.busy,on:{click:function(){O.rows.splice(i,1);draw();if(opt.asm)vbSetRedo();}}},'×')));
-      return r.pb?[tr,h('tr',{},h('td',{colspan:String(hd.length),style:'padding:0 3px 4px'},r.pb.el))]:[tr];})))));
+      lock(r);return r.pb?[tr,h('tr',{},h('td',{colspan:String(hd.length),style:'padding:0 3px 4px'},r.pb.el))]:[tr];})))));
     list.firstChild.__표이름='발주대기|'+(P?opt.title||'생산':'구매');   /* 표기능 = 제품·공통부속 표를 따로 봄(칸 이름이 같음) · 줄 = data-key */
     box.replaceChildren(O.rows.length&&opt.title?h('h3',{class:'asmsub'},opt.title):'',O.rows.length?h('div',{class:'yghead'},h('label',{},'요청일',dateI),h('div',{style:'align-self:flex-end'},btn)):'',O.rows.length?list:'');
     box.querySelectorAll('.tw td input,.tw td select').forEach(vbFitW);mark();if(opt.on)opt.on();};
