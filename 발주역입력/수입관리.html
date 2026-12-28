@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.60.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.61.0
+     v1.61.0(12-28): 사장님 「환율은 조회로 현재 살때 환율이 도착하게」 · 「영림원이 아니라 수입관리에서」 · 「송금보낼때」 — 수입Order 환율 칸 = 하나은행 고시 송금 보낼 때(네이버 환율 계산기 조회). 직접 고칠 수 있음 · 못 불러오면 빈칸 · 「수입처 명은 서류의 정식 수입처명을 사용해줘」 — 수입처·기본구매처 = CI 의 업체명(벤더피아 구매사는 그대로)
      v1.60.0(12-28): 사장님 「영림원은 이를 등록하고 싶어하는 등록 저장 단계로 보내는것으로하자」 — 확정한 차수의 품목등록·수입Order 단계에 「입력폼 등록대기로 보내기」. 누를 때만 보냄 · 두 번 눌러도 하나 · 수입Order 는 품목등록이 끝나고 환율·단가가 있어야 감
      v1.59.0(12-28): 사장님 「이곳에서 발주확정하면 영림원과 벤더피아에 관련자료가 등록되게 하면 되겠네」 · 「벤더피아는 바로 등록 되게하고 , 영림원은 이를 등록하고 싶어하는 등록 저장 단계로 보내는것으로하자」 — 「발주확정」 = 벤더피아 구매발주로 바로 등록 + 그 차수를 품목등록·수입Order 단계에 등록 대기로 저장. 상태는 「발주」 아래 표에
      v1.58.0(12-28): 사장님 「그럼 이곳에 나타나는 품목을 영림원에 등록하기 위해서는 필요한 입력을 모두 할 수 있게 해야겠네」 — 「품목등록」 표에서 바로 적고 고름(품목별로 저장) · 중요도·부서·기본구매처 더함 · 빈 필수 칸은 빨강
@@ -296,9 +297,9 @@ a.chip{text-decoration:none}
 .영칸 .빈{color:var(--vg-red);font-weight:600}
 /* 입력칸 = 둘레 글자 크기(13px)·들어갈 글 길이만큼(사장님 「입력칸 왜이리 크냐 주변텍스트에 맞게」) */
 .발칸{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0 4px}.발칸 label,.발부피 label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--vg-ink);white-space:nowrap}
-.발칸 input,.발부피 input,.발표 input[type=text]{height:28px;padding:2px 6px;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--vg-edge);border-radius:6px;background:#fff}
-.발칸 input[data-발=차수],.발부피 input{width:60px}.발칸 input[type=date]{width:122px}.발찾줄{display:flex;gap:6px;margin-top:4px;max-width:760px}.발찾줄 select{height:28px;padding:2px 4px;font:inherit;font-size:13px;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.발표 input[type=text]{width:52px;text-align:right}.발부적 input[data-부적=박스]{text-align:left}
-@supports (-webkit-touch-callout:none){.발칸 input,.발부피 input,.발찾줄 .ts-control input,.발찾줄 select,.발표 input[type=text]{font-size:16px!important}.발칸 input[type=date]{width:140px}}   /* 아이폰은 16px 보다 작으면 누를 때 화면이 확대됨 */
+.발칸 input,.발부피 input,.발표 input[type=text],.영칸 input{height:28px;padding:2px 6px;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--vg-edge);border-radius:6px;background:#fff}
+.발칸 input[data-발=차수],.발부피 input{width:60px}.영칸 input{width:80px;text-align:right}.발칸 input[type=date]{width:122px}.발찾줄{display:flex;gap:6px;margin-top:4px;max-width:760px}.발찾줄 select{height:28px;padding:2px 4px;font:inherit;font-size:13px;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.발표 input[type=text]{width:52px;text-align:right}.발부적 input[data-부적=박스]{text-align:left}
+@supports (-webkit-touch-callout:none){.발칸 input,.발부피 input,.발찾줄 .ts-control input,.발찾줄 select,.발표 input[type=text],.영칸 input{font-size:16px!important}.발칸 input[type=date]{width:140px}}   /* 아이폰은 16px 보다 작으면 누를 때 화면이 확대됨 */
 .발부피{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:4px 0;background:#fff}.발칸 #번호말{padding:4px 0;border:0;background:none;font:inherit;font-size:12px;color:var(--vg-muted);text-align:left;cursor:pointer}.발칸 #번호말:empty{display:none}.발부피 small{font-size:12px;color:var(--vg-red)}.발부피 #추천말:not(.나쁨){color:var(--vg-muted)}.발부피{flex-wrap:wrap}.발부피 select,.발물음 select{height:28px;padding:2px 4px;font:inherit;font-size:13px;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.발물음{flex-shrink:0}.발물음 textarea{width:100%;max-width:760px;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--vg-edge);border-radius:6px}
 @media (max-width:600px),(max-height:600px){#속>.박스판:has(.발부피){overflow:visible}}   /* 폰은 바깥(.wrap)이 밀려서, 여기가 overflow 면 안 붙음 */
 .발표 td.단칸{min-width:0;max-width:none}#속 .발표 td.단칸 *{white-space:nowrap;flex-wrap:nowrap}/* 폰 = 단품을 보면서 넣게 수량 칸이 오른쪽에 붙음 */
@@ -325,7 +326,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.60.0</div>
+  <div class="badge">v1.61.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -342,7 +343,7 @@ a.chip{text-decoration:none}
 <script src="입고차수.js?v=2"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=4"></script>
-<script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=1"></script><script src="발주서틀.js?v=2"></script>
+<script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=2"></script><script src="발주서틀.js?v=2"></script>
 <script src="칸넓이.js?v=7"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
 <script>
@@ -937,7 +938,7 @@ function 단계들(k){
   const 안 = 고.filter(r => !r.코드들.length).map(r => r.x.값['ITEM NAME/COLOR\n(KRO)']), 빠짐 = 안.length ? `단품 연결 안 됨: ${안.join(', ')}` : '';
   const 옛 = new Map(원[0].표.줄.map(r => [r.값[1], r.값])), 볼 = { 'P/O Date': 발.발주일, 'P/O No.': `HPC ${발.차수}` };
   return 원.map((d, i) => i === 0 ? { ...d, 빠짐, 표: { 열: 품열, 복사: 품복사, 줄: [...new Map(줄.map(r => [r.c, r])).values()].map(r => ({ 값: 품값(k, r.c, r.명 || (옛.get(r.c) || [''])[0], 옛.get(r.c)) })) } }
-    : i === 1 ? { ...d, 빠짐, 칸: d.칸.map(c => c.이름 in 볼 ? { ...c, 값: 볼[c.이름] } : c.이름 === '환율' ? { ...c, 볼: c.볼.replace(/\d{4}-\d\d-\d\d/, 발.발주일) } : c), 표: { ...d.표, 줄: 줄.map(r => ({ 값: [r.c, r.명, 'EA', r.단가, String(r.양), 발.상차일] })) } }
+    : i === 1 ? { ...d, 빠짐, 칸: d.칸.map(c => c.이름 in 볼 ? { ...c, 값: 볼[c.이름] } : c.이름 === '환율' ? { ...c, 볼: '' } : c), 표: { ...d.표, 줄: 줄.map(r => ({ 값: [r.c, r.명, 'EA', r.단가, String(r.양), 발.상차일] })) } }
     : 시험 ? d : { 이름: d.이름, 화면: d.화면, 빠짐: '받은 서류 없음' });
 }
 function 발주쪽(k){
@@ -1123,6 +1124,30 @@ async function 확정취소(k, 차){
   if(답.겹침.length) return 셈말(`벤더피아 구매발주 ${답.겹침.map(p => p.번호).join(', ')}를 먼저 삭제해 주세요`);
   try{ await 확정적기(k, 차, 옛 => { if(옛 && 등록중(옛)) throw new Error('등록하는 중에는 취소할 수 없습니다'); return null; }); 그리기(); 셈말(`${차}차 발주확정을 취소했습니다`); }catch(e){ 셈말(/등록하는 중/.test(e.message) ? e.message : '취소하지 못했습니다. 인터넷을 확인해 주세요'); }
 }
+/* v1.61.0 수입Order 환율 = 하나은행 고시 「송금 보낼 때」 1단위 원화. 네이버 환율 계산기 응답(통화 이름만 보냄, 키 없음). 고시 시각은 안 와서 조회한 때를 적음.
+   차례: 이 차수에 적힌 값(직접 고침 · 등록대기로 보낸 값) → 방금 조회한 값. 못 받으면 빈칸(다른 환율로 안 채움). shortcut: 엔처럼 100 단위로 고시되는 통화는 안 됨, 그런 거래처가 생기면 고칠 것 */
+let 환들 = {}, 환손 = {}, 환말 = '';
+const 통화of = d => (d.칸.find(c => c.이름 === '통화') || {}).값 || '', 환차 = k => 볼차(k) || 발주(k).차수 || '', 환수 = v => Number(String(v ?? '').replace(/,/g, '').trim()) || 0;
+const 환율of = (k, 통화) => { const 열 = k + 환차(k), 손 = 열 in 환손 ? 환손[열] : (볼확정(k) || {}).환율; return 손 && 손.값 > 0 ? 손 : 환들[통화] || null; };
+const 환출 = r => r ? r.출처 === '직접' ? '직접 입력' : `${r.출처} · ${짧은때(r.때)} 조회` : 환말;
+const 환칸 = (k, 통화) => { const r = 환율of(k, 통화); return `<input type="text" inputmode="decimal" autocomplete="off" data-환율="${글(통화)}" value="${r ? r.값 : ''}" aria-label="환율"><button type="button" class="chip" data-환조>현재 환율</button><small id="환출" role="status">${글(환출(r))}</small>`; };
+const 환칠 = () => { const t = document.querySelector('#속 [data-환율]'); if(!t) return; const r = 환율of(업, t.dataset.환율); if(document.activeElement !== t) t.value = r ? r.값 : ''; document.getElementById('환출').textContent = 환출(r); };
+async function 환받기(다시){
+  const t = document.querySelector('#속 [data-환율]'); if(!t || !t.dataset.환율) return; const 통화 = t.dataset.환율, 앞 = 환들[통화];
+  if(!다시 && 앞 && Date.now() - 앞.ms < 300e3) return;
+  환말 = '불러오는 중…'; 환칠();
+  try{
+    const r = await fetch(`https://m.search.naver.com/p/csearch/content/qapirender.nhn?key=calculator&pkid=141&q=${encodeURIComponent('환율')}&where=m&u1=keb&u6=send&u7=0&u3=${encodeURIComponent(통화)}&u4=KRW&u8=down&u2=1`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10e3) }), [하나, 원] = (await r.json()).country, 값 = 환수(원.value);
+    if(!(값 > 0) || 원.currencyUnit !== '원' || 환수(하나.value) !== 1) throw new Error('꼴'); 환들[통화] = { 값, 때: 이때(), ms: Date.now(), 출처: '하나은행 송금 보낼 때' }; 환말 = '';
+  }catch(e){ delete 환들[통화]; 환말 = '환율을 불러오지 못했습니다'; }
+  환칠();
+}
+async function 환적기(v){   /* null = 직접 적은 것을 지우고 지금 환율로 */
+  const k = 업, 차 = 환차(k), 값 = 환수(v), 새 = v === null || !String(v).trim() ? null : { 값, 때: 이때(), 출처: '직접' };
+  if(새 && !(값 > 0)){ document.getElementById('환출').textContent = '숫자로 적어 주세요'; return; }
+  환손[k + 차] = 새; if(새) 환칠(); else await 환받기(true);
+  if(볼확정(k)) try{ await 확정적기(k, 차, 옛 => { if(!옛) return 옛; const { 환율, ...남 } = 옛; return 새 ? { ...남, 환율: 새 } : 남; }); }catch(e){ 벤상태('환율을 저장하지 못했습니다', true); }
+}
 /* v1.60.0 확정한 차수 → 입력폼 등록대기(수입등록대기.js). 단판 = 수입Order 보내기 전 단가 확인(이 변수에만 둠. 창고·브라우저에 안 남김) */
 let 단판 = null, 보냄말 = {}, 보냄중 = false;
 function 보냄칸(k, i){
@@ -1169,8 +1194,9 @@ async function 입력폼보내기(k, 일){
     }
     const 판 = 단판, 빈 = 판.줄.filter(r => !(r.단가 > 0)); if(빈.length) throw new Error(`단가가 빈 단품: ${빈.map(r => r.품번).join(', ')}`);
     const 틀림 = [...new Set(판.줄.filter(r => r.제품단가 && Math.abs(판.줄.filter(a => a.키 === r.키).reduce((a, x) => a + x.단가, 0) - r.제품단가) > 0.001).map(r => r.제품))]; if(틀림.length) throw new Error(`단품 단가의 합이 발주서 단가와 다릅니다: ${틀림.join(', ')}`);
-    await 수입등록대기.주문보내기(창, 차, { 발주일: 확.발주일, 번호: 칸값('P/O No.'), 수입처: 칸값('수입처'), 조건: 칸값('가격조건'), 통화: 칸값('통화'), 줄: 판.줄.map(r => ({ 품번: r.품번, 품명: r.품명, 규격: (품입력[r.품번] || {}).규격, 단가: r.단가, 수량: r.수량, 선적: 확.상차일 })) });
-    단판 = null; 보냄중 = false; await 끝('Order', '보냄 · ');
+    const 환 = 환율of(k, 판.통화); if(!환) throw new Error('환율이 비어 있습니다');
+    await 수입등록대기.주문보내기(창, 차, { 환율: 환.값, 발주일: 확.발주일, 번호: 칸값('P/O No.'), 수입처: 칸값('수입처'), 조건: 칸값('가격조건'), 통화: 칸값('통화'), 줄: 판.줄.map(r => ({ 품번: r.품번, 품명: r.품명, 규격: (품입력[r.품번] || {}).규격, 단가: r.단가, 수량: r.수량, 선적: 확.상차일 })) });
+    단판 = null; 보냄중 = false; await 확정적기(k, 차, 옛 => 옛 && { ...옛, 환율: 환 }).catch(() => {}); await 끝('Order', '보냄 · ');
   }catch(e){ 보냄중 = false; 그리기(); 말(e && e.code ? `보내지 못했습니다 (${e.code})` : e.message); }
 }
 /* 사람이 영림원에 직접 넣거나, 확정한 차수는 입력폼 등록대기로 보냄 */
@@ -1180,7 +1206,7 @@ function 영림원쪽(k){
   const 길 = n => 글(n ? 자리글(k, '영림원', 이름들[n]) : 자리글(k, '영림원')), d = 들[i], 끝 = i + 2 < 이름들.length ? `<div class="months"><a class="chip" href="${길(i + 2)}">다음 단계: ${글(이름들[i + 2])}</a></div>` : '';
   return `<div class="박스판"><div class="months 단계줄">${이름들.map((t, n) => `<a class="chip${n === i + 1 ? ' on' : ''}"${n === i + 1 ? ' aria-current="step"' : ''} href="${길(n)}">${n + 1}. ${글(t)}</a>`).join('')}</div><section class="영단">${d ? `<h2 title="${글([d.화면, ...(d.다음 || [])].join('\n'))}">${i + 2}. ${글(이름들[i + 1])}</h2>${차수고름(k)}` : ''}`
     + (!d ? 발주쪽(k) : (i < 2 && !단계고름(k).length ? '<p>고른 제품 없음</p>' : '<dl>'
-    + (d.칸 || []).map(c => `<div class="영칸"><dt${c.볼 ? ` title="${글(c.볼)}"` : ''}>${글(c.이름)}</dt><dd>${c.값 ? 복(c.값) : '<span class="빈">빈칸</span>'}</dd></div>`).join('') + '</dl>'
+    + (d.칸 || []).map(c => `<div class="영칸"><dt${c.볼 ? ` title="${글(c.볼)}"` : ''}>${글(c.이름)}</dt><dd>${c.이름 === '환율' && i === 1 ? 환칸(k, 통화of(d)) : c.값 ? 복(c.값) : '<span class="빈">빈칸</span>'}</dd></div>`).join('') + '</dl>'
     + (d.표 ? `<div class="months">${d.표.복사.map((b, j) => `<button type="button" class="chip" data-복표="${i},${j}">${글(b.이름)}</button>`).join('')}${i === 0 ? `<span id="품빈글" role="status">${품빈글(d.표.줄)}</span>` : ''}</div>${i === 0 ? 품표(d.표) : `<div class="표통"><table class="dpr-t"><thead><tr>${d.표.열.map(h => `<th>${글(h)}</th>`).join('')}</tr></thead><tbody>${d.표.줄.map(r => `<tr>${r.값.map(v => `<td>${글(String(v).replace('원본 CI PRICE 칸과 같은지 확인', 'CI PRICE').replace('발주서 PRICE 칸', '발주서 PRICE'))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}` : '')
     + (i < 2 && 볼확정(k) ? 보냄칸(k, i) : '') + (d.빠짐 ? `<p>${글(d.빠짐)}</p>` : ''))) + 끝 + '</section></div>';
 }
@@ -1202,9 +1228,10 @@ document.getElementById('속').addEventListener('input', e => {
   발주적기(업);
 });
 document.getElementById('속').addEventListener('click', e => { if(e.target.id === '번호말' || e.target.dataset.발 === '차수' && !e.target.value) 차수받기(업); });
-document.getElementById('속').addEventListener('change', e => { if(e.target.dataset.볼차 !== undefined){ 볼차들[업] = e.target.value; e.target.blur(); return 그리기(); } if(e.target.dataset.단가칸 !== undefined){ 단판.줄[e.target.dataset.단가칸].단가 = Number(e.target.value.replace(/,/g, '')) || 0; return; } if(e.target.dataset.확칸){ 확판[e.target.dataset.확칸] = e.target.value.trim(); return; } if(e.target.dataset.부적) 부피적기(e.target); else if(e.target.dataset.품칸) 품적기(e.target); });
+document.getElementById('속').addEventListener('change', e => { if(e.target.dataset.볼차 !== undefined){ 볼차들[업] = e.target.value; e.target.blur(); return 그리기(); } if(e.target.dataset.환율 !== undefined) return 환적기(e.target.value); if(e.target.dataset.단가칸 !== undefined){ 단판.줄[e.target.dataset.단가칸].단가 = Number(e.target.value.replace(/,/g, '')) || 0; return; } if(e.target.dataset.확칸){ 확판[e.target.dataset.확칸] = e.target.value.trim(); return; } if(e.target.dataset.부적) 부피적기(e.target); else if(e.target.dataset.품칸) 품적기(e.target); });
 document.getElementById('속').addEventListener('click', async e => {
-  const b = e.target.closest('[data-발시작],[data-발뺌],[data-발만들기],[data-발추천],[data-발부피칸],[data-보냄],[data-확정],[data-확닫],[data-확등록],[data-확다시],[data-확취소],[data-확볼],[data-입보]'); if(!b) return;
+  const b = e.target.closest('[data-발시작],[data-발뺌],[data-발만들기],[data-발추천],[data-발부피칸],[data-보냄],[data-확정],[data-확닫],[data-확등록],[data-확다시],[data-확취소],[data-확볼],[data-입보],[data-환조]'); if(!b) return;
+  if(b.dataset.환조 !== undefined) return 환적기(null);
   if(b.dataset.입보) return 입력폼보내기(업, b.dataset.입보);
   if('확정' in b.dataset) return 확정열기(업);
   if('확닫' in b.dataset){ 확판 = null; return 그리기(); }
@@ -1235,7 +1262,7 @@ function 그리기(){
   document.getElementById('길').innerHTML = `<a href="${글(앞)}">← 뒤로</a>` + 여기.join(' · ');   /* v1.31.0 뒤로 하나 = 한 단계 앞 · v1.32.0 업체 목록에서는 입력폼 */
   if(!품목쪽){
     속.innerHTML = !업 ? 첫쪽() : ({ 입고: 입고쪽, 서류: 서류쪽, 단품: 매칭쪽, 영림원: 영림원쪽 }[박] || 업체쪽)(업, 박);
-    발고르개(); 품고르개(); 보냄칠(); if(단품명맵) VP단품단추.칠하기(속);
+    발고르개(); 품고르개(); 보냄칠(); 환받기(); if(단품명맵) VP단품단추.칠하기(속);
     return;
   }
   const k = 지금, 품 = 목.열.indexOf('품명'), 맞음 = x => 단품명맵 && 단품명맵.get(이름키(x.값[품])), 보인줄 = 묶음.filter(g => !k || g.이름 === k).flatMap(g => g.줄);

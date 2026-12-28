@@ -1,4 +1,4 @@
-/* 수입등록대기.js v1 (12-28) — 수입관리에서 확정한 차수의 품목등록·수입Order 를 입력폼 「등록대기」(erp_items · erp_imporders, status 대기)로 보냄. 사람이 단추를 눌렀을 때만.
+/* 수입등록대기.js v2 (12-28) — 수입관리에서 확정한 차수의 품목등록·수입Order 를 입력폼 「등록대기」(erp_items · erp_imporders, status 대기)로 보냄. 사람이 단추를 눌렀을 때만.
    사장님 「영림원은 이를 등록하고 싶어하는 등록 저장 단계로 보내는것으로하자」. 문서 꼴 = 영림원외주입력/입력폼.js items · imporders(칸을 바꾸면 여기도).
    겹침: 품번·P/O No. 문서가 이미 있으면 안 만듦 + 문서 id 를 품번·P/O No. 로 정해 동시에 눌러도 하나. 단가는 erp_ 자리(승인된 로그인)에만 씀. 시험 = node tools/수입등록대기시험.mjs */
 (function(뿌리){
@@ -26,6 +26,14 @@
     const d = await 창.F.getDoc(창.F.doc(창.fs, 'erp_staff', u)).catch(() => null);
     if(d && d.exists() && d.data().regBlock === true) throw new Error('이 계정은 등록 버튼이 막혀 있습니다');
   }
+  /* 화면은 서류의 정식 업체명(= 영림원 거래처 「상호」), 영림원 거래처 칸은 「거래처명」 으로 잡히므로 입력폼 거래처에서 바꿔 넣음. 거래처명을 바꾸면 저절로 따라감 */
+  async function 거래처명(창, 이름){
+    if(!트(이름)) return '';
+    const 열 = v => 트(v).toLowerCase().replace(/[\s.,]/g, ''), 들 = 줄들(await 창.F.getDocs(창.F.collection(창.fs, 'erp_vendors'))).filter(r => r.status === '완료' && !r.ylwGone);
+    const 맞 = [...new Set((들.some(r => 트(r.name) === 트(이름)) ? 들.filter(r => 트(r.name) === 트(이름)) : 들.filter(r => 열(r.sangho) === 열(이름))).map(r => 트(r.name)))];
+    if(맞.length !== 1) throw new Error(맞.length ? `입력폼 거래처에 상호가 같은 곳이 여럿입니다: ${맞.join(', ')}` : `입력폼 거래처에 없는 업체입니다: ${트(이름)}`);
+    return 맞[0];
+  }
   async function 쓰기(창, 모음, 문서들){   /* [[열쇠, 문서]] → 새로 만든 열쇠들 */
     const { F, fs } = 창, 만든 = await F.runTransaction(fs, async t => {
       const 곳 = 문서들.map(([키]) => F.doc(fs, 모음, 아이디(키))), 있 = []; for(const r of 곳) 있.push((await t.get(r)).exists());
@@ -40,24 +48,19 @@
     const 있 = await 품목상태(창, 품목들.map(p => 트(p.품번))), 새 = 품목들.filter(p => !있.has(트(p.품번).toLowerCase())), 이미 = 품목들.length - 새.length, 분류 = new Map();
     if(새.length) for(const r of 줄들(await 창.F.getDocs(창.F.query(창.F.collection(창.fs, 'erp_classes'), 창.F.where('kind', '==', '제상품'))))) if(r.status !== '오류' && !r.ylwGone){ const 이름 = 트(r.name); 분류.set(이름, [...new Set([...(분류.get(이름) || []), [r.big, r.mid, r.name].map(트).join(' > ')])]); }
     const 분류없음 = 새.filter(p => (분류.get(트(p.품목소분류)) || []).length !== 1).map(p => 트(p.품번));
-    const 문서들 = 새.filter(p => !분류없음.includes(트(p.품번))).map((p, n) => [트(p.품번).toLowerCase(), { ...Object.fromEntries(빈글.map(a => [a, ''])), ...Object.fromEntries(빈체크.map(a => [a, false])), ...Object.fromEntries(Object.entries(품칸).map(([a, b]) => [a, 트(p[b])])), small: 분류.get(트(p.품목소분류))[0], ...꼬리('items', 차수, n) }]);
+    const 처들 = new Map(); for(const 이름 of new Set(새.map(p => 트(p.기본구매처)))) 처들.set(이름, await 거래처명(창, 이름));
+    const 문서들 = 새.filter(p => !분류없음.includes(트(p.품번))).map((p, n) => [트(p.품번).toLowerCase(), { ...Object.fromEntries(빈글.map(a => [a, ''])), ...Object.fromEntries(빈체크.map(a => [a, false])), ...Object.fromEntries(Object.entries(품칸).map(([a, b]) => [a, 트(p[b])])), buyVendor: 처들.get(트(p.기본구매처)), small: 분류.get(트(p.품목소분류))[0], ...꼬리('items', 차수, n) }]);
     return { 보냄: 문서들.length ? (await 쓰기(창, 'erp_items', 문서들)).length : 0, 이미, 분류없음 };
   }
-  /* 주문 = {발주일, 번호, 수입처, 조건, 통화, 줄: [{품번, 품명, 규격, 단가, 수량, 선적}]} · 환율 = 영림원 환율정보 그 날짜 매매기준율만(없으면 불러오기를 요청하고 멈춤) */
+  /* 주문 = {환율, 발주일, 번호, 수입처, 조건, 통화, 줄: [{품번, 품명, 규격, 단가, 수량, 선적}]} · 환율 = 수입관리 화면에 보이는 값(하나은행 송금 보낼 때 또는 직접 입력) */
   async function 주문보내기(창, 차수, 주문){
-    await 막힘(창); const { F, fs } = 창;
+    await 막힘(창); if(!(주문.환율 > 0)) throw new Error('환율이 비어 있습니다');
     if(주문.줄.some(r => !(r.단가 > 0) || !(r.수량 > 0))) throw new Error('단가나 수량이 빈 단품이 있습니다');
     const 앞 = await 주문찾기(창, 주문.번호); if(앞) throw new Error(`P/O No. ${주문.번호}는 이미 입력폼에 있습니다 (${앞.status})`);
     const 있 = await 품목상태(창, 주문.줄.map(r => r.품번)), 못 = [...new Set(주문.줄.map(r => r.품번))].filter(c => !쓸수있음(있.get(c.toLowerCase())));
     if(못.length) throw new Error(`영림원 품목등록이 끝나지 않은 단품이 ${못.length}개 있습니다: ${못.join(', ')}`);
-    const 환 = await F.getDoc(F.doc(fs, 'erp_rates', `${주문.발주일}_${주문.통화}`)), 율 = 환.exists() ? Number(환.data().base) : 0;
-    if(!(율 > 0)){
-      const 요청 = 줄들(await F.getDocs(F.query(F.collection(fs, 'erp_imports'), F.where('stepKey', '==', 'rates')))).some(r => ['대기', '진행중'].includes(r.status) && r.date === 주문.발주일);
-      if(!요청){ await F.setDoc(F.doc(F.collection(fs, 'erp_imports')), { stepKey: 'rates', stepTitle: '환율정보조회', steps: ['rates'], only: 'T', curs: [주문.통화], mode: 'import', date: 주문.발주일, cur: 주문.통화, status: '대기', agentNote: '', createdAt: new Date().toISOString(), specRef: 'erp-spec.json#imports' });
-        await F.setDoc(F.doc(fs, 'erp_agentq', 'ping'), { n: F.increment(1), at: new Date().toISOString() }, { merge: true }).catch(() => {}); }
-      throw new Error(`영림원에 ${주문.발주일} ${주문.통화} 환율이 없어 불러오기를 요청했습니다. 들어온 뒤 다시 눌러 주세요`);
-    }
-    const 만든 = await 쓰기(창, 'erp_imporders', [[주문.번호, { podate: 주문.발주일, pono: 주문.번호, vendor: 주문.수입처, term: 주문.조건, cur: 주문.통화, rate: 율,
+    const 처 = await 거래처명(창, 주문.수입처); if(!처) throw new Error('수입처가 비어 있습니다');
+    const 만든 = await 쓰기(창, 'erp_imporders', [[주문.번호, { podate: 주문.발주일, pono: 주문.번호, vendor: 처, term: 주문.조건, cur: 주문.통화, rate: 주문.환율,
       rows: 주문.줄.map(r => ({ cname: r.품명, ccode: r.품번, cspec: r.규격 || '', unit: 'EA', price: r.단가, qty: r.수량, shipdue: r.선적 })), ...꼬리('imporders', 차수) }]]);
     if(!만든.length) throw new Error(`P/O No. ${주문.번호}는 이미 입력폼에 있습니다`);
   }
