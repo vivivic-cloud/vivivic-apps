@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v611 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v612 -->
+<!-- v612(12-28): 사장님 12-28 「이걸봐야 자체생산인지 알 수 있어」 — 자체생산 근거 = 현장창고의 창고그룹 「본사」(v611 의 워크센터구분 기준 되돌림) -->
 <!-- v611(12-28): 사장님 12-28 「영림원에 자체생산은 단가입력과 외주계약등록을 안한다」 — 생산 발주대기 자체생산 줄 = 통화·단가 비우고 막음, 그대로 발주됨 · 자체생산 근거 = 워크센터등록 「워크센터구분」 -->
 <!-- v610(12-28): 사장님 12-28 「여기 단가 입력부 자동으로 오게 못하나?」 「납품창고도 조립업체 창고 그대로 오고」 — 생산 발주대기 단가 = 외주계약 완료 → 외주계약 등록 대기 → 업체별 단품명 조립비+철물비(온 곳은 칸 밑 작은 글) · 납품창고 = 고른 조립업체 창고. 둘 다 손으로 고침 가능 -->
 <!-- v609(12-28): 사장님 12-28 「상세설정에서 필요없는 부속은 삭제 할 수 있게 해줘」 — 상세설정 부속 줄 「삭제」·「되돌리기」: 이번 발주에서만 뺌(등록 문서는 안 고침) · 발주 문서 「뺀부속」 -->
@@ -624,7 +625,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v611</span>
+    <span class="ver">v612</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="navup" aria-controls="nav">메뉴</button>   <!-- v587 폰만 — 메뉴 목록으로 -->
     <a class="btn small" id="todobtn" href="../할일관리/">할일관리</a>   <!-- v553 사장님 12-12 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 그 자리 = 할일관리(같은 탭) -->
@@ -673,7 +674,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
 <script src="명세묶음.js?v=563"></script><script src="거래명세서.js?v=605"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
-<script src="../발주역입력/벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script><script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=611"></script>
+<script src="../발주역입력/벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script><script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=612"></script>
 <script src="../발주역입력/칸넓이.js?v=7"></script><script src="../발주역입력/드롭끝.js?v=4"></script><script src="../발주역입력/표입력.js?v=22"></script>   <!-- v379 거래처 체크 고르기 창 -->   <!-- v352 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table', 묶음:() => document.body.dataset.step || '', 꾹:true });</script>
 <script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=3"></script>
