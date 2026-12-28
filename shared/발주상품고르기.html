@@ -127,6 +127,9 @@
         /* (영림원외주입력 v603) 사장님 12-28 「고른부속상품 박스 명칭을 상세설정 으로 바꾸고 이곳에서 작업업체 변경되도록」 — opt.제목 = 이 박스 이름 ·
              opt.업체 = { 줄(품번) → [{id, 공정, 업체, 목록:[…], 상태, 왜, 계약}], 바꿈(id, 새 업체, 고른 품번), 계약(id, 고른 품번) = 「외주계약 등록」 단추(v604) }. 저장은 부르는 쪽이 함. 안 넘기면 예전 그대로 */
         let 업체 = null, 고른k = null;
+        /* (영림원외주입력 v609) 사장님 12-28 「상세설정에서 필요없는 부속은 삭제 할 수 있게」 — opt.빼기 = { 목록(고른 품번) → {부속 품번: 부속명} | null(발주대기 줄 없음 = 단추 없음), 바꿈(부속 품번, 부속명 | '' = 되돌림, 고른 품번) }. 안 넘기면 예전 그대로 */
+        let 빼기 = null;
+        const 고른품번 = () => String((고른k && 고른k.ingCode) || '').trim();
         function 업체글(code) {
             let l = []; try { l = (code && 업체.줄(code)) || []; } catch (e) { console.warn(e); }
             return l.map(o => `<label style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap"><span class="text-gray-400">${esc(o.공정)}</span><select data-업체="${esc(o.id)}" aria-label="${esc(o.공정)} 작업업체" title="${esc(o.왜 || '')}" style="border:1px solid #D9D9D4;border-radius:4px;padding:2px 4px;background:#fff;color:#37352f;font-weight:500">${o.목록.map(n => `<option value="${esc(n)}"${n === o.업체 ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>${o.상태 ? `<span class="등칩" data-등상="${esc(o.상태)}">${esc(o.상태)}</span>` : ''}${o.계약 ? `<button type="button" data-계약="${esc(o.id)}" title="${esc(o.왜 || '')}" style="border:1px solid #D9D9D4;border-radius:4px;padding:2px 6px;background:#fff;color:#b91c1c;font-weight:600">외주계약 등록</button>` : ''}</label>`).join('');
@@ -139,21 +142,28 @@
             const b = e.target.closest && e.target.closest('button[data-계약]'); if (!b || !업체) return;
             e.preventDefault(); 업체.계약(b.dataset.계약, String((고른k && 고른k.ingCode) || '').trim());
         });
+        document.getElementById('identity-list-container').addEventListener('click', e => {
+            const b = e.target.closest && e.target.closest('button[data-빼기]'); if (!b || !빼기) return;
+            e.preventDefault(); 빼기.바꿈(b.dataset.빼기, b.dataset.이름 || '', 고른품번());
+        });
         function 부속바글(a) {
+            let 뺀 = null; if (빼기) try { 뺀 = 빼기.목록(고른품번()); } catch (e) { console.warn(e); }
+            const 단추꼴 = 'border:1px solid #D9D9D4;border-radius:4px;padding:2px 6px;background:#fff;color:#37352f;font-weight:500;white-space:nowrap';
+            const 뺀줄 = 뺀 ? a.filter(x => 뺀[x.품번]) : []; if (뺀) a = a.filter(x => !뺀[x.품번]);
             const 칸 = (lab, l) => `<td style="padding:5px 8px"><span class="text-gray-400">${lab}</span>${l.map(o => ` <span class="text-[#787774] font-medium">${esc(o.이름 || o.코드)}${o.규격 ? ` · ${esc(o.규격)}` : ''}</span>`).join(' ·')}</td>`;
             const 줄 = l => l.map(x => `<tr style="border-bottom:1px solid #f1f1ef">
                 <td style="padding:5px 8px" class="font-bold text-[#37352f]">${esc(x.부속명)}</td>
                 <td style="padding:5px 8px" class="font-medium text-[#787774]">${x.규격 ? esc(x.규격) : ''}</td>
                 ${칸('원장', x.원장 || [])}${칸('엣지필름', x.엣지필름 || [])}
                 ${업체 ? `<td style="padding:5px 8px">${업체글(x.품번)}</td>` : ''}
-                <td style="padding:5px 8px;text-align:right;width:1%"><span class="inline-block px-1 rounded text-center font-black text-blue-600 bg-blue-50" style="min-width:2.5rem">${x.소요량 == null ? '&nbsp;' : esc(x.소요량)}</span></td></tr>`).join('');
+                <td style="padding:5px 8px;text-align:right;width:1%"><span class="inline-block px-1 rounded text-center font-black text-blue-600 bg-blue-50" style="min-width:2.5rem">${x.소요량 == null ? '&nbsp;' : esc(x.소요량)}</span></td>${뺀 && x.품번 ? `<td style="padding:5px 8px;width:1%"><button type="button" data-빼기="${esc(x.품번)}" data-이름="${esc(x.부속명)}" aria-label="${esc(x.부속명)} 삭제" style="${단추꼴}">삭제</button></td>` : ''}</tr>`).join('');
             /* (영림원외주입력 v527) 공통:true 부속 = 「공통부속」 칸 따로(일반 부속과 나눔) — 공통 안 넘기면 예전 그대로 */
             const 표 = l => `<div class="custom-scrollbar tw" style="overflow-x:auto;width:0;min-width:100%"><table class="text-[11px]" style="width:100%;border-collapse:collapse;white-space:nowrap"><tbody>${줄(l)}</tbody></table></div>`;
             const 머리 = t => `<div class="text-[10px] font-bold text-[#787774] px-1 uppercase tracking-wider">${t}</div>`;
             const 일반 = a.filter(x => !x.공통), 공통 = a.filter(x => x.공통);
             return `<div class="space-y-2">${머리('기본 발주 부속')}${일반.length
                 ? 표(일반)
-                : '<div class="col-span-full py-4 text-center text-gray-400 italic text-[11px]">없음</div>'}${공통.length ? 머리('공통부속') + 표(공통) : ''}</div>`;
+                : '<div class="col-span-full py-4 text-center text-gray-400 italic text-[11px]">없음</div>'}${공통.length ? 머리('공통부속') + 표(공통) : ''}${뺀줄.length ? 머리('뺀 부속') + `<div style="display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 8px 4px" class="text-[11px]">${뺀줄.map(x => `<span style="display:inline-flex;align-items:center;gap:6px"><s class="text-gray-400">${esc(x.부속명)}</s><button type="button" data-빼기="${esc(x.품번)}" aria-label="${esc(x.부속명)} 되돌리기" style="${단추꼴}">되돌리기</button></span>`).join('')}</div>` : ''}</div>`;
         }
         /* 부품의 「부속만 발주」 단추 자리(showPartBtn) = 상품을 골랐다는 때, hidePartAll = 고른 것이 풀린 때 */
         const _showPartBtn = showPartBtn, _hidePartAll = hidePartAll;
@@ -258,7 +268,7 @@
         window.발주상품고르기보기 = {
             열기(data, supplier, opt) {
                 opt = opt || {};
-                원장 = data || []; 분류원장 = opt.분류원장 || null; 폼부속 = typeof opt.부속 === 'function' ? opt.부속 : null; 바모양 = !!opt.바; 업체 = opt.업체 || null;
+                원장 = data || []; 분류원장 = opt.분류원장 || null; 폼부속 = typeof opt.부속 === 'function' ? opt.부속 : null; 바모양 = !!opt.바; 업체 = opt.업체 || null; 빼기 = opt.빼기 || null;
                 document.getElementById('부속제목').textContent = opt.제목 || '고른 상품 부속';
                 currentFullData = 원장;
                 고른발주처 = supplier || '조혼가구';
