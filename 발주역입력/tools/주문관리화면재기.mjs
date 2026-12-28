@@ -52,7 +52,7 @@ const 옷장 = 줄들.find(z => z[0].includes('가짜 옷장')); 재(옷장[1] =
 재(줄들.find(z => z[0].includes('폐기장'))[2] === 'FAKECO (확인 전)', '확인 전 수입 연결 표시');
 await 열기('?주문#' + encodeURIComponent('본사-사입1(가짜)') + '/2026-01'); const 머리 = await p.innerText('.문머리'); 재(/확인 필요/.test(머리) && !/자체생산/.test(머리), '본사- 라도 워크센터등록 자체생산이 아니면 확인 필요: ' + 머리); await 찍기('주문관리_업체_1월');
 await 열기('?주문#' + encodeURIComponent('본사-A공장-1') + '/2026-01'); 재(/본사 · 자체생산/.test(await p.innerText('.문머리')), '워크센터등록 자체생산: ' + await p.innerText('.문머리'));
-await 열기(''); 박 = await 박스들(); 재(!박.some(x => x.startsWith('전체')), '발주준비에는 전체 박스 없음: ' + 박.join(', '));
+await 열기(''); 재(await p.evaluate(() => window.__읽기) === 0 && (await 박스들())[0].includes('등록 필요'), '발주준비도 저장된 마지막 상태(입력폼 읽기 0)'); 박 = await 박스들(); 재(!박.some(x => x.startsWith('전체')), '발주준비에는 전체 박스 없음: ' + 박.join(', '));
 await 열기('#' + encodeURIComponent('본사-A공장-1') + '/2026-01'); 같((await 표())[0], ['단품명', '발주 줄', '수량', '입력폼 등록', '자재'], '발주준비 표 칸 그대로');
-재(await p.evaluate(() => window.__쓰기) === 0, '쓰기 0'); 재(!오류.length, '쪽 오류 0 ' + 오류.join(' / '));
+재(/ 상태$/.test(await 누름()), '발주준비에서도 입력폼 업데이트'); 재(await p.evaluate(() => window.__쓰기) === 0, '쓰기 0'); 재(!오류.length, '쪽 오류 0 ' + 오류.join(' / '));
 await b.close(); console.log(빨강 ? `빨강 ${빨강}` : '모두 초록'); process.exit(빨강 ? 1 : 0);
