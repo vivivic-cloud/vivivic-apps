@@ -9613,8 +9613,16 @@ function vbStkOf(code,v,docs){var t=purTrim;v=t(v);if(!v)return null;var ds=(doc
 /* v516 사장님 「재고표기시 단위까지 표기 합니다」 — 재고·필요량 뒤 = 그 자재 기준단위: 입력폼 4 품목등록·5 자재등록 완료 문서 unit → 없으면 영림원 창고별 재고조회(erp_stocks 실재고) 그 품번 줄 「단위」 · 둘 다 없으면 안 붙임(짓지 않음) */
 function vbUnitOf(code){var t=purTrim,c=t(code),u='';(data.materials||[]).concat(data.items||[]).some(function(x){if(x&&x.status==='완료'&&!ylwGone(x)&&t(x.code)===c&&t(x.unit)){u=t(x.unit);return true;}return false;});
   if(!u)(VB_STK||[]).some(function(d){return (d&&d.basis==='실재고'?d.rows||[]:[]).some(function(r){if(t(r['품번'])===c&&t(r['단위'])){u=t(r['단위']);return true;}return false;});});return u;}
+/* v607 사장님 12-28 「소요자재명 여전히 제품명과 함께 나오는게 있어」 — 발주대기 「소요자재명」 글자(화면만). 까닭 = 공통부속(「킨포/미니멀-마이다L」)처럼 앞이 고른 제품명과 다른 것 · 색이 소분류 색과 다른 것(「…-크림버치_상판」).
+   반제품 = 마지막 「_」 뒤 · 「_」 없으면 제품명 떼기, 안 떼지면 첫 「-」 뒤 · 그것도 없으면 끝 「낱말 크기」(「도어L 785*397」) | 재공품 = 끝 「_공정」 을 두고 앞은 반제품과 같게(「상판_재단」) | 제품(세트)·원자재 = 앞의 제품명만 뗌(색·규격은 그대로). */
+function vbMatNm(code,n,nc){var t=purTrim,of=function(L){return t(((L||[]).filter(function(x){return x&&t(x.code)===code;})[0]||{}).asset);},as=of(data.items)||of(data.materials),
+  aft=function(s,i){return s.slice(i+1).replace(/^[\s\-_·]+/,'');},
+  part=function(s){var i=s.lastIndexOf('_'),r=i>=0?aft(s,i):'';if(r)return r;r=nc.short(s);if(r!==s)return r;i=s.indexOf('-');return (i>=0&&aft(s,i))||(/\S+\s+\d+\*\d+$/.exec(s)||[])[0]||s;};
+  if(as==='반제품')return part(n);
+  if(as==='재공품'){var j=n.lastIndexOf('_'),pr=j>=0?t(n.slice(j+1)):'';return /^(재단|엣지|보링|NC|홀가공|조립|멤브레인|우라홈)$/i.test(pr)?part(n.slice(0,j))+'_'+pr:part(n);}
+  return nc.short(n);}
 function vbMatCells(r){var ms=vbMatsOf(r.code),ln=function(){return ms.map(function(){return h('div',{});});},nc=hqNmCut(purTrim(r.code),[purTrim(r.name)],(data.boms||[]).filter(function(d){return d&&d.status!=='오류'&&!ylwGone(d)&&purTrim(d.pcode)===purTrim(r.code);})),
-  a=ms.map(function(m){var n=purTrim(m.name),it=(data.items||[]).some(function(x){return x&&purTrim(x.code)===m.code;});return h('div',{title:n+' · '+m.code},it?nc.noCol(n):nc.short(n));})   /* v603 사장님 12-28 「소요자재명에 본 제품의 명칭은 빼고 부속명만 나타나게」 — 화면만 · 원자재(보드·필름) 이름의 색은 안 뗌 */,b=ln(),c=ln(),sq=null,sv=null;
+  a=ms.map(function(m){var n=purTrim(m.name),o=vbMatNm(m.code,n,nc);return {f:n,s:o,c:m.code};}).map(function(x,i,all){var dup=all.some(function(y,j){return j!==i&&y.s===x.s&&y.f!==x.f;});return h('div',{title:x.f+' · '+x.c},dup?nc.short(x.f):x.s);})   /* v603 사장님 12-28 「소요자재명에 본 제품의 명칭은 빼고 부속명만 나타나게」 — 화면만 · 한 품목 안에서 다른 자재가 같은 글이 되면 덜 뗀 이름 */,b=ln(),c=ln(),sq=null,sv=null;
   r.calc=function(){var q=Number(r.qty),hq=String(r.qty==null?'':r.qty).trim()!==''&&isFinite(q);if(r.stk&&(!sq||sv!==r.vendor)){sv=r.vendor;sq=ms.map(function(m){return vbStkOf(m.code,sv,r.stk);});}ms.forEach(function(m,j){var s=r.stk?sq[j]:null,nd=hq?Math.round(q*m.per*1e6)/1e6:null;
     var u=vbUnitOf(m.code),f1=function(x,up){var y=Number((x*10).toFixed(6));return (up?Math.ceil(y):Math.trunc(y))/10;},sd=s==null?null:f1(s,false),ndd=nd==null?null:f1(nd,true);   /* v517 사장님 「필요량은 소수점 1자로 올림으로 표기합니다」 · v518 「생산처 재고는 소수점 1자리 버림으로 표기 합니다」 — 화면만(toFixed(6)로 부동소수 오차 걷음 · 정수는 .0 없이) · 빨강 = 화면에 보이는 버림 재고 < 올림 필요량 */
     b[j].textContent=!r.stk?(j?'':r.stkSt||'보기'):sd==null?'확인 안 됨':String(sd)+(u?' '+u:'');c[j].textContent=ndd==null?'':String(ndd)+(u?' '+u:'');var low=sd!=null&&ndd!=null&&ndd>sd;b[j].style.color=low?'var(--red)':'';c[j].style.color=low?'var(--red)':'';});};
