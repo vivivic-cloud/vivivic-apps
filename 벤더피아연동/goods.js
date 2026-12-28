@@ -676,6 +676,7 @@ const 한벌돌리기 = (단품곁다리) => {
         const k = 번호꼴.exec(이름);
         if (k && Number(k[1]) > 새.문서들.length) 쓰기.push({ delete: `${자리}/${이름}` });
       }
+      if (새.입고전) 쓰기.push({ update: { name: `${자리}/_입고전`, fields: { 발주: { arrayValue: { values: 새.입고전.map((s) => ({ stringValue: s })) } } } } });
       if (!쓰기.length && 옛.has("_정보")) { window.VP말?.(`${딱}:같음 ${새.수}개 · 쓰기0`); return true; }
       쓰기.push({ update: { name: `${자리}/_정보`, fields: {
         올린때: { stringValue: new Date().toISOString() }, [수칸]: { integerValue: String(새.수) },
@@ -773,11 +774,14 @@ const 한벌돌리기 = (단품곁다리) => {
     const 재고 = new Map(), ci = 재.머리.indexOf("단품코드"), qi = 재.머리.indexOf("양품수"), si = 판.머리.indexOf("판매상태");
     for (const x of 재.줄) if (x[ci].trim()) 재고.set(codeKey(x[ci]), (재고.get(codeKey(x[ci])) || 0) + toNumber(x[qi]));
     if (si >= 0) 중.줄 = 중.줄.map((x) => { const y = [...x]; y[si] = "중지"; return y; });
+    알림("구매발주");
+    let 까닭 = "";      // 구매발주를 못 받아도 단품·재고·상품은 저장하고, 창고의 전 값을 남긴다
+    const 입고전 = await VP_DATA.입고전발주().catch((e) => { 까닭 = "구매발주는 받지 못했습니다: " + String(e && e.message || e).slice(0, 60); return null; });
     알림("저장하는 중…");
     while (단품목록올리는중 || 상품목록올리는중) await new Promise((r) => setTimeout(r, 200));
-    const 됨 = await 창고목록올리기(단품목록짓기(단.머리, 단.줄, 재고), { ...단품올림, 꼭: true })
+    const 됨 = await 창고목록올리기({ ...단품목록짓기(단.머리, 단.줄, 재고), 입고전 }, { ...단품올림, 꼭: true })
       && await 창고목록올리기(상품목록짓기(판.머리, [...판.줄, ...중.줄]), { ...상품올림, 꼭: true });
-    return 됨 ? { 됨 } : { 됨: false, 까닭: "받은 목록을 저장하지 못했습니다" };
+    return 됨 ? { 됨, 까닭 } : { 됨: false, 까닭: "받은 목록을 저장하지 못했습니다" };
   })().finally(() => { 갱신중 = null; 갱신듣기.clear(); }));
   if (!곁다리) {
     window.VP목록갱신 = 목록갱신;
@@ -788,7 +792,7 @@ const 한벌돌리기 = (단품곁다리) => {
     단추.addEventListener("click", async () => {
       단추.disabled = true; 글.textContent = "벤더피아에서 받는 중…";
       const 답 = await 목록갱신((t) => { 글.textContent = t; }).catch((e) => ({ 됨: false, 까닭: "받지 못했습니다 " + (e && e.message || e) }));
-      단추.disabled = false; 글.textContent = 답.됨 ? "업데이트했습니다" : 답.까닭;
+      단추.disabled = false; 글.textContent = 답.됨 ? "업데이트했습니다" + (답.까닭 ? ". " + 답.까닭 : "") : 답.까닭;
       if (답.됨 && 조회함) {      // 보던 목록도 방금 받은 것으로
         await load();
         if (page.stock === "link" || page.stock === "parts") await loadStock().catch(() => {});

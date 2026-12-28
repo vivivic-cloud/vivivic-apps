@@ -15,6 +15,7 @@ const 폼 = (칸) => `<!DOCTYPE html><html><body id="body"><form name="aspnetFor
 const 표 = (머리, 줄) => `<html><body><form><input name="a"></form>총 ${줄.length} 건<table id="oGrid"><tr>${머리.map((h) => `<th>${h}</th>`).join('')}</tr>${줄.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
 const N = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const 자료 = {
+  발주: [['PO번호', '단품코드', '단품명', '발주수량', '입고수량', '단가', '입고여부'], [['1', 'T1', '단품1', '1,000', '0', '66666', 'N'], ['2', 'T1', '단품1', '30', '10', '66666', 'N'], ['2', 'T2', '단품2', '5', '5', '66666', 'N'], ['3', 'T3', '단품3', '9', '2', '66666', 'Y']]],
   단품: [['매입처명', '단품코드', '단품명', '매입단가', '판매상태'], N(150, (i) => ['가매입처', 'T' + i, '단품' + i, '77777', '판매중'])],
   재고: [['창고', '매입처', '단품코드', '단품명', '양품수'], [['본사', 'ㄱ', 'T1', '단품1', '3'], ['둘째', 'ㄱ', 't1', '단품1', '4']]],
   1: [['매출처명', '상품코드', '상품명', '판매금액', '단품코드', '판매상태'], N(120, (i) => ['가몰', 'S' + i, '상품' + i, '88888', 'T' + i, '판매중']).concat([['다른몰', 'S0', '상품0', '88888', 'T149', '판매중'], ['또다른몰', 'S0', '상품0', '88888', ' t0 ', '판매중'], ['셋째몰', 'S1', '상품1', '88888', 'T148', '중지']])],
@@ -23,7 +24,7 @@ const 자료 = {
 (async () => {
   const b = await chromium.launch({ channel: 'chrome', headless: true });
   const ctx = await b.newContext();
-  let 로그인 = false, 저장 = [];
+  let 로그인 = false, 구매막힘 = false, 저장 = [];
   await ctx.route('**/*', async (r) => {
     const q = r.request(), u = new URL(q.url()), html = (body) => r.fulfill({ contentType: 'text/html; charset=utf-8', body });
     if (u.host === 'vendorpia.com') {
@@ -32,10 +33,11 @@ const 자료 = {
       if (u.pathname === '/index.aspx') return html(`<!DOCTYPE html><body>메인<script src="/vp-data.js"></script></body>`);
       if (q.method() === 'POST') {
         const 값 = (n) => ((q.postDataBuffer() || '').toString('utf8').match(new RegExp('name="' + n + '"\\r\\n\\r\\n([^\\r]*)')) || [])[1];
-        const 짝 = /Stock/.test(u.pathname) ? 자료.재고 : /salesGoods/.test(u.pathname) ? 자료[값('ddlStatus')] : /Master\/goods/.test(u.pathname) ? 자료.단품 : null;
+        if (/POList/.test(u.pathname) && 구매막힘) return r.fulfill({ status: 500, body: '' });
+        const 짝 = /POList/.test(u.pathname) ? (값('ddlWarehousingYn') === 'false' ? 자료.발주 : null) : /Stock/.test(u.pathname) ? 자료.재고 : /salesGoods/.test(u.pathname) ? 자료[값('ddlStatus')] : /Master\/goods/.test(u.pathname) ? 자료.단품 : null;
         return html(표(...(짝 || [[], []])));
       }
-      return html(폼(''));
+      return html(폼(/POList/.test(u.pathname) ? '<select name="ddlSupplier"><option value="전체">전체</option></select><select name="ddlWarehousingYn"><option value="전체">전체</option><option value="false">미입고</option></select>' : ''));
     }
     if (u.host === 'vivivic-cloud.github.io') {
       if (/\.js$/.test(u.pathname)) return r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: 읽(decodeURIComponent(u.pathname).replace('/vivivic-apps/', '')) });
@@ -69,7 +71,9 @@ const 자료 = {
   맞나('③ 같은 상품코드라도 판매중 줄의 구성이 다르면 두 줄', 상.filter((x) => x.startsWith('S0\t')).length === 2 && 상.includes('S0\t상품0\t판매중\tT149') && 상.filter((x) => x.startsWith('S1\t')).length === 1);
   맞나('③ 단품 150 · 상품 151(중지 30)', 단.length === 150 && 상.length === 151 && 상.filter((x) => x.split('\t')[2] === '중지').length === 30, 단.length + '/' + 상.length);
   맞나('③ 양품 = 창고 합', 단.includes('T1\t단품1\t판매중\t7'), 단[1]);
-  맞나('③ 금액·매입처 안 실림', !/77777|88888|가매입처|가몰/.test(JSON.stringify(저장)));
+  맞나('③ 금액·매입처 안 실림', !/66666|77777|88888|가매입처|가몰/.test(JSON.stringify(저장)));
+  const 전들 = () => 저장.flat().filter((w) => w.update && w.update.name.endsWith('/_입고전')).map((w) => w.update.fields.발주.arrayValue.values.map((v) => v.stringValue));
+  맞나('③ 입고전 = 미입고 발주의 남은 수량', JSON.stringify(전들()) === '[["T1\\t1020"]]', JSON.stringify(전들()));
   맞나('④ 연 창을 닫음', await 닫힘);
   await 쪽.evaluate(() => 듣.forEach((f) => f({ exists: () => true, data: () => ({ 올린때: '2026-12-02T00:00:00Z' }) })));
   await 쪽.waitForFunction(() => 수 === 1, null, { timeout: 5000 }).catch(() => {});
@@ -84,6 +88,9 @@ const 자료 = {
   await 벤.click('.vp-업데이트 button');
   await 벤.waitForFunction(() => /업데이트했습니다/.test(document.querySelector('.vp-업데이트 span').textContent), null, { timeout: 30000 }).catch(() => {});
   맞나('⑥ 단품관리 제 단추도 같은 저장', 저장.length === 2, await 벤.textContent('.vp-업데이트 span'));
+  저장 = []; 구매막힘 = true; await 벤.reload(); await 벤.click('.vp-업데이트 button');
+  await 벤.waitForFunction(() => /업데이트했습니다/.test(document.querySelector('.vp-업데이트 span').textContent), null, { timeout: 30000 }).catch(() => {});
+  맞나('⑦ 구매발주를 못 받아도 단품·상품은 저장, 전 값은 안 건드리고 알림', 저장.length === 2 && !전들().length && /구매발주는 받지 못했습니다/.test(await 벤.textContent('.vp-업데이트 span')), await 벤.textContent('.vp-업데이트 span'));
   if (process.env.VP_SHOT) await 벤.screenshot({ path: process.env.VP_SHOT });
   console.log(`\n★ 초록 ${초록} · 빨강 ${빨강}`); await b.close(); process.exit(빨강 ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

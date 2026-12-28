@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.62.3
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.63.0
+     v1.63.0(12-28): 사장님 「수입관리의 단품버튼에는 양수수량외에 아직 입고전인 발주수량 표기도 필요 합니다」 — 모든 단품 단추에 「입고전 N」(벤더피아 미입고 구매발주, 「벤더피아 업데이트」 때 양품수와 같이 받음)
      v1.62.3(12-28): 벤더피아연동 메인에서 수입관리로 넘어온 뒤 「벤더피아에서 불러오기」 가 이어지지 않던 것 — 벤더피아실시간.js 가 넘어온 탭의 창 이름을 지움
      v1.62.2(12-28): 입고 끝난 차수 바로잡음(실제 입고 2,128줄로 봄) — 서류의 단품 절반 넘게 입고 기록이 없으면 안 끝난 것(발주를 둘로 나눠 하나만 들어온 제헤우드 26-20 · 26-23차) · 입고 기록이 하나도 없는데 서류가 120일 넘은 차수는 끝난 것(「입고 기록 없음」)
      v1.62.1(12-28): 발주확정 구매발주명 기본값에서 지난 발주의 날짜(「261218_」)를 뺌 — 실제 구매발주목록을 조회해 보니 옛 날짜가 따라옴
@@ -331,7 +332,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.62.3</div>
+  <div class="badge">v1.63.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -341,9 +342,9 @@ a.chip{text-decoration:none}
 </div>
 
 <script src="../shared/viggle.js"></script>
-<script src="../shared/벤더피아단품단추.js?v=12-26b"></script>
+<script src="../shared/벤더피아단품단추.js?v=12-28"></script><script>VP단품단추.입고전표시 = true;</script>
 <script src="단품검색.js?v=1"></script><link rel="stylesheet" href="../shared/tom-select/tom-select.min.css"><script src="../shared/tom-select/tom-select.base.min.js"></script>
-<script src="벤더피아실시간.js?v=12-28c"></script><script src="발주추천.js?v=1"></script><script src="../shared/벤더피아업데이트.js?v=1"></script>
+<script src="벤더피아실시간.js?v=12-28c"></script><script src="발주추천.js?v=1"></script><script src="../shared/벤더피아업데이트.js?v=2"></script>
 <script src="수입단서.js?v=4"></script>
 <script src="입고차수.js?v=3"></script>
 <script src="수입묶음.js?v=3"></script>

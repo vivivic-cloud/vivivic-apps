@@ -601,6 +601,19 @@ const VP_DATA = (() => {
       return { 로그인: true, 부, 단, 발주: [...발주.values()], 제목들: [...제목들] };
     } catch (e) { if (e.로그인 === false) return { 로그인: false }; throw e; } finally { foreground--; }
   }
+  /* 12-28 [수입관리 단품 단추 「입고전」] 아직 안 들어온 구매발주(입고여부 「미입고」, 모든 구매사)를 단품코드별로 더함 → ["단품코드\t남은 수량"]. 조회만, 단가는 안 읽음.
+     벤더피아가 「입고」 로 닫은 줄은 덜 들어왔어도 안 셈(2026년 5,863줄 중 23줄) — 발주추천의 기발주와 같은 규칙.
+     shortcut: 미입고 700줄까지(12-28 에 287줄), 넘으면 못 받았다고 알림 — 그때 구매사별로 나눠 물을 것 */
+  async function 입고전발주() {
+    const 수 = (t) => Number(String(t || "").replace(/,/g, "")) || 0, 오늘 = new Date(), 단 = new Map();
+    const 구 = await 목록화면("/System/Purchase/POList.aspx", []);
+    for (const r of await 구.묻기("2000-01-01", ymd(new Date(오늘.getFullYear() + 1, 오늘.getMonth(), 1)), { ddlWarehousingYn: "false" }, ["단품코드", "발주수량", "입고수량", "입고여부"])) {
+      const c = r.단품코드.trim(), 남 = 수(r.발주수량) - 수(r.입고수량);
+      if (c && r.입고여부 !== "Y" && 남 > 0) 단.set(c, (단.get(c) || 0) + 남);
+    }
+    if (!단.size) throw new Error("받은 발주가 없음");   // 오류 쪽도 0줄로 읽힌다 — 빈 값으로 창고를 덮지 않게
+    return [...단].map((a) => a.join("\t"));
+  }
   async function 발주명들(구매사들, from, to) {
     const url = "/System/Purchase/POList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2, serverSelect: ["구매사명", "ddlSupplier"] }, 이름 = new Map(), 앞 = new Date(from);
     앞.setMonth(앞.getMonth() - 6);
@@ -659,7 +672,7 @@ const VP_DATA = (() => {
     });
   }
 
-  return { PAGES: PAGES_, list, ymd, clearCache, 하나찾기, 단품검색, 받기: 벤더피아받기, 잡기 };
+  return { PAGES: PAGES_, list, ymd, clearCache, 하나찾기, 단품검색, 입고전발주, 받기: 벤더피아받기, 잡기 };
 })();
 
 /* ── 공용 팝업 부품 `VP팝업(판, {머리, 몸})` (11-01 [새 지시 문의큰팝업]) ──
