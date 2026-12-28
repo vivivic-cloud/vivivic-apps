@@ -4915,6 +4915,9 @@ function yinDoc(c){return (BD.docs||[]).filter(function(d){return d.id===c.id&&d
 function yinMine(c,k,ok){return (data[c.key]||[]).filter(function(x){var b=x.bd;return b&&b['출처']===YIN_SRC&&b['열쇠']===k&&(!ok||ok(x));}).sort(bdOld)[0]||null;}
 /* v398 외주계약 = 거래처 한 건에 두 흐름 계약 줄이 섞일 수 있음 → 그 흐름 줄만 · 지문 = 일부일 때 그 줄들로 */
 function yinHash(rows){var t=JSON.stringify(rows.map(function(x){return Object.keys(x).sort().map(function(k){return k+'='+x[k];});})),n=5381;for(var i=0;i<t.length;i++)n=((n*33)^t.charCodeAt(i))>>>0;return n.toString(16)+':'+t.length;}
+/* v608 줄마다 등록 문서 전체를 훑던 것(yinMine · iwInMine) → 한 번 훑어 만든 표(그 열쇠의 같은 문서) — 결과 맞추기(yinResSync · iwResSync)가 자료가 바뀔 때마다 도는데 줄 수 × 문서 수였음 */
+function bdMineMap(docs,src){var m=new Map();(docs||[]).forEach(function(x){var b=x.bd;if(!b||b['출처']!==src)return;var a=m.get(b['열쇠']);if(a)a.push(x);else m.set(b['열쇠'],[x]);});
+  return function(k){var a=m.get(k);return a?(a.length>1?a.slice().sort(bdOld)[0]:a[0]):null;};}
 function yinFlowRows(c,D,fl){
   var rows=mixRows(D);if(!fl||c.key==='warehouses'||c.key==='workcenters')return rows;
   var F=nwFlow();
@@ -5016,8 +5019,8 @@ function nwSkipSync(){
 function yinResSync(){
   if(!db||!db.pubSet)return;
   YIN.forEach(function(c){if(YIN_ST[c.id]||data[c.key]==null||WERR[c.key])return;var D=yinDoc(c);if(!D)return;
-    var old=D['결과']||{},pairs=[];
-    mixRows(D).forEach(function(r){var k=r['열쇠'];if(RES_KEYS&&!RES_KEYS[k])return;var d=yinMine(c,k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
+    var old=D['결과']||{},pairs=[],mine=bdMineMap(data[c.key],YIN_SRC);
+    mixRows(D).forEach(function(r){var k=r['열쇠'];if(RES_KEYS&&!RES_KEYS[k])return;var d=mine(k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
     if(!pairs.length)return;YIN_ST[c.id]=1;
     nwPub(c.id,D,pairs).then(function(){var o=D['결과']=D['결과']||{};pairs.forEach(function(x){if(x[1]===undefined)delete o[x[0][1]];else o[x[0][1]]=x[1];});YIN_ST[c.id]=0;},function(e){YIN_ST[c.id]=0;console.warn(c.id+' 결과 못 씀',e);});});
 }
@@ -5137,8 +5140,8 @@ var IWIN_RES_BUSY=0;
 function iwResSync(){
   if(!db||!db.pubSet||IWIN_RES_BUSY||data.itemwcs==null||WERR.itemwcs)return;
   var D=iwInDocOf();if(!D)return;
-  var old=D['결과']||{},pairs=[];
-  mixRows(D).forEach(function(r){var k=r['열쇠'];if(RES_KEYS&&!RES_KEYS[k])return;var d=iwInMine(k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
+  var old=D['결과']||{},pairs=[],mine=bdMineMap(data.itemwcs,IWIN_SRC);
+  mixRows(D).forEach(function(r){var k=r['열쇠'];if(RES_KEYS&&!RES_KEYS[k])return;var d=mine(k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
   if(!pairs.length)return;
   IWIN_RES_BUSY=1;
   nwPub(IWIN_ID,D,pairs).then(function(){var o=D['결과']=D['결과']||{};pairs.forEach(function(x){if(x[1]===undefined)delete o[x[0][1]];else o[x[0][1]]=x[1];});IWIN_RES_BUSY=0;},function(e){IWIN_RES_BUSY=0;console.warn('워크센터 결과 못 씀',e);});
