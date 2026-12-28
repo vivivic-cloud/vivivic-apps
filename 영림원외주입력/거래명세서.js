@@ -73,7 +73,7 @@
     const 줄 = h('div', { class:'단찾' }, h('input', { type:'search', placeholder:'찾기', autocomplete:'off', enterkeyhint:'search' }), h('span', { class:'n' }, '0/0'),
       h('button', { type:'button', 'data-d':'-1', title:'이전' }, '‹'), h('button', { type:'button', 'data-d':'1', title:'다음' }, '›'));
     const input = 줄.querySelector('input'), 뿌리 = 뿌리0 || (() => 줄.closest('.stm') || 줄.parentNode), 글자 = t => String(t ?? '').toLowerCase().replace(/\s+/g, '');
-    const 표시 = () => { 줄.querySelector('.n').textContent = (찾맞은.length ? 찾지금 + 1 : 0) + '/' + 찾맞은.length;
+    const 표시 = () => { const 셈칸 = 줄.querySelector('.n'), 셈글 = (찾맞은.length ? 찾지금 + 1 : 0) + '/' + 찾맞은.length; if(셈칸.textContent !== 셈글) 셈칸.textContent = 셈글;   /* 입력폼 v605: 같은 글이면 안 씀 — 옵.관찰 뿌리 안에 이 줄이 있으면 쓸 때마다 다시 찾기가 불려 화면마다 끝없이 돌았음(표 도구들까지 같이 돌아 버벅임) */
       (뿌리() || document).querySelectorAll('.찾음').forEach(b => b.classList.remove('찾음')); const b = 찾맞은[찾지금]; if(b) b.classList.add('찾음'); };
     const 찾 = () => { const r = 뿌리(); if(!r) return; r.querySelectorAll('.찾은,.찾음').forEach(b => b.classList.remove('찾은', '찾음'));
       const 낱 = 찾말.toLowerCase().split(/\s+/).filter(Boolean);
