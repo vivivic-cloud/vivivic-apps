@@ -2031,7 +2031,7 @@ function counts(key){
    ⚠ 링크 박스 내용은 최근 90일 발주서로 다시 짜인다(그보다 오래된 발주는 링크에서 빠짐). 브라우저 저장(캐시) 없음. */
 var WERR={},RECENT_DAYS=90,OPEN_ST=['대기','진행중','오류','수정대기','발주대기'],WATCH={},WDEF=null,CNT={},CNTQ={},OLD={};
 var WIN={imporders:1,imppays:1,impinvs:1,impbls:1,impins:1,purreqs:1,purapprs:1,purords:1,purchases:1,purdelvs:1,pomods:1,purcalcs:1,prods:1,proddlvs:1,prodmoves:1};
-var PER_MENU={classes:function(){return navBoxOf(cur)==='base';},stocks:function(){return cur==='stocks'||cur==='pdm';}};   /* v512 본사 생산 발주대기 = 생산처 재고(vbStkOf) */
+var PER_MENU={classes:function(){return navBoxOf(cur)==='base';},stocks:function(){return cur==='stocks';}};   /* v606 발주대기 재고 = 재고 칸을 누를 때만 한 번 읽음(vbStkAsk) — 여기에 pdm 을 다시 넣지 말 것 */
 ['imporders','imppays','impinvs','impbls','impins'].forEach(function(k){PER_MENU[k]=function(){return (BYKEY[cur]||{}).page==='수입';};});
 ['purreqs','purapprs','purcalcs'].forEach(function(k){PER_MENU[k]=function(){return (BYKEY[cur]||{}).page==='구매'||(k!=='purcalcs'&&(cur==='pdm'||cur==='vappr'));};});   /* v255 구매발주요청 상태(구매요청·품의)를 구매발주납품 관리에서도 봄 */
 PER_MENU.prodmoves=function(){return (BYKEY[cur]||{}).page==='생산'||cur==='pdm';};   /* v494 본사 영림원등록대기 */
@@ -2084,7 +2084,7 @@ function wDefs(){
   NW_NAMES.forEach(function(n){d.push({c:NW_PATH+'/'+n+'/제품',when:bdOn,on:function(sn){NW.parts[n]=L(sn);delete NW.bad[n];nwMerge();bdDoneChk();bdRedraw();},err:function(){NW.bad[n]=1;bdDoneChk();bdRedraw();}});});   /* v338 조각(제품마다) */   /* v277 보내기(공개 창고, 읽기만) · v281 구매자재 일괄등록 메뉴에서만 → v305 늘(결과 맞추기) */
   d.push({c:'erp_rates',when:function(){return !!WANT.rates;},on:function(sn){data.rates=L(sn);delete RERR['환율'];refreshAll();},err:function(){data.rates=data.rates||[];RERR['환율']=1;refreshAll();}});   /* v167 환율(기준정보) */
   d.push({c:'erp_imports',when:function(){return !!cur||!!WATCH.erp_imports;},spec:{open:1,t:['createdAt']},on:function(sn){IMPORTS=L(sn);delete RERR['불러오기 요청'];if(impDraw)impDraw();if(ifRefresh)ifRefresh();},err:function(){IMPORTS=IMPORTS||[];RERR['불러오기 요청']=1;if(impDraw)impDraw();}});   /* v23 불러오기 요청 */
-  d.push({c:'erp_stocks',when:PER_MENU.stocks,on:function(sn){STOCKS=L(sn);delete RERR['재고'];renderNav();if(stkDraw)stkDraw();if(typeof vbStkRedo==='function')vbStkRedo();},err:function(){STOCKS=STOCKS||[];RERR['재고']=1;renderNav();if(stkDraw)stkDraw();},off:function(){STOCKS=null;delete RERR['재고'];}});   /* v102 */
+  d.push({c:'erp_stocks',when:PER_MENU.stocks,on:function(sn){STOCKS=L(sn);delete RERR['재고'];renderNav();if(stkDraw)stkDraw();},err:function(){STOCKS=STOCKS||[];RERR['재고']=1;renderNav();if(stkDraw)stkDraw();},off:function(){STOCKS=null;delete RERR['재고'];}});   /* v102 */
   return d;
 }
 function wSync(){
@@ -9606,20 +9606,24 @@ function vbMatsOf(code){var t=purTrim,ok=function(d){return d&&d.status==='완�
   var im=(data.itemmats||[]).filter(function(d){return ok(d)&&t(d.code)===c&&(d.mats||[]).length;}).sort(function(a,b){return String(b.rev||'').localeCompare(String(a.rev||''));})[0];
   if(im)im.mats.forEach(put);else{var bm=(data.boms||[]).filter(function(d){return ok(d)&&t(d.pcode)===c&&(d.rows||[]).length;}).sort(function(a,b){return String(b.pver||'').localeCompare(String(a.pver||''));})[0];if(bm)bm.rows.forEach(put);}
   return out;}
-function vbStkOf(code,v){var t=purTrim;v=t(v);if(!v)return null;var ds=(STOCKS||[]).filter(function(x){return x&&x.basis==='실재고';});if(!ds.length)return null;
+function vbStkOf(code,v,docs){var t=purTrim;v=t(v);if(!v)return null;var ds=(docs||[]).filter(function(x){return x&&x.basis==='실재고';});if(!ds.length)return null;
   var vv=[v,vbWcV()[v]||''].filter(Boolean),whs=(data.warehouses||[]).filter(function(w){return w&&w.status==='완료'&&!ylwGone(w)&&[t(w.name),t(w.cust),t(w.consign)].some(function(x){return x&&vv.indexOf(x)>=0;});}).map(function(w){return t(w.name);});
   if(!whs.length)return null;var n=0;ds.forEach(function(d){(d.rows||[]).forEach(function(r){if(t(r['품번'])===code&&whs.indexOf(t(r['창고']))>=0){var q=Number(String(r[STK_Q]==null?'':r[STK_Q]).replace(/,/g,''));if(isFinite(q))n+=q;}});});
   return Math.round(n*1e6)/1e6;}
 /* v516 사장님 「재고표기시 단위까지 표기 합니다」 — 재고·필요량 뒤 = 그 자재 기준단위: 입력폼 4 품목등록·5 자재등록 완료 문서 unit → 없으면 영림원 창고별 재고조회(erp_stocks 실재고) 그 품번 줄 「단위」 · 둘 다 없으면 안 붙임(짓지 않음) */
 function vbUnitOf(code){var t=purTrim,c=t(code),u='';(data.materials||[]).concat(data.items||[]).some(function(x){if(x&&x.status==='완료'&&!ylwGone(x)&&t(x.code)===c&&t(x.unit)){u=t(x.unit);return true;}return false;});
-  if(!u)(STOCKS||[]).some(function(d){return (d&&d.basis==='실재고'?d.rows||[]:[]).some(function(r){if(t(r['품번'])===c&&t(r['단위'])){u=t(r['단위']);return true;}return false;});});return u;}
+  if(!u)(VB_STK||[]).some(function(d){return (d&&d.basis==='실재고'?d.rows||[]:[]).some(function(r){if(t(r['품번'])===c&&t(r['단위'])){u=t(r['단위']);return true;}return false;});});return u;}
 function vbMatCells(r){var ms=vbMatsOf(r.code),ln=function(){return ms.map(function(){return h('div',{});});},nc=hqNmCut(purTrim(r.code),[purTrim(r.name)],(data.boms||[]).filter(function(d){return d&&d.status!=='오류'&&!ylwGone(d)&&purTrim(d.pcode)===purTrim(r.code);})),
-  a=ms.map(function(m){var n=purTrim(m.name),it=(data.items||[]).some(function(x){return x&&purTrim(x.code)===m.code;});return h('div',{title:n+' · '+m.code},it?nc.noCol(n):nc.short(n));})   /* v603 사장님 12-28 「소요자재명에 본 제품의 명칭은 빼고 부속명만 나타나게」 — 화면만 · 원자재(보드·필름) 이름의 색은 안 뗌 */,b=ln(),c=ln();
-  r.calc=function(){var q=Number(r.qty),hq=String(r.qty==null?'':r.qty).trim()!==''&&isFinite(q);ms.forEach(function(m,j){var s=vbStkOf(m.code,r.vendor),nd=hq?Math.round(q*m.per*1e6)/1e6:null;
+  a=ms.map(function(m){var n=purTrim(m.name),it=(data.items||[]).some(function(x){return x&&purTrim(x.code)===m.code;});return h('div',{title:n+' · '+m.code},it?nc.noCol(n):nc.short(n));})   /* v603 사장님 12-28 「소요자재명에 본 제품의 명칭은 빼고 부속명만 나타나게」 — 화면만 · 원자재(보드·필름) 이름의 색은 안 뗌 */,b=ln(),c=ln(),sq=null,sv=null;
+  r.calc=function(){var q=Number(r.qty),hq=String(r.qty==null?'':r.qty).trim()!==''&&isFinite(q);if(r.stk&&(!sq||sv!==r.vendor)){sv=r.vendor;sq=ms.map(function(m){return vbStkOf(m.code,sv,r.stk);});}ms.forEach(function(m,j){var s=r.stk?sq[j]:null,nd=hq?Math.round(q*m.per*1e6)/1e6:null;
     var u=vbUnitOf(m.code),f1=function(x,up){var y=Number((x*10).toFixed(6));return (up?Math.ceil(y):Math.trunc(y))/10;},sd=s==null?null:f1(s,false),ndd=nd==null?null:f1(nd,true);   /* v517 사장님 「필요량은 소수점 1자로 올림으로 표기합니다」 · v518 「생산처 재고는 소수점 1자리 버림으로 표기 합니다」 — 화면만(toFixed(6)로 부동소수 오차 걷음 · 정수는 .0 없이) · 빨강 = 화면에 보이는 버림 재고 < 올림 필요량 */
-    b[j].textContent=sd==null?'확인 안 됨':String(sd)+(u?' '+u:'');c[j].textContent=ndd==null?'':String(ndd)+(u?' '+u:'');var low=sd!=null&&ndd!=null&&ndd>sd;b[j].style.color=low?'var(--red)':'';c[j].style.color=low?'var(--red)':'';});};
-  r.calc();VB_MATR.push(r);return [h('td',{},a),h('td',{class:'n'},b),h('td',{class:'n'},c)];}
-var VB_MATR=[];function vbStkRedo(){VB_MATR=VB_MATR.filter(function(r){return r.calc&&r.el&&r.el.qty&&r.el.qty.isConnected;});VB_MATR.forEach(function(r){r.calc();});}
+    b[j].textContent=!r.stk?(j?'':r.stkSt||'보기'):sd==null?'확인 안 됨':String(sd)+(u?' '+u:'');c[j].textContent=ndd==null?'':String(ndd)+(u?' '+u:'');var low=sd!=null&&ndd!=null&&ndd>sd;b[j].style.color=low?'var(--red)':'';c[j].style.color=low?'var(--red)':'';});};
+  /* v606 사장님 12-28 「재고는 재고칸을 눌러야 나오게 해줘 나중에 이부분 연동시키면 또 버벅일거 같아」 — 누르기 전 = 「보기」 만(재고 자료를 읽지도 셈하지도 않음) · 누르면 한 번 읽어 그 줄만 · 다시 누르면 새로 읽음. 지켜보지 않음 */
+  var go=function(){if(r.stkSt==='…')return;r.stk=null;sq=null;r.stkSt='…';r.calc();vbStkAsk().then(function(ds){r.stk=ds;r.stkSt='';r.calc();},function(e){console.warn('재고 읽기',e);r.stkSt='못 읽음';r.calc();});};
+  r.calc();return [h('td',{},a),h('td',ms.length?{class:'n vbstk',role:'button',tabindex:'0',title:'누르면 재고',on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();go();}}}}:{class:'n'},b),h('td',{class:'n'},c)];}
+var VB_STK=null,VB_STK_P=null;   /* 마지막에 읽은 재고 · 읽는 중(여러 줄을 잇달아 눌러도 한 번) */
+function vbStkAsk(){if(VB_STK_P)return VB_STK_P;if(!db||!db.readCol)return Promise.reject(new Error('저장소 연결 없음'));
+  VB_STK_P=db.readCol('erp_stocks').then(function(ds){VB_STK_P=null;return VB_STK=ds;},function(e){VB_STK_P=null;throw e;});return VB_STK_P;}
 var VB_FIT=null;function vbFitW(el){if(!el||!el.isConnected||el.type==='date')return;var cs=getComputedStyle(el),x=VB_FIT||(VB_FIT=document.createElement('canvas').getContext('2d'));x.font=cs.font;   /* v508 발주대기 목록 입력칸 넓이 = 든 글자(잘림 없음) */
   var sl=el.tagName==='SELECT',tx=sl?((el.options[el.selectedIndex]||{}).text||''):String(el.value||'');var td=el.parentNode;if(td&&td.tagName==='TD')td.style.minWidth=Math.ceil(Math.max(x.measureText(tx).width+(sl?24:22),sl?40:44)+8)+'px';}
 /* v527 사장님 12-08 「조립 발주 부속중 공통 부속이 있다면 따로 발주되어야 합니다. 부속목록이 나타날때 공통부속은 공통부속칸을 나눠 따로 분리하여 보여주시고 발주를 따로 할 수 있게 해주세요.

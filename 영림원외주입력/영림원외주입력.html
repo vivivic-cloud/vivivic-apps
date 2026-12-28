@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v605 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v606 -->
+<!-- v606(12-28): 사장님 12-28 「재고는 재고칸을 눌러야 나오게 해줘 나중에 이부분 연동시키면 또 버벅일거 같아」 — 생산 발주대기 재고 칸 = 「보기」, 누른 줄만 한 번 읽어 보임(vbStkAsk) -->
 <!-- v605(12-28): 사장님 12-28 「이곳에 제품 한개만 선택해도 움직임이 버벅거리는 이유가 …」 — 거래처 종류 박스 찾기 줄이 제가 쓴 건수 글자를 화면이 바뀐 것으로 보고 화면마다 끝없이 다시 돌던 것 고침(거래명세서.js `표시`) · 검색 목록 셈 = 품번 표 한 벌로(hqFast) -->
 <!-- v604(12-28): 사장님 12-28 「해당 부속을 수정하는게 아니라 영림원에 등록된 외주계약이 없다면 외주계약을 새로 등록하는것으로」 — 상세설정에서 고른 상품·부속의 공정별 작업업체를 고름. 그 업체 외주계약이 없으면 단가를 넣어 외주계약등록 대기로 올림. 부속 등록·이미 나간 발주는 그대로. -->
 <!-- v603(12-28): 사장님 12-28 「고른부속상품 박스 명칭을 상세설정 으로」 · 「소요자재명에 본 제품의 명칭은 빼고 부속명만 나타나게 해줘, 납기요청일은 현재일로부터 2주후로 기본 세팅 … 외주거래처는 본사 창고일때는 자체생산 으로」 — 생산/구매발주납품관리 생산 박스(저장 값은 그대로, 보이는 글자만). -->
@@ -430,7 +431,7 @@ table.sheet td.empty0{padding:14px;color:var(--muted)}
 .psbar select{width:auto;flex:none}
 .psbar .msg{align-self:center}
 .vbcards{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}.vbcard{border:1px solid var(--line2);border-radius:10px;padding:8px 10px;background:var(--bg,#fff)}.vbinfo{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:flex-start;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed var(--line2)}.vbinfo .vbcode{flex:0 1 auto;max-width:100%}.vbinfo .vbname{flex:1 1 200px}.vbinfo .vbdel{margin-left:auto}.vbv{font-size:13px;font-weight:700;white-space:normal;overflow-wrap:anywhere}.vbins{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 10px}.vbf{display:flex;flex-direction:column;gap:2px;min-width:0}.vbfl{font-size:11px;color:var(--muted)}.vbins .vbf input,.vbins .vbf select{width:100%;min-width:0;box-sizing:border-box}.vbins .vbf.bad input,.vbins .vbf.bad select{border-color:var(--red);box-shadow:0 0 0 1px var(--red);background:var(--red-bg)}   /* v440 본사 구매 발주 카드 */
-.vbord .tw td,.vbord .tw th{white-space:nowrap}.vbord .tw th,.vbord .tw td{padding:1px 3px;font-size:12px;line-height:1.25}.vbord .tw th{font-size:11px}.vbord .tw td.vbnm{white-space:normal;min-width:7em}.vbord .tw td input,.vbord .tw td select{min-height:0;height:22px;padding:0 4px;font-size:12px;min-width:0;width:100%;box-sizing:border-box}.vbord .tw td input[type=number]{min-width:48px}.vbord .tw td input[type=date]{width:100px;padding:0 2px}.vbord .tw td .btn.small{padding:0 6px;min-height:0;height:20px;line-height:1}.vbord .tw table th{text-align:left}.vbord .tw td input,.vbord .tw td select{min-width:0!important}.vbord .tw td.vbnm,.vbord .tw th:first-child{position:sticky;left:0;background:#fff}.vbord .tw td.vbnm{z-index:1}.vbord .tw th:first-child{z-index:3;background:var(--fill2)}   /* v503 발주대기 목록 표 — 품번·품명 한 줄(잘림·접힘 없음) · 가로는 .tw 안에서 밂 */   /* v508 사장님 12-08 「발주대기 입력줄 여백좀 줄이고 입력칸 사이즈좀 줄여서 목록안에서 한눈에 보이게 좀해줘」 — 칸 여백·글자·입력칸 높이 줄임 · 드롭·숫자 칸 넓이 = 든 글자(vbFitW) · 품명만 줄바꿈(잘림 없음) · 1280 PC 가로 밀기 없음 · 폰 = .tw 안에서만 */   /* v510 사장님 「발주대기 입력시 품명 틀고정되어 입력시 확인하며 입력할 수 있게 해줘」 — 품명 칸 왼쪽 고정(sticky · 배경 = 표) · 「입력칸이 크니까 표의 열제목과도 위치도 맞지 않잖아」 — 머리 글 왼쪽 맞춤(입력칸 글과 같은 줄) · 입력칸 = 칸 폭 100%(min-width 없음 · 칸 넓이는 td 가 든 글자만큼 = vbFitW) */
+.vbord .tw td,.vbord .tw th{white-space:nowrap}.vbord .tw td.vbstk{cursor:pointer}.vbord .tw td.vbstk:hover{text-decoration:underline;text-underline-offset:3px}.vbord .tw th,.vbord .tw td{padding:1px 3px;font-size:12px;line-height:1.25}.vbord .tw th{font-size:11px}.vbord .tw td.vbnm{white-space:normal;min-width:7em}.vbord .tw td input,.vbord .tw td select{min-height:0;height:22px;padding:0 4px;font-size:12px;min-width:0;width:100%;box-sizing:border-box}.vbord .tw td input[type=number]{min-width:48px}.vbord .tw td input[type=date]{width:100px;padding:0 2px}.vbord .tw td .btn.small{padding:0 6px;min-height:0;height:20px;line-height:1}.vbord .tw table th{text-align:left}.vbord .tw td input,.vbord .tw td select{min-width:0!important}.vbord .tw td.vbnm,.vbord .tw th:first-child{position:sticky;left:0;background:#fff}.vbord .tw td.vbnm{z-index:1}.vbord .tw th:first-child{z-index:3;background:var(--fill2)}   /* v503 발주대기 목록 표 — 품번·품명 한 줄(잘림·접힘 없음) · 가로는 .tw 안에서 밂 */   /* v508 사장님 12-08 「발주대기 입력줄 여백좀 줄이고 입력칸 사이즈좀 줄여서 목록안에서 한눈에 보이게 좀해줘」 — 칸 여백·글자·입력칸 높이 줄임 · 드롭·숫자 칸 넓이 = 든 글자(vbFitW) · 품명만 줄바꿈(잘림 없음) · 1280 PC 가로 밀기 없음 · 폰 = .tw 안에서만 */   /* v510 사장님 「발주대기 입력시 품명 틀고정되어 입력시 확인하며 입력할 수 있게 해줘」 — 품명 칸 왼쪽 고정(sticky · 배경 = 표) · 「입력칸이 크니까 표의 열제목과도 위치도 맞지 않잖아」 — 머리 글 왼쪽 맞춤(입력칸 글과 같은 줄) · 입력칸 = 칸 폭 100%(min-width 없음 · 칸 넓이는 td 가 든 글자만큼 = vbFitW) */
 /* v579 생산/구매발주납품관리(#pdm) = 발주역입력 쪽길을 달고 왼쪽 메뉴·제목 없음 — 모양은 발주역입력 .쪽길 그대로 */
 .쪽길{display:none;flex-direction:row;align-items:stretch;gap:0;position:static;overflow:visible;flex-wrap:wrap;column-gap:16px;padding:8px 0 0;margin-bottom:14px;border-bottom:1px solid var(--line)}
 .쪽길 a{white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;padding:4px 0 7px;margin-bottom:-1px;border-bottom:2px solid transparent}
@@ -618,7 +619,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v605</span>
+    <span class="ver">v606</span>
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="navup" aria-controls="nav">메뉴</button>   <!-- v587 폰만 — 메뉴 목록으로 -->
     <a class="btn small" id="todobtn" href="../할일관리/">할일관리</a>   <!-- v553 사장님 12-12 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 그 자리 = 할일관리(같은 탭) -->
@@ -667,7 +668,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
 <script src="명세묶음.js?v=563"></script><script src="거래명세서.js?v=605"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
-<script src="../발주역입력/벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script><script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=605"></script>
+<script src="../발주역입력/벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script><script src="../shared/돈자리.js?v=1"></script><script src="입력폼.js?v=606"></script>
 <script src="../발주역입력/칸넓이.js?v=7"></script><script src="../발주역입력/드롭끝.js?v=4"></script><script src="../발주역입력/표입력.js?v=22"></script>   <!-- v379 거래처 체크 고르기 창 -->   <!-- v352 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table', 묶음:() => document.body.dataset.step || '', 꾹:true });</script>
 <script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=3"></script>
