@@ -47,6 +47,12 @@
     for(const [차, { a, 들 }] of 맡음) for(const [po, 확] of 들) 결.set(po, { 차수: 차.차수, 상: 확 ? a.상 : '수량', 같은: a.확, 모두: a.확 + a.다 + a.빠 });
     return 결;
   }
-  const 것 = { 찾기 };
+  /* v2 (12-28) 한 차수에 이어진 입고 줄들 [{po, 코드, 발주, 입고}] 이 다 들어왔나 — 나눠 들어온 날은 같은 발주수량을 되풀이해 적으므로 발주·단품마다 한 번만 셈 */
+  function 끝났나(들){
+    const 발 = new Map(), 입 = new Map();
+    for(const r of 들){ const k = r.po + '|' + r.코드; 발.set(k, Math.max(발.get(k) || 0, r.발주)); 입.set(k, (입.get(k) || 0) + r.입고); }
+    return 발.size > 0 && [...발].every(([k, n]) => 입.get(k) >= n);
+  }
+  const 것 = { 찾기, 끝났나 };
   if(typeof module !== 'undefined') module.exports = 것; else window.입고차수 = 것;
 })();
