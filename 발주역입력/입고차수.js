@@ -47,11 +47,13 @@
     for(const [차, { a, 들 }] of 맡음) for(const [po, 확] of 들) 결.set(po, { 차수: 차.차수, 상: 확 ? a.상 : '수량', 같은: a.확, 모두: a.확 + a.다 + a.빠 });
     return 결;
   }
-  /* v2 (12-28) 한 차수에 이어진 입고 줄들 [{po, 코드, 발주, 입고}] 이 다 들어왔나 — 나눠 들어온 날은 같은 발주수량을 되풀이해 적으므로 발주·단품마다 한 번만 셈 */
-  function 끝났나(들){
-    const 발 = new Map(), 입 = new Map();
-    for(const r of 들){ const k = r.po + '|' + r.코드; 발.set(k, Math.max(발.get(k) || 0, r.발주)); 입.set(k, (입.get(k) || 0) + r.입고); }
-    return 발.size > 0 && [...발].every(([k, n]) => 입.get(k) >= n);
+  /* v4 (12-28) 한 차수에 이어진 입고 줄들 [{po, 코드, 발주, 입고}] 이 다 들어왔나. 벤더피아 발주는 서류가 수정되기 전에 적으므로 발주수량에 모자란 단품은 서류(CI, 없으면 나중 발주서) 수량과 견주고, 서류에 없는 단품은 안 셈. 서류를 모르면 발주수량 그대로 */
+  function 끝났나(들, 차){
+    const 발 = new Map(), 입 = new Map(), 온 = new Map();
+    for(const r of 들){ const k = r.po + '|' + r.코드; 발.set(k, Math.max(발.get(k) || 0, r.발주)); 입.set(k, (입.get(k) || 0) + r.입고); 온.set(r.코드, (온.get(r.코드) || 0) + r.입고); }
+    const 양 = (문, 코) => 문.줄들.filter(l => l.코드들.includes(코)).reduce((a, l) => a + l.양, 0);
+    const 서류양 = 코 => { const 있 = 차.서류들.filter(d => 양(d, 코)), CI = 있.filter(d => d.갈 === 'CI'), 볼 = CI.length ? CI : 있.filter(d => d.날 === 있.map(a => a.날).sort().at(-1)); return Math.max(0, ...볼.map(d => 양(d, 코))); };
+    return 발.size > 0 && [...발].every(([k, n]) => 입.get(k) >= n || (차 && 온.get(k.split('|')[1]) >= 서류양(k.split('|')[1])));
   }
   /* v3 (12-28) 서류(CI 먼저)에 적힌 확정 단품 수량의 절반 넘게가 이 차수 입고에 없나 — 벤더피아 발주를 둘로 나눠 하나만 들어온 차수. 한 번도 입고로 잡힌 적 없는 단품(엣지필름 등)은 안 셈 */
   function 덜왔나(차, 들, 받은){

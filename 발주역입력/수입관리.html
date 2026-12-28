@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.63.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.64.0
+     v1.64.0(12-28): 사장님 「발주입고는 수정전에 입력하니 구매입고와 다를 수 있어」 → 다 들어왔나 = 벤더피아 발주수량이 아니라 CI(없으면 나중 발주서) 수량 · 「입고기록이 없다는 근거는?」 → 다시 찾아 이음: 발주 제목의 해·번호가 어긋난 것(「25-055-CASO-03」)·구매사가 잘못 든 해피코 발주(「E공장3 -saigon」) · 한 번 끝난 차수는 1년이 지나 목록에서 빠져도 남음 · 자동으로 못 잇는 차수는 창고 `_입고차수`.손
      v1.63.0(12-28): 사장님 「수입관리의 단품버튼에는 양수수량외에 아직 입고전인 발주수량 표기도 필요 합니다」 — 모든 단품 단추에 「입고전 N」(벤더피아 미입고 구매발주, 「벤더피아 업데이트」 때 양품수와 같이 받음)
      v1.62.3(12-28): 벤더피아연동 메인에서 수입관리로 넘어온 뒤 「벤더피아에서 불러오기」 가 이어지지 않던 것 — 벤더피아실시간.js 가 넘어온 탭의 창 이름을 지움
      v1.62.2(12-28): 입고 끝난 차수 바로잡음(실제 입고 2,128줄로 봄) — 서류의 단품 절반 넘게 입고 기록이 없으면 안 끝난 것(발주를 둘로 나눠 하나만 들어온 제헤우드 26-20 · 26-23차) · 입고 기록이 하나도 없는데 서류가 120일 넘은 차수는 끝난 것(「입고 기록 없음」)
@@ -332,7 +333,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.63.0</div>
+  <div class="badge">v1.64.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -346,7 +347,7 @@ a.chip{text-decoration:none}
 <script src="단품검색.js?v=1"></script><link rel="stylesheet" href="../shared/tom-select/tom-select.min.css"><script src="../shared/tom-select/tom-select.base.min.js"></script>
 <script src="벤더피아실시간.js?v=12-28c"></script><script src="발주추천.js?v=1"></script><script src="../shared/벤더피아업데이트.js?v=2"></script>
 <script src="수입단서.js?v=4"></script>
-<script src="입고차수.js?v=3"></script>
+<script src="입고차수.js?v=4"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=4"></script>
 <script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=2"></script><script src="발주서틀.js?v=2"></script>
@@ -363,7 +364,7 @@ let 부피들 = {};   /* v1.47.0 업체 → {열쇠: {개당, 근거}} */
 let 영입 = null;   /* v1.45.0 업체 → {차수, 단계:[{이름, 화면, 칸:[{이름, 값, 볼}], 표:{열, 줄:[{값:[]}], 복사:[{이름, 칸:[]}]}, 다음}]} — 창고 `_영림원입력` */
 let 소분류들 = [], 품입력 = {};   /* v1.58.0 영림원 품목대중소분류정의(502365) 소분류 이름(창고 `_영림원입력`.소분류) · 품번 → {칸: 값}(창고 `_품목등록입력`, 사람이 적은 것) */
 let 확정들 = {}, 확판 = null; const 볼차들 = {};   /* v1.59.0 업체 → {차수: 확정한 발주}(창고 `_발주확정_업체`, 단가 없음) · 확판 = 확정 누르기 전 확인 칸 · 업체 → 단계에서 볼 차수('' = 작성 중) */
-let 입고찬 = {}, 완보 = false;   /* v1.56.0 업체 → [{차수, 날}] 입고까지 끝난 차수 — 창고 `_입고차수` · 완보 = 「완료된 차수 보기」 켬 */
+let 입고찬 = {}, 입고손 = {}, 완보 = false;   /* v1.56.0 업체 → [{차수, 날}] 입고까지 끝난 차수 — 창고 `_입고차수` · 완보 = 「완료된 차수 보기」 켬 */
 let 입고순 = {};   /* v1.19.0 업체 → {수: 최근 1년 구매입고 건수, 끝: 마지막 입고일} — 창고 `_입고순` */
 let 단연결 = {}, 명연결 = {}, 코드명 = new Map();   /* v1.15.0 사람이 고른 단품 {줄 열쇠: {코드들, 때}} · 단품코드 → 단품명 */
 const 갈래말 = { PO: '발주서', CI: 'CI' };   /* v1.26.0 둘은 늘 따로 — 한 화면에 섞지 않음 */
@@ -395,7 +396,7 @@ window.목록읽기 = async function(){
     document.getElementById('목상태').style.display='none';
     자리읽기();
     getDoc(doc(window.db, ...창고자리, '_제헤우드차수')).then(d => { if(d.exists()){ 제수 = d.data().수 || 0; if(!업 && !박) 그리기(); } }, () => {});
-    getDoc(doc(window.db, ...창고자리, '_입고차수')).then(d => { if(d.exists()){ 입고찬 = d.data().업체 || {}; if(박 === '서류') 그리기(); } }, () => {});
+    getDoc(doc(window.db, ...창고자리, '_입고차수')).then(d => { if(d.exists()){ 입고찬 = d.data().업체 || {}; 입고손 = d.data().손 || {}; if(박 === '서류') 그리기(); } }, () => {});
     getDoc(doc(window.db, ...창고자리, '_입고순')).then(d => { if(d.exists()){ 입고순 = d.data().업체 || {}; if(!업 && !박) 그리기(); } }, () => {});
     /* v1.26.0 거래처 → [{차수, PO:[{이름, 드라이브}], CI:[…]}] — 이 문서에 있는 거래처만 보임 */
     getDoc(doc(window.db, ...창고자리, '_서류2026폴더')).then(d => { 서류 = (d.exists() && d.data().거래처) || {}; 서류[제헤우드서류.이름] = []; 그리기(); 내용읽기(); }, () => { 목상태('수입서류 목록을 읽지 못했습니다'); });
@@ -708,10 +709,10 @@ function 매칭쪽(k){
 }
 /* v1.18.0 구매입고 — 업체 → 벤더피아 구매사명 = 수입등록 엑셀 「구매사」 열 + 아래 덧(도구 수입서류단품.py `발주처` 와 같은 뜻) */
 const 맨 = t => String(t || '').replace(/\s+/g, ''), 수로 = t => Number(String(t ?? '').replace(/,/g, '')) || 0;
-const 구매사덧 = { 'E공장1-AMT (수입)': ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'], HAPPYCO: ['E공장2 -HPO', 'OK-그로브HPO'], HAIBAOTE: ['E공장1 -HBT'], 제헤우드: ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'], 베이지아: ['E공장1-AMT (수입)'] };
+const 구매사덧 = { 'E공장1-AMT (수입)': ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'], HAPPYCO: ['E공장2 -HPO', 'OK-그로브HPO', 'E공장3 -saigon'], HAIBAOTE: ['E공장1 -HBT'], 제헤우드: ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'], 베이지아: ['E공장1-AMT (수입)'] };
 const 구매사들 = k => new Set([...((묶음.find(g => g.이름 === k) || {}).구 || '').split(' · '), ...(구매사덧[k] || [])].map(맨).filter(Boolean));
 const 남의입고 = { '청아(RH)': /칼리/, '청아(S-Hong)': /플로라/ };   /* 두 업체가 구매사 「E공장3-CHB」 를 같이 씀 → 단품명으로 가름 */
-const 내입고 = k => { const 내사 = 구매사들(k), 남 = 남의입고[k]; return (입고 || []).filter(r => 내사.has(맨(r.사)) && !(남 && 남.test(r.이름)) && !(k === 제헤우드서류.이름 && /포니엘|AMT-\d+-B/i.test(r.제목 || '')) && !(k === '베이지아' && !/포니엘/.test(r.이름))); };   /* 베이지아 = 같은 구매사의 포니엘 단품만 */
+const 내입고 = k => { const 내사 = 구매사들(k), 남 = 남의입고[k]; return (입고 || []).filter(r => 내사.has(맨(r.사)) && !(남 && 남.test(r.이름)) && !(k === 제헤우드서류.이름 && /포니엘|AMT-\d+-B/i.test(r.제목 || '')) && !(k === '베이지아' && !/포니엘/.test(r.이름)) && !(k === 'HAPPYCO' && /saigon/.test(r.사) && !/해피코/.test(r.제목 || ''))); };   /* 베이지아 = 같은 구매사의 포니엘 단품만 */
 async function 입고받기(){
   if(입고중) return; 입고중 = true; 입고말 = '벤더피아에서 구매입고를 받는 중… 벤더피아 탭이 열리면 그대로 두세요(처음은 1분쯤 걸릴 수 있음)'; 그리기();
   const 답 = await VP실시간.입고([...new Set(박스묶음().flatMap(g => [...구매사들(g.이름)]))]).catch(e => ({ 까닭: String(e && e.message || e) }));
@@ -769,7 +770,9 @@ function 서류차수(k, c){
   const 이름들 = ((서류 || {})[k] || []).map(a => a.차수); if(이름들.includes(c.차수)) return c.차수;
   const 고름 = t => 맨(t).toLowerCase().replace(/[（）]/g, a => a === '（' ? '(' : ')').replace(/-0+(\d)/g, '-$1'), 찾 = 고름(c.차수), 번 = 찾.match(/\d[\d-]*차$/);
   const 맞 = 이름들.filter(a => { const b = 고름(a); return 번 ? new RegExp('(^|[^\\d-])' + 번[0]).test(b) : b.startsWith(찾) && !/^\d/.test(b.slice(찾.length)); });
-  return 맞.length === 1 ? 맞[0] : '';
+  if(맞.length) return 맞.length === 1 ? 맞[0] : '';
+  const 코 = t => /^(\d\d)-(\d{3})-(.+)$/.exec(t), 원 = 코(찾), 뒤 = 원 ? 이름들.filter(a => { const b = 코(고름(a)); return b && b[3].startsWith(원[3]) && !/^[\d-]/.test(b[3].slice(원[3].length)) && (b[1] === 원[1] || b[2] === 원[2]); }) : [];   /* 발주 제목에 해나 번호 하나를 잘못 적은 것(25-055-CASO-03 = 26-055-CASO-03) */
+  return 뒤.length === 1 ? 뒤[0] : '';
 }
 /* v1.36.0 그 입고일에 이어진 차수마다 실제 CI — CI 쪽과 같은 표 */
 function 입고CI(k, 차맵, 그날){
@@ -790,12 +793,13 @@ function 차수맵(k){
 }
 /* v1.56.0 입고까지 끝난 차수 [{차수, 날 = 마지막 입고일}] — 이어진 발주의 모든 단품이 발주수량만큼 들어옴. 구매입고를 안 불러왔으면 창고에 적힌 것 */
 function 끝난차수(k){
-  if(!입고 || !내용) return 입고찬[k] || [];
+  const 손것 = Object.entries(입고손[k] || {}).map(([차수, 날]) => ({ 차수, 날 })), 더 = (들, 덧) => [...들, ...덧.filter(c => !들.some(a => a.차수 === c.차수))];   /* 입고손 = 사람이 벤더피아에서 찾은 입고일 */
+  if(!입고 || !내용) return 더(손것, 입고찬[k] || []);
   const 차맵 = 차수맵(k), 모 = new Map();
   for(const r of 내입고(k)){ const c = 차맵.get(r.po), 차 = c && 서류차수(k, c); if(!차) continue; if(!모.has(차)) 모.set(차, []); 모.get(차).push({ ...r, 발주: 수로(r.발주), 입고: 수로(r.입고) }); }
   const 서류맵 = 차수서류(k), 받은 = new Set(내입고(k).map(r => r.코드)), 옛 = new Date(Date.now() - 120 * 864e5).toLocaleDateString('sv-SE');
   const 옛것 = [...서류맵.values()].filter(c => { const 날 = c.서류들.map(a => a.날).sort().at(-1); return !모.has(c.차수) && 날 && 날 < 옛; }).map(c => ({ 차수: c.차수, 날: '' }));   /* shortcut: 입고 기록이 없는 옛 차수는 서류 날짜 120일로만 짐작, 진짜 안 들어온 옛 차수가 생기면 사람이 표시하는 칸 */
-  return [...모].filter(([차수, 들]) => 입고차수.끝났나(들) && !(서류맵.has(차수) && 입고차수.덜왔나(서류맵.get(차수), 들, 받은))).map(([차수, 들]) => ({ 차수, 날: 들.map(r => r.날).sort().at(-1) })).concat(옛것);
+  return 더(더([...모].filter(([차수, 들]) => 입고차수.끝났나(들, 서류맵.get(차수)) && !(서류맵.has(차수) && 입고차수.덜왔나(서류맵.get(차수), 들, 받은))).map(([차수, 들]) => ({ 차수, 날: 들.map(r => r.날).sort().at(-1) })), [...손것, ...(입고찬[k] || []).filter(c => c.날 && !모.has(c.차수))]), 옛것);
 }
 async function 입고찬적기(){
   const { doc, setDoc } = window.fbRead, 새 = Object.fromEntries(박스묶음().filter(g => ((서류 || {})[g.이름] || []).length).map(g => [g.이름, 끝난차수(g.이름)])); 입고찬 = { ...입고찬, ...새 };
