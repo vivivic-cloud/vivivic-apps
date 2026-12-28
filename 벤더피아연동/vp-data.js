@@ -516,25 +516,69 @@ const VP_DATA = (() => {
     catch (e) { 까닭 ||= "구매발주명을 받지 못함"; }
     return { 로그인: true, 줄, 까닭 };
   }
+  async function 목록화면(url, 구매사들) {
+    const 맨 = (t) => String(t || "").replace(/\s+/g, ""), 원하는 = new Set(구매사들.map(맨));
+    처음문서들.delete(url); const src = await 처음문서(url, "사람"); 처음문서들.delete(url);
+    if (!src.getElementById("btnSearch")) throw Object.assign(new Error("로그인"), { 로그인: false });
+    const 틀 = 질문틀({ nameCol: "단품명", noDates: /StockList/.test(url) }, url, src, "", "사람"), 고 = [...src.querySelectorAll("select")].find((s) => /ddlSupplier$/.test(s.name));
+    return { 묻기: async (from, to, texts, 칸들) => {
+      const r = await 틀.query({ from, to, sel: {} }, "700", texts);
+      if (r.rows.length && 칸들.some((h) => !r.heads.includes(h))) throw new Error("벤더피아 표의 칸이 바뀌었습니다.");
+      if (r.total > r.rows.length) throw new Error("벤더피아 목록 " + r.total + "건 가운데 " + r.rows.length + "건만 받음");
+      return r.rows.map((x) => Object.fromEntries(칸들.map((h) => [h, x[r.heads.indexOf(h)]])));
+    }, src, 사들: [...고.options].filter((o) => 원하는.has(맨(o.text))).map((o) => o.value) };
+  }
+  /* 12-28 [수입관리 발주확정] 사장님 「벤더피아는 바로 등록 되게하고」 — ⚠ 벤더피아 쓰기 예외 여덟 번째(구매발주 등록). 수입관리에서 사람이 「발주확정」 을 누를 때만.
+     `{__vp:"구매발주", 표, 일:"준비"|"등록", 구매사들, 차수, …}` → `{__vp:"구매발주답", 표, 로그인, …}`. 단가는 안 읽고 안 건넨다.
+     등록 = 구매발주 일괄등록(POUpload)에 단품코드·수량 엑셀. 보내기 직전에 그 차수 발주가 있나 다시 보고(있으면 안 보냄), 보낸 뒤 목록에서 수량까지 견준다. */
+  const 차수있나 = (제목, 차수) => { const [해, 번] = 차수.split("-").map(Number); return [...String(제목).matchAll(/(?<!\d)(\d\d)\s*-\s*(\d{1,2})(?!\d)(?:\s*차?\s*[~,]\s*(?:\d\d-)?(\d{1,2})(?!\d))?/g)].some((m) => Number(m[1]) === 해 && 번 >= Number(m[2]) && 번 <= Number(m[3] || m[2])); };
+  const 발주견줌 = (있는, 줄) => { const 원 = new Map(줄); return [...new Set([...원.keys(), ...Object.keys(있는.단)])].filter((c) => (원.get(c) || 0) !== (있는.단[c] || 0)); };
+  async function 구매발주읽기(구매사들, 차수) {
+    const 구 = await 목록화면("/System/Purchase/POList.aspx", 구매사들), 오늘 = new Date(), 달 = (n, 일 = 1) => ymd(new Date(오늘.getFullYear(), 오늘.getMonth() + n, 일)), 발주 = new Map();
+    if (!구.사들.length) throw new Error("벤더피아 구매발주목록에 이 업체의 구매사가 없습니다.");
+    for (const 사 of 구.사들) for (const [from, to] of [[달(-12), 달(-5, 0)], [달(-5), 달(13, 0)]]) for (const r of await 구.묻기(from, to, { ddlSupplier: 사 }, ["PO번호", "구매발주명", "구매사명", "입고창고", "발주일", "입고일", "단품코드", "발주수량"])) {
+      if (!r.PO번호) continue;
+      if (!발주.has(r.PO번호)) 발주.set(r.PO번호, { 번호: r.PO번호, 제목: r.구매발주명, 사: r.구매사명, 창고: r.입고창고, 발주일: r.발주일, 납기: r.입고일, 단: {} });
+      const 단 = 발주.get(r.PO번호).단; 단[r.단품코드] = (단[r.단품코드] || 0) + (Number(String(r.발주수량).replace(/,/g, "")) || 0);
+    }
+    const 이름들 = (id) => [...([...구.src.querySelectorAll("select")].find((s) => s.name.endsWith(id)) || { options: [] }).options].map((o) => o.text.trim()).filter((t) => t && t !== "전체"), 들 = [...발주.values()];
+    return { 발주: 들, 겹침: 들.filter((p) => 차수있나(p.제목, 차수)), 사들: 이름들("ddlSupplier").filter((t) => 구매사들.some((g) => g.replace(/\s+/g, "") === t.replace(/\s+/g, ""))), 창고들: 이름들("ddlWarehouse") };
+  }
+  const 겹침답 = (있는, 줄) => { const 다른 = 있는.length === 1 ? 발주견줌(있는[0], 줄) : []; return { 로그인: true, 번호: 있는.map((p) => p.번호).join(", "), 다른, 결과: 있는.length === 1 && !다른.length ? "등록됨" : "다름" }; };
+  async function 구매발주올리기({ 구매사들, 차수, 제목, 사, 창고, 발주일, 납기, 줄, 파일 }, 알림) {
+    const 날꼴 = /^\d{4}-\d\d-\d\d$/;
+    if (!/^\d\d-\d{1,2}$/.test(차수) || !차수있나(제목, 차수) || !사 || !창고 || !날꼴.test(발주일) || !날꼴.test(납기) || !(파일 instanceof Uint8Array) || !Array.isArray(줄) || !줄.length || 줄.some(([c, n]) => !c || !(Number.isInteger(n) && n > 0))) return { 로그인: true, 결과: "안됨", 까닭: "등록할 값이 빠졌습니다" };
+    알림("벤더피아에 같은 차수가 있는지 보는 중…");
+    const 앞 = await 구매발주읽기(구매사들, 차수);
+    if (앞.겹침.length) return 겹침답(앞.겹침, 줄);
+    const url = "/System/Purchase/POUpload.aspx", 글 = await (await 벤더피아받기(url, { credentials: "include" }, "보호")).text(), src = new DOMParser().parseFromString(글, "text/html");
+    if (src.getElementById("txtID")) return { 로그인: false };
+    const 칸 = (id) => { const e = [...(src.forms[0] || { elements: [] }).elements].find((x) => x.id === id || (x.name || "").endsWith("$" + id)); if (!e || !e.name) throw Object.assign(new Error("구매발주 일괄등록 화면에 " + id + " 칸이 없습니다"), { 안보냄: true }); return e; };
+    const 고르기 = (id, 이름) => { const o = [...칸(id).options].find((x) => x.text.replace(/\s+/g, "") === 이름.replace(/\s+/g, "")); if (!o) throw Object.assign(new Error("벤더피아 목록에 「" + 이름 + "」 이 없습니다"), { 안보냄: true }); return o.value; };
+    const fd = formData(src), 단추 = 칸("btnUpload");
+    if (!["submit", "image"].includes(단추.type)) throw Object.assign(new Error("구매발주 일괄등록의 저장 단추가 바뀌었습니다"), { 안보냄: true });
+    fd.set(칸("tbPONm").name, 제목); fd.set(칸("ddlSupplier").name, 고르기("ddlSupplier", 사)); fd.set(칸("ddlWarehouse").name, 고르기("ddlWarehouse", 창고));
+    fd.set(칸("dcPODt").name, 발주일); fd.set(칸("dcWarehousingDt").name, 납기);
+    fd.set(칸("customFile").name, new Blob([파일], { type: "application/vnd.ms-excel" }), "PO_" + 차수 + ".xls");
+    if (단추.type === "image") { fd.append(단추.name + ".x", "5"); fd.append(단추.name + ".y", "5"); } else fd.append(단추.name, 단추.value);
+    알림("벤더피아에 등록하는 중…");
+    const 알림뽑기 = (t) => [...t.matchAll(/alert\(\s*['"]([^'"]{1,120})['"]/g)].map((m) => m[1]), 늘 = new Set(알림뽑기(글));
+    let 답글 = "";
+    try { 답글 = await (await 벤더피아받기(url, { method: "POST", body: fd, credentials: "include" }, "보호")).text(); } catch (e) { 답글 = ""; }   /* 답을 못 받아도 들어갔을 수 있어 목록으로 확인 */
+    알림("등록됐는지 확인하는 중…");
+    const 뒤 = await 구매발주읽기(구매사들, 차수);
+    if (뒤.겹침.length) return 겹침답(뒤.겹침, 줄);
+    return { 로그인: true, 결과: 답글 ? "안됨" : "모름", 까닭: 알림뽑기(답글).filter((a) => !늘.has(a))[0] || (답글 ? "벤더피아가 등록하지 않았습니다" : "벤더피아 답을 받지 못했습니다") };
+  }
   /* 12-28 [수입관리 발주추천] `{__vp:"발주자료찾기", 표, 구매사들, 코드들}` → `{__vp:"발주자료답", 표, 로그인, 부, 단, 발주, 끝}`. 조회만. 단가·고객은 안 건넨다.
      부 = 출고 기간의 첫날들(1·2·3·4·6·12개월 전) · 단 = {단품코드: [양품수(창고 합, 재고조회에 없으면 null), 기간마다 출고수량…]}(물은 코드만)
      발주 = 아직 안 들어온 구매발주 [{제목, 도착(입고예정일), 단: {코드: 남은 수}}] · 제목들 = 최근 1년 구매발주명(차수를 정할 때 씀)
      출고 = 출고조회(송장등록일) 매입처 전체 — 같은 단품이 예전 매입처 이름으로 나간 줄도 있어 매입처로 거르면 빠진다. 한 번에 반년을 물으면 40초라 두 달씩. */
   async function 발주자료받기(구매사들, 코드들, 알림) {
-    const 맨 = (t) => String(t || "").replace(/\s+/g, ""), 수 = (t) => Number(String(t || "").replace(/,/g, "")) || 0, 원하는 = new Set(구매사들.map(맨)), 오늘 = new Date();
+    const 수 = (t) => Number(String(t || "").replace(/,/g, "")) || 0, 오늘 = new Date();
     const 달전 = (n) => { const d = new Date(오늘.getFullYear(), 오늘.getMonth() - n, 1); d.setDate(Math.min(오늘.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return ymd(d); };
     const 부 = [1, 2, 3, 4, 6, 12].map(달전), 단 = Object.fromEntries(코드들.map((c) => [c, [null, ...부.map(() => 0)]])), 발주 = new Map(), 제목들 = new Set();
-    const 화면 = async (url) => {
-      처음문서들.delete(url); const src = await 처음문서(url, "사람"); 처음문서들.delete(url);
-      if (!src.getElementById("btnSearch")) throw Object.assign(new Error("로그인"), { 로그인: false });
-      const 틀 = 질문틀({ nameCol: "단품명", noDates: /StockList/.test(url) }, url, src, "", "사람"), 고 = [...src.querySelectorAll("select")].find((s) => /ddlSupplier$/.test(s.name));
-      return { 묻기: async (from, to, texts, 칸들) => {
-        const r = await 틀.query({ from, to, sel: {} }, "700", texts);
-        if (r.rows.length && 칸들.some((h) => !r.heads.includes(h))) throw new Error("벤더피아 표의 칸이 바뀌었습니다.");
-        if (r.total > r.rows.length) throw new Error("벤더피아 목록 " + r.total + "건 가운데 " + r.rows.length + "건만 받음");
-        return r.rows.map((x) => Object.fromEntries(칸들.map((h) => [h, x[r.heads.indexOf(h)]])));
-      }, 사들: [...고.options].filter((o) => 원하는.has(맨(o.text))).map((o) => o.value) };
-    };
+    const 화면 = (url) => 목록화면(url, 구매사들);
     foreground++;
     try {
       if (코드들.length) {
@@ -599,6 +643,12 @@ const VP_DATA = (() => {
       if (e.data.__vp === "발주자료찾기") {
         const 답 = (x) => { try { e.source.postMessage({ __vp: "발주자료답", 표, ...x }, 깃집); } catch (er) {} }, 글들 = (v) => (Array.isArray(v) ? v : []).map(String).slice(0, 2000);
         발주자료받기(글들(e.data.구매사들), 글들(e.data.코드들), (말) => 답({ 말 })).then(답, (er) => 답({ 로그인: null, 까닭: String(er && er.message || er).slice(0, 80) }));
+        return;
+      }
+      if (e.data.__vp === "구매발주") {
+        const 답 = (x) => { try { e.source.postMessage({ __vp: "구매발주답", 표, ...x }, 깃집); } catch (er) {} }, d = e.data, 사들 = (Array.isArray(d.구매사들) ? d.구매사들 : []).map(String);
+        (d.일 === "등록" ? 구매발주올리기({ ...d, 구매사들: 사들 }, (말) => 답({ 말 })) : 구매발주읽기(사들, String(d.차수 || "")).then((x) => ({ 로그인: true, ...x })))
+          .then(답, (er) => 답(er && er.로그인 === false ? { 로그인: false } : { 로그인: null, 결과: d.일 === "등록" && !(er && er.안보냄) ? "모름" : "안됨", 까닭: String(er && er.message || er).slice(0, 80) }));
         return;
       }
       if (e.data.__vp !== "단품찾기") return;

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.56.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.59.0
+     v1.59.0(12-28): 사장님 「이곳에서 발주확정하면 영림원과 벤더피아에 관련자료가 등록되게 하면 되겠네」 · 「벤더피아는 바로 등록 되게하고 , 영림원은 이를 등록하고 싶어하는 등록 저장 단계로 보내는것으로하자」 — 「발주확정」 = 벤더피아 구매발주로 바로 등록 + 그 차수를 품목등록·수입Order 단계에 등록 대기로 저장. 상태는 「발주」 아래 표에
      v1.58.0(12-28): 사장님 「그럼 이곳에 나타나는 품목을 영림원에 등록하기 위해서는 필요한 입력을 모두 할 수 있게 해야겠네」 — 「품목등록」 표에서 바로 적고 고름(품목별로 저장) · 중요도·부서·기본구매처 더함 · 빈 필수 칸은 빨강
      v1.57.0(12-28): 사장님 「그럼 이 시비엠없음 33  이버튼은 단품매칭 메뉴로 보내줘」 — 「CBM 없음」 단추와 그 표·업체에 보낼 글을 「발주」 에서 「단품매칭」 으로. 적은 값은 그대로 발주 부피·발주추천에 쓰임
      v1.56.0(12-28): 사장님 「발주서 시아이박스 서류관리 박스 하나로 통합하고 들어가면 차수별 박스 나오고 입고까지 완료안된 박스의 차수만 보여줘 나머지차수는 완료되ㄴ 차수 보기로 나타나게 해줘 차수별박스에는 발주서 CI 탭을 나눠서 보여줘 구매입고는 입고 발주/입고는 발주 바긋로 만들고 발주가 맨처음 서류관리가 두번째 입고가 세번째 단품매칭이 마지막에 막스로 나오게 해줘」
@@ -129,7 +130,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, collection, getDocs, setDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, collection, getDocs, setDoc, onSnapshot, query, where, runTransaction } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -141,7 +142,7 @@
     const app = initializeApp(설정);
     const auth = getAuth(app);
     window.db = getFirestore(app);
-    window.fbRead = { doc, getDoc, collection, getDocs, setDoc, onSnapshot, query, where };
+    window.fbRead = { doc, getDoc, collection, getDocs, setDoc, onSnapshot, query, where, runTransaction };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -310,6 +311,8 @@ a.chip{text-decoration:none}
 .발찾줄 .option .vp-goods-list{min-width:0;pointer-events:none}.발찾줄 .option .vp-goods-list button{white-space:normal;text-align:left}.발찾줄 .option .vp-code,.발찾줄 .option .vp-qty{white-space:nowrap;display:inline-block}.발찾줄 .option .vp-점{display:inline-flex;margin:0 0 0 5px;min-height:0}
 @media (max-width:600px){.발찾줄 .ts-dropdown{left:auto;right:0;width:calc(100vw - 36px)}.발칸 .ts-dropdown{left:auto;right:-60px}.발찾줄 .option small.서{margin-left:0;flex:1 0 100%}}
 .발끝{position:sticky;bottom:0;background:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0}.발끝 button{min-height:44px;padding:10px 18px;font:inherit;font-weight:700;color:#fff;background:var(--vg-ink);border:0;border-radius:8px;cursor:pointer}.발끝 button:disabled{opacity:.4}.months a.chip{text-decoration:none}.단계줄{padding-bottom:12px}
+.확판{margin:4px 0 16px;padding:8px 12px 12px;border:1px solid var(--vg-ink);border-radius:8px}.확판 h3,h3:has(+.표통 .확표){margin:8px 0 4px;font-size:14px;color:var(--vg-ink)}.확판 select,.볼차{height:28px;max-width:100%;padding:2px 4px;font:inherit;font-size:13px;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.확판 input[data-확칸=제목]{width:200px}.확판 p{margin:6px 0;font-size:13px}.확판 .나쁨,.확표 .나쁨{color:var(--vg-red);font-weight:600}.확끝{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}.확끝 [data-확등록]{min-height:44px;padding:10px 18px;font:inherit;font-weight:700;color:#fff;background:var(--vg-red);border:0;border-radius:8px;cursor:pointer}.확끝 [data-확등록]:disabled{opacity:.4}.볼차{margin-bottom:8px}
+@supports (-webkit-touch-callout:none){.확판 select,.볼차{font-size:16px}}
 @media (max-width:600px){.영칸{grid-template-columns:96px minmax(0,1fr)}}
 .품표 td{vertical-align:middle}.품표 th b{color:var(--vg-red)}.품표 input,.품표 td>select{height:28px;padding:2px 6px;font:inherit;border:1px solid var(--vg-edge);border-radius:6px;background:#fff;color:var(--vg-ink)}.품표 input{width:120px}
 .품표 .ts-wrapper{width:200px;min-height:0}.품표 .ts-control{height:28px;min-height:0;padding:3px 8px;font-size:12px;border:1px solid var(--vg-edge);border-radius:6px;box-shadow:none;background:#fff!important;flex-wrap:nowrap;overflow:hidden}.품표 .빔 td:first-child{color:var(--vg-red);font-weight:700}.품표 .ts-wrapper:not(.has-items) .ts-control{border-color:var(--vg-red)}#품빈글{align-self:center;font-size:12px;font-weight:600;color:var(--vg-red)}body>.ts-dropdown{z-index:30;font-size:13px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14)}body>.ts-dropdown .option{padding:8px 10px}
@@ -321,7 +324,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.58.0</div>
+  <div class="badge">v1.59.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -333,7 +336,7 @@ a.chip{text-decoration:none}
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-26b"></script>
 <script src="단품검색.js?v=1"></script><link rel="stylesheet" href="../shared/tom-select/tom-select.min.css"><script src="../shared/tom-select/tom-select.base.min.js"></script>
-<script src="벤더피아실시간.js?v=12-28"></script><script src="발주추천.js?v=1"></script><script src="../shared/벤더피아업데이트.js?v=1"></script>
+<script src="벤더피아실시간.js?v=12-28b"></script><script src="발주추천.js?v=1"></script><script src="../shared/벤더피아업데이트.js?v=1"></script>
 <script src="수입단서.js?v=4"></script>
 <script src="입고차수.js?v=2"></script>
 <script src="수입묶음.js?v=3"></script>
@@ -351,6 +354,7 @@ let 발자료 = {}, 부피입력 = {};   /* v1.54.0 업체 → 벤더피아에�
 let 부피들 = {};   /* v1.47.0 업체 → {열쇠: {개당, 근거}} */
 let 영입 = null;   /* v1.45.0 업체 → {차수, 단계:[{이름, 화면, 칸:[{이름, 값, 볼}], 표:{열, 줄:[{값:[]}], 복사:[{이름, 칸:[]}]}, 다음}]} — 창고 `_영림원입력` */
 let 소분류들 = [], 품입력 = {};   /* v1.58.0 영림원 품목대중소분류정의(502365) 소분류 이름(창고 `_영림원입력`.소분류) · 품번 → {칸: 값}(창고 `_품목등록입력`, 사람이 적은 것) */
+let 확정들 = {}, 확판 = null; const 볼차들 = {};   /* v1.59.0 업체 → {차수: 확정한 발주}(창고 `_발주확정_업체`, 단가 없음) · 확판 = 확정 누르기 전 확인 칸 · 업체 → 단계에서 볼 차수('' = 작성 중) */
 let 입고찬 = {}, 완보 = false;   /* v1.56.0 업체 → [{차수, 날}] 입고까지 끝난 차수 — 창고 `_입고차수` · 완보 = 「완료된 차수 보기」 켬 */
 let 입고순 = {};   /* v1.19.0 업체 → {수: 최근 1년 구매입고 건수, 끝: 마지막 입고일} — 창고 `_입고순` */
 let 단연결 = {}, 명연결 = {}, 코드명 = new Map();   /* v1.15.0 사람이 고른 단품 {줄 열쇠: {코드들, 때}} · 단품코드 → 단품명 */
@@ -466,6 +470,7 @@ function 내용읽기(){
   getDoc(doc(window.db, ...창고자리, '_제품부피')).then(d => { 부피들 = (d.exists() && d.data().업체) || {}; 그리기(); }, () => 벤상태('제품별 CBM을 읽지 못했습니다', true));
   getDoc(doc(window.db, ...창고자리, '_제품부피입력')).then(d => { 부피입력 = (d.exists() && d.data().업체) || {}; 그리기(); }, () => 벤상태('적어 둔 CBM을 읽지 못했습니다', true));
   for(const k of Object.keys(발주틀)) getDoc(doc(window.db, ...창고자리, '_발주자료_' + k)).then(d => { if(d.exists()){ 발자료[k] = d.data(); 그리기(); } }, () => 벤상태('벤더피아 발주 자료를 읽지 못했습니다', true));
+  for(const k of Object.keys(발주틀)) window.fbRead.onSnapshot(doc(window.db, ...창고자리, '_발주확정_' + k), d => { 확정들[k] = (d.exists() && d.data().차수) || {}; if(업 === k && ['영림원', '서류'].includes(박) && !document.querySelector('#속 input:focus,#속 select:focus')) 그리기(); }, () => 벤상태('확정한 발주를 읽지 못했습니다', true));
   getDoc(doc(window.db, ...창고자리, '_영림원입력')).then(d => { 영입 = (d.exists() && d.data().업체) || {}; 소분류들 = (d.exists() && d.data().소분류) || []; 그리기(); }, () => 벤상태('영림원 입력 시험 자료를 읽지 못했습니다', true));
   getDoc(doc(window.db, ...창고자리, '_품목등록입력')).then(d => { 품입력 = (d.exists() && d.data().품목) || {}; 그리기(); }, () => 벤상태('적어 둔 품목등록 값을 읽지 못했습니다', true));
   const 연 = getDoc(doc(window.db, ...창고자리, '_단품연결')).then(d => { const v = d.exists() ? d.data() : {}; 단연결 = v.링크 || {}; 명연결 = v.명칭 || {}; }, () => 벤상태('사람이 고른 단품 연결을 읽지 못했습니다', true));
@@ -597,10 +602,10 @@ const 확인줄수 = 들 => 들.reduce((a, d) => a + d.몸.filter(x => 확인필
 function 서류쪽(k){
   if(!차필){
     const 끝난 = new Map(끝난차수(k).map(c => [c.차수, c.날])), 차들 = ((서류 || {})[k] || []).filter(c => ['PO', 'CI'].some(g => (c[g] || []).length))
-      .map(c => ({ 차: c.차수, 날: 끝난.get(c.차수), 있: ['PO', 'CI'].filter(g => (c[g] || []).length), 확: ['PO', 'CI'].reduce((a, g) => a + 확인줄수(보일서류(k, g, c.차수)), 0) })).sort((a, b) => b.차.localeCompare(a.차, 'ko', { numeric: true }));
+      .map(c => ({ 차: c.차수, 날: 끝난.get(c.차수), 있: ['PO', 'CI'].filter(g => (c[g] || []).length), 확: ['PO', 'CI'].reduce((a, g) => a + 확인줄수(보일서류(k, g, c.차수)), 0) })).concat(확정순(k).map(c => ({ 차: `${발주틀[k].앞} ${c}차`, 있: [], 확: 0, 확정일: 확정(k)[c].발주일 })).filter(a => !((서류 || {})[k] || []).some(c => c.차수 === a.차))).sort((a, b) => b.차.localeCompare(a.차, 'ko', { numeric: true }));
     const 쪽 = 차들.filter(c => 완보 || !c.날), 보일 = 쪽.filter(c => !단필 || c.확);
     return 확인칩(쪽.reduce((a, c) => a + c.확, 0), `<button type="button" class="chip${완보 ? ' on' : ''}" aria-pressed="${완보}" data-완보="1">완료된 차수 보기 ${차들.length - 차들.filter(c => !c.날).length}</button>`) + 입고칩('')
-      + '<div class="박스판"><div class="긴박스들 차수들">' + 보일.map(c => `<a href="${글(자리글(k, '서류', c.차))}"><b>${글(c.차)}</b><span>${['PO', 'CI'].map(g => `<i>${갈래말[g]} ${c.있.includes(g) ? 글(이슈날짜(k, g, c.차)) : '없음'}</i>`).join('')}</span><small>${[c.날 && `입고 ${입고일말(c.날)}`, c.확 && `확인 필요 ${c.확}`].filter(Boolean).join('<br>')}</small></a>`).join('') + '</div>'
+      + '<div class="박스판"><div class="긴박스들 차수들">' + 보일.map(c => `<a href="${글(자리글(k, '서류', c.차))}"><b>${글(c.차)}</b><span>${c.확정일 ? `<i>발주확정 ${글(c.확정일)}</i>` : ''}${['PO', 'CI'].map(g => `<i>${갈래말[g]} ${c.있.includes(g) ? 글(이슈날짜(k, g, c.차)) : '없음'}</i>`).join('')}</span><small>${[c.날 && `입고 ${입고일말(c.날)}`, c.확 && `확인 필요 ${c.확}`].filter(Boolean).join('<br>')}</small></a>`).join('') + '</div>'
       + (보일.length ? '' : `<div class="state"><div class="big">${!서류 || !내용 ? '읽는 중…' : 쪽.length ? '확인할 줄이 없습니다' : 차들.length ? '입고 안 된 차수가 없습니다' : '폴더에 이 업체의 원본 엑셀이 없습니다'}</div></div>`) + '</div>';
   }
   const 수 = g => 원본파일(k, g).filter(d => d.x0.차수 === 차필).length, g = 갈래말[탭필] ? 탭필 : 수('PO') || !수('CI') ? 'PO' : 'CI';
@@ -853,7 +858,7 @@ async function 차수받기(k){
   차수칠(k);
 }
 const 오늘날 = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-function 다음차수(k, 발주일){ const 해 = 발주일.slice(2, 4), 번 = t => { const m = String(t).match(/(\d\d)-(\d+)차?$/); return m && m[1] === 해 ? Number(m[2]) : 0; }; return `${해}-${Math.max(0, ((발자료[k] || {}).끝 || {})[해] || 0, ...((서류 || {})[k] || []).map(c => 번(c.차수)), ...(내용 || []).filter(x => x.거래처 === k).map(x => 번(x.차수))) + 1}`; }
+function 다음차수(k, 발주일){ const 해 = 발주일.slice(2, 4), 번 = t => { const m = String(t).match(/(\d\d)-(\d+)차?$/); return m && m[1] === 해 ? Number(m[2]) : 0; }; return `${해}-${Math.max(0, ((발자료[k] || {}).끝 || {})[해] || 0, ...((서류 || {})[k] || []).map(c => 번(c.차수)), ...Object.keys(확정(k)).map(번), ...(내용 || []).filter(x => x.거래처 === k).map(x => 번(x.차수))) + 1}`; }
 const 발날 = (발, k = 업) => { const 발주일 = 발.발주일 || 오늘날(); return { 차수: 발.차수 || (차상[k] === '됨' || (차상[k] === '폰' && (발자료[k] || {}).끝때) ? 다음차수(k, 발주일) : ''), 발주일, 상차일: 발.상차일 || new Date(Date.parse(발주일) + 30 * 86400e3).toISOString().slice(0, 10) }; };
 function 날칠(){ if(!업 || !발주들[업]) return; for(const [열, 값] of Object.entries(발날(발주들[업]))){ const t = document.querySelector(`#속 [data-발="${열}"]`); if(t && t !== document.activeElement && t.value !== 값) t.value = 값; } }
 setInterval(날칠, 30000); document.addEventListener('visibilitychange', 날칠); document.getElementById('속').addEventListener('focusout', () => setTimeout(날칠));
@@ -927,7 +932,7 @@ async function 품적기(t){
 }
 /* 고른 것으로 품목등록·수입Order 값을 만듦. 그 뒤 단계는 받은 서류가 있어야 해서 시험 차수만 값이 있음 */
 function 단계들(k){
-  const 본 = 발주(k), 발 = { ...본, ...(본.만든 && (!본.차수 || 본.만든.차수 === 본.차수) ? 본.만든 : 발날(본, k)) }, 고 = 발고름(k), 시험 = 발.차수 === 발주틀[k].시험, 원 = 영입[k].단계, 줄 = 고.flatMap(r => r.코드들.map(c => ({ c, 명: 코드명.get(c) || '', 양: r.양, 단가: r.코드들.length > 1 ? '나눌 단가 미정' : '발주서 PRICE 칸' })));
+  const 확 = 볼확정(k), 본 = 발주(k), 발 = 확 || { ...본, ...(본.만든 && (!본.차수 || 본.만든.차수 === 본.차수) ? 본.만든 : 발날(본, k)) }, 고 = 단계고름(k), 시험 = 발.차수 === 발주틀[k].시험, 원 = 영입[k].단계, 줄 = 고.flatMap(r => r.코드들.map(c => ({ c, 명: 코드명.get(c) || '', 양: r.양, 단가: r.코드들.length > 1 ? '나눌 단가 미정' : '발주서 PRICE 칸' })));
   const 안 = 고.filter(r => !r.코드들.length).map(r => r.x.값['ITEM NAME/COLOR\n(KRO)']), 빠짐 = 안.length ? `단품 연결 안 됨: ${안.join(', ')}` : '';
   const 옛 = new Map(원[0].표.줄.map(r => [r.값[1], r.값])), 볼 = { 'P/O Date': 발.발주일, 'P/O No.': `HPC ${발.차수}` };
   return 원.map((d, i) => i === 0 ? { ...d, 빠짐, 표: { 열: 품열, 복사: 품복사, 줄: [...new Map(줄.map(r => [r.c, r])).values()].map(r => ({ 값: 품값(k, r.c, r.명 || (옛.get(r.c) || [''])[0], 옛.get(r.c)) })) } }
@@ -943,7 +948,7 @@ ${발.빠짐 && 발.빠짐.length ? `<p>${글(발.빠짐말 || '못 가져온 �
 <div class="발찾줄"><select data-발찾법 aria-label="찾는 방법"><option value="단품">벤더피아 단품명</option><option value="서류"${발찾법 === '서류' ? ' selected' : ''}>서류제품명</option></select><input type="text" data-발찾 placeholder="찾기" aria-label="발주할 제품 찾기"></div>
 ${담.length ? `<div class="표통"><table class="dpr-t 발표"><thead><tr><th aria-label="빼기"></th><th>벤더피아 단품</th><th>수량</th><th>서류제품명</th><th>CBM</th><th>개당 CBM</th><th>영문명</th></tr></thead><tbody>${담.map(r => { const 명 = r.x.값[발명], 키 = 글(r.키), 부 = 개부(k, r), 고침 = 그룹(r.x) && (!r.모두.length || 머문.has(그룹(r.x).키));
     return `<tr data-key="${키}"><td><button type="button" class="발뺌" data-발뺌="${키}" aria-label="${글(명)} 빼기">×</button></td><td class="단칸">${고침 ? (r.모두.length ? '' : '단품 연결 안 됨') + 체들(그룹(r.x), 3, true) : r.모두.map(c => `<div class="체줄${r.코드들.includes(c) ? ' 켬' : ''}">${r.모두.length > 1 ? `<label><input type="checkbox" data-발단="${키}" data-코드="${글(c)}"${r.코드들.includes(c) ? ' checked' : ''} aria-label="${글(코드명.get(c) || c)} 추가"></label>` : ''}${발단추(c)}</div>`).join('') || '단품 연결 안 됨'}</td><td class="num"><input type="text" inputmode="numeric" autocomplete="off" data-발양="${키}" value="${r.양 || ''}" aria-label="${글(명)} 수량"></td><td>${글(명)}</td><td class="num" data-줄부피="${키}">${줄부피(k, r)}</td><td class="num"${부 ? ` title="${글(부.근거)}"` : ''}>${부 ? 부.개당 + (부.계산 ? ' <small>박스 계산</small>' : '') : '없음'}</td><td>${글(r.x.값['ITEM NAME\n(ENG)'])}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
-<div class="발끝"><button type="button" data-발만들기${수.length ? '' : ' disabled'}>발주서</button><span id="발셈" role="status">${발셈글(수)}</span></div>`;
+<div class="발끝"><button type="button" data-발만들기${수.length ? '' : ' disabled'}>발주서</button><button type="button" data-확정${수.length && !확정(k)[날.차수] && !확판 ? '' : ' disabled'}>${확정(k)[날.차수] ? `${글(날.차수)}차 확정됨` : '발주확정'}</button><span id="발셈" role="status">${발셈글(수)}</span></div>${확정칸(k)}${확정표(k)}`;
 }
 const 발명 = 'ITEM NAME/COLOR\n(KRO)', 발단추 = c => VP단품단추.단추글(c, 코드명.get(c) || c);
 const 발셈글 = 수 => 수.length ? `${수.length}개 제품, 모두 ${수.reduce((a, r) => a + r.양, 0).toLocaleString()}개` : '';
@@ -964,7 +969,7 @@ function 발고르개(){
     render: { option: d => `<div><b>${글(d.짧)}</b><span>${글(이슈날짜(업, 'PO', d.차))}</span><small class="서">${d.수}개 제품</small></div>` },
     onItemAdd: 차 => setTimeout(() => { const d = 차들.find(a => a.차 === 차), 발 = 발주(업);
       if(Object.keys(발.양).length && !confirm(`지금 고른 제품과 수량을 지우고 ${d.짧} 것을 가져올까요?`)) return 복사개.clear(true);
-      Object.assign(발, { 양: d.양, 빠짐: d.빠짐, 빠짐말: '', 뺀키: [], 단: {}, 용적: '', 용손: false }); delete 발.만든; 추천말 = ''; 발주적기(업); 그리기(); 차수받기(업); }) });
+      Object.assign(확정뒤새로(업), { 양: d.양, 빠짐: d.빠짐, 빠짐말: '', 뺀키: [], 단: {}, 용적: '', 용손: false }); delete 발.만든; 추천말 = ''; 발주적기(업); 그리기(); 차수받기(업); }) });
   const 목록 = 발목록(), 칠 = () => VP단품단추.칠하기(document.getElementById('속'));
   고르개 = new TomSelect(칸, { options: 목록, valueField: '값', labelField: '이름', searchField: ['이름'], maxItems: 1, maxOptions: null, highlight: false, loadThrottle: null, refreshThrottle: 0,
     score: 글자 => { const 맞 = new Set(단품검색.찾기(목록, 글자).map(d => d.값)); return d => 맞.has(d.값) ? 1 : 0; },
@@ -979,7 +984,7 @@ function 발넣기(키, c){
 }
 const 발넣은것 = 발 => JSON.stringify([발.양, 발.단 || {}]);
 function 추천넣기(k){
-  const 발 = 발주(k), d = 추천(k, 발.달 || 2); Object.assign(발, { 양: d.양, 빠짐: d.빠짐, 빠짐말: 'CBM이 없어 뺀 제품', 뺀키: d.뺀키, 단: {}, 용적: '', 용손: false }); delete 발.만든; 발.추천 = 발넣은것(발); 발주적기(k);
+  const 발 = 확정뒤새로(k), d = 추천(k, 발.달 || 2); Object.assign(발, { 양: d.양, 빠짐: d.빠짐, 빠짐말: 'CBM이 없어 뺀 제품', 뺀키: d.뺀키, 단: {}, 용적: '', 용손: false }); delete 발.만든; 발.추천 = 발넣은것(발); 발주적기(k);
   말로(`${짧은때(발자료[k].때)} 벤더피아 자료${Object.keys(d.양).length ? '' : ' · 모자란 제품 없음'}`); if(업 === k) 그리기();
 }
 async function 추천하기(k, 다시){
@@ -1023,6 +1028,7 @@ async function 부피적기(t){
   try{ await setDoc(doc(window.db, ...창고자리, '_제품부피입력'), { 업체: { [k]: { [키]: 말 ? 앞 : { ...앞, [열]: 열 === '박스' ? '' : 0 } } } }, { merge: true }); }catch(e){ return 벤상태('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || ''), true); }
   (부피입력[k] = 부피입력[k] || {})[키] = 앞; const 발 = 발주(k); if(!발.용손) 발.용적 = ''; 벤상태('저장했습니다'); 그리기();
 }
+const 엑셀도구 = () => window.XLSX ? null : new Promise((됨, 안됨) => { const t = document.createElement('script'); t.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'; t.onload = 됨; t.onerror = () => 안됨(new Error('엑셀 도구를 받지 못했습니다. 인터넷을 확인해 주세요')); document.head.append(t); });
 async function 발주서만들기(k){
   const 본 = 발주(k), 발 = { ...본, ...발날(본, k) }, 정 = 발주틀[k], 처음 = 정.틀[발.틀], 용적 = 머리부피(k), 점 = d => d.replace(/-/g, '.');
   if(!/^\d\d-\d+$/.test(발.차수)) throw new Error('차수(예: 26-29)를 넣어 주세요');
@@ -1030,7 +1036,7 @@ async function 발주서만들기(k){
   if(!벤로) throw new Error('발주서에는 단가가 들어갑니다. 벤더피아에 로그인된 크롬에서 만들어 주세요');
   const 창 = await 담당자자료.창고(); if(!창) throw new Error('발주서에는 단가가 들어갑니다. 외주자료 입력폼에 로그인한 뒤 다시 눌러 주세요');
   const s = await 창.F.getDoc(창.F.doc(창.fs, 'erp_prices', `${정.앞}발주서_${발.틀}`)).catch(() => null); if(!s || !s.exists()) throw new Error('원본 발주서를 읽지 못했습니다. 입력폼에서 승인된 계정인지 확인해 주세요');
-  if(!window.XLSX) await new Promise((됨, 안됨) => { const t = document.createElement('script'); t.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'; t.onload = 됨; t.onerror = () => 안됨(new Error('엑셀 도구를 받지 못했습니다. 인터넷을 확인해 주세요')); document.head.append(t); });
+  await 엑셀도구();
   const 바뀐 = {};
   if(발.상차일 !== 처음.상차일) 바뀐.Q8 = `${점(발.상차일)} (상차요청일)`;
   if(발.발주일 !== 처음.발주일) 바뀐.Q9 = 점(발.발주일);
@@ -1041,13 +1047,87 @@ async function 발주서만들기(k){
   본.만든 = { 차수: 발.차수, 발주일: 발.발주일, 상차일: 발.상차일 }; 발주적기(k);   /* 만든 발주서와 수입Order 단계의 날짜가 자정 뒤에도 같게 */
   return a.download;
 }
+/* v1.59.0 발주확정 — 벤더피아 구매발주는 바로 등록(확장이 있는 컴퓨터), 영림원은 이 차수를 품목등록·수입Order 단계에 대기로 둠(여기서 영림원·입력폼으로 보내지 않음).
+   겹침 막기: ① 창고에 그 차수가 있으면 확정 안 됨(runTransaction) ② 벤더피아에 보내기 직전 그 차수 구매발주가 있나 봄(vp-data.js) ③ 「등록 중」 이면 3분 동안 다시 못 누름 */
+const 확정 = k => 확정들[k] || {}, 확정순 = k => Object.keys(확정(k)).sort((a, b) => b.localeCompare(a, 'ko', { numeric: true }));
+const 볼차 = k => { const 골 = 볼차들[k], 지금차 = 발날(발주(k), k).차수; return 확정(k)[골] ? 골 : 골 === undefined && 확정(k)[지금차] ? 지금차 : ''; };
+const 볼확정 = k => { const c = 볼차(k); return c ? { ...확정(k)[c], 차수: c } : null; };
+const 단계고름 = k => { const 확 = 볼확정(k); return 확 ? 확.제품.map(p => ({ 양: p.양, 코드들: p.코드들, x: { 값: { [발명]: p.명 } } })) : 발고름(k); };
+const 차수고름 = k => { const 들 = 확정순(k), 지금차 = 발날(발주(k), k).차수, 볼 = 볼차(k); return 들.length ? `<select class="볼차" data-볼차 aria-label="차수">${확정(k)[지금차] ? '' : `<option value="">${글(지금차 ? 지금차 + '차 ' : '')}작성 중</option>`}${들.map(c => `<option value="${글(c)}"${c === 볼 ? ' selected' : ''}>${글(c)}차 확정</option>`).join('')}</select>` : ''; };
+function 확정뒤새로(k){ const 발 = 발주(k); if(발.차수 && 확정(k)[발.차수]){ Object.assign(발, { 차수: '', 발주일: '', 상차일: '' }); delete 발.만든; } return 발; }   /* 확정한 차수에 다른 제품을 채우면 다음 차수로 */
+const 확단추칠 = k => { const b = document.querySelector('#속 [data-확정]'), c = 발날(발주(k), k).차수; if(b){ b.textContent = 확정(k)[c] ? `${c}차 확정됨` : '발주확정'; b.disabled = !!확정(k)[c] || !!확판 || !발고름(k).length; } };
+const 셈말 = t => { const a = document.getElementById('발셈'); if(a) a.textContent = t; };
+const 확정적기 = (k, 차, 바꿈) => { const { doc, runTransaction } = window.fbRead, 곳 = doc(window.db, ...창고자리, '_발주확정_' + k);
+  return runTransaction(window.db, async t => { const d = await t.get(곳), 차수 = { ...((d.exists() && d.data().차수) || {}) }, 새 = 바꿈(차수[차]); if(새) 차수[차] = 새; else delete 차수[차]; t.set(곳, { 차수 }); }); };
+const 확정줄 = 제품 => { const m = new Map(); for(const p of 제품) for(const c of p.코드들) m.set(c, (m.get(c) || 0) + p.양); return [...m]; };
+const 벤묻기 = (일, k, 것, 말) => VP실시간.구매발주(일, { 구매사들: [...구매사들(k)], ...것 }, 말).catch(e => ({ 까닭: String(e && e.message || e) }));
+const 확장말 = 답 => 답.까닭 === '확장없음' ? '벤더피아연동이 있는 컴퓨터의 크롬에서 눌러 주세요' : 못받은말(답);
+async function 확정열기(k){
+  const 날 = 발날(발주(k), k), 담 = 발담김(k), 명 = r => r.x.값[발명];
+  if(!/^\d\d-\d{1,2}$/.test(날.차수)) return 셈말('차수(예: 26-29)를 넣어 주세요');
+  const 빈 = 담.filter(r => !(r.양 > 0)).map(명); if(빈.length) return 셈말(`수량을 넣지 않은 제품이 있습니다: ${빈.join(', ')}`);
+  const 안 = 담.filter(r => !r.코드들.length).map(명); if(안.length) return 셈말(`벤더피아 단품이 없는 제품이 있습니다: ${안.join(', ')}`);
+  const 제품 = 담.map(r => ({ 키: r.키, 명: 명(r), 양: r.양, 코드들: r.코드들 })), 판 = 확판 = { k, 차: 날.차수, 발주일: 날.발주일, 상차일: 날.상차일, 제품, 때: '읽는 중' }; 확단추칠(k);
+  const 답 = await 벤묻기('준비', k, { 차수: 날.차수 }, 셈말); if(확판 !== 판) return;
+  if(답.로그인 !== true){ 확판 = null; 확단추칠(k); return 셈말(확장말(답)); }
+  const 지난 = 답.발주.filter(p => /\d\d-\d/.test(p.제목)).sort((a, b) => b.발주일.localeCompare(a.발주일) || b.번호.localeCompare(a.번호))[0] || {};
+  Object.assign(판, { 때: '', 사들: 답.사들, 창고들: 답.창고들, 겹침: 답.겹침.map(p => p.번호), 제목: 지난.제목 ? 지난.제목.replace(/(?<!\d)\d\d-\d{1,2}(?!\d)(\s*차?\s*[~,]\s*(?:\d\d-)?\d{1,2}(?!\d))?/, 날.차수) : `${발주틀[k].앞} ${날.차수}차`,
+    사: 지난.사 || 답.사들[0] || '', 창고: 지난.창고 || '', 납기: new Date(Date.parse(날.상차일) + 7 * 86400e3).toISOString().slice(0, 10) });
+  그리기(); const a = document.querySelector('#속 .확판'); if(a) a.scrollIntoView({ block: 'nearest' });
+}
+function 확정칸(k){
+  const 판 = 확판; if(!판 || 판.k !== k || 판.때) return '';
+  const 고 = (열, 이름, 들) => `<label>${이름}<select data-확칸="${열}">${들.includes(판[열]) ? '' : '<option value="">고르세요</option>'}${들.map(t => `<option${t === 판[열] ? ' selected' : ''}>${글(t)}</option>`).join('')}</select></label>`, 칸 = (열, 이름, 꼴) => `<label>${이름}<input data-확칸="${열}" ${꼴} value="${글(판[열])}"></label>`;
+  const 줄 = 확정줄(판.제품), 빈 = 줄.filter(([c]) => 품빈(품값(k, c, 코드명.get(c) || '')).length).length;
+  return `<div class="확판" role="group" aria-label="${글(판.차)}차 발주확정"><h3>${글(판.차)}차 발주확정</h3><div class="발칸">${칸('제목', '구매발주명', 'type="text" autocomplete="off"')}${고('사', '구매사', 판.사들)}${고('창고', '입고창고', 판.창고들)}${칸('발주일', '발주일', 'type="date"')}${칸('납기', '납기', 'type="date"')}</div>
+${판.겹침.length ? `<p class="나쁨">벤더피아에 이미 ${글(판.차)}차 구매발주가 있습니다: ${글(판.겹침.join(', '))}</p>` : ''}${빈 ? `<p>영림원 품목등록 필수 빈칸 ${빈}개 품목</p>` : ''}
+<div class="표통"><table class="dpr-t"><thead><tr><th>단품코드</th><th>벤더피아 단품</th><th>수량</th></tr></thead><tbody>${줄.map(([c, n]) => `<tr data-key="${글(c)}"><td>${글(c)}</td><td>${글(코드명.get(c) || c)}</td><td class="num">${n.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+<div class="확끝"><button type="button" data-확등록>${판.겹침.length ? '발주확정' : '벤더피아에 등록하고 확정'} (단품 ${줄.length}개, 수량 ${줄.reduce((a, [, n]) => a + n, 0).toLocaleString()}개)</button><button type="button" class="chip" data-확닫>닫기</button></div></div>`;
+}
+async function 확정하기(){
+  const 판 = 확판; if(!판 || 판.보냄) return; const k = 판.k, 발 = 발주(k);
+  if(!판.제목.includes(판.차)) return 셈말(`구매발주명에 차수 ${판.차}를 넣어 주세요`);
+  for(const [열, 이름] of [['사', '구매사'], ['창고', '입고창고'], ['발주일', '발주일'], ['납기', '납기']]) if(!판[열]) return 셈말(`${이름}를 넣어 주세요`);
+  판.보냄 = true; document.querySelector('#속 [data-확등록]').disabled = true; 셈말('저장하는 중…');
+  try{ await 확정적기(k, 판.차, 옛 => { if(옛) throw new Error(`${판.차}차는 이미 확정되어 있습니다`); return { 발주일: 판.발주일, 상차일: 판.상차일, 납기: 판.납기, 제목: 판.제목, 사: 판.사, 창고: 판.창고, 용적: 머리부피(k), 제품: 판.제품, 때: 이때(), 벤: { 상태: '대기', 때: 이때() } }; }); }
+  catch(e){ 확판 = null; 그리기(); return 셈말(/이미 확정/.test(e.message) ? e.message : '저장하지 못해 등록하지 않았습니다. 인터넷을 확인해 주세요'); }
+  Object.assign(발, { 차수: 판.차, 발주일: 판.발주일, 상차일: 판.상차일 }); 발주적기(k); 확판 = null; delete 볼차들[k];
+  await 벤올리기(k, 판.차);
+}
+async function 벤올리기(k, 차){
+  let 것 = null, 답;
+  try{
+    await 엑셀도구();
+    await 확정적기(k, 차, 옛 => { if(!옛) throw new Error('확정한 발주가 없습니다'); if(등록중(옛)) throw new Error('다른 화면에서 등록하는 중입니다'); 것 = 옛; return { ...옛, 벤: { 상태: '등록중', 때: 이때() } }; });
+  }catch(e){ 그리기(); return 셈말(e.message); }
+  그리기(); const 줄 = 확정줄(것.제품), 책 = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(책, XLSX.utils.aoa_to_sheet([['단품코드*', '단품명', '옵션값', '수량*'], ...줄.map(([c, n]) => [c, 코드명.get(c) || '', '', n])]), 'Sheet1');   /* 벤더피아 일괄등록 양식(POUploadList.xls) 그대로 */
+  답 = await 벤묻기('등록', k, { 차수: 차, 제목: 것.제목, 사: 것.사, 창고: 것.창고, 발주일: 것.발주일, 납기: 것.납기, 줄, 파일: new Uint8Array(XLSX.write(책, { bookType: 'biff8', type: 'array' })) }, 셈말);
+  const 벤 = { 상태: 답.결과 || (답.로그인 === false || ['확장없음', '벤더피아 탭과 이어지지 않음'].includes(답.까닭) ? '안됨' : '모름'), 번호: 답.번호 || '', 말: 답.결과 === '다름' ? (답.다른.length ? `수량이 다른 단품: ${답.다른.join(', ')}` : '같은 차수 구매발주가 여럿') : 답.결과 === '등록됨' ? '' : 답.까닭 && 답.까닭 !== '확장없음' ? 답.까닭 : 확장말(답), 때: 이때() };
+  try{ await 확정적기(k, 차, 옛 => 옛 && { ...옛, 벤 }); }catch(e){ 벤상태('벤더피아 등록 결과를 저장하지 못했습니다. 「다시 확인」을 눌러 주세요', true); }
+  if(업 === k) 그리기(); 셈말(벤.상태 === '등록됨' ? `벤더피아에 등록했습니다: ${벤.번호}` : `벤더피아: ${벤.말}`);
+}
+const 등록중 = d => d.벤.상태 === '등록중' && Date.now() - Date.parse(d.벤.때 + '+09:00') < 180e3;
+const 벤말 = { 등록됨: '등록됨', 등록중: '등록 중', 다름: '확인 필요', 안됨: '등록 안 됨', 모름: '확인 필요', 대기: '등록 안 됨' };
+function 확정표(k){
+  const 들 = 확정순(k); if(!들.length) return '';
+  return `<h3>확정한 발주</h3><div class="표통"><table class="dpr-t 확표"><thead><tr><th>차수</th><th>벤더피아 구매발주</th><th>영림원</th><th>발주일</th><th>상차요청일</th><th>수량</th><th aria-label="확정 취소"></th></tr></thead><tbody>${들.map(c => { const d = 확정(k)[c], 중 = 등록중(d), 됨 = d.벤.상태 === '등록됨', 줄 = 확정줄(d.제품), 빈 = 줄.filter(([a]) => 품빈(품값(k, a, 코드명.get(a) || '')).length).length;
+    return `<tr data-key="${글(c)}"><td>${글(c)}차</td><td>${됨 ? `등록됨 ${글(d.벤.번호)}` : `<span class="${중 ? '' : '나쁨'}" title="${글(d.벤.말 || '')}">${중 ? '등록 중' : 벤말[d.벤.상태 === '등록중' ? '모름' : d.벤.상태]}</span>${중 ? '' : ` <button type="button" class="chip" data-확다시="${글(c)}">${['안됨', '대기'].includes(d.벤.상태) ? '다시 등록' : '다시 확인'}</button>${d.벤.말 ? `<br><small>${글(d.벤.말)}</small>` : ''}`}`}</td><td><a href="${글(자리글(k, '영림원', '품목등록'))}" data-확볼="${글(c)}">등록 대기</a>${빈 ? ` <small>필수 빈칸 ${빈}</small>` : ''}</td><td>${글(d.발주일)}</td><td>${글(d.상차일)}</td><td class="num">${줄.reduce((a, [, n]) => a + n, 0).toLocaleString()}</td><td>${중 ? '' : `<button type="button" class="chip" data-확취소="${글(c)}">확정 취소</button>`}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+async function 확정취소(k, 차){
+  if(!confirm(`${차}차 발주확정을 취소할까요?`)) return;
+  const 답 = await 벤묻기('준비', k, { 차수: 차 }, 셈말);
+  if(답.로그인 !== true) return 셈말(확장말(답));
+  if(답.겹침.length) return 셈말(`벤더피아 구매발주 ${답.겹침.map(p => p.번호).join(', ')}를 먼저 삭제해 주세요`);
+  try{ await 확정적기(k, 차, 옛 => { if(옛 && 등록중(옛)) throw new Error('등록하는 중에는 취소할 수 없습니다'); return null; }); 그리기(); 셈말(`${차}차 발주확정을 취소했습니다`); }catch(e){ 셈말(/등록하는 중/.test(e.message) ? e.message : '취소하지 못했습니다. 인터넷을 확인해 주세요'); }
+}
 /* 사람이 영림원에 직접 넣을 값. 여기서 영림원으로 보내는 것은 없음 */
 function 영림원쪽(k){
   const 것 = 영입 && 영입[k]; if(!것 || !내용 || !발주틀[k]) return `<div class="state"><div class="big">${영입 && 내용 ? '이 업체는 아직 자료가 없습니다' : '읽는 중…'}</div></div>`;
   const 복 = 값 => `<button type="button" class="복사" data-복="${글(값)}" title="누르면 복사">${글(값)}</button>`, 들 = 단계들(k), 짧 = d => d.이름.replace(/\s*\(.*$/, ''), i = 들.findIndex(d => 짧(d) === 차필), 이름들 = ['발주', ...들.map(짧)];
   const 길 = n => 글(n ? 자리글(k, '영림원', 이름들[n]) : 자리글(k, '영림원')), d = 들[i], 끝 = i + 2 < 이름들.length ? `<div class="months"><a class="chip" href="${길(i + 2)}">다음 단계: ${글(이름들[i + 2])}</a></div>` : '';
-  return `<div class="박스판"><div class="months 단계줄">${이름들.map((t, n) => `<a class="chip${n === i + 1 ? ' on' : ''}"${n === i + 1 ? ' aria-current="step"' : ''} href="${길(n)}">${n + 1}. ${글(t)}</a>`).join('')}</div><section class="영단">${d ? `<h2 title="${글([d.화면, ...(d.다음 || [])].join('\n'))}">${i + 2}. ${글(이름들[i + 1])}</h2>` : ''}`
-    + (!d ? 발주쪽(k) : (i < 2 && !발고름(k).length ? '<p>고른 제품 없음</p>' : '<dl>'
+  return `<div class="박스판"><div class="months 단계줄">${이름들.map((t, n) => `<a class="chip${n === i + 1 ? ' on' : ''}"${n === i + 1 ? ' aria-current="step"' : ''} href="${길(n)}">${n + 1}. ${글(t)}</a>`).join('')}</div><section class="영단">${d ? `<h2 title="${글([d.화면, ...(d.다음 || [])].join('\n'))}">${i + 2}. ${글(이름들[i + 1])}</h2>${차수고름(k)}` : ''}`
+    + (!d ? 발주쪽(k) : (i < 2 && !단계고름(k).length ? '<p>고른 제품 없음</p>' : '<dl>'
     + (d.칸 || []).map(c => `<div class="영칸"><dt${c.볼 ? ` title="${글(c.볼)}"` : ''}>${글(c.이름)}</dt><dd>${c.값 ? 복(c.값) : '<span class="빈">빈칸</span>'}</dd></div>`).join('') + '</dl>'
     + (d.표 ? `<div class="months">${d.표.복사.map((b, j) => `<button type="button" class="chip" data-복표="${i},${j}">${글(b.이름)}</button>`).join('')}${i === 0 ? `<span id="품빈글" role="status">${품빈글(d.표.줄)}</span>` : ''}</div>${i === 0 ? 품표(d.표) : `<div class="표통"><table class="dpr-t"><thead><tr>${d.표.열.map(h => `<th>${글(h)}</th>`).join('')}</tr></thead><tbody>${d.표.줄.map(r => `<tr>${r.값.map(v => `<td>${글(String(v).replace('원본 CI PRICE 칸과 같은지 확인', 'CI PRICE').replace('발주서 PRICE 칸', '발주서 PRICE'))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}` : '')
     + (d.빠짐 ? `<p>${글(d.빠짐)}</p>` : ''))) + 끝 + '</section></div>';
@@ -1063,16 +1143,22 @@ document.getElementById('속').addEventListener('input', e => {
   if(t.dataset.물말 !== undefined){ 물말 = t.value; 물글 = null; document.querySelector('#속 [data-물글]').value = 부피물음(업); return; }
   if(t.dataset.물글 !== undefined){ 물글 = t.value; return; }
   if(t.dataset.발찾법 !== undefined){ 발찾법 = t.value; const 말 = 고르개.inputValue(); 발고르개(); 고르개.setTextboxValue(말); 고르개.focus(); return; }
-  if(t.dataset.발){ 발[t.dataset.발] = t.value.trim(); if(t.dataset.발 === '용적') 발.용손 = !!발.용적; else if(/일$|차수/.test(t.dataset.발)){ delete 발.만든; 날칠(); document.getElementById('번호말').textContent = 번호말(업); } }
-  else if(t.dataset.발양 !== undefined){ const n = 수로(t.value.replace(/[^\d]/g, '')); 발.양[t.dataset.발양] = n; if(!발.용손) 발.용적 = ''; 부피칠(); const 수 = 발고름(업); document.getElementById('발셈').textContent = 발셈글(수); document.querySelector('[data-발만들기]').disabled = !수.length; }
+  if(t.dataset.발){ 발[t.dataset.발] = t.value.trim(); if(t.dataset.발 === '용적') 발.용손 = !!발.용적; else if(/일$|차수/.test(t.dataset.발)){ delete 발.만든; 날칠(); 확단추칠(업); document.getElementById('번호말').textContent = 번호말(업); } }
+  else if(t.dataset.발양 !== undefined){ const n = 수로(t.value.replace(/[^\d]/g, '')); 발.양[t.dataset.발양] = n; if(!발.용손) 발.용적 = ''; 부피칠(); const 수 = 발고름(업); document.getElementById('발셈').textContent = 발셈글(수); document.querySelector('[data-발만들기]').disabled = !수.length; document.querySelector('[data-확정]').disabled = !수.length || !!확판 || !!확정(업)[발날(발).차수]; }
   else if(t.dataset.발단){ (발.단 = 발.단 || {})[t.dataset.발단] = [...document.querySelectorAll('#속 [data-발단]')].filter(a => a.dataset.발단 === t.dataset.발단 && a.checked).map(a => a.dataset.코드); }
   else return;
   발주적기(업);
 });
 document.getElementById('속').addEventListener('click', e => { if(e.target.id === '번호말' || e.target.dataset.발 === '차수' && !e.target.value) 차수받기(업); });
-document.getElementById('속').addEventListener('change', e => { if(e.target.dataset.부적) 부피적기(e.target); else if(e.target.dataset.품칸) 품적기(e.target); });
+document.getElementById('속').addEventListener('change', e => { if(e.target.dataset.볼차 !== undefined){ 볼차들[업] = e.target.value; e.target.blur(); return 그리기(); } if(e.target.dataset.확칸){ 확판[e.target.dataset.확칸] = e.target.value.trim(); return; } if(e.target.dataset.부적) 부피적기(e.target); else if(e.target.dataset.품칸) 품적기(e.target); });
 document.getElementById('속').addEventListener('click', async e => {
-  const b = e.target.closest('[data-발시작],[data-발뺌],[data-발만들기],[data-발추천],[data-발부피칸],[data-보냄]'); if(!b) return;
+  const b = e.target.closest('[data-발시작],[data-발뺌],[data-발만들기],[data-발추천],[data-발부피칸],[data-보냄],[data-확정],[data-확닫],[data-확등록],[data-확다시],[data-확취소],[data-확볼]'); if(!b) return;
+  if('확정' in b.dataset) return 확정열기(업);
+  if('확닫' in b.dataset){ 확판 = null; return 그리기(); }
+  if('확등록' in b.dataset) return 확정하기();
+  if(b.dataset.확다시) return 벤올리기(업, b.dataset.확다시);
+  if(b.dataset.확취소) return 확정취소(업, b.dataset.확취소);
+  if(b.dataset.확볼){ 볼차들[업] = b.dataset.확볼; return; }
   if('발추천' in b.dataset) return 추천하기(업);
   if('발부피칸' in b.dataset){ 부피칸 = !부피칸; 단필 = false; 물을것 = 물글 = null; return 그리기(); }
   if(b.dataset.보냄){ const 말 = document.querySelector('#속 [data-물글]').value.trim(); if(!말) return 벤상태('물어볼 제품을 골라 주세요', true);
