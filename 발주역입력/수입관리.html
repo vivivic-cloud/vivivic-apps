@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.62.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.62.2
+     v1.62.2(12-28): 입고 끝난 차수 바로잡음(실제 입고 2,128줄로 봄) — 서류의 단품 절반 넘게 입고 기록이 없으면 안 끝난 것(발주를 둘로 나눠 하나만 들어온 제헤우드 26-20 · 26-23차) · 입고 기록이 하나도 없는데 서류가 120일 넘은 차수는 끝난 것(「입고 기록 없음」)
      v1.62.1(12-28): 발주확정 구매발주명 기본값에서 지난 발주의 날짜(「261218_」)를 뺌 — 실제 구매발주목록을 조회해 보니 옛 날짜가 따라옴
      v1.62.0(12-28): 사장님 「이 수입관리 박스 벤더피아 연동에도 동일하게 만들어줘」 — 벤더피아연동 메인 「수입관리」 박스가 이 쪽을 `?벤더피아` 로 엶(같은 화면 하나). 그때만 업체 목록의 「← 뒤로」 = 벤더피아연동 메인
      v1.61.1(12-28): 사장님 「가장 최근 발주서에 업체명을 봐바」 — 해피코 수입처·기본구매처 = 발주서 Supplier 이름(`발주틀.공급`). 입력폼 거래처는 창고의 CI 이름(= 영림원 상호)으로 찾음
@@ -329,7 +330,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.62.1</div>
+  <div class="badge">v1.62.2</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -343,7 +344,7 @@ a.chip{text-decoration:none}
 <script src="단품검색.js?v=1"></script><link rel="stylesheet" href="../shared/tom-select/tom-select.min.css"><script src="../shared/tom-select/tom-select.base.min.js"></script>
 <script src="벤더피아실시간.js?v=12-28b"></script><script src="발주추천.js?v=1"></script><script src="../shared/벤더피아업데이트.js?v=1"></script>
 <script src="수입단서.js?v=4"></script>
-<script src="입고차수.js?v=2"></script>
+<script src="입고차수.js?v=3"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=4"></script>
 <script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=2"></script><script src="발주서틀.js?v=2"></script>
@@ -607,10 +608,10 @@ const 확인줄수 = 들 => 들.reduce((a, d) => a + d.몸.filter(x => 확인필
 function 서류쪽(k){
   if(!차필){
     const 끝난 = new Map(끝난차수(k).map(c => [c.차수, c.날])), 차들 = ((서류 || {})[k] || []).filter(c => ['PO', 'CI'].some(g => (c[g] || []).length))
-      .map(c => ({ 차: c.차수, 날: 끝난.get(c.차수), 있: ['PO', 'CI'].filter(g => (c[g] || []).length), 확: ['PO', 'CI'].reduce((a, g) => a + 확인줄수(보일서류(k, g, c.차수)), 0) })).concat(확정순(k).map(c => ({ 차: `${발주틀[k].앞} ${c}차`, 있: [], 확: 0, 확정일: 확정(k)[c].발주일 })).filter(a => !((서류 || {})[k] || []).some(c => c.차수 === a.차))).sort((a, b) => b.차.localeCompare(a.차, 'ko', { numeric: true }));
-    const 쪽 = 차들.filter(c => 완보 || !c.날), 보일 = 쪽.filter(c => !단필 || c.확);
-    return 확인칩(쪽.reduce((a, c) => a + c.확, 0), `<button type="button" class="chip${완보 ? ' on' : ''}" aria-pressed="${완보}" data-완보="1">완료된 차수 보기 ${차들.length - 차들.filter(c => !c.날).length}</button>`) + 입고칩('')
-      + '<div class="박스판"><div class="긴박스들 차수들">' + 보일.map(c => `<a href="${글(자리글(k, '서류', c.차))}"><b>${글(c.차)}</b><span>${c.확정일 ? `<i>발주확정 ${글(c.확정일)}</i>` : ''}${['PO', 'CI'].map(g => `<i>${갈래말[g]} ${c.있.includes(g) ? 글(이슈날짜(k, g, c.차)) : '없음'}</i>`).join('')}</span><small>${[c.날 && `입고 ${입고일말(c.날)}`, c.확 && `확인 필요 ${c.확}`].filter(Boolean).join('<br>')}</small></a>`).join('') + '</div>'
+      .map(c => ({ 차: c.차수, 끝: 끝난.has(c.차수), 날: 끝난.get(c.차수), 있: ['PO', 'CI'].filter(g => (c[g] || []).length), 확: ['PO', 'CI'].reduce((a, g) => a + 확인줄수(보일서류(k, g, c.차수)), 0) })).concat(확정순(k).map(c => ({ 차: `${발주틀[k].앞} ${c}차`, 있: [], 확: 0, 확정일: 확정(k)[c].발주일 })).filter(a => !((서류 || {})[k] || []).some(c => c.차수 === a.차))).sort((a, b) => b.차.localeCompare(a.차, 'ko', { numeric: true }));
+    const 쪽 = 차들.filter(c => 완보 || !c.끝), 보일 = 쪽.filter(c => !단필 || c.확);
+    return 확인칩(쪽.reduce((a, c) => a + c.확, 0), `<button type="button" class="chip${완보 ? ' on' : ''}" aria-pressed="${완보}" data-완보="1">완료된 차수 보기 ${차들.filter(c => c.끝).length}</button>`) + 입고칩('')
+      + '<div class="박스판"><div class="긴박스들 차수들">' + 보일.map(c => `<a href="${글(자리글(k, '서류', c.차))}"><b>${글(c.차)}</b><span>${c.확정일 ? `<i>발주확정 ${글(c.확정일)}</i>` : ''}${['PO', 'CI'].map(g => `<i>${갈래말[g]} ${c.있.includes(g) ? 글(이슈날짜(k, g, c.차)) : '없음'}</i>`).join('')}</span><small>${[c.끝 && (c.날 ? `입고 ${입고일말(c.날)}` : '입고 기록 없음'), c.확 && `확인 필요 ${c.확}`].filter(Boolean).join('<br>')}</small></a>`).join('') + '</div>'
       + (보일.length ? '' : `<div class="state"><div class="big">${!서류 || !내용 ? '읽는 중…' : 쪽.length ? '확인할 줄이 없습니다' : 차들.length ? '입고 안 된 차수가 없습니다' : '폴더에 이 업체의 원본 엑셀이 없습니다'}</div></div>`) + '</div>';
   }
   const 수 = g => 원본파일(k, g).filter(d => d.x0.차수 === 차필).length, g = 갈래말[탭필] ? 탭필 : 수('PO') || !수('CI') ? 'PO' : 'CI';
@@ -727,7 +728,7 @@ async function 입고순적기(){
 }
 const 입고일말 = 날 => 날.slice(2);   /* 2026-10-22 → 26-10-22 */
 /* v1.29.0 PO번호 → 서류 차수 — 이어진 단품의 수량을 구매입고와 견줌(입고차수.js). 확인 전 연결은 짐작으로만 */
-function 차수맞춤(k){
+function 차수서류(k){
   const 맵 = new Map();
   for(const g of ['CI', 'PO']) for(const d of 보일서류(k, g, '')){
     const 줄들 = d.몸.filter(x => x.단품 && x.단품.양 > 0).flatMap(x => { const 손 = (그룹(x) || {}).수동, 이 = 손 ? { 코드들: 그때(손, x) } : 줄연결(x), 코드들 = 이 ? 이.코드들 : [], 나 = x.단품.나눔, 짐작 = !!(이 && 이.단서);   /* 나눔 = 한 줄에 색마다 적은 수량(「Pink 50 Gray 50」) */
@@ -735,6 +736,10 @@ function 차수맞춤(k){
     if(!맵.has(d.x0.차수)) 맵.set(d.x0.차수, { 차수: d.x0.차수, 서류들: [] });
     맵.get(d.x0.차수).서류들.push({ 갈: g, 날: d.x0.날짜 || '', 줄들 });
   }
+  return 맵;
+}
+function 차수맞춤(k){
+  const 맵 = 차수서류(k);
   const 견주기 = (차들, 줄) => window.입고차수.찾기(차들, 줄.map(r => ({ po: r.po, 날: r.날, 코드: r.코드, 입고: 수로(r.입고) }))), 들 = 내입고(k);
   if(k !== '베이지아') return 견주기([...맵.values()], 들);
   /* 베이지아는 차수마다 수량이 같아(50 · 55 · 5) 발주 제목의 차수하고만 견줌 */
@@ -786,7 +791,9 @@ function 끝난차수(k){
   if(!입고 || !내용) return 입고찬[k] || [];
   const 차맵 = 차수맵(k), 모 = new Map();
   for(const r of 내입고(k)){ const c = 차맵.get(r.po), 차 = c && 서류차수(k, c); if(!차) continue; if(!모.has(차)) 모.set(차, []); 모.get(차).push({ ...r, 발주: 수로(r.발주), 입고: 수로(r.입고) }); }
-  return [...모].filter(([, 들]) => 입고차수.끝났나(들)).map(([차수, 들]) => ({ 차수, 날: 들.map(r => r.날).sort().at(-1) }));
+  const 서류맵 = 차수서류(k), 받은 = new Set(내입고(k).map(r => r.코드)), 옛 = new Date(Date.now() - 120 * 864e5).toLocaleDateString('sv-SE');
+  const 옛것 = [...서류맵.values()].filter(c => { const 날 = c.서류들.map(a => a.날).sort().at(-1); return !모.has(c.차수) && 날 && 날 < 옛; }).map(c => ({ 차수: c.차수, 날: '' }));   /* shortcut: 입고 기록이 없는 옛 차수는 서류 날짜 120일로만 짐작, 진짜 안 들어온 옛 차수가 생기면 사람이 표시하는 칸 */
+  return [...모].filter(([차수, 들]) => 입고차수.끝났나(들) && !(서류맵.has(차수) && 입고차수.덜왔나(서류맵.get(차수), 들, 받은))).map(([차수, 들]) => ({ 차수, 날: 들.map(r => r.날).sort().at(-1) })).concat(옛것);
 }
 async function 입고찬적기(){
   const { doc, setDoc } = window.fbRead, 새 = Object.fromEntries(박스묶음().filter(g => ((서류 || {})[g.이름] || []).length).map(g => [g.이름, 끝난차수(g.이름)])); 입고찬 = { ...입고찬, ...새 };

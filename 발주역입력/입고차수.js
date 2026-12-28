@@ -53,6 +53,12 @@
     for(const r of 들){ const k = r.po + '|' + r.코드; 발.set(k, Math.max(발.get(k) || 0, r.발주)); 입.set(k, (입.get(k) || 0) + r.입고); }
     return 발.size > 0 && [...발].every(([k, n]) => 입.get(k) >= n);
   }
-  const 것 = { 찾기, 끝났나 };
+  /* v3 (12-28) 서류(CI 먼저)에 적힌 확정 단품 수량의 절반 넘게가 이 차수 입고에 없나 — 벤더피아 발주를 둘로 나눠 하나만 들어온 차수. 한 번도 입고로 잡힌 적 없는 단품(엣지필름 등)은 안 셈 */
+  function 덜왔나(차, 들, 받은){
+    const CI = 차.서류들.filter(a => a.갈 === 'CI'), 온 = new Set(들.map(r => r.코드)); let 모두 = 0, 빠 = 0;
+    for(const l of (CI.length ? CI : 차.서류들).flatMap(a => a.줄들)) if(!l.짐작 && l.코드들.some(c => 받은.has(c))){ 모두 += l.양; if(!l.코드들.some(c => 온.has(c))) 빠 += l.양; }
+    return 빠 > 모두 / 2;
+  }
+  const 것 = { 찾기, 끝났나, 덜왔나 };
   if(typeof module !== 'undefined') module.exports = 것; else window.입고차수 = 것;
 })();
