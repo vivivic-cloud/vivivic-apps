@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.65.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.65.1
+     v1.65.1(12-28): CI 날짜가 입고일보다 뒤로 적힌 차수(DELUX 26-06차)도 받은 차수로 봄
      v1.65.0(12-28): 사장님 「수입서류 ci는 실제 받은 수량 입니다」 — CI 대로 받았는데 벤더피아 입고가 모자라거나 없는 차수 = 완료 + 「벤더피아 입력 빠짐」(입고차수.js `받았나`: 일부가 들어왔거나 CI 가 90일 지남) · 그 차수의 안 닫힌 구매발주는 「입고전」·발주추천 기발주에서 뺌
      v1.64.2(12-28): 끝난 차수를 저장할 때 `손` 차수가 겹쳐 쌓이던 것
      v1.64.1(12-28): 위 번호 잇기에서 0 으로 시작하는 번호(055)도 봄(`고름` 이 앞 0 을 뗌)
@@ -336,7 +337,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.65.0</div>
+  <div class="badge">v1.65.1</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -350,7 +351,7 @@ a.chip{text-decoration:none}
 <script src="단품검색.js?v=1"></script><link rel="stylesheet" href="../shared/tom-select/tom-select.min.css"><script src="../shared/tom-select/tom-select.base.min.js"></script>
 <script src="벤더피아실시간.js?v=12-28c"></script><script src="발주추천.js?v=1"></script><script src="../shared/벤더피아업데이트.js?v=2"></script>
 <script src="수입단서.js?v=4"></script>
-<script src="입고차수.js?v=5"></script>
+<script src="입고차수.js?v=6"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=4"></script>
 <script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=2"></script><script src="발주서틀.js?v=2"></script>
