@@ -4,7 +4,7 @@
      받은 것을 이 쪽에만 쓰는 길은 없다 — 누른 쪽도 창고에서 다시 읽는다. 그래서 누가 어디서 눌러도 같다.
    열린 다른 쪽 = 창고 `_정보` 두 장을 지켜보다가 바뀌면 새로고침 없이 다시 읽는다. 벤더피아 단품관리를 열 때의 자동 올림은 20초마다 여러 번 쓰므로 30초 잠잠해진 뒤 한 번만(읽기 줄이기),
      글자를 치는 중이면 칸에서 나온 뒤에.
-   확장이 없는 기기(폰) = 새로 받을 수 없음을 알림. 다른 데서 업데이트한 것은 똑같이 보인다.
+   확장이 없는 기기(폰) = 누르면 창고의 가장 최근 것을 다시 읽고 받은 때를 보임(12-30 사장님 「모바일에서 … 제일 최근의 기록이 업로드 되게해줘」).
    쓰는 법: 벤더피아실시간.js 다음에 부르고  VP업데이트.달기(제목요소, { db, doc, onSnapshot, 바뀜(): 창고에서 다시 읽기, 끝(답): 누른 쪽만 }) → 떼는 함수 */
 (() => {
   if (window.VP업데이트) return;
@@ -42,6 +42,7 @@
     단.addEventListener('pointerdown', (e) => e.preventDefault());      // 치던 칸의 초점을 안 뺏음
     단.addEventListener('click', async () => {
       if (단.disabled) return;
+      if (!document.documentElement.hasAttribute('data-벤더피아연동')) { if (본 !== null) { 본 = 지금(); 바뀜(); 말(목록때() || '받은 기록이 없습니다'); } return; }
       단.disabled = true; 말('벤더피아를 여는 중…');
       const 답 = await window.VP실시간.갱신(말).catch((e) => ({ 됨: false, 까닭: String((e && e.message) || e) }));
       단.disabled = false;
