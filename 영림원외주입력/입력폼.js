@@ -6783,7 +6783,7 @@ function vpnGroups(){   /* 상품명 하나 = 줄 하나 (벤더피아연동 「
 /* v613 판매량 = 벤더피아 주문관리에 올린 월별 주문 요약(벤더피아연동_주문상품/{2026-01_1} {월, 줄:[{번, 상:[{코, 량}]}]}, 만드는 셈 = 발주역입력/주문묶기.js)의 정상 주문 수량(취소·교환·반품·AS 뺌).
    그 량은 단품마다 「상품 수량 × 상품 1개에 든 그 단품 수」라 단품끼리 더하면 겹친다 → 달마다 든 수로 나눈 값 중 가장 큰 것 하나가 그 상품의 수량.
    shortcut: 달 중간에 구성이 바뀐 상품은 지금 구성으로 나눠 조금 다를 수 있음 — 정확히 하려면 주문묶기가 상품 수량을 따로 내게 */
-var VPS={raw:null,months:[],busy:null,err:'',of:null,sum:{},nm:{},name:{},rank:{}};
+var VPS={raw:null,months:[],busy:null,err:'',of:null,sum:{},nm:{},own:{},name:{},rank:{}};
 function vpsLoad(){
   if(VPS.raw)return Promise.resolve();
   if(VPS.busy)return VPS.busy;
@@ -6805,7 +6805,7 @@ function vpsOf(code){   /* 상품코드 → 판매량 */
       var n={};p.codes.forEach(function(x){var k=vpKey(x);n[k]=(n[k]||0)+1;});
       VPS.sum[c]=Object.keys(P).reduce(function(a,m){return a+Math.max.apply(null,Object.keys(P[m]).map(function(k){return Math.round(P[m][k]/(n[k]||1));}));},0);});
     /* v614 상품명 수량·순위 = 늘 전체 목록 기준(찾기·판매상태로 줄여 봐도 안 바뀜). 같은 수량 = 같은 순위, 0 = 순위 없음 */
-    var own={};VPS.name={};VPS.rank={};   /* 한 상품코드가 두 상품명에 있으면 주문에 적힌 상품명 한 곳에만 셈 */
+    var own=VPS.own={};VPS.name={};VPS.rank={};   /* 한 상품코드가 두 상품명에 있으면 주문에 적힌 상품명 한 곳에만 셈 */
     (VP.prods||[]).forEach(function(p){var c=vpKey(p.code);if(!(c in own)||p.name===VPS.nm[c])own[c]=p.name;});
     Object.keys(own).forEach(function(c){VPS.name[own[c]]=(VPS.name[own[c]]||0)+(VPS.sum[c]||0);});
     var last=-1,at=0;Object.keys(VPS.name).filter(function(k){return VPS.name[k]>0;}).sort(function(a,b){return VPS.name[b]-VPS.name[a];}).forEach(function(k,i){if(VPS.name[k]!==last){last=VPS.name[k];at=i+1;}VPS.rank[k]=at;});}
@@ -6927,7 +6927,7 @@ function renderVpNames(){
         h('td',{class:'mono w'},cs.map(function(o){return h('div',{},o.codes.join('+'));})),h('td',{}),h('td',{})));
       var had={};
       if(op)cs.forEach(function(o){var pc=uniq(o.items.map(function(p){return p.code;})).join(', '),st=uniq(o.items.map(function(p){return p.st;})).join(', '),
-          q=o.items.reduce(function(a,p){var k=vpKey(p.code);if(had[k])return a;had[k]=1;return a+vpsOf(p.code);},0);
+          q=o.items.reduce(function(a,p){var k=vpKey(p.code);if(had[k])return a;had[k]=1;var v=vpsOf(p.code);return VPS.own[k]===G.name?a+v:a;},0);
         o.codes.forEach(function(c,ci){var e=vpnErp(c),one=vpnChips({codes:[c]});
         rows.push(h('tr',{class:'vpnd'},h('td',{class:'vpn-m'}),h('td',{class:'vpn-n'},ci?'':num(q)),h('td',{class:'vpn-c'},one),h('td',{class:'mono'},pc),h('td',{},st),h('td',{class:'mono'},c),
           h('td',{class:'mono'},e?e.code:''),h('td',{},e?h('span',{class:'chip'},e.status):'')));});});
