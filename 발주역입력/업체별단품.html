@@ -2,7 +2,9 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.28.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.29.0
+     v1.29.0(12-29): 사장님 「조혼생산제품정보 의 단품들 업체별단품명 조혼으로 옮기고 중복없이 상태 연결해줘」 — 조혼생산제품정보에서 체크한 제품(`_보내기` 제품 줄)의 단품명 옆에 그쪽과 같은 상태 칩(대기·진행중·완료·오류).
+       값은 따로 저장 안 함 = 두 쪽 모두 입력폼 품목(erp_items)을 바로 읽음 · 짝 = 단품코드. 고르는 차례 = shared/폼결과.js `옛`(오류 아닌 것 먼저 → 늦게 만든 것 먼저)과 같게 둘 것. 단품 30개는 이미 모두 조혼가구 줄에 있어 새 줄 없음.
      v1.28.1(12-27): 사장님 12-27 「모든 표모양 버튼 삭제하고 표는 중간, 줄무늬 있음으로 선택해놔」 — 「표 모양」 단추 없앰, 줄 높이 보통·줄무늬 켬으로 고정(표기능.js v3).
      v1.28.0(12-26): 사장님 「아니 이게 판매중인 단품에도 이렇게 되어 있다니까?」 · 「모든영역 다 적용된거지?」 — 빨간 단품명 = 단품이 「중지」이고 판매중 상품에도 안 들었을 때만(공용 단추). 파란 단품도 바꿀 수 있게 단품 상세에 「다른 단품으로 바꾸기」(빨간 단품 누름 = 바로 검색은 그대로).
      v1.27.0(12-26): 사장님 「그럼 이버튼을 동일한 곳에서 동일하게 각자 사용하게 하면 되잖아」 · 「어디서 누가 업데이트했던 동일하게 적용되게」 · 「버튼 쓰는곳 벤더피아 연동까지 다 찾아서 수정해」
@@ -211,6 +213,8 @@ html,body{height:100%;overflow:hidden}
 .dpr-t td.전달 .전달표{color:#9C9C98 !important}
 .dpr-t td.전달>.죽음{cursor:not-allowed}
 .전달표{margin-left:6px;font-size:10.5px;font-weight:700}
+.등칩{display:inline-block;margin-left:6px;padding:0 5px;border-radius:8px;font-size:10px;font-weight:700;line-height:15px;border:1px solid transparent;cursor:default}   /* v1.29.0 조혼생산제품정보 칩과 같은 색 */
+.등칩[data-등상="대기"]{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.등칩[data-등상="진행중"]{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.등칩[data-등상="완료"]{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}.등칩[data-등상="오류"]{background:#FDE2E1;color:#b91c1c;border-color:#b91c1c}
 .명바뀜{color:#e53935;font-size:9px;font-weight:700;margin-left:3px}   /* v1.17.0 단품명 변경 표시 */
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
 .state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
@@ -250,7 +254,7 @@ html.공유단품 .찾줄 .vk{display:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.28.1</div>
+  <div class="badge">v1.29.0</div>
 </header>
 <nav class="쪽길"><a href="재단.html" class="명세" role="button" aria-expanded="false" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공 on">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명</h1>
@@ -367,7 +371,7 @@ function 영림원구독(){
    파랑기준 '모든메뉴' = 그 품번이 BOM(erp_boms pcode) · 공정흐름(erp_itemflows code) · 소요자재(erp_itemmats code) · 워크센터(erp_itemwcs code) · 외주계약(erp_contracts 머리 완료 + 조각 rows[].pcode) 에도 각각 「완료」 문서가 있어야 파랑. */
 const 파랑기준 = '품목';   /* '품목' | '모든메뉴' — 사장님이 고르면 이 한 줄 */
 const 메뉴표 = { BOM:['erp_boms','pcode'], 공정흐름:['erp_itemflows','code'], 소요자재:['erp_itemmats','code'], 워크센터:['erp_itemwcs','code'], 외주계약:['erp_contracts','pcode'] };
-let 바꿈 = new Map(), 폼품목 = null, 폼메뉴 = {}, 폼창고 = null;   /* v1.23.0 폼창고 = 입력폼 로그인 때만 {F, fs} */
+let 바꿈 = new Map(), 폼상태 = null, 폼품목 = null, 폼메뉴 = {}, 폼창고 = null;   /* v1.23.0 폼창고 = 입력폼 로그인 때만 {F, fs} */
 function 폼구독(){
   const V = 'https://www.gstatic.com/firebasejs/11.2.0/';
   Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]).then(([A, U, F]) => {
@@ -376,13 +380,16 @@ function 폼구독(){
     const app = A.getApps().find(a => a.name === 'erp-input') || A.initializeApp(설정, 'erp-input'), fs = F.getFirestore(app);
     let 끄기 = [];
     U.onAuthStateChanged(U.getAuth(app), u => {
-      끄기.forEach(f => f()); 끄기 = []; 폼품목 = null; 폼메뉴 = {}; 폼창고 = null; 거래처들 = null; 단가구독();
+      끄기.forEach(f => f()); 끄기 = []; 폼품목 = null; 폼상태 = null; 폼메뉴 = {}; 폼창고 = null; 거래처들 = null; 단가구독();
       if(!u || u.isAnonymous){ 색칠(); return; }
       폼창고 = { F, fs }; 단가구독(); if(업입력()) 거래처받기();   /* v1.23.0 */
       const 트 = x => String(x ?? '').trim();
       끄기.push(F.onSnapshot(F.query(F.collection(fs, 'erp_items'), F.where('asset', '==', '제품')), sn => {
         const m = new Map(); sn.forEach(d => { const x = d.data(); if(x.status === '완료' && !x.ylwGone && 트(x.code)) m.set(트(x.code), { 품번:트(x.code), 품명:트(x.name) }); });
-        폼품목 = m; 색칠(); }, () => { 폼품목 = null; 색칠(); }));
+        폼상태 = new Map(sn.docs.map(d => d.data()).filter(x => x.bd && x.bd.출처 === '영림원품목등록' && x.bd.열쇠)   /* v1.29.0 뒤에 넣은 것이 이김 = 오류 아닌 것 · 늦게 만든 것 */
+          .sort((a, b) => ((b.status === '오류') - (a.status === '오류')) || (String(a.createdAt || '') < String(b.createdAt || '') ? -1 : 1))
+          .map(x => [x.bd.열쇠, { 상태:['진행중','완료','오류'].includes(x.status) ? x.status : '대기', 이유:x.status === '오류' ? String(x.agentNote || '').slice(0, 300) : '' }]));
+        폼품목 = m; 색칠(); }, () => { 폼품목 = null; 폼상태 = null; 색칠(); }));
       if(파랑기준 === '모든메뉴') for(const [n, [c, f]] of Object.entries(메뉴표))
         끄기.push(F.onSnapshot(F.collection(fs, c), sn => {
           const 완 = new Set(); sn.forEach(d => { const x = d.data(); if(!x.__part && x.status === '완료' && !x.ylwGone) 완.add(d.id); });   /* 외주계약 줄은 조각 문서(__part · head = 머리 문서)에 */
@@ -409,6 +416,7 @@ function 품번셈(){
   색칠();
 }
 function 색칠(){
+  const 조혼번 = new Set(조혼보낸.filter(r => r.v && r.v.includes('제품')).map(r => r.열쇠));   /* v1.29.0 */
   document.querySelectorAll('#속 tr[data-code]').forEach(tr => {
     const 완 = 폼완료(tr), on = !!완;   /* v1.8.0 입력폼 품목 완료 */
     tr.classList.toggle('등록', on);
@@ -423,6 +431,9 @@ function 색칠(){
     }
     const 표 = 명칸 && 명칸.querySelector('.전달표');
     if(전 && 명칸 && !표) 명칸.insertAdjacentHTML('beforeend', '<span class="전달표">전달완료</span>'); else if(!전 && 표) 표.remove();
+    const 상 = 폼상태 && 조혼번.has(tr.dataset.wc) ? 폼상태.get(tr.dataset.wc) : null, 칩 = 명칸 && 명칸.querySelector('.등칩');   /* v1.29.0 */
+    if(칩 && (!상 || 칩.dataset.등상 !== 상.상태)) 칩.remove();
+    if(상 && 명칸 && !(칩 && 칩.isConnected)) 명칸.insertAdjacentHTML('beforeend', `<span class="등칩" data-등상="${글(상.상태)}" title="${글('입력폼 품목 ' + 상.상태 + (상.이유 ? ' — ' + 상.이유 : ''))}">${글(상.상태)}</span>`);
     if(on) tr.title = '입력폼 품목 완료 — 품번 ' + 완.품번 + ' · 품명 ' + 완.품명 + (파랑기준 === '모든메뉴' ? ' · ' + Object.keys(메뉴표).join('·') + ' 완료' : ''); else tr.removeAttribute('title');
   });
 }
