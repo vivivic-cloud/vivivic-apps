@@ -68,6 +68,7 @@ const 원주문쪽 = `<html><body><form method="post" action="./ordersPopup.aspx
       + 'window.VP상품단품=async(이름)=>{window.__단품물음=이름;return [{code:"bs-body",name:"비스켓 몸통",n:1},{code:"bs-door",name:"비스켓 문짝",n:2}]};' });
     await pg.addScriptTag({ content: fs.readFileSync(path.join(확장, 'vp-data.js'), 'utf8') });
     await pg.addScriptTag({ content: fs.readFileSync(path.join(확장, 'search.js'), 'utf8') });
+    await pg.evaluate(`(() => { const b = document.querySelector('.vp-조회단추') || (/ordermst/i.test(location.pathname) && document.querySelector('.vp-bar:not([style*=none]) button[type=submit]')); if (b) b.click(); })()`);   // 12-26 — 조회 전에는 안 받는다 → 「조회」 를 누르고 잰다
     await pg.waitForTimeout(1200);
     console.log('\n  ◆ 창 ' + 너비);
     부름.length = 0;

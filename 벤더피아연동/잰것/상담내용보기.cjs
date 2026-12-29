@@ -71,6 +71,13 @@ const 주문쪽 = '<html><body id="body"><form id="f" method="post" action="/Sys
       await pg.addScriptTag({ content: 'window.VP저장={get:async()=>({}),set:async()=>{},remove:async()=>{}};' });
       await pg.addScriptTag({ content: fs.readFileSync(path.join(확장, 'vp-data.js'), 'utf8') });   // 진짜 쪽처럼 search.js 앞에(공용 팝업 부품 VP팝업)
       await pg.addScriptTag({ content: fs.readFileSync(path.join(확장, 'search.js'), 'utf8') });
+      if (해시 === '#vgInq') {
+        await pg.waitForTimeout(500);
+        const 전 = await pg.evaluate(() => [...document.querySelectorAll('#vp-root .vp-bar input[type=date]')].every((x) => /^\d{4}-\d\d-\d\d$/.test(x.value)));
+        console.log('    ★ 「조회」 전에는 고객문의를 안 부름 · 기간은 채워 둠 ' + 못(!부름.some((x) => /inquiryList/i.test(x)) && 전));
+        await pg.fill('#vp-root .vp-bar [name=from]', '2026-09-27'); await pg.fill('#vp-root .vp-bar [name=to]', '2026-10-27');
+        await pg.click('#vp-root .vp-bar button[type=submit]');
+      }
       await pg.waitForTimeout(1500);
       return { pg, 탈 };
     };
@@ -95,11 +102,11 @@ const 주문쪽 = '<html><body id="body"><form id="f" method="post" action="/Sys
     console.log('    제목 ' + 화면.제목 + ' · 칸 ' + 화면.머리.length + ' · 줄 ' + 화면.줄.length + ' · 글 "' + 화면.글 + '" · 쪽 ' + 화면.쪽.join(' '));
     console.log('    ★ 제목 상담내용보기 · 원래 화면 가림 · CS등록 판 안 뜸 ' + 못(화면.제목 === '상담내용보기' && 화면.청소 && !화면.원래 && !화면.CS판));
     console.log('    ★ 보이는 칸만·벤더피아 차례(숨은 칸 15·체크 칸 뺌) ' + 못(JSON.stringify(화면.머리) === JSON.stringify(보일)));
-    console.log('    ★ 값 그대로(문의내용 <br> → 한 줄 글) ' + 못(화면.줄.length === 3 && 화면.줄[0][0] === '첫0_4' && 화면.줄[1][보일.indexOf('문의내용')] === '첫 문의 첫줄\n둘째줄 1'));
-    console.log('    ★ 건수 = Pager 전체 수 · 기간 = 벤더피아 기본값 ' + 못(화면.글 === '7,676건 · 1쪽' && 화면.기간.join('~') === '2026-09-27~2026-10-27'));
+    console.log('    ★ 값 그대로(문의내용 <br> → 한 줄 글) ' + 못(화면.줄.length === 2 && 화면.줄[0][0] === '조회0_4' && 화면.줄[1][보일.indexOf('문의내용')] === '조회 문의 첫줄\n둘째줄 1'));
+    console.log('    ★ 건수 = Pager 전체 수 · 기간 = 넣은 그대로 ' + 못(화면.글 === '2건 · 1쪽' && 화면.기간.join('~') === '2026-09-27~2026-10-27'));
     console.log('    ★ 쪽 넘김 = 벤더피아 것 그대로(1* 2 3 › ») ' + 못(화면.쪽.join(' ') === '1* 2 3 › »'));
     console.log('    ★ 표 꼴 = 우리 표(머리 sticky) · 쪽 전체 안 밀림 ' + 못(화면.첫칸붙음 && !화면.쪽가로));
-    console.log('    ★ 처음은 GET 하나뿐(POST 없음) ' + 못(부름.filter((x) => /inquiryList/i.test(x)).join() === 'GET /System/CS/inquiryList.aspx'));
+    console.log('    ★ 조회 = 폼 GET 하나 + 조회 POST 하나 ' + 못(부름.filter((x) => /inquiryList/i.test(x)).join() === 'GET /System/CS/inquiryList.aspx,POST /System/CS/inquiryList.aspx'));
     await pg.screenshot({ path: path.join(그림칸, '상담내용보기-' + 너비 + '.png') });
     /* ③ 쪽 넘김 */
     await pg.click('#vp-root .vp-쪽넘김 button:nth-child(2)'); await pg.waitForTimeout(600);

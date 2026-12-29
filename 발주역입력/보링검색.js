@@ -150,7 +150,8 @@ document.head.insertAdjacentHTML('beforeend', '<style>' + css + '</style>');
 /* ── 연결 표시 — 보링칠 뒤에 파란 점(연결된 칸) ── */
 const 연결값 = p => { try{ const v = 값(p, '보링파일'); return v ? JSON.parse(v) : null; }catch(e){ return null; } };
 /* 측판 짝(사장님 12-01 「공용으로 확인 입력시 같은짝에도 동일파일 적용해줘」) — 같은 표 「모품목(상위 품번)」 같은 줄 중 부속명이 측판L ↔ 측판R 인 줄 */
-function 표칸(t){ const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim()); return { 품: 머.indexOf('품명'), 모: 머.findIndex(h => h.startsWith('모품목')) }; }
+const 머글자 = c => [...c.childNodes].filter(n => !(n.classList && n.classList.contains('열빨'))).map(n => n.textContent).join('').trim();   /* 열 제목 빨강 수(.열빨) 뺀 머리 글자 */
+function 표칸(t){ const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(머글자); return { 품: 머.indexOf('품명'), 모: 머.findIndex(h => h.startsWith('모품목')) }; }
 function 줄부속(tr, 칸){ const p = tr.dataset.p; return String((typeof 공꼬리 !== 'undefined' && 공꼬리.get && 공꼬리.get(p)) || ((칸.품 >= 0 && tr.cells[칸.품]) ? tr.cells[칸.품].textContent.trim().split('_').pop() : '') || '').trim(); }
 function 짝줄들(tr){
     const t = tr.closest('table'); if(!t || !t.tHead) return null; const 칸 = 표칸(t); if(칸.모 < 0) return null;
@@ -209,6 +210,15 @@ document.addEventListener('contextmenu', e => {
 document.addEventListener('mousedown', e => { if(메뉴 && !메뉴.contains(e.target)) 메뉴닫기(); }, true);
 document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if(메뉴) 메뉴닫기(); else if(창) 닫기(); } });
 
+/* v19 폰: 오른쪽 단추가 없음 → 보링수량 칸을 누르면 뜨는 띠(터치범위.js)에 「보링파일」 */
+let 띠칸 = null;
+document.addEventListener('pointerup', e => { if(e.pointerType !== 'touch') return; const 띠 = document.querySelector('.터치띠'); if(!띠 || 띠.contains(e.target)) return;
+    const td = e.target.closest && e.target.closest('#속 td[data-k="보링수량"][data-반="1"]'); 띠칸 = td && td.classList.contains('편') ? td : null;
+    let b = 띠.querySelector('[data-a="보링"]');
+    if(띠칸 && !b){ b = document.createElement('button'); b.type = 'button'; b.dataset.a = '보링'; b.textContent = '보링파일';
+        b.addEventListener('click', ev => { ev.stopPropagation(); const 칸 = 띠칸 && 띠칸.isConnected ? 띠칸 : null; if(칸) 열기(칸, 'search'); }); 띠.appendChild(b); }
+    if(b) b.style.display = 띠칸 ? '' : 'none'; }, true);
+
 /* ── 창 ── */
 let 창 = null, 상 = null;
 /* v13(12-11) 폰·태블릿 — 창 = 보이는 화면(자판 위)만큼 */
@@ -220,7 +230,7 @@ function 닫기(){ if(창){ 창.remove(); 창 = null; 상 = null; } }
 function 열기(td, 처음){
     닫기();
     const tr = td.parentNode, p = tr.dataset.p, 규 = td.dataset.규 || '';
-    const 품명 = (() => { const t = tr.closest('table'); if(!t) return ''; const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim());
+    const 품명 = (() => { const t = tr.closest('table'); if(!t) return ''; const 머 = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(머글자);
         const i = 머.indexOf('품명'); return i >= 0 && tr.cells[i] ? tr.cells[i].textContent.trim() : ''; })();
     const 부속 = String((typeof 공꼬리 !== 'undefined' && 공꼬리.get && 공꼬리.get(p)) || 품명.split('_').pop() || '').trim().toLowerCase();
     /* 같은 제품(품목등록업로드 「모품목(상위 품번)」 같은 줄) 다른 부속에 확인된 보링파일 폴더 — 사장님(12-01) 「…선택된 파일의 동일폴더 또는 그 직전폴더의 파일의 부속명을 확인하여 입력탄의 부속명과 일치성이 확인되면 해당 부속 검색의 1순위 … 입력칸 같은제품 안에만 해당」
@@ -371,21 +381,41 @@ function 두장받기(열쇠){ if(두장셈.has(열쇠) || 두장요청.has(열�
 function 두장펼침(목){
     const 낸 = [];
     for(const a of 목){ if(!a.둘 || a.짝){ 낸.push(a); continue; }
-        const c = 두장셈.get(a.열쇠); if(c === undefined){ 두장받기(a.열쇠); 낸.push(Object.assign({}, a, { 미: true, 까닭: '파일 읽는 중' })); continue; }
+        const c = 두장셈.get(a.열쇠 + (a.종 || '')); if(c === undefined){ 두장받기(a.열쇠); 낸.push(Object.assign({}, a, { 미: true, 까닭: '파일 읽는 중' })); continue; }
         if(!c || c.판정 !== '확실'){ 낸.push(Object.assign({}, a, { 미: true, 까닭: c ? '두 장 ' + c.판정 + ' — ' + c.까닭 : '두 장 셈 못 함' })); continue; }
         const 근 = '두 장 확실 — ' + c.단서.join(' · ');
         if(c.상 === c.하) 낸.push(Object.assign({}, a, { 수: c.상, 근 }));
         else 낸.push(Object.assign({}, a, { 수: c.상, 쪽: '상', 근 }), Object.assign({}, a, { 수: c.하, 쪽: '하', 근 })); }
     return 낸;
 }
+/* v20(12-27) 사장님 「이 파일에서 보링 사이즈가 35파이 인게 경첩보링이고 나머지가 일반보링이야」 — 도어 줄 = 파일 속 구멍을 35파이(종 '경첩')와 나머지(종 '일반')로 나눠 셈. 못 받은 파일 = 받은 뒤 「보링참고읽음」.
+   shortcut: 도어 줄만 나눔(도어 아닌 줄은 색인 합계 그대로), 다른 부속에도 35파이가 나오면 색인에 지름별 수를 더할 것 */
+const 종셈 = new Map(), 종요청 = new Set();
+function 종나눔(것, 판, 이름){   /* → { 경첩:{ 수, 두장 }, 일반:{ 수, 두장 } } */
+    const 도 = window.보링도면, 경첩이 = 줄 => { const a = 도.펴기(줄, 판, 것.변수 || {}); return !!(a && a[0] && Math.abs(a[0].dia - 35) < 0.5); }, 답 = {};
+    for(const 종 of ['경첩', '일반']){ const 몫 = Object.assign({}, 것, { 가공: (것.가공 || []).filter(g => !(g.읽음 && g.켜짐 && 도.구멍이름[g.이름]) || 경첩이(g) === (종 === '경첩')) });
+        답[종] = { 수: 도.세기(몫, 판).합계, 두장: 도.두장세기(몫, 판, 이름) }; }
+    return 답;
+}
+function 종받기(f){ if(종요청.has(f.열쇠)) return; 종요청.add(f.열쇠);
+    속읽기(f.열쇠).then(r => { const 답 = 종나눔(r.것, { W: r.그림.W, H: r.그림.H, T: r.그림.T }, 파일이름(f.길)); 종셈.set(f.열쇠, 답); for(const 종 of ['경첩', '일반']) 두장셈.set(f.열쇠 + 종, 답[종].두장); })
+        .catch(() => { 종셈.set(f.열쇠, null); })
+        .then(() => { clearTimeout(두장틀); 두장틀 = setTimeout(() => document.dispatchEvent(new Event('보링참고읽음')), 300); }); }
+/* 폴더 이름이 이 제품인가 — 브랜드·종류 낱말이 서로 똑같고, 숫자가 든 가장 가까운 폴더에 제품명 숫자(600·1200…)가 있을 때만 */
+const 브랜드 = [['오캄', /okam/], ['블랑', /bl[ae]ng/], ['알렉스', /alex/], ['킨포', /kinf/]], 종류 = [['상부장', /sangbujang/], ['하부장', /habujang/]];
+function 제품폴더(길, 제품명){ const 폴 = 폴더길(길).map(x => x.toLowerCase()), 글 = 폴.join('/'), 명 = String(제품명 || '').normalize('NFC'), 수 = 명.match(/\d{3,4}/g) || [];
+    const 같 = 목 => 목.every(([한, 영]) => 명.includes(한) === 영.test(글)), 가까 = [...폴].reverse().find(x => /\d{3}/.test(x)) || '', 가수 = 가까.match(/\d{3,4}/g) || [];
+    return 수.length > 0 && 브랜드.some(([한]) => 명.includes(한)) && 종류.some(([한]) => 명.includes(한)) && 같(브랜드) && 같(종류) && 수.every(n => 가수.includes(n)); }
 let 참고쏨 = false;
-function 참고(규, 부속, 두께){
+function 참고(규, 부속, 두께, 종){
     if(!파일들 || !크기){ if(!참고쏨){ 참고쏨 = true; 목록읽기().then(() => { if(파일들) document.dispatchEvent(new Event('보링참고읽음')); else 참고쏨 = false; }); } return null; }
-    const 부 = String(부속 || '').trim().toLowerCase(), 밑부 = /^측판/.test(부) ? '' : /^도어./.test(부) ? '도어' : 부.replace(/[lrs]$/, '') !== 부 ? 부.replace(/[lrs]$/, '') : '', m = String(두께 || '').match(/\d+(?:\.\d+)?/), T = m ? +m[0] : 0, 목 = [];
+    const 부 = String(부속 || '').trim().toLowerCase(), 밑부 = /^측판/.test(부) ? '' : /^도어./.test(부) ? '도어' : 부.replace(/[lrs]$/, '') !== 부 ? 부.replace(/[lrs]$/, '') : '', m = String(두께 || '').match(/\d+(?:\.\d+)?/), T = m ? +m[0] : 0, 목 = [], 나눔 = 종 && /^도어|도어$/.test(부);
+    if(종 === '경첩' && !나눔) return [];
     for(const f of 파일들){ const k = 크기.get(f.열쇠); if(!k || k.수 == null || !비슷(규, k) || !(맞는정도(f, 부) || (밑부 && 맞는정도(f, 밑부)))) continue;
-        let 수 = k.수, 둘 = false; if(두장T(k.T, T)){ 수 = k.수 / 2; 둘 = true; } else if(T && k.T != null && Math.abs(k.T - T) > 0.5) continue;   /* v14 두께 빈칸 + LPZ 36 도 ÷2 */
-        목.push({ 수, 원: k.수, 둘, 길: f.길, 열쇠: f.열쇠, W: k.W, H: k.H, T: k.T }); }
+        let 원 = k.수; if(나눔){ const c = 종셈.get(f.열쇠); if(c === undefined){ 종받기(f); continue; } if(!c || !c[종].수) continue; 원 = c[종].수; }
+        let 수 = 원, 둘 = false; if(두장T(k.T, T)){ 수 = 원 / 2; 둘 = true; } else if(T && k.T != null && Math.abs(k.T - T) > 0.5) continue;   /* v14 두께 빈칸 + LPZ 36 도 ÷2 */
+        목.push({ 수, 원, 둘, 종: 나눔 ? 종 : '', 길: f.길, 열쇠: f.열쇠, W: k.W, H: k.H, T: k.T }); }
     return 두장펼침(짝합침(목));   /* v14 · v15 */
 }
-window.보링검색 = { 열기, 연결칠, 목록읽기, 참고 };
+window.보링검색 = { 열기, 연결칠, 목록읽기, 참고, 제품폴더, 종나눔 };
 })();

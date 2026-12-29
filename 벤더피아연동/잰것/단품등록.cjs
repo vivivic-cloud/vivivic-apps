@@ -135,6 +135,7 @@ const 흉내 = (r) => {
     for (const f of ['login.css', 'goods.css']) await page.addStyleTag({ url: 깃 + encodeURIComponent(f) });
     for (const f of ['vp-data.js', 'goods.js']) await page.addScriptTag({ url: 깃 + encodeURIComponent(f) });
     await page.waitForSelector('button.vp-등록단추');
+    await page.evaluate(() => document.querySelector('.vp-조회단추').click());   // 12-26 — 조회 전에는 안 받는다
     await page.waitForFunction(() => document.querySelector('.vp-note') && !/불러오는/.test(document.querySelector('.vp-note').textContent), null, { timeout: 15000 });
     return { ctx, page };
   };

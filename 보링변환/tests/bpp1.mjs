@@ -424,7 +424,7 @@ await p.tap('#borf-chips [data-kind="all"]');
 await p.waitForTimeout(250);
 
 // 뒤로
-await p.tap('#borf-up');
+await p.tap('#bor-back button');
 await p.waitForTimeout(300);
 재기('← 를 누르면 한 칸 나오나',
      (await 자리()).글 === '국내생산 › 거실장3종' && (await 폴더칸()).length === 2, (await 자리()).글);
@@ -444,7 +444,7 @@ const 찾음 = await p.evaluate(() => ({
 await p.fill('#borf-find', '');
 await p.waitForTimeout(250);
 
-// 바닥에 뜬 「← 박스판」 이 「저장」 을 가리지 않나 — 끝까지 내려 보고 잰다
+// 바닥에 뜬 「← 뒤로」 이 「저장」 을 가리지 않나 — 끝까지 내려 보고 잰다
 await p.evaluate(() => window.scrollTo(0, 999999));
 await p.waitForTimeout(300);
 const 파일안가림 = await p.evaluate(() => {
@@ -455,11 +455,11 @@ const 파일안가림 = await p.evaluate(() => {
   return { 끝: Math.round(끝.bottom), 판: Math.round(판.top),
            겹침: 끝.bottom > 판.top && 끝.left < 판.right };
 });
-재기('파일 화면에서도 「← 박스판」 이 마지막 줄을 안 가리나', !파일안가림.겹침,
+재기('파일 화면에서도 「← 뒤로」 이 마지막 줄을 안 가리나', !파일안가림.겹침,
      '마지막 줄 ' + 파일안가림.끝 + ' · 단추 ' + 파일안가림.판);
 
 // 맨 위로 나와서 파일 하나를 누른다
-await p.tap('#borf-up');
+await p.tap('#bor-back button');
 await p.waitForTimeout(300);
 await p.tap('#borf-folders [data-into="알렉스"]');
 await p.waitForTimeout(300);
@@ -491,9 +491,9 @@ const 빈말보기 = () => p.evaluate(() => ({
 
 // 파일 화면의 그 자리로 되돌아가는 길 — 박스판 → 「파일」 박스 → 맨 위 → 알렉스
 async function 파일화면으로(){
-  await p.tap('#bor-back button');            await p.waitForTimeout(300);
+  await p.evaluate(() => borGoHome());         await p.waitForTimeout(300);
   await p.tap(`[data-borb-id="${파일박스}"]`); await p.waitForTimeout(400);
-  await p.tap('#borf-up');                    await p.waitForTimeout(300);
+  await p.tap('#bor-back button');                    await p.waitForTimeout(300);
   await p.tap('#borf-folders [data-into="알렉스"]'); await p.waitForTimeout(300);
 }
 
@@ -776,11 +776,11 @@ if (뜯어바꾼것) {
 /* ⑤ .bpp 줄을 누르면 그 자리에서 도면이 뜬다 ─────────────────────────
    사장님: 「bpp 로 만드는게 이 프로그램의 목적이 아니고 이파일을 프로그램 내에서
    읽어들여 실제 보링의 도면을 보려고 하는거야」. cix 와 같은 길로 간다. */
-await p.tap('#bor-back button');                 // 박스판으로
+await p.evaluate(() => borGoHome());             // 박스판으로
 await p.waitForTimeout(300);
 await p.tap(`[data-borb-id="${파일박스}"]`);      // 「파일」 박스로 다시
 await p.waitForTimeout(400);
-await p.tap('#borf-up');                          // 알렉스 → 맨 위
+await p.tap('#bor-back button');                          // 알렉스 → 맨 위
 await p.waitForTimeout(300);
 await p.tap('#borf-folders [data-into="거실장3종"]');
 await p.waitForTimeout(300);
@@ -918,7 +918,7 @@ await p.evaluate(async () => {
 });
 await p.tap('#bor-back button');
 await p.waitForTimeout(300);
-재기('파일 화면에서도 「← 박스판」 으로 돌아오나',
+재기('파일 화면에서도 「← 뒤로」 으로 돌아오나',
      await p.evaluate(() => document.documentElement.getAttribute('data-borhome') === '1'));
 
 // 시험이 만든 박스는 치우고 간다 — 뒤 시험이 깨끗한 자리에서 돌게
@@ -1292,13 +1292,13 @@ if (나온것) {
        빈줄세기(나온것.글));
 }
 
-/* ── 11. 「← 박스판」 으로 돌아오나 ─────────────────────────────────── */
+/* ── 11. 「← 뒤로」 으로 돌아오나 ─────────────────────────────────── */
 const 돌아가기 = await p.evaluate(() => {
   const b = document.querySelector('#bor-back button');
   return b ? Math.round(b.getBoundingClientRect().height) : 0;
 });
-재기('「← 박스판」 단추가 44px 인가', 돌아가기 >= 44, 돌아가기 + 'px');
-// 바닥에 뜬 「← 박스판」 이 「바꾸기」 를 가리지 않나 — 끝까지 내려 보고 잰다
+재기('「← 뒤로」 단추가 44px 인가', 돌아가기 >= 44, 돌아가기 + 'px');
+// 바닥에 뜬 「← 뒤로」 이 「바꾸기」 를 가리지 않나 — 끝까지 내려 보고 잰다
 await p.evaluate(() => window.scrollTo(0, 999999));
 await p.waitForTimeout(300);
 const 안가림 = await p.evaluate(() => {
@@ -1307,11 +1307,11 @@ const 안가림 = await p.evaluate(() => {
   return { 끝: Math.round(끝.bottom), 판: Math.round(판.top),
            겹침: 끝.bottom > 판.top && 끝.left < 판.right };
 });
-재기('「← 박스판」 이 「바꾸기」 를 안 가리나', !안가림.겹침,
+재기('「← 뒤로」 이 「바꾸기」 를 안 가리나', !안가림.겹침,
      '바꾸기 ' + 안가림.끝 + ' · 단추 ' + 안가림.판);
 await p.tap('#bor-back button');
 await p.waitForTimeout(300);
-재기('「← 박스판」 을 누르면 박스 판으로 돌아오나',
+재기('「← 뒤로」 을 누르면 박스 판으로 돌아오나',
      await p.evaluate(() => document.documentElement.getAttribute('data-borhome') === '1'));
 
 /* ── 12. 「파일」 화면에서 고르면 도면까지 가나 ────────────────────────

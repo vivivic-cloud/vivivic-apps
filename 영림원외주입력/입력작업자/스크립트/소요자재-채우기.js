@@ -174,7 +174,7 @@
     async go(code, again) {   // again = 진행중으로 멈춘 건 이어서(일괄등록이 이미 됐으면 건너뜀)
       const l = await Y.imp.list('erp_itemmats'), v = l.find((x) => x.code === code);
       if (!v || !(v.status === '대기' || (again && v.status === '진행중'))) throw new Error(code + ' 대기 아님: ' + (v && v.status));
-      if (v.status === '대기') await Y.imp.patch('erp_itemmats', v.id, { status: '진행중' });
+      await Y.imp.claim('erp_itemmats', v.id, { again });
       const said = await reg(code);
       await open(code);
       const a = cmp(v, false);

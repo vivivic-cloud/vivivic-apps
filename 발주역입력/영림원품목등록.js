@@ -12,7 +12,9 @@ const 전체로 = f => 완료넣고(() => 거름으로(null, f));
    뺌정함 = false(보내기·폼결과 받기 전) = 화면 셈에 제품을 아직 안 넣음 · 반제품 품번을 다른 제품과 같이 쓰는 완료 제품은 안 뺌 · 연 뒤에는 줄어들기만(완료가 풀리면 다시 넣음) */
 let 뺀제품 = new Set(), 뺌정함 = false, 완료넣기 = 0;
 function 완료넣고(f){ if(완료넣기 || (뺌정함 && !뺀제품.size)) return f(); 완료넣기++; 캐시비움(); try{ return f(); } finally{ 완료넣기--; 캐시비움(); } }
-function 흐름번셈(){ const 번 = g => 완료넣고(() => 거름으로(g, () => { const a = new Set(); (보일품목() || []).forEach(o => a.add(o.p)); (재공품들() || []).forEach(z => z.번 && a.add(z.번)); return a; }));
+let 흐름번메모 = null;   /* v2.374.0 등록저장 보내기 9가지가 같은 흐름 셈(표 전체를 흐름마다 6번 다시 셈)을 9번 되풀이하던 것 → 보내기다쓰기 동안 한 번(그 사이 화면 자료 안 바뀜 · 결과 같음) */
+function 흐름번셈(){ return 흐름번메모 || 흐름번셈속(); }
+function 흐름번셈속(){ const 번 = g => 완료넣고(() => 거름으로(g, () => { const a = new Set(); (보일품목() || []).forEach(o => a.add(o.p)); (재공품들() || []).forEach(z => z.번 && a.add(z.번)); return a; }));
   const 기 = 번('기존'), 조 = 번('조혼'), 옛 = 흐름표지 || {};
   /* v2.294.0 사장님 「야 왜 품목등록업로드 외에 제품들이 입력폼으로 넘어가니?」 — 등록저장 대상 = 입력폼 품목 「완료」 아닌 제품(품목등록업로드에 보이는 제품)과 그 부속·재공품만 */
   const 대상 = 완료넣고(() => { const 대 = new Set(); for(const g of ['기존', '조혼']) 거름으로(g, () => { const 목 = 보일품목() || [], 제 = new Set(목.filter(o => !o.반 && 등록잠긴번(o.p) !== '입력폼 품목 완료' && !단품없는번(o.p)).map(o => o.p));   /* v2.298.0 업체별 단품명에 없는 제품 = 등록 안 함 */
@@ -36,7 +38,7 @@ function 다시셈(){   /* 보는 줄이 바뀜(흐름 전환 · 완료 제품 �
   캐시비움(); 계산자리 = ''; 품목열쇠 = ''; BOM거름 = ''; for(const k in 확인차례) delete 확인차례[k];
   document.querySelectorAll('#고름 .흐름줄 .chip.저장막힌').forEach(b => { b.classList.remove('저장막힌'); b.removeAttribute('title'); });
   고른제품바뀜();
-  for(const u of 흐름메뉴){ const d = 계산시트[u]; if(!d) continue; let 짠 = null; try{ 짠 = d.짜(); }catch(e){}
+  for(const u of 흐름메뉴){ const d = 계산시트[u]; if(!d) continue; let 짠 = null; try{ 짠 = d.짜(); if(u===공소시트) 짠 = 소요폼줄(짠); }catch(e){}
     document.querySelectorAll(`#고름 .chip[data-t][data-u="${CSS.escape(u)}"]`).forEach(b => { b.textContent = 짠 ? `${b.dataset.t} ${(짠[b.dataset.t] || []).length}` : b.dataset.t; }); }
   흐름상태예약(); try{ 등록저장칠(); }catch(e){} }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#흐름전환 .chip'); if(b) 흐름전환(b.dataset.흐); });
@@ -93,7 +95,11 @@ window.목록읽기 = async function(){
     if(작업쪽 && !document.getElementById('새로고침')){ const h = document.querySelector('.머리줄 h1'); if(h) h.insertAdjacentHTML('afterend', '<button class="chip" id="새로고침">새로고침</button>'); }   /* v2.199.0 등록중 쪽 = 제목 옆(흐름 줄은 이미 화면 폭 끝) */   /* v2.195.0 */
     if(!document.getElementById('흐름전환')){ const h = document.querySelector('.머리줄 h1'); if(h) h.insertAdjacentHTML('afterend', '<span id="흐름전환"><button class="chip on" data-흐="기존">기존</button><button class="chip" data-흐="조혼">조혼</button></span>'); }   /* v2.224.0 */
     try{ 등록저장칠(); }catch(e){}
-    document.querySelector('#설정 .기타줄').innerHTML = 탭들.filter(u => !흐름탭.includes(u)).map(단추).join('')
+    /* v2.382.0 입력설정 단추 = 하는 일끼리 묶음(단추 이름·기능 그대로) */
+    const 설정묶음 = [['자재', [구매자재, 매칭자리명, '공통반자재', '원부자재']], ['공정·단가', ['공정별/품목별 워크센터 기본값', '본사창고관리', '가공단가관리']], ['확인할 일', [담당자자리명]], ['기록', ['폐기품번 변경', '기록']]];
+    const 설정탭 = 탭들.filter(u => !흐름탭.includes(u)), 묶인 = 설정묶음.flatMap(g => g[1]), 덩이 = (이름, 속) => `<span class="설정묶음"><b>${이름}</b>${속}</span>`;
+    document.querySelector('#설정 .기타줄').innerHTML = 설정묶음.map(([이름, 들]) => { const 있 = 들.filter(u => 설정탭.includes(u)); return 있.length ? 덩이(이름, 있.map(단추).join('')) : ''; }).join('')
+      + 설정탭.filter(u => !묶인.includes(u)).map(단추).join('')
       + `<button class="chip" data-u="${추가}" hidden>${추가}</button><button class="chip" data-u="${방법}">${방법}</button><button class="chip" id="완료접기"${작업쪽 ? ' hidden' : ''}>완료 보기</button><span id="폼상태" class="폼상태"></span>`; document.getElementById('설정').hidden = false;
     document.querySelectorAll('.탭단추 .chip[data-u]').forEach(b => b.onclick = () => { if(b.dataset.t) 계산탭[b.dataset.u] = b.dataset.t; 시트고름(b.dataset.u); });
     { const b = document.getElementById('완료접기'); b.onclick = 완료접바꿈; b.onmouseenter = 완료접단추; 완료접단추(); }   /* v2.187.0 */
@@ -109,10 +115,23 @@ window.목록읽기 = async function(){
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e&&(e.code||e.message))||''); }
 };
 
+/* v2.382.0 폰: 메뉴를 고르면 저절로 접혀 표가 바로 보임(하위 단추가 있는 탭은 그 단추가 보이게 둠) · 접힌 단추에 지금 탭 이름 · 「입력폼」 = 이 탭과 이어지는 입력폼 메뉴 */
+const 폰임 = () => matchMedia('(max-width:600px),(max-height:600px)').matches;
+const 폼메뉴표 = { '품목등록업로드':['items', '품목등록'], '자재등록(재공품)':['materials', '자재등록'], 'BOM등록업로드':['boms', 'BOM'], '품목별공정흐름유형등록':['itemflows', '공정흐름'], '제품별공정별소요자재등록':['itemmats', '소요자재'], '제품별공정별워크센터등록':['itemwcs', '워크센터'], '외주계약등록':['contracts', '외주계약'], '본사창고관리':['warehouses', '창고'] };
+function 메뉴글(){ const b = document.getElementById('메뉴접기'), a = document.getElementById('폼메뉴'), 펼 = document.body.classList.contains('메뉴펼침');
+  if(b) b.textContent = '메뉴 ' + (펼 ? '▴' : '▾') + (!펼 && 고른 && 폰임() ? ' · ' + 고른 : '');
+  const f = 폼메뉴표[고른]; if(a){ a.hidden = !f; if(f){ a.href = '../영림원외주입력/영림원외주입력.html#' + f[0]; a.textContent = '입력폼 ' + f[1] + ' →'; } } }
+function 폰접기(){ if(!폰임() || !document.body.classList.contains('메뉴펼침')) return;
+  setTimeout(() => { const 속 = document.getElementById('속'), 통 = document.querySelector('.wrap');
+    if(속.querySelector(':scope > .months')){ 통.scrollTop += 속.getBoundingClientRect().top - 통.getBoundingClientRect().top; return; }
+    document.body.classList.remove('메뉴펼침'); 통.scrollTop = 0; 메뉴글(); }, 60); }
+document.addEventListener('click', e => { if(e.target.closest && e.target.closest('.탭단추 .chip[data-u]')) 폰접기(); });
+
 /* 시트마다 표를 한 번만 만들어 두고(받은[이름] = 표통 요소), 단추를 누르면 바꿔 끼우기만 한다. */
 async function 시트고름(u){
   고른 = u;
   document.querySelectorAll('.탭단추 .chip[data-u]').forEach(b => b.classList.toggle('on', b.dataset.u===u && (!b.dataset.t || b.dataset.t===계산탭[u])));
+  메뉴글();
   const 속 = document.getElementById('속');
   if(u===추가){ 추가그리기(); return; }
   if(계산시트[u]){ 계산그리기(u); return; }   /* v2.24.0 · v2.26.0 */
@@ -178,7 +197,7 @@ function 대조구독(){
     if(!n){ 대조(); return; }
     for(let k=0;k<n;k++) 품목끊기.push(onSnapshot(doc(window.db, ...창고자리, `${문서이름(품목시트)}_${k+1}`), s => {
       const 바뀜 = 품목조각.every(x => x);
-      품목원[k] = s.exists() ? (s.data().줄||[]) : []; 시트부속캐 = null; 보링찾기캐시.clear(); 캐시비움(); 품목조각 = 공통적용();   /* v2.115.0 공통반자재 = 이름·번호 바꿔 셈 */
+      품목원[k] = s.exists() ? (s.data().줄||[]) : []; 시트부속캐 = null; 보링찾기캐시.clear(); 캐시비움(); 품목조각 = 공통적용(); 셈기억.clear();   /* v2.115.0 공통반자재 = 이름·번호 바꿔 셈 */
       if(!품목조각.every(x => x)) return;
       if(바뀜 && 받은[품목시트]) 품목표다시();   /* v2.119.1 */
       대조(); BOM다시(); 연동칠(); if(!바뀜 && 로앤다시) 로앤다시();
@@ -368,7 +387,7 @@ function 방법그리기(){
         순:['외주계약등록 501605: ① 왼쪽 줄 먼저 — 외주거래처 더블클릭 → 고르기 창 → 「저장」 ② 오른쪽 「미등록공정 가져오기」 → 넣을 줄만 남김 ③ 통화 KRW · 정산기준 수량 · 외주단가 · 적용시작일 → 「저장」(적용종료일 9999-12-31 저절로).',
             '같은 제품 · 공정에 여러 업체 계약 = 저장됨(11-24, 501604 에 둘 다) → 가능성 있는 업체 모두 같은 단가로(11-25 v2.93 — 업체 = 11단계 모든 순위 워크센터의 외주거래처).',
             '같은 업체 · 공정에 적용시작일만 다른 둘째 줄 = 저장됨 · 앞 줄 종료일이 저절로 바뀜 · 조회엔 최신 줄만(11-24).',
-            '적용시작일 기본 20250101(11-25 사장님) · 통화 7개(KRW · USD · JPY(100) · EUR · GBP · CAD · CNY), 공정을 넣으면 KRW · 수량 저절로 · 부가세포함여부 = 체크 칸(기본 끔).',
+            '적용시작일 기본 20250101(11-25 사장님) · 통화 7개(KRW · USD · JPY(100) · EUR · GBP · CAD · CNY), 공정을 넣으면 KRW · 수량 저절로 · 부가세포함여부 = 체크 칸(재단·엣지·보링·조립·AMT통합가공 = ✓, 나머지 기본 끔).',
             '스크립트로 넣을 때 숨은 칸 ProcPrice(외주가공비단가)도 같이 · 저장된 줄은 SetText 로 안 고쳐짐.',
             '이 화면 「외주계약등록」 시트가 이 단계 꼴(단가 값은 여기 적지 않음).'],
         확:['외주계약조회 501604 「조회」'],
@@ -411,7 +430,7 @@ function 방법그리기(){
   h += '<div class="단"><div class="단머"><span class="이름">이 쪽 설정 탭</span></div><ul>'
     + ['공정별 워크센터 기본값 — 공정마다 순위 업체(워크센터). 반제품 · 재공품 · 제품의 제품별공정별워크센터등록 줄과 외주계약등록 업체 후보가 이것을 따름(v2.60 · v2.70 · v2.72 · v2.93).',
        '본사창고관리 — 창고등록 501081 줄(창고그룹 본사 · 현장부서 = 입력폼 부서등록 완료 · 위탁거래처 = 거래처).',
-       '가공단가관리 — 외주계약 외주단가 단서: 재단 = 단가 ÷ 재단률 · 엣지 = ((W×엣지W + D×엣지D) ÷ 1000) × 단가 · 보링 = 단가 × 보링수량 · 조립 = 업체별 단품명 합계(VAT포함).'].map(x => `<li>${x}</li>`).join('') + '</ul></div>';
+       '가공단가관리 — 외주계약 외주단가 단서: 재단 = 단가 ÷ 재단률 · 엣지 = ((W×엣지W + D×엣지D) ÷ 1000) × 단가 · 보링 = 단가 × 보링수량 · 경첩보링 = 단가 × 경첩보링수량 · 조립 = 업체별 단품명 합계(VAT포함).'].map(x => `<li>${x}</li>`).join('') + '</ul></div>';
   h += '<div class="단"><div class="단머"><span class="이름">확인 안 됨</span></div><ul>'
     + ['품목등록업로드 500259 양식다운로드 엑셀 머리.',
        'BOM등록업로드 500302 하위유무를 표에서 손으로 켤 수 있는지(화면 속성은 보기 전용 DIS).',
@@ -669,19 +688,23 @@ function AMT여러제품(p){ const pi = 품목칸.indexOf('품번'), mi = 품목
   return new Set([].concat(...품목조각).filter(r => String(r.v[pi] ?? '').trim() === p).map(r => String(r.v[mi] ?? '').trim())).size > 1; }
 let AMT명세 = [];   /* [{명, 단, 종, 날, 차}] 늦은 것 먼저 — 읽기만 */
 function AMT명세구독(){ const { collection, onSnapshot } = window.fbRead;
-  onSnapshot(collection(window.db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '발주역입력_에이엠티가공'), q => { const 목 = [];
-    q.docs.forEach(d => { if(d.id.startsWith('_')) return; const x = d.data() || {}, I = k => (x.칸 || []).indexOf(k), 트 = (v, k) => String(v[I(k)] ?? '').trim();
+  onSnapshot(collection(window.db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '발주역입력_에이엠티가공'), async q => { const 온 = await 담당자자료.모음('에이엠티가공'), 목 = [];   /* 금액 = 담당자 전용 칸 */
+    q.docs.forEach(d => { if(d.id.startsWith('_')) return; const x = 온.get(d.id) || d.data() || {}, I = k => (x.칸 || []).indexOf(k), 트 = (v, k) => String(v[I(k)] ?? '').trim();
       (x.줄 || []).forEach((r, i) => { const v = r.v || [], 단 = 트(v, '단가').replace(/,/g, ''); if(!(+단 > 0)) return; const 날 = 트(v, '출고일'), m = 날.match(/(\d+)월\s*(\d+)일/);
         목.push({ 명:트(v, '제품명'), 단, 종:트(v, '작업 종류'), 날:d.id.slice(0, 4) + '년 ' + 날, 차:d.id + '-' + (m ? m[2].padStart(2, '0') : '00') + '-' + String(i).padStart(4, '0') }); }); });
     AMT명세 = 목.sort((a, b) => b.차.localeCompare(a.차)); 다시칠예약(); }, () => {}); }
 /* v2.366.0 사장님 12-22 「단가자동연결을 위해 에이엠티 제품명에 업체별단품명을 연결시킬 수 있게 로앤이룸 명세처럼 해줘」 — 제품 단가 손 값이 없으면, 에이엠티 그외가공 쪽에서 이 제품(단품코드)에 사람이 연결한 명세 제품명의 가장 늦은 「가공」 단가(VAT포함).
    조립·포장이 든 줄은 조립비와 겹쳐 안 씀 · 이름으로 저절로 맞추지 않음(v2.365.0 이름 맞춤 걷어냄) */
+let AMT이음 = new Map();   /* v2.371.0 띄어쓰기 뺀 명세 제품명 → [{코드, 이름}] 연결된 단품(에이엠티 · 없으면 재단) */
 let AMT연결 = null;   /* 단품코드(소문자) → Set(띄어쓰기 뺀 명세 제품명) · null = 아직 못 읽음 */
 const AMT열쇠 = t => String(t ?? '').normalize('NFC').replace(/\s+/g, '');
 function AMT연결구독(){ const { collection, onSnapshot } = window.fbRead;
-  onSnapshot(collection(window.db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '발주역입력_에이엠티가공_단품'), q => { const m = new Map();
-    q.docs.forEach(d => { const x = d.data() || {}; (x.단품들 || []).forEach(z => { const c = String((z && z.단품코드) || '').toLowerCase(); if(c) (m.get(c) || m.set(c, new Set()).get(c)).add(AMT열쇠(x.제품명)); }); });
-    AMT연결 = m; 다시칠예약(); }, () => {}); }
+  let 문들 = null; const 셈 = () => { if(!문들) return; const m = new Map(), 이 = new Map(), 고른 = new Set(), 더 = (코드, k, 이름) => { const c = String(코드 || '').toLowerCase(); if(!c) return; (m.get(c) || m.set(c, new Set()).get(c)).add(k); (이.get(k) || 이.set(k, []).get(k)).push({ 코드:c, 이름:String(이름 || 코드) }); };
+    문들.forEach(x => { const k = AMT열쇠(x.제품명); 고른.add(k); (x.단품들 || []).forEach(z => 더(z && z.단품코드, k, z && z.단품명)); });
+    서.열쇠들().forEach(k => { if(!고른.has(k)) 서.단품(k).forEach(d => 더(d.코드, k, d.이름)); });   /* v2.369.0 에이엠티에서 고른 적 없는 제품명 = 재단에서 고른 단품(단품서로.js — 에이엠티 그외가공 화면과 같음) */
+    AMT이음 = 이; AMT연결 = m; 다시칠예약(); };
+  const 서 = 단품서로.듣기(window.db, window.fbRead, '재단', 셈);
+  서.약.then(() => onSnapshot(collection(window.db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '발주역입력_에이엠티가공_단품'), q => { 문들 = q.docs.map(d => d.data() || {}); 셈(); }, () => {})); }
 function AMT단가찾기(이름들, 목){   /* 목 = 늦은 것 먼저 */
   if(!이름들.size) return { v:'', 왜:'에이엠티 그외가공에서 이 단품을 연결한 제품명 없음' };
   const 같 = 목.filter(x => 이름들.has(AMT열쇠(x.명))), 가 = 같.filter(x => x.종 === '가공'), 첫 = 가[0];
@@ -723,40 +746,68 @@ function 단가띠칠(){ const 속 = document.getElementById('속'), 통 = 속 &
   띠.querySelectorAll('button').forEach(b => b.onclick = () => { const td = 들[+b.dataset.i].td; if(!td.isConnected) return; 칸가기(td.parentNode, td);
     for(const e of ['mousedown', 'mouseup']) td.dispatchEvent(new MouseEvent(e, { bubbles:true, cancelable:true, button:0 })); }); }
 function AMT단가목록(p){ const o = (보일품목() || []).find(x => x.p === p), 줄임 = t => String(t || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, ''), 나 = 줄임(String(o ? o.명 : '').split('_')[0]), 본 = new Set();
-  const 목 = AMT명세.filter(x => { const k = x.명 + '\t' + x.단; return !본.has(k) && 본.add(k); }).map(x => ({ x, 닮:!!나 && 줄임(x.명).includes(나) }));
-  return 목.filter(z => z.닮).concat(목.filter(z => !z.닮)).map(({ x, 닮 }) => ({ v:x.단, 글:x.명 + (x.종 ? ' · ' + x.종 : ''), 덧:(닮 ? '이름 닮음 · ' : '') + x.날, title:'에이엠티 그외가공 명세 ' + x.날 + ' · ' + x.명 + ' · ' + x.단 + '(VAT포함)' })); }
+  /* v2.371.0 사장님 「에이엠티 제품단가검색 - 에이엠티명세서에 연결된 단품이 있으면 해당 단품이 선택목록에 나타나야 함」 — 차례 = 이 제품 단품이 연결된 명세(「가공」 먼저 = 자동 단가와 같음) → 이름 닮음 → 나머지 · 연결된 단품명을 줄에 보이고 그 이름으로도 찾음 */
+  const 내 = new Set([p, 원번(p)].map(c => String(c).toLowerCase()));
+  const 목 = AMT명세.filter(x => { const k = x.명 + '\t' + x.단; return !본.has(k) && 본.add(k); }).map(x => { const 단 = AMT이음.get(AMT열쇠(x.명)) || [], 연 = 단.some(d => 내.has(d.코드)); return { x, 단, 차:연 ? (x.종 === '가공' ? 0 : 1) : 나 && 줄임(x.명).includes(나) ? 2 : 3 }; });
+  return 목.sort((a, b) => a.차 - b.차).map(({ x, 단, 차 }) => { const 이름 = 단.map(d => d.이름).join(', '), 붙 = 이름.normalize('NFC');
+    return { v:x.단, 찾:[x.명.normalize('NFC').replace(/\s+/g, ''), 붙, 붙.replace(/\s+/g, ''), (+x.단 || 0).toLocaleString('en-US')], 글:x.명 + (x.종 ? ' · ' + x.종 : ''), 덧:(차 < 2 ? '★ 연결된 단품 ' + 이름 + ' · ' : (이름 ? '단품 ' + 이름 + ' · ' : '') + (차 === 2 ? '이름 닮음 · ' : '')) + x.날, title:'에이엠티 그외가공 명세 ' + x.날 + ' · ' + x.명 + ' · ' + x.단 + '(VAT포함)' + (이름 ? ' · 연결된 단품 ' + 이름 : '') }; }); }
 let 조혼번캐시 = null, 조혼번판 = null;
 function 조혼번(){ if(조혼번판 === 조혼줄 && 조혼번캐시) return 조혼번캐시; const pi = 품목칸 ? 품목칸.indexOf('품번') : -1;
   조혼번캐시 = new Set(pi < 0 ? [] : 조혼줄.map(r => String(r.v[pi] ?? '').trim()).filter(Boolean)); 조혼번판 = 조혼줄; return 조혼번캐시; }
 /* v2.290.0 사장님 「서랍재랑 속고  재단은 경기산업 서랍재 엣지는 본사 워크센터 중에 B 창고 있지  거기로 되게 해줘 - 단 영림원품목등록 - 기존 일때만」 — 부속명 서랍재·속고(시작 글자) 재단 1순위 = 경기산업 · 서랍재 엣지 1순위 = 본사-B공장(입력폼 워크센터 완료 이름) · 품목별 기본값이 있으면 그것 먼저 · 조혼 줄 · 입력폼 문서 있는 품번 안 함 */
-/* v2.293.0 사장님 「이것도 품목등록업로드 - 기존 규칙에 넣어 서랍재랑 속고도 다 이 규칙에 넣은거지?」 — 백판넬(보드두께 2.7) 재단 = 경기산업 */
-function 부속워크(p, 공){ const t = 공꼬리.get(p) || ''; const 서 = t.startsWith('서랍재'), 속 = t.startsWith('속고'), 백 = t.startsWith('백판넬') && ['2.7', '3'].includes(String(값(p, '보드두께') ?? '').trim()); if(!서 && !속 && !백) return null;
+/* v2.293.0 사장님 「이것도 품목등록업로드 - 기존 규칙에 넣어 서랍재랑 속고도 다 이 규칙에 넣은거지?」 — 백판넬(보드두께 2.7) 재단 = 경기산업 · v2.425.0 사장님 「에이엠티는 백판넬 재단을 하지 않아」 — 보드두께가 아직 빈칸이어도 같음(전에는 공정별 기본값 AMT 로 잡힘) */
+function 부속워크(p, 공){ const t = 공꼬리.get(p) || ''; const 서 = t.startsWith('서랍재'), 속 = t.startsWith('속고'), 백 = t.startsWith('백판넬') && ['', '2.7', '3'].includes(String(값(p, '보드두께') ?? '').trim()); if(!서 && !속 && !백) return null;
   if(완료잠긴번(p)) return null;   /* 입력폼 문서 있는(대기·진행·완료) 품번 = 옛 그대로 · v2.295.0 완료만 */
   const wc = 공 === '재단' ? '경기산업' : 공 === '엣지' && 서 ? '본사-B공장' : ''; if(!wc) return null;
   return { n:1, wc, r:1, 손:false, t:시간값, tm:표준값, 부규:`부속명 「${t}」 ${공} 규칙 = ${wc}` }; }
+/* v2.414.0 사장님 12-27 「도어의 경우 도어에 일반보링이 있으면 경첩보링 워크센터가 로앤이고 로앤명세에 도어의 명세가 없는경우 경첩보링은 조혼으로 가야해」 — 부속워크와 같은 자리(품목별 기본값·손 값 다음, 공정별 기본값보다 먼저).
+   로앤 명세가 있는지 = 명세흐름.봄 급(보링있음 · 애매 = 「개당」 같은 줄 · 연결안됨 = 비슷한 이름) · 아직 못 읽었으면 있는 것으로 봄 · 맨 먼저 = 이룸 명세(이 제품이나 색만 다른 같은 제품)에 같은 사이즈 경첩 줄이 있으면 이룸산업 — 사장님 「동일제품인데 색상이 다른경우에도 도어의 사이즈가 같은 명세가 이룸에 있다면 이룸으로 해」 · 입력폼 문서 있는 품번 = 옛 그대로 */
+const 로앤워크 = '로앤디자인', 이룸워크 = '이룸산업';
+function 문경첩워크(p, 공){ if(!공.includes('경첩') || !도어부속(p) || 완료잠긴번(p)) return null; const v = 원흐름(p).v; if(통합흐름(v)) return null;
+  const 봄 = window.명세흐름 ? 명세흐름.봄(p) : {}, 보 = 흐름공정(v).공들.some(보링공); if(!보 && !봄.급) return null;
+  const 로 = 보 && (!봄.급 || ['보링있음', '애매', '연결안됨'].includes(봄.급));
+  return { n:1, wc:봄.이룸경첩 ? 이룸워크 : 로 ? 로앤워크 : 조혼워크센터, r:1, 손:false, t:시간값, tm:표준값, 부규:봄.이룸경첩 ? '이룸 명세 경첩 줄 — ' + 봄.이룸경첩 : 로 ? '도어에 일반보링이 있으면 경첩보링도 로앤' : 보 ? '로앤 명세에 이 도어가 없어 경첩보링 = 조혼가구' : '도어에 일반보링이 없어 경첩보링 = 조혼가구' }; }
 /* v2.291.0 사장님 「야 조립은 업체별 단품명에 연결된 단품의 업체로 하는거야 이게 최우선이야」 — 제품 조립 1순위 = 업체별 단품명에 든 그 단품코드 업체(여럿 = 업체 목록 차례) · 조혼·기존 모두 · 공정별·자재별·제품별·품목별 기본값보다 먼저 · 본사 업체 = 전 규칙(v2.197) · 입력폼 문서 있는 제품 = 옛 그대로 */
 /* v2.292.0 사장님 「모두 B공장으로」 — 업체별 단품명 본사 메뉴 = 조립 워크센터 본사-B공장(매입처 = 조립 뒤 보관창고라 안 씀 · v2.205 본사매입 대신) · 사내라 외주계약 없음 */
 const 본사조립워크 = '본사-B공장';
 function 조립업체(p, 공){ if(공 !== '조립' || 완료잠긴번(p)) return null; const 들 = 단품업체들.get(원번(p)) || []; if(!들.length) return null;
   const 본 = new Set(); return 들.map(u => 본사업체(u) ? 본사조립워크 : 별명(u)).map((wc, i) => ({ wc, u:들[i] })).filter(x => !본.has(x.wc) && 본.add(x.wc)).map((x, i) => ({ n:i+1, wc:x.wc, r:i+1, 손:false, t:시간값, tm:표준값, 기본:true, 업체:x.u })); }
 /* v2.311.0 사장님 「이 거래처 해당하는 품목은 외주계약1순위와 상관없이 해당 거래처 가공으로 잡히게 해주세요」 — 거래처 단가표(진아·다성 …)에 묶인 공통부속 품번(과 그 묶음에 든 원래 부속)의 NC멤브레인 = 그 단가표 거래처의 워크센터 한 줄(품목별·공정별 기본값·고른 값보다 먼저 · 저장 값은 그대로) · 워크센터 = 입력폼 워크센터 완료 중 외주거래처가 그 거래처(이름 같음 먼저) */
-function 단가처워크(p, 공){ if(접미열쇠(공) !== 'nc멤브레인') return null;
-  const g = 공통번묶(p) || 공통묶음들().find(x => x.진아 && x.줄.includes(p)); if(!g || !g.진아 || !g.처) return null;
+function 단가처워크(p, 공){ let g = 판지도.get(p);
+  if(!g){ if(접미열쇠(공) !== 'nc멤브레인') return null;
+    g = 공통번묶(p) || 공통묶음들().find(x => x.진아 && x.줄.includes(p)); if(!g || !g.진아 || !g.처) return null; }
   const 들 = 워크센터목록.filter(w => w.거래처 === g.처), 워 = 들.find(w => w.이름 === g.처) || 들[0];
   return { n:1, wc:워 ? 워.이름 : g.처, r:1, 손:false, t:시간값, tm:표준값, 기본:true, 단가처:g.처 }; }
 /* v2.322.0 사장님 12-14 「그냥 현진의 구매자재로 갑시다. 발주역입력 처리를 워해 이 구매가공품에 한해 본사 재단으로하여 재단비가 발생되지 않도록 합시다」 · 「본사관련 워크센터는 특별한 지정이 없으면 b창고 입니다」 —
    합판코드 = 현진 구매가공품 md-2.7-rac-wtacc(백색코/443-72 재단) 인 반제품 줄 재단·재공품재단 1순위 = 본사-B공장(품목별 기본값·이 품목이 고른 값 다음 · 제품별·자재별·공정별 기본값보다 먼저) · 외주계약 줄 없음 · BOM = 현진 구매+가공 그대로(원장 + 가공, 1/재단률) · 입력폼 진행중·완료 품번 = 옛 그대로 */
-const 본사재단자재 = new Set(['md-2.7-rac-wtacc']);
-function 본사재단(p, 공){ if(공 !== '재단' && 공 !== '재공품재단') return null; const 합 = String(값(p, '합판코드') ?? '').trim(); if(!본사재단자재.has(합) || 완료잠긴번(p)) return null;
+/* v2.377.0 사장님 12-24 「현진 구매+가공 품목중 재단이 들어간 명세는 이렇게 처리되게 품목등록업로드에 설정해놔」 — 위 규칙을 품번 하나가 아니라 현진산업 구매+가공품목(_가공품목_현진산업) 중 자재명·납품제품명에 「재단」이 든 자재 모두에(구가단가구독이 채움 · 새로 등록되는 자재도) · null = 아직 못 읽음(등록저장 안 함) */
+let 본사재단자재 = null, 본재중 = false;
+function 본사재단(p, 공){ if(공 !== '재단' && 공 !== '재공품재단') return null; const 합 = String(값(p, '합판코드') ?? '').trim(); if(!본사재단자재 || !본사재단자재.has(합) || 완료잠긴번(p)) return null;
   return { n:1, wc:본사조립워크, r:1, 손:false, t:시간값, tm:표준값, 본재:true, 부규:`현진 구매가공품 ${합} ${공} = ${본사조립워크}(본사 재단 — 외주계약 없음)` }; }
 /* v2.334.0 사장님 12-16 「1. 엣지가 경기산업이면 재단도 경기산업. 2. 재단이 AMT면 엣지는 이룸산업. 재단 AMT 다음 엣지 경기산업은 없어야 함.」 · 「입력폼 진행중·완료 품번은 값을 바꾸지 말고 표시만」 —
    재단·엣지가 둘 다 있는 흐름의 1순위끼리만 봄(재공품재단은 안 봄). 1 이 먼저라 재단 AMT + 엣지 경기산업 = 둘 다 경기산업. 고른 값·기본값보다 이김 · 저장 값은 안 바꿈. 다르면 {wc, 왜}, 맞으면 null */
 function 재엣규칙(p, 공){ if(공 !== '재단' && 공 !== '엣지') return null;
   const 공들 = 흐름공정(BOM흐름(p).v).공들; if(!공들.includes('재단') || !공들.includes('엣지')) return null;
-  const 첫 = x => (워크센터셈(p, x).slice().sort((a,b) => a.r - b.r || a.n - b.n)[0] || {}).wc || '', 재 = 첫('재단'), 엣 = 첫('엣지');
-  if(엣 === '경기산업') return 공 === '재단' && 재 !== '경기산업' ? { wc:'경기산업', 왜:'엣지가 경기산업이면 재단도 경기산업' } : null;
+  const 첫 = x => 폼워크(p, x) || (손워크(p, x) || {}).wc || (워크센터셈(p, x).slice().sort((a,b) => a.r - b.r || a.n - b.n)[0] || {}).wc || '', 재 = 첫('재단'), 엣 = 첫('엣지');
+  if(엣 === '경기산업' && !손워크(p, '재단')) return 공 === '재단' && 재 !== '경기산업' && !(재 === 본사조립워크 && 본사재단(p, '재단')) ? { wc:'경기산업', 왜:'엣지가 경기산업이면 재단도 경기산업' } : null;
   return 재 === 'AMT' && 공 === '엣지' && 엣 !== '이룸산업' ? { wc:'이룸산업', 왜:'재단이 AMT면 엣지는 이룸산업' } : null; }
-function 워크센터들(p, 공){ const 목 = 워크센터셈(p, 공), 규 = 재엣규칙(p, 공); if(!규 || 완료잠긴번(p)) return 목;
+/* v2.371.6 사장님 12-23 「이런건 무조건 영림원 완료상태와 동일한 상황을 만들어 줘야해」 — 품목이 진행중·완료면 자동 규칙(부속워크·재엣규칙 …)이 멈춰 다른 워크센터가 나옴 → 입력폼 워크센터 문서(제품번호+공정, 오류 뺌)의 워크센터를 씀 */
+let 폼워크판 = null, 폼워크맵 = new Map();
+function 폼워크(p, 공){ if(p === 공정기본 || !완료잠긴번(p)) return ''; const 결 = window.폼결과 && 폼결과.결과('워크센터'); if(!결) return '';
+  if(폼워크판 !== 결){ 폼워크판 = 결; 폼워크맵 = new Map(); for(const k of Object.keys(결)){ const [q, g, w] = k.split('\t'); if(w && 결[k].상태 !== '오류') 폼워크맵.set(q + '\t' + g, w); } }
+  return 폼워크맵.get(p + '\t' + 공) || ''; }
+/* v2.394.0 사장님 12-26 「품목등록업로드 흐름에 보여지는 선택이 1순위인거고 손으로 고친값이 있다면 그 값만 등록저장 되어야 해」 · 「이건 오류잖아」(워크센터 업체 ≠ 외주계약 거래처) —
+   손으로 고른 업체(wcb@공정@n, 기본값 없는 품목은 제 줄 wc@)가 모든 자동 규칙보다 먼저 · 외주계약 거래처 칸도 같은 값 하나를 씀(옛 외주처@ 값은 안 씀) · 입력폼 진행중·완료 품번 = 옛 그대로 · 조혼 줄 = 조혼가구 고정 */
+function 손워크(p, 공){ if(p === 공정기본 || 조혼번().has(p) || 완료잠긴번(p)) return null;
+  const 앞 = 'wcb@' + 공 + '@', 키 = new Set(Object.keys(입력[p] || {}).filter(k => k.startsWith(앞))); for(const x of 더럽.keys()) if(x.startsWith(p + '\t' + 앞)) 키.add(x.slice(p.length + 1));
+  const 손 = [...키].map(k => ({ n:+k.slice(앞.length), wc:저값(p, k, '').trim() })).filter(z => z.wc).sort((a, b) => a.n - b.n)[0]; if(손) return 손;
+  const 첫 = 워크센터셈(p, 공).slice().sort((a,b) => a.r - b.r || a.n - b.n)[0]; return 첫 && !첫.기본 && !첫.업체 ? 첫 : null; }
+const 업체열쇠 = (공, z) => (z.기본 || z.업체 ? 'wcb@' : 'wc@') + 공 + '@' + z.n;
+function 워크센터들(p, 공){ const 목 = 워크센터셈(p, 공), 손 = 손워크(p, 공), 규 = 손 ? null : 재엣규칙(p, 공), 폼 = 폼워크(p, 공);
+  if(폼 && (목.slice().sort((a,b) => a.r - b.r || a.n - b.n)[0] || {}).wc !== 폼) return [{ n:1, wc:폼, r:1, 손:false, t:시간값, tm:표준값, 기본:true, 부규:'입력폼 워크센터 문서 값' }];
+  if(손){ const 첫 = 목.slice().sort((a,b) => a.r - b.r || a.n - b.n)[0]; if(첫 && !첫.기본 && !첫.업체) return 목;
+    return [Object.assign({ t:시간값, tm:표준값, 손:false }, 첫, { n:손.n, wc:손.wc, r:1, 기본:true, 바꿈:true, 기wc:첫 ? 첫.기wc || 첫.wc : '', 업체:undefined, 단가처:undefined })].concat(목.filter(z => z !== 첫 && z.wc !== 손.wc).map((z, i) => Object.assign({}, z, { r:i + 2 }))); }
+  if(!규 || 완료잠긴번(p)) return 목;
   return [{ n:1, wc:규.wc, r:1, 손:false, t:시간값, tm:표준값, 기본:true, 부규:규.왜, 재엣:true }].concat(목.filter(z => z.wc !== 규.wc).map((z, i) => Object.assign({}, z, { r:i + 2 }))); }
 function 워크센터셈(p, 공){ const 목0 = 워크센터원(p, 공); if(p===공정기본) return 목0;
   { const 업 = 조립업체(p, 공); if(업){ const 있 = new Set(업.map(z => z.wc)); return 업.concat(목0.filter(z => !있.has(z.wc)).map((z, i) => Object.assign({}, z, { r:업.length + i + 1 }))); } }   /* v2.291.0 */
@@ -768,7 +819,7 @@ function 워크센터셈(p, 공){ const 목0 = 워크센터원(p, 공); if(p===�
   const 품g = 공통번묶(p), 품목 = 품g ? 워크센터원(품목기본 + 품g.id, 공) : 워크센터원(품목번앞 + p, 공);   /* v2.123.0 공통반자재가 아니면 품목별에서 고른 그 품번 */   /* v2.116.0 공통반자재 = 품목별 기본값 먼저 */
   const 다 = Object.assign({}, 입력[p] || {}); for(const [x, v] of 더럽){ const [pp, k] = x.split('\t'); if(pp===p) 다[k] = v; }
   let 자목 = [], 자번 = '', 제번 = ''; if(!품목.length){ const c = 품목제품(p); if(c){ const 목z = 워크센터원(제품기본앞 + c, 공); if(목z.length){ 자목 = 목z; 제번 = c; } } }   /* v2.122.0 제품별(임시 차례: 품목별 다음 · 자재별 앞) */
-  const 부규 = 품목.length ? null : 본사재단(p, 공) || 부속워크(p, 공);   /* v2.290.0 · v2.322.0 본사재단 */
+  const 부규 = 품목.length ? null : 본사재단(p, 공) || 부속워크(p, 공) || 문경첩워크(p, 공);   /* v2.290.0 · v2.322.0 본사재단 */
   if(!품목.length && !제번) for(const c of 품목자재(p)){ const 목z = 워크센터원(자재기본앞 + c, 공); if(목z.length){ 자목 = 목z; 자번 = c; break; } }   /* v2.121.0 자재별 = 품목별 다음 · 공정별 앞 */
   const 기 = (품목.length ? 품목 : 부규 ? [부규] : 본조 ? [] : 자목.length ? 자목 : 워크센터원(공정기본, 공)).slice().sort((a,b) => a.r - b.r || a.n - b.n).map(z => { const 바 = String(다['wcb@' + 공 + '@' + z.n] || '').trim();   /* v2.120.0 기본값 자리를 이 품목이 고른 워크센터 */
     return Object.assign({}, z, { 기본:true, 품기본:!!품목.length, 자기본:자번, 제기본:제번 }, 바 ? { 기wc:z.wc, wc:바, 바꿈:true } : {}); });
@@ -783,8 +834,8 @@ function 외주후보(p, 공){ const 본 = new Set(), 목 = [];
   for(const z of 워크센터들(p, 공).slice().sort((a,b) => a.r - b.r || a.n - b.n)){ const 워 = 워크센터목록.find(w => w.이름===z.wc);
     if(!워 || !워.거래처 || 본.has(워.거래처)) continue; 본.add(워.거래처); 목.push({ 거래처:워.거래처, wc:z.wc, r:z.r }); }
   return 목; }
-const 외주처칸 = (p, 공, j, z) => { const k = '외주처@' + 공 + '@' + j; if(단가처워크(p, 공)) return { v:z.거래처, 참:1, t:z.거래처 + ' 단가표' };   /* v2.311.0 단가표 거래처가 이김(저장 값 그대로) */
-  return { v:저값(p, k, z.거래처), 편:{ p, k }, 드롭:1, t:`제품별공정별워크센터등록 우선순위 ${z.r} 워크센터 「${z.wc}」 의 외주거래처 — 고치면 이 품목 값이 됨` }; };
+const 외주처칸 = (p, 공, 일) => { const v = (워크센터목록.find(w => w.이름 === 일.wc) || {}).거래처 || '', t = `제품별공정별워크센터등록 우선순위 1 워크센터 「${일.wc}」 와 같은 값 하나`;
+  return 일.조혼 ? { v, t } : { v, 편:{ p, k:업체열쇠(공, 일) }, 드롭:1, t:t + ' — 고치면 둘 다 바뀜' }; };   /* v2.394.0 */
 const 일순위 = (p, 공) => { const 목 = 워크센터들(p, 공); return 목.length ? 목.slice().sort((a,b) => a.r - b.r || a.n - b.n)[0] : null; };
 /* ── v2.55.0 사장님 「사업단위, 공정차수 등 빈칸은 무엇인가요. 영림원에서 이미 선택이 정해진 칸이면 해당 드롭다운 목록이 나타나게 해주세요. 공정차수 또한 앞 단계의 논리에 따라 자동 입력이 되는 부분 아닌가요?」
    선택지 = 기록 그대로: 사업단위 본사(500865·500299 조회조건 · 입력폼 사업단위 목록) · 시간단위 초·분·시·일(화면별-요령 「필수 칸 한눈에」 11-20) · 조달구분 구매·제작(11-04 — 자재 구매 / 반제품·재공품 제작) · 정산기준 수량(11-04 「사외 외주 = 수량」).
@@ -798,8 +849,10 @@ const 고를목록 = { 사업단위:['본사'], 시간:['초','분','시','일']
    살 = 살구색 글자 칸(td.살구 — 영림원 선택 목록 기록 없음, 글자 그대로 저장) · 드롭 = 고를목록·입력폼 완료 자료. 열쇠 → 목록 = 목록고름 */
 const 살말 = '영림원에 정해진 선택 목록 기록 없음 — 글자로 넣음';
 /* v2.66.0 사장님 「이곳의 규격은 품목등록업로드의 규격이 와도 될텐데요」 — 재공품 규격 기본 = 그 반제품 줄 화면 규격 · 손으로 고친 값 먼저 · 비면 주황 */
-const 재규칸 = (q, 기) => { const c = 글칸(q, '재규격', 기 ?? '', '재공품 규격 · 기본 = 품목등록업로드 반제품 규격'); if(!String(c.v).trim()){ delete c.살; c.모 = '재공품 규격 — 빈칸(기본 = 반제품 규격)'; } return c; };
+const 재규칸 = (q, 기) => { const c = 글칸(q, '재규격', 기 ?? '', '재공품 규격 · 기본 = 품목등록업로드 반제품 규격'); c.규기 = 기; if(!String(c.v).trim()){ delete c.살; c.모 = '재공품 규격 — 빈칸(기본 = 반제품 규격)'; } return c; };
 const 글칸 = (p, k, def, 왜, 꼭왜) => { const v = 저값(p, k, def ?? ''); const o = { v, 편:{ p, k }, 살:1, t:(왜 ? 왜 + ' · ' : '') + 살말 }; if(!String(v).trim() && 꼭왜) Object.assign(o, { 꼭:1, 모:'꼭 채울 칸 — ' + 꼭왜 }); return o; };
+/* v2.390.0 사장님 「앞으로로 입력폼에서 이렇게 적용되게 수정해줘 조립단가도 부가세 포함인데」 — 외주계약 부가세포함여부 처음 값 ✓ 인 공정(NC멤브레인 = 빈칸 그대로) · v2.392.0 사장님 「그럼 다 포함으로 하고 나중에 세부 수정하자」 — 곡면엣지·우라홈·조혼가공통합도 ✓ */
+const 부가세포함공정 = 공 => /^(재단|재공품재단|엣지|곡면엣지|우라홈|조혼가공통합|조립|수성표면가공|홀가공|nc|.*보링)$/.test(접미열쇠(공));
 const 고른칸 = (p, k, def, 왜) => ({ v:저값(p, k, def ?? ''), 편:{ p, k }, 드롭:1, t:왜 || '' });
 const 키목록 = { 재상태:'자재상태', 재내외:'내외자', 재중요:'중요도', 재단위:'기준단위', '검사@':'검사', '창구분@':'창고구분', '창안씀@':'검사', '센지정@':'검사', '통화@':'통화', '부가세@':'검사' };
 function 목록고름(k){ if(k==='사업단위') return 고를목록.사업단위; if(k.startsWith('wct@')) return 고를목록.시간; if(k.startsWith('조달@')) return 고를목록.조달; if(k.startsWith('정산@')) return 고를목록.정산;
@@ -831,7 +884,7 @@ const 담당자질문들 = [
 /* v2.75.0 사장님 「가공단가관리 조립은 다른 루트로 단가가 들어올 예정이니 삭제해주세요. 재단단가의 경우 입력된 단가에 계산으로 나온 소요량을 나누어 해당 입력부에 표기되어야 합니다.」
    외주단가 기본값 → {v, 말}. 조립 = 없음 · 재단 든 공정 = 가공단가(원장 1장) ÷ 그 품목 화면 재단률(재단셈 n = 원장 1장에서 나오는 부속 수) = 부속 1개 단가(소수 둘째 자리 반올림) · 그 밖 = 단가 그대로 */
 /* v2.87.0 사장님 「이제 업체별 단품명의 합계단가를 영림원품목등록과 연결하여 해당 단품의 조립비가 입력되어야 할 곳에 자동으로 입력되게 해줘」 — 조립 공정 외주단가 기본 = 업체별 단품명 「합계(VAT포함)」
-   (창고 `발주역입력_업체별단품단가/단가` 줄 {c 단품코드, k 조립비(VAT포함), l 철물비(VAT포함)} — 업체별단품.html v1.6.0 과 같은 셈 k+l, 한쪽만이면 그 값 · 소수 둘째 자리) · 짝 = 단품코드 = 품번(앞뒤 빈칸 뗌) · onSnapshot 실시간. 사람 값 먼저(저값). */
+   (담당자 전용 칸 `erp_prices/조립단가` 줄 {c 단품코드, k 조립비(VAT포함), l 철물비(VAT포함)} — 업체별단품.html v1.6.0 과 같은 셈 k+l, 한쪽만이면 그 값 · 소수 둘째 자리) · 짝 = 단품코드 = 품번(앞뒤 빈칸 뗌) · onSnapshot 실시간. 사람 값 먼저(저값). */
 /* v2.104.0 구매+가공 가공 단가 — 창고 발주역입력_보드매입/{거래처} 월별 표 · 발주역입력_영림원폼/{거래처} 「가공」 줄(값.x_kind) · _가공품목_{거래처}(완료보관 공정 · 고른 공정) → 공정(접미열쇠) = {v 최근 달 값, 달:[[월, 값]], 출처:[…], 여럿} · 값은 창고에만 */
 const 구가거래처 = ['현진산업'];
 let 구가단가 = new Map(), 구가공정 = new Set();   /* v2.147.0 구매+가공품 공정(접미열쇠) */
@@ -863,6 +916,10 @@ function 구가단가구독(){
       for(const s of 가공쌍거래처){ const 가 = (받[s] || {}).가 || {};
         for(const z of (((가.보내기 || {}).줄) || [])){ const 가번 = 트((z.자재등록 || {}).자재번호), 원 = 트((z.원장 || {}).자재번호); if(가번 && 원 && 가번 !== 원) 쌍.set(가번, 원); }
         for(const z of Object.values(가.완료보관 || {})){ const 가번 = 트((z.자재 || {}).자재번호), 원 = 트((z.원장 || {}).자재번호); if(가번 && 원 && 가번 !== 원 && !쌍.has(가번)) 쌍.set(가번, 원); } }
+      if((받['현진산업'] || {}).가){ const 가 = 받['현진산업'].가, 새재 = new Set();   /* v2.377.0 */
+        for(const [명, 번, 원] of [].concat((((가.보내기 || {}).줄) || []).map(z => [트((z.자재등록 || {}).자재명) + 트((z.가공 || {}).납품제품명), 트((z.자재등록 || {}).자재번호), 트((z.원장 || {}).자재번호)]),
+          Object.entries(가.완료보관 || {}).map(([k, z]) => [k + 트((z.자재 || {}).자재명), 트((z.자재 || {}).자재번호), 트((z.원장 || {}).자재번호)]))) if(번 && 원 && 번 !== 원 && 명.includes('재단')) 새재.add(번);
+        if(!본사재단자재 || [...새재].sort().join('\t') !== [...본사재단자재].sort().join('\t')){ 본사재단자재 = 새재; try{ 공정칠(); }catch(e){} } }
       const 글 = JSON.stringify([...쌍]); if(글 !== 가공쌍글){ 가공쌍 = 쌍; 가공쌍글 = 글; try{ BOM다시(); }catch(e){} } }
     try{ if(계산시트[고른]) 계산그리기(고른); }catch(e){} try{ 흐름상태예약(); }catch(e){} try{ 모두보내기(); }catch(e){} };
   for(const s of 구가거래처){ 받[s] = {};
@@ -872,7 +929,7 @@ function 구가단가구독(){
   for(const s of 가공쌍거래처) if(!구가거래처.includes(s)){ 받[s] = {};   /* v2.321.0 */
     onSnapshot(doc(window.db, ...자, '발주역입력_영림원폼', '_가공품목_' + s), d => { 받[s].가 = d.exists() ? d.data() : null; 셈(); }, () => {}); }
 }
-let 조립단가 = new Map();
+let 조립단가 = new Map(), 조립단가읽음 = false;   /* 읽음 = 담당자 전용 칸에서 실제로 받음(못 받았으면 등록저장 안 함 — 빈 단가가 넘어가지 않게) */
 /* v2.218.0 사장님 지시(분배 방 전달) — 품목등록업로드 제품 줄 「색상」(구매자재설정 색상 · 끝 「신규색상입력」) → 그 제품 부속(반제품) 줄 자동 값(손 값보다 먼저)
    부속명에 「마이다」가 들었고 공정흐름이 NC멤브레인이 아니면(v2.239.0) 또는 부속명(원래 품명 끝)이 색A 와 똑같으면(뒤 R·L·번호만 허용 — v2.226.0) = 보드두께 18 · 합판코드 「색상×18」 보드 · 엣지두께 1 · 필름코드 「색상×18」 엣지 / 속고 = 합판코드 「색상×2.7 속고」 보드 / 서랍재 = 합판코드 「색상×12」 보드
    구매자재설정 칸이 비면 그 칸은 자동 없음(입력 그대로) · 속고·서랍재 = 엣지 칸 늘 막음(색상 상관없음) · 제품 색상 = _입력 값[제품]['색상'] = 색상 id(이름 고쳐도 그대로) · 영림원 등록 완료 제품(제품완료 — 입력폼 원본) = 못 고름 */
@@ -888,6 +945,7 @@ function 색부속(p){ const t = 공꼬리.get(p); if(!t) return ''; if(t.includ
   if(t.trim().replace(/[RL\d]+$/, '') === '서랍쫄대') return '서랍쫄대';
   if(t.trim().startsWith('백판넬')) return '백판넬';   /* v2.243.0 사장님 「구매자재설정 값이 적용되면 되는거 아님?」 — 「백판넬」 로 시작(백판넬(2.7t) 등) = 색상 따라 구매자재설정 2.7 백판넬 보드 */   /* v2.242.0 사장님 「품목등록 고정값으로 코드정리해줘」 — 서랍쫄대 = 똑같은 이름(끝 R·L·숫자 허용, 전면쫄대 아님) · 전 제품 고정값 */
   if(t.includes('마이다') && !NC흐름(p)) return 'A';   /* v2.239.0 사장님 「마이다 라는 단어를 포함했을때」·「공정이 NC멤브레인일때 제외」 — 마이다S 등 포함 · 다른 이름(보호대 포함)은 그대로 똑같은 이름만 */
+  if(t.trim() === '뒷판' && 조혼값.has(p)) return 'A';   /* v2.425.2 사장님 「뒷판과 백판넬은 다른 개념 입니다」 — 조혼 「뒷판」 = 18T(얇은 뒷판은 백판넬로 넘어옴) */
   return 색A.includes(t.trim().replace(/[RL\d]+$/, '')) ? 'A' : ''; }
 /* v2.241.0 사장님 「모든 서랍재 포함 자재는 1가지야 엣지필름도1가지고 속고도 1가지고 -이거는 제품색상과 상관없어 전제품이그래」·「이규칙을 품목등록업로드에 고정값으로 넣어 - 단 이를 변경하려고 하면 경고가 뜨게 해줘」
    서랍재·속고(색부속) = 전 제품 고정값(색상·색상 유무 상관없음 · 값 = 공용 색상두께자재.고정 한 곳) — 서랍재 합판코드·필름코드 · 속고 합판코드
@@ -912,11 +970,10 @@ function 고정칠(통 = 받은[품목시트]){   /* v2.241.0 */
   if(!통 || !통.querySelector) return;
   통.querySelectorAll([...색칸].map(k => `td[data-k="${k}"]`).join(',')).forEach(td => { const p = td.parentNode.dataset.p, k = td.dataset.k; if(!p || td.classList.contains('편집중')) return;   /* v2.243.0 백판넬 · v2.244.0 색상 자동 칸 모두 = 제품 색상이 있는데 구매자재설정 그 칸 빈칸 → 빈칸 + 빨강(확인필요) */
     const b = td.classList.contains('엣지막') || (k === '필름코드' && !엣지있음(p)) ? null : 색빈(p, k);
-    if(b){ td.classList.add('꼭'); td.textContent = ''; td.title = td.dataset.알림 = b.왜; td.dataset.백빔 = '1'; }
+    if(b){ td.classList.add('꼭'); 글넣기(td, ''); td.title = td.dataset.알림 = b.왜; td.dataset.백빔 = '1'; }
     else if(td.dataset.백빔){ delete td.dataset.백빔; const c = 색값(p, k); if(c){ td.textContent = c.v; td.title = td.dataset.알림 = c.근거; } if(td.textContent.trim()) td.classList.remove('꼭'); } });   /* v2.244.2 색상표가 다시 채워지면 = 값 다시 보임 · 빨강 풀림 */
   통.querySelectorAll('td[data-k="합판코드"],td[data-k="필름코드"]').forEach(td => { if(td.classList.contains('편집중')) return;
     const p = td.parentNode.dataset.p, f = p ? 고정값(p, td.dataset.k) : null, 손 = f ? 고정손값(p, td.dataset.k) : '', 바 = !!f && 고정바꿈(p, td.dataset.k), 다름 = !!f && !!손 && 손 !== f.v && 바;   /* v2.244.0 주황 = 확인창으로 바꾼 값만 · 옛 손 값 = 참고용(규칙값 보임) */
-    td.classList.toggle('고정다름', 다름);
     if(f){ if(!td.title || td.dataset.고정말 === td.title){ td.title = 다름 ? f.근거 + ' · 확인창으로 바꾼 값 ' + 손 : (손 && 손 !== f.v ? f.근거 + ' · 옛 손 값 ' + 손 + '(참고용)' : f.근거); td.dataset.고정말 = td.title; } }
     else if(td.dataset.고정말 != null){ if(td.title === td.dataset.고정말) td.removeAttribute('title'); delete td.dataset.고정말; } });
   try{ 짝빈칠(통); }catch(e){} }
@@ -951,16 +1008,17 @@ function 색판(){ const 고 = []; for(const p of Object.keys(입력)) if((입�
 function 색td(p, 반, 완){ if(반) return '<td class="막음" data-k="색상" data-알림="부속 — 제품 색상을 따름"></td>';
   const id = String(원값(p, '색상') || '').trim(), 명 = id ? 색이름(id) : '', 없 = id && 명 == null;
   if(완) return `<td class="막음" data-k="색상" data-알림="영림원 등록 완료 제품 — 색상 못 고름" title="영림원 등록 완료 제품 — 색상 못 고름">${글(명 || id)}</td>`;
-  return `<td class="편 드롭칸${파랑(p, '색상') ? ' 저장값' : ''}${없 ? ' 꼭' : ''}" data-k="색상"${없 ? ` title="${글('색상 「' + id + '」 — 구매자재설정에 없음')}"` : ''}>${글(명 || id)}</td>`; }
-function 조립단가구독(){
-  const { doc, onSnapshot } = window.fbRead;
-  onSnapshot(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_업체별단품단가','단가'), d => {
+  return `<td class="편 드롭칸${없 ? ' 꼭' : ''}" data-k="색상"${없 ? ` title="${글('색상 「' + id + '」 — 구매자재설정에 없음')}"` : ''}>${글(명 || id)}</td>`; }
+function 조립단가구독(){   /* erp_prices/조립단가 = 입력폼 승인된 사람만 읽힘 · 받는 곳 = 영림원품목등록_폼.js */
+  const 받 = x => {
+    조립단가읽음 = !!(x && Array.isArray(x.줄) && x.줄.length);
     const 새 = new Map();
-    for(const z of ((d.exists() && d.data().줄) || [])){ const c = String(z.c ?? '').trim(), k = z.k != null && z.k !== '' ? +z.k : null, l = z.l != null && z.l !== '' ? +z.l : null;
+    for(const z of ((x && x.줄) || [])){ const c = String(z.c ?? '').trim(), k = z.k != null && z.k !== '' ? +z.k : null, l = z.l != null && z.l !== '' ? +z.l : null;
       if(c && (k != null || l != null)) 새.set(c, { 합:Math.round(((k || 0) + (l || 0)) * 100) / 100, k, l }); }
     조립단가 = 새;
     try{ if(계산시트[고른]) 계산그리기(고른); }catch(e){} try{ 흐름상태예약(); }catch(e){} try{ 모두보내기(); }catch(e){}
-  }, () => {});
+  };
+  window.폼조립단가받음 = 받; if(window.폼조립단가대기) 받(window.폼조립단가대기[0]);
 }
 const 손값 = (p, k) => 더럽.has(열쇠(p, k)) || (입력[p] || {})[k] !== undefined;
 /* v2.106.0 두께별 단가 — 가공단가관리 _입력.값['#가공단가']['단가@{공정}@{두께}'] · 손으로 더한 두께 = '두께@{공정}@{두께}' 표시 · 맞춤 = 두께값들(합판 — 소수점 읽기 27 → 2.7 · 2.7 ≈ 3) */
@@ -1023,7 +1081,7 @@ function 진아명세구독(){ const { doc, onSnapshot } = window.fbRead; if(!on
   const 모두 = 단가처들.length + 1;   /* v2.332.0 + _진아거래명세2025 */
   for(const 처 of [...단가처들, { 접:'진아2025', 문서:진아2025문서 }]){ const 다 = () => { 단가처읽음.add(처.문서); if(단가처읽음.size === 모두) 진아읽음 = true; };
     onSnapshot(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_영림원폼',처.문서), d => {
-      단가처자료[처.문서] = d.exists() ? d.data() : {}; 다(); 진아묶음들 = 진아묶음합침(); 캐시비움(); try{ 공통확인(); }catch(e){ console.warn('단가표 공통', e); } try{ BOM다시(); }catch(e){} try{ 연동칠(); }catch(e){} }, () => { 다(); }); } }
+      단가처자료[처.문서] = d.exists() ? d.data() : {}; 다(); 판지도 = 판지도셈(); 진아묶음들 = 진아묶음합침(); 캐시비움(); try{ 공통확인(); }catch(e){ console.warn('단가표 공통', e); } try{ BOM다시(); }catch(e){} try{ 연동칠(); }catch(e){} }, () => { 다(); }); } }
 /* v2.229.0 분배 방(사장님 「필름 소요 = 2.5M당 생산량을 적고」 · 모든 필름 2.5M 고정) — 단가표 필름 = 가공 소요자재 중 원장(대분류 md·pb · 이은 부속의 합판코드) 아닌 것.
    영림원 = 1M당 생산량 = 생산량 ÷ 2.5, 소수 둘째 자리까지 올림 → 부속 BOM NC멤브레인 공정 줄 「M · 1/그 값」. 생산량 빈칸 = 줄 없음(단가표가 빨강). 셈 = 보드매입현황 진아일M 과 같음 */
 const 진아일M = 량 => { const n = Number(String(량 ?? '').trim().replace(/,/g, '')); return n > 0 ? String(Math.ceil(n / 2.5 * 100 - 1e-7) / 100) : ''; };
@@ -1032,6 +1090,21 @@ function 단가가공품(번){ const n = String(번 ?? '').trim().toLowerCase();
   for(const 처 of 단가처들){ const 묶 = (단가처자료[처.문서] || {}).묶음 || {};
     for(const g of Object.values(묶)) if(g && !(g.부속 || []).some(p => String(p ?? '').trim()) && (g.자재 || []).length && String(g.번 ?? '').trim().toLowerCase() === n) return { code:String(g.번).trim(), name:String(g.명 ?? '').trim() || null, spec:String(g.규 ?? '').trim() || null, 처:처.처, 임:/^임시/.test(String(g.번).trim()) }; }
   return null; }
+/* v2.393.0 외주 반제품 = 부속 없는 단가표 줄에 「공정」 이 적힌 것(수성래핑 갤러리판) — 도어가 쓰는 판을 품목 줄(반제품)로 따로 보냄: 흐름 = 그 공정 하나 · 소요 = 단가표 원장 · 외주 = 그 단가표 거래처·가장 늦은 단가. 「공정」 이 없는 줄 = 전과 같음 */
+let 판지도 = new Map();
+function 판지도셈(){ const 트 = v => String(v ?? '').trim(), m = new Map();
+  for(const 처 of 단가처들){ const x = 단가처자료[처.문서] || {};
+    for(const [키, g] of Object.entries(x.묶음 || {})){ if(!g || !트(g.공정) || !트(g.번) || !트(g.명) || (g.부속 || []).some(트)) continue;
+      const 늦 = (x.줄 || []).filter(z => 진아묶키(z) === 키).sort((a, b) => String(b.일자).localeCompare(String(a.일자)))[0];
+      m.set(트(g.번), { 번:트(g.번), 명:트(g.명), 규:트(g.규), 중:트(g.중), 소:트(g.소), 처:처.처, 공정:트(g.공정), 단:늦 ? 트(늦.단가) : '', 자재:(g.자재 || []).filter(z => 트(z.번)) }); } }
+  return m; }
+function 판줄넣기(조각){ if(!판지도.size) return 조각;
+  const I = k => 품목칸.indexOf(k), pi = I('품번'), mi = I('모품목(상위 품번)'), 놓음 = new Set(), 묶 = new Map(공통묶음들().map(g => [g.id, g]));
+  return 조각.map(z => z && z.flatMap(r => { const g = r.공묶 && 묶.get(r.공묶), 판들 = g && g.진아 ? g.자재.map(x => 판지도.get(String(x.번 ?? '').trim())).filter(Boolean) : []; if(!판들.length) return [r];
+    return [r].concat(판들.filter(판 => { const k = 판.번 + '\t' + r.v[mi]; return !놓음.has(k) && 놓음.add(k); }).map(판 => { const v = Array(품목칸.length).fill(null), 둠 = (k, x) => { const i = I(k); if(i >= 0) v[i] = x; };
+      for(const k of ['품목자산분류', '품목상태', '내외자구분', '중요도', '기준단위', '세트품목여부', 'Lot 관리 여부', 'Serial 관리 여부', '사내Loss율', '외주Loss율', '모품목(상위 품번)']) 둠(k, r.v[I(k)]);
+      둠('품명', 판.명); v[pi] = 판.번; 둠('규격', 판.규); 둠('품목대분류', 공통대); 둠('품목중분류', 판.중); 둠('품목소분류', 판.소);
+      return { v, 행:'판' + 판.번, 판:판.번 }; })); })); }
 const 진아자재인 = (z, 원) => { const 번 = String(z.번 ?? '').trim(), 가 = 단가가공품(번), x = 가 || (폼자재 || []).find(m => m.code === 번) || 자재찾기(번); return { 번, x, 가, 원장:!!가 || 원.has(번.toLowerCase()) || !!(x && /^(md|pb)$/i.test(String(x.big || '').trim())) }; };   /* v2.307.0 진아 원장 가름 = md·pb 그대로(현진가공 안 넣음) */
 const 진아원장코드 = g => new Set(g.줄.map(p => 값NC(p, '합판코드').trim().toLowerCase()).filter(Boolean));
 function 진아필름줄(g){
@@ -1061,6 +1134,8 @@ function 진아부속목록(){ return 전체로(() => {
   return 밖; }); }
 function 가공비직접(p){ const f = 접미열쇠(BOM흐름(p).v); if(!f) return null; for(const k of Object.keys(가공비직접흐름)) if(접미열쇠(k) === f) return 가공비직접흐름[k]; return null; }
 function 가공단가기(o, 공){
+  { const 단 = 단가처워크(o.p, 공), 일 = 단 && 일순위(o.p, 공); if(일 && 일.바꿈 && 일.wc !== 단.wc) return { v:'', 말:`「${일.wc}」 단가 모름 — 단가표는 ${단.단가처}` }; }   /* v2.394.0 단가표 업체를 손으로 바꾸면 그 단가표 단가 안 씀 */
+  { const 판 = 판지도.get(o.p); if(판) return { v:판.단, 말:판.처 + ' 단가표 가장 늦은 단가' }; }   /* v2.393.0 */
   if(AMT통합인(공)){   /* v2.363.0 */
     if(AMT여러제품(o.p)) return { v:'', 말:'여러 제품이 함께 쓰는 부속 — 제품마다 나눈 단가가 다를 수 있어 자동으로 안 넣음' };
     const z = AMT나눔(o.모), v = z.값.get(o.p); return { v:v == null ? '' : String(v), 말:z.왜 || `AMT 제품단가 ${AMT제품단가(o.모).v} 를 규격 면적 비율로 나눈 값`, 틀:z.왜 }; }
@@ -1098,10 +1173,11 @@ function 가공단가기(o, 공){
   const 단 = 두t.단 || String(저값(가공단가, '단가@' + 공, 구가값(공)) ?? '').trim(); if(!단) return { v:'', 말:'' };   /* v2.104.0 기본 = 구매+가공 가공 단가 */
   if(/보링/.test(공)){   /* v2.91.0 사장님 「외주계약등록 보링단가 계산방식- 가공단가 관리의 보링단가*품목등록업로드의 해당부속 보링수량 입니다.」 */
     const 수 = +단.replace(/,/g, ''); if(!isFinite(수)) return { v:'', 말:`가공단가관리 ${공} 단가 「${단}」 가 숫자가 아님` };
-    const b = 보링수량값(o.p, o.모, o.규), 개 = +String(b.v).replace(/,/g, '');
-    if(!b.v || !isFinite(개)) return { v:'', 말:`품목등록업로드 보링수량 ${b.v ? '「' + b.v + '」 가 숫자가 아님' : '빈칸'} — 보링 단가 = 가공단가관리 ${공} 단가 × 보링수량` };
+    const 경 = /경첩/.test(공), g = 경 ? 경첩고름(o.p, o.모, o.규) : null, 칸 = g && !g.옛 ? '경첩보링수량' : '보링수량';   /* v2.407.0 */
+    const b = 경 ? { v:g.v, 말:g.손 ? '품목등록업로드 입력' : g.옛 ? '등록된 셈' : '명세 자동' } : 보링수량값(o.p, o.모, o.규), 개 = +String(b.v).replace(/,/g, '');
+    if(!b.v || !isFinite(개)) return { v:'', 말:`품목등록업로드 ${칸} ${b.v ? '「' + b.v + '」 가 숫자가 아님' : '빈칸'} — ${공} 단가 = 가공단가관리 ${공} 단가 × ${칸}` };
     const v = String(Math.round(수 * 개 * 100) / 100);
-    return { v, 말:`가공단가관리 ${공} 단가 ${단} × 보링수량 ${b.v}(${b.말}) = ${v}` }; }
+    return { v, 말:`가공단가관리 ${공} 단가 ${단} × ${칸} ${b.v}(${b.말}) = ${v}` }; }
   if(!/재단/.test(공)) return { v:단, 말:'가공단가관리에서 옴' };
   const 수 = +단.replace(/,/g, ''); if(!isFinite(수)) return { v:'', 말:`가공단가관리 ${공} 단가 「${단}」 가 숫자가 아님` };
   const r = 재단셈(o.p, o.모, o.규); if(!r.n) return { v:'', 말:`재단률 없음 — ${r.왜 || ''} · 가공단가관리 ${공} 단가 ÷ 재단률` };
@@ -1174,7 +1250,7 @@ const 계산시트 = {
         if(!o.공들.length) 공정.push(머리.concat([모('', 흐름없말(o)), 모('', 흐름없말(o)), 모('', 흐름없말(o)), '', '', '', '', '', '', '', '', '', '']));
         o.공들.forEach((공, i) => { const 끝 = i===o.공들.length-1, 중간 = !끝;
           const 일 = 일순위(o.p, 공);   /* v2.52.0 워크센터 = 제품별공정별워크센터등록 우선순위 1 */
-          const 워칸 = 일 && 일.기본 && !일.업체 ? { v:일.wc, 기:'공정별 워크센터 기본값에서 옴' } : { v:일 ? 일.wc : '', 편:{ p:o.p, k:'wc@' + 공 + '@' + (일 ? 일.n : 1) }, 드롭:1 };   /* v2.70.0 기본값 줄 = 기본값 탭에서만 고침 */   /* v2.59.0 드롭(입력폼 워크센터 완료) — 고르면 제품별공정별워크센터등록 그 공정 우선순위 1 줄이 바뀜(같은 저장 열쇠) */
+          const 워칸 = 일 && 일.기본 && !일.업체 ? { v:일.wc, 기:'공정별 워크센터 기본값에서 옴' } : { v:일 ? 일.wc : '', 편:{ p:o.p, k:일 ? 업체열쇠(공, 일) : 'wc@' + 공 + '@1' }, 드롭:1 };   /* v2.70.0 기본값 줄 = 기본값 탭에서만 고침 */   /* v2.59.0 드롭(입력폼 워크센터 완료) — 고르면 제품별공정별워크센터등록 그 공정 우선순위 1 줄이 바뀜(같은 저장 열쇠) */
           if(일) 워칸.t = '제품별공정별워크센터등록 우선순위 ' + 일.r + ' 줄과 같은 값'; else Object.assign(워칸, { 꼭:1, 모:'꼭 채울 칸 — ' + 워크말(o, 공, 중간) + ' · T 시험: 비면 「[ 워크센터 ] 필수항목이 누락되었습니다.」로 저장 막힘(11-05 · 11-22)' });
           공정.push(머리.concat([i+1, 공정글(o, 공), 끝 ? i+1 : i+2, 워칸,
             ...(일 ? (v => [시간꼭(설(v[0], '제품별공정별워크센터등록 우선순위 1 줄 시간단위'), 'wct', '제품별공정별워크센터등록 우선순위 1 줄 시간단위'), 시간꼭(설(v[1], '제품별공정별워크센터등록 우선순위 1 줄 표준 작업시간'), 'wctm', '제품별공정별워크센터등록 우선순위 1 줄 표준 작업시간')])([일.t, 일.tm]) : [설(시간값, 통일말), 설(표준값, 통일말)]),   /* v2.65.0 빈칸·0 = 빨강 */   /* v2.55.0 500299 공정 표 시간 = 우선순위 1 워크센터 줄(11-04 기록) */
@@ -1188,9 +1264,9 @@ const 계산시트 = {
           const 빈 = (k, v) => String(v ?? '').trim()==='' ? 모('', BOM모자말(행, k, r, 칸)) : v;
           소요자재.push(머리.concat([g(r,'표시순서'), 투 ? 공정글(o, 투) : 모('', 흐름없말(o)), 빈('하위품명', g(r,'하위품명')), 빈('하위품번', g(r,'하위품번')), g(r,'하위규격'),
             빈('투입단위', g(r,'투입단위')), 빈('소요량(분자)', g(r,'소요량(분자)')), 빈('소요량(분모)', g(r,'소요량(분모)')),
-            (번 => { const 재 = (폼자재원 || []).some(m => String(m.code||'').trim()===번 && m.asset==='재공품'), 기 = 행==='조립' || 재 ? '제작' : '구매', k = '조달@' + 투 + '@' + 번, v = 저값(o.p, k, 기);   /* v2.55.0 조달구분 = 구매·제작 드롭, 기본 = 기록(자재 구매 / 반제품·재공품 제작) */
+            (번 => { const 재 = (폼자재원 || []).some(m => String(m.code||'').trim()===번 && m.asset==='재공품'), 기 = 행==='조립' || 재 || 판지도.has(번) ? '제작' : '구매', k = '조달@' + 투 + '@' + 번, v = 저값(o.p, k, 기);   /* v2.55.0 조달구분 = 구매·제작 드롭, 기본 = 기록(자재 구매 / 반제품·재공품 제작) */
               return Object.assign({ v, 편:{ p:o.p, k }, 드롭:1, t:'기록: 자재 = 구매 · 반제품·재공품 = 제작(11-04 · 11-21)' }, v ? {} : { 모:'조달구분 — 구매 · 제작' }); })(String(g(r,'하위품번')).trim()),
-            행==='조립' ? '반제품' : '', 행==='조립' ? 글칸(o.p, '반차@' + String(g(r,'하위품번')).trim(), '00', '기록: 반제품공정차수 00(11-04)') : '', g(r,'사내Loss율'), g(r,'사외Loss율'),
+            행==='조립' || 판지도.has(String(g(r,'하위품번')).trim()) ? '반제품' : '', 행==='조립' || 판지도.has(String(g(r,'하위품번')).trim()) ? 글칸(o.p, '반차@' + String(g(r,'하위품번')).trim(), '00', '기록: 반제품공정차수 00(11-04)') : '', g(r,'사내Loss율'), g(r,'사외Loss율'),
             글칸(o.p, '위치@' + 투 + '@' + String(g(r,'하위품번')).trim(), '', '조립위치'), 글칸(o.p, '특이@' + 투 + '@' + String(g(r,'하위품번')).trim(), '', '특이사항')])); }   /* v2.64.0 */
         /* v2.45.0 첫 공정에 들어가는 자재 줄이 없으면(예: 재공품재단 백판넬) 빨간 빈 줄 — T 11-21 시험: 그 공정 소요자재에 재공품 1/1 */
         if(o.반 && o.공들.length && !줄.some(r => (r.투 || g(r,'공정'))===o.공들[0])){ const 왜 = `첫 공정 「${o.공들[0]}」에 들어갈 자재가 없음 — 11-21 백색코-재단 시험: 이 공정 소요자재에 앞 가공 재공품 1/1`;
@@ -1228,7 +1304,7 @@ const 계산시트 = {
           const 원n = 워크센터원(o.p, 공).map(z => z.n), 빈n = (원n.length ? Math.max(...원n) : 0) + 1;   /* v2.70.0 빈 줄 = 품목 자기 줄 다음 · v2.205.0 본사 매입처 자동 줄 다음 */
           for(const z of 목.concat(목.length ? [] : [{ n:빈n, wc:'', r:'' }])){ const 잠 = z.기본 && !z.업체;   /* v2.210.0 더 넣는 빈 줄 없음(워크센터가 하나도 없을 때만 고르는 빈 줄) */   /* v2.70.0 기본값 줄 = 기본값 탭에서만 고침 */
             const 워 = 워크센터목록.find(w => w.이름===z.wc), 빈 = !z.wc;
-            const 워칸 = { v:z.wc, 편:{ p:o.p, k:'wc@' + 공 + '@' + z.n }, 드롭:1, 기:z.업체 ? `업체별 단품명 「${별명(z.업체)}」 에 든 제품 — 고치면 이 품목 값이 됨` : z.기본 ? '공정별 워크센터 기본값에서 옴 — 고치면 이 품목 값이 됨' : '' };   /* v2.205.0 */
+            const 워칸 = { v:z.wc, 편:{ p:o.p, k:업체열쇠(공, z) }, 드롭:1, 기:z.업체 ? `업체별 단품명 「${별명(z.업체)}」 에 든 제품 — 고치면 이 품목 값이 됨` : z.기본 ? '공정별 워크센터 기본값에서 옴 — 고치면 이 품목 값이 됨' : '' };   /* v2.205.0 */
             if(빈 && !목.length) Object.assign(워칸, { 모:'꼭 채울 칸 — ' + 워크말(o, 공, !끝), 꼭:1 });   /* v2.323.0 본사매입 까닭 걷어냄 */
             else if(빈) 워칸.t = '워크센터를 더 넣으려면 여기서 고름';
             else if(워크센터읽음 && !워) Object.assign(워칸, { 모:'입력폼 워크센터등록 완료에 없음', 꼭:1 });
@@ -1238,7 +1314,7 @@ const 계산시트 = {
             if(잠){ 워칸.편 = { p:o.p, k:'wcb@' + 공 + '@' + z.n };   /* v2.120.0 기본값 줄도 워크센터 드롭 — 고르면 이 품목 값 */
               if(z.바꿈){ delete 워칸.기; 워칸.t = `이 품목 값 — 기본값 「${z.기wc}」 대신 · 지우면 기본값`; } else 워칸.기 = z.부규 ? '자동 — ' + z.부규 + ' — 고르면 이 품목 값이 됨' : (z.품기본 ? '품목별' : z.제기본 ? `제품별(${z.제기본})` : z.자기본 ? `자재별(${z.자기본})` : '공정별') + ' 워크센터 기본값에서 옴 — 고르면 이 품목 값이 됨'; delete 순칸.편; delete 순칸.살; 순칸.t = '';
               if(z.조혼){ delete 워칸.편; delete 워칸.드롭; delete 워칸.t; 워칸.기 = '조혼생산제품정보 줄 — 모든 공정 워크센터 조혼가구'; 순칸.기 = 워칸.기; }   /* v2.220.0 */
-              if(z.재엣){ delete 워칸.편; delete 워칸.드롭; 워칸.기 = '자동 — ' + z.부규 + ' — 바꾸려면 ' + (공 === '재단' ? '엣지' : '재단') + ' 워크센터를 고름'; } }   /* v2.334.0 */
+              }   /* v2.334.0 */
             { const 규 = z === 일z && 완료잠긴번(o.p) && 재엣규칙(o.p, 공);   /* v2.334.0 진행중·완료 = 값 그대로, 표시만 */
               if(규){ 워칸.cls = '규칙다름'; 워칸[워칸.모 ? '모' : 워칸.기 ? '기' : 't'] = `규칙과 다름 — ${규.왜}(입력폼 진행중·완료라 값은 그대로)`; if(메뉴잠긴번('워크센터', o.p)){ delete 워칸.편; delete 워칸.드롭; } } }
             const 시칸 = c => { if(잠){ delete c.편; delete c.드롭; delete c.살; } return c; };
@@ -1348,7 +1424,7 @@ const 계산시트 = {
         const 합 = c => Object.assign(c, { rs:g.진아 ? n : n + 1, 선:1 }), 참 = (v, t, 선) => Object.assign({ v, 참:1, t }, 선 ? { 선:1 } : {});
         const 섞 = (() => { const L = 들.filter(z => 도어쪽(String(z.v[pi] ?? '').trim(), String(z.v[ni] ?? '').trim()) === 'L').length, R = 들.filter(z => 도어쪽(String(z.v[pi] ?? '').trim(), String(z.v[ni] ?? '').trim()) === 'R').length; return L && R ? 'L·R 섞임 — 도어L ' + L + '줄 · 도어R ' + R + '줄' : ''; })();   /* v2.189.0 */
         const 진원 = g.진아 ? (() => { const 원 = 진아원장줄(g), 필 = 진아필름줄(g).filter(Boolean);   /* v2.236.2 진아 공통부속 원장 칸 = 단가표 원장(부속 원래 원장 아님) · 필름·단가 = 마우스 */
-          return { 밖:원.filter(Boolean).map(w => w.번).filter(b => 등록자재번 && 등록자재번.size && !등록자재번.has(String(b).trim())), v:원.filter(Boolean).map(w => w.번).join(' · '), t:[진말, ...원.filter(Boolean).map(w => '원장 ' + w.번 + (w.량 ? ' · 1매에서 ' + w.량 + '개' : ' · 소요량 빈칸')), ...필.map(f => '필름 ' + f.번 + ' · 1M에서 ' + (f.량 || '빈칸') + '개'), '단가 ' + (g.단 !== '' && g.단 != null ? Number(g.단).toLocaleString('ko-KR') + '원' : '빈칸')].join(' · ') }; })() : null;
+          return { 밖:원.filter(Boolean).map(w => w.번).filter(b => 등록자재번 && 등록자재번.size && !등록자재번.has(String(b).trim()) && !판지도.has(String(b).trim())), v:원.filter(Boolean).map(w => w.번).join(' · '), t:[진말, ...원.filter(Boolean).map(w => '원장 ' + w.번 + (w.량 ? ' · 1매에서 ' + w.량 + '개' : ' · 소요량 빈칸')), ...필.map(f => '필름 ' + f.번 + ' · 1M에서 ' + (f.량 || '빈칸') + '개'), '단가 ' + (g.단 !== '' && g.단 != null ? Number(g.단).toLocaleString('ko-KR') + '원' : '빈칸')].join(' · ') }; })() : null;
         들.forEach((z, i) => { const 명 = 참(String(z.v[ni] ?? '').trim(), '원래 품명 — 모품목 ' + String(z.v[mi] ?? '').trim(), !i), 번 = Object.assign(참(String(z.v[pi] ?? '').trim(), g.진아 ? '원래 품번 — ' + 진말 : '원래 품번 — 지우면 이 묶음에서 뺌', !i), g.진아 ? {} : { 편:{ p:공통자리, k:'#빼@' + g.id + '@' + String(z.v[pi] ?? '').trim() } });   /* v2.133.0 빼기 */
           if(다른(크들[i])){ 명.모 = 차말(크들[i]); 번.모 = 차말(크들[i]); }
           /* v2.132.0 사장님 「공통반자재 — 목록에 해당 품명에 소요되는 원장 표기가 보이게 해주세요」 — 줄마다 그 반제품 원장(합판코드 보이는 값 = BOM 재단 하위와 같은 값) · 묶음 원장과 다르면 주황 */
@@ -1434,7 +1510,7 @@ const 계산시트 = {
       const 공칸 = 공 => !쓰는.has(공) && !(접미열쇠(공) in 공정접미) && !완있(공) ? { v:공, 모:'입력폼 공정 완료에 없음 — 손으로 더한 공정' } : 공;   /* v2.102.0 주황 */
       const R = window.원장재단수량 || { 기본:{ 전단컷:5, 톱날:4.5 } }, fc = R.기본.전단컷, bt = R.기본.톱날;
       const 논리 = 공 => /엣지/.test(공) ? '외주계약 엣지 외주단가 = ((규격 앞숫자 W × 엣지W + 규격 뒷숫자 D × 엣지D) ÷ 1000) × 그 부속 엣지두께·보드두께 칸 단가(소수 둘째 자리)'   /* v2.89.0 */
-        : /보링/.test(공) ? '외주계약 보링 외주단가 = 이 단가 × 품목등록업로드 그 부속의 보링수량(소수 둘째 자리)'   /* v2.91.0 */
+        : /보링/.test(공) ? '외주계약 보링 외주단가 = 이 단가 × 품목등록업로드 그 부속의 ' + (/경첩/.test(공) ? '경첩보링수량' : '보링수량') + '(소수 둘째 자리)'   /* v2.91.0 */
         : /우라홈/.test(공) ? '외주계약 우라홈 외주단가 = 이 단가(두께 단가가 있으면 그 단가) × (품목등록업로드 규격 W ÷ 1000)(소수 둘째 자리)'   /* v2.141.0 */
         : /재단/.test(공) ? `원장 소요량 = 1/원장당 · 원장당 = ⌊(원장W−${fc}+${bt})÷(부속W+${bt})⌋ × ⌊(원장D−${fc}+${bt})÷(부속D+${bt})⌋(결보호 X 면 돌려 더 많은 쪽) · 부속 = 규격 · 원장 = BOM 재단 줄 하위규격(없으면 2440×1220) · 에이엠티 재단편집 값이 있으면 그 값` : '';
       const 코드들 = 공들.map(공 => 가공코드(공)), 코드칸 = (공, i) => { const 기 = 공정접미[접미열쇠(공)] || '', 키 = 가공코드키들().filter(x => 접미열쇠(x)===접미열쇠(공)).find(x => 파랑(가공단가, '코드@' + x) || 더럽.has(가공단가 + '\t코드@' + x)) || 공;
@@ -1456,8 +1532,10 @@ const 계산시트 = {
           const c = 글칸(가공단가, k, 옛, `가공단가 — ${공} 엣지두께 ${e} · 보드두께 ${b} · 외주계약 ${공} 외주단가 = ((W×엣지W + D×엣지D) ÷ 1000) × 이 단가`, 쓰는칸.has(e + '@' + b) ? `${공} 엣지두께 ${e} · 보드두께 ${b} 단가 — 외주계약등록 외주단가에 필요` : '');
           if(옛 && !파랑(가공단가, k) && !더럽.has(가공단가 + '\t' + k)) c.기 = `옛 엣지 단가(보드두께 ${b} 두께 단가 또는 기준단가) — 고치면 이 값`;
           return [{ v:공 }, { v:`엣지두께 ${e} · 보드두께 ${b}` }, '', c, '', '']; }))); };
+      const 띠줄 = 공 => 공 !== '엣지' ? [] : 자재목록.필름.filter(m => 원단엣지(m.code)).map(m => [{ v:공 }, { v:m.code }, '',
+          글칸(가공단가, '띠수@' + m.code, 띠수기본(m.spec), `${m.code} — 폭 1.2M × 길이 1M 한 장에서 나오는 띠 수`, '현진 엣지 소요량(분모)에 필요'), { v:'띠 수' }, '소요량 = 필름 소요량(M) ÷ 띠 수']);   /* v2.395.0 */
       const 한단가 = 공 => { const c = 단가칸(공); if(/재단/.test(공)){ delete c.꼭; delete c.모; c.t = '두께별 단가를 씀(아래 줄) — 이 칸은 ' + 공 + ' 외주단가에 안 씀'; } else if(엣지줄(공).length){ delete c.꼭; delete c.모; c.t = '엣지두께·보드두께 단가를 씀(아래 줄) — 이 칸은 비어 있는 엣지 칸의 처음 값(보드두께 두께 단가가 없을 때)'; } return c; };
-      return { '': [].concat(...공들.map((공, i) => [[공칸(공), 글칸(가공단가, '#새두께@' + 공, '', `${공} 두께 — 숫자를 넣으면 그 두께 단가 줄이 생김(보드두께가 맞는 품목은 그 단가)`), 코드칸(공, i), 한단가(공), 글칸(가공단가, '기준@' + 공, '', '임시 — 단가 기준'), 논리(공)]].concat(두께줄(공), 엣지줄(공))))
+      return { '': [].concat(...공들.map((공, i) => [[공칸(공), 글칸(가공단가, '#새두께@' + 공, '', `${공} 두께 — 숫자를 넣으면 그 두께 단가 줄이 생김(보드두께가 맞는 품목은 그 단가)`), 코드칸(공, i), 한단가(공), 글칸(가공단가, '기준@' + 공, '', '임시 — 단가 기준'), 논리(공)]].concat(두께줄(공), 엣지줄(공), 띠줄(공))))
         .concat([[글칸(가공단가, '#새공정', '', '공정 추가'), '', '', '', '', '']]) }; } },   /* v2.101.0 빈 줄 = 공정 추가 */
   /* 12단계 */
   '외주계약등록': { 화:'501605', 머리:['제품명','제품번호','사업단위','외주거래처'], 머리필:['사업단위','외주거래처'],
@@ -1465,23 +1543,24 @@ const 계산시트 = {
     짜(){ const 품 = 보일품목(); if(!품) return null; const 줄 = [], 통줄 = [];
       for(const o of 품) o.공들.forEach((공, i) => { const 끝 = i===o.공들.length-1, 처음 = 줄.length;
         const 일 = 일순위(o.p, 공), 워 = 일 && 워크센터목록.find(w => w.이름===일.wc);   /* v2.55.0 외주거래처 = 우선순위 1 워크센터의 외주거래처 */
-        if(본사조립(o.p, 공)) return;   /* v2.197.0 본사 조립 = 사내 — 외주계약 줄 없음 */
+        if(본사조립(o.p, 공) && !(일 && 일.바꿈 && 워 && 워.거래처)) return;   /* v2.394.0 손으로 사외 업체를 고르면 계약 줄 */   /* v2.197.0 본사 조립 = 사내 — 외주계약 줄 없음 */
         if(일 && 일.본재 && 일.wc === 본사조립워크) return;   /* v2.322.0 현진 구매가공품 본사 재단 = 사내 — 외주계약 줄 없음(재단비 없음) */
         if(워 && 워.구분==='자체생산') return;   /* v2.151.0 1순위 워크센터 자체생산 = 외주계약 대상 아님(영림원 501605 = 사외외주만, 화면별-요령 11-23) */
         const 후 = 외주후보(o.p, 공).filter(z => 일 && z.wc === 일.wc), 뒤 = () => [   /* v2.209.0 사장님 「그럼 1순위 업체만 일단 계약하는 걸로 바꾸고 등록하자」 — 우선순위 1 워크센터 외주처 줄만(2·3순위 줄 안 만듦) */
           차수칸(o.p), 공정글(o, 공),
           영(끝 ? '' : `${o.명}_${공}`, '「미등록공정 가져오기」가 넣음' + (끝 ? '' : ' — 중간 공정 = 공정품(재공품)')), 끝 ? 영('', '「미등록공정 가져오기」가 넣음') : 재공번칸(o.p, 공),
-          ((k, 내, 어디) => { const v = 저값(o.p, k, 내==='내자' ? 'KRW' : ''); return Object.assign({ v, 편:{ p:o.p, k }, 드롭:1, t:내==='내자' ? `외주품목 내외자구분 내자(${어디}) → KRW` : '통화' }, v ? {} : { 모:`통화 — 외주품목 내외자구분 「${내 || '빈칸'}」(${어디}) · 내자일 때만 KRW` }); })('통화@' + 공, 끝 ? o.내 : 저값(재공번(o.p, 공) || '#' + `${o.명}_${공}`, '재내외', '내자'), 끝 ? '품목등록업로드' : '자재등록(재공품)'), (k => { const v = 저값(o.p, k, '수량'); return Object.assign({ v, 편:{ p:o.p, k }, 드롭:1, t:'기록: 사외 외주 정산기준 = 수량(11-04)' }, v ? {} : { 모:'정산기준' }); })('정산@' + 공), (공==='조립' && !손값(o.p, '단가@' + 공) && 조립단가.has(원번(String(o.p).trim()))
-            ? 고른칸(o.p, '부가세@' + 공, '✓', '부가세포함여부 — 외주단가가 업체별 단품명 합계(VAT포함)에서 옴 → ✓(고치면 이 품목 값)')   /* v2.87.0 */
+          ((k, 내, 어디) => { const v = 저값(o.p, k, 내==='내자' ? 'KRW' : ''); return Object.assign({ v, 편:{ p:o.p, k }, 드롭:1, t:내==='내자' ? `외주품목 내외자구분 내자(${어디}) → KRW` : '통화' }, v ? {} : { 모:`통화 — 외주품목 내외자구분 「${내 || '빈칸'}」(${어디}) · 내자일 때만 KRW` }); })('통화@' + 공, 끝 ? o.내 : 저값(재공번(o.p, 공) || '#' + `${o.명}_${공}`, '재내외', '내자'), 끝 ? '품목등록업로드' : '자재등록(재공품)'), (k => { const v = 저값(o.p, k, '수량'); return Object.assign({ v, 편:{ p:o.p, k }, 드롭:1, t:'기록: 사외 외주 정산기준 = 수량(11-04)' }, v ? {} : { 모:'정산기준' }); })('정산@' + 공), (부가세포함공정(공)
+            ? 고른칸(o.p, '부가세@' + 공, '✓', '부가세포함여부 — 가공·조립 단가 = 부가세 포함(고치면 이 품목 값)')   /* v2.390.0 */
             : AMT통합인(공) ? 고른칸(o.p, '부가세@' + 공, '✓', '부가세포함여부 — 에이엠티 그외가공 명세 단가 = VAT포함(고치면 이 품목 값)')   /* v2.361.0 */
             : 고른칸(o.p, '부가세@' + 공, '', '부가세포함여부 — 영림원 501605 체크 칸(새 줄 기본 끔 — 입력자 c2bd154)')),   /* v2.76.0 */
           ((기 => (c => String(c.v ?? '').trim() && Number(String(c.v).replace(/,/g, ''))!==0 ? (파랑(o.p, '단가@' + 공) ? c : Object.assign(c, { 기:기.말 + ' — 고치면 이 품목 값이 됨' })) : Object.assign(c, { 꼭:1, 모:'꼭 채울 칸 — 영림원 501605 외주단가*(빨강, 11-05 화면) · 0 은 「[ 외주단가 ] 필수항목이 누락되었습니다.」' + (기.말 ? ' · ' + 기.말 : '') }))(Object.assign(글칸(o.p, '단가@' + 공, 기.v, '외주단가'), 공 === '조혼가공통합' && 조혼단가목록(o.p) ? { 드롭:1 } : {}, 기.틀 ? { 꼭:1, 모:기.틀 } : {})))(가공단가기(o, 공)))   /* v2.74.0 기본 = 가공단가관리 단가 · v2.75.0 재단 = 단가 ÷ 원장당 · 조립 = 연결 없음 */, ((c => String(c.v ?? '').trim() ? c : Object.assign(c, { 꼭:1, 모:'꼭 채울 칸 — 영림원 501605 적용시작일*(빨강, 11-05 화면 · 가져온 줄 기본 빈칸)' }))(((c => 파랑(o.p, '시작@' + 공) ? c : Object.assign(c, { 기:'적용시작일 기본값 20250101 — 고치면 이 품목 값이 됨' }))(글칸(o.p, '시작@' + 공, '20250101', '적용시작일')))))   /* v2.86.0 */,
           AMT통합인(공) && o.모 ? ((c, 자) => { if(!자.손){ c.v = 자.v; if(자.v){ delete c.꼭; delete c.모; c.기 = '자동 — ' + 자.왜 + ' · 고치면 이 제품 값'; } else c.모 = '꼭 채울 칸 — 제품 1개의 AMT 단가 · ' + 자.왜; } return c; })(Object.assign(글칸(o.모, '단가@' + 공, '', '제품 1개의 AMT 단가(VAT포함) — 이 제품 부속 외주단가로 나뉨 · 영림원에는 안 들어감', '제품 1개의 AMT 단가'), AMT명세.length ? { 드롭:1 } : {}), AMT제품단가(o.모)) : ''];   /* v2.363.0 맨 끝 칸 = 보내기 안 함(외주계약 보내기 = 앞 13칸) */
             /* v2.93.0 같은 열쇠 = 후보 줄 모두 같은 값 */
         if(!후.length) 줄.push([o.명, o.p, 사업칸(o.p), 워 && 워.거래처 ? 설(워.거래처, '제품별공정별워크센터등록 우선순위 1 워크센터 「' + 일.wc + '」 의 외주거래처') : (워크센터읽음 ? 꼭 : 모)('', `${워크센터읽음 ? '영림원 501605 외주거래처*(빨강, 11-05 화면) — ' : ''}품목등록업로드에 없음 — 그 공정 워크센터의 외주거래처(제품별공정별워크센터등록 시트 워크센터와 같은 업체)` + 업체말(o)),   /* v2.86.0 입력폼 워크센터 목록을 받았는데도 비면 빨강 */ ...뒤()]);
-        else 후.forEach((z, j) => 줄.push([o.명, o.p, 사업칸(o.p), 외주처칸(o.p, 공, j + 1, z), ...뒤()]));   /* v2.64.0 */
+        else 후.forEach(() => 줄.push([o.명, o.p, 사업칸(o.p), 외주처칸(o.p, 공, 일), ...뒤()]));   /* v2.64.0 */
         if(AMT통합인(공) && o.모) 줄.slice(처음).forEach(r => 통줄.push({ r, o })); });
       AMT칸막기(통줄);   /* v2.367.0 */
+      계약폼맞춤(줄);   /* v2.371.4 */
       return { '': 줄 }; } }
 };
 /* BOM 필수 칸이 빈 까닭 — BOM등록업로드 표 칠(BOM빈칠) · 소요자재 시트가 같이 씀 */
@@ -1517,8 +1596,8 @@ let 계산탭 = {}, 계산자리 = null;
 const 자료읽음 = {
   분류:() => !!(폼분류 || 공개분류), 자재:() => !!(폼자재 || 공개완료자재), 공정흐름:() => !!공정읽음, 공정:() => 공정완료목록 !== null,
   거래처:() => 폼거래처 !== null || 공개거래처.length > 0, 워크센터:() => !!워크센터읽음, 창고:() => !!창고읽음, 부서:() => !!부서읽음,
-  업체별단품:() => 단품업체 !== null, 로앤:() => !!로앤읽음, 진아:() => 진아읽음 };   /* v2.222.0 */
-const 자료이름 = { 분류:'입력폼 분류', 자재:'입력폼 자재', 공정흐름:'입력폼 공정흐름', 공정:'입력폼 공정', 거래처:'입력폼 거래처', 워크센터:'입력폼 워크센터', 창고:'입력폼 창고', 부서:'입력폼 부서', 업체별단품:'업체별 단품명', 로앤:'로앤 출고내역' };
+  업체별단품:() => 단품업체 !== null, 로앤:() => !!로앤읽음, 이룸:() => 이룸읽음, 진아:() => 진아읽음 };   /* v2.222.0 */
+const 자료이름 = { 분류:'입력폼 분류', 자재:'입력폼 자재', 공정흐름:'입력폼 공정흐름', 공정:'입력폼 공정', 거래처:'입력폼 거래처', 워크센터:'입력폼 워크센터', 창고:'입력폼 창고', 부서:'입력폼 부서', 업체별단품:'업체별 단품명', 로앤:'로앤 출고내역', 이룸:'이룸 출고내역' };
 const 의존칸 = {
   '자재등록(재공품)':{ 대분류:['분류'], 중분류:['분류'], 소분류:['분류'], 자재소분류:['분류'] },
   '품목별공정흐름유형등록':{ 공정흐름유형:['공정흐름'] },
@@ -1528,25 +1607,45 @@ const 의존칸 = {
   '공정별/품목별 워크센터 기본값':{ 공정:['공정'], 워크센터:['워크센터'], 외주거래처:['워크센터','거래처'] },
   '본사창고관리':{ 창고명:['창고'], 현장부서:['부서'], 외주거래처:['거래처'], 위탁거래처:['거래처'] },
   '가공단가관리':{ 공정:['공정'] } };
-const 품목의존 = { 공정흐름:['공정흐름'], 합판코드:['자재'], 필름코드:['자재'], 기본구매처:['거래처','업체별단품'], 보링수량:['로앤'] };
+const 품목의존 = { 공정흐름:['공정흐름'], 합판코드:['자재'], 필름코드:['자재'], 기본구매처:['거래처','업체별단품'], 보링수량:['로앤'], 경첩보링수량:['로앤','이룸'] };
 const 못읽음글 = 들 => '입력폼 자료 못 읽음 — ' + 들.map(k => 자료이름[k]).join(' · ');
 const 자료모양 = () => Object.keys(자료읽음).map(k => 자료읽음[k]() ? 1 : 0).join('');
+/* v2.391.0 사장님(12-26) 「틀린 숫자·날짜를 넣으면 빨강으로 표시하고 등록저장을 막을까요」 → 「확인」 — 값이 있는데 틀린 칸의 까닭('' = 맞음). 빈칸은 전처럼 꼭 규칙이 봄.
+   소요량 = 0보다 큰 숫자(쉼표 없이 — 분수() 가 쉼표를 못 읽음) · 외주단가 = 0보다 큰 숫자(천 단위 쉼표 됨) · 가공단가관리 단가 = 0 이상 숫자 · 적용시작일 = 있는 날짜 · 공정차수 = 두 자리 숫자
+   재공품 규격 = 반제품 규격(기)이 가로*세로 꼴일 때만 같은 꼴인지 봄. 큰 숫자·소수는 안 막음(기준 없음). 보링수량은 보링칠이 봄.
+   칠하고 세기만 함 — 저장 값·보내기 셈은 안 바꿈. 입력폼 대기·진행중·완료로 잠긴 줄은 안 봄 */
+const 규격꼴 = v => /^\d+(\.\d+)?(\*\d+(\.\d+)?){1,2}$/.test(v) && v.split('*').every(n => +n > 0);
+function 틀린왜(p, k, v, 기){
+  k = String(k); v = String(v ?? '').trim(); if(!v) return '';
+  if(k.startsWith('투입수량@')) return /^\d+(\.\d+)?$/.test(v) && +v > 0 ? '' : `소요량 「${v}」 — 0보다 큰 숫자만`;
+  if(/^(엣지)?단가@/.test(k)){ const 수 = /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(v) ? +v.replace(/,/g, '') : NaN;
+    return p === 가공단가 ? (수 >= 0 ? '' : `단가 「${v}」 — 숫자만(마이너스 안 됨)`) : 수 > 0 ? '' : `외주단가 「${v}」 — 0보다 큰 숫자만`; }
+  if(k.startsWith('시작@')){ const m = /^(\d{4})(-?)(\d{2})\2(\d{2})$/.exec(v), d = m && new Date(Date.UTC(+m[1], +m[3] - 1, +m[4]));
+    return d && d.getUTCMonth() === +m[3] - 1 && d.getUTCDate() === +m[4] ? '' : `적용시작일 「${v}」 — 있는 날짜만(예: 20250101)`; }
+  if(k === '공정차수' || k.startsWith('반차@')) return /^\d{2}$/.test(v) ? '' : `공정차수 「${v}」 — 두 자리 숫자만(예: 00)`;
+  if(k === '재규격') return !규격꼴(String(기 ?? '').trim()) || 규격꼴(v) ? '' : `규격 「${v}」 — 가로*세로 숫자만(예: ${기})`;
+  return '';
+}
 function 필수빨강(u, 짠){
   const d = 계산시트[u]; if(!d || !짠) return 짠;
+  for(const t of Object.keys(d.탭)) for(const r of 짠[t] || []) for(const c of r){ if(!c || typeof c !== 'object' || !c.편 || !c.편.p || c.꼭) continue;
+    const 왜 = 틀린왜(c.편.p, c.편.k, c.v, c.규기); if(왜 && !(탭메뉴[u] && 메뉴잠긴번(탭메뉴[u], c.편.p))){ c.꼭 = 1; c.모 = 왜; } }   /* v2.391.0 */
   for(const t of Object.keys(d.탭)){ const 열 = d.탭[t], 칸 = (d.머리||[]).concat(열.칸), 필 = new Set((d.머리필||[]).concat(열.필));
     for(const r of 짠[t] || []) r.forEach((c, i) => { if(!c || typeof c!=='object' || !필.has(칸[i]) || c.꼭 || c.영 || !c.모 || String(c.v ?? '').trim()) return;
       if(u==='외주계약등록' && 칸[i]==='외주거래처' && !워크센터읽음) return;
       c.꼭 = 1; });
     const 의 = 의존칸[u] || {};   /* v2.114.0 */
-    칸.forEach((k, i) => { const 못 = (의[k] || []).filter(x => !자료읽음[x]()); if(!못.length) return;
-      for(const r of 짠[t] || []){ let c = r[i]; if(c == null) continue; if(typeof c !== 'object') c = r[i] = { v:c };
+    const 명못 = ['로앤','이룸'].filter(x => !자료읽음[x]()), 경줄 = r => r.some(c => String((c && typeof c === 'object' ? c.v : c) ?? '').includes('경첩보링'));   /* v2.414.0 경첩보링 업체(문경첩워크)는 명세를 읽은 뒤에만 */
+    칸.forEach((k, i) => { const 못0 = (의[k] || []).filter(x => !자료읽음[x]()), 경 = 의[k] && 의[k].includes('워크센터') ? 명못 : []; if(!못0.length && !경.length) return;
+      for(const r of 짠[t] || []){ const 못 = 경.length && 경줄(r) ? 못0.concat(경) : 못0; if(!못.length) continue; let c = r[i]; if(c == null) continue; if(typeof c !== 'object') c = r[i] = { v:c };
         if(c.영 || (!String(c.v ?? '').trim() && !c.모 && !c.편)) continue;
         c.꼭 = 1; c.모 = 못읽음글(못); } }); }
   return 짠;
 }
 function 계산그리기(u){ try{ return 흐름메뉴.includes(u) ? 계산그리기속(u) : 전체로(() => 계산그리기속(u)); } finally{ if(못저장.size) 못칠(); 단가띠칠(); } }   /* v2.288.0 다시 그려도 저장 못 한 칸 빨강 그대로 */   /* v2.224.0 설정 탭 = 두 흐름 같은 값 */
+let 통일표못 = false;
 function 계산그리기속(u){
-  const 속 = document.getElementById('속'), d = 계산시트[u], 짠 = 필수빨강(u, d.짜());   /* v2.97.0 */
+  const 속 = document.getElementById('속'), d = 계산시트[u], 셈 = 필수빨강(u, d.짜()), 짠 = u===공소시트 ? 소요폼줄(셈) : 셈;   /* v2.97.0 · v2.396.0 */
   if(!짠){ 속.innerHTML = '<div class="state"><div class="big">읽는 중입니다…</div></div>'; return; }
   const 탭들 = Object.keys(d.탭); if(!탭들.includes(계산탭[u])) 계산탭[u] = 탭들[0];
   const t = 계산탭[u], 열 = d.탭[t], 칸 = (d.머리||[]).concat(열.칸), 필 = new Set((d.머리필||[]).concat(열.필)), 자 = u + '\t' + t;
@@ -1556,6 +1655,14 @@ function 계산그리기속(u){
   if(갈래.length) 흐름상태예약();   /* v2.103.0 글을 다시 쓰면 갈래 상태 표시도 다시 */
   const 단추 = 탭들.length>1 && !갈래.length ? '<div class="months">' + 탭들.map(k => `<button class="chip${k===t?' on':''}" data-t="${k}">${k} ${짠[k].length}</button>`).join('') + '</div>' : '';
   const 줄 = 짠[t];
+  if(u === '원부자재' && window.통일표 && !통일표못 && 줄.length){   /* v2.378.0 표 통일 첫 표 — Tabulator 원본(통일표.js) · 파일을 못 읽으면 아래 전 표 그대로 */
+    let 상 = 속.querySelector(':scope > .통일표통'); if(!상){ 상 = document.createElement('div'); 상.className = '표통 통일표통'; 속.replaceChildren(상); }
+    계산자리 = 자;
+    const 옛 = (() => { try{ return JSON.parse(localStorage.getItem('영림원품목등록_칸넓이') || '{}') || {}; }catch(e){ return {}; } })();   /* 전 표에서 고친 칸 넓이 이어받기 */
+    통일표.그리기(상, { 이름:'영림원품목등록_' + u, 줄:줄.map(r => r.map(칸값)), 옛너비:k => +옛[u + '|0|' + k] || 0,
+      칸:칸.map(k => ({ 이름:k, 필:필.has(k), 영:!!(d.영칸 && d.영칸.has(k)), 말:d.영칸 && d.영칸.has(k) ? `영림원 ${d.화} 열` : '' })) })
+      .catch(e => { console.warn('통일표', e); 통일표못 = true; if(고른 === u) 계산그리기(u); });
+    return; }
   let h = '<table class="dpr-t"><thead><tr>' + 칸.map((k, i) => { const p = 필.has(k);
     const 연 = d.영===true || (d.영==='탭' && i >= (d.머리||[]).length) || (d.영칸 && i >= (d.머리||[]).length && d.영칸.has(k));   /* v2.48.0 영칸 = 그 이름 열만 */   /* v2.44.0 '탭' = 화면 머리 칸 뒤 표 칸만 */
     const t2 = [연 ? `영림원 ${d.화} 열` : '', p ? ((d.필말 && d.필말[k]) || `영림원 필수(${d.필화 || d.화})`) : ''].filter(Boolean).join(' · ');   /* v2.62.0 필말 = 칸별 필수 까닭 */   /* v2.43.0 d.영 = 칸 모두 영림원 열(연두) */
@@ -1568,12 +1675,14 @@ function 계산그리기속(u){
   const 꼴 = 칸들.map(r => r.map(d => d.숨 ? '-' : (d.rs || 1)).join(',')).join(';');   /* v2.119.3 합친 칸 꼴 */
   if(옛표 && 옛표.tHead.rows[0].cells.length===칸.length && 옛표.tBodies[0].rows.length===칸들.length && (옛표.dataset.꼴 || '') === 꼴){
     const 원r = 원줄(옛표);   /* v2.327.0 정렬된 표 = 칸들 n째 = 원래 n째 줄 */
-    칸들.forEach((r, n) => { let j = 0; r.forEach(d => { if(d.숨) return; const td = 원r[n].cells[j++]; if(!td) return;
+    칸들.forEach((r, n) => { let j = 0; r.forEach(d => { if(d.숨) return; const td = (window.표기능 ? window.표기능.원칸(원r[n]) : 원r[n].cells)[j++]; if(!td) return;
+      for(const x of ['등단','등말','등묶','등후','등후k','등잠','등막','잠말']) delete td.dataset[x];   /* 앞 그림의 잠금 자국 — 잠김칠이 새로 셈 */
       const 편집 = td.classList.contains('편집중'), 고 = [...td.classList].filter(x => /^고름|^표입력/.test(x));
       td.className = [d.cls, ...고, 편집 ? '편집중' : ''].filter(Boolean).join(' ');
       if(d.말) td.title = d.말; else td.removeAttribute('title');
       if(d.k){ td.dataset.p = d.p; td.dataset.k = d.k; } else { delete td.dataset.p; delete td.dataset.k; }
       if(!편집 && td.textContent !== String(d.v ?? '')) td.textContent = d.v ?? ''; }); });
+    속.querySelectorAll('.months .chip').forEach(b => { b.textContent = `${b.dataset.t} ${짠[b.dataset.t].length}`; });
     옛표.dataset.탭 = u; 잠김칠(옛표);   /* v2.108.0 · v2.169.0 탭 */
     return;
   }
@@ -1608,7 +1717,7 @@ function 계산그리기속(u){
         { const 공 = k.split('@')[1], pp = String(p || ''), 제 = pp.startsWith(품목번앞) ? pp.slice(품목번앞.length) : pp;   /* v2.197.0 본사 조립 = 창고그룹 본사 */
           if((k.startsWith('wc@') || k.startsWith('wcb@')) && 본사조립(제, 공)) return 본사그룹창고.map(n => { const w = 워크센터목록.find(x => x.이름 === n); return { v:n, 글:w ? w.구분 : '', 덧:w ? '' : '워크센터등록 완료 아님' }; }); }
         if(k.startsWith('wc@') || k.startsWith('wcb@')) return 워크센터목록.map(w => ({ v:w.이름, 글:w.구분, 덧:w.거래처, 업:w.거래처 ? [별명(w.거래처)] : [] }));   /* v2.182.0 거래처 체크 = 외주거래처 */
-        if(k.startsWith('창외주@') || k.startsWith('외주처@')) return 외주목록.map(x => ({ v:x.code, 글:x.name }));   /* v2.93.0 외주계약 외주거래처 */
+        if(k.startsWith('창외주@')) return 외주목록.map(x => ({ v:x.code, 글:x.name }));   /* v2.93.0 외주계약 외주거래처 */
         if(k.startsWith('창그룹@')) return 창고그룹목록.map(v => ({ v }));
         if(k.startsWith('창부서@')) return 창고부서목록.map(v => ({ v }));   /* v2.78.0 */
         if(k.startsWith('창위탁@')) return [...거래처이름].sort((a, b) => a.localeCompare(b, 'ko')).map(v => ({ v }));   /* v2.79.0 */   /* v2.76.0 */   /* v2.69.0 입력폼 거래처 완료 외주가공거래처 */
@@ -1618,8 +1727,10 @@ function 계산그리기속(u){
           return k==='분류대' ? 유(완.map(x => x[0])) : k==='분류중' ? 유(완.filter(x => x[0]===대).map(x => x[1])) : 유(완.filter(x => x[0]===대 && x[1]===중).map(x => x[2])); }
         return []; },
       목록머리: td => { if(td.dataset.k !== '단가@조혼가공통합') return ''; const r = 조혼원.find(x => x.열쇠 === td.dataset.p); if(!r || !String((r.v || [])[45] ?? '').trim()) return ''; const 명 = String(r.v[0] ?? ''); return '본 품목 · ' + 명.slice(명.lastIndexOf('_') + 1).trim() + ' · ' + String(r.v[2] ?? '').trim(); },   /* v2.250.0 사장님 「외주단가 선택시 본 품목의 사이즈가 나타나서 선택목록과 비교」 */
+      대신: (td, { 열기, 글쇠 }) => { if(td.dataset.k !== '단가@' + AMT통합 || !(열기 || /[^\d.,\s]/.test(글쇠))) return false;   /* v2.368.0 AMT 제품단가 목록 = 찾기 칸 있는 창(▾ · 글자 치기) · 숫자 = 전처럼 칸에 바로 */
+        const p = td.dataset.p, 목 = AMT단가목록(p); if(!목.length) return false; 표입력.창(td, 목, 'AMT단가', v => 바꿈([{ p, k:'단가@' + AMT통합, v }])); return true; },
       기억안씀: td => (td.dataset.p === 공통자리 && /^(명|번)@/.test(String(td.dataset.k || ''))) || (td.dataset.k === '단가@조혼가공통합' && !!조혼단가목록(td.dataset.p)) || td.dataset.k === '단가@' + AMT통합,   /* v2.249.0 조혼단가 드롭 = 파일 후보만 */   /* v2.198.1 공통 품목명·품번 드롭 = 묶인 줄 + 같은 규칙 완료 공통만(표입력.js v13) */
-      목록만: td => { const k = String(td.dataset.k||''); return (td.dataset.p === 매칭자리 && !k.startsWith('색상구분@') && !k.startsWith('자재두께@')) || k.startsWith('#더@') || k.startsWith('wc@') || k.startsWith('wcb@') || (td.dataset.p===자재기본 && k.startsWith('자재@')) || (td.dataset.p===제품기본 && k.startsWith('제품@')) || (td.dataset.p===품목고른 && k.startsWith('품목@')) || k.startsWith('창외주@') || k.startsWith('외주처@') || k.startsWith('창그룹@') || (!!목록고름(k) && !k.startsWith('정산@')); } }); }
+      목록만: td => { const k = String(td.dataset.k||''); return (td.dataset.p === 매칭자리 && !k.startsWith('색상구분@') && !k.startsWith('자재두께@')) || k.startsWith('#더@') || k.startsWith('wc@') || k.startsWith('wcb@') || (td.dataset.p===자재기본 && k.startsWith('자재@')) || (td.dataset.p===제품기본 && k.startsWith('제품@')) || (td.dataset.p===품목고른 && k.startsWith('품목@')) || k.startsWith('창외주@') || k.startsWith('창그룹@') || (!!목록고름(k) && !k.startsWith('정산@')); } }); }
   속.querySelectorAll('.months .chip').forEach(b => b.onclick = () => { 계산탭[u] = b.dataset.t; 계산그리기(u); });
 }
 
@@ -1659,14 +1770,15 @@ function 엣지있음(p){ const f = BOM흐름(p);
    · 엣지 없는 줄(조혼엣지 빈칸) 엣지두께·필름코드 = 색 자동 안 옮김(그 메뉴가 막는 칸) · 영림원 등록 완료(잠긴) 품번 = 안 고침 */
 const 조혼반 = p => { if(!조혼값.has(p)) return false; const i = 품목칸 ? 품목칸.indexOf('품목자산분류') : -1, r = 조혼원.find(x => x.열쇠 === p); return !!r && i >= 0 && String((r.v || [])[i] ?? '').trim() === '반제품'; };
 const 조혼제 = p => { if(!조혼값.has(p)) return false; const i = 품목칸 ? 품목칸.indexOf('품목자산분류') : -1, r = 조혼원.find(x => x.열쇠 === p); return !!r && i >= 0 && String((r.v || [])[i] ?? '').trim() === '제품'; };
-const 조혼엣지칸 = (p, k) => 엣지칸.includes(k) && 조혼반(p);
-const 조혼덧 = ['보드두께','엣지두께','보링수량','공정흐름','엣지W','엣지D','결보호'], 조혼칸목 = 조혼덧.concat(['합판코드','필름코드','기본구매처','품목설명']), 조혼벌칸 = [...색칸];
+const 조혼엣지칸 = (p, k) => 엣지칸.includes(k) && 조혼반(p) && !백재단(p);
+const 조혼덧 = ['보드두께','엣지두께','보링수량','공정흐름','엣지W','엣지D','결보호'], 조혼칸목 = 조혼덧.concat(['합판코드','필름코드','기본구매처','품목설명']), 조혼벌칸 = [...색칸, '결보호'];   /* v2.425.4 결보호 = 제품마다(자작 O · 화이트 X) */
 const 조혼키 = k => String(k).startsWith('투입수량@') ? '소요량' : k;   /* 조혼 _입력 칸 이름 */
 const 조혼칸 = (p, k) => { k = String(k); if(조혼반(p)) return 조혼칸목.includes(k) || k.startsWith('투입수량@'); return k === '품목설명' && 조혼제(p); };
 const 조혼모 = r => { const i = 품목칸 ? 품목칸.indexOf('모품목(상위 품번)') : -1; return i < 0 ? '' : String((r.v || [])[i] ?? '').trim(); };
 const 조혼줄키 = r => { const j = r.값 || {}; if(j.조혼줄키) return j.조혼줄키;   /* 옛 _보내기 = 행 「조혼:시트:묶음행:단품코드:줄행(R|L)」 에서 읽음 */
   const a = String(r.행 || '').replace(/^조혼:/, '').split(':'); if(a.length < 4) return ''; const m = /^(\d+)([LR])?$/.exec(a[a.length - 1]); if(!m) return '';
   return a.slice(0, -3).join(':') + '\t' + m[1] + (m[2] ? '\t' + m[2] : ''); };
+let 조혼도는 = 0;   /* v2.381.0 아직 안 끝난 조혼 저장 수 */
 let 조혼입력 = null;   /* v2.237.0 조혼 _입력(손 값 — 공통·벌 값 셈) */
 function 조혼쓰기(목){   /* 목 = [{p, k, v, 벌?}] — 벌 = 그 벌만(색 칸은 늘 벌) */
   const { doc, setDoc, deleteField, runTransaction } = window.fbRead, 자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_조혼생산제품정보'], 넣 = {}, 베낌 = 줄 => 줄.map(r => Object.assign({}, r, { 값:Object.assign({}, r.값 || {}), v:(r.v || []).slice() })), 새줄 = 베낌(조혼원);
@@ -1687,12 +1799,15 @@ function 조혼쓰기(목){   /* 목 = [{p, k, v, 벌?}] — 벌 = 그 벌만(�
     for(const 키 of 키들) 놓(키, k, v);   /* 손 값 = 그 묶음 모든 벌 */
     for(const r of 새줄) if(키들.has(조혼줄키(r))){ const g = 공값(r, k); delete r.값['벌@' + k]; if(g.v || 조혼덧.includes(k) || k === '소요량') 줄값(r, k, g.v); else delete r.값[k]; if(g.손) r.값['손@' + k] = '1'; else delete r.값['손@' + k]; } }
   }; 고침(새줄);
-  if(!Object.keys(넣).length) return;
-  const 때 = new Date().toISOString(), 못 = e => 폼상태('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || ''));
+  if(!Object.keys(넣).length) return Promise.resolve(true);
+  /* v2.381.0 저장 실패 = 그 칸 빨강 · 맨 위 빨간 띠 · 창 닫을 때 경고(다른 칸과 같게) · 돌려줌 = 저장됐나 */
+  const 손칸 = 목.filter(x => !x.자동).map(x => 열쇠(x.p, x.k)), 때 = new Date().toISOString(), 못 = e => { 조혼도는--; const 왜 = (e && (e.code || e.message)) || ''; for(const x of 손칸) 못저장.set(x, '저장 못 함 — ' + 왜); 못칠(); 폼상태('저장하지 못했습니다 ' + 왜, true);
+    if(손칸.length) 큰알림('⚠ 저장하지 못했습니다 — 새로고침하지 마십시오. 인터넷을 확인하고 빨간 칸을 다시 고치면 다시 저장합니다. ' + 왜); return false; };
+  조혼도는++;
   조혼입력 = Object.assign({}, 조혼입력 || {}, { 값:손 }); 조혼원 = 새줄; 조혼값 = new Map(새줄.map(r => [r.열쇠, r.값 || {}])); 캐시비움(); try{ 칸칠(); 연동칠(); }catch(e){}
   /* v2.335.0 _보내기 = 통째로 안 덮음 — 창고 최신 줄을 읽어 이번 고침만 얹어 씀(다른 창이 고친 줄 지킴 · 다른 칸 그대로) */
-  setDoc(doc(window.db, ...자리, '_입력'), { 값:넣, 고친때:때 }, { merge:true }).then(() => runTransaction(window.db, async 한 => { const 곳 = doc(window.db, ...자리, '_보내기'), d = await 한.get(곳), 옛 = d.exists() ? d.data() : {};
-    let 줄 = 새줄; if(Array.isArray(옛.줄)){ 줄 = 베낌(옛.줄); 고침(줄); } 한.set(곳, Object.assign({}, 옛, { 줄, 고친때:때 })); })).then(() => 폼상태(''), 못);
+  return setDoc(doc(window.db, ...자리, '_입력'), { 값:넣, 고친때:때 }, { merge:true }).then(() => runTransaction(window.db, async 한 => { const 곳 = doc(window.db, ...자리, '_보내기'), d = await 한.get(곳), 옛 = d.exists() ? d.data() : {};
+    let 줄 = 새줄; if(Array.isArray(옛.줄)){ 줄 = 베낌(옛.줄); 고침(줄); } 한.set(곳, Object.assign({}, 옛, { 줄, 고친때:때 })); })).then(() => { 조혼도는--; for(const x of 손칸) 못저장.delete(x); 못칠(); if(!못저장.size) 큰알림(null); 폼상태(''); return true; }, 못);
 }
 /* v2.237.0 조혼맞춤 — 색상 자동 값(벌마다)·이 페이지 옛 손 값을 조혼생산제품정보로 옮김(다를 때만 · 같으면 안 씀) · 조혼 _보내기·_입력·색설정·이 페이지 _입력·색상 고침 뒤 0.6초 */
 let 조혼맞춤틀 = 0;
@@ -1703,18 +1818,18 @@ function 조혼맞춤(){
   for(const r of 조혼원){ const p = r.열쇠; if(!p || String(p).startsWith('#') || !조혼반(p) || 등록잠긴번(p)) continue; const 키 = 조혼줄키(r), c = 조혼모(r); if(!키) continue;
     for(const k of 조혼칸목.concat(['투입수량@' + c])){ const o = (입력[p] || {})[k]; if(o == null || String(o).trim() === '' || 더럽.has(열쇠(p, k))) continue;   /* 옛 손 값 → 조혼 */
       옛.push([p, k]); if(!본.has(p + '\t' + k)){ 본.add(p + '\t' + k); if(!(색칸.has(k) && 색값(p, k) && !색값(p, k).보드)) 목.push({ p, k, v:String(o).trim() }); } }
-    for(const k of 조혼벌칸){ if(본.has(p + '\t#' + k)) continue; if((k === '엣지두께' || k === '필름코드') && (r.값 || {}).조혼엣지 !== '있음') continue;
+    for(const k of 색칸){ if(본.has(p + '\t#' + k)) continue; if((k === '엣지두께' || k === '필름코드') && (r.값 || {}).조혼엣지 !== '있음') continue;
       const 색0 = 색값(p, k), 색 = 색0 && !색0.보드 ? 색0 : null, 벌 = (손[키] || {})[k + '@' + c]   /* v2.246.0 보드엣지(엣지 색 = 보드 색)는 조혼 손 칸에 옮겨 쓰지 않음 */, 자 = String((손[키] || {})['자동@' + k + '@' + c] ?? '') === '1';
       if(색 && (String(벌 ?? (r.값 || {})[k] ?? '') !== 색.v || (벌 != null && !자))){ 본.add(p + '\t#' + k); 목.push({ p, k, v:색.v, 벌:true, 자동:true }); } } }   /* 지금 보이는 값과 다를 때 · v2.244.0 벌 값이 있는데 자동@ 표시 없을 때(같은 값 + 표시만 · 벌 값 없는 칸은 안 씀) */
-  if(목.length) 조혼쓰기(목);
-  if(옛.length){ for(const [p, k] of 옛) 더럽.set(열쇠(p, k), ''); 캐시비움(); clearTimeout(저장틀); 저장틀 = setTimeout(저장, 300); }
+  const 씀 = 목.length ? 조혼쓰기(목) : Promise.resolve(true);
+  if(옛.length) 씀.then(됨 => { if(!됨) return; for(const [p, k] of 옛) if(!더럽.has(열쇠(p, k))) 더럽.set(열쇠(p, k), ''); 캐시비움(); clearTimeout(저장틀); 저장틀 = setTimeout(저장, 300); });   /* v2.381.0 조혼에 저장된 뒤에만 옛 손 값을 지움 */
 }
 const 엣지막글 = 반 => 반 ? '공정흐름에 엣지 없음' : '제품 — 반제품만 입력됩니다';
 const NC막말 = k => '공정흐름 NC멤브레인 — ' + k + ' 입력 막음', NC흐름 = p => 접미열쇠(BOM흐름(p).v)==='nc멤브레인', NC막글 = NC막말('결보호');   /* v2.156.0 */
 /* v2.268.0 사장님 「이 공정흐름 품목의 자재입력 비활성으로 해주세요」 — 공정흐름 NC멤브레인 반제품 = 합판코드·필름코드 입력 막음(값은 그대로 보임·보냄 · 원장 = 진아산업 단가표) · 잠긴 줄 = 잠김 표시 그대로 */
 const NC자재막 = (p, k) => (k === '합판코드' || k === '필름코드') && NC흐름(p) && !자리잠김왜(p, k);
 function 엣지td(p, 반, k){
-  return 반 ? `<td class="편 num 드롭칸${파랑(p,k)?' 저장값':''}" data-k="${k}" data-반="1">${글(값(p,k))}</td>`   /* v2.157.0 엣지 막음 = 엣지칠 */
+  return 반 ? `<td class="편 num 드롭칸" data-k="${k}" data-반="1">${글(값(p,k))}</td>`   /* v2.157.0 엣지 막음 = 엣지칠 */
     : `<td class="막음 엣지막" data-k="${k}" data-반="0" data-알림="${엣지막글(false)}" title="${엣지막글(false)}"></td>`;
 }
 /* v2.41.0 필름 소요량(M) = ((규격 첫 숫자+40)×엣지W + (둘째 숫자+40)×엣지D)/1000 — 엣지 칸 켜진 반제품만 · W·D 하나만 있으면 빈 쪽 0 · 화면만(저장 없음) */
@@ -1729,6 +1844,11 @@ function 필름값(p, 규){   /* v2.42.0 화면 칸과 같은 값(빈칸 = '') �
   if(!(W || D) || !엣지있음(p)) return '';
   const 셈 = 필름셈(규, W, D); return 셈.못 ? '' : 셈.v;
 }
+/* v2.395.0 사장님 12-26 「현진의 엣지의 수량은 m단위인데 다른 업체와달리 보드의 두께에 맞는 폭의 필름이 아니라 1.2m폭에 1m단위 이다」 — 현진 엣지(ed-현진-…) 소요량 분모 = 1.2M 폭 한 장에서 나오는 띠 수
+   사장님 12-26 「재단시작부 전단 컷팅 30mm 마지막 버림 30mm를 버리고 컷팅사이에 5mm의 톱날분이 사라진다고 보고」 — 처음 값 = ⌊(1200 − 30 − 30 + 5) ÷ (규격 끝 숫자(띠 폭 mm) + 5)⌋(18 = 49 · 21 = 44) · 가공단가관리 엣지 아래 자재별 줄에서 고침 · 다른 업체 엣지 = 1 · 못 정하면 null(빨강) */
+const 원단엣지 = c => /^ed-현진-/.test(String(c ?? ''));
+const 띠수기본 = 규 => { const m = /\/\s*(\d+(?:\.\d+)?)\s*$/.exec(String(규 ?? '')); return m && +m[1] ? String(Math.floor((1200 - 30 - 30 + 5) / (+m[1] + 5))) : ''; };
+function 엣지분모(c, 규){ if(!원단엣지(c)) return 1; const n = Number(저값(가공단가, '띠수@' + c, 띠수기본(규))); return n > 0 && Number.isInteger(n) ? n : null; }
 function 합판칠(){   /* v2.51.0 공정흐름에 「재단」·「재공품재단」 이 있는 반제품 = 합판코드(원장 · 구매+가공 재공품) 꼭 — 비면 빨강(td.꼭) */
   const 통 = 받은[품목시트]; if(!통 || !통.querySelector) return;
   통.querySelectorAll('td.편[data-k="합판코드"]').forEach(td => {
@@ -1748,7 +1868,7 @@ function 필름칠(){
     const p = td.parentNode.dataset.p, W = 값(p,'엣지W').trim(), D = 값(p,'엣지D').trim();
     const 켬 = td.dataset.반==='1' && 엣지있음(p), 셈 = 켬 ? 필름셈(td.dataset.규, W, D) : null;
     const 못 = !!(셈 && 셈.못), 글자 = 셈 && !못 && (W || D) ? 셈.v : '';
-    td.textContent = 글자; td.classList.toggle('필름못', 못);
+    글넣기(td, 글자); td.classList.toggle('필름못', 못);
     if(못) td.title = 셈.못; else if(글자) td.title = 셈.근거; else td.removeAttribute('title');
   });
   잠김칠(받은[품목시트]);   /* v2.108.1 */
@@ -1758,18 +1878,31 @@ function 필름칠(){
    ③ 로앤 품목 사이즈(숫자*숫자) ↔ 이 줄 규격 — 두 숫자가 2mm 안(돌려도 됨). 규격·사이즈를 못 읽으면 사이즈는 안 봄.
    값 하나 = 그 값 · 여럿 = 가장 많은 값 + 주황 · 없음 = 빈칸(공정흐름에 보링이 있으면 빨강 바탕). 자동 값은 저장 안 함(옅은 글자) · 사람이 넣은 값(파랑) 먼저. 이유 = 마우스. */
 let 로앤대표 = new Map(), 로앤달 = {}, 로앤단품 = {}, 로앤부속 = null, 로앤옛 = null, 로앤읽음 = false, 로앤제들 = new Map(), 로앤다시 = null, 시트부속캐 = null;   /* v2.297.0 로앤제들 = 단품코드 → 그 단품을 고른 로앤 제품명들 */
+let 이룸달 = {}, 이룸제들 = new Map(), 이룸부속 = null, 이룸읽음 = false, 로앤따 = null, 이룸따 = null, 명세틀 = 0, 명세돈 = { 이룸:{}, 로앤:{} };   /* v2.401.0 */
+const 고른단품들 = x => { const 뺀 = new Set((Array.isArray(x.뺀단품들) ? x.뺀단품들 : []).map(c => String(c).toLowerCase()));   /* 자동단품(단품자동.js v29)도 — 사람이 뺀 것(뺀단품들) 빼고 */
+  return [...new Set([...(Array.isArray(x.단품들) ? x.단품들 : x.단품코드 ? [x] : []), ...(x.자동단품 ? [x.자동단품] : []).filter(z => !뺀.has(String(z && z.단품코드 || '').toLowerCase()))].map(z => String(z && z.단품코드 || '').trim()).filter(Boolean))]; };
+function 명세바뀜(){ 보링찾기캐시.clear(); 셈기억.clear(); if(!받음끝 || 명세틀) return; 명세틀 = setTimeout(() => { 명세틀 = 0; 보링칠(); 다시칠예약(); 흐름상태예약(); }, 300); }
 function 로앤구독(){
   const { doc, collection, onSnapshot } = window.fbRead, 자리 = ['artifacts','vivivic-4b7ef','public','data'];
   let 달됨 = false, 단됨 = false, 부됨 = false, 옛됨 = false;
   const 다 = 로앤다시 = () => { 로앤읽음 = 달됨 && 단됨 && 부됨 && 옛됨 && 품목칸 !== null && 품목조각.every(x => x);   /* v2.333.0 시트 부속(시트부속)도 다 온 뒤 */ 보링찾기캐시.clear(); 보링칠(); 기본꼭칠();   /* v2.106.1 */ try{ if(계산시트[고른]) 계산그리기(고른); }catch(e){} try{ 흐름상태예약(); }catch(e){} try{ 모두보내기(); }catch(e){} };   /* v2.91.0 외주계약 보링 단가 따라감 */
   onSnapshot(collection(window.db, ...자리, '발주역입력_로앤'), q => { 로앤달 = {}; q.docs.forEach(d => { if(!d.id.startsWith('_')) 로앤달[d.id] = d.data(); }); 달됨 = true; 다(); }, () => {});
   onSnapshot(collection(window.db, ...자리, '발주역입력_로앤_단품'), q => { 로앤단품 = {}; q.docs.forEach(d => { const x = d.data() || {}, 제 = String(x.제품명 || d.id).trim();
-    const 뺀 = new Set((Array.isArray(x.뺀단품들) ? x.뺀단품들 : []).map(c => String(c).toLowerCase()));   /* 자동단품(단품자동.js v29)도 — 사람이 뺀 것(뺀단품들) 빼고 */
-    로앤단품[제] = [...new Set([...(Array.isArray(x.단품들) ? x.단품들 : x.단품코드 ? [x] : []), ...(x.자동단품 ? [x.자동단품] : []).filter(z => !뺀.has(String(z && z.단품코드 || '').toLowerCase()))].map(z => String(z && z.단품코드 || '').trim()).filter(Boolean))]; });
+    로앤단품[제] = 고른단품들(x); });
     로앤대표 = new Map(); q.docs.forEach(d => { const x = d.data() || {}, 제 = String(x.제품명 || d.id).trim(); for(const c of Array.isArray(x.대표단품들) ? x.대표단품들 : []) 로앤대표.set(String(c).toLowerCase(), 제); });   /* v2.338.0 단품 → 대표 로앤 제품명 */
     로앤제들 = new Map(); for(const [제, cs] of Object.entries(로앤단품)) for(const c of cs){ if(!로앤제들.has(c)) 로앤제들.set(c, new Set()); 로앤제들.get(c).add(제); }   /* v2.297.0 */
     단됨 = true; 다(); }, () => {});
-  onSnapshot(doc(window.db, ...자리, '발주역입력_로앤_품목명', '_전체'), d => { 로앤부속 = d.exists() ? d.data() : {}; 부됨 = true; 다(); }, () => {});
+  onSnapshot(doc(window.db, ...자리, '발주역입력_로앤_품목명', '_전체'), d => { 로앤부속 = d.exists() ? d.data() : {}; if(이룸따) 이룸따._넣기('로앤', 로앤부속); 부됨 = true; 다(); }, () => {});
+  /* v2.401.0 이룸 명세(엣지W·D 빈칸 채움) · 부속따름(같은 제품명·품목명·사이즈 줄의 부속명 — 로앤·이룸 화면과 같은 규칙) */
+  { let 달 = false, 단 = false, 부 = false, 돈 = false; const 이 = () => { 이룸읽음 = 달 && 단 && 부 && 돈; 명세바뀜(); };
+    Promise.all(['이룸', '로앤'].map(async n => { 명세돈[n] = Object.fromEntries(await 담당자자료.모음(n)); })).catch(() => {}).then(() => { 돈 = true; 보링찾기캐시.clear(); 이(); });   /* v2.408.1 명세 단가 = 담당자 전용 칸(열린 자리는 빈칸) */
+    onSnapshot(collection(window.db, ...자리, '발주역입력_이룸'), q => { 이룸달 = {}; q.docs.forEach(d => { if(!d.id.startsWith('_')) 이룸달[d.id] = d.data(); }); 달 = true; 이(); }, () => {});
+    onSnapshot(collection(window.db, ...자리, '발주역입력_이룸_단품'), q => { 이룸제들 = new Map(); q.docs.forEach(d => { const x = d.data() || {}, 제 = String(x.제품명 || d.id).trim(); for(const c of 고른단품들(x)){ if(!이룸제들.has(c)) 이룸제들.set(c, new Set()); 이룸제들.get(c).add(제); } }); 단 = true; 이(); }, () => {});
+    onSnapshot(doc(window.db, ...자리, '발주역입력_이룸_품목명', '_전체'), d => { 이룸부속 = d.exists() ? d.data() : {}; if(로앤따) 로앤따._넣기('이룸', 이룸부속); 부 = true; 이(); }, () => {});
+    if(window.부속따름){ 로앤따 = 부속따름.만들기({ 쪽:'로앤' }); 이룸따 = 부속따름.만들기({ 쪽:'이룸' });
+      let 재값 = null, 재줄 = null; const 재 = () => { if(!재값 || !재줄) return; 로앤따._넣기('재단', 재값, 재줄); 이룸따._넣기('재단', 재값, 재줄); 명세바뀜(); };
+      onSnapshot(doc(window.db, ...자리, '발주역입력_재단_품목명', '_전체'), d => { 재값 = d.exists() ? d.data() : {}; 재(); }, () => {});
+      onSnapshot(collection(window.db, ...자리, '발주역입력_재단'), q => { 재줄 = q.docs.filter(d => !d.id.startsWith('_')).flatMap(d => 부속따름.재단줄(d.data() || {})); 재(); }, () => {}); } }
   onSnapshot(doc(window.db, ...자리, '발주역입력_로앤_품목명', '_옛잠김'), d => { 로앤옛 = d.exists() ? d.data() : {}; 옛됨 = true; 다(); }, () => {});   /* v2.334.0 12-16 비우기 전 사본(쓰지 않고 읽기만) — 진행중·완료 품번의 보링수량이 안 바뀌게 */
 }
 const 로앤품목명 = s => { s = String(s ?? ''); const m = s.match(/\d+(?:\.\d+)?\s*\*\s*\d/); return (m ? s.slice(0, m.index) : s).trim(); };   /* 로앤.html 품목명 */
@@ -1789,6 +1922,40 @@ function 로앤보이는(m, 제, 품글, 옛){   /* 로앤 월별 명세 품목�
   const 찾 = 반 => { const 열 = c => [c, m, 사].join('\t') + (반 ? '\t' + 반 : ''); for(const c of 단) if(줄[열(c)] != null) return String(줄[열(c)]); for(const c of 단) if(자[열(c)]) return String(자[열(c)]); return 부[String(제 ?? '') + '\t' + (반 ? m + '\t' + 반 : m)] || ''; };
   return 단.some(c => 줄분[[c, m, 사].join('\t')]) ? [찾('위') || 나눈[0], 찾('아래') || 나눈[1]] : [찾('') || m];
 }
+/* v2.401.0 (12-27) 사장님 「로앤이룸에이엠티 제품명과 연결된 품목이 다수라면 다수제품의 엣지면 보링량등이 명세에서 계산되거나 명세의 보링수량이 나타나게 해줘 대표1개만 적용되는듯」 —
+   명세 한 줄의 부속명을 연결된 제품마다 그 제품 부속(테스트서버용)으로 정함: 사람 값 → 따름(부속따름.js) → 그 제품 부속 자동. 사이즈 ±2mm 부속 중에서만.
+     좌우 = 명세가 한쪽만 적은 줄이 아니면 짝도(사이즈가 1mm 달라 한쪽만 붙던 것) · 사람 값이 다른 제품 부속명이면 끝 낱말이 같은 이 제품 부속(고정선반L → 고정선반 · 도어 → 템바도어, 측판 ↔ 중측판은 다른 부속).
+   보링 = 전 규칙(로앤보이는)으로 못 찾은 부속만 이 규칙(후.새) · 손 값이 있으면 손 값 그대로. */
+function 제품부속명(부값, 따, m, 제, 품글, 모){
+  const 부들 = 시트부속(원번(String(모 ?? '').trim())), s = 두수(품글), 사 = 출고줄.사정(품글), 돌차 = a => Math.min(Math.max(Math.abs(a[0]-s[0]), Math.abs(a[1]-s[1])), Math.max(Math.abs(a[0]-s[1]), Math.abs(a[1]-s[0])));
+  const 맞 = s ? [...new Set(부들.filter(x => 돌차(x.규) <= 2).map(x => x.부))] : []; if(!맞.length) return [];
+  const 열 = 출고줄.열(제, m, 사), 사람 = ['', '\t위', '\t아래'].some(b => ((부값 || {}).출고부속 || {})[열 + b]) || !!((부값 || {}).출고분할 || {})[열]; let 값들 = 부값, 근 = 사람;
+  if(!사람 && 따){ const t = 따.찾기(부값, 제, m, 사); if(t && !t.갈){ 근 = true; 값들 = { 출고분할:t.분 ? { [열]:t.분 } : {}, 출고부속:Object.fromEntries(Object.entries(t.부).map(([반, v]) => [열 + (반 ? '\t' + 반 : ''), v])) }; } }
+  const 셈들 = 출고줄.셈(값들, 제, m, 사, 부들).들, 이름 = 셈들.map(y => y.v).filter(Boolean);
+  if(!이름.length && !셈들.some(y => y.손)) 이름.push(...출고줄.셈({}, 제, m, 사, 부들).들.map(y => y.v).filter(Boolean));   /* v2.406.0 「안나눔」 이라 이름이 빈 줄 = 사이즈가 맞는 부속 모두(가와 = 측판L·R) */
+  if(!이름.length) 이름.push(m);
+  const 대신 = n => /^측판[LR]$/.test(n) && !부들.some(x => x.부 === n) && 맞.includes('중' + n) ? '중' + n : n;   /* v2.405.0 이 제품에 측판R 이 없고 같은 사이즈 중측판R 이 있으면 명세의 측판R = 중측판R(베이비 하프옷장 · 알렉스 서랍장) */
+  이름.splice(0, 이름.length, ...이름.map(대신));
+  const 밑 = n => n.replace(/\([^)]*\)/g, '').replace(/[-\s]*[LRS]$/, '').trim(), 끝 = (a, b) => a === b || (a.endsWith(b) && !(b === '측판' && a === '중측판'));
+  const out = new Set(이름.filter(n => 맞.includes(n)));
+  if(!out.size) for(const n of 이름){ const b = 밑(n); const 같 = 맞.filter(x => 밑(x) === b), 들 = 같.length ? 같 : 맞.filter(x => b && 끝(밑(x), b)); if(new Set(들.map(밑)).size === 1) 들.forEach(x => out.add(x)); }
+  const 양 = 출고줄.양쪽(m), 한쪽 = !양 && /[LR]$/.test(m); if(양 || (!근 && !한쪽)) for(const n of [...out]){ const z = /[LR]$/.test(n) ? 대신(n.slice(0, -1) + (n.endsWith('L') ? 'R' : 'L')) : ''; if(z && 맞.includes(z)) out.add(z); }
+  return [...out];
+}
+/* 이룸 엣지규격 1~4면 → 엣지W·D(엣면값) — 다른 자동 규칙이 모두 빈칸일 때만(맨 끝) · 여럿 = 가장 많은 값 */
+function 이룸엣지(p){
+  if(!이룸읽음 || 완료잠긴번(p) || 조혼값.has(p)) return null; const 열 = '이엣\t' + p; if(보링찾기캐시.has(열)) return 보링찾기캐시.get(열);
+  const 셈 = new Map();
+  for(const 모 of 색모.get(p) || []){ const 제set = 이룸제들.get(원번(모)) || 이룸제들.get(모), 부속 = 공모꼬리.get(p + '\t' + 모) || 공꼬리.get(p); if(!제set || !부속) continue;
+    const 규들 = 시트부속(원번(모)).filter(x => x.부 === 부속).map(x => x.규);
+    for(const d of Object.values(이룸달)){ const 칸 = d.칸 || [], [pi, qi, gi, di] = ['제품명', '품목', '엣지규격', '출고일'].map(k => 칸.indexOf(k)); if(pi < 0 || qi < 0 || gi < 0) continue;
+      for(const r of d.줄 || []){ const 제 = String(r.v[pi] ?? '').trim(); if(!제set.has(제)) continue; const 면 = String(r.v[gi] ?? '').trim(); if(!엣면값[면]) continue;
+        const 품 = String(r.v[qi] ?? '').trim(), y = 두수(품); if(!y || !규들.some(g => Math.min(Math.max(Math.abs(y[0]-g[0]), Math.abs(y[1]-g[1])), Math.max(Math.abs(y[1]-g[0]), Math.abs(y[0]-g[1]))) <= 2)) continue;
+        if(!제품부속명(이룸부속, 이룸따, 로앤품목명(품), 제, 품, 모).includes(부속)) continue;
+        const o = 셈.get(면) || 셈.set(면, { n:0, 글:new Set() }).get(면); o.n++; o.글.add('이룸 ' + 제 + ' · ' + 품 + (di < 0 ? '' : ' · ' + String(r.v[di] ?? '').trim())); } } }
+  const 들 = [...셈].sort((a, b) => b[1].n - a[1].n), 답 = 들.length ? { z:엣면값[들[0][0]], 근거:들.map(([면, o]) => '엣지규격 ' + 면 + ' ×' + o.n + '\n' + [...o.글].slice(0, 3).join('\n')).join('\n') } : null;
+  보링찾기캐시.set(열, 답); return 답;
+}
 /* v2.297.0 (12-13) 사장님 「매칭기준 해당 제품명 과 부속명 매칭도 적용되게 해주세요 해당 제품명에 속한 부속명을 봐야 합니다. 부속의 품명을 보라는게 아닙니다. 직접 입력한것이 있어도 로앤에 매칭된 보링이 있다면 로앤출고가 우선 입니다. 수기 보링수량 입력후 로앤쪽에 변동이 발생되면 로앤쪽 매칭을 덮어 싀웁니다」 —
    로앤 찾기 = ① 제품명: 이 줄 모품목(상위 품번)을 로앤 「단품 추가」 로 고른 로앤 제품명(발주역입력_로앤_단품 — 로앤제들)의 줄만
    ② 부속명: 그 제품 아래 이 부속 줄의 원래 품명(품목등록test서버용 「제품명_부속명」 — 공통반자재로 품명이 바뀌어도 원래 것) 마지막 「_」 뒤(공모꼬리 = 품번⇥모품목) = 로앤 품목명에 매칭된 부속명(로앤보이는 — 발주역입력_로앤_품목명/_전체)
@@ -1805,7 +1972,7 @@ const 보링숫자 = v => /^\d+(\.\d+)?$/.test(String(v ?? '').replace(/,/g, '')
 function 보링찾기(모, 부속명, 규, 옛){
   const 제set = 옛 ? null : 로앤제품들(모);
   const 열 = (옛 ? '옛' : 모) + '\t' + 부속명 + '\t' + 규; if(보링찾기캐시.has(열)) return 보링찾기캐시.get(열);
-  const 규수 = 두수(규), 후 = [], 비숫 = [];
+  const 규수 = 두수(규), 후 = [], 비숫 = [], 못 = [];
   if(!부속명 || !규수 || (!옛 && !제set)) return { 제들:[], 후, 제없음: !옛 && !제set };
   for(const m of Object.keys(로앤달).sort()){
     const d = 로앤달[m], 칸 = d.칸 || [], at = k => 칸.indexOf(k), pi = at('제품명'), qi = at('품목'), gi = at('보링규격');
@@ -1814,11 +1981,13 @@ function 보링찾기(모, 부속명, 규, 옛){
       const 제 = String(r.v[pi] ?? '').trim(); if(제set && !제set.has(제)) continue;
       const 품 = String(r.v[qi] ?? '').trim(), 사 = 두수(품); if(!사) continue;
       const 차 = (a, b) => Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1])), c = Math.min(차(사, 규수), 차([사[1], 사[0]], 규수)); if(c > 2) continue;
-      if(!로앤보이는(로앤품목명(품), 제, 품, 옛).includes(부속명)) continue;
-      const 규값 = String(r.v[gi] ?? '').trim(); if(!보링숫자(규값)){ if(규값) 비숫.push(제 + ' · ' + 품 + ' · ' + 규값); continue; }   /* v2.317.1 「개당」 등 숫자 아닌 보링규격 = 후보·자동값에서 뺌(그것뿐이면 로앤 짝 없음 → 보링파일 참고) */
+      const 규값 = String(r.v[gi] ?? '').trim();
+      if(!로앤보이는(로앤품목명(품), 제, 품, 옛).includes(부속명)){ if(!옛 && 보링숫자(규값)) 못.push({ 제, 품, 달:m, 규:규값, 차:c, 사:사[0] + '*' + 사[1], 새:true }); continue; }
+      if(!보링숫자(규값)){ if(규값) 비숫.push(제 + ' · ' + 품 + ' · ' + 규값); continue; }   /* v2.317.1 「개당」 등 숫자 아닌 보링규격 = 후보·자동값에서 뺌(그것뿐이면 로앤 짝 없음 → 보링파일 참고) */
       후.push({ 제, 품, 달:m, 규:규값, 차:c, 사:사[0] + '*' + 사[1] });
     }
   }
+  if(!후.length && 못.length){ const 기 = new Map(); for(const x of 못){ const k = x.제 + '\t' + x.품; if(!기.has(k)) 기.set(k, 제품부속명(로앤부속, 로앤따, 로앤품목명(x.품), x.제, x.품, 모).includes(부속명)); if(기.get(k)) 후.push(x); } }   /* v2.401.0 */
   const 답 = { 제들:[...new Set(후.map(x => x.제))], 후, 로앤제:제set ? [...제set] : [], 비숫:[...new Set(비숫)] }; if(로앤읽음) 보링찾기캐시.set(열, 답); return 답;
 }
 /* v2.338.0 (12-17) 사장님 「로앤명세에 자동으로 온 제품명을 하나 선택하여 대표로 만들고 그 값이 오게 해야겠어요」 (v2.337.0 낱말 겹침 방식 = 보류 → 걷음) —
@@ -1848,7 +2017,8 @@ window.보링팝고름 = 보링팝고름;
 window.규격줄짝 = tr => {
   const td = tr && tr.querySelector('td[data-k="보링수량"][data-반="1"]'); if(!td) return null;
   const p = String(tr.dataset.p ?? '').trim(), 모 = String(td.dataset.모 ?? '').trim(), 부속 = 공모꼬리.get(p + '\t' + 모) || 공꼬리.get(p) || '';
-  return 모 && 부속 ? { 모들:[...new Set([원번(모), 모])], 부속:String(부속).trim() } : null;
+  const pi = 품목칸.indexOf('품번'), 줄 = [].concat(...품목조각.filter(Boolean)).find(r => [원번(모), 모].includes(String(r.v[pi] ?? '').trim()));
+  return 모 && 부속 ? { 모들:[...new Set([원번(모), 모])], 부속:String(부속).trim(), 이름:줄 ? String(줄.v[품목칸.indexOf('품명')] ?? '').trim() : '' } : null;   /* v2.403.0 이름 = 명세 이름 견줌 */
 };
 /* v2.344.0 (12-17) 사장님 「품목등록업로드 사이즈 누르면 나타나는 이룸로앤명세서 팝업에서 이룸 엣지규격값을 누르면 연결된 엣지W 엣지D 값을 채워줘 1면은 1,0 /2면은 2,0 / 3면은 1,2 /4면은 2,2」 —
    규격 팝업(규격찾기.js v7)을 연 줄에 이룸 틀 엣지규격 칸 누름 = 엣지W·엣지D 손 값(직접 친 것과 같은 자리 · 바꿈) · 있던 값도 덮음 · 1~4면 꼴 아니면 안 넣음 · 잠긴 줄·흐름에 엣지 없는 줄 = 칸과 같은 막음 */
@@ -1860,62 +2030,126 @@ function 엣지팝고름(p, v){
   바꿈([{ p, k:'엣지W', v:z[0] }, { p, k:'엣지D', v:z[1] }]);
 }
 window.엣지팝고름 = 엣지팝고름;
-function 보링고름(p, 모, 규){   /* v2.297.0 보링수량 칸 값 하나 — { v, 손, 로, a, 덮 } · 로앤 먼저(잠긴 품번 = 손 먼저) */
+const 도어부속 = p => /도어|문짝|^문/.test(공꼬리.get(p) || '');   /* v2.412.0 (12-27) 사장님 「도어에서는 적용하지 마 로앤 명세에 로앤에서 경첩보링을 한경우 단가를 맞추려고 임의에 일반보링 수를 넣은 경우가 발견된다」 */
+function 보링고름(p, 모, 규){   /* v2.297.0 보링수량 칸 값 하나 — { v, 손, 로, a, 덮 } · 팝업에서 고른 값 → 손 값 → 로앤 */
   const 손 = 값(p,'보링수량').trim(), a = 로앤읽음 ? 보링자동(p, 모, 규) : null;
   { const 팝 = String(원값(p, '보링팝') ?? '').trim(); if(팝 && 보링숫자(팝) && !보링잠김(p)) return { v:팝, 손, a, 로:false, 팝:true }; }   /* v2.341.0 팝업에서 고른 값 = 맨 앞 */
-  if(!a || !a.들.length) return { v:손, 손, a, 로:false };
-  if(a.옛) return 손 ? { v:손, 손, a, 로:false } : { v:a.v, 손, a, 로:true };
-  if(손 && a.전들.some(([v]) => v === 손)) return { v:손, 손, a, 로:true, 고름:a.전들.length > 1 };   /* v2.337.0 제품명 맞는 값이 아니어도 로앤 값 중 고른 손 값이면 그대로 */   /* 로앤 값 여럿 중 고른 손 값 */
-  return { v:a.v, 손, a, 로:true, 덮:!!손 };
+  if(!a || !a.들.length || (!a.옛 && 도어부속(p))) return { v:손, 손, a, 로:false };
+  if(손 && !a.옛 && a.전들.some(([v]) => v === 손)) return { v:손, 손, a, 로:true, 고름:a.전들.length > 1 };   /* 로앤 값 여럿 중 고른 손 값 */
+  return 손 ? { v:손, 손, a, 로:false } : { v:a.v, 손, a, 로:true };   /* v2.411.0 손 값 언제나 먼저 — v2.349.0 「로앤 값 우선」 걷음 */
 }
 function 보링수량값(p, 모, 규){   /* v2.91.0 화면 보링수량 칸 값 · v2.297.0 로앤 먼저(손 값은 로앤 짝이 없을 때만 — 잠긴 품번은 전처럼 손 먼저) */
   if(!보링있음(p)) return { v:'', 말:보링막글 };   /* v2.92.0 */
   const g = 보링고름(p, 모, 규);
   if(g.팝) return { v:g.v, 말:'로앤 명세 팝업에서 고른 값(최우선)' };   /* v2.341.0 */
   if(!g.로) return { v:g.v, 말:g.v ? '품목등록업로드 입력' : '' };
-  return { v:g.v, 말: g.고름 ? '로앤 · 여럿 중 고른 값' : g.덮 ? '로앤 우선(손·보링파일 값 ' + g.손 + ')' : g.a.대제 ? '로앤 자동 · 대표 제품명 「' + g.a.대제 + '」 값' + (g.a.들.length > 1 ? '(여럿 중 가장 많은 값)' : '') : g.a.들.length > 1 ? '로앤 자동 · 여럿 중 가장 많은 값' : '로앤 자동' };
+  return { v:g.v, 말: g.고름 ? '로앤 · 여럿 중 고른 값' : g.a.대제 ? '로앤 자동 · 대표 제품명 「' + g.a.대제 + '」 값' + (g.a.들.length > 1 ? '(여럿 중 가장 많은 값)' : '') : g.a.들.length > 1 ? '로앤 자동 · 여럿 중 가장 많은 값' : '로앤 자동' };
 }
-const 보링있음 = p => 흐름공정(원흐름(p).v).공들.some(x => x.includes('보링'));   /* v2.211.0 칸 값 흐름(보링수량 0 이어도 칸은 열림) */   /* v2.92.0 보이는 공정흐름(사람 값, 없으면 자동)에 보링·경첩보링 … */
+const 보링공 = x => x.includes('보링') && !x.includes('경첩');   /* v2.409.0 경첩보링만 있는 흐름(재단-엣지-경첩보링) = 보링수량 안 씀 */
+const 보링있음 = p => 흐름공정(원흐름(p).v).공들.some(보링공);   /* v2.211.0 칸 값 흐름(보링수량 0 이어도 칸은 열림) */   /* v2.92.0 보이는 공정흐름(사람 값, 없으면 자동)에 보링·경첩보링 … */
 const 보링막글 = '공정흐름에 보링 없음';
 /* v2.247.0 (12-09) 보링수량 칸 드롭 — 사장님(기존 질문표, 그대로) 20 「로앤청구 기준」 · 22·23 「추천실행」 · 24 「보링파일 유사사이즈의 보링수량을 보여줘」.
    로앤 값 여럿 = 로앤 보링규격 값마다(글 = 로앤 제품명 · 마우스 = 로앤 줄) · 로앤 값 없음 = 보링파일 참고(보링검색.참고 — 규격 ±2mm · 부속명 · 두께, 두 장 파일 ÷2) 값마다(글 = W×H×T · 마우스 = 파일 길).
    자동 입력 안 함 — 칸은 빈칸 그대로, 고르면 손 값(바꿈). 로앤 값 하나 = 드롭 없음(그대로). */
 /* v2.252.0 드롭 = 늘 두 단: 윗줄 = 로앤 값(값마다 로앤 품목 사이즈 · 많은 차례) · 아랫줄 = 보링파일 유사 사이즈 값(W*D·D*W 무관, 값마다 파일 사이즈). 고르면 손 값. */
+/* 보링파일 참고 줄 — v2.424.0 도어 = 35파이(종 '경첩')와 나머지(종 '일반')를 나눠 셈(보링검색.참고) */
+function 파일참고(p, 규, 부속명, 종){ const 두 = 값(p,'보드두께'), 참열 = '참\t' + 종 + '\t' + 규 + '\t' + 부속명 + '\t' + 두; let 참 = 보링찾기캐시.get(참열);   /* v2.402.0 */
+  if(!참){ 참 = (window.보링검색 && window.보링검색.참고 && window.보링검색.참고(규, 부속명, 두, 종)) || []; if(참.length) 보링찾기캐시.set(참열, 참); }
+  return 참; }
+function 파일목록(p, 규, 부속명, 종){
+  const 규수 = 두수(규), 돌 = (x, y) => (규수 && Math.abs(x - 규수[0]) + Math.abs(y - 규수[1]) > Math.abs(y - 규수[0]) + Math.abs(x - 규수[1])) ? [y, x] : [x, y];
+  const 참 = 파일참고(p, 규, 부속명, 종), 묶 = new Map();
+  for(const f of 참){ const k = String(Math.round(f.수 * 10) / 10); if(!묶.has(k)) 묶.set(k, []); 묶.get(k).push(f); }
+  const 파글 = f => { const [w, d] = 돌(f.W, f.H); return w + '*' + d + '*' + f.T + (f.쪽 ? ' ' + f.쪽 : ''); };   /* v2.315.6 두 장 파일 위·아래 판 = 상·하 */
+  return [...묶.entries()].sort((x, y) => y[1].length - x[1].length || +x[0] - +y[0]).map(([v, fs]) => ({ v, n:fs.length,
+    글:[...new Set(fs.map(파글))].join(' · '), title:fs.map(f => 파글(f) + (f.둘 && !f.쪽 && (f.미 || f.짝) ? ' ÷2' : '') + ' · ' + f.길 + (f.미 ? '\n  확인 안 됨 — ' + f.까닭 : f.근 ? '\n  ' + f.근 : '')).join('\n'),
+    다름:fs.every(f => f.미) }));   /* v2.315.6 확인 안 된 값(두 장 애매·단서 없음·짝) = 주황 왼쪽 줄 · 까닭 = 마우스 */
+}
 function 보링목록(td){
   const tr = td.parentNode, p = tr && tr.dataset.p; if(!p) return [];
   const a = 보링자동(p, td.dataset.모, td.dataset.규);
   const 규수 = 두수(td.dataset.규), 돌 = (x, y) => (규수 && Math.abs(x - 규수[0]) + Math.abs(y - 규수[1]) > Math.abs(y - 규수[0]) + Math.abs(x - 규수[1])) ? [y, x] : [x, y];   /* v2.254.0 이 줄 가로·세로 순서로 */
   const 위 = a.전들.map(([v, n]) => { const 줄 = a.후.filter(x => x.규 === v);   /* v2.337.0 드롭 = 모든 로앤 값(제품명 맞는 값만 아님) */
     return { v:String(v), n, 글:[...new Set(줄.map(x => { const q = 두수(x.품) || [0, 0], [w, d] = 돌(q[0], q[1]); return w + '*' + d; }))].join(' · '), title:[...new Set(줄.map(x => x.제 + ' · ' + x.품 + ' · ' + x.달))].join('\n') }; });
-  const 참 = (window.보링검색 && window.보링검색.참고 && window.보링검색.참고(td.dataset.규, a.부속명, 값(p,'보드두께'))) || [], 묶 = new Map();
-  for(const f of 참){ const k = String(Math.round(f.수 * 10) / 10); if(!묶.has(k)) 묶.set(k, []); 묶.get(k).push(f); }
-  const 파글 = f => { const [w, d] = 돌(f.W, f.H); return w + '*' + d + '*' + f.T + (f.쪽 ? ' ' + f.쪽 : ''); };   /* v2.315.6 두 장 파일 위·아래 판 = 상·하 */
-  const 아래 = [...묶.entries()].sort((x, y) => y[1].length - x[1].length || +x[0] - +y[0]).map(([v, fs]) => ({ v, n:fs.length,
-    글:[...new Set(fs.map(파글))].join(' · '), title:fs.map(f => 파글(f) + (f.둘 && !f.쪽 && (f.미 || f.짝) ? ' ÷2' : '') + ' · ' + f.길 + (f.미 ? '\n  확인 안 됨 — ' + f.까닭 : f.근 ? '\n  ' + f.근 : '')).join('\n'),
-    다름:fs.every(f => f.미) }));   /* v2.315.6 확인 안 된 값(두 장 애매·단서 없음·짝) = 주황 왼쪽 줄 · 까닭 = 마우스 */
+  const 아래 = 파일목록(p, td.dataset.규, a.부속명, '일반');
   return 위.concat(아래);
 }
-document.addEventListener('보링참고읽음', () => { try{ 보링칠(); }catch(e){} });
+document.addEventListener('보링참고읽음', () => { 보링찾기캐시.clear(); try{ 보링칠(); }catch(e){} 명세바뀜(); });   /* v2.424.0 경첩 자동값이 바뀌면 외주단가도 */
+/* v2.407.0 (12-27) 사장님 「경첩보링 수량칸이 따로 있어야 겠네 검색팝업도 동일하게 되는」 — 경첩보링 단가 = 가공단가관리 경첩보링 단가 × 「경첩보링수량」(보링수량과 안 섞임).
+   명세(이룸 「경첩)문…」 · 로앤)에는 경첩 개수가 없고 도어 1장 단가만 있음 → 개수 = 1장 단가 ÷ 가공단가관리 경첩보링 단가, 1 이상으로 나누어떨어질 때만.
+   자동 = 이 줄 모품목에 연결된 명세 제품 + 부속명 + 사이즈 ±2mm(보링수량과 같은 짝) · 손 값 먼저 · 여럿 = 가장 많은 값 + 주황 · 없음 = 빈칸(빨강). 보링수량을 대신 쓰지 않음.
+   입력폼 진행중·완료 품번에 명세 값도 없으면 = 전에 셈한 수량(보링수량). 등록된 외주계약 단가는 입력폼 계약 값 그대로(계약폼맞춤·외계약합침). */
+const 수량칸 = k => k === '보링수량' || k === '경첩보링수량';
+const 경첩있음 = p => 흐름공정(원흐름(p).v).공들.some(x => x.includes('경첩')), 경첩막글 = '공정흐름에 경첩보링 없음';
+const 경첩기준 = p => { const b = 값(p, '보드두께').trim(); return String((b && 두께단가('경첩보링', b).단) || 저값(가공단가, '단가@경첩보링', 구가값('경첩보링')) || '').replace(/,/g, '').trim(); };
+const 경첩개수 = (p, 단가) => { const n = +String(단가 ?? '').replace(/,/g, '') / +경첩기준(p); return isFinite(n) && n >= 1 && Number.isInteger(n) ? String(n) : ''; };
+function 경첩줄들(){ const 열 = '경첩줄'; if(보링찾기캐시.has(열)) return 보링찾기캐시.get(열); const o = [];
+  for(const [쪽, 달들, 단칸] of [['이룸', 명세돈.이룸, '엣지단가'], ['로앤', 명세돈.로앤, '보링단가']]) for(const [달, d] of Object.entries(달들)){ const 칸 = d.칸 || [], [pi, qi, di] = ['제품명', '품목', 단칸].map(k => 칸.indexOf(k)); if(pi < 0 || qi < 0 || di < 0) continue;
+    for(const r of d.줄 || []){ const 품 = String(r.v[qi] ?? '').trim(); if(!품.includes('경첩')) continue; const 사 = 두수(품), 단 = String(r.v[di] ?? '').trim(); if(사 && 단) o.push({ 쪽, 달, 제:String(r.v[pi] ?? '').trim(), 품, 사, 단 }); } }
+  if(로앤읽음 && 이룸읽음) 보링찾기캐시.set(열, o); return o; }
+function 경첩찾기(p, 모, 규){   /* → { 맞:[이 제품 줄], 곁:[같은 사이즈 다른 제품 줄] } */
+  const 열 = '경첩\t' + p + '\t' + 모 + '\t' + 규; if(보링찾기캐시.has(열)) return 보링찾기캐시.get(열); const 규수 = 두수(규), 맞 = [], 곁 = [], 모글 = String(모 ?? '').trim(), 부속 = 공모꼬리.get(p + '\t' + 모글) || 공꼬리.get(p) || '';
+  if(규수) for(const x of 경첩줄들()){ const 차 = (a, b) => Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1])); if(Math.min(차(x.사, 규수), 차([x.사[1], x.사[0]], 규수)) > 2) continue;
+    const 제들 = 모글 && (x.쪽 === '이룸' ? 이룸제들 : 로앤제들), 연 = 제들 && (제들.get(원번(모글)) || 제들.get(모글)), m = 로앤품목명(x.품), 부값 = x.쪽 === '이룸' ? 이룸부속 : 로앤부속, 따 = x.쪽 === '이룸' ? 이룸따 : 로앤따;
+    const 이름 = 연 && 연.has(x.제) ? 제품부속명(부값, 따, m, x.제, x.품, 모글) : [];
+    (이름.includes(부속) || (연 && 연.has(x.제) && !이름.length && 제품부속명({}, null, m.replace(/경첩\)?/, '').trim().replace(/^문짝?/, '도어'), x.제, x.품, 모글).includes(부속)) ? 맞 : 곁).push(x); }
+  const 답 = { 맞, 곁 }; if(로앤읽음 && 이룸읽음) 보링찾기캐시.set(열, 답); return 답; }
+function 경첩셈(p, 줄){ const m = new Map(); for(const x of 줄){ const v = 경첩개수(p, x.단); if(v) (m.get(v) || m.set(v, []).get(v)).push(x); } return [...m].sort((a, b) => b[1].length - a[1].length); }
+/* v2.424.0 (12-27) 사장님 「조검이 맞으면 자동으로 들어가게 코딩을 해야지」 · 「35파이 인게 경첩보링」 — 명세 줄이 없을 때만 보링파일의 35파이 수:
+   폴더 = 이 제품(보링검색.제품폴더) · 부속명 도어 · 사이즈 ±2mm · 확인 안 된 두 장 파일 없음 · 수량이 하나일 때만. 아니면 목록에만 */
+function 경첩파일(p, 모, 규){ if(!window.보링검색 || !window.보링검색.제품폴더) return null; const 모글 = String(모 ?? '').trim(), 부속 = 공모꼬리.get(p + '\t' + 모글) || 공꼬리.get(p) || '';
+  const pi = 품목칸.indexOf('품번'), 줄 = [].concat(...품목조각.filter(Boolean)).find(r => String(r.v[pi] ?? '').trim() === 모글), 명 = 줄 ? String(줄.v[품목칸.indexOf('품명')] ?? '').trim() : '';
+  const 들 = 명 ? 파일참고(p, 규, 부속, '경첩').filter(f => window.보링검색.제품폴더(f.길, 명)) : [], 수 = new Set(들.map(f => f.수));
+  return 들.length && !들.some(f => f.미) && 수.size === 1 && Number.isInteger(들[0].수) ? { v:String(들[0].수), 글:들.map(f => f.길).join('\n') } : null; }
+function 경첩고름(p, 모, 규){   /* → { v, 손, 들, 맞, 옛 } */
+  const 손 = 값(p, '경첩보링수량').trim(); if(손) return { v:손, 손, 들:[], 맞:[] };
+  const 읽 = 로앤읽음 && 이룸읽음, 맞 = 읽 ? 경첩찾기(p, 모, 규).맞 : [], 들 = 경첩셈(p, 맞);
+  if(!들.length && 보링잠김(p)) return { v:보링수량값(p, 모, 규).v, 손:'', 들, 맞, 옛:true };
+  if(읽 && !맞.length){ const 파 = 경첩파일(p, 모, 규); if(파) return { v:파.v, 손:'', 들, 맞, 파 }; }
+  return { v:들.length ? 들[0][0] : '', 손:'', 들, 맞 }; }
+const 경첩줄글 = xs => [...new Set(xs.map(x => x.쪽 + ' ' + x.제 + ' · ' + x.품 + ' · 1장 ' + x.단))].slice(0, 6).join('\n');
+function 경첩목록(td){ const p = td.parentNode.dataset.p, { 맞, 곁 } = 경첩찾기(p, td.dataset.모, td.dataset.규), 글 = xs => [...new Set(xs.map(x => x.제))].slice(0, 4).join(' · '), 위 = 경첩셈(p, 맞);
+  return 위.concat(경첩셈(p, 곁).filter(([v]) => !위.some(x => x[0] === v))).map(([v, xs]) => ({ v, n:xs.length, 글:글(xs), title:경첩줄글(xs) }))
+    .concat(파일목록(p, td.dataset.규, 공모꼬리.get(p + '\t' + String(td.dataset.모 ?? '').trim()) || 공꼬리.get(p) || '', '경첩')); }
+function 경첩칠(통){
+  통.querySelectorAll('td[data-k="경첩보링수량"][data-반="1"]').forEach(td => {
+    if(td.classList.contains('편집중')) return; const p = td.parentNode.dataset.p, 켬 = 경첩있음(p);
+    ['편','num','살구'].forEach(c => td.classList.toggle(c, 켬)); td.classList.toggle('막음', !켬); td.classList.remove('공자동','보링여럿','드롭칸');
+    if(!켬){ 글넣기(td, ''); td.dataset.알림 = td.title = 경첩막글; return; }
+    delete td.dataset.알림; const 목 = 로앤읽음 && 이룸읽음 ? 경첩목록(td) : [], g = 경첩고름(p, td.dataset.모, td.dataset.규);
+    td.classList.toggle('드롭칸', 목.length > 0); td.classList.toggle('살구', !목.length); 글넣기(td, g.v);
+    if(g.들.length || g.파){ td.classList.add('공자동'); if(g.들.length > 1) td.classList.add('보링여럿'); }
+    td.title = g.파 ? '자동 — 보링파일 35파이 1장 ' + g.v + '개\n' + g.파.글 : g.손 ? 살말 : g.옛 ? '등록된 외주계약 단가를 셈한 수량(보링수량)' : g.들.length ? '자동 — 명세 1장 단가 ÷ 경첩보링 단가 ' + 경첩기준(p) + '\n' + g.들.map(([v, xs]) => v + ' ×' + xs.length + '\n' + 경첩줄글(xs)).join('\n')
+      : g.맞.length ? '명세 1장 단가가 경첩보링 단가 ' + 경첩기준(p) + ' 로 나누어떨어지지 않음 — 직접 넣기\n' + 경첩줄글(g.맞) : 살말;
+  }); }
+function 경첩팝고름(p, 단가){   /* 규격 팝업(로앤·이룸)의 경첩 줄 누름 = 손 값 · 같은 값 다시 누름 = 지움 */
+  p = String(p ?? '').trim(); if(!p) return; const 왜 = 자리잠김왜(p, '경첩보링수량'); if(왜){ 막음알림(null, '잠긴 품번 — ' + 왜); return; }
+  if(!경첩있음(p)){ 막음알림(null, 경첩막글); return; }
+  const v = 경첩개수(p, 단가); if(!v){ 막음알림(null, '명세 1장 ' + 단가 + ' ÷ 경첩보링 단가 ' + (경첩기준(p) || '빈칸') + ' = 딱 떨어지지 않음 — 수량을 직접 넣어 주세요'); return; }
+  바꿈([{ p, k:'경첩보링수량', v: String(원값(p, '경첩보링수량') ?? '').trim() === v ? '' : v }]); 보링칠(); 기본꼭칠();
+}
+window.경첩팝고름 = 경첩팝고름;
 function 보링칠(){
   const 통 = 받은[품목시트]; if(!통 || !통.querySelector) return;
   통.querySelectorAll('td[data-k="보링수량"][data-반="1"]').forEach(td => {
     if(td.classList.contains('편집중')) return;
     const p = td.parentNode.dataset.p, 켬 = 보링있음(p);
     td.classList.toggle('편', 켬); td.classList.toggle('num', 켬); td.classList.toggle('살구', 켬); td.classList.toggle('막음', !켬);
-    if(!켬){ td.classList.remove('저장값','공자동','보링여럿','보링없음'); td.textContent = ''; td.dataset.알림 = td.title = 보링막글; return; }
+    if(!켬){ td.classList.remove('공자동','보링여럿','보링없음'); 글넣기(td, ''); td.dataset.알림 = td.title = 보링막글; return; }
     delete td.dataset.알림;
     td.classList.remove('공자동','보링여럿','보링없음');
     const 목 = 로앤읽음 ? 보링목록(td) : [];   /* v2.252.0 늘 두 단(로앤 · 보링파일) · v2.247.0 로앤 값 여럿 = 로앤 값 드롭 · 로앤 없음 = 보링파일 참고 드롭(고르면 손 값) */
     td.classList.toggle('드롭칸', 목.length > 0); td.classList.toggle('살구', !목.length);
     const g = 보링고름(p, td.dataset.모, td.dataset.규), 목글 = 목.length ? '\n' + 목.map(x => x.v + ' — ' + x.글).join('\n') : '';   /* v2.297.0 로앤 먼저(잠긴 품번 = 손 먼저) */
-    if(g.팝){ td.textContent = g.v; td.classList.add('저장값'); td.title = '로앤 명세 팝업에서 고른 값 — 최우선(팝업에서 같은 값을 다시 누르면 지움)' + (g.손 ? '\n보링수량 입력값 ' + g.손 + '(안 씀)' : '') + 목글; return; }   /* v2.341.0 */
-    if(g.손 && g.v === g.손){ td.textContent = g.손; td.classList.toggle('저장값', 파랑(p,'보링수량'));
-      if(!보링숫자(g.손)){ td.classList.remove('저장값'); td.classList.add('보링없음'); td.title = '저장 값 「' + g.손 + '」 — 숫자 아님' + 목글; return; }   /* v2.317.1 저장된 「개당」 등 = 지우지 않고 빨강 */
+    if(g.팝){ 글넣기(td, g.v); td.title = '로앤 명세 팝업에서 고른 값 — 최우선(팝업에서 같은 값을 다시 누르면 지움)' + (g.손 ? '\n보링수량 입력값 ' + g.손 + '(안 씀)' : '') + 목글; return; }   /* v2.341.0 */
+    if(g.손 && g.v === g.손){ 글넣기(td, g.손);
+      if(!보링숫자(g.손)){ td.classList.add('보링없음'); td.title = '저장 값 「' + g.손 + '」 — 숫자 아님' + 목글; return; }   /* v2.317.1 저장된 「개당」 등 = 지우지 않고 빨강 */
       td.title = 살말 + 목글; return; }
-    td.classList.remove('저장값'); td.textContent = ''; td.title = 살말;
+    글넣기(td, 로앤읽음 && g.a.들.length ? g.v : ''); td.title = 살말;
     if(!로앤읽음) return;
+    if(!g.a.옛 && 도어부속(p)){ td.classList.add('보링없음'); td.title = '도어 — 로앤 명세 보링수량을 자동으로 넣지 않음' + 목글; return; }   /* v2.412.0 */
     const { 부속명, 후, 들, 옛, 제없음, 로앤제 } = g.a;
-    const 보링흐름 = 흐름공정(원흐름(p).v).공들.some(x => x.includes('보링'));
+    const 보링흐름 = 보링있음(p);
     if(!들.length){
       if(보링흐름){ td.classList.add('보링없음');
         td.title = (제없음 ? `로앤 — 모품목 ${td.dataset.모} 을(를) 고른 로앤 제품명 없음(로앤 단품 추가)`
@@ -1923,7 +2157,7 @@ function 보링칠(){
           + (g.a.비숫.length ? '\n숫자 아닌 보링규격(뺌) — ' + g.a.비숫.join(' / ') : '')
           + (목.length ? '\n보링파일 ' + 목.map(x => x.v + ' (' + x.n + ')').join(' · ') : ''); }
       return; }
-    td.textContent = g.v; td.classList.add('공자동');
+    td.classList.add('공자동');
     if(들.length > 1) td.classList.add('보링여럿');
     const 차들 = [...new Set(후.filter(x => x.차 > 0).map(x => x.품))];
     const 대제 = g.a.대제;
@@ -1932,9 +2166,10 @@ function 보링칠(){
           + `\n— 다른 로앤 제품명(안 씀) —\n` + g.a.전들.map(([v]) => [v, 후.filter(x => x.규 === v && x.제 !== 대제)]).filter(x => x[1].length).map(([v, xs]) => `보링규격 ${v} ×${xs.length} · ${[...new Set(xs.map(x => x.제))].join(' · ')}`).join('\n')
         : `자동 — 로앤 ${[...new Set(후.map(x => x.제))].join(' · ')} · 부속명 「${부속명}」\n` + 들.map(([v,n]) => `보링규격 ${v} ×${n}`).join('\n')
           + (g.a.제들.length > 1 ? '\n로앤 화면(사이즈 누름 → 로앤 틀)에서 단품 옆 ★ 로 대표 제품명을 고르면 그 값만 씀' : ''))
-      + (g.덮 ? `\n로앤 우선 — 손·보링파일 값 ${g.손}` : '')   /* v2.349.0 (12-19) 사장님 할일관리 24 「자동값우선」 = 로앤 값 */
+      + (후.every(x => x.새) ? '\n' + [...new Set(후.map(x => x.제 + ' · ' + x.품 + ' · ' + x.달))].slice(0, 5).join('\n') : '')   /* v2.401.0 */
       + (차들.length ? `\n사이즈 차이(규격 ${td.dataset.규}) — ${차들.join(' · ')}` : '');
   });
+  경첩칠(통);   /* v2.407.0 */
   잠김칠(통);   /* v2.108.0 */
 }
 function 엣지칠(통 = 받은[품목시트]){   /* v2.157.0 엣지 관련 칸 한 규칙 — 반제품 줄 공정흐름에 엣지 없으면 막음(값 그대로 보임) · 있으면 원래 칸으로 */
@@ -1944,6 +2179,7 @@ function 엣지칠(통 = 받은[품목시트]){   /* v2.157.0 엣지 관련 칸 
     if(td.dataset.엣원 == null) td.dataset.엣원 = [...td.classList].filter(c => ['편','드롭칸','살구'].includes(c)).join(' ');
     const pp = td.parentNode.dataset.p, 없부 = 엣지없부속(pp) && !(td.dataset.k === '필름코드' && 고정값(pp, '필름코드')),   /* v2.241.0 서랍재 필름코드 = 고정값 칸(고치면 확인창) */ 켬 = 조혼엣지칸(pp, td.dataset.k) || (!없부 && 엣지있음(pp)),   /* v2.234.0 조혼 엣지W·D = 늘 켬 */ 원 = td.dataset.엣원.split(' ').filter(Boolean), 막글 = 없부 ? '부속 「' + 공꼬리.get(pp) + '」 — 엣지 없음' : NC자재막(pp, td.dataset.k) ? NC막말(td.dataset.k) : 엣지막글(true);   /* v2.218.0 속고·서랍재 = 늘 막음 */
     원.forEach(c => td.classList.toggle(c, 켬)); td.classList.toggle('막음', !켬); td.classList.toggle('엣지막', !켬);
+    if(백빈(pp, td.dataset.k) && td.textContent) td.textContent = '';   /* v2.398.0 */
     if(켬){ if(td.dataset.엣막){ const 옛 = td.dataset.알림; delete td.dataset.엣막; delete td.dataset.알림; if(td.title===옛) { if(td.classList.contains('살구')) td.title = 살말; else td.removeAttribute('title'); } } }
     else { td.dataset.엣막 = '1'; td.dataset.알림 = td.title = 막글; }
   });
@@ -1959,7 +2195,7 @@ function 엣지칠(통 = 받은[품목시트]){   /* v2.157.0 엣지 관련 칸 
     if(td.classList.contains('편집중') || td.classList.contains('색자동') || td.dataset.등잠) return;
     const 막 = NC자재막(td.parentNode.dataset.p, '합판코드'), 말 = NC막말('합판코드'); if(!막 && !td.dataset.엣막) return;
     ['편','드롭칸'].forEach(c => td.classList.toggle(c, !막)); td.classList.toggle('막음', 막); td.classList.toggle('엣지막', 막);
-    if(막){ td.classList.remove('꼭', '공자동', '동일받음', '동일다름', '고정다름'); delete td.dataset.기꼭; delete td.dataset.부속; delete td.dataset.짝빈; td.dataset.엣막 = '1'; td.dataset.알림 = td.title = 말; }
+    if(막){ td.classList.remove('꼭', '공자동', '동일다름'); delete td.dataset.기꼭; delete td.dataset.부속; delete td.dataset.짝빈; td.dataset.엣막 = '1'; td.dataset.알림 = td.title = 말; }
     else { delete td.dataset.엣막; delete td.dataset.알림; if(td.title === 말) td.removeAttribute('title'); td.textContent = 값(td.parentNode.dataset.p, '합판코드'); }
   });
   잠김칠(통);   /* v2.108.0 */
@@ -1986,7 +2222,13 @@ const 필수칸 = {
   [품목시트]: new Set(['품명','품번','품목자산분류','기준단위','품목소분류','품목상태']),
   [BOM시트]: new Set(['모품목명','모품목번호','모품목BOM차수','하위품명','하위품번','투입단위','소요량(분자)','소요량(분모)'])
 };
-let 입력 = {}, 더럽 = new Map(), 연동줄 = [], 조립줄 = [], 모줄 = [];
+/* v2.400.0 사장님 12-27 「근본적인 문제가 없나 찾아봐」 — 칸 값·공정흐름 셈 기억: 같은 칸 값을 한 번 그릴 때 수십만 번 다시 셈하던 것(외주계약 한 번 = 바꾼원 144만 번) → 한 번만.
+   기억은 지금 도는 일 하나 동안만(끝나면 저절로 비움) · 캐시비움·더럽 바뀜 = 바로 비움 · 짝·두께·묶음을 셈하는 도중(짝중·두께중·자동셈중·본재중·본흐름중)의 임시 값은 기억 안 함 */
+const 셈기억 = new Map(); let 셈기억틀 = false;
+const 기억셈 = (이름, f) => (p, k) => { if(짝중 || 두께중 || 자동셈중 || 본재중 || 본흐름중) return f(p, k); const x = 이름 + p + '\t' + k; if(셈기억.has(x)) return 셈기억.get(x);
+  const v = f(p, k); if(!셈기억틀){ 셈기억틀 = true; queueMicrotask(() => { 셈기억틀 = false; 셈기억.clear(); }); } 셈기억.set(x, v); return v; };
+class 비움맵 extends Map { set(k, v){ 셈기억.clear(); return super.set(k, v); } delete(k){ 셈기억.clear(); return super.delete(k); } clear(){ 셈기억.clear(); super.clear(); } }
+let 입력 = {}, 더럽 = new 비움맵(), 연동줄 = [], 조립줄 = [], 모줄 = [];
 let 자재목록 = { 합판:[], 필름:[] }, 폼자재 = null, 공개자재 = [], 등록자재번 = null;   /* v2.302.0 등록자재번 = 입력폼 자재 완료 자재번호 모두 */
 const 열쇠 = (p,k) => p + '\t' + k;
 const 원값 = (p,k) => { const x = 열쇠(p,k); if(더럽.has(x)) return 더럽.get(x); const o = 입력[p]; if(o && o[k] != null) return String(o[k]);
@@ -2010,7 +2252,7 @@ const 공통대 = '공통부속';   /* v2.193.0 분배 방(사장님 「공통�
 /* v2.280.0 사장님 「확인필요시 열값에 확인해야될칸 수량 표기」 — 열 수 = 흐름 「확인필요」 셈과 같은 칸(빨강 · 주황 · 노랑, 분류 신규 뺌) · 잠긴 줄(등록줄) · 숨긴 줄 뺌 · 색 = 그 열에서 가장 센 것 */
 const 셀다 = tr => !tr.hidden && !tr.classList.contains('등록줄');
 const 칸급 = td => { const l = td.classList; if(흐름빨.some(k => l.contains(k))) return 1; if(흐름주.some(k => l.contains(k))) return 2; if(!l.contains('분류신규') && 흐름노.some(k => l.contains(k))) return 3; return 0; };
-function 열빨셈(t){
+function 열빨셈(t){ if(t.classList.contains('품표')) return;   /* v2.421.0 */
   const 머 = t.tHead; if(!머) return;
   const 아래 = [], 차 = [];
   [...머.rows].forEach((tr, ri) => { let c = 0; for(const th of tr.cells){ while(차[ri] && 차[ri][c]) c++; const cs = th.colSpan || 1, rs = th.rowSpan || 1;
@@ -2033,9 +2275,9 @@ function 열빨셈(t){
   new MutationObserver(ms => { if(f) return; if(ms.every(m => m.target.nodeType === 1 && (m.target.classList.contains('열빨') || (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList.contains('열빨')))))) return; f = requestAnimationFrame(다); })
     .observe(속, { subtree:true, childList:true, attributes:true, attributeFilter:['class','hidden'] });   /* v2.280.0 숨긴 줄도 */
 })();
-const 기록줄 = [["AMT통합가공 부속 줄 = 외주단가 등 입력 막음(자동으로 나뉨 · 적용시작일만 열림) · 단가는 제품마다 「AMT 제품단가」 한 칸만 · 표 위에 단가를 넣어야 하는 제품, 누르면 그 칸으로", "외주계약등록", "사장님 「입력이 필요없는 곳은 입력을 제한 하고 꼭 단가를 입력해야 하는 부분이 어딘지를 정확히 알려줘야해」", "v2.367.0 · 12-22"], ["「AMT 제품단가」가 비어 있으면 에이엠티 그외가공 쪽에서 그 제품 단품을 연결한 제품명의 가장 늦은 「가공」 단가가 들어와 부속으로 나뉨 · 손으로 넣은 단가가 먼저 · 다른 달 단가 = 마우스", "외주계약등록", "사장님 「에이엠티 제품명에 업체별단품명을 연결시킬 수 있게」", "v2.366.0 · 12-22"], ["제품 줄 공정흐름에서 「AMT통합가공-조립」을 고르면 그 제품의 합판 부속이 AMT통합가공으로 바뀜 · 「조립」을 고르면 원래 흐름으로 돌아옴 · 부속 칸을 고치면 그 부속만 뺌 · 철물·다른 제품과 함께 쓰는 부속은 그대로 · 이미 등록된 제품은 못 바꿈(까닭 = 마우스)", "품목등록업로드", "사장님 「제품의 공정흐름이 통합가공 - 조립 으로 되면 양식이 이렇게 되게」", "v2.364.0 · 12-22"], ["공정흐름 「AMT통합가공」 외주계약 = 부속마다 한 줄 · 새 칸 「AMT 제품단가」에 제품 단가 하나를 넣으면 부속 외주단가로 나뉨(규격 면적 비율 · 합계 = 제품 단가 · 끝전은 한 부속) · 부속 외주단가를 손으로 고치면 나머지 부속이 다시 나눔 · 합계가 안 맞으면 빨강", "외주계약등록", "사장님 「재고도 봐야해」", "v2.363.0 · 12-22"], ["정렬해 놓고 분류 등을 넣어도 줄이 안 옮겨 감(머리 칸을 다시 누를 때만 새로 정렬) · 복사 · 붙여넣기 · + 끌기 = 화면에 보이는 줄, 보이는 차례 그대로", "공정흐름 탭 7개", "사장님 「빈칸정렬로 해놓고 분류입력후 복사 드레그시 눈에 보이는 실제 복사 드레그가 되어야」 · 「화면에 안보이는 다른 품목 즉 제공품이 붙여넣어짐」", "v2.362.0 · 12-22"], ["공정흐름 「AMT통합가공」 부속 = 조혼가공통합과 같음(그 한 공정 밑 원장 합판 + 엣지필름 · 합판코드 꼭 · 엣지 칸 열림 · 보링수량 막음) · 외주계약 = 부속 줄 없이 제품 한 줄(공정 AMT통합가공 = 조립 뺀 모든 공정 단가 하나, VAT포함) · 단가 드롭 = 에이엠티 그외가공 명세(이름 닮은 줄 먼저 · 자동으로 안 넣음) · 워크센터 처음 값 AMT", "품목등록업로드 · BOM · 소요자재 · 외주계약등록", "사장님 「AMT통합가공시 조혼통합가공과 동일하게」 · 「공정마다 분리된 단가가없어」 · 「해당제품명의 가공 외주단가등록」 · 「비오엠은 동일해 소요자재」", "v2.361.0 · 12-22"], ["맨 위 「엑셀 내려받기」 = 품목등록test서버용 제품 중 입력폼 품목 문서(대기·진행중·완료)가 없는 제품 모두(조혼 줄 뺌), 품목 하나에 한 줄 · 「자동 · 값」 = 그대로 두면 들어갈 값 · 「자동고정 · 값」 = 못 바꿈 · 「엑셀 올리기」 · 「구글 시트」의 「가져오기」 = 내려받을 때와 다른 칸만 넣음(빈칸 = 그대로 둠) · 고친 칸이 있거나 「올리기」 O 인 제품은 테스트서버용에 체크 · 부속명은 그 줄만 바뀜 · 못 넣은 칸은 까닭과 함께 목록", "품목등록업로드", "사장님 「한품목당 한줄 입력으로 끝낼 수 … 테스트 서버용의 등록전 모든 제품을 스프레드시트로 다운받고 동일 양식으로 업로드시 …」 · 「비워두는 칸은 양식에 안나오게 해줘」", "v2.359.0 · 12-22"], ["품목등록업로드 보드두께·엣지두께 = 자재매칭 자재두께(테스트서버용 짝·vivic·영림원 새 코드 줄)가 있으면 그 값이 손 값보다 먼저 · 그 칸은 못 고침(회색 · 마우스에 「자재매칭이 우선」과 옛 손 값) · 고치려면 자재매칭 자재두께에서 · 손 값은 지우지 않음 · 자동값 없는 칸·조혼 줄·입력폼 진행중/완료 잠긴 줄은 전처럼", "품목등록업로드 보드두께 · 엣지두께", "사장님 「자재매칭이 우선값이므로 자재매칭에서 자동으로 온값은 손으로 고칠 수 없게 해야함」", "v2.355.0 · 12-19"], ["주소 끝 # 바로가기 — 탭=(빼면 품목등록업로드) · 품번= 또는 품명= 또는 제품=&부속= · 칸=(열 머리 글자) → 그 탭·줄·칸으로 밀고 칸을 노랗게 깜빡인 뒤 테두리로 남김(누르면 꺼짐) · 못 찾으면 위에 한 줄 알림 · 값·셈·저장 그대로", "모든 탭(기본 품목등록업로드)", "사장님 「이런 질문에 링크걸어서 그 해당 질문페이지 의 그 자리 페이지가 열리면서 그 칸이 하일라이트 되게」", "v2.354.0 · 12-19"], ["품목등록업로드 합판코드·필름코드 칸 마우스 말풍선 = 테스트서버용 값 하나만(원래 자동·손 설명 글은 안 띄움 · 값 없으면 「빈칸」) · 칸 값·색·셈 그대로", "품목등록업로드 합판코드 · 필름코드", "사장님 결정 「값만 남기기」(말풍선 위 원래 자동 설명 줄도 없애고 값만)", "v2.353.0 · 12-19"], ["품목등록업로드 합판코드·필름코드 칸 마우스 덧말 = 테스트서버용 코드 값만(설명 글 없음) · 값 없으면 「빈칸」 글자", "품목등록업로드 합판코드 · 필름코드", "사장님 「설명이 너무 많네 테스트서버용의 값만 나타나게해 … 딱 값만 나오게 하고 값이 없으면 빈칸」 · 「빈칸으로 두는게 아니라 값이 빈칸 이라고 표기해달라고」", "v2.352.1 · 12-19"], ["품목등록업로드 합판코드·필름코드 칸 마우스 = 말풍선 밑에 ［테스트서버 등록］ — 이 줄 테스트서버용 코드 · 그 코드의 자재매칭 짝 · 지금 칸 값을 짝으로 쓰는 자재매칭 줄(테스트서버용·vivic), 없으면 「영림원 새 코드 — 자재매칭에 테스트서버 짝 없음」 · 보이기만(값·셈·저장 그대로)", "품목등록업로드 합판코드 · 필름코드", "사장님 「품목등록업로드 자재나 필름 커서 이동하면 테스트서버에 해당 내용이 뭐로 등록되어있는지 보이게 해줘」", "v2.351.0 · 12-19"], ["자재매칭 같은 목록에 「영림원 새 코드」 줄 — 품목등록업로드 반제품 줄(조혼·진행중/완료 잠긴 줄 뺌)의 합판코드·필름코드 중 자재매칭 어느 줄의 자재번호에도 없는 영림원 코드 · 테스트서버용 칸 회색 「영림원 새 코드」 · 자재두께 자동 = 엣지 코드 글자 0.45/1 · 자재 코드 앞 숫자(PB18T·pb-18·md-2.7) · 손으로 고침 · 이 두께가 보드두께·엣지두께 자동값 · 위 줄에서 이 코드를 고르면 저절로 빠짐", "입력설정 자재매칭 → 품목등록업로드 보드두께 · 엣지두께", "사장님 「새로 영림원에 새로등록한 코드를 이곳에서 매칭시 킬 수 있는 방법을 찾아줘」 · 「새자재 구역이 따로 있으면 나중에 관리가 힘들고 한목록에 같이 나타나게」", "v2.350.0 · 12-19"], ["보링수량 = 로앤 값과 보링파일·손 값이 다르면 로앤 값(자동값) 우선 — 예 블랑600렌지대 상판·고정선반 로앤 10 · 파일 8 → 10 · 손·파일 값은 지우지 않고 마우스에 「로앤 우선 — 손·보링파일 값 N」", "보링수량 · 외주계약 보링 외주단가", "사장님 할일관리 24번 답 「24 - 자동값우선」 · 「자동값」 = 「로앤 값」(12-18 확인)", "v2.349.0 · 12-19"], ["보링수량 = 로앤 명세 팝업(규격 칸 ▾)에서 누른 보링규격 값이 맨 앞(팝업을 연 줄에 들어감 · 보링수량 입력값보다 먼저 · 같은 값 다시 누르면 지움) · 진행중·완료 품번은 전 값 그대로", "보링수량 · 외주계약 보링 외주단가", "사장님 「로앤이룸 명세서 팝업 보링 수량 클릭하면 현재 연결되어 팝업열린칸의 보링 수량이 이걸로 입력되고 이 값이 최 우선이 되게 해줘 보링수량 입력값은 우선이 아니야」", "v2.341.0 · 12-17"], ["보링수량 로앤 값이 여럿일 때 = 대표 로앤 제품명(로앤 화면 단품 옆 ★ — 같은 단품을 둘 이상 로앤 제품명이 고른 때, 단품 하나에 대표 하나) 줄의 값 · 대표 없으면 전처럼 가장 많은 값 · 마우스에 대표 이름과 안 쓴 값 · 드롭은 모든 값 · 진행중·완료 품번은 전 값 그대로 (v2.337.0 낱말 겹침 방식은 걷음)", "보링수량 · 외주계약 보링 외주단가", "사장님 「로앤명세에 자동으로 온 제품명을 하나 선택하여 대표로 만들고 그 값이 오게 해야겠어요」", "v2.338.0 · 12-17"], ["로앤·이룸 단품·부속명·분할 규칙을 처음부터 다시 정함 — 명세 줄 → 단품(사이즈가 모두 똑같은 같은 거래처 단품 하나면 자동) → 부속명(그 단품의 똑같은 사이즈 부속) · 보링수량 로앤 찾기도 같은 글자 · 진행중·완료 품번은 전 값 그대로", "보링수량", "사장님 「다시 처음부터 모든 논리를 정한다는 생각으로 바꿔야 할것 같습니다」", "v2.336.0 · 12-16"], ["손 값이 자동 셈과 다른 칸 = 주황 글자 · 마우스 = 자동이면 나올 값(자재매칭 짝 → 동일속성 → 부속명 규칙) · 값·보내기·확인필요 셈은 그대로", "품목등록업로드", "사장님 「2번 옛 값: 표시만」", "v2.335.0 · 12-16"], ["조혼 줄 손 고침 저장 = 보내기 목록(_보내기)을 통째로 안 덮음 — 창고 최신 줄을 읽어 이번 고침만 얹어 씀(다른 창에서 고친 줄 지킴)", "조혼 구역 손 고침 · 조혼생산제품정보 보내기", "사장님 「3번 덮어씀: 고친 줄만 바꿔 쓰기」", "v2.335.0 · 12-16"], ["재단·엣지 1순위 워크센터 짝 — 엣지가 경기산업이면 재단도 경기산업 · 재단이 AMT면 엣지는 이룸산업(둘 다 걸리면 앞 규칙 = 둘 다 경기산업) · 재단·엣지가 다 있는 흐름만 · 고른 값·기본값보다 이김(저장 값 그대로) · 입력폼 진행중·완료 품번 = 값 그대로, 주황 표시만", "제품별공정별워크센터등록 · 소요자재 공정 워크센터 · 외주계약", "사장님 「1. 엣지가 경기산업이면 재단도 경기산업. 2. 재단이 AMT면 엣지는 이룸산업. 재단 AMT 다음 엣지 경기산업은 없어야 함. 입력폼 진행중·완료 품번은 값을 바꾸지 말고 표시만」", "v2.334.0 · 12-16"], ["보링수량 로앤 찾기의 부속명 = 로앤 화면 글자 — 사람이 고른 값 → 미리 셈한 값 → 고른 단품의 테스트서버용 부속 중 사이즈 ±2mm 부속명이 하나일 때 그 이름 → 옛 공유 값 · 진행중·완료 품번은 전 셈 그대로", "보링수량", "사장님 「네 작업해 주세요」", "v2.333.0 · 12-15"], ["입력폼 품목 완료 제품(업체별 단품명 있는 것)과 그 반제품·재공품 = 등록저장 때 입력폼 문서가 하나도 없는 줄(빈 자리 — 워크센터 = 같은 제품·공정 문서 없음 · 외주계약 = 어느 거래처에도 같은 제품·공정 계약 줄 없음)만 새로 보냄(대기) · 문서 있는 메뉴·줄 = 옛 그대로 · 등록저장 잠금 그대로", "등록저장 대상", "분배 방 「품목만 완료된 제품의 빠진 메뉴 다시 보내기 … 완료된 메뉴는 그대로 두고 빠진 메뉴만 「대기」로 보낼 수 있게」", "v2.323.0 · 12-14"], ["옛 본사매입(업체별 단품명 「본사」 매입처 = 본사 조립 1순위) 계산 지움 — 보내는 값 그대로(화면: 완료·단품코드 없는 본사 제품 조립 칸)", "워크센터", "분배 방 「옛 「본사매입」 계산 걷어내기」", "v2.323.0 · 12-14"], ["현진 구매가공품 md-2.7-rac-wtacc(백색코/443-72 재단) 를 합판코드로 쓰는 반제품 줄 = 재단 1순위 워크센터 본사-B공장 · 외주계약 줄 없음(재단비 없음) · BOM = 현진 구매+가공 그대로(원장 md2.7rE0 + 가공, 1/재단률) · 품목별 기본값·이 품목이 고른 값이 먼저 · 진행중·완료 품번 옛 그대로", "워크센터·외주계약", "사장님 「그냥 현진의 구매자재로 갑시다. 발주역입력 처리를 워해 이 구매가공품에 한해 본사 재단으로하여 재단비가 발생되지 않도록 합시다. 본사 재단시 현진의 구매가공품이 재단사이즈로인래 소요량이 계산되어 소요되게 합시다」 · 「본사관련 워크센터는 특별한 지정이 없으면 b창고 입니다」", "v2.322.0 · 12-14"], ["단가표 묶음 BOM — 구매+가공 가공품(수성 6T 갤러리 md-6-gal4*8-su) 밑에 짝 원장(md6-rhm-su)을 같은 소요량으로 넣음 · 짝 = 보드매입현황 _가공품목_수성래핑 저장값(현진 재단 줄과 같은 꼴)", "BOM", "사장님 「다성도어에 수성이 사용한 원장을 소요자재로 두는거잖아 -- 현진처럼」", "v2.321.0 · 12-14"], ["대기만 새 규칙 — 규칙이 바뀌면 입력폼 「대기」 제품은 새 규칙 값으로 다시 보냄 · 「진행중」·「완료」 제품은 옛 값 그대로(자동 규칙·보링수량 옛 값 기준 = 진행중·완료 품번 · 워크센터 대기 옛 열쇠 = 새 1순위 줄 · 진행중·완료 칸 화면 값 ≠ 보낸 값 = 주황)", "모든 메뉴 · 등록저장", "사장님 결정 「대기만 새 규칙」", "v2.320.0 · 12-14"], ["거래처 단가표 묶음 NC멤브레인 워크센터·외주계약 거래처 = 단가표 거래처(품목별 기본값보다 먼저 · 저장 값 그대로)", "제품별공정별워크센터등록 · 외주계약", "사장님 「이 거래처 해당하는 품목은 외주계약1순위와 상관없이 해당 거래처 가공으로 잡히게 해주세요」", "v2.311.0 · 12-13"], ["공통반자재 단가표 묶음 = 진아산업 + 다성씨엔씨산업(_다성거래명세) · BOM 가공구매품 1개 · 외주단가 · NC멤브레인 원장·필름 같은 셈", "공통반자재 · BOM · 외주계약 · 보드매입현황 다성씨엔씨산업", "사장님 「다성씨엔씨도 이렇게 만들어야해」", "v2.310.0 · 12-13"], ["묶기 후보 판단 원장 = 값원(손·자재매칭 짝) · 없으면 테스트서버용 시트 원래 합판코드 — NC멤브레인 줄 묶기 단추 다시 · 화면·보내기 빈칸 규칙 그대로", "품목등록업로드 공통", "사장님 「공통반자재에 가게 하는 버튼이 품목등록 업로드에 안생기는거 같은데?」", "v2.309.0 · 12-13"], ["자재매칭 vivic 자재명 마우스 표 = 자재명 칸 왼쪽(구분·테스트서버용·표 밖)에만 · 입력·드롭 칸 안 덮음 · 칸·표 밖 = 곧바로 닫음", "입력설정 자재매칭", "사장님 「꼭 이런거 하라고 하면 입력칸을 가리게 작업하더라 -일부러 그러는거지?」", "v2.308.0 · 12-13"], ["합판·필름 드롭 = 입력폼 자재 완료 md·pb·ed + 대분류 현진가공(소분류 현진가공_엣지… = 필름 · 그 밖 = 합판) · 진아 원장 가름은 md·pb 그대로", "품목등록업로드 · 자재매칭 · 구매자재설정 · 조혼가구부속명 · 보드매입현황", "사장님 「현진산업은 대분류 현진가공 도 나오게 해줘 모든 선택칸」", "v2.307.0 · 12-13"], ["자재매칭 비고 열 걷음 · vivic 자재명 칸 마우스 = 제품명|부속명 표(겹친 짝 한 번 · 높이 고정·안에서 굴림 · 코드 줄 없음)", "입력설정 자재매칭", "사장님 「야 이 비고를 사람이 보라고 만들었냐 저 칸 길이 좀 봐라 비고 지우고 부속에 커서닿으면 예쁜 표로 관련 내용 나오게 해」", "v2.306.0 · 12-13"], ["자재매칭 비고 열(고정) = vivic 줄마다 그 값이 나온 제품정보 표의 「제품명 부속명」(원본 글자 그대로 · 중복 없이 모두 · 제품명 = 머리 바로 위 줄 품번 뒤 글 · 부속명 = 구성)", "입력설정 자재매칭", "사장님 「vivic 자재명 어디서 온 자재명인지 제품명 부속명 비고에 나타나게 해줘」", "v2.305.0 · 12-13"], ["자재매칭 vivic = 비빅품목등록 제품정보 표(50) 합판·필름 열 값만(중복 없이 · 출처 = 마우스) · v2.301 단서·새 줄·후보 걷음 · 짝은 사람이 고를 때만", "입력설정 자재매칭", "사장님 「자재매칭 새로올린 자재 다지워 이걸 말하는게 아니잖아 -- 이거 다지우고 제품정보50 메뉴에 합판, 필름열 에 나타나는 18T-PB-LPM-화이트 , 1T-화이트 이런 정보들이 자재매칭에 중복없이 나타나게 해줘」", "v2.304.0 · 12-13"], ["공정흐름 NC멤브레인 반제품 = 합판코드·필름코드·엣지두께·엣지W·엣지D 늘 빈칸(손 값·자동 규칙·자재매칭 모두 · 화면·보내기) · 빈칸 아닌 값 안 받음 · 입력폼 완료 잠긴 줄 그대로", "품목등록업로드", "사장님 「지우도 다시는 못오게 막아 여기는 입력칸도 아니고 영림원등록완료된 코드도 아니잖아」", "v2.303.0 · 12-13"], ["자재매칭 vivic 자재명 = 비빅품목등록 표(숨은 시트 뺌)의 합판·납품처 품목·자재+가공·필름·필름(현진)·현진 납품제품명·가공사용합판·명세 품목 · 제품코드+재단 사이즈 = 품목등록업로드 같은 제품 같은 규격 줄의 시트 코드 줄에 단서 · 안 붙은 이름 = 새 줄 · 드롭 맨 위 = 자재명 같음/앞 같음/두께·색 같은 후보(확실 = 하나) · 저장은 사람이 고를 때만", "입력설정 자재매칭", "사장님 「vivic서버요메뉴에 있는 자재명을 모두 자재매칭에 올려서 영림원 등록 자재와 매칭 … 기존에 코드로 매칭한것 그대로 두고 단서를 하나라도 더 연결하게」", "v2.301.0 · 12-13"], ["업체별 단품명에 없는 제품(제품 품번이 단품코드에 없음) = 그 제품·반제품·재공품은 등록저장 보내기 대상 밖 · 품목등록업로드 품명 빨강, 마우스 「매칭될 때까지 등록 안 됨」 · 단품명 못 읽음 = 등록저장 막음", "품목등록업로드 → 등록저장 보내기", "사장님 「단품명에 없는 줄은 단품명을 찾아 매칭될 때까지 등록이 되면 안 됩니다 …」", "v2.298.0 · 12-13"], ["엣지W·D: 원본 시트 엣지면을 아는 줄은 부속명 규칙(상판·지판·도어 2·2 · 이동선반 1·1)보다 원본 먼저 · 입력폼 완료 품번·조혼 줄은 옛 그대로", "품목등록업로드 엣지W · 엣지D", "사장님 「원본 우선입니다」", "v2.298.0 · 12-13"], ["보링수량: 로앤 찾기 = 제품명(이 줄 모품목을 로앤 단품 추가로 고른 로앤 제품명) + 부속명(그 제품 아래 이 부속 원래 품명 꼬리 = 로앤 품목명에 매칭된 부속명) + 사이즈 ±2mm(돌려도 됨) · 로앤 값이 있으면 로앤 값(손 값이 있어도 — 손 값이 로앤 값 여럿 중 하나면 그 값) · 로앤 값 없을 때만 손 값 · 손 값은 지우지 않음 · 입력폼 문서로 잠긴 품번 = 전 규칙(v2.252.0) 그대로", "품목등록업로드 보링수량 · 외주계약 보링 외주단가", "사장님 「매칭기준 해당 제품명 과 부속명 매칭도 적용되게 해주세요 해당 제품명에 속한 부속명을 봐야 합니다. 부속의 품명을 보라는게 아닙니다. 직접 입력한것이 있어도 로앤에 매칭된 보링이 있다면 로앤출고가 우선 입니다. 수기 보링수량 입력후 로앤쪽에 변동이 발생되면 로앤쪽 매칭을 덮어 싀웁니다」", "v2.297.0 · 12-13"], ["자재매칭 = 품목등록업로드에 도착한 테스트서버용 시트 합판코드(자재)·필름코드(엣지) 중복 없는 목록 × 입력폼 자재 완료 드롭 · 고른 짝 = 시트 코드 매칭 자리(손 값·동일속성 다음) · 잠긴(입력폼 완료) 줄·NC멤브레인·속고/서랍재/서랍쫄대 안 바뀜 · 저장 전 = 옛 짝 표", "입력설정 자재매칭 → 품목등록업로드 합판코드 · 필름코드", "사장님 「자재매칭 매뉴를 만들어서 품목등록업로드의 자재 엣지정보를 세팅하게 하자 … 매칭시키면 품목등록업로드에 적용되게 해줘」", "v2.296.0 · 12-12"], ["본사1208 첫째·둘째 시트에서 올린 새 이동선반 = 원본 엣지면(1 = W1·D0)이 이동선반 규칙(1·1)보다 먼저 · 손 값이 맨 앞 · 다른 이동선반 그대로", "품목등록업로드 엣지W · 엣지D", "사장님 「이동선반 18줄의 엣지를 원본대로 W1·D0 으로 바꾸면 되겠습니까? - 추천대로」", "v2.271.0 · 12-11"], ["서랍재 = 공정흐름에 엣지 있으면 엣지두께·엣지W·엣지D 입력 가능 · 새 제품 빈칸 = 원본 엣지면(1 = W1·D0, 원본 빈 줄은 빈칸) · 엣지두께 = 필름 고정값 두께 0.45 · 손 값이 맨 앞 · 속고·서랍쫄대·조혼 줄 그대로", "품목등록업로드 엣지두께 · 엣지W · 엣지D", "사장님 「서랍재 엣지 칸 막음을 풀고 새 제품은 원본대로 W1·D0이 자동으로 들어가게 고칠까요? - 네, 고쳐」", "v2.269.0 · 12-10"], ["멤브레인 자재 반제품 = 공정흐름 빈칸이면 NC멤브레인 자동(부속명 자동보다 먼저 · 손 값이 맨 앞) · 공정흐름 NC멤브레인 = 합판코드·필름코드 입력 막음(전에 넣은 값 그대로)", "품목등록업로드 공정흐름 · 합판코드 · 필름코드", "사장님 「멤브레인 자재인 부속은 공정흐름이 자동으로 「NC멤브레인」이 되게 … 네」 · 「이 공정흐름 품목의 자재입력 비활성으로 해주세요」", "v2.268.0 · 12-10"], ["부속명 ▾ 고름 = 품명 마지막 _ 뒤도 바뀜(원래 품명 = 마우스) · 원래 부속명이 같은 다른 제품 새 줄도 함께(한 제품에 같은 이름이 둘이면 누른 줄만) · 「신규등록」 = 새 부속명 + 품번 약자 → 다음 목록에 나옴", "품목등록업로드 품명 ▾", "사장님 「부속명선택시 이 목록에서도 같이 변경 … 신규등록 … 다음 선택목록에 나타나게」 · 「다른 동일한 부속명도 함께 변경」", "v2.267.0 · 12-10"], ["엣지W·엣지D 빈칸 = 원본 시트 엣지면 숫자(4 = W2·D2 · 3 = W1·D2 · 2 = W2·D0 · 1 = W1·D0) → 없으면 지난 등록의 부속명 + 자재 짝(늘 한 값인 것만). 손 값·동일속성·부속명 규칙이 먼저", "품목등록업로드 엣지W · 엣지D", "사장님 「엣지면 숫자로 자동으로 … 네」 · 「부속명과 자재명을 매칭하면 엣지 W D 값을 채울 수 있을텐데?」", "v2.266.0 · 12-10"], ["합판코드·필름코드 자동 = 품목등록test서버용 시트 코드 매칭이 구매자재설정 색상·제품 색보다 먼저(손 값은 그대로 맨 앞) · 결보호 내추럴오크 = O", "품목등록업로드 합판코드 · 필름코드 · 결보호", "사장님 「자재는 테스트서버용 값의 매칭이 우선」 · 「내츄럴오크는 O」", "v2.265.0 · 12-10"], ["보드두께·엣지두께 빈칸 = 품목등록test서버용 시트 코드 두께 · 결보호 빈칸 = 합판 자재마다 지난 등록 값 자동(맨 끝 차례 · 회색 · 마우스 근거)", "품목등록업로드 보드두께 · 엣지두께 · 결보호", "사장님 「이걸로 보드두께 엣지두께도 채울 수 있어 결보호도 자재에 따라 결정되는거니 지난입력 확인해서 같이 채워지게 해줘」", "v2.264.0 · 12-10"], ["합판코드·필름코드 빈칸 = 품목등록test서버용 시트 코드와 짝이 하나인 등록된 자재 자동(맨 끝 차례 · 회색 · 마우스 근거)", "품목등록업로드 합판코드 · 필름코드", "사장님 「매칭이 되는것들이 있잖아」 → 「네, 작업해」", "v2.263.0 · 12-10"], ["품번 없는 반제품 줄도 표에 나옴(품번 칸 빨강) · 품명 끝 ▾ 부속명 · 합판코드 ▾(품번용)를 고르면 품번이 만들어져 보통 줄이 됨 · 품목등록test서버용과 같은 자리", "품목등록업로드 기존", "사장님 「그냥 여기서 만들게 해주면 안되나?」", "v2.262.0 · 12-10"], ["조혼 반제품 부속명 「전도방지」 공정흐름 = 재단 자동(손 값 없을 때 · 회색 · 마우스 근거) · 기존 흐름 안 바뀜", "품목등록업로드 조혼 공정흐름", "사장님 「재단으로 바꾸고 영림원품목등록-조혼 규칙에 꼭 넣어서 다음엔 자동으로 설정 되게 해줘」", "v2.261.0 · 12-10"], ["합판코드·필름코드 자동 = 구매자재설정 색상(제품 색상 → 없으면 품명 색) · 보드두께 3 = 2.7 · 색 모름 = 빈칸 + 마우스 까닭(모든 색상 같은 값만 넣음) · 색상 빈칸 짝(화이트 등)·3T 짝 뺌 · 속고·서랍재·서랍쫄대 = 규칙 밖(v2.258.1)", "품목등록업로드 기존·조혼 합판코드·필름코드", "사장님 「3T 와 2.7을 동일하게 보고 앞으로는 구매자재설정의 색상을 따르도록 해줘」", "v2.258.1 · 12-09"], ["합판코드·필름코드 빈칸 = 등록된 같은 조합(흐름 · 제품 색상 · 보드두께 · 엣지두께 · 공정흐름)이 늘 한 짝이던 값(짝표 28) — 손 값·조혼 값·동일속성 다음 · 잠긴 줄·NC멤브레인 안 함 · 회색 자동", "품목등록업로드 기존·조혼 합판코드·필름코드", "사장님 「명확하다고 판단되는 것들을 영림원품목등록에 도착하는 제품에 자동으로 적용되도록」", "v2.257.1 · 12-09"], ["보링수량 드롭 맨 위 = 본 품목 · 부속명 · 규격*두께(고를 수 없음) · 추천 사이즈(로앤 W*D · 보링파일 W*D*T)를 이 줄 가로·세로 순서로 돌려 같은 꼴", "품목등록업로드 보링수량", "사장님 「보링 제품선택시 해당 보링수량 입력중인 품목의 사이즈가 나와서 비교하게 해달라니까?」", "v2.254.0 · 12-09"], ["보링수량: 로앤 찾기 = 부속명 같음 + 사이즈 ±2mm(돌려도 됨, 모품목·단품 짝 안 봄) · 찾으면 자동(여럿 = 가장 많은 값) · 드롭 늘 두 단 = 윗줄 로앤 값(로앤 품목 사이즈) · 아랫줄 보링파일 유사 사이즈 값(파일 사이즈) · 손 값 먼저", "품목등록업로드 보링수량(기존·조혼)", "사장님 「사이즈가 2mm 이내 유사하고 부속명이 동일한 값을 로앤에서 찾습니다 … 로앤과 일치한다면 자동 입력됩니다」", "v2.252.0 · 12-09"], ["외주단가 드롭(조혼): 조혼 반제품 조혼가공통합 줄 = 조혼단가 파일에서 가로·세로 ±50mm 안 부속의 품명·규격·단가 · 사이즈 차이 작은 차례(같으면 같은 부속명 먼저) · 고르면 손 값", "외주계약등록 외주단가", "사장님 「외주단가 선택목록에 사이즈 오차범위를 두고 비슷한 부속의 품명과 단가가 나타나 선택할 수 있게」", "v2.249.0 · 12-09"], ["등록저장 단추: 완료 기록인데 만든 문서가 입력폼에서 모두 완료·지워짐(대기 0) = 「등록저장」(누르면 새로 저장) · 폼남은 「지금 목록 줄」 = 보는 흐름 따로", "품목등록업로드 등록저장", "사장님 「기존 다시 등록저장 되게 버튼 바꿔주세요 입력폼 상황과도 일치인지 확인해 주세요」", "v2.248.0 · 12-09"], ["보링수량 칸 드롭: 로앤 값 여럿 = 로앤 값마다 · 로앤 값 없음 = 보링파일 참고(규격 ±2mm · 부속명 · 두께 · 두 장 파일 ÷2) — 자동 입력 없음, 고르면 손 값", "품목등록업로드 보링수량", "사장님(기존 질문표 20·24) 「로앤청구 기준」 · 「보링파일 유사사이즈의 보링수량을 보여줘」", "v2.247.0 · 12-09"], ["엣지 색 = 보드 색: 제품 색상 규칙이 없는 반제품 필름코드 = 합판코드와 같은 보드를 쓰는 구매자재설정 색상표 칸의 엣지(하나로 정해질 때만 · 엣지 공정 있는 줄만)", "품목등록업로드 기존(조혼 손 칸엔 안 씀)", "사장님(기존 질문표 3) 「보드가 화이트면 엣지도 화이트」", "v2.246.0 · 12-08"], ["규칙 칸(색상 자동 A·마이다·백판넬 · 전 제품 고정 서랍재·속고·서랍쫄대) = 규칙값이 기본(손 값보다 먼저) · 옛 손 값 = 참고용(지우지 않음) · 확인창(예)으로 바꾼 고정값 칸만 손 값 · 색상 있는데 규칙 빈칸 = 빈칸 + 빨강 · 조혼 자동 맞추기 값 = 자동@(파랑 아님)", "품목등록업로드 기존·조혼 · 조혼생산제품정보", "사장님(질문표 17) 「자동값이 기본값이 되게 해줘. 내가 직접 입력한 값은 참고용이었어」", "v2.244.0 · 12-08"], ["백판넬(「백판넬」 로 시작하는 부속명) = 제품 색상 따라 합판코드 = 구매자재설정 「색상 2.7 백판넬」 보드 · 보드두께 2.7 · 필름 없음 · 색상 있는데 그 칸 빈칸 = 빨강", "품목등록업로드 기존·조혼", "사장님 「구매자재설정 값이 적용되면 되는거 아님?」", "v2.243.0 · 12-08"], ["서랍쫄대(똑같은 이름) 합판코드 = 전 제품 고정값 pb-15-ra-wtc(필름 없음 · 색상두께자재.js 고정 한 곳) · 바꾸면 확인창 · 다른 손 값 = 주황 글자", "품목등록업로드 기존·조혼 · 구매자재설정", "사장님 「품목등록 고정값으로 코드정리해줘」", "v2.242.0 · 12-08"], ["조혼 반제품 품명 「제품명-색상_부속명」(조혼가구부속명 v1.20.1) — 같은 품번 다른 부속 판단의 부속명 = 품명 마지막 _ 뒤(옛 「-_」 도)", "품목등록업로드 조혼", "사장님 「「-_」 잘못된거임 수정해줘」", "v2.241.2 · 12-08"], ["같은 품번 반제품 줄이 다른 부속(규격·조혼 가공단가·부속명 다름)이면 품번 칸 빨강 → 확인필요 · 등록저장 막힘(까닭 = 마우스) · 같은 값 공통부속은 그대로", "품목등록업로드 기존·조혼", "사장님 「이런경우 미리 경고가 나와야 되는거 아니냐 지금 품목등록업로드는 이런 경고가 없어」(12-08)", "v2.238.0"], ["조혼 구역 입력 칸(보드두께·엣지두께·보링수량·공정흐름·소요량·엣지W·엣지D·결보호·합판코드·필름코드·기본구매처·품목설명) = 조혼생산제품정보와 한 자리 · 색상 자동 값 = 그 벌(단품)에 들어가 두 화면 같음", "품목등록업로드 조혼 구역 · 조혼생산제품정보", "사장님 「영림원품목등록에서 변경된 내용이 이곳에 즉시 적용되도록 수정해 주세요」(12-08)", "v2.237.0"], ["진아산업 단가표 대·중·소분류 = 공통반자재 탭 진아 공통부속 분류와 한 자리(창고 _진아거래명세.묶음 중·소 · 어느 쪽에서 고쳐도 두 화면 같음) · 대분류 = 「공통부속」 고정", "공통반자재 · 진아 단가표", "사장님 「진아산업 단가표의 대중소 분류 영림원품목등로에서 변경되면 동시 변경되게 연결해줘」(12-03)", "v2.236.0"], ["가공단가관리 엣지 공정 단가 = 엣지두께 1 · 0.45 × 보드두께 12 · 15 · 18 · 28 칸(공정 줄 아래 8줄) · 외주계약 엣지 외주단가 = ((W×엣지W + D×엣지D) ÷ 1000) × 그 부속 엣지두께·보드두께 칸 단가 · 칸 처음 값 = 옛 엣지 단가(보드두께 두께 단가 → 기준단가)", "가공단가관리 엣지", "사장님 「가공단가관리 엣지도 1,0.45 엣지두게 나눠서 단가관리해야하고 1,0.45 에서도 각각12,15,18,28 단가관리 필요해」(12-03)", "v2.235.0"], ["진아산업 단가표 한 줄 = 공통부속 하나(품번·품명 = 자재번호·자재명 · 공통반자재에 연동 · 거기서는 못 고침 · 분류 = 공통부속, 중·소는 공통반자재 탭) · 원장·필름 = 그 반자재 NC멤브레인 BOM · 단가 = NC멤브레인 외주단가 · 제품 BOM 에는 반자재만 · 구매품 보내기 없음 · 품목 완료 줄은 단가표에서 못 고침", "진아 단가표 → 공통반자재 · BOM", "사장님 「네 1개의 공통부속이 됩니다」「완료후에는 아무 수정 입력이 불가능」(12-03)", "v2.233.0"], ["진아산업 단가표 등록완료 줄(끝 칸 「완료」 · 안 보낸 바뀜 없음) = 줄 전체 초록(보드매입현황 v1.74.0 · 값·보내기·입력 그대로)", "진아 단가표 완료 줄 색", "사장님 「해당줄에 화끈하게 완료된 줄로 보이게」(12-03)", "v2.232.0"], ["진아산업 단가표 줄마다(묶인 줄 하나) 「등록저장」 — 누른 줄만 입력폼 보내기(위의 전체 단추 없앰 · 현진산업은 그대로) · 옛 부속 보내기 줄은 누른 줄의 부속 것만 「지운」 으로", "진아 단가표 등록저장", "사장님 「진아 등록저장 버튼 - 해당줄에 각각」(12-03)", "v2.231.0"], ["진아산업 단가표 「영림원 부속」 목록에서 하나를 고르면 규격이 똑같은 부속을 함께 고름(다른 단가표 줄에 이은 부속은 뺌 · × 로 지운 것은 다시 안 붙음 · 붙여넣기는 적은 값 그대로)", "진아 단가표 영림원 부속 선택", "사장님 「동일사이즈 모두 선택되게」(12-03)", "v2.230.0"], ["진아산업 단가표의 필름 = 2.5M당 생산량을 적음(모든 필름 2.5M 고정) · 영림원 = 1M당 생산량 = ÷2.5, 소수 둘째 자리까지 올림 → 이은 부속 BOM NC멤브레인 공정에 「M · 1 / 1M당 생산량」", "진아산업 단가표 필름 → BOM", "사장님 「필름 소요 = 2.5M당 생산량을 적고」(12-03)", "v2.229.0"], ["진아산업 단가표에서 묶인 줄의 NC멤브레인 외주단가 기본값 = 묶인 줄 모두 중 가장 늦은 일자 단가", "NC멤브레인 외주단가", "사장님 「가장 늦은 일자」(12-03)", "v2.228.0"], ["보드매입현황 진아산업 단가표 「묶기」 = 여러 품목+사이즈 줄이 영림원 품목 하나(창고 _진아거래명세.합침) — 묶인 줄 NC멤브레인 외주단가 기본값(v2.228.0 부터 = 가장 늦은 일자 단가)", "NC멤브레인 외주단가 · 진아 가공구매품 BOM", "사장님 「둘 중 어느 발주서가 들어와도 동일한 영림원등록명으로 인지」(12-03, 분배 방 전달)", "v2.227.0"], ["색상 자동 18T 자재·필름 = 상판·지판·측판·도어·고정선반·중측판·마이다·전도방지·전면쫄대·보호대 — 똑같은 이름만(뒤 R·L·번호 허용) · 속고·서랍재 자동 그대로", "사장님: 색상 자동 적용 부속을 이 목록으로 한정", "12-03"], ["영림원품목등록 빨리 열기 — 입력폼 완료 제품은 열 때 셈하지 않음 · 「완료 접기」 → 「완료 보기」(누를 때 셈) · 보내기·잠금·확인필요 같음", "사장님: 완료 제품 숨겨 빨리 불러오기", "12-03"], ["영림원품목등록 「기존 / 조혼」 전환 = 흐름별 보기 · 「등록저장」 따로(다른 흐름 보내기 줄 안 바뀜) · 입력폼 받기 상자도 둘", "사장님: 조혼생산제품정보의 흐름을 따로 — 보이는 것 제한, 입력폼으로 자료 가는 길은 분리", "12-03"], ["보드매입현황 진아산업 구매+가공품목 「필름」 칸 = 그 부속이 이은 단가표 줄 「가공 소요자재」(원장 아닌 것)와 같은 자료 · 이 쪽 셈(진아 묶음 = 번·명·단가만 읽음) 안 바뀜", "보드매입현황 진아산업(구매+가공품목·단가표)", "사장님 지시(12-03, 분배 방 전달 — 「진아 가공구매품 = 보드 + 필름」 · 단가표 가공 소요자재와 양쪽으로)", "v2.223.1"], ["입력폼 아이디관리 권한 「등록 버튼 막음」(erp_staff regBlock)이 켜진 계정 = 「등록저장」 단추 회색 막힘 · 마우스 「등록 버튼 막음 권한」 · 보기·입력·저장은 그대로", "등록저장", "사장님 지시(12-03, 분배 방 전달 — 「입력폼 「등록대기」 단추와 영림원품목등록 「등록저장」 단추만 회색으로 막혀요」)", "v2.223.0"], ["공정흐름 NC멤브레인 부속이 보드매입현황 진아산업 단가표 줄(진아 가공구매품)에 이어져 있으면 = BOM 하위 = 그 가공구매품 자재번호 1/1 · 외주계약 NC멤브레인 외주단가 기본 = 그 줄 단가(가장 늦은 일자) · 손 값 먼저 · 잠긴 줄 그대로", "BOM등록업로드 · 외주계약등록", "사장님 지시(12-03, 분배 방 전달 — 「연결된 영림원품목등록 부속 … 소요는 진아 가공구매품 1개(1:1) · 단가는 단가표 단가」)", "v2.222.0"], ["품목등록업로드 품목대·중·소분류 드롭 맨 끝 「신규입력」 = 이름을 넣어 목록 밖 새 분류(손 값) · 대_중_소 꼴 아니면 빨강(마우스 까닭 · 확인필요 = 등록저장 막힘) · 맞으면 신규 노랑 → 등록저장 품목 단계에서 입력폼이 새 분류 등록대기를 품목보다 먼저(입력폼 v361)", "품목등록업로드(조혼 구역 줄 포함)", "사장님 지시(12-02, 분배 방 전달 — 「드롭에 「신규입력」을 넣어 주세요」)", "v2.221.0"], ["조혼생산제품정보에서 넘어온 줄(제품·반제품) = 공정흐름 모든 공정 워크센터 「조혼가구」 한 줄(우선순위 1 · 기본값·품목 줄 안 씀) → 외주계약 외주처 = 입력폼 워크센터 조혼가구 외주거래처 · 잠긴(입력폼 대기·진행중·완료) 줄 = 옛 그대로", "제품별공정별워크센터등록 · 외주계약등록 · 소요자재 공정 워크센터", "사장님 지시(12-02, 분배 방 전달 — 「조혼 구역 줄은 공정흐름의 모든 공정 워크센터를 「조혼가구」로」)", "v2.220.0"], ["품목등록업로드 품목대분류·중분류·소분류 = 손으로 고름(입력폼 등록 완료 품목 분류(제상품) 드롭 · 위 칸 아래만) · 손 값이 자동값보다 먼저 · 공통 묶음 줄 = 그대로(공통반자재 탭) · 조혼 구역 줄도 · 품목 메뉴 잠금 그대로", "품목등록업로드", "사장님 지시(12-02, 분배 방 전달 — 「세 칸을 입력할 수 있게」)", "v2.220.1"], ["조혼생산제품정보 가공단가 = 부속별 단가 파일(창고 발주역입력_조혼생산제품정보/_가공단가) — 규격 같음 = 자동 · ±2mm·가로세로 뒤바뀜 = 드롭 · 손 값 먼저 → 조혼 구역 조혼가공통합 외주계약 외주단가로 이어짐(조혼가구부속명 v1.17.0)", "품목등록업로드 조혼 구역 · 외주계약등록", "사장님 지시(12-02, 분배 방 전달 — 가공단가를 부속별 단가 파일로)", "v2.219.3"],["조혼가구부속명 조혼생산제품정보 줄 「삭제」 = 그 제품 안 그 줄 하나 → 그 쪽 _보내기에서 빠짐 → 품목등록업로드 조혼 구역·보내기에도 없음(조혼가구부속명 v1.16.0)", "품목등록업로드 조혼 구역", "사장님 지시(12-02, 분배 방 전달 — 조혼생산제품정보 줄 삭제 단추)", "v2.219.2"],["품목등록test서버용 완료·잠김·상태 칩 = 「폐기품번 변경」(#품번바꿈 번@원래 = 새 품번)이 있으면 새 품번 조각·열쇠로 봄(품목등록test서버용 v1.10.0)", "품목등록test서버용 · 폐기품번 변경", "사장님 지시(12-02, 분배 방 전달 — 토리 1200 책장 17B-bk12 → 17B-bk12.1 완료인데 막히지 않음)", "v2.219.1"],["품목등록업로드 화면 열 차례 = 투입수량·재단률·합판코드·필름코드·필름 소요량(M)(서로 차례 그대로)이 영문명 바로 앞 · 화면만(값·저장·보내기·드롭·칸넓이(열 이름 기억)·색상 자동 그대로)", "품목등록업로드", "사장님 지시(12-02, 분배 방 전달 — 다섯 열을 영문명 앞으로)", "v2.219.0"],["품목등록업로드 제품 「색상」(구매자재설정 색상 + 「신규색상입력」) → 그 제품 부속 줄 자동(손 값보다 먼저): 부속명에 상판·지판·측판·측판R·측판L·도어·도어R·도어L·고정선반·중측판·중측판R·중측판L = 보드두께 18 · 합판코드 「색상×18」 보드 · 엣지두께 1 · 필름코드 「색상×18」 엣지 / 속고 = 합판코드 「색상×2.7 속고」 보드 / 서랍재 = 합판코드 「색상×12」 보드 · 구매자재설정 칸 빈칸 = 자동 없음 · 속고·서랍재 = 엣지두께·엣지W·엣지D·필름코드 늘 막음 · 영림원 등록 완료 제품 = 색상 못 고름 · 지운 색상 = 빨강", "품목등록업로드 색상 · 구매자재설정", "사장님 지시(12-02, 분배 방 전달 — 품목등록업로드 「색상」 선택)", "v2.218.0"],["등록저장 「입력폼저장완료」 = 그 기록이 만든 입력폼 문서가 모두 「완료」면 기록 「끝남」 으로 닫혀 단추가 다시 「등록저장」(다음 등록) · 하나라도 대기·진행중·오류·수정대기면 그대로 잠금 · 지워진(없는) 문서는 막지 않음 · 조각 문서는 머리 상태 따름", "흐름 줄 등록저장", "사장님 「입력폼저장완료 단추가 다음 제품을 위해 다시 등록저장으로 돌아오게」(12-02, 분배 방 전달)", "v2.217.0"],["입력설정 「구매자재설정」 색상 = 201·크림버치·내추럴오크·블랙·화이트블랙·블랙버치·발리오크(화이트블랙·블랙버치·발리오크 두께별 자재 칸은 빈칸으로 시작)", "입력설정 구매자재설정", "사장님 지시(분배 방 전달) — 색상명에 「화이트블랙」, 「블랙버치」 두 개 추가 · 이어서 「발리오크」 추가(12-02)", "색상두께자재.js v3~v4"], ["입력설정 「구매자재설정」 2.7 줄 = 용도 「속고」·「백판넬」 두 줄(각각 보드·엣지 고름, 창고 열쇠 색상⇥2.7⇥용도) · 나누기 전 2.7 값은 남아 있으면 용도 빈칸 줄로 보임", "입력설정 구매자재설정", "사장님 「2.7은 용도별로 나눠야겠다 용도는 속고 백판넬 둘로 나누고 보드선택하게 해줘」(12-01)", "v2.216.1"],["입력설정 「구매자재설정」 = 색상 4 × 두께 5 자재 선택표(보드 md·pb · 엣지 해피코·양지데코) — 색상두께자재.html 과 같은 공용 코드(색상두께자재.js)·같은 창고 문서 · 누를 때만 읽음", "입력설정 구매자재설정", "사장님 「입력설정에 넣어줘」 → 이름 「구매자재설정」(12-01, 분배 방 전달)", "v2.216.0"],["제품 줄 기본구매처 = 업체별 단품명 업체가 「본사」·「본사-…」(자체생산) 이면 빈칸(화면·품목 보내기) · 그 밖 = 업체 → 거래처명 · 기본구매처(제품·반제품) 값이 영림원 거래처(입력폼 거래처등록 완료)에 없으면 빨강(마우스 까닭) · 본사 조립 판단은 그대로", "품목등록업로드 기본구매처", "사장님 「둘 다 해, 앞으로 이런 질문 안 생기게」(12-01, 분배 방 전달 — 본사(자체생산) 제품 기본구매처 = 빈칸)", "v2.215.0"],["보링수량 「검색」 창 = 경로 중 폴더 이름에 낱말 old(대소문자 무관 · kinfolk(old)·old (front 50)·OLD(80mm) 등)가 든 폴더 아래 파일(하위 폴더 포함)은 목록·±2mm·찾기·폴더 둘러보기 모두에서 뺌 · golden·New folder 처럼 낱말 안 old 는 그대로", "품목등록업로드 보링수량 「검색」 창", "사장님 「검색파일중 폴더명 old에 들어있는 파일은 검색에 안나타나게 해줘 , 각 폴더별 old 폴더 모두」 → 「모든 old 다 안나타나게 해줘」(12-01, 분배 방 전달)", "v2.214.1"],["등록저장 차례 = 창고(입력폼 3 창고등록) → 워크센터등록(4) → 품목(+새 분류·부서) → 재공품 → BOM → 품목별공정흐름 → 소요자재 → 제품별공정별워크센터 → 외주계약 · 창고·워크센터등록 받기 상자 = 본사창고관리 보내기 · 넘길 0 건너뜀 · 못 넘길 = 중단(본사창고관리 탭으로) · 중계 「n/9」", "흐름 줄 등록저장 · 본사창고관리", "사장님 「워크센터 새로 생긴 건 신규등록되게 입력폼과 상호 조정해 줄 수 있나」 → 「자동으로 만들어줘」(12-01, 분배 방 전달)", "v2.213.0"],["등록저장 = 단계 끝 판정 = 받기 상자 메시지가 새 글(「n건 등록대기」·오류)로 바뀜(단추 상태 안 봄) · 2초마다 새로 생긴 입력폼 문서 id 를 바로 기록.만든 에 씀 · 등록저장 아래 중계(「확인 n/7」·「n/7 메뉴 · 넘길 수 · 생김 수 · 초」 주황 → 「7/7 완료」 연두 · 못 넘김·중단 빨강 · 마우스 = 단계별 결과·까닭) · 중단(또는 저장중) 기록에 누름 = 확인창 「이어서 …」 → 이어서(넘길 0 단계 건너뜀) · 취소 → 해제 확인창", "흐름 줄 등록저장", "사장님 「입력폼에 전송되는 상황을 중계하면서 오류가 없는지 등록저장 버튼 쪽에서 확인되어야 할 것 같은데. 화면은 새로고침한 적 없고 버튼은 저장중이라고 떠」(12-01, 분배 방 전달)", "v2.212.0"],["보링수량 0(사람 값·보링 검색 확인) = 그 반제품 흐름에서 공정 「보링」 하나만 뺌(경첩보링 등 그대로) → 품목별공정흐름·소요자재 공정·워크센터·외주계약·재공품·BOM 모두 보링 없는 흐름 · 흐름 이름 = 입력폼 공정흐름 완료 중 공정 차례가 같은 것 · 없으면 흐름 없음 + 품목등록업로드 공정흐름 칸 빨강(마우스) · 있으면 공정흐름 칸 마우스 「보링수량 0 — 보링을 뺀 흐름 …으로 셈」 · 빈칸 = 0 아님(전처럼 필수) · 보링수량 칸은 칸 값 흐름으로 열림(0을 바꾸면 원래대로) · 잠긴 제품 = 입력폼 그대로", "품목등록업로드 보링수량 · 공정흐름", "사장님 「보링값이 0 입력되면 보링 공정이 없는 것으로 판단되어야 합니다」(12-01, 분배 방 전달)", "v2.211.0"],["제품별공정별워크센터등록 = 제품·공정마다 우선순위 1 워크센터 줄만(보내기 = 일순위 한 줄) · 기본값(공정별·품목별·제품별·자재별)·업체별 단품명·본사 매입처 자동 줄 중 2순위 이상은 안 만듦 · 손으로 넣은 2순위 이상 = 주황(마우스 「우선순위 1 아님 — 보내지 않음」) · 더 넣는 빈 줄 없음(워크센터가 하나도 없을 때만 빈 줄) · 잠긴 제품 = 입력폼 그대로", "제품별공정별워크센터등록", "사장님 「제품별공정별워크센터등록도 순위가 있지? 이것도 1순위만 등록하는 걸로 하자」(12-01, 분배 방 전달)", "v2.210.0"],["외주계약등록 줄 = 제품·공정마다 제품별공정별워크센터등록 우선순위 1 워크센터의 외주처만(2·3순위 외주처 줄 안 만듦) · 1순위 워크센터를 입력폼 워크센터 목록에서 못 찾으면 외주거래처 빈칸 빨강 · 자체생산·본사 조립 줄 없음 그대로 · 잠긴(입력폼 완료) 거래처 = 입력폼 계약 줄 그대로(v2.204) + 새 줄만 추가", "외주계약등록", "사장님 「그럼 1순위 업체만 일단 계약하는 걸로 바꾸고 등록하자」(12-01, 분배 방 전달)", "v2.209.0"],["등록저장 옆 표시 — 입력폼에 지금 목록(체크된 제품)과 관계없는 ① 대기 저장(입력폼 문서 대기·진행중·수정대기·오류, 모든 출처) ② 저장 전(저장된 보내기 줄 중 입력폼 결과·열린 문서 없음 = 받기 상자 넘길·못 넘길 후보) 수 · 없음 = 연두 「없음」 · 있음 = 주황(오류 문서 있으면 빨강) + 건수 · 못 셈 = 회색 「…」 · 마우스 = 메뉴별 수·예·지금 목록 줄 수 · 읽기만", "흐름 줄 등록저장 옆", "사장님 「영림원품목등록 등록저장 버튼 옆에 입력폼의 실제 등록대기·저장 전 목록이 있는지 여부를 보여줘야 될 것 같다 … 없으면 없음을 정확히 알려줘」(12-01, 분배 방 전달)", "v2.208.0"],["품목등록test서버용 체크를 풀면 그 제품 보내기 조각(품목·재공품·BOM·품목별공정흐름·소요자재·워크센터·외주계약)을 머리 제품들에서 빼고 지움 — 입력폼 결과(대기·진행중·완료·오류)가 있거나 외주계약 줄이 입력폼 계약에 있거나 못 읽으면 안 뺌 · 손 값(_입력) 그대로 · 입력폼 받기 상자 = 제품들 차례로 모으므로 체크한 제품 줄만", "품목등록test서버용 체크 → 보내기 조각", "사장님 「2번 작업해」(12-01, 분배 방 전달 — 체크 해제한 킨포·비스켓 조각이 받기 상자에 넘길로 뜸)", "v2.207.8 · 품목등록test서버용 v1.9.0"],["보링파일 검색 날짜 = 원본 파일 수정일 — 파일·폴더 줄 끝 날짜 = 목록 boring_bpp_list 「때」(드라이브 원본 mtime · 올해 MM-DD · 아니면 YY-MM-DD · 폴더 = 안 가장 늦은 것) · 폴더 둘러보기 목록 = 그 날짜 최근 순 · ±2mm·찾기 목록 차례는 그대로 · v2.207.6 「창에서 연 때」 기록(boring_bpp_open)은 걷음", "품목등록업로드 보링수량 검색", "사장님 「이게 지금 여기서 연 최근이 업데이트되는게 아니라 최초문서에 기록된 날을 가져오라는건데 맞자?」(12-01, 분배 방 전달)", "v2.207.7"],["보링파일 검색 최근 사용 — 창에서 파일을 누르면 연 때를 boring_bpp_open/최근 에 남김(출처 영림원품목등록 · 보링변환에서 연 기록과 같은 문서) · 파일·폴더 줄 끝 날짜(올해 MM-DD · 아니면 YY-MM-DD · 폴더 = 안 파일 중 가장 늦은 것 · 기록 없으면 비움) · 폴더 둘러보기 목록 = 기록 있는 것 맨 위(최근 순), 나머지 가나다 · ±2mm·찾기 목록 차례는 그대로 · 쓰기 실패 = 빨간 「기록 못 함」(까닭 마우스)", "품목등록업로드 보링수량 검색", "사장님 「영림원품목등록의 보링수량 「검색」 창에 나타나게 해달라는거였눈데?」 · 「파일마다 최근사용일이 표기 되어야 할것 같아」(12-01, 분배 방 전달)", "v2.207.6"],["보링파일 공용 side 확인 = 짝에도 — 측판L(또는 측판R) 줄에서 측판공용 파일(L·R 없는 side · LR 함께)을 「확인」 하면 같은 모품목의 짝 측판R(또는 L) 줄에도 같은 보링수량·연결(연결에 짝: 원래 품번) · 짝이 하나일 때만 · 짝 칸이 막혔거나 다른 연결·다른 보링수량 손 값이 있으면 안 넣고 짝 칸 주황(까닭 마우스) · 측판L/R 전용 파일은 짝에 안 넣음 · 연결을 지워도 짝 값은 따로 저장된 손 값이라 그대로", "품목등록업로드 보링수량 검색", "사장님 「공용으로 확인 입력시 같은짝에도 동일파일 적용해줘」(12-01, 분배 방 전달)", "v2.207.5"],["보링파일 검색 1순위 = 같은 제품(모품목 같은 줄) 다른 부속에 연결된 보링파일의 폴더 — 같은 폴더 또는 바로 위 폴더에 바로 든 파일(위 폴더가 맨 위면 안 봄 · 다른 하위 폴더 안 봄) 중 파일명 부속명이 이 칸 부속명과 맞는 파일 · 사이즈 안 맞으면 주황 글(까닭 마우스) · 연결을 지우거나 바꾸면 열 때 그대로 따라감 · 여러 폴더면 모두 · 다른 제품 줄엔 안 씀", "품목등록업로드 보링수량 검색", "사장님 「특정보링이 도면선택에서 확인 입력되면 해당확인되 파일의 동일폴더안에 부속명으로 같은제품내의 다른부속의 파일이 확정될 가능성이 크므로 … 해당폴더안 또는 바로 직전위폴더내-입력칸 같은제품 안에만 해당」(12-01, 분배 방 전달)", "v2.207.4"],["보링파일 검색 부속명 표기 — 창 머리 = 이 칸 부속명 · 파일 줄 = 파일명 낱말로 판단한 부속명(낱말 없으면 표기 없음) · side = 셋으로 나눔: side 뒤 L 만 = 측판L · R 만 = 측판R · L·R 없음 또는 LR 둘 다 = 측판공용 · 측판L/R 줄 차례 = 같은 L/R(진한 파란 줄) → 공용(옅은 파란 줄) → 사이즈만", "품목등록업로드 보링수량 검색", "사장님 「해당입력칸의 부속명을 파악해서 표기해달란말이야」 · 「side-L side-R 과 side 명칭을 확실히 구분해야함」(12-01, 분배 방 전달)", "v2.207.3"],["보링파일 검색 「규격 ±2mm 파일」 차례 = ① 파일명 낱말이 그 줄 부속명과 맞고 사이즈 유사 → ② 사이즈만 유사 — inside = 중측판 · top = 상판 · bot = 지판 · rack = 고정선반 · side-L = 측판L · side-R = 측판R · side(L·R 없음) = 측판L·R 둘 다 · 대소문자 무시 · 맞은 줄 = 파란 왼쪽 줄(까닭 마우스)", "품목등록업로드 보링수량 검색", "사장님 「insde-중측판 top-상판 bot-지판 rack-고정선반 side-L,R-측판L/R side - 측판 L/R 공용」(12-01, 분배 방 전달 — 파일명 실제 글자 = inside)", "v2.207.2"],["보링수량 칸 오른쪽 단추 「검색」 = 보링파일(보링변환 창고) 폴더·찾기 · 규격 ±2mm(돌려도) 파일 먼저 → 파일 도면(판 부만) · 도면 사이즈(LPX×LPY×LPZ 셈) · 이 칸 규격 · 차이(보이기만, 막지 않음) · 보링 합계(도면 그린 구멍 전체) → 「확인」 = 보링수량 = 합계 + 같은 품번 손 값 「보링파일」 에 연결(파일·사이즈·수·때) · 「연결된 도면 보기」 = 저장 값으로 봄(파일 안 다시 부름)", "품목등록업로드 보링수량", "사장님 「…확인시 해당 보링 합계수량이 이칸에 입력되면 된다 이렇게 한번 확인입력된 보링도면은 차후에도 계속 연결이 되게 해줘」 · 「도면쪽에 전체수량 합계가 나타납니다 전체수량이 입력되어야 합니다」(12-01)", "v2.207.0"],["시간단위 = 분 · 표준 작업시간 = 1 고정 — 모든 자리(공정별/품목별/제품별/자재별 워크센터 기본값 · 제품별공정별소요자재등록 공정 표 · 제품별공정별워크센터등록) · 손으로 못 바꿈 · 저장 값 안 읽음 · 보내기도 분 · 1", "시간단위 · 표준 작업시간 칸", "사장님 「시간단위\t표준 작업시간  분,1 로 모든상황 통일」(12-01)", "v2.206.0"],["본사 조립(제품 기본구매처 본사) 워크센터 자동 = 업체별 단품명 「본사」 메뉴 줄 매입처(이음 = 원래 단품코드 · 원래 단품명) — 매입처 글자가 본사 조립 드롭 목록(입력폼 창고그룹 본사)과 똑같을 때만 · 다르거나 없으면 빈칸 빨강(까닭 마우스) · 사람이 고른 값(품목별 · 이 품목 줄)이 먼저", "제품별공정별워크센터등록 조립 워크센터", "사장님 — 업체별 단품명 「본사」 메뉴 매입처 값을 그 제품의 본사 워크센터 근거로(12-01, 분배 방 전달)", "v2.205.0"], ["외주계약 잠긴 거래처 보내기 = 입력폼 계약 줄 그대로 + 지금 셈에만 있는 줄 = 끝에 「추가」(추가:true · 입력폼 v394 가 완료 거래처에 새 대기로 받음)", "외주계약 보내기", "사장님 「뭐여 이제는 이미완료된 외주계약이 다 나오는데?」(11-30, 분배 방 전달)", "v2.204.2"], ["일하는 순서 — 영림원·입력폼을 직접 고친 뒤에는 영림원품목등록 「등록저장」 으로 보내기를 맞추는 것까지가 한 일", "모든 흐름", "사장님 「커밋해」(11-30, 분배 방 전달 — 보내기와 입력폼이 어긋나지 않게)", "v2.204.0"], ["저장된 보내기 ↔ 입력폼 어긋남 = 흐름 단추 주황(열 때·새로고침) · 마우스 = 어긋난 줄 수·예 — 입력폼 문서 열쇠가 보내기에 없음 · 외주계약 = 거래처 계약 줄(제품번호+공정) 다름", "흐름 단추", "사장님 「커밋해」(11-30, 분배 방 전달)", "v2.204.0"], ["잠금·칩·완료 = 입력폼 문서에서만 읽음(「폼이 원본」) — 입력폼 문서는 있는데 저장된 보내기에 없는 열쇠도 잠금 · 외주계약 = 입력폼 계약 줄(제품번호+공정)마다 · 잠긴 외주계약 거래처 보내기 = 입력폼 계약 줄 그대로(「똑같이」, v2.203 「추가」 걷음)", "모든 흐름 탭 · 외주계약 보내기", "사장님 「커밋해」(11-30, 분배 방 전달)", "v2.204.0"], ["품목등록업로드 반제품 줄 품목대·중·소분류 = 재공품 / 재공품_재공품 / 재공품_재공품_재공품(입력폼 품목 분류 제상품 완료) · 공통부속 묶음(대@) 줄은 공통부속 그대로 · 입력폼 품목 문서 있는 줄은 그 문서 분류(v2.194) · 조혼생산제품정보 반제품 줄도 같음", "품목등록업로드 품목대·중·소분류 칸 · 품목 보내기", "사장님 「등록완료된 반자재 품목의 대중소도 재공품, 재공품_재공품, 재공품_재공품_재공품으로 수정해주시고 영림원품목등록에서도 자동으로 세팅 되게 해주세요」(11-30, 분배 방 전달)", "v2.202.0"], ["공통반자재 탭 묶음 「해제」 = 그 묶음 줄·품목명·품번·대·중·소 지움(묶인 줄 모두 원래 품명·품번) · 확인창 · 묶인 줄·공통 품번에 입력폼 문서(대기·진행중·완료·오류)가 있으면 막음(회색, 까닭 마우스) · 한 줄 「빼기」 그대로", "공통반자재 탭 묶음마다 더하기 줄 품명 칸", "사장님 「공통반자재에서 묶은 묶음을 통째로 해제할 수 있게 해 주세요」(11-30, 분배 방 전달)", "v2.201.0"], ["공통반자재 묶기 후보(품목등록업로드 「묶기」 · 공통반자재 탭 더할 후보 줄 · 더하기 줄 드롭) = 품목등록업로드에 나온 줄(테스트서버용 체크 · 조혼 체크)만 + 같은 규칙(원장 같음 · 규격 ±2mm · 도어 L·R 안 섞음) 입력폼 품목 완료 공통반자재 — 고르면 이 묶음 품목명·품번 = 그 품목 · 이미 묶인 줄은 그대로", "공통반자재 탭 · 품목등록업로드 「공통」 칸", "사장님 — 묶은 뒤 더할 후보에 테스트서버용에서 체크하지 않은 제품(상부장 등) 부속이 나옴 → 후보 = 품목등록업로드에 나와 있는 줄 + 입력폼에서 이미 등록 완료된 공통반자재(11-30, 분배 방 전달)", "v2.200.0"], ["보내기(입력폼 받기 자료) = 「등록저장」 누를 때만 셈해 씀(입력마다 안 씀) · 계산 끝나기 전 등록저장 막힘 · 등록중 쪽 = 입력폼 자료는 처음 받은 것 고정(변동 = 새로고침 주황) · 등록저장 직전 새로 받아 다르면 빨강(새로고침 필요) · 입력 저장 = 멈추고 0.7초 뒤 한 번 · 내 저장 메아리 안 셈 · 끝난 제품 줄 숨김", "영림원품목등록 · 영림원품목등록_등록중 흐름 줄 끝 「새로고침」·「등록저장」", "사장님 「등록 중인 제품」만 다루는 새 작업 페이지(버벅임 해결) — 「보내기 줄은 입력마다 저장하지 말고 「등록저장」 누를 때 계산해 저장」 · 「작업 중 입력폼이 바뀌어도 자동 반영 안 함」 · 「계산 코드는 두 페이지가 따로 갖지 말고 공용 파일로」(11-29, 분배 방 전달)", "v2.199.0"], ["공통반자재 품목명·품번 드롭 = 묶인 줄 원래 품명·품번 + 같은 규칙(원장 같음·규격 ±2mm·도어 L·R 안 섞음) 다른 공통 묶음 중 입력폼 품목 완료인 것의 품명·품번 · 짝 자동 채움 없음", "공통반자재 탭 품목명·품번", "사장님 「공통반자재 품목명 · 공통반자재 품번 — 선택 시 해당 묶여진 제품들의 품명·품번과, 이미 등록완료된 동일 규칙 후보의 해당 속성이 드롭 선택에 나타나야 합니다」(11-29, 분배 방 전달)", "v2.198.0"], ["본사 조립(제품 기본구매처 본사) 조립 공정 = 기본값(조혼가구·AMT 등) 자동 안 씀 — 품목별(본사창고관리 길)에서 고른 워크센터만 · 외주계약 조립 줄 없음 · 조립 워크센터 드롭 = 입력폼 창고 완료 창고그룹 본사", "제품별공정별워크센터등록 · 공정별/품목별 워크센터 기본값 품목별 · 외주계약등록", "사장님 「워크센터에는 본사 창고가 창고그룹 본사로 들어가 있어요 …」 · 「조립처가 본사일 때 해당 자동 선택(조혼가구·AMT)이 안 되게 하고, 본사창고관리 관련 지침에서 선택되게 해야 합니다」(11-29, 분배 방 전달)", "v2.197.0"], ["합판·필름 드롭 줄 옆 업체 = 입력폼 구매단가 완료 구매거래처만(드롭 위 업체 체크와 같음) · 매입 순위는 차례에만", "품목등록업로드 합판코드·필름코드 드롭", "사장님 「이미 완료된 품목이 연동이 아닌 걸로 보인다」(11-29, 분배 방 전달)", "v2.196.0"], ["흐름 끝 「등록저장」 = 확인필요·입력폼 받기 못 넘길 없을 때만 · 입력폼 받기 상자 「등록대기」를 흐름 차례로 그대로 누름(새 분류 포함) · 만든 문서만 기록 · 「입력폼저장완료」 다시 누름 = 그 문서만 지움 · 하나라도 입력 시작(진행중·완료·오류)·로그인 없음 = 막힘", "등록 흐름 줄 끝", "사장님 「영림원품목등록 흐름 제일 끝에 등록저장 버튼을 만들어 …」(11-29, 분배 방 전달)", "v2.195.0"], ["입력폼 품목 문서가 있는 품번 = 품목대·중·소분류를 그 입력폼 문서 분류로(시트 값 대신)", "품목등록업로드 분류 칸 · 품목 보내기 · 공통반자재 탭", "사장님 「연동」 · 공통부속 분류(11-29, 분배 방 전달)", "v2.194.0"], ["공통반자재로 새로 묶은 품목 = 품목대분류 「공통부속」(고정) · 품목중분류·소분류 = 공통반자재 탭에서 넣음(빈칸 빨강 · 대_중_소 꼴 · 입력폼에 없으면 노랑) · 그 전 묶음은 그대로", "공통반자재 묶기 · 공통반자재 탭 · 품목등록업로드 분류 칸 · 품목 보내기", "사장님 「공통부속 묶을 때 대중소분류 「공통부속」 대분류가 무조건 들어가게 해 줘」(11-29, 분배 방 전달)", "v2.193.0"], ["공통반자재 탭 더할 후보 = 입력폼 품목 문서(대기·진행중·완료·오류) 없는 보통 줄만 · 다른 묶음에 든 줄 = 그 묶음 공통 품번 문서로 봄", "공통반자재 탭 더하기 줄·후보 줄", "사장님 「연결해」(11-29, 분배 방 전달)", "v2.192.0"], ["재공품 줄 잠금 = 그 줄 재공품 자재 문서 상태(대기·진행중·완료)만 · 공용 분류 단계 완료로는 안 잠금(문서 없는 줄 = 보통 줄)", "자재등록(재공품) 잠금·보내기", "사장님 「시켜. 앞뒤 전후 상황 확인해 보고 고쳐」(11-29, 분배 방 전달)", "v2.191.0"], ["공통반자재 묶기 = 도어L(품번 doL·품명 끝 도어L)·도어R(doR·도어R) 은 한 묶음에 안 섞음(후보에 안 나옴 · 손으로 섞으면 막음) · 구분 없는 도어(「도어」)·도어 아닌 것은 지금 규칙 그대로(어느 쪽에도) · 이미 섞인 묶음 = 빨강 「L·R 섞임」(잠금 그대로)", "품목등록업로드 「공통」 묶기 · 공통반자재 탭 더하기·후보", "사장님 「공통부속 묶기 할 때 도어가 L·R 로 나뉘어 기존에 등록되어 있는 거라면, 이런 도어는 무조건 묶음도 L·R 로 묶여야 하니까 그 묶기 서식에도 그게 적용되게 코드 수정해 줘」 · 「도어가 L·R 로 나뉘어 있지 않고 그냥 도어로 돼 있는 것도, 공통부속으로 묶인 L·R 쪽에 묶여야 되는 상황도 있다」(11-29, 분배 방 전달)", "v2.189.0"],["입력폼 완료 줄(칩 완료) = 「완료 접기」 로 숨김(기본 접힘 · 이 기기 기억) — 품목등록업로드 제품 줄은 그 반제품까지 모두 완료일 때만 · 보내기·잠금·확인필요 셈 그대로", "흐름 탭 줄(입력설정 「완료 접기」)", "사장님 「영림원품목등록 등록완료 건 — 완료 건 접기로 안 보이게 해 줘」(11-28, 분배 방 전달)", "v2.187.0"],["입력폼 로그인 전 = 입력폼 자료(분류·자재·공정·공정흐름·거래처·결과) 빈 값 — 공개 사본 안 읽음 · 쓰기 안 함(손 값·보내기) · 로그인 뒤 = 입력폼 자료(erp_)만", "모든 탭", "사장님(11-28) 「로그인이 될 때까지 안 나오게 하면 되잖아」 → 「바꿔」(분배 방 전달)", "v2.186.0"],["BOM 잠긴 줄(입력폼 대기·진행중·완료) = 보내기 옛 값 그대로 — 단 새로 셈한 줄이 입력폼 문서(하위 품번·소요량)와 같아지면 새 줄", "BOM등록업로드 보내기", "분배 방 「입력폼이랑 맞출 곳 다 맞춰라」(11-28, 사장님 「아 좀 입력폼이랑 맞출 곳 좀 다 맞춰라」)", "v2.185.0"],["입력폼에 문서가 없는 줄(등록대기 안 누름·풀림) = 보통 줄(잠금·칩·색 없음) · 칩 = 입력폼 문서 있는 줄만(대기·진행중·완료·오류) · 품목등록업로드 품목설명·기본구매처·품번 = 품목 메뉴 잠금 그대로, 그 밖 칸 = 그 품번 BOM 이 풀리면 열림 · 확인필요 = 보통 줄 빨강·주황·노랑만", "모든 탭", "사장님(11-28) 「지금 등록대기 풀린 건 영림원품목등록에서 확인하고 수정하게 해 줘야지」 · 「입력폼 등록대기 저장 안 한 건은 일반 상황이나 마찬가지잖아」(11-28, 분배 방 전달)", "v2.184.0"],["흐름 단추 「확인필요」 셈 = 잠긴 줄(입력폼 대기·진행중·완료 — 회색) 칸은 뺌 · 「공통」 칸 「영림원과 동기화 안 됨」 빨강 걷음(입력폼 완료면 완료)", "등록 흐름 단추 · 품목등록업로드 공통 · 공통반자재 탭", "사장님 「아 좀 입력폼이랑 맞출 곳 좀 다 맞춰라」(11-28, 분배 방 전달)", "v2.183.0"],["드롭 위 거래처 체크(표입력.js) = 합판·필름·자재별(v2.177) + 품목별·제품별 검색 품번(입력폼 구매단가 완료 거래처) · 워크센터(외주거래처) — 줄 옆 거래처명 · 체크 기억 = 이 기기", "드롭 목록", "분배 방 사장님 「드롭 선택 시 거래처명 필터 기능 모든 드롭 선택 칸에 적용시켜」(11-28)", "v2.182.0"],["입력폼 받기 상자 「못 넘길」 줄(입력폼이 보내기 문서에 적은 까닭 — 결과 없는 줄만) = 줄 칩 「못 넘김」(까닭 마우스) · 흐름 단추 「확인필요」 수에 더함(빨강 쪽) · 입력폼 창이 열려 있는 동안 따라감", "등록 흐름 단추 · 줄 상태 칩", "분배 방 「입력폼 받기 상자 「못 넘길」 까닭은 입력폼이 공개 결과에 적게 하고 … 그 수도 「확인필요 N」에 넣음」(11-28)", "v2.181.0"],["흐름 단추 「등록가능」 = 그 탭에 고칠 표시가 하나도 없을 때만 — 빨강(꼭·목록밖·보링없음·흐름없음) · 주황(모자람·동일다름·보링여럿·재단못·필름못·엣지없음) · 노랑(신규·조립바뀜)을 모두 셈 → 「확인필요 N」(색 = 가장 센 것, 마우스 = 셋 수) · 입력폼 받기 상자 「못 넘길」 까닭은 이 쪽에서 모름(셈에 없음)", "등록 흐름 단추", "사장님 「등록가능으로 된 곳은 고칠 곳이 수두룩하고」(11-28, 분배 방 전달)", "v2.180.0"],["등록 상태(회색 잠금 · 보내기 그대로 · 줄 상태 칩) = 로그인 기기는 입력폼 문서(erp_*)에서 바로 셈(입력폼 결과 셈과 같음 — 입력폼 창이 안 열려 있어도 지금 상태) · 로그인 없는 기기 = 공개 결과 사본 · 흐름 탭 줄 첫 칸 앞 칩 = 진행중·대기·완료(잠금과 같음) · 오류 · 넘길(보냈는데 결과 없음) · 못 넘김(빨강 칸) · 내역 = 마우스", "모든 흐름 탭", "사장님 「모든 부분에서 실제 완료 상황 좀 보게 만들어」(11-28, 분배 방 전달)", "v2.179.0"],["합판코드·필름코드·자재별 기본값 자재번호 드롭 위 = 업체 체크칸(그 자재의 입력폼 구매단가등록 완료 구매거래처 · 없는 자재 = 「없음」) — 체크 푼 업체 자재는 드롭에서 숨김 · 이 기기에 기억", "드롭 목록", "사장님 「이런 드롭 선택마다 등록완료 업체 체크로 필터링해서 보여지게 해줘」(11-28, 분배 방 전달)", "v2.177.0"],["입력폼 대기·진행중·완료로 잠긴 줄 = 줄 전체 회색 덮개(반투명 — 빨강·노랑은 아래로 보임 · 글자 흐림) — 품목등록업로드 = 품목 메뉴 기준 · 흐름 탭 = 그 탭 메뉴 기준 · 까닭은 칸 마우스", "모든 탭", "사장님 「영림원품목등록 현재 입력대기중으로 입력제한중인 것들에 회색 스크린이 덮여, 새로운 등록이 시작돼도 확연히 분리되게 해주세요」(11-28, 분배 방 전달)", "v2.176.0"],["품목등록업로드·공통반자재·폐기 품번 잠금 = 그 품번의 품목 메뉴(입력폼 6 품목등록 · 재공품 번호는 7 자재등록(재공품))가 대기·진행중·완료면 잠금 — BOM·외주계약 등 다른 메뉴가 풀려도 안 열림 · 흐름 탭 칸 = 그 탭 메뉴 기준(그대로)", "품목등록업로드 · 공통반자재 · 폐기 상세 · 품목별/제품별 기본값 외", "사장님 「당연히 이렇게 만들어야죠」(11-28, 분배 방 전달)", "v2.175.0"],["구매+가공 부속 = 반제품 BOM 재단 줄 밑에 원장 한 장 + 가공 한 장(둘 다 원자재 · 같은 1/n = 원장 재단률) — 원장 = 구매+가공품목에서 고른 짝 원장(현진 원장 줄 또는 다른 업체 원장) · 가공 = 합판코드 칸의 가공 자재(현진 가공 줄) · 공정흐름 재공품재단 → 재단", "BOM 재단 줄 · 소요자재 · 품목등록업로드 공정흐름", "사장님 「한 장의 BOM 아래에 이렇게 둡니다. ① 원장 한 장 = 다른 업체 명세의 원장 줄 품목 ② 가공 한 장 = 현진 명세의 가공 줄 품목」 · 「원장은 현진에서 또는 다른 업체에서 살 수 있어」 · 「재단으로 바꾸세요」 · 「품명 품번은 그대로 두고」(11-28, 분배 방 전달)", "v2.173.0"],["입력폼 대기·진행중·완료로 잠긴 소요자재 줄도 「조달구분」 만은 — 옛 값 제작 · 지금 셈 구매 · 입력폼 자재 자산분류 원자재이면 구매로 고쳐 다시 보냄(그 밖 값은 잠금 그대로)", "제품별공정별소요자재등록 보내기", "분배 방 「입력폼 소요자재 대기 28건이 이 원장들을 「조달구분 제작」으로 적고 있음 — 원자재면 「구매」여야 함」(11-28)", "v2.172.0"],["구매+가공품(현진 원장 줄 + 가공 줄 → 명세에 없는 가공 원장) = 구매+가공품목 묶음(어느 명세 원장 줄·가공 줄인지 연결)은 그대로 · 만들어지는 가공 원장 품목자산분류만 원자재(재공품 아님) · 반제품 BOM 하위 = 그 원장(일반 원장처럼 여러 BOM 공유 · 재단률 원장 셈 그대로)", "BOM 재단·재공품재단 줄 · 소요자재 · 보드매입현황 구매+가공품목 · 입력폼 구매+가공품목 받기", "사장님 「영림원품목등록에 구매+가공품 입력을 그렇게 되게 바꿔야지」 → 확정 「이 시스템은 계속 유지하면서, 현진 명세에 없는 원자재를 만들면서 등록해야 한다」(11-28, 분배 방 전달)", "v2.171.0~v2.172.1 · 보드매입현황 v1.57.2 · 입력폼 v364"],["품목등록업로드 품목대·중·소분류 = 입력폼 완료 품목 분류(품목구분 제상품)와 대조 — 그 경로 없음 = 노랑(신규) · 앞뒤 빈칸·숫자 사이 쉼표·입력폼 자료 못 읽음 = 빨강 · 등록됨 = 표시 없음(재공품 탭 분류 검사 v2.54 와 같은 길 · 같은 소분류 이름 규칙은 제상품에서 확인 못 해 안 씀)", "품목등록업로드 품목대분류·품목중분류·품목소분류", "사장님 「이 검사부터 넣자」(11-28, 분배 방 전달)", "v2.170.0"],["품목등록업로드 품목대·중·소분류 빈칸 = 빨강(등록저장 막음) · 품명·품목자산분류·기준단위 빈칸도 빨강 — 입력폼 품목 필수(기본값 없음)와 맞춤", "품목등록업로드 품목대분류·품목중분류·품목소분류·품명·품목자산분류·기준단위", "사장님 「분류가 빈칸인데 등록저장을 막지 않는건 오류 입니다. 수정시키세요」(12-14)", "v2.329.0"],["입력폼 등록대기 잠금 = 메뉴마다: 흐름 탭 칸 = 그 탭 메뉴에서 대기·진행중·완료인 품번만 막음 · 품목등록업로드·공통반자재·폐기 품번 = 모든 메뉴에서 잠긴 품번만 막음(한 메뉴라도 입력폼에서 풀린 줄이 있으면 고칠 수 있음) · 보내기 = 잠긴 열쇠 줄만 옛 그대로, 풀린 줄은 고친 값으로 다시 보냄", "모든 흐름 탭 · 품목등록업로드 · 보내기", "사장님 「막힌 거 입력폼 등록대기부터 풀고 영림원품목등록으로 되돌려 이곳에서 수정하자」(11-28, 분배 방 전달)", "v2.169.0"],["입력폼 등록대기 줄 막음(v2.167)에 더해: 잠긴 품번이 든 공통반자재 묶음 = 풀기·빼기·더하기(옮기기)·묶기·품목명/품번 고치기 막음 · 품목등록업로드 「공통」 묶기 후보 · 그 품번의 품목별·제품별 워크센터 기본값 · 폐기 품번 바꾸기도 막음(회색 · 까닭 마우스)", "품목등록업로드 공통 칸 · 공통반자재 탭 · 공정별/품목별 워크센터 기본값 품목별·제품별 · 폐기 상세", "사장님 「영림원품목등록 등록대기 또는 입력중인데 공통반자재 풀기 단추가 눌리고 왜 이러냐」(11-27, 분배 방 전달)", "v2.168.0"],["입력폼에 등록대기로 저장된 줄(입력폼 결과 대기·진행중·완료) = 그 품번 입력 칸 모두 막음(회색 · 까닭 마우스 「입력폼 … 대기」) · 그 줄 보내기 값은 더 안 바뀜(옛 줄 그대로) · 오류·결과 없음은 그대로", "품목등록업로드 · 모든 흐름 탭 · 보내기", "사장님 「일단 입력폼에 등록대기 저장되면 다 막아야지」(11-27, 분배 방 전달)", "v2.167.0~3"],["동일속성 묶음을 풀거나(×) 다른 묶음으로 바꾸면 그 제품 반제품 줄에 받아 보이던 동일속성 값(보드두께·엣지두께·공정흐름·엣지W·엣지D·합판코드·필름코드·결보호)을 그 품번 손 값으로 먼저 저장한 뒤 풂 → 풀린 뒤에도 값이 남음(파랑) · 손 값·조혼생산제품정보 값이 있는 칸은 그대로 · 계산·연결 칸 안 건드림", "품목등록test서버용 동일속성 → 품목등록업로드", "사장님 「테스트서버용에서 동일품으로 묶인것 해제시 동일품 속성으로 입력된 기 입력이 삭제 되지 않게 해주세요.」(11-27, 분배 방 전달)", "v2.166.2 · 품목등록test서버용 v1.6.0"],["재단률 원장 = 늘 2440×1220(에이엠티 재단편집 4X8) — 합판코드 자재 규격에서 원장 크기를 읽지 않음 · 넣는 값 = 규격 W×D · 결보호", "품목등록업로드 재단률 · 외주계약 재단 단가 · BOM 재단 줄", "사장님 「모든 원장은 2440*1220이고, 이건 여기 규격에서 참고하는 게 아니라 재단편집 프로그램이 그냥 계산해 주는 값을 넣는 거 아니야?」 · 사장님 「재단률 왜 계산 안 되는 거야」(11-27, 분배 방 전달)", "v2.166.0~1"],["폐기 품번 바꾸기 = 제품 줄도(폐기 상세 · 품목등록업로드 품번 칸 — 폐기·겹침 줄만 입력 칸) · 제품 품번을 바꾸면 그 반제품 모품목·BOM·품목별공정흐름·소요자재·워크센터·외주계약 제품번호가 따라감 · 원래 품번으로 묶인 곳(품목등록test서버용 체크·차례 · 업체별 단품명 · 조립단가 · 제품별 워크센터 기본값 · 로앤 단품 · 손 값)은 원래 품번으로 이어 봄", "폐기 상세 · 품목등록업로드 품번", "사장님 「폐기품 제품의 품번은 왜 못 바뀌게 해 놓은 거야」(11-27, 분배 방 전달)", "v2.165.0"],["표 위 폐기 상세 = 표 · 반제품 줄 품번 칸에서 새 품번 입력(표입력 — 품목등록업로드 입력과 같은 꼴·방식) → #품번바꿈 번@·기록@(「폐기품번 변경」 탭) · 그 품번을 쓰는 모든 탭이 따라감 · 바꾼 줄은 상세에서 빠짐 · 새 품번도 폐기·겹침이면 빨강 · 제품 줄은 막음(반제품만)", "품목등록업로드 표 위 폐기 상세", "사장님 「상단에 폐기 관련 정리 표에서 바꾸게 해줘」(11-27, 분배 방 전달)", "v2.164.0"],["가공비 직접 입력 흐름(가공비직접흐름) = 조혼가공통합 · NC멤브레인 — 그 공정흐름 줄 외주계약 외주단가는 가공단가관리로 셈하지 않음 · NC멤브레인 = 부속(품번)마다 손 값, 기본 = NC멤브레인 가격표(지금 없음 — 빈칸 빨강) · 공정흐름 이름으로만 가름(거래처 안 봄)", "외주계약등록 외주단가", "사장님 「공정이 NC멤브레인인 것은 가공비를 각각 넣어야 하는데」 「나중에 NC멤브레인 가격표로 가공비 연결할 계획」 → 「작업해줘」(11-27, 분배 방 전달)", "v2.163.0"],["모든 표 틀고정 머리 열 제목 오른쪽 위 빨간 숫자 = 그 열 빨강(꼭) 칸 수(흐름 「확인필요 N」 과 같은 기준, 0 = 안 보임, 마우스 「빨강 칸 N」, 구역 안 나눔 — 조혼 구역 열 이름 줄은 v2.162.1 걷음) · 화면만", "모든 흐름·갈래·설정 탭 표", "사장님 「조혼가구 나누지 말고, 틀고정된 상단의 열이름부에 해당 열 미입력 수량이 나타나게 해주세요. 경계에 열제목 추가 취소」 · 사장님 「(품목등록업로드 60열 이름: 보드두께 … 필름 소요량(M)) 의 열 이름을 조혼가구 경계에도 나타나게 해주고, 해당 칸 필수 또는 계산수식에 필요한 칸인데 미입력 시 열의 제목에 미입력 칸의 숫자를 보여주세요 — 영림원품목등록 각 흐름」(11-27, 분배 방 전달)", "v2.162.0~1"],["품목등록업로드 「조혼생산제품정보」 구역 경계 = 진한 검정 띠 머리 줄(흰 큰 글 · 굵은 위 선) · 화면만", "품목등록업로드 표", "사장님 「품목등록업로드에 조혼 칸의 분계(경계)를 더 크게 해서 잘 알아볼 수 있게 해주세요」(11-27, 분배 방 전달)", "v2.161.1"],["품목등록업로드 표 = 출처 구역 둘 — 「품목등록test서버용」 줄 먼저 · 「조혼생산제품정보」 줄 뒤(구역 머리 줄로 나눔, 구역 안 차례 그대로) · 화면만(창고 자료·칸 값·BOM·워크센터·외주계약·보내기 셈 그대로)", "품목등록업로드 표", "사장님 「조혼 것을 테스트서버에서 온 거랑 따로 분리하는 게 어때」 → (분배 방: 화면에서만 나누고 자료는 하나) 「네」(11-27)", "v2.161.0"],["공정흐름 「조혼가공통합」 줄 = 보링수량 막음(흐름에 보링 공정 없음 — v2.92 보링있음 규칙 그대로) · 나머지 입력 칸(보드두께·엣지두께·엣지W·엣지D·결보호·합판코드·필름코드·공정흐름·소요량·기본구매처·품목설명)은 원장·필름 소요자재·품목 칸이라 열림 · 조혼생산제품정보도 같음", "품목등록업로드 보링수량 · 조혼생산제품정보 보링수량", "사장님 「(조혼가공통합 줄) 관계없는 칸 입력제한 작업한 거지?」(11-27, 분배 방 전달)", "v2.160.1"],["공정흐름 「조혼가공통합」 줄 = 외주계약 외주단가 = 조혼생산제품정보 반제품 「가공단가」(가공단가관리 공정 단가 셈 안 씀 · 빈칸 = 빨강) · BOM = 그 한 공정 밑 원장(합판코드·재단률) + 엣지필름(필름코드·필름 소요량, 엣지 있을 때) · 거래처 이름으로 가르지 않음", "외주계약등록 외주단가 · BOM등록업로드 · 소요자재", "사장님 「그럼 영림원 품목등록 쪽 흐름을 그렇게 먼저 수정하고, 이전 입력된 것들에 문제가 없는지 확인하고, 작업계획 알려줘」(11-27, 분배 방 전달 — 조혼가구용 흐름 따로 안 만듦 · 공정흐름 조혼가공통합 줄만 다르게)", "v2.160.0"],["조혼생산제품정보 줄 · 공정흐름 「조혼가공통합」 = 엣지 있음/없음을 그 메뉴 엑셀 엣지면으로 봄(있으면 엣지두께·엣지W·엣지D·필름코드 열림 · 필름 소요량 셈 · 없으면 막음) · 다른 줄은 흐름 글자 그대로", "품목등록업로드 엣지 관련 칸 · 필름 소요량", "사장님 「조혼생산제품정보 공정명이 조혼가공통합인것 각 부속별 소요자재만 입력하면 되는데」(11-27, 분배 방 전달)", "v2.159.4"],["조혼가구부속명 「조혼생산제품정보」 메뉴에서 체크한 제품 + 그 반제품 = 품목등록업로드 줄 끝에 더함 · 보드두께·엣지두께·엣지W·엣지D·소요량 = 그 메뉴 값(손 값이 먼저) · 반제품 품번 빈칸이면 줄 열쇠 #행", "품목등록업로드", "「…「조혼생산제품정보」를 영림원 품목등록업로드 형태로 만들기 위한 중간단계 목록입니다… 체크하면 영림원 품목등록업로드로 가게 한다」(11-27, 분배 방 전달)", "v2.159.0"],["부속명(원래 품명 마지막 _ 뒤)이 이동선반으로 시작(이동선반 · 이동선반L · 이동선반S …) = 엣지W 1 · 엣지D 1(손 값·동일속성 값이 빌 때, 회색 자동) · 공정흐름에 엣지 없으면 막음이 먼저", "품목등록업로드", "「모든 이동선반 엣지W-1 엣지D-1 이 기본값입니다」(11-26, 분배 방 전달)", "v2.158.0"],["공정흐름 「NC멤브레인」 반제품 줄 = 결보호 입력 막음(회색 · 든 값·동일속성 받은 값은 그대로 보이고 그대로 씀) · 흐름 바뀌면 바로", "품목등록업로드 결보호", "「공정흐름 엔씨멤브레인 - 결보호 입력제한」(11-26, 분배 방 전달)", "v2.156.0"],["공정흐름에 엣지 공정이 없는 반제품 줄 = 엣지 관련 칸(엣지두께 · 엣지W · 엣지D · 필름코드) 입력 막음(회색 · 든 값은 그대로 보임·안 지움) · 흐름 바뀌면 바로", "품목등록업로드", "「공정흐름상 엣지가 없는 행은 엣지두께 입력 제한」 · 「엣지W, D도 입력제한」 · 「공정흐름에 엣지 없으면 엣지 관련 입력 제한 — 엣지 관련 입력 제한 관련 중복되는 코드 삭제」(11-26, 분배 방 전달)", "v2.157.0"],["칸을 고르면 그 줄 = 옅은 노랑 덧칠(다른 칸 고르면 옮김 · 제 색·확인필요 연보라 위에 겹침 · 표 다시 그리지 않음)", "모든 입력 표", "「품목등록업로드 등 입력흐름 셀 선택 시 해당 행 하이라이트 되게 해주세요」(11-26, 분배 방 전달)", "v2.154.0"],["화면 제품 중 기본구매처 「본사」 = 「공정별/품목별 워크센터 기본값」 품목별 표에 그 제품 · 조립 줄 저절로 · 워크센터 빈칸 빨강(입력폼 워크센터등록 완료에서 고름) · 고르면 품목별이 공정별보다 먼저 · 본사가 아니게 됐는데 고른 조립 워크센터가 남으면 품번 주황(값 안 지움)", "공정별/품목별 워크센터 기본값 품목별", "「본사 조립 건 앞으로 공정별/품목별 워크센터 기본값 - 품목별에 나타나게 해줘」(11-26, 분배 방 전달)", "v2.153.0"],["필름코드 드롭 두께 맞춤 = 소분류 끝 숫자(소수점 없으면 첫 자리 뒤 소수점) + 소분류 안에 0.45·045 가 있으면 0.45 · 0.45 = 0.6 같음 · 맞는 필름이 위(파랑 띠)", "품목등록업로드 필름코드 드롭", "「숫자에서 0.45, 045를 찾아」(11-26, 분배 방 전달)", "v2.152.0"],["외주계약등록 = 그 품목·공정 1순위 워크센터(제품별공정별워크센터등록)의 워크센터구분이 「자체생산」(입력폼 워크센터등록 완료) 이면 그 줄 뺌 — 외주단가 빨강 없음 · 보내기에도 없음 · 사외외주는 그대로", "외주계약등록", "「본사 조립품 외주단가 빈칸 오류 어쩔거야」(11-26, 분배 방 전달)", "v2.151.0"],["본사창고관리 「창고 등록」·「워크센터 등록」 칸 = 입력폼 창고등록·워크센터등록 같은 이름 문서 상태 글자(완료가 있으면 완료 · 아니면 가장 늦은 문서) · 없으면 미등록 · 워크센터 지정 안 한 줄은 빈칸", "본사창고관리", "「본사창고관리 창고로 등록완료 되었는지 / 워크센터로 등록완료 되었는지 보여줘야지」(11-26, 분배 방 전달)", "v2.150.0"],["표 위 폐기 품번 상세 = 지금 폐기 품번과 같은 품번(빨강) 줄이 있을 때만 · 새 품번으로 바꾼 줄은 「폐기품번 변경」 탭에만", "품목등록업로드 표 위", "「이건 페이지에 왜 계속 띄워 두나요」(11-26, 분배 방 전달)", "v2.149.0"],["본사창고관리 워크센터 지정 ✓ = 그 창고를 현장창고로 쓰는 자체생산 워크센터 · 이름 기본값 = 그 줄 창고명(고칠 수 있음 · 지우면 빨강) · 입력폼 4 워크센터등록 완료면 초록 · 아니면 노랑 + 입력폼 4 워크센터등록 받기로 보냄(워크센터구분 자체생산 · 생산부서 = 현장부서 · 현장창고 = 창고명 · 외주거래처 빈칸)", "본사창고관리 → 입력폼 4 워크센터등록", "「그럼 이곳에 워크센터 지정 유무를 표기하게 하여 워크센터 지정 시 워크센터 등록완료가 안 된 건이면 해당 입력폼 자리에 등록준비가 되게 해주세요」(11-26, 분배 방 전달) · 「창고명이 기본값으로 나타나게 하면 됩니다」", "v2.148.1"],["가공코드가 같으면 빨강 — 구매+가공품 공정끼리는 예외(빨강 없음)", "가공단가관리 가공코드", "「구매+가공품은 예외로 합시다」 · 「구매+가공품은 공정마다 이름 자체가 달라 꼬리표가 같아도 상관없어요」(11-26, 분배 방 전달)", "v2.147.1"],["연 뒤 손 값·품목등록업로드·입력폼 대조 자료 10가지를 다 받을 때까지 표·확인필요 표시를 감춤(「읽는 중입니다…」) · 못 받는 자료가 있으면 10초 뒤 보임", "모든 탭(첫 화면)", "「확인필요 열 왜 하이라이트 있다 없다 하고, 묶기는 왜 있다 없다 하는 거야」(11-26)", "v2.145.0"],["합판코드 드롭 = 그 줄 보드두께가 있으면 그 두께(소분류 끝 숫자, 2.7≈3) 합판만 · 비면 전부 · 이미 든 합판코드가 보드두께와 안 맞으면 빨강(값 그대로) · 필름코드는 두께 맞는 것 위 차례만(그대로)", "품목등록업로드 합판코드", "「품명 앞에 자재두께 넣었는데 왜 합판코드 모든 두께가 드롭 선택 목록에 나타나냐」(11-26)", "v2.144.0"],["가공단가관리 「두께」 열 = 단가 단서 — 두께 칸에 숫자가 있는 줄 = 그 보드두께 품목의 단가(모든 공정) · 없으면 그 공정 기준단가(재단·재공품재단은 두께 단가만)", "가공단가관리 · 외주계약등록 외주단가", "「가공단가관리 두께열 따로관리 이곳에 숫자가 있는 경우 이것이 단서임, 우라홈 가공의 경우 기준단가 * (규격W값/1000)」 · 「두께 넣는 열을 따로 만들라고」(11-26)", "v2.143.0"],["우라홈 외주단가 = 가공단가관리 우라홈 단가(두께 단가가 있으면 보드두께로 맞춘 그 단가, 없으면 기준단가) × (규격 W ÷ 1000) · 규격 W 못 읽음·단가 빈칸 = 빨강", "외주계약등록 우라홈 줄", "「가공단가관리 두께열 따로관리 이곳에 숫자가 있는 경우 이것이 단서임, 우라홈 가공의 경우 기준단가 * (규격W값/1000)」 → 「맞아」(11-26)", "v2.141.0"],["중측판 = 같은 제품 측판R·측판L과 규격이 같으면(돌려도 같음) 엣지W·엣지D·엣지두께·보드두께 = 측판 값 · 공정흐름 = 재단-엣지-우라홈-보링(손 값·동일속성 값이 빌 때, 회색 자동)", "품목등록업로드(공정흐름은 동일속성 값보다 먼저 — v2.140.0 「중측판 조건에 맞으면 「재단-엣지-우라홈-보링」이라니까」)", "「제품 하위 반제품 부속명이 측판R, 측판L, 중측판인 것의 사이즈가 동일하면 중측판의 엣지W, 엣지D, 엣지두께, 보드두께는 측판 값과 동일하게 입력된다」 + 「1번 규칙에 추가, 동일 조건 중측판의 공정 흐름은 재단-엣지-우라홈-보링이다」(11-26)", "v2.139.0"],["부속명 상판·지판·도어R·도어L·도어 = 엣지W 2 · 엣지D 2 · 엣지두께 1(손 값·동일속성 값이 빌 때, 회색 자동)", "품목등록업로드", "「모든 제품 부속명이 상판, 지판, 도어R, 도어L, 도어인 것은 엣지W-2, 엣지D-2, 엣지두께-1 자동입력」(11-26)", "v2.139.0"],["재단률 = 에이엠티 재단확정 값, 없으면 재단편집과 같은 셈(엑셀 값 안 씀)", "품목등록업로드 재단률 · 외주계약 재단·재공품재단 단가 · BOM 재단 줄", "「사이즈 넣으면 이미 재단편집이 최적 수량을 주잖아」(11-25)", "v2.112.0"], ["값이 없으면 다른 값으로 대신 채우지 않고 빈칸 빨강", "모든 탭", "「오류를 보여줘야 오류를 수정하지 숨은그림찾기 하게 하지 마라」(11-25)", "v2.109.0"], ["입력폼 대조 자료를 못 읽으면 그 칸 빨강(통과 안 함)", "등록 흐름 탭 · 품목등록업로드", "「입력폼에 문제가 있으면 이곳 등록흐름에도 문제를 보여줘야지」(11-25)", "v2.114.0"], ["확인필요 = 그 탭 빨강 칸 1개 이상 · 등록가능 = 0개", "등록 흐름 단추", "「영림원품목등록 - 등록 흐름 각 메뉴에 해당 입력 미비한 상태이면 붉은색 확인필요, 완료된 상태이면 연두색 등록가능 표기를 해주세요」(11-24)", "v2.81.0"], ["확인필요 줄 = 연보라 덧칠 · 「확인필요」 누름 = 다음 빨강 줄로", "모든 표", "「입력흐름 확인필요 표기 시 확인필요한 입력이 있는 품목 줄에 하이라이트하여 찾아가서 입력하게 해주세요. 입력완료 시 하이라이트 꺼짐」(11-25)", "v2.113.0"], ["입력이 막힌 칸 = 회색 하나 · 까닭은 마우스", "모든 입력 표", "「영림원품목등록의 모든 입력부에서 입력이 막힌 칸은 모두 같은 회색 비활성 표시로 통일 … 막힌 이유는 마우스를 올렸을 때만」(11-25, 분배 방 전달)", "v2.108.0"], ["값·입력에 따라 열·줄·순서를 저절로 바꾸지 않음", "모든 표", "「품목명 입력되면 열 변동 생기네. 왜 이딴 기능을 넣는 거야. 가만히 있어야 안 헷갈리지. 시키지 않은 짓거리 좀 하지 마라」(11-26)", "v2.119.0"], ["업체별 단품명에 없는 제품과 그 반제품 = 표 끝으로", "품목등록업로드", "「없애지 마세요」(11-26, 분배 방 전달)", "v2.119.2"], ["줄 차례 = 품목등록test서버용에서 고른 차례(제품 + 그 반제품)", "품목등록업로드", "「아니 그냥 테스트서버용에서 추가한 순서대로만 표기해 달라고요」(11-26)", "v2.134.0"], ["동일속성 = 같은 묶음 다른 제품의 같은 부속명 반제품 손 값을 받음(보드두께·엣지두께·공정흐름·엣지W·엣지D·합판코드·필름코드·결보호) · 받은 값 보라", "품목등록업로드", "「품목등록test서버용 체크앞에 동일속성을 설정 할 수 있게 해주세요 - 동일속성이란 같은 시리즈의 제품으로 동일속성이 된 그룹의 제품들은 원장,엣지필름, 보드두께,엣지두께,엣지W,엣지D,공정흐름,합판코드,필름코드 등이 품목등록업로드에서 자동으로 입력됩니다.」(11-25)", "v2.96.0"], ["계산·연결 칸(보링수량·재단률·필름 소요량·외주단가·소요량 등)은 동일속성으로 안 넘김", "품목등록업로드", "「보링규격등 기타 계산으로 입력되는 부분은 통일시키면 안됩니다」(11-25)", "v2.98.1"], ["부속명이 다른 반제품은 동일속성 값을 안 받음(주황 짝 없음)", "품목등록업로드", "「부속명이 다른것은 확인이 필요하니 동일값이 오면 안됩니다.」(11-25)", "v2.98.2"], ["결보호도 동일속성으로 받음", "품목등록업로드", "「결보호 값도 동일속성(동일묶음) 논리에 넣어 주세요」(11-25)", "v2.111.0"], ["소요량 = 품목등록test서버용 투입수량", "품목등록업로드 · BOM 조립 줄 · 소요자재", "「품목등록업로드 소요량은 품목등록테스트서버용의 투입수량 값을 가져오게 해주세요」(11-25)", "v2.100.0"], ["보링수량 자동 = 로앤 출고내역 보링규격(같은 부속명 · 사이즈 1~2mm 차이 허용)", "품목등록업로드 보링수량", "「품목등록업로드 공정흐름 입력 앞에 보링수량 입력열을 만들어 주세요 . 입력은 로앤출고내역 해당 단품명(업체별단품명연결하여 선택된단품명)에 해당하는 영림원품목등록 대기상태에서 매칭된 부속명이 동일한 품목명일때의 보링규격이 나타나면 됩니다. 사이즈와 규격은 미세하게 1~2mm 다를 수 있으니 참고하세요」(11-25)", "v2.90.0"], ["공정흐름에 보링 없는 부속 = 보링수량 입력 막음", "품목등록업로드 보링수량", "「품목등록업로드 보링수량 공정흐름에 보링,경첩보링 이 없는 부속은 입력제한 주세요」(11-25)", "v2.92.0"], ["적용시작일 기본 = 20250101", "외주계약등록", "「영림원품목등록에 입력되는 적용시작일의 기본 입력값은 20250101로 통일합니다」(11-25)", "v2.92.0"], ["재공품 소요량 = 1/1 고정(입력 칸 아님)", "제품별공정별소요자재등록 소요자재", "「이곳은 직접 못넣게 하자」(11-24)", "v2.83.0"], ["조립 외주단가 = 업체별 단품명 조립비 + 철물비 · 부가세포함여부 ✓(임시)", "외주계약등록 조립 줄", "「이제 업체별 단품명의 합계단가를 영림원품목등록과 연결하여 해당 단품의 조립비가 입력되어야 할 곳에 자동으로 입력되게 해줘」(11-24)", "v2.87.0"], ["재단·재공품재단 외주단가 = 보드두께별 단가 ÷ 재단률", "외주계약등록 · 가공단가관리", "「아 재단과 재공품재단 공정의 단가는 자재의 두께에 따라 달라 지네요 이부분을 가공단가관리에서 작성하여 적용되게 할 수 있을까요?」(11-25)", "v2.106.0"], ["엣지 외주단가 = ((W × 엣지W + D × 엣지D) ÷ 1000) × 엣지 단가", "외주계약등록 엣지 줄", "「엣지단가의 경우 품목등록업로드의 (((규격 사이즈 앞 W × 엣지W값) + (규격 사이즈 뒤 D × 엣지D값)) / 1000) × 가공단가관리 페이지에 엣지 입력단가가 나타나면 됩니다. 이에 따른 가공단가관리 설명도 수정해 주세요」(11-25)", "v2.89.0"], ["보링 외주단가 = 보링 단가 × 보링수량", "외주계약등록 보링 줄", "「외주계약등록 보링단가 계산방식- 가공단가 관리의 보링단가*품목등록업로드의 해당부속 보링수량 입니다.」(11-25)", "v2.91.0"], ["가공코드 = 재공품 자재번호 꼬리(재단 _c · 엣지 _ed · 보링 _br …)", "자재등록(재공품) · BOM · 소요자재 · 외주계약 재공품 번호", "「이 공정에 대한 표의 값을 가공단가관리 가공코드 칸을 만들어 채워주시고 추가 입력이 가능하게 해주세요」(11-25)", "v2.101.0"], ["외주계약 = 그 공정 워크센터 모든 순위 거래처마다 같은 단가 한 줄", "외주계약등록", "「그럼 그렇게 되게 수정해주세요」(11-25, 분배 방 전달)", "v2.93.0"], ["워크센터 기본값 차례 = 품목 직접 → 품목별 → 제품별 → 자재별 → 공정별(임시 — 차례 아직 안 정함)", "제품별공정별워크센터등록 · 외주계약 후보", "「아, 제품별 설정도 필요합니다.」(11-26)", "v2.122.0"], ["자재별 기본값 = 반제품 합판코드 → 필름코드 차례로 맞는 자재", "제품별공정별워크센터등록", "「네, 자재별 공정에 대한 워크센터를 이곳에서 설정하면 우선 표기가 되게 해주세요」(11-26)", "v2.121.0"], ["공통반자재 묶음 품번 칸 값 = 묶인 줄 손 값이 하나일 때 그 값 · 여럿이면 빨강", "품목등록업로드 공통 품번 줄", "「품목명은 내가 직접 써넣을 테니, 공통반자재로 묶을 수 있는 장치를 해줘. 묶이면 품목명·번호 변경 가능하게.」(11-26)", "v2.115.0"], ["공통반자재 후보 = 원장 같고 규격 같음 · 1~2mm 도 「묶기」, 누를 때마다 물음", "품목등록업로드 공통 칸 · 공통반자재 탭", "「1~2 오차는 어느 선택에서든 묶기 후보로 보여주세요. 단 선택 시마다 질문이 필요합니다.」(11-26)", "v2.131.0"], ["이름·번호 있는 묶음에 더할 후보가 새 묶음 후보보다 먼저(동일속성 달라도)", "공통반자재 후보", "「사이즈와 소모원장이 같다면 한 번 완료된 공통자재라도 묶을 수 있는 기회를 주는 건 어떤가요?」(11-26)", "v2.129.0"], ["묶음 안 규격·원장이 다르면 주황", "공통반자재 탭", "「묶인 후에도 공통반자재 관리 화면에서 사이즈가 동일하지 않다면 색상 표시로 동일묶음 칸에서 눈에 띄게 해주세요」(11-26)", "v2.130.0"], ["입력폼 품목등록 완료 품번이 영림원과 안 맞으면 빨강", "공통반자재", "「영림원에 등록완료된 자료 포함입니다(동기화 필요).」(11-26)", "v2.130.0"], ["폐기 품번과 같은 품번 = 빨강(영림원 문구 「중복된 품번 ○○이(가) 입력되었습니다.」) · 표 위 상세", "품목등록업로드", "「현재 완료된 품목을 폐기 상태가 연동되도록 하고 해당 품번이 다시 입력 시도될 때 알아차릴 수 있게 해줘」(11-26)", "v2.124.0"], ["폐기 품번 = 그 자리에서 품번 바꿈(반제품만) · 쓰는 곳 모두 새 품번", "품목등록업로드 표 위 상세", "「폐기가 확인된 곳에서 품번을 변경할 수 있게 해줘야지」(11-26)", "v2.126.0"], ["품번 바꾼 기록은 지우지 않음", "폐기품번 변경 탭", "「폐기품번 변경 후 저장된 자료를 따로 관리해 주세요.」(11-26)", "v2.127.0"], ["색: 빨강 = 꼭 채울 칸·오류 · 주황 = 모자람·다름 · 노랑 = 신규 · 파랑 = 저장된 손 값 · 보라 = 기본값·받은 값 · 회색 = 입력 막힘 · 청록 = 공통반자재 묶기·공통 · 살구 = 목록 없는 입력 칸", "모든 표", "(기록에 한 말씀으로 없음 — 판마다 정함)", "—"]];   /* v2.137.0 기록 탭 */
+const 기록줄 = [["조혼생산제품정보에서 넘긴 제품과 품번이 같은 시트 제품은 보내기에서 뺌(비르케)", "품목등록업로드", "사장님 「등록저장해」", "v2.425.6 · 12-29"], ["조혼 백판넬 = 조혼생산제품정보의 「재단-홀가공」을 그대로 받음", "품목등록업로드", "사장님 「네」(틀린 곳 고치기)", "v2.425.5 · 12-29"], ["조혼 결보호 = 제품마다 따로(같은 묶음의 자작 O · 화이트 X)", "품목등록업로드", "사장님 「자작합판은 결보호 있어」", "v2.425.4 · 12-29"], ["조혼 제품 분류 = 같은 품번이 시트에 있어도 조혼생산제품정보 값", "품목등록업로드", "비르케 3제품 분류가 빈칸으로 보임", "v2.425.3 · 12-29"], ["조혼 18T 뒷판 = 뒷판 그대로(백판넬 아님) · 좌우 같은 서랍재 옆판 = D 한 줄에 수량 더함 · 조혼 18T 부속 엣지두께 = 1", "품목등록업로드", "사장님 「서랍재 옆판은 원래 d 하나」 · 「뒷판과 백판넬은 다른 개념 입니다」 · 「1t로」", "v2.425.2 · 12-28"], ["그로잉핏 화이트 제품의 18T 화이트 부속 필름코드 = 1T 블랙 자동 · 백판넬 재단은 보드두께가 빈칸이어도 경기산업", "품목등록업로드", "사장님 「그로일핏 화이트 제품은 엣지가 블랙」 · 「에이엠티는 백판넬 재단을 하지 않아」", "v2.425.0 · 12-28"], ["도어 보링수량 · 경첩보링수량 목록을 보링파일 35파이(경첩)와 나머지로 나눔, 명세가 없고 이 제품 폴더의 수량이 하나면 경첩보링수량 자동 · 로앤 명세 줄이 있으면 공정흐름 자동 · 결보호는 자재로 자동", "품목등록업로드", "사장님 「조검이 맞으면 자동으로 들어가게 코딩을 해야지」 · 「35파이 인게 경첩보링이고 나머지가 일반보링이야」", "v2.424.0 · 12-27"], ["규격 팝업 에이엠티 줄에서 단품을 고르고, 안 고른 제품명은 로앤·이룸 같은 제품명의 단품을 점선으로 따름 · 에이엠티 그외가공 단가(VAT포함) 보임", "품목등록업로드 규격", "사장님 「에이엠티 팝업도 단품명 선택하게 하고 … 전염되게해 에이엠티 팝업에 단가도 보여줘」", "v2.423.0 · 12-27"], ["NC 공정 외주단가도 부가세 포함으로 — 토리블리 「재단-엣지-보링-NC」", "외주계약", "사장님 「토리블리 중측판 선반 등 nc 표기된 부속의 가공흐름은 재단-엣지-보링-nc 야」", "v2.422.0 · 12-27"], ["품목등록업로드 표의 색 표시를 모두 없애고 입력이 막힌 칸만 회색으로 · 등록저장이 막히면 제품과 칸 이름을 글로 알림", "품목등록업로드", "사장님 「입력제한이 걸리는 곳만 회색비활성표기만 해줘 그외 다른 표기는 일단 모두 코드에서 삭제해봐」", "v2.421.0 · 12-27"], ["규격 팝업에 에이엠티 재단·조혼·코티·경기·진아·다성·현진 명세의 같은 사이즈 줄도 나옴", "품목등록업로드 규격", "사장님 「로앤이룸명세서 팝업에 에이엠티의 명세도 나타나게 해줘」", "v2.420.0 · 12-27"], ["등록저장 때 내용이 그대로인 지난 제품은 다시 올리지 않음(줄 번호·순서만 바뀐 것) — 바뀐 제품만 저장", "등록저장", "사장님 「등록저장 여전히 느리다」", "v2.419.0 · 12-27"], ["가공판의 짝 원장이 단가표 자재에 이미 있으면 BOM·소요자재에 한 번만 나옴 — 18T 루바(구매+가공품목)", "BOM · 소요자재", "사장님 「이미등록된 것으로 관련제품 수정등록 계획하세요」 — 루바판도 갤러리판과 같은 방식", "v2.418.0 · 12-27"], ["등록저장이 문서를 잘게 나눠 저장하던 것을 묶어서 저장 — 보내기 조각·입력폼 문서·결과 모두 · 저장 내용과 검사는 그대로", "품목등록업로드 등록저장", "사장님 「등록저장 여전히 느리다」", "v2.417.0 · 12-27"], ["조혼생산제품정보에 있는 제품(품번이나 품명이 같음)은 품목등록test서버용에서 체크 못 함 · 체크돼 있어도 품목등록업로드와 등록저장에 안 들어감 — 조혼통합가공이라 공정흐름이 다름", "품목등록test서버용 · 품목등록업로드", "사장님 「조혼생산제품 정보의 제품과 동일한 품목이 있다면 비활성화 해서 체크가 되않게 막아줘」", "v2.416.0 · 12-27"], ["백판넬 2.7 공정흐름 = 「재단」, 타공하는 백판넬만 손으로 「재단-홀가공」을 고를 수 있음(고르지 않으면 언제나 「재단」) · 홀가공 외주단가 = 가공단가관리 홀가공 단가(1개 값), 부가세포함 처음 값 ✓ · 이미 등록된 줄은 그대로", "품목등록업로드 · 외주계약등록", "사장님 「측판이 1000이 넘는 서랍장과 그세트인 제품들의 백판넬에 둘의 연결을 위해 타공을 하는데 이걸빼먹었네」 · 「흐름은 재단-홀가공   홀가공  공정을 추가하고」", "v2.415.0 · 12-27"], ["도어 경첩보링 워크센터 자동 = 이룸 명세에 이 제품이나 색만 다른 같은 제품의 같은 사이즈 경첩 줄이 있으면 이룸산업 → 흐름에 일반보링이 있으면 로앤디자인 → 로앤 명세에 그 도어가 없거나 일반보링이 없으면 조혼가구 — 손으로 고른 업체·품목별 기본값이 먼저 · 이미 등록된 줄은 그대로", "제품별공정별워크센터등록 · 외주계약등록", "사장님 「도어의 경우 도어에 일반보링이 있으면 경첩보링 워크센터가 로앤이고 로앤명세에 도어의 명세가 없는경우 경첩보링은 조혼으로 가야해」 · 「동일제품인데 색상이 다른경우에도 도어의 사이즈가 같은 명세가 이룸에 있다면 이룸으로 해」", "v2.414.0 · 12-27"], ["도어 공정흐름 추천 — 로앤 명세에 그 도어의 보링 줄이 없으면 재단-엣지-경첩보링, 있으면 재단-엣지-보링-경첩보링(이룸에 경첩 줄이 없어도) · 슬라이딩·미닫이는 뺌 · 보이기만", "품목등록업로드 · 공정흐름", "사장님 「로앤명세를 써야지 로엔명세에 이도어의 보링이 명세가 없다면 공정이 재단-엣지-경첩보링 일 확률이 매우높아」 · 「재단-엣지-보링-경첩보링 일 확률이 매우높아」", "v2.413.0 · 12-27"], ["도어·문 부속 보링수량 = 로앤 명세 값을 자동으로 넣지 않음 — 직접 넣거나 칸 ▾·규격 팝업에서 고른 값만 · 이미 등록된 줄은 그대로", "품목등록업로드 · 외주계약등록", "사장님 「도어에서는 적용하지 마 로앤 명세에 로앤에서 경첩보링을 한경우 단가를 맞추려고 임의에 일반보링 수를 넣은 경우가 발견된다」", "v2.412.0 · 12-27"], ["보링수량 = 직접 넣은 값이 언제나 먼저 — 로앤 명세 값은 직접 넣은 값이 없을 때만(전 = 로앤 값이 있으면 직접 넣은 값을 가림) · 팝업에서 고른 뒤 칸에 직접 넣으면 직접 넣은 값", "품목등록업로드 · 외주계약등록", "사장님 「이제품 내가 보링을 4 입력했는데 왜 계속 6으로 바뀌냐」", "v2.411.0 · 12-27"], ["공정흐름 추천 = 로앤·이룸 명세 먼저 — 로앤에 보링 줄이 있으면 보링 있는 흐름, 없으면 보링 없는 흐름(도어 = 재단-엣지-경첩보링). 도어 아닌 부속은 등록된 제품에서 95% 넘게 맞은 부속만 · 명세가 없으면 색만 다른 같은 제품 명세를 봄 · 값이 이미 있어도 다르면 표시만(값은 그대로) · 등록된 줄·조혼·통합가공·NC·2.7T 백판넬에는 안 보임", "품목등록업로드 · 공정흐름", "사장님 「로앤명세에 제품이 없으면 보링이 없을 확률이 매우 높다 이를 통계에 적용해 공정흐름에 추천」", "v2.410.0 · 12-27"], ["경첩보링만 있는 흐름 「재단-엣지-경첩보링」 — 보링수량 칸 막음 · 보링 단가·외주계약 없음 · 경첩보링수량만 씀 · 영림원 등록이 끝나면(입력폼 완료) 공정흐름 목록에 나옴", "품목등록업로드 · 외주계약등록", "사장님 「공정흐름에 재단-엣지-경첩보링 흐름이 있어야 겠어 보링 없이 경첩보링만 있는것들이 많아」", "v2.409.0 · 12-27"], ["공정흐름 빈칸에 추천 표시 — 같은 부속명 + 같은 합판코드로 지난 제품들이 고른 값(처음 보는 합판이면 같은 두께, 측판·지판은 두께만으로 안 냄) · 맞혀 본 비율 95% 넘는 부속만 · 자동값이 있는 칸·2.7T 백판넬·조혼·통합가공은 안 보임 · 누르기 전에는 저장 안 함", "품목등록업로드 · 공정흐름", "사장님 「품목등록 업로드에 적용해보고, 점차 적용 범위를 넓히면서 계속 작업해」", "v2.408.0 · 12-27"],["「경첩보링수량」 칸 새로 — 경첩보링 단가 = 경첩보링 기준 단가 × 경첩보링수량(보링수량과 따로) · 명세 경첩 줄 1장 단가 ÷ 기준 단가로 자동 · 칸 ▾ 와 규격 팝업의 경첩 줄에서 고름 · 이미 등록된 줄은 그대로", "품목등록업로드 · 외주계약등록", "사장님 「경첩보링 수량칸이 따로 있어야 겠네 검색팝업도 동일하게 되는」", "v2.407.0 · 12-27"], ["명세에서 「나누지 않음」 으로 둔 가와 줄도 연결된 제품의 측판L·R 보링수량·엣지면으로 들어옴", "품목등록업로드 · 보링수량 · 엣지W · 엣지D", "사장님 「아 지금 로앤명세 팝업에 분명이 동일한 품목명과 부속명이 선택된 명세목록이 있는데 왜 보링 수량이 자동으로 입력 안되는거야」", "v2.406.0 · 12-27"], ["명세에 「측판R」 로 적힌 줄 = 측판R 없이 중측판R 만 있는 제품(베이비 하프옷장 등)에서는 중측판R 의 보링수량·엣지면으로 들어옴", "품목등록업로드 · 보링수량 · 엣지W · 엣지D", "사장님 「아 지금 로앤명세 팝업에 분명이 동일한 품목명과 부속명이 선택된 명세목록이 있는데 왜 보링 수량이 자동으로 입력 안되는거야」", "v2.405.0 · 12-27"], ["결보호 빈칸에 추천 표시(같은 부속명 + 같은 합판코드로 지난 제품들이 고른 값) — 5제품 이상 · 열에 아홉 이상 같을 때만 · 누르기 전에는 저장 안 함 · 손 값·등록된 줄·조혼 줄은 안 보임 / 내추럴오크 제품 백판넬·후면보호대·후면판 자동값 = X, 내추럴오크 판을 쓰는 나머지 = O(새로 채우는 칸만)", "품목등록업로드 · 결보호", "사장님 「적용해봐」 · 「내추럴오크 색 제품은 백판넬 후면보호대만 결보호 X 나머지 모두 O」", "v2.404.0 · 12-27"],["규격을 누르면 뜨는 로앤·이룸 명세 팝업 = 누른 제품과 이름이 많이 겹치는 명세 먼저(연결된 명세 → 이름 → 색 → 부속명 → 사이즈) · 「단품 추가」 목록 = 누른 제품 먼저", "품목등록업로드 · 규격 팝업", "사장님 「로앤이룸에이엠티 명세서 팝업에서 사이즈선택한 품목명에 그로잉핏이라는 말이 있도 등등 관련 단어가 있는데 왜 상단에 추천 제품이 다른게 있고 그 목록 하단에 목표제품이 나오나」", "v2.403.0 · 12-27"], ["칸 하나를 고친 뒤 다시 칠하기 — 잠김 검사 다섯 번 → 한 번, 중측판 짝·보링 참고를 바로 찾음 · 값과 표시는 전과 같음", "품목등록업로드 · 모든 흐름 메뉴", "사장님 「이걸 내가 몇번을 고치고 했는데 그대로야 뭔가 근본적인 문제가 없나 찾아봐」", "v2.402.0 · 12-27"],["명세(로앤·이룸) 한 줄의 부속명 = 연결된 제품마다 그 제품 부속으로 정함(좌우 짝 · 같은 줄 따름 포함) · 엣지W·엣지D 빈칸 = 이룸 엣지규격(1면 1·0 · 2면 2·0 · 3면 1·2 · 4면 2·2, 다른 자동 규칙 다음) · 손 값·이미 나오던 값은 그대로", "품목등록업로드 · 보링수량 · 엣지W · 엣지D", "사장님 「로앤이룸에이엠티 제품명과 연결된 품목이 다수라면 다수제품의 엣지면 보링량등이 명세에서 계산되거나 명세의 보링수량이 나타나게 해줘 대표1개만 적용되는듯」", "v2.401.0 · 12-27"], ["칸 값·공정흐름 셈 = 한 번 그릴 때 같은 칸은 한 번만 셈(값·표시·보내기 내용은 그대로)", "품목등록업로드 · 모든 흐름 메뉴", "사장님 「이걸 내가 몇번을 고치고 했는데 그대로야 뭔가 근본적인 문제가 없나 찾아봐」 ", "v2.400.0 · 12-27"], ["등록저장 = 바뀐 것만 한꺼번에 저장(지난 제품 다시 안 씀) · 품목 대·중·소분류 = 넣은 칸만 고침(표를 새로 안 그림)", "품목등록업로드 · 등록저장", "사장님 「이거 등록저장 할때 품목이 많건적건 시간이 너무 오래 걸려」 · 「대중소 분류 넣을때도 하나 입력하면 … 화면새로교쳐지고」", "v2.399.0 · 12-27"], ["입력폼에서 입력이 시작된 제품 = 부속 줄 저절로 접힘(「완료 보기」 로 펼침) · 등록저장 = 입력 중인 제품은 안 건드리고 새 제품만 새 문서로 보냄(같은 거래처 외주계약도 새 문서)", "품목등록업로드 · 등록저장", "사장님 「입력진행중 품목들 품목등록업로드에서 접히고 새로운 품목들등록저장시 같이 입력폼으로 들어가지 않도록 조치해야 될것 같은데」", "v2.398.0 · 12-27"], ["2.7T 백판넬 공정흐름 = 언제나 「재단」 · 엣지두께·엣지W·엣지D·필름코드 빈칸으로 막음(통합 흐름·입력폼 진행중·완료 품번 = 그대로)", "품목등록업로드", "사장님 「백판넬 2.7은 공정흐름 무조건 재단만 되게 해줘」", "v2.398.0 · 12-27"], ["첫 화면 = 「품목등록업로드」 표 · 위 메뉴 · 폰 부속 줄 전체 품명을 2안 전 모습으로 되돌림", "모든 탭", "사장님 「아 그지 같으니까 원래대로 되돌려놔」", "v2.397.0 · 12-26"], ["손으로 고른 업체 = 자동 규칙(재단·엣지 짝 · 조립 업체 · 단가표)보다 먼저 · 외주계약 외주거래처와 워크센터 = 같은 값 하나(한쪽을 고치면 둘 다)", "외주계약등록", "이것도 따라서 변경되게 해", "v2.394.0 · 12-26"], ["수성 갤러리판 = 따로 반제품 한 줄(공정 수성표면가공 · 현준 6T 원장 1장 · 수성래핑 외주계약) · 도어에는 갤러리판만", "품목등록업로드", "이 가공품이 다성으로 가는거야", "v2.393.0 · 12-26"], ["외주계약 부가세포함여부 = 곡면엣지 · 우라홈 · 조혼가공통합도 저절로 ✓ · NC멤브레인만 빈칸 · 직접 고친 값이 먼저 · 이미 등록된 줄은 그대로", "외주계약등록", "사장님 「그럼 다 포함으로 하고 나중에 세부 수정하자」", "v2.392.0 · 12-26"], ["틀린 숫자·날짜(소요량 · 외주단가 · 적용시작일 · 공정차수 · 재공품 규격 · 가공단가관리 단가) = 빨강 · 등록저장 막음", "등록 흐름 · 가공단가관리", "사장님 「확인」(틀린 숫자·날짜를 빨강으로 표시하고 등록저장을 막을까요)", "v2.391.0 · 12-26"], ["외주계약 부가세포함여부 = 재단 · 엣지 · 보링(경첩보링 등) · 조립이면 저절로 ✓ · 직접 고친 값이 먼저 · 이미 등록된 줄은 그대로", "외주계약등록", "사장님 「앞으로로 입력폼에서 이렇게 적용되게 수정해줘 조립단가도 부가세 포함인데」", "v2.390.0 · 12-26"], ["폰: 품명 늘 보임 · 「확인필요」 누르면 그 줄로 · 메뉴 고르면 저절로 접힘 · 보링수량 칸 누르면 「보링파일」 · 칸 넓이는 0.3초 누르고 끌기 · 입력설정 단추를 하는 일끼리 묶음 · 이어지는 입력폼 메뉴로 가는 단추", "모든 탭", "사장님 「…모바일에서 완벽하게 사용할 수 있도록」 · 「메뉴별 연결점 메뉴속 메뉴 … 최적화 되게 해줘」", "v2.382.0 · 12-25"], ["해제 = 지우는 순간 입력폼 상태를 다시 보고 시작된 건이 있으면 멈춤 · 손으로 고친 값을 못 읽으면 등록저장 막음 · 조혼 칸 저장 실패 = 빨강·띠·창 닫기 경고 · 인터넷 끊김·끝나지 않은 저장 알림", "등록저장 · 품목등록업로드", "사장님 「데이터 저장 통신 등 문제점 보완이 필요한점 찾아내」 → 1~5번 「확인」", "v2.381.0 · 12-25"], ["등록저장·해제 = 먼저 시작한 사람만 진행 · 나중 사람은 누가 언제 시작했는지 보고 멈춤 · 3분 넘게 멈추면 풀림 · 입력폼 자료를 하나라도 못 읽으면 저장 막음", "등록저장", "사장님 「먼저 시작한 사람만 진행되고, 나중 사람은 누가 언제 시작했는지 보고 멈추게」 · 「하나라도 못 읽으면 저장을 막고 무엇을 못 읽었는지 보여 주게」", "v2.380.0 · 12-25"], ["합판코드가 현진 구매+가공품목 중 이름에 「재단」이 든 자재면 재단 = 본사-B공장(외주계약 줄 없음) · 새로 등록되는 자재도 · 공정흐름이 정해지지 않은 부속은 재단", "품목등록업로드 · 제품별공정별워크센터등록 · 외주계약등록", "사장님 「현진 구매+가공 품목중 재단이 들어간 명세는 이렇게 처리되게 품목등록업로드에 설정해놔」", "v2.377.0 · 12-24"], ["입력폼 품목 진행중·완료 품번의 워크센터 = 입력폼 워크센터 문서 값(자동 규칙이 멈춰 본사-B공장 엣지에 이룸산업 외주계약 줄이 새로 생기던 것) · 분할해 서랍재·속고로 바꿀 때 옛 부속의 보드두께·엣지두께도 안 따라옴", "제품별공정별워크센터등록 · 외주계약등록", "사장님 「이런건 무조건 영림원 완료상태와 동일한 상황을 만들어 줘야해」", "v2.371.6 · 12-23"], ["외주계약등록 완료·진행중 줄 = 입력폼 계약 문서 값 그대로(거래처·단가 …) · 품목만 완료되고 계약은 대기인 줄 단가·거래처 = 대기 문서 값(빈칸으로 안 덮음) · 끝난 제품 판단 = 완료 문서 있음(지난 보내기 사본 값과 안 견줌)", "외주계약등록 · 완료 판단", "사장님 「이런건 무조건 영림원 완료상태와 동일한 상황을 만들어 줘야해」", "v2.371.4 · 12-23"], ["서랍재·속고 결보호 빈칸 = X(자재·동일속성보다 먼저) · 마이다 등을 분할해 서랍재·속고로 바꿀 때 옛 부속의 결보호(서랍재W·D 는 엣지W·D 도)가 안 따라옴 · 손 값·완료 품번·조혼 그대로", "품목등록업로드 결보호", "사장님 「서랍재 속고는 모든 다 X」", "v2.371.3 · 12-23"], ["서랍재W·서랍재D 엣지 빈칸 = W1 · D0(한 면) — 원본 엣지면 숫자·동일속성보다 먼저(마이다를 분할해 만든 서랍재에 마이다 엣지면이 안 따라옴) · 손 값·완료 품번 그대로", "품목등록업로드 엣지W·D", "사장님 「서랍재는 모두 w1  1면 이어야 함」", "v2.371.2 · 12-23"], ["AMT통합가공 = 그 제품에서 고른 흐름 — 부속명 자동 규칙·동일속성에서 뺌(다른 제품 자동값이 바뀌거나 사라지지 않음)", "품목등록업로드 공정흐름", "사장님 「현재 품목등로업로드 제품들 문제점 찾아봐」", "v2.371.1 · 12-23"], ["「AMT 제품단가」 선택목록 = 에이엠티 명세서에서 이 제품 단품을 연결한 명세가 맨 위(★) · 줄마다 연결된 단품명 표시, 단품명으로도 찾기", "외주계약등록", "사장님 「에이엠티 제품단가검색 - 에이엠티명세서에 연결된 단품이 있으면 해당 단품이 선택목록에 나타나야 함」", "v2.371.0 · 12-23"], ["「AMT 제품단가」 자동 = 재단 세부내역에서 고른 단품도 따름(에이엠티 그외가공에서 고른 적 없는 같은 제품명일 때)", "외주계약등록", "사장님 「에이엠티 단품 선택시 동일한 제품명의 재단에 적용되는지 여부」 「또는 재단에서 상호적용」", "v2.369.0 · 12-23"], ["「AMT 제품단가」 선택목록 = 찾기 칸(제품명·금액·날짜, 띄어쓰기 상관없음)", "외주계약등록", "사장님 「이공정흐름 단가선택목록에 텍스트 검색가능하게 해줘」", "v2.368.0 · 12-22"], ["AMT통합가공 부속 줄 = 외주단가 등 입력 막음(자동으로 나뉨 · 적용시작일만 열림) · 단가는 제품마다 「AMT 제품단가」 한 칸만 · 표 위에 단가를 넣어야 하는 제품, 누르면 그 칸으로", "외주계약등록", "사장님 「입력이 필요없는 곳은 입력을 제한 하고 꼭 단가를 입력해야 하는 부분이 어딘지를 정확히 알려줘야해」", "v2.367.0 · 12-22"], ["「AMT 제품단가」가 비어 있으면 에이엠티 그외가공 쪽에서 그 제품 단품을 연결한 제품명의 가장 늦은 「가공」 단가가 들어와 부속으로 나뉨 · 손으로 넣은 단가가 먼저 · 다른 달 단가 = 마우스", "외주계약등록", "사장님 「에이엠티 제품명에 업체별단품명을 연결시킬 수 있게」", "v2.366.0 · 12-22"], ["제품 줄 공정흐름에서 「AMT통합가공-조립」을 고르면 그 제품의 합판 부속이 AMT통합가공으로 바뀜 · 「조립」을 고르면 원래 흐름으로 돌아옴 · 부속 칸을 고치면 그 부속만 뺌 · 철물·다른 제품과 함께 쓰는 부속은 그대로 · 이미 등록된 제품은 못 바꿈(까닭 = 마우스)", "품목등록업로드", "사장님 「제품의 공정흐름이 통합가공 - 조립 으로 되면 양식이 이렇게 되게」", "v2.364.0 · 12-22"], ["공정흐름 「AMT통합가공」 외주계약 = 부속마다 한 줄 · 새 칸 「AMT 제품단가」에 제품 단가 하나를 넣으면 부속 외주단가로 나뉨(규격 면적 비율 · 합계 = 제품 단가 · 끝전은 한 부속) · 부속 외주단가를 손으로 고치면 나머지 부속이 다시 나눔 · 합계가 안 맞으면 빨강", "외주계약등록", "사장님 「재고도 봐야해」", "v2.363.0 · 12-22"], ["정렬해 놓고 분류 등을 넣어도 줄이 안 옮겨 감(머리 칸을 다시 누를 때만 새로 정렬) · 복사 · 붙여넣기 · + 끌기 = 화면에 보이는 줄, 보이는 차례 그대로", "공정흐름 탭 7개", "사장님 「빈칸정렬로 해놓고 분류입력후 복사 드레그시 눈에 보이는 실제 복사 드레그가 되어야」 · 「화면에 안보이는 다른 품목 즉 제공품이 붙여넣어짐」", "v2.362.0 · 12-22"], ["공정흐름 「AMT통합가공」 부속 = 조혼가공통합과 같음(그 한 공정 밑 원장 합판 + 엣지필름 · 합판코드 꼭 · 엣지 칸 열림 · 보링수량 막음) · 외주계약 = 부속 줄 없이 제품 한 줄(공정 AMT통합가공 = 조립 뺀 모든 공정 단가 하나, VAT포함) · 단가 드롭 = 에이엠티 그외가공 명세(이름 닮은 줄 먼저 · 자동으로 안 넣음) · 워크센터 처음 값 AMT", "품목등록업로드 · BOM · 소요자재 · 외주계약등록", "사장님 「AMT통합가공시 조혼통합가공과 동일하게」 · 「공정마다 분리된 단가가없어」 · 「해당제품명의 가공 외주단가등록」 · 「비오엠은 동일해 소요자재」", "v2.361.0 · 12-22"], ["맨 위 「엑셀 내려받기」 = 품목등록test서버용 제품 중 입력폼 품목 문서(대기·진행중·완료)가 없는 제품 모두(조혼 줄 뺌), 품목 하나에 한 줄 · 「자동 · 값」 = 그대로 두면 들어갈 값 · 「자동고정 · 값」 = 못 바꿈 · 「엑셀 올리기」 · 「구글 시트」의 「가져오기」 = 내려받을 때와 다른 칸만 넣음(빈칸 = 그대로 둠) · 고친 칸이 있거나 「올리기」 O 인 제품은 테스트서버용에 체크 · 부속명은 그 줄만 바뀜 · 못 넣은 칸은 까닭과 함께 목록", "품목등록업로드", "사장님 「한품목당 한줄 입력으로 끝낼 수 … 테스트 서버용의 등록전 모든 제품을 스프레드시트로 다운받고 동일 양식으로 업로드시 …」 · 「비워두는 칸은 양식에 안나오게 해줘」", "v2.359.0 · 12-22"], ["품목등록업로드 보드두께·엣지두께 = 자재매칭 자재두께(테스트서버용 짝·vivic·영림원 새 코드 줄)가 있으면 그 값이 손 값보다 먼저 · 그 칸은 못 고침(회색 · 마우스에 「자재매칭이 우선」과 옛 손 값) · 고치려면 자재매칭 자재두께에서 · 손 값은 지우지 않음 · 자동값 없는 칸·조혼 줄·입력폼 진행중/완료 잠긴 줄은 전처럼", "품목등록업로드 보드두께 · 엣지두께", "사장님 「자재매칭이 우선값이므로 자재매칭에서 자동으로 온값은 손으로 고칠 수 없게 해야함」", "v2.355.0 · 12-19"], ["주소 끝 # 바로가기 — 탭=(빼면 품목등록업로드) · 품번= 또는 품명= 또는 제품=&부속= · 칸=(열 머리 글자) → 그 탭·줄·칸으로 밀고 칸을 노랗게 깜빡인 뒤 테두리로 남김(누르면 꺼짐) · 못 찾으면 위에 한 줄 알림 · 값·셈·저장 그대로", "모든 탭(기본 품목등록업로드)", "사장님 「이런 질문에 링크걸어서 그 해당 질문페이지 의 그 자리 페이지가 열리면서 그 칸이 하일라이트 되게」", "v2.354.0 · 12-19"], ["품목등록업로드 합판코드·필름코드 칸 마우스 말풍선 = 테스트서버용 값 하나만(원래 자동·손 설명 글은 안 띄움 · 값 없으면 「빈칸」) · 칸 값·색·셈 그대로", "품목등록업로드 합판코드 · 필름코드", "사장님 결정 「값만 남기기」(말풍선 위 원래 자동 설명 줄도 없애고 값만)", "v2.353.0 · 12-19"], ["품목등록업로드 합판코드·필름코드 칸 마우스 덧말 = 테스트서버용 코드 값만(설명 글 없음) · 값 없으면 「빈칸」 글자", "품목등록업로드 합판코드 · 필름코드", "사장님 「설명이 너무 많네 테스트서버용의 값만 나타나게해 … 딱 값만 나오게 하고 값이 없으면 빈칸」 · 「빈칸으로 두는게 아니라 값이 빈칸 이라고 표기해달라고」", "v2.352.1 · 12-19"], ["품목등록업로드 합판코드·필름코드 칸 마우스 = 말풍선 밑에 ［테스트서버 등록］ — 이 줄 테스트서버용 코드 · 그 코드의 자재매칭 짝 · 지금 칸 값을 짝으로 쓰는 자재매칭 줄(테스트서버용·vivic), 없으면 「영림원 새 코드 — 자재매칭에 테스트서버 짝 없음」 · 보이기만(값·셈·저장 그대로)", "품목등록업로드 합판코드 · 필름코드", "사장님 「품목등록업로드 자재나 필름 커서 이동하면 테스트서버에 해당 내용이 뭐로 등록되어있는지 보이게 해줘」", "v2.351.0 · 12-19"], ["자재매칭 같은 목록에 「영림원 새 코드」 줄 — 품목등록업로드 반제품 줄(조혼·진행중/완료 잠긴 줄 뺌)의 합판코드·필름코드 중 자재매칭 어느 줄의 자재번호에도 없는 영림원 코드 · 테스트서버용 칸 회색 「영림원 새 코드」 · 자재두께 자동 = 엣지 코드 글자 0.45/1 · 자재 코드 앞 숫자(PB18T·pb-18·md-2.7) · 손으로 고침 · 이 두께가 보드두께·엣지두께 자동값 · 위 줄에서 이 코드를 고르면 저절로 빠짐", "입력설정 자재매칭 → 품목등록업로드 보드두께 · 엣지두께", "사장님 「새로 영림원에 새로등록한 코드를 이곳에서 매칭시 킬 수 있는 방법을 찾아줘」 · 「새자재 구역이 따로 있으면 나중에 관리가 힘들고 한목록에 같이 나타나게」", "v2.350.0 · 12-19"], ["보링수량 = 로앤 값과 보링파일·손 값이 다르면 로앤 값(자동값) 우선 — 예 블랑600렌지대 상판·고정선반 로앤 10 · 파일 8 → 10 · 손·파일 값은 지우지 않고 마우스에 「로앤 우선 — 손·보링파일 값 N」", "보링수량 · 외주계약 보링 외주단가", "사장님 할일관리 24번 답 「24 - 자동값우선」 · 「자동값」 = 「로앤 값」(12-18 확인)", "v2.349.0 · 12-19"], ["보링수량 = 로앤 명세 팝업(규격 칸 ▾)에서 누른 보링규격 값이 맨 앞(팝업을 연 줄에 들어감 · 보링수량 입력값보다 먼저 · 같은 값 다시 누르면 지움) · 진행중·완료 품번은 전 값 그대로", "보링수량 · 외주계약 보링 외주단가", "사장님 「로앤이룸 명세서 팝업 보링 수량 클릭하면 현재 연결되어 팝업열린칸의 보링 수량이 이걸로 입력되고 이 값이 최 우선이 되게 해줘 보링수량 입력값은 우선이 아니야」", "v2.341.0 · 12-17"], ["보링수량 로앤 값이 여럿일 때 = 대표 로앤 제품명(로앤 화면 단품 옆 ★ — 같은 단품을 둘 이상 로앤 제품명이 고른 때, 단품 하나에 대표 하나) 줄의 값 · 대표 없으면 전처럼 가장 많은 값 · 마우스에 대표 이름과 안 쓴 값 · 드롭은 모든 값 · 진행중·완료 품번은 전 값 그대로 (v2.337.0 낱말 겹침 방식은 걷음)", "보링수량 · 외주계약 보링 외주단가", "사장님 「로앤명세에 자동으로 온 제품명을 하나 선택하여 대표로 만들고 그 값이 오게 해야겠어요」", "v2.338.0 · 12-17"], ["로앤·이룸 단품·부속명·분할 규칙을 처음부터 다시 정함 — 명세 줄 → 단품(사이즈가 모두 똑같은 같은 거래처 단품 하나면 자동) → 부속명(그 단품의 똑같은 사이즈 부속) · 보링수량 로앤 찾기도 같은 글자 · 진행중·완료 품번은 전 값 그대로", "보링수량", "사장님 「다시 처음부터 모든 논리를 정한다는 생각으로 바꿔야 할것 같습니다」", "v2.336.0 · 12-16"], ["손 값이 자동 셈과 다른 칸 = 주황 글자 · 마우스 = 자동이면 나올 값(자재매칭 짝 → 동일속성 → 부속명 규칙) · 값·보내기·확인필요 셈은 그대로", "품목등록업로드", "사장님 「2번 옛 값: 표시만」", "v2.335.0 · 12-16"], ["조혼 줄 손 고침 저장 = 보내기 목록(_보내기)을 통째로 안 덮음 — 창고 최신 줄을 읽어 이번 고침만 얹어 씀(다른 창에서 고친 줄 지킴)", "조혼 구역 손 고침 · 조혼생산제품정보 보내기", "사장님 「3번 덮어씀: 고친 줄만 바꿔 쓰기」", "v2.335.0 · 12-16"], ["재단·엣지 1순위 워크센터 짝 — 엣지가 경기산업이면 재단도 경기산업 · 재단이 AMT면 엣지는 이룸산업(둘 다 걸리면 앞 규칙 = 둘 다 경기산업) · 재단·엣지가 다 있는 흐름만 · 고른 값·기본값보다 이김(저장 값 그대로) · 입력폼 진행중·완료 품번 = 값 그대로, 주황 표시만", "제품별공정별워크센터등록 · 소요자재 공정 워크센터 · 외주계약", "사장님 「1. 엣지가 경기산업이면 재단도 경기산업. 2. 재단이 AMT면 엣지는 이룸산업. 재단 AMT 다음 엣지 경기산업은 없어야 함. 입력폼 진행중·완료 품번은 값을 바꾸지 말고 표시만」", "v2.334.0 · 12-16"], ["보링수량 로앤 찾기의 부속명 = 로앤 화면 글자 — 사람이 고른 값 → 미리 셈한 값 → 고른 단품의 테스트서버용 부속 중 사이즈 ±2mm 부속명이 하나일 때 그 이름 → 옛 공유 값 · 진행중·완료 품번은 전 셈 그대로", "보링수량", "사장님 「네 작업해 주세요」", "v2.333.0 · 12-15"], ["입력폼 품목 완료 제품(업체별 단품명 있는 것)과 그 반제품·재공품 = 등록저장 때 입력폼 문서가 하나도 없는 줄(빈 자리 — 워크센터 = 같은 제품·공정 문서 없음 · 외주계약 = 어느 거래처에도 같은 제품·공정 계약 줄 없음)만 새로 보냄(대기) · 문서 있는 메뉴·줄 = 옛 그대로 · 등록저장 잠금 그대로", "등록저장 대상", "분배 방 「품목만 완료된 제품의 빠진 메뉴 다시 보내기 … 완료된 메뉴는 그대로 두고 빠진 메뉴만 「대기」로 보낼 수 있게」", "v2.323.0 · 12-14"], ["옛 본사매입(업체별 단품명 「본사」 매입처 = 본사 조립 1순위) 계산 지움 — 보내는 값 그대로(화면: 완료·단품코드 없는 본사 제품 조립 칸)", "워크센터", "분배 방 「옛 「본사매입」 계산 걷어내기」", "v2.323.0 · 12-14"], ["현진 구매가공품 md-2.7-rac-wtacc(백색코/443-72 재단) 를 합판코드로 쓰는 반제품 줄 = 재단 1순위 워크센터 본사-B공장 · 외주계약 줄 없음(재단비 없음) · BOM = 현진 구매+가공 그대로(원장 md2.7rE0 + 가공, 1/재단률) · 품목별 기본값·이 품목이 고른 값이 먼저 · 진행중·완료 품번 옛 그대로", "워크센터·외주계약", "사장님 「그냥 현진의 구매자재로 갑시다. 발주역입력 처리를 워해 이 구매가공품에 한해 본사 재단으로하여 재단비가 발생되지 않도록 합시다. 본사 재단시 현진의 구매가공품이 재단사이즈로인래 소요량이 계산되어 소요되게 합시다」 · 「본사관련 워크센터는 특별한 지정이 없으면 b창고 입니다」", "v2.322.0 · 12-14"], ["단가표 묶음 BOM — 구매+가공 가공품(수성 6T 갤러리 md-6-gal4*8-su) 밑에 짝 원장(md6-rhm-su)을 같은 소요량으로 넣음 · 짝 = 보드매입현황 _가공품목_수성래핑 저장값(현진 재단 줄과 같은 꼴)", "BOM", "사장님 「다성도어에 수성이 사용한 원장을 소요자재로 두는거잖아 -- 현진처럼」", "v2.321.0 · 12-14"], ["대기만 새 규칙 — 규칙이 바뀌면 입력폼 「대기」 제품은 새 규칙 값으로 다시 보냄 · 「진행중」·「완료」 제품은 옛 값 그대로(자동 규칙·보링수량 옛 값 기준 = 진행중·완료 품번 · 워크센터 대기 옛 열쇠 = 새 1순위 줄 · 진행중·완료 칸 화면 값 ≠ 보낸 값 = 주황)", "모든 메뉴 · 등록저장", "사장님 결정 「대기만 새 규칙」", "v2.320.0 · 12-14"], ["거래처 단가표 묶음 NC멤브레인 워크센터·외주계약 거래처 = 단가표 거래처(품목별 기본값보다 먼저 · 저장 값 그대로)", "제품별공정별워크센터등록 · 외주계약", "사장님 「이 거래처 해당하는 품목은 외주계약1순위와 상관없이 해당 거래처 가공으로 잡히게 해주세요」", "v2.311.0 · 12-13"], ["공통반자재 단가표 묶음 = 진아산업 + 다성씨엔씨산업(_다성거래명세) · BOM 가공구매품 1개 · 외주단가 · NC멤브레인 원장·필름 같은 셈", "공통반자재 · BOM · 외주계약 · 보드매입현황 다성씨엔씨산업", "사장님 「다성씨엔씨도 이렇게 만들어야해」", "v2.310.0 · 12-13"], ["묶기 후보 판단 원장 = 값원(손·자재매칭 짝) · 없으면 테스트서버용 시트 원래 합판코드 — NC멤브레인 줄 묶기 단추 다시 · 화면·보내기 빈칸 규칙 그대로", "품목등록업로드 공통", "사장님 「공통반자재에 가게 하는 버튼이 품목등록 업로드에 안생기는거 같은데?」", "v2.309.0 · 12-13"], ["자재매칭 vivic 자재명 마우스 표 = 자재명 칸 왼쪽(구분·테스트서버용·표 밖)에만 · 입력·드롭 칸 안 덮음 · 칸·표 밖 = 곧바로 닫음", "입력설정 자재매칭", "사장님 「꼭 이런거 하라고 하면 입력칸을 가리게 작업하더라 -일부러 그러는거지?」", "v2.308.0 · 12-13"], ["합판·필름 드롭 = 입력폼 자재 완료 md·pb·ed + 대분류 현진가공(소분류 현진가공_엣지… = 필름 · 그 밖 = 합판) · 진아 원장 가름은 md·pb 그대로", "품목등록업로드 · 자재매칭 · 구매자재설정 · 조혼가구부속명 · 보드매입현황", "사장님 「현진산업은 대분류 현진가공 도 나오게 해줘 모든 선택칸」", "v2.307.0 · 12-13"], ["자재매칭 비고 열 걷음 · vivic 자재명 칸 마우스 = 제품명|부속명 표(겹친 짝 한 번 · 높이 고정·안에서 굴림 · 코드 줄 없음)", "입력설정 자재매칭", "사장님 「야 이 비고를 사람이 보라고 만들었냐 저 칸 길이 좀 봐라 비고 지우고 부속에 커서닿으면 예쁜 표로 관련 내용 나오게 해」", "v2.306.0 · 12-13"], ["자재매칭 비고 열(고정) = vivic 줄마다 그 값이 나온 제품정보 표의 「제품명 부속명」(원본 글자 그대로 · 중복 없이 모두 · 제품명 = 머리 바로 위 줄 품번 뒤 글 · 부속명 = 구성)", "입력설정 자재매칭", "사장님 「vivic 자재명 어디서 온 자재명인지 제품명 부속명 비고에 나타나게 해줘」", "v2.305.0 · 12-13"], ["자재매칭 vivic = 비빅품목등록 제품정보 표(50) 합판·필름 열 값만(중복 없이 · 출처 = 마우스) · v2.301 단서·새 줄·후보 걷음 · 짝은 사람이 고를 때만", "입력설정 자재매칭", "사장님 「자재매칭 새로올린 자재 다지워 이걸 말하는게 아니잖아 -- 이거 다지우고 제품정보50 메뉴에 합판, 필름열 에 나타나는 18T-PB-LPM-화이트 , 1T-화이트 이런 정보들이 자재매칭에 중복없이 나타나게 해줘」", "v2.304.0 · 12-13"], ["공정흐름 NC멤브레인 반제품 = 합판코드·필름코드·엣지두께·엣지W·엣지D 늘 빈칸(손 값·자동 규칙·자재매칭 모두 · 화면·보내기) · 빈칸 아닌 값 안 받음 · 입력폼 완료 잠긴 줄 그대로", "품목등록업로드", "사장님 「지우도 다시는 못오게 막아 여기는 입력칸도 아니고 영림원등록완료된 코드도 아니잖아」", "v2.303.0 · 12-13"], ["자재매칭 vivic 자재명 = 비빅품목등록 표(숨은 시트 뺌)의 합판·납품처 품목·자재+가공·필름·필름(현진)·현진 납품제품명·가공사용합판·명세 품목 · 제품코드+재단 사이즈 = 품목등록업로드 같은 제품 같은 규격 줄의 시트 코드 줄에 단서 · 안 붙은 이름 = 새 줄 · 드롭 맨 위 = 자재명 같음/앞 같음/두께·색 같은 후보(확실 = 하나) · 저장은 사람이 고를 때만", "입력설정 자재매칭", "사장님 「vivic서버요메뉴에 있는 자재명을 모두 자재매칭에 올려서 영림원 등록 자재와 매칭 … 기존에 코드로 매칭한것 그대로 두고 단서를 하나라도 더 연결하게」", "v2.301.0 · 12-13"], ["업체별 단품명에 없는 제품(제품 품번이 단품코드에 없음) = 그 제품·반제품·재공품은 등록저장 보내기 대상 밖 · 품목등록업로드 품명 빨강, 마우스 「매칭될 때까지 등록 안 됨」 · 단품명 못 읽음 = 등록저장 막음", "품목등록업로드 → 등록저장 보내기", "사장님 「단품명에 없는 줄은 단품명을 찾아 매칭될 때까지 등록이 되면 안 됩니다 …」", "v2.298.0 · 12-13"], ["엣지W·D: 원본 시트 엣지면을 아는 줄은 부속명 규칙(상판·지판·도어 2·2 · 이동선반 1·1)보다 원본 먼저 · 입력폼 완료 품번·조혼 줄은 옛 그대로", "품목등록업로드 엣지W · 엣지D", "사장님 「원본 우선입니다」", "v2.298.0 · 12-13"], ["보링수량: 로앤 찾기 = 제품명(이 줄 모품목을 로앤 단품 추가로 고른 로앤 제품명) + 부속명(그 제품 아래 이 부속 원래 품명 꼬리 = 로앤 품목명에 매칭된 부속명) + 사이즈 ±2mm(돌려도 됨) · 로앤 값이 있으면 로앤 값(손 값이 있어도 — 손 값이 로앤 값 여럿 중 하나면 그 값) · 로앤 값 없을 때만 손 값 · 손 값은 지우지 않음 · 입력폼 문서로 잠긴 품번 = 전 규칙(v2.252.0) 그대로", "품목등록업로드 보링수량 · 외주계약 보링 외주단가", "사장님 「매칭기준 해당 제품명 과 부속명 매칭도 적용되게 해주세요 해당 제품명에 속한 부속명을 봐야 합니다. 부속의 품명을 보라는게 아닙니다. 직접 입력한것이 있어도 로앤에 매칭된 보링이 있다면 로앤출고가 우선 입니다. 수기 보링수량 입력후 로앤쪽에 변동이 발생되면 로앤쪽 매칭을 덮어 싀웁니다」", "v2.297.0 · 12-13"], ["자재매칭 = 품목등록업로드에 도착한 테스트서버용 시트 합판코드(자재)·필름코드(엣지) 중복 없는 목록 × 입력폼 자재 완료 드롭 · 고른 짝 = 시트 코드 매칭 자리(손 값·동일속성 다음) · 잠긴(입력폼 완료) 줄·NC멤브레인·속고/서랍재/서랍쫄대 안 바뀜 · 저장 전 = 옛 짝 표", "입력설정 자재매칭 → 품목등록업로드 합판코드 · 필름코드", "사장님 「자재매칭 매뉴를 만들어서 품목등록업로드의 자재 엣지정보를 세팅하게 하자 … 매칭시키면 품목등록업로드에 적용되게 해줘」", "v2.296.0 · 12-12"], ["본사1208 첫째·둘째 시트에서 올린 새 이동선반 = 원본 엣지면(1 = W1·D0)이 이동선반 규칙(1·1)보다 먼저 · 손 값이 맨 앞 · 다른 이동선반 그대로", "품목등록업로드 엣지W · 엣지D", "사장님 「이동선반 18줄의 엣지를 원본대로 W1·D0 으로 바꾸면 되겠습니까? - 추천대로」", "v2.271.0 · 12-11"], ["서랍재 = 공정흐름에 엣지 있으면 엣지두께·엣지W·엣지D 입력 가능 · 새 제품 빈칸 = 원본 엣지면(1 = W1·D0, 원본 빈 줄은 빈칸) · 엣지두께 = 필름 고정값 두께 0.45 · 손 값이 맨 앞 · 속고·서랍쫄대·조혼 줄 그대로", "품목등록업로드 엣지두께 · 엣지W · 엣지D", "사장님 「서랍재 엣지 칸 막음을 풀고 새 제품은 원본대로 W1·D0이 자동으로 들어가게 고칠까요? - 네, 고쳐」", "v2.269.0 · 12-10"], ["멤브레인 자재 반제품 = 공정흐름 빈칸이면 NC멤브레인 자동(부속명 자동보다 먼저 · 손 값이 맨 앞) · 공정흐름 NC멤브레인 = 합판코드·필름코드 입력 막음(전에 넣은 값 그대로)", "품목등록업로드 공정흐름 · 합판코드 · 필름코드", "사장님 「멤브레인 자재인 부속은 공정흐름이 자동으로 「NC멤브레인」이 되게 … 네」 · 「이 공정흐름 품목의 자재입력 비활성으로 해주세요」", "v2.268.0 · 12-10"], ["부속명 ▾ 고름 = 품명 마지막 _ 뒤도 바뀜(원래 품명 = 마우스) · 원래 부속명이 같은 다른 제품 새 줄도 함께(한 제품에 같은 이름이 둘이면 누른 줄만) · 「신규등록」 = 새 부속명 + 품번 약자 → 다음 목록에 나옴", "품목등록업로드 품명 ▾", "사장님 「부속명선택시 이 목록에서도 같이 변경 … 신규등록 … 다음 선택목록에 나타나게」 · 「다른 동일한 부속명도 함께 변경」", "v2.267.0 · 12-10"], ["엣지W·엣지D 빈칸 = 원본 시트 엣지면 숫자(4 = W2·D2 · 3 = W1·D2 · 2 = W2·D0 · 1 = W1·D0) → 없으면 지난 등록의 부속명 + 자재 짝(늘 한 값인 것만). 손 값·동일속성·부속명 규칙이 먼저", "품목등록업로드 엣지W · 엣지D", "사장님 「엣지면 숫자로 자동으로 … 네」 · 「부속명과 자재명을 매칭하면 엣지 W D 값을 채울 수 있을텐데?」", "v2.266.0 · 12-10"], ["합판코드·필름코드 자동 = 품목등록test서버용 시트 코드 매칭이 구매자재설정 색상·제품 색보다 먼저(손 값은 그대로 맨 앞) · 결보호 내추럴오크 = O", "품목등록업로드 합판코드 · 필름코드 · 결보호", "사장님 「자재는 테스트서버용 값의 매칭이 우선」 · 「내츄럴오크는 O」", "v2.265.0 · 12-10"], ["보드두께·엣지두께 빈칸 = 품목등록test서버용 시트 코드 두께 · 결보호 빈칸 = 합판 자재마다 지난 등록 값 자동(맨 끝 차례 · 회색 · 마우스 근거)", "품목등록업로드 보드두께 · 엣지두께 · 결보호", "사장님 「이걸로 보드두께 엣지두께도 채울 수 있어 결보호도 자재에 따라 결정되는거니 지난입력 확인해서 같이 채워지게 해줘」", "v2.264.0 · 12-10"], ["합판코드·필름코드 빈칸 = 품목등록test서버용 시트 코드와 짝이 하나인 등록된 자재 자동(맨 끝 차례 · 회색 · 마우스 근거)", "품목등록업로드 합판코드 · 필름코드", "사장님 「매칭이 되는것들이 있잖아」 → 「네, 작업해」", "v2.263.0 · 12-10"], ["품번 없는 반제품 줄도 표에 나옴(품번 칸 빨강) · 품명 끝 ▾ 부속명 · 합판코드 ▾(품번용)를 고르면 품번이 만들어져 보통 줄이 됨 · 품목등록test서버용과 같은 자리", "품목등록업로드 기존", "사장님 「그냥 여기서 만들게 해주면 안되나?」", "v2.262.0 · 12-10"], ["조혼 반제품 부속명 「전도방지」 공정흐름 = 재단 자동(손 값 없을 때 · 회색 · 마우스 근거) · 기존 흐름 안 바뀜", "품목등록업로드 조혼 공정흐름", "사장님 「재단으로 바꾸고 영림원품목등록-조혼 규칙에 꼭 넣어서 다음엔 자동으로 설정 되게 해줘」", "v2.261.0 · 12-10"], ["합판코드·필름코드 자동 = 구매자재설정 색상(제품 색상 → 없으면 품명 색) · 보드두께 3 = 2.7 · 색 모름 = 빈칸 + 마우스 까닭(모든 색상 같은 값만 넣음) · 색상 빈칸 짝(화이트 등)·3T 짝 뺌 · 속고·서랍재·서랍쫄대 = 규칙 밖(v2.258.1)", "품목등록업로드 기존·조혼 합판코드·필름코드", "사장님 「3T 와 2.7을 동일하게 보고 앞으로는 구매자재설정의 색상을 따르도록 해줘」", "v2.258.1 · 12-09"], ["합판코드·필름코드 빈칸 = 등록된 같은 조합(흐름 · 제품 색상 · 보드두께 · 엣지두께 · 공정흐름)이 늘 한 짝이던 값(짝표 28) — 손 값·조혼 값·동일속성 다음 · 잠긴 줄·NC멤브레인 안 함 · 회색 자동", "품목등록업로드 기존·조혼 합판코드·필름코드", "사장님 「명확하다고 판단되는 것들을 영림원품목등록에 도착하는 제품에 자동으로 적용되도록」", "v2.257.1 · 12-09"], ["보링수량 드롭 맨 위 = 본 품목 · 부속명 · 규격*두께(고를 수 없음) · 추천 사이즈(로앤 W*D · 보링파일 W*D*T)를 이 줄 가로·세로 순서로 돌려 같은 꼴", "품목등록업로드 보링수량", "사장님 「보링 제품선택시 해당 보링수량 입력중인 품목의 사이즈가 나와서 비교하게 해달라니까?」", "v2.254.0 · 12-09"], ["보링수량: 로앤 찾기 = 부속명 같음 + 사이즈 ±2mm(돌려도 됨, 모품목·단품 짝 안 봄) · 찾으면 자동(여럿 = 가장 많은 값) · 드롭 늘 두 단 = 윗줄 로앤 값(로앤 품목 사이즈) · 아랫줄 보링파일 유사 사이즈 값(파일 사이즈) · 손 값 먼저", "품목등록업로드 보링수량(기존·조혼)", "사장님 「사이즈가 2mm 이내 유사하고 부속명이 동일한 값을 로앤에서 찾습니다 … 로앤과 일치한다면 자동 입력됩니다」", "v2.252.0 · 12-09"], ["외주단가 드롭(조혼): 조혼 반제품 조혼가공통합 줄 = 조혼단가 파일에서 가로·세로 ±50mm 안 부속의 품명·규격·단가 · 사이즈 차이 작은 차례(같으면 같은 부속명 먼저) · 고르면 손 값", "외주계약등록 외주단가", "사장님 「외주단가 선택목록에 사이즈 오차범위를 두고 비슷한 부속의 품명과 단가가 나타나 선택할 수 있게」", "v2.249.0 · 12-09"], ["등록저장 단추: 완료 기록인데 만든 문서가 입력폼에서 모두 완료·지워짐(대기 0) = 「등록저장」(누르면 새로 저장) · 폼남은 「지금 목록 줄」 = 보는 흐름 따로", "품목등록업로드 등록저장", "사장님 「기존 다시 등록저장 되게 버튼 바꿔주세요 입력폼 상황과도 일치인지 확인해 주세요」", "v2.248.0 · 12-09"], ["보링수량 칸 드롭: 로앤 값 여럿 = 로앤 값마다 · 로앤 값 없음 = 보링파일 참고(규격 ±2mm · 부속명 · 두께 · 두 장 파일 ÷2) — 자동 입력 없음, 고르면 손 값", "품목등록업로드 보링수량", "사장님(기존 질문표 20·24) 「로앤청구 기준」 · 「보링파일 유사사이즈의 보링수량을 보여줘」", "v2.247.0 · 12-09"], ["엣지 색 = 보드 색: 제품 색상 규칙이 없는 반제품 필름코드 = 합판코드와 같은 보드를 쓰는 구매자재설정 색상표 칸의 엣지(하나로 정해질 때만 · 엣지 공정 있는 줄만)", "품목등록업로드 기존(조혼 손 칸엔 안 씀)", "사장님(기존 질문표 3) 「보드가 화이트면 엣지도 화이트」", "v2.246.0 · 12-08"], ["규칙 칸(색상 자동 A·마이다·백판넬 · 전 제품 고정 서랍재·속고·서랍쫄대) = 규칙값이 기본(손 값보다 먼저) · 옛 손 값 = 참고용(지우지 않음) · 확인창(예)으로 바꾼 고정값 칸만 손 값 · 색상 있는데 규칙 빈칸 = 빈칸 + 빨강 · 조혼 자동 맞추기 값 = 자동@(파랑 아님)", "품목등록업로드 기존·조혼 · 조혼생산제품정보", "사장님(질문표 17) 「자동값이 기본값이 되게 해줘. 내가 직접 입력한 값은 참고용이었어」", "v2.244.0 · 12-08"], ["백판넬(「백판넬」 로 시작하는 부속명) = 제품 색상 따라 합판코드 = 구매자재설정 「색상 2.7 백판넬」 보드 · 보드두께 2.7 · 필름 없음 · 색상 있는데 그 칸 빈칸 = 빨강", "품목등록업로드 기존·조혼", "사장님 「구매자재설정 값이 적용되면 되는거 아님?」", "v2.243.0 · 12-08"], ["서랍쫄대(똑같은 이름) 합판코드 = 전 제품 고정값 pb-15-ra-wtc(필름 없음 · 색상두께자재.js 고정 한 곳) · 바꾸면 확인창 · 다른 손 값 = 주황 글자", "품목등록업로드 기존·조혼 · 구매자재설정", "사장님 「품목등록 고정값으로 코드정리해줘」", "v2.242.0 · 12-08"], ["조혼 반제품 품명 「제품명-색상_부속명」(조혼가구부속명 v1.20.1) — 같은 품번 다른 부속 판단의 부속명 = 품명 마지막 _ 뒤(옛 「-_」 도)", "품목등록업로드 조혼", "사장님 「「-_」 잘못된거임 수정해줘」", "v2.241.2 · 12-08"], ["같은 품번 반제품 줄이 다른 부속(규격·조혼 가공단가·부속명 다름)이면 품번 칸 빨강 → 확인필요 · 등록저장 막힘(까닭 = 마우스) · 같은 값 공통부속은 그대로", "품목등록업로드 기존·조혼", "사장님 「이런경우 미리 경고가 나와야 되는거 아니냐 지금 품목등록업로드는 이런 경고가 없어」(12-08)", "v2.238.0"], ["조혼 구역 입력 칸(보드두께·엣지두께·보링수량·공정흐름·소요량·엣지W·엣지D·결보호·합판코드·필름코드·기본구매처·품목설명) = 조혼생산제품정보와 한 자리 · 색상 자동 값 = 그 벌(단품)에 들어가 두 화면 같음", "품목등록업로드 조혼 구역 · 조혼생산제품정보", "사장님 「영림원품목등록에서 변경된 내용이 이곳에 즉시 적용되도록 수정해 주세요」(12-08)", "v2.237.0"], ["진아산업 단가표 대·중·소분류 = 공통반자재 탭 진아 공통부속 분류와 한 자리(창고 _진아거래명세.묶음 중·소 · 어느 쪽에서 고쳐도 두 화면 같음) · 대분류 = 「공통부속」 고정", "공통반자재 · 진아 단가표", "사장님 「진아산업 단가표의 대중소 분류 영림원품목등로에서 변경되면 동시 변경되게 연결해줘」(12-03)", "v2.236.0"], ["가공단가관리 엣지 공정 단가 = 엣지두께 1 · 0.45 × 보드두께 12 · 15 · 18 · 28 칸(공정 줄 아래 8줄) · 외주계약 엣지 외주단가 = ((W×엣지W + D×엣지D) ÷ 1000) × 그 부속 엣지두께·보드두께 칸 단가 · 칸 처음 값 = 옛 엣지 단가(보드두께 두께 단가 → 기준단가)", "가공단가관리 엣지", "사장님 「가공단가관리 엣지도 1,0.45 엣지두게 나눠서 단가관리해야하고 1,0.45 에서도 각각12,15,18,28 단가관리 필요해」(12-03)", "v2.235.0"], ["진아산업 단가표 한 줄 = 공통부속 하나(품번·품명 = 자재번호·자재명 · 공통반자재에 연동 · 거기서는 못 고침 · 분류 = 공통부속, 중·소는 공통반자재 탭) · 원장·필름 = 그 반자재 NC멤브레인 BOM · 단가 = NC멤브레인 외주단가 · 제품 BOM 에는 반자재만 · 구매품 보내기 없음 · 품목 완료 줄은 단가표에서 못 고침", "진아 단가표 → 공통반자재 · BOM", "사장님 「네 1개의 공통부속이 됩니다」「완료후에는 아무 수정 입력이 불가능」(12-03)", "v2.233.0"], ["진아산업 단가표 등록완료 줄(끝 칸 「완료」 · 안 보낸 바뀜 없음) = 줄 전체 초록(보드매입현황 v1.74.0 · 값·보내기·입력 그대로)", "진아 단가표 완료 줄 색", "사장님 「해당줄에 화끈하게 완료된 줄로 보이게」(12-03)", "v2.232.0"], ["진아산업 단가표 줄마다(묶인 줄 하나) 「등록저장」 — 누른 줄만 입력폼 보내기(위의 전체 단추 없앰 · 현진산업은 그대로) · 옛 부속 보내기 줄은 누른 줄의 부속 것만 「지운」 으로", "진아 단가표 등록저장", "사장님 「진아 등록저장 버튼 - 해당줄에 각각」(12-03)", "v2.231.0"], ["진아산업 단가표 「영림원 부속」 목록에서 하나를 고르면 규격이 똑같은 부속을 함께 고름(다른 단가표 줄에 이은 부속은 뺌 · × 로 지운 것은 다시 안 붙음 · 붙여넣기는 적은 값 그대로)", "진아 단가표 영림원 부속 선택", "사장님 「동일사이즈 모두 선택되게」(12-03)", "v2.230.0"], ["진아산업 단가표의 필름 = 2.5M당 생산량을 적음(모든 필름 2.5M 고정) · 영림원 = 1M당 생산량 = ÷2.5, 소수 둘째 자리까지 올림 → 이은 부속 BOM NC멤브레인 공정에 「M · 1 / 1M당 생산량」", "진아산업 단가표 필름 → BOM", "사장님 「필름 소요 = 2.5M당 생산량을 적고」(12-03)", "v2.229.0"], ["진아산업 단가표에서 묶인 줄의 NC멤브레인 외주단가 기본값 = 묶인 줄 모두 중 가장 늦은 일자 단가", "NC멤브레인 외주단가", "사장님 「가장 늦은 일자」(12-03)", "v2.228.0"], ["보드매입현황 진아산업 단가표 「묶기」 = 여러 품목+사이즈 줄이 영림원 품목 하나(창고 _진아거래명세.합침) — 묶인 줄 NC멤브레인 외주단가 기본값(v2.228.0 부터 = 가장 늦은 일자 단가)", "NC멤브레인 외주단가 · 진아 가공구매품 BOM", "사장님 「둘 중 어느 발주서가 들어와도 동일한 영림원등록명으로 인지」(12-03, 분배 방 전달)", "v2.227.0"], ["색상 자동 18T 자재·필름 = 상판·지판·측판·도어·고정선반·중측판·마이다·전도방지·전면쫄대·보호대 — 똑같은 이름만(뒤 R·L·번호 허용) · 속고·서랍재 자동 그대로", "사장님: 색상 자동 적용 부속을 이 목록으로 한정", "12-03"], ["영림원품목등록 빨리 열기 — 입력폼 완료 제품은 열 때 셈하지 않음 · 「완료 접기」 → 「완료 보기」(누를 때 셈) · 보내기·잠금·확인필요 같음", "사장님: 완료 제품 숨겨 빨리 불러오기", "12-03"], ["영림원품목등록 「기존 / 조혼」 전환 = 흐름별 보기 · 「등록저장」 따로(다른 흐름 보내기 줄 안 바뀜) · 입력폼 받기 상자도 둘", "사장님: 조혼생산제품정보의 흐름을 따로 — 보이는 것 제한, 입력폼으로 자료 가는 길은 분리", "12-03"], ["보드매입현황 진아산업 구매+가공품목 「필름」 칸 = 그 부속이 이은 단가표 줄 「가공 소요자재」(원장 아닌 것)와 같은 자료 · 이 쪽 셈(진아 묶음 = 번·명·단가만 읽음) 안 바뀜", "보드매입현황 진아산업(구매+가공품목·단가표)", "사장님 지시(12-03, 분배 방 전달 — 「진아 가공구매품 = 보드 + 필름」 · 단가표 가공 소요자재와 양쪽으로)", "v2.223.1"], ["입력폼 아이디관리 권한 「등록 버튼 막음」(erp_staff regBlock)이 켜진 계정 = 「등록저장」 단추 회색 막힘 · 마우스 「등록 버튼 막음 권한」 · 보기·입력·저장은 그대로", "등록저장", "사장님 지시(12-03, 분배 방 전달 — 「입력폼 「등록대기」 단추와 영림원품목등록 「등록저장」 단추만 회색으로 막혀요」)", "v2.223.0"], ["공정흐름 NC멤브레인 부속이 보드매입현황 진아산업 단가표 줄(진아 가공구매품)에 이어져 있으면 = BOM 하위 = 그 가공구매품 자재번호 1/1 · 외주계약 NC멤브레인 외주단가 기본 = 그 줄 단가(가장 늦은 일자) · 손 값 먼저 · 잠긴 줄 그대로", "BOM등록업로드 · 외주계약등록", "사장님 지시(12-03, 분배 방 전달 — 「연결된 영림원품목등록 부속 … 소요는 진아 가공구매품 1개(1:1) · 단가는 단가표 단가」)", "v2.222.0"], ["품목등록업로드 품목대·중·소분류 드롭 맨 끝 「신규입력」 = 이름을 넣어 목록 밖 새 분류(손 값) · 대_중_소 꼴 아니면 빨강(마우스 까닭 · 확인필요 = 등록저장 막힘) · 맞으면 신규 노랑 → 등록저장 품목 단계에서 입력폼이 새 분류 등록대기를 품목보다 먼저(입력폼 v361)", "품목등록업로드(조혼 구역 줄 포함)", "사장님 지시(12-02, 분배 방 전달 — 「드롭에 「신규입력」을 넣어 주세요」)", "v2.221.0"], ["조혼생산제품정보에서 넘어온 줄(제품·반제품) = 공정흐름 모든 공정 워크센터 「조혼가구」 한 줄(우선순위 1 · 기본값·품목 줄 안 씀) → 외주계약 외주처 = 입력폼 워크센터 조혼가구 외주거래처 · 잠긴(입력폼 대기·진행중·완료) 줄 = 옛 그대로", "제품별공정별워크센터등록 · 외주계약등록 · 소요자재 공정 워크센터", "사장님 지시(12-02, 분배 방 전달 — 「조혼 구역 줄은 공정흐름의 모든 공정 워크센터를 「조혼가구」로」)", "v2.220.0"], ["품목등록업로드 품목대분류·중분류·소분류 = 손으로 고름(입력폼 등록 완료 품목 분류(제상품) 드롭 · 위 칸 아래만) · 손 값이 자동값보다 먼저 · 공통 묶음 줄 = 그대로(공통반자재 탭) · 조혼 구역 줄도 · 품목 메뉴 잠금 그대로", "품목등록업로드", "사장님 지시(12-02, 분배 방 전달 — 「세 칸을 입력할 수 있게」)", "v2.220.1"], ["조혼생산제품정보 가공단가 = 부속별 단가 파일(창고 발주역입력_조혼생산제품정보/_가공단가) — 규격 같음 = 자동 · ±2mm·가로세로 뒤바뀜 = 드롭 · 손 값 먼저 → 조혼 구역 조혼가공통합 외주계약 외주단가로 이어짐(조혼가구부속명 v1.17.0)", "품목등록업로드 조혼 구역 · 외주계약등록", "사장님 지시(12-02, 분배 방 전달 — 가공단가를 부속별 단가 파일로)", "v2.219.3"],["조혼가구부속명 조혼생산제품정보 줄 「삭제」 = 그 제품 안 그 줄 하나 → 그 쪽 _보내기에서 빠짐 → 품목등록업로드 조혼 구역·보내기에도 없음(조혼가구부속명 v1.16.0)", "품목등록업로드 조혼 구역", "사장님 지시(12-02, 분배 방 전달 — 조혼생산제품정보 줄 삭제 단추)", "v2.219.2"],["품목등록test서버용 완료·잠김·상태 칩 = 「폐기품번 변경」(#품번바꿈 번@원래 = 새 품번)이 있으면 새 품번 조각·열쇠로 봄(품목등록test서버용 v1.10.0)", "품목등록test서버용 · 폐기품번 변경", "사장님 지시(12-02, 분배 방 전달 — 토리 1200 책장 17B-bk12 → 17B-bk12.1 완료인데 막히지 않음)", "v2.219.1"],["품목등록업로드 화면 열 차례 = 투입수량·재단률·합판코드·필름코드·필름 소요량(M)(서로 차례 그대로)이 영문명 바로 앞 · 화면만(값·저장·보내기·드롭·칸넓이(열 이름 기억)·색상 자동 그대로)", "품목등록업로드", "사장님 지시(12-02, 분배 방 전달 — 다섯 열을 영문명 앞으로)", "v2.219.0"],["품목등록업로드 제품 「색상」(구매자재설정 색상 + 「신규색상입력」) → 그 제품 부속 줄 자동(손 값보다 먼저): 부속명에 상판·지판·측판·측판R·측판L·도어·도어R·도어L·고정선반·중측판·중측판R·중측판L = 보드두께 18 · 합판코드 「색상×18」 보드 · 엣지두께 1 · 필름코드 「색상×18」 엣지 / 속고 = 합판코드 「색상×2.7 속고」 보드 / 서랍재 = 합판코드 「색상×12」 보드 · 구매자재설정 칸 빈칸 = 자동 없음 · 속고·서랍재 = 엣지두께·엣지W·엣지D·필름코드 늘 막음 · 영림원 등록 완료 제품 = 색상 못 고름 · 지운 색상 = 빨강", "품목등록업로드 색상 · 구매자재설정", "사장님 지시(12-02, 분배 방 전달 — 품목등록업로드 「색상」 선택)", "v2.218.0"],["등록저장 「입력폼저장완료」 = 그 기록이 만든 입력폼 문서가 모두 「완료」면 기록 「끝남」 으로 닫혀 단추가 다시 「등록저장」(다음 등록) · 하나라도 대기·진행중·오류·수정대기면 그대로 잠금 · 지워진(없는) 문서는 막지 않음 · 조각 문서는 머리 상태 따름", "흐름 줄 등록저장", "사장님 「입력폼저장완료 단추가 다음 제품을 위해 다시 등록저장으로 돌아오게」(12-02, 분배 방 전달)", "v2.217.0"],["입력설정 「구매자재설정」 색상 = 201·크림버치·내추럴오크·블랙·화이트블랙·블랙버치·발리오크(화이트블랙·블랙버치·발리오크 두께별 자재 칸은 빈칸으로 시작)", "입력설정 구매자재설정", "사장님 지시(분배 방 전달) — 색상명에 「화이트블랙」, 「블랙버치」 두 개 추가 · 이어서 「발리오크」 추가(12-02)", "색상두께자재.js v3~v4"], ["입력설정 「구매자재설정」 2.7 줄 = 용도 「속고」·「백판넬」 두 줄(각각 보드·엣지 고름, 창고 열쇠 색상⇥2.7⇥용도) · 나누기 전 2.7 값은 남아 있으면 용도 빈칸 줄로 보임", "입력설정 구매자재설정", "사장님 「2.7은 용도별로 나눠야겠다 용도는 속고 백판넬 둘로 나누고 보드선택하게 해줘」(12-01)", "v2.216.1"],["입력설정 「구매자재설정」 = 색상 4 × 두께 5 자재 선택표(보드 md·pb · 엣지 해피코·양지데코) — 색상두께자재.html 과 같은 공용 코드(색상두께자재.js)·같은 창고 문서 · 누를 때만 읽음", "입력설정 구매자재설정", "사장님 「입력설정에 넣어줘」 → 이름 「구매자재설정」(12-01, 분배 방 전달)", "v2.216.0"],["제품 줄 기본구매처 = 업체별 단품명 업체가 「본사」·「본사-…」(자체생산) 이면 빈칸(화면·품목 보내기) · 그 밖 = 업체 → 거래처명 · 기본구매처(제품·반제품) 값이 영림원 거래처(입력폼 거래처등록 완료)에 없으면 빨강(마우스 까닭) · 본사 조립 판단은 그대로", "품목등록업로드 기본구매처", "사장님 「둘 다 해, 앞으로 이런 질문 안 생기게」(12-01, 분배 방 전달 — 본사(자체생산) 제품 기본구매처 = 빈칸)", "v2.215.0"],["보링수량 「검색」 창 = 경로 중 폴더 이름에 낱말 old(대소문자 무관 · kinfolk(old)·old (front 50)·OLD(80mm) 등)가 든 폴더 아래 파일(하위 폴더 포함)은 목록·±2mm·찾기·폴더 둘러보기 모두에서 뺌 · golden·New folder 처럼 낱말 안 old 는 그대로", "품목등록업로드 보링수량 「검색」 창", "사장님 「검색파일중 폴더명 old에 들어있는 파일은 검색에 안나타나게 해줘 , 각 폴더별 old 폴더 모두」 → 「모든 old 다 안나타나게 해줘」(12-01, 분배 방 전달)", "v2.214.1"],["등록저장 차례 = 창고(입력폼 3 창고등록) → 워크센터등록(4) → 품목(+새 분류·부서) → 재공품 → BOM → 품목별공정흐름 → 소요자재 → 제품별공정별워크센터 → 외주계약 · 창고·워크센터등록 받기 상자 = 본사창고관리 보내기 · 넘길 0 건너뜀 · 못 넘길 = 중단(본사창고관리 탭으로) · 중계 「n/9」", "흐름 줄 등록저장 · 본사창고관리", "사장님 「워크센터 새로 생긴 건 신규등록되게 입력폼과 상호 조정해 줄 수 있나」 → 「자동으로 만들어줘」(12-01, 분배 방 전달)", "v2.213.0"],["등록저장 = 단계 끝 판정 = 받기 상자 메시지가 새 글(「n건 등록대기」·오류)로 바뀜(단추 상태 안 봄) · 2초마다 새로 생긴 입력폼 문서 id 를 바로 기록.만든 에 씀 · 등록저장 아래 중계(「확인 n/7」·「n/7 메뉴 · 넘길 수 · 생김 수 · 초」 주황 → 「7/7 완료」 연두 · 못 넘김·중단 빨강 · 마우스 = 단계별 결과·까닭) · 중단(또는 저장중) 기록에 누름 = 확인창 「이어서 …」 → 이어서(넘길 0 단계 건너뜀) · 취소 → 해제 확인창", "흐름 줄 등록저장", "사장님 「입력폼에 전송되는 상황을 중계하면서 오류가 없는지 등록저장 버튼 쪽에서 확인되어야 할 것 같은데. 화면은 새로고침한 적 없고 버튼은 저장중이라고 떠」(12-01, 분배 방 전달)", "v2.212.0"],["보링수량 0(사람 값·보링 검색 확인) = 그 반제품 흐름에서 공정 「보링」 하나만 뺌(경첩보링 등 그대로) → 품목별공정흐름·소요자재 공정·워크센터·외주계약·재공품·BOM 모두 보링 없는 흐름 · 흐름 이름 = 입력폼 공정흐름 완료 중 공정 차례가 같은 것 · 없으면 흐름 없음 + 품목등록업로드 공정흐름 칸 빨강(마우스) · 있으면 공정흐름 칸 마우스 「보링수량 0 — 보링을 뺀 흐름 …으로 셈」 · 빈칸 = 0 아님(전처럼 필수) · 보링수량 칸은 칸 값 흐름으로 열림(0을 바꾸면 원래대로) · 잠긴 제품 = 입력폼 그대로", "품목등록업로드 보링수량 · 공정흐름", "사장님 「보링값이 0 입력되면 보링 공정이 없는 것으로 판단되어야 합니다」(12-01, 분배 방 전달)", "v2.211.0"],["제품별공정별워크센터등록 = 제품·공정마다 우선순위 1 워크센터 줄만(보내기 = 일순위 한 줄) · 기본값(공정별·품목별·제품별·자재별)·업체별 단품명·본사 매입처 자동 줄 중 2순위 이상은 안 만듦 · 손으로 넣은 2순위 이상 = 주황(마우스 「우선순위 1 아님 — 보내지 않음」) · 더 넣는 빈 줄 없음(워크센터가 하나도 없을 때만 빈 줄) · 잠긴 제품 = 입력폼 그대로", "제품별공정별워크센터등록", "사장님 「제품별공정별워크센터등록도 순위가 있지? 이것도 1순위만 등록하는 걸로 하자」(12-01, 분배 방 전달)", "v2.210.0"],["외주계약등록 줄 = 제품·공정마다 제품별공정별워크센터등록 우선순위 1 워크센터의 외주처만(2·3순위 외주처 줄 안 만듦) · 1순위 워크센터를 입력폼 워크센터 목록에서 못 찾으면 외주거래처 빈칸 빨강 · 자체생산·본사 조립 줄 없음 그대로 · 잠긴(입력폼 완료) 거래처 = 입력폼 계약 줄 그대로(v2.204) + 새 줄만 추가", "외주계약등록", "사장님 「그럼 1순위 업체만 일단 계약하는 걸로 바꾸고 등록하자」(12-01, 분배 방 전달)", "v2.209.0"],["등록저장 옆 표시 — 입력폼에 지금 목록(체크된 제품)과 관계없는 ① 대기 저장(입력폼 문서 대기·진행중·수정대기·오류, 모든 출처) ② 저장 전(저장된 보내기 줄 중 입력폼 결과·열린 문서 없음 = 받기 상자 넘길·못 넘길 후보) 수 · 없음 = 연두 「없음」 · 있음 = 주황(오류 문서 있으면 빨강) + 건수 · 못 셈 = 회색 「…」 · 마우스 = 메뉴별 수·예·지금 목록 줄 수 · 읽기만", "흐름 줄 등록저장 옆", "사장님 「영림원품목등록 등록저장 버튼 옆에 입력폼의 실제 등록대기·저장 전 목록이 있는지 여부를 보여줘야 될 것 같다 … 없으면 없음을 정확히 알려줘」(12-01, 분배 방 전달)", "v2.208.0"],["품목등록test서버용 체크를 풀면 그 제품 보내기 조각(품목·재공품·BOM·품목별공정흐름·소요자재·워크센터·외주계약)을 머리 제품들에서 빼고 지움 — 입력폼 결과(대기·진행중·완료·오류)가 있거나 외주계약 줄이 입력폼 계약에 있거나 못 읽으면 안 뺌 · 손 값(_입력) 그대로 · 입력폼 받기 상자 = 제품들 차례로 모으므로 체크한 제품 줄만", "품목등록test서버용 체크 → 보내기 조각", "사장님 「2번 작업해」(12-01, 분배 방 전달 — 체크 해제한 킨포·비스켓 조각이 받기 상자에 넘길로 뜸)", "v2.207.8 · 품목등록test서버용 v1.9.0"],["보링파일 검색 날짜 = 원본 파일 수정일 — 파일·폴더 줄 끝 날짜 = 목록 boring_bpp_list 「때」(드라이브 원본 mtime · 올해 MM-DD · 아니면 YY-MM-DD · 폴더 = 안 가장 늦은 것) · 폴더 둘러보기 목록 = 그 날짜 최근 순 · ±2mm·찾기 목록 차례는 그대로 · v2.207.6 「창에서 연 때」 기록(boring_bpp_open)은 걷음", "품목등록업로드 보링수량 검색", "사장님 「이게 지금 여기서 연 최근이 업데이트되는게 아니라 최초문서에 기록된 날을 가져오라는건데 맞자?」(12-01, 분배 방 전달)", "v2.207.7"],["보링파일 검색 최근 사용 — 창에서 파일을 누르면 연 때를 boring_bpp_open/최근 에 남김(출처 영림원품목등록 · 보링변환에서 연 기록과 같은 문서) · 파일·폴더 줄 끝 날짜(올해 MM-DD · 아니면 YY-MM-DD · 폴더 = 안 파일 중 가장 늦은 것 · 기록 없으면 비움) · 폴더 둘러보기 목록 = 기록 있는 것 맨 위(최근 순), 나머지 가나다 · ±2mm·찾기 목록 차례는 그대로 · 쓰기 실패 = 빨간 「기록 못 함」(까닭 마우스)", "품목등록업로드 보링수량 검색", "사장님 「영림원품목등록의 보링수량 「검색」 창에 나타나게 해달라는거였눈데?」 · 「파일마다 최근사용일이 표기 되어야 할것 같아」(12-01, 분배 방 전달)", "v2.207.6"],["보링파일 공용 side 확인 = 짝에도 — 측판L(또는 측판R) 줄에서 측판공용 파일(L·R 없는 side · LR 함께)을 「확인」 하면 같은 모품목의 짝 측판R(또는 L) 줄에도 같은 보링수량·연결(연결에 짝: 원래 품번) · 짝이 하나일 때만 · 짝 칸이 막혔거나 다른 연결·다른 보링수량 손 값이 있으면 안 넣고 짝 칸 주황(까닭 마우스) · 측판L/R 전용 파일은 짝에 안 넣음 · 연결을 지워도 짝 값은 따로 저장된 손 값이라 그대로", "품목등록업로드 보링수량 검색", "사장님 「공용으로 확인 입력시 같은짝에도 동일파일 적용해줘」(12-01, 분배 방 전달)", "v2.207.5"],["보링파일 검색 1순위 = 같은 제품(모품목 같은 줄) 다른 부속에 연결된 보링파일의 폴더 — 같은 폴더 또는 바로 위 폴더에 바로 든 파일(위 폴더가 맨 위면 안 봄 · 다른 하위 폴더 안 봄) 중 파일명 부속명이 이 칸 부속명과 맞는 파일 · 사이즈 안 맞으면 주황 글(까닭 마우스) · 연결을 지우거나 바꾸면 열 때 그대로 따라감 · 여러 폴더면 모두 · 다른 제품 줄엔 안 씀", "품목등록업로드 보링수량 검색", "사장님 「특정보링이 도면선택에서 확인 입력되면 해당확인되 파일의 동일폴더안에 부속명으로 같은제품내의 다른부속의 파일이 확정될 가능성이 크므로 … 해당폴더안 또는 바로 직전위폴더내-입력칸 같은제품 안에만 해당」(12-01, 분배 방 전달)", "v2.207.4"],["보링파일 검색 부속명 표기 — 창 머리 = 이 칸 부속명 · 파일 줄 = 파일명 낱말로 판단한 부속명(낱말 없으면 표기 없음) · side = 셋으로 나눔: side 뒤 L 만 = 측판L · R 만 = 측판R · L·R 없음 또는 LR 둘 다 = 측판공용 · 측판L/R 줄 차례 = 같은 L/R(진한 파란 줄) → 공용(옅은 파란 줄) → 사이즈만", "품목등록업로드 보링수량 검색", "사장님 「해당입력칸의 부속명을 파악해서 표기해달란말이야」 · 「side-L side-R 과 side 명칭을 확실히 구분해야함」(12-01, 분배 방 전달)", "v2.207.3"],["보링파일 검색 「규격 ±2mm 파일」 차례 = ① 파일명 낱말이 그 줄 부속명과 맞고 사이즈 유사 → ② 사이즈만 유사 — inside = 중측판 · top = 상판 · bot = 지판 · rack = 고정선반 · side-L = 측판L · side-R = 측판R · side(L·R 없음) = 측판L·R 둘 다 · 대소문자 무시 · 맞은 줄 = 파란 왼쪽 줄(까닭 마우스)", "품목등록업로드 보링수량 검색", "사장님 「insde-중측판 top-상판 bot-지판 rack-고정선반 side-L,R-측판L/R side - 측판 L/R 공용」(12-01, 분배 방 전달 — 파일명 실제 글자 = inside)", "v2.207.2"],["보링수량 칸 오른쪽 단추 「검색」 = 보링파일(보링변환 창고) 폴더·찾기 · 규격 ±2mm(돌려도) 파일 먼저 → 파일 도면(판 부만) · 도면 사이즈(LPX×LPY×LPZ 셈) · 이 칸 규격 · 차이(보이기만, 막지 않음) · 보링 합계(도면 그린 구멍 전체) → 「확인」 = 보링수량 = 합계 + 같은 품번 손 값 「보링파일」 에 연결(파일·사이즈·수·때) · 「연결된 도면 보기」 = 저장 값으로 봄(파일 안 다시 부름)", "품목등록업로드 보링수량", "사장님 「…확인시 해당 보링 합계수량이 이칸에 입력되면 된다 이렇게 한번 확인입력된 보링도면은 차후에도 계속 연결이 되게 해줘」 · 「도면쪽에 전체수량 합계가 나타납니다 전체수량이 입력되어야 합니다」(12-01)", "v2.207.0"],["시간단위 = 분 · 표준 작업시간 = 1 고정 — 모든 자리(공정별/품목별/제품별/자재별 워크센터 기본값 · 제품별공정별소요자재등록 공정 표 · 제품별공정별워크센터등록) · 손으로 못 바꿈 · 저장 값 안 읽음 · 보내기도 분 · 1", "시간단위 · 표준 작업시간 칸", "사장님 「시간단위\t표준 작업시간  분,1 로 모든상황 통일」(12-01)", "v2.206.0"],["본사 조립(제품 기본구매처 본사) 워크센터 자동 = 업체별 단품명 「본사」 메뉴 줄 매입처(이음 = 원래 단품코드 · 원래 단품명) — 매입처 글자가 본사 조립 드롭 목록(입력폼 창고그룹 본사)과 똑같을 때만 · 다르거나 없으면 빈칸 빨강(까닭 마우스) · 사람이 고른 값(품목별 · 이 품목 줄)이 먼저", "제품별공정별워크센터등록 조립 워크센터", "사장님 — 업체별 단품명 「본사」 메뉴 매입처 값을 그 제품의 본사 워크센터 근거로(12-01, 분배 방 전달)", "v2.205.0"], ["외주계약 잠긴 거래처 보내기 = 입력폼 계약 줄 그대로 + 지금 셈에만 있는 줄 = 끝에 「추가」(추가:true · 입력폼 v394 가 완료 거래처에 새 대기로 받음)", "외주계약 보내기", "사장님 「뭐여 이제는 이미완료된 외주계약이 다 나오는데?」(11-30, 분배 방 전달)", "v2.204.2"], ["일하는 순서 — 영림원·입력폼을 직접 고친 뒤에는 영림원품목등록 「등록저장」 으로 보내기를 맞추는 것까지가 한 일", "모든 흐름", "사장님 「커밋해」(11-30, 분배 방 전달 — 보내기와 입력폼이 어긋나지 않게)", "v2.204.0"], ["저장된 보내기 ↔ 입력폼 어긋남 = 흐름 단추 주황(열 때·새로고침) · 마우스 = 어긋난 줄 수·예 — 입력폼 문서 열쇠가 보내기에 없음 · 외주계약 = 거래처 계약 줄(제품번호+공정) 다름", "흐름 단추", "사장님 「커밋해」(11-30, 분배 방 전달)", "v2.204.0"], ["잠금·칩·완료 = 입력폼 문서에서만 읽음(「폼이 원본」) — 입력폼 문서는 있는데 저장된 보내기에 없는 열쇠도 잠금 · 외주계약 = 입력폼 계약 줄(제품번호+공정)마다 · 잠긴 외주계약 거래처 보내기 = 입력폼 계약 줄 그대로(「똑같이」, v2.203 「추가」 걷음)", "모든 흐름 탭 · 외주계약 보내기", "사장님 「커밋해」(11-30, 분배 방 전달)", "v2.204.0"], ["품목등록업로드 반제품 줄 품목대·중·소분류 = 재공품 / 재공품_재공품 / 재공품_재공품_재공품(입력폼 품목 분류 제상품 완료) · 공통부속 묶음(대@) 줄은 공통부속 그대로 · 입력폼 품목 문서 있는 줄은 그 문서 분류(v2.194) · 조혼생산제품정보 반제품 줄도 같음", "품목등록업로드 품목대·중·소분류 칸 · 품목 보내기", "사장님 「등록완료된 반자재 품목의 대중소도 재공품, 재공품_재공품, 재공품_재공품_재공품으로 수정해주시고 영림원품목등록에서도 자동으로 세팅 되게 해주세요」(11-30, 분배 방 전달)", "v2.202.0"], ["공통반자재 탭 묶음 「해제」 = 그 묶음 줄·품목명·품번·대·중·소 지움(묶인 줄 모두 원래 품명·품번) · 확인창 · 묶인 줄·공통 품번에 입력폼 문서(대기·진행중·완료·오류)가 있으면 막음(회색, 까닭 마우스) · 한 줄 「빼기」 그대로", "공통반자재 탭 묶음마다 더하기 줄 품명 칸", "사장님 「공통반자재에서 묶은 묶음을 통째로 해제할 수 있게 해 주세요」(11-30, 분배 방 전달)", "v2.201.0"], ["공통반자재 묶기 후보(품목등록업로드 「묶기」 · 공통반자재 탭 더할 후보 줄 · 더하기 줄 드롭) = 품목등록업로드에 나온 줄(테스트서버용 체크 · 조혼 체크)만 + 같은 규칙(원장 같음 · 규격 ±2mm · 도어 L·R 안 섞음) 입력폼 품목 완료 공통반자재 — 고르면 이 묶음 품목명·품번 = 그 품목 · 이미 묶인 줄은 그대로", "공통반자재 탭 · 품목등록업로드 「공통」 칸", "사장님 — 묶은 뒤 더할 후보에 테스트서버용에서 체크하지 않은 제품(상부장 등) 부속이 나옴 → 후보 = 품목등록업로드에 나와 있는 줄 + 입력폼에서 이미 등록 완료된 공통반자재(11-30, 분배 방 전달)", "v2.200.0"], ["보내기(입력폼 받기 자료) = 「등록저장」 누를 때만 셈해 씀(입력마다 안 씀) · 계산 끝나기 전 등록저장 막힘 · 등록중 쪽 = 입력폼 자료는 처음 받은 것 고정(변동 = 새로고침 주황) · 등록저장 직전 새로 받아 다르면 빨강(새로고침 필요) · 입력 저장 = 멈추고 0.7초 뒤 한 번 · 내 저장 메아리 안 셈 · 끝난 제품 줄 숨김", "영림원품목등록 · 영림원품목등록_등록중 흐름 줄 끝 「새로고침」·「등록저장」", "사장님 「등록 중인 제품」만 다루는 새 작업 페이지(버벅임 해결) — 「보내기 줄은 입력마다 저장하지 말고 「등록저장」 누를 때 계산해 저장」 · 「작업 중 입력폼이 바뀌어도 자동 반영 안 함」 · 「계산 코드는 두 페이지가 따로 갖지 말고 공용 파일로」(11-29, 분배 방 전달)", "v2.199.0"], ["공통반자재 품목명·품번 드롭 = 묶인 줄 원래 품명·품번 + 같은 규칙(원장 같음·규격 ±2mm·도어 L·R 안 섞음) 다른 공통 묶음 중 입력폼 품목 완료인 것의 품명·품번 · 짝 자동 채움 없음", "공통반자재 탭 품목명·품번", "사장님 「공통반자재 품목명 · 공통반자재 품번 — 선택 시 해당 묶여진 제품들의 품명·품번과, 이미 등록완료된 동일 규칙 후보의 해당 속성이 드롭 선택에 나타나야 합니다」(11-29, 분배 방 전달)", "v2.198.0"], ["본사 조립(제품 기본구매처 본사) 조립 공정 = 기본값(조혼가구·AMT 등) 자동 안 씀 — 품목별(본사창고관리 길)에서 고른 워크센터만 · 외주계약 조립 줄 없음 · 조립 워크센터 드롭 = 입력폼 창고 완료 창고그룹 본사", "제품별공정별워크센터등록 · 공정별/품목별 워크센터 기본값 품목별 · 외주계약등록", "사장님 「워크센터에는 본사 창고가 창고그룹 본사로 들어가 있어요 …」 · 「조립처가 본사일 때 해당 자동 선택(조혼가구·AMT)이 안 되게 하고, 본사창고관리 관련 지침에서 선택되게 해야 합니다」(11-29, 분배 방 전달)", "v2.197.0"], ["합판·필름 드롭 줄 옆 업체 = 입력폼 구매단가 완료 구매거래처만(드롭 위 업체 체크와 같음) · 매입 순위는 차례에만", "품목등록업로드 합판코드·필름코드 드롭", "사장님 「이미 완료된 품목이 연동이 아닌 걸로 보인다」(11-29, 분배 방 전달)", "v2.196.0"], ["흐름 끝 「등록저장」 = 확인필요·입력폼 받기 못 넘길 없을 때만 · 입력폼 받기 상자 「등록대기」를 흐름 차례로 그대로 누름(새 분류 포함) · 만든 문서만 기록 · 「입력폼저장완료」 다시 누름 = 그 문서만 지움 · 하나라도 입력 시작(진행중·완료·오류)·로그인 없음 = 막힘", "등록 흐름 줄 끝", "사장님 「영림원품목등록 흐름 제일 끝에 등록저장 버튼을 만들어 …」(11-29, 분배 방 전달)", "v2.195.0"], ["입력폼 품목 문서가 있는 품번 = 품목대·중·소분류를 그 입력폼 문서 분류로(시트 값 대신)", "품목등록업로드 분류 칸 · 품목 보내기 · 공통반자재 탭", "사장님 「연동」 · 공통부속 분류(11-29, 분배 방 전달)", "v2.194.0"], ["공통반자재로 새로 묶은 품목 = 품목대분류 「공통부속」(고정) · 품목중분류·소분류 = 공통반자재 탭에서 넣음(빈칸 빨강 · 대_중_소 꼴 · 입력폼에 없으면 노랑) · 그 전 묶음은 그대로", "공통반자재 묶기 · 공통반자재 탭 · 품목등록업로드 분류 칸 · 품목 보내기", "사장님 「공통부속 묶을 때 대중소분류 「공통부속」 대분류가 무조건 들어가게 해 줘」(11-29, 분배 방 전달)", "v2.193.0"], ["공통반자재 탭 더할 후보 = 입력폼 품목 문서(대기·진행중·완료·오류) 없는 보통 줄만 · 다른 묶음에 든 줄 = 그 묶음 공통 품번 문서로 봄", "공통반자재 탭 더하기 줄·후보 줄", "사장님 「연결해」(11-29, 분배 방 전달)", "v2.192.0"], ["재공품 줄 잠금 = 그 줄 재공품 자재 문서 상태(대기·진행중·완료)만 · 공용 분류 단계 완료로는 안 잠금(문서 없는 줄 = 보통 줄)", "자재등록(재공품) 잠금·보내기", "사장님 「시켜. 앞뒤 전후 상황 확인해 보고 고쳐」(11-29, 분배 방 전달)", "v2.191.0"], ["공통반자재 묶기 = 도어L(품번 doL·품명 끝 도어L)·도어R(doR·도어R) 은 한 묶음에 안 섞음(후보에 안 나옴 · 손으로 섞으면 막음) · 구분 없는 도어(「도어」)·도어 아닌 것은 지금 규칙 그대로(어느 쪽에도) · 이미 섞인 묶음 = 빨강 「L·R 섞임」(잠금 그대로)", "품목등록업로드 「공통」 묶기 · 공통반자재 탭 더하기·후보", "사장님 「공통부속 묶기 할 때 도어가 L·R 로 나뉘어 기존에 등록되어 있는 거라면, 이런 도어는 무조건 묶음도 L·R 로 묶여야 하니까 그 묶기 서식에도 그게 적용되게 코드 수정해 줘」 · 「도어가 L·R 로 나뉘어 있지 않고 그냥 도어로 돼 있는 것도, 공통부속으로 묶인 L·R 쪽에 묶여야 되는 상황도 있다」(11-29, 분배 방 전달)", "v2.189.0"],["입력폼 완료 줄(칩 완료) = 「완료 접기」 로 숨김(기본 접힘 · 이 기기 기억) — 품목등록업로드 제품 줄은 그 반제품까지 모두 완료일 때만 · 보내기·잠금·확인필요 셈 그대로", "흐름 탭 줄(입력설정 「완료 접기」)", "사장님 「영림원품목등록 등록완료 건 — 완료 건 접기로 안 보이게 해 줘」(11-28, 분배 방 전달)", "v2.187.0"],["입력폼 로그인 전 = 입력폼 자료(분류·자재·공정·공정흐름·거래처·결과) 빈 값 — 공개 사본 안 읽음 · 쓰기 안 함(손 값·보내기) · 로그인 뒤 = 입력폼 자료(erp_)만", "모든 탭", "사장님(11-28) 「로그인이 될 때까지 안 나오게 하면 되잖아」 → 「바꿔」(분배 방 전달)", "v2.186.0"],["BOM 잠긴 줄(입력폼 대기·진행중·완료) = 보내기 옛 값 그대로 — 단 새로 셈한 줄이 입력폼 문서(하위 품번·소요량)와 같아지면 새 줄", "BOM등록업로드 보내기", "분배 방 「입력폼이랑 맞출 곳 다 맞춰라」(11-28, 사장님 「아 좀 입력폼이랑 맞출 곳 좀 다 맞춰라」)", "v2.185.0"],["입력폼에 문서가 없는 줄(등록대기 안 누름·풀림) = 보통 줄(잠금·칩·색 없음) · 칩 = 입력폼 문서 있는 줄만(대기·진행중·완료·오류) · 품목등록업로드 품목설명·기본구매처·품번 = 품목 메뉴 잠금 그대로, 그 밖 칸 = 그 품번 BOM 이 풀리면 열림 · 확인필요 = 보통 줄 빨강·주황·노랑만", "모든 탭", "사장님(11-28) 「지금 등록대기 풀린 건 영림원품목등록에서 확인하고 수정하게 해 줘야지」 · 「입력폼 등록대기 저장 안 한 건은 일반 상황이나 마찬가지잖아」(11-28, 분배 방 전달)", "v2.184.0"],["흐름 단추 「확인필요」 셈 = 잠긴 줄(입력폼 대기·진행중·완료 — 회색) 칸은 뺌 · 「공통」 칸 「영림원과 동기화 안 됨」 빨강 걷음(입력폼 완료면 완료)", "등록 흐름 단추 · 품목등록업로드 공통 · 공통반자재 탭", "사장님 「아 좀 입력폼이랑 맞출 곳 좀 다 맞춰라」(11-28, 분배 방 전달)", "v2.183.0"],["드롭 위 거래처 체크(표입력.js) = 합판·필름·자재별(v2.177) + 품목별·제품별 검색 품번(입력폼 구매단가 완료 거래처) · 워크센터(외주거래처) — 줄 옆 거래처명 · 체크 기억 = 이 기기", "드롭 목록", "분배 방 사장님 「드롭 선택 시 거래처명 필터 기능 모든 드롭 선택 칸에 적용시켜」(11-28)", "v2.182.0"],["입력폼 받기 상자 「못 넘길」 줄(입력폼이 보내기 문서에 적은 까닭 — 결과 없는 줄만) = 줄 칩 「못 넘김」(까닭 마우스) · 흐름 단추 「확인필요」 수에 더함(빨강 쪽) · 입력폼 창이 열려 있는 동안 따라감", "등록 흐름 단추 · 줄 상태 칩", "분배 방 「입력폼 받기 상자 「못 넘길」 까닭은 입력폼이 공개 결과에 적게 하고 … 그 수도 「확인필요 N」에 넣음」(11-28)", "v2.181.0"],["흐름 단추 「등록가능」 = 그 탭에 고칠 표시가 하나도 없을 때만 — 빨강(꼭·목록밖·보링없음·흐름없음) · 주황(모자람·동일다름·보링여럿·재단못·필름못·엣지없음) · 노랑(신규·조립바뀜)을 모두 셈 → 「확인필요 N」(색 = 가장 센 것, 마우스 = 셋 수) · 입력폼 받기 상자 「못 넘길」 까닭은 이 쪽에서 모름(셈에 없음)", "등록 흐름 단추", "사장님 「등록가능으로 된 곳은 고칠 곳이 수두룩하고」(11-28, 분배 방 전달)", "v2.180.0"],["등록 상태(회색 잠금 · 보내기 그대로 · 줄 상태 칩) = 로그인 기기는 입력폼 문서(erp_*)에서 바로 셈(입력폼 결과 셈과 같음 — 입력폼 창이 안 열려 있어도 지금 상태) · 로그인 없는 기기 = 공개 결과 사본 · 흐름 탭 줄 첫 칸 앞 칩 = 진행중·대기·완료(잠금과 같음) · 오류 · 넘길(보냈는데 결과 없음) · 못 넘김(빨강 칸) · 내역 = 마우스", "모든 흐름 탭", "사장님 「모든 부분에서 실제 완료 상황 좀 보게 만들어」(11-28, 분배 방 전달)", "v2.179.0"],["합판코드·필름코드·자재별 기본값 자재번호 드롭 위 = 업체 체크칸(그 자재의 입력폼 구매단가등록 완료 구매거래처 · 없는 자재 = 「없음」) — 체크 푼 업체 자재는 드롭에서 숨김 · 이 기기에 기억", "드롭 목록", "사장님 「이런 드롭 선택마다 등록완료 업체 체크로 필터링해서 보여지게 해줘」(11-28, 분배 방 전달)", "v2.177.0"],["입력폼 대기·진행중·완료로 잠긴 줄 = 줄 전체 회색 덮개(반투명 — 빨강·노랑은 아래로 보임 · 글자 흐림) — 품목등록업로드 = 품목 메뉴 기준 · 흐름 탭 = 그 탭 메뉴 기준 · 까닭은 칸 마우스", "모든 탭", "사장님 「영림원품목등록 현재 입력대기중으로 입력제한중인 것들에 회색 스크린이 덮여, 새로운 등록이 시작돼도 확연히 분리되게 해주세요」(11-28, 분배 방 전달)", "v2.176.0"],["품목등록업로드·공통반자재·폐기 품번 잠금 = 그 품번의 품목 메뉴(입력폼 6 품목등록 · 재공품 번호는 7 자재등록(재공품))가 대기·진행중·완료면 잠금 — BOM·외주계약 등 다른 메뉴가 풀려도 안 열림 · 흐름 탭 칸 = 그 탭 메뉴 기준(그대로)", "품목등록업로드 · 공통반자재 · 폐기 상세 · 품목별/제품별 기본값 외", "사장님 「당연히 이렇게 만들어야죠」(11-28, 분배 방 전달)", "v2.175.0"],["구매+가공 부속 = 반제품 BOM 재단 줄 밑에 원장 한 장 + 가공 한 장(둘 다 원자재 · 같은 1/n = 원장 재단률) — 원장 = 구매+가공품목에서 고른 짝 원장(현진 원장 줄 또는 다른 업체 원장) · 가공 = 합판코드 칸의 가공 자재(현진 가공 줄) · 공정흐름 재공품재단 → 재단", "BOM 재단 줄 · 소요자재 · 품목등록업로드 공정흐름", "사장님 「한 장의 BOM 아래에 이렇게 둡니다. ① 원장 한 장 = 다른 업체 명세의 원장 줄 품목 ② 가공 한 장 = 현진 명세의 가공 줄 품목」 · 「원장은 현진에서 또는 다른 업체에서 살 수 있어」 · 「재단으로 바꾸세요」 · 「품명 품번은 그대로 두고」(11-28, 분배 방 전달)", "v2.173.0"],["입력폼 대기·진행중·완료로 잠긴 소요자재 줄도 「조달구분」 만은 — 옛 값 제작 · 지금 셈 구매 · 입력폼 자재 자산분류 원자재이면 구매로 고쳐 다시 보냄(그 밖 값은 잠금 그대로)", "제품별공정별소요자재등록 보내기", "분배 방 「입력폼 소요자재 대기 28건이 이 원장들을 「조달구분 제작」으로 적고 있음 — 원자재면 「구매」여야 함」(11-28)", "v2.172.0"],["구매+가공품(현진 원장 줄 + 가공 줄 → 명세에 없는 가공 원장) = 구매+가공품목 묶음(어느 명세 원장 줄·가공 줄인지 연결)은 그대로 · 만들어지는 가공 원장 품목자산분류만 원자재(재공품 아님) · 반제품 BOM 하위 = 그 원장(일반 원장처럼 여러 BOM 공유 · 재단률 원장 셈 그대로)", "BOM 재단·재공품재단 줄 · 소요자재 · 보드매입현황 구매+가공품목 · 입력폼 구매+가공품목 받기", "사장님 「영림원품목등록에 구매+가공품 입력을 그렇게 되게 바꿔야지」 → 확정 「이 시스템은 계속 유지하면서, 현진 명세에 없는 원자재를 만들면서 등록해야 한다」(11-28, 분배 방 전달)", "v2.171.0~v2.172.1 · 보드매입현황 v1.57.2 · 입력폼 v364"],["품목등록업로드 품목대·중·소분류 = 입력폼 완료 품목 분류(품목구분 제상품)와 대조 — 그 경로 없음 = 노랑(신규) · 앞뒤 빈칸·숫자 사이 쉼표·입력폼 자료 못 읽음 = 빨강 · 등록됨 = 표시 없음(재공품 탭 분류 검사 v2.54 와 같은 길 · 같은 소분류 이름 규칙은 제상품에서 확인 못 해 안 씀)", "품목등록업로드 품목대분류·품목중분류·품목소분류", "사장님 「이 검사부터 넣자」(11-28, 분배 방 전달)", "v2.170.0"],["품목등록업로드 품목대·중·소분류 빈칸 = 빨강(등록저장 막음) · 품명·품목자산분류·기준단위 빈칸도 빨강 — 입력폼 품목 필수(기본값 없음)와 맞춤", "품목등록업로드 품목대분류·품목중분류·품목소분류·품명·품목자산분류·기준단위", "사장님 「분류가 빈칸인데 등록저장을 막지 않는건 오류 입니다. 수정시키세요」(12-14)", "v2.329.0"],["입력폼 등록대기 잠금 = 메뉴마다: 흐름 탭 칸 = 그 탭 메뉴에서 대기·진행중·완료인 품번만 막음 · 품목등록업로드·공통반자재·폐기 품번 = 모든 메뉴에서 잠긴 품번만 막음(한 메뉴라도 입력폼에서 풀린 줄이 있으면 고칠 수 있음) · 보내기 = 잠긴 열쇠 줄만 옛 그대로, 풀린 줄은 고친 값으로 다시 보냄", "모든 흐름 탭 · 품목등록업로드 · 보내기", "사장님 「막힌 거 입력폼 등록대기부터 풀고 영림원품목등록으로 되돌려 이곳에서 수정하자」(11-28, 분배 방 전달)", "v2.169.0"],["입력폼 등록대기 줄 막음(v2.167)에 더해: 잠긴 품번이 든 공통반자재 묶음 = 풀기·빼기·더하기(옮기기)·묶기·품목명/품번 고치기 막음 · 품목등록업로드 「공통」 묶기 후보 · 그 품번의 품목별·제품별 워크센터 기본값 · 폐기 품번 바꾸기도 막음(회색 · 까닭 마우스)", "품목등록업로드 공통 칸 · 공통반자재 탭 · 공정별/품목별 워크센터 기본값 품목별·제품별 · 폐기 상세", "사장님 「영림원품목등록 등록대기 또는 입력중인데 공통반자재 풀기 단추가 눌리고 왜 이러냐」(11-27, 분배 방 전달)", "v2.168.0"],["입력폼에 등록대기로 저장된 줄(입력폼 결과 대기·진행중·완료) = 그 품번 입력 칸 모두 막음(회색 · 까닭 마우스 「입력폼 … 대기」) · 그 줄 보내기 값은 더 안 바뀜(옛 줄 그대로) · 오류·결과 없음은 그대로", "품목등록업로드 · 모든 흐름 탭 · 보내기", "사장님 「일단 입력폼에 등록대기 저장되면 다 막아야지」(11-27, 분배 방 전달)", "v2.167.0~3"],["동일속성 묶음을 풀거나(×) 다른 묶음으로 바꾸면 그 제품 반제품 줄에 받아 보이던 동일속성 값(보드두께·엣지두께·공정흐름·엣지W·엣지D·합판코드·필름코드·결보호)을 그 품번 손 값으로 먼저 저장한 뒤 풂 → 풀린 뒤에도 값이 남음(파랑) · 손 값·조혼생산제품정보 값이 있는 칸은 그대로 · 계산·연결 칸 안 건드림", "품목등록test서버용 동일속성 → 품목등록업로드", "사장님 「테스트서버용에서 동일품으로 묶인것 해제시 동일품 속성으로 입력된 기 입력이 삭제 되지 않게 해주세요.」(11-27, 분배 방 전달)", "v2.166.2 · 품목등록test서버용 v1.6.0"],["재단률 원장 = 늘 2440×1220(에이엠티 재단편집 4X8) — 합판코드 자재 규격에서 원장 크기를 읽지 않음 · 넣는 값 = 규격 W×D · 결보호", "품목등록업로드 재단률 · 외주계약 재단 단가 · BOM 재단 줄", "사장님 「모든 원장은 2440*1220이고, 이건 여기 규격에서 참고하는 게 아니라 재단편집 프로그램이 그냥 계산해 주는 값을 넣는 거 아니야?」 · 사장님 「재단률 왜 계산 안 되는 거야」(11-27, 분배 방 전달)", "v2.166.0~1"],["폐기 품번 바꾸기 = 제품 줄도(폐기 상세 · 품목등록업로드 품번 칸 — 폐기·겹침 줄만 입력 칸) · 제품 품번을 바꾸면 그 반제품 모품목·BOM·품목별공정흐름·소요자재·워크센터·외주계약 제품번호가 따라감 · 원래 품번으로 묶인 곳(품목등록test서버용 체크·차례 · 업체별 단품명 · 조립단가 · 제품별 워크센터 기본값 · 로앤 단품 · 손 값)은 원래 품번으로 이어 봄", "폐기 상세 · 품목등록업로드 품번", "사장님 「폐기품 제품의 품번은 왜 못 바뀌게 해 놓은 거야」(11-27, 분배 방 전달)", "v2.165.0"],["표 위 폐기 상세 = 표 · 반제품 줄 품번 칸에서 새 품번 입력(표입력 — 품목등록업로드 입력과 같은 꼴·방식) → #품번바꿈 번@·기록@(「폐기품번 변경」 탭) · 그 품번을 쓰는 모든 탭이 따라감 · 바꾼 줄은 상세에서 빠짐 · 새 품번도 폐기·겹침이면 빨강 · 제품 줄은 막음(반제품만)", "품목등록업로드 표 위 폐기 상세", "사장님 「상단에 폐기 관련 정리 표에서 바꾸게 해줘」(11-27, 분배 방 전달)", "v2.164.0"],["가공비 직접 입력 흐름(가공비직접흐름) = 조혼가공통합 · NC멤브레인 — 그 공정흐름 줄 외주계약 외주단가는 가공단가관리로 셈하지 않음 · NC멤브레인 = 부속(품번)마다 손 값, 기본 = NC멤브레인 가격표(지금 없음 — 빈칸 빨강) · 공정흐름 이름으로만 가름(거래처 안 봄)", "외주계약등록 외주단가", "사장님 「공정이 NC멤브레인인 것은 가공비를 각각 넣어야 하는데」 「나중에 NC멤브레인 가격표로 가공비 연결할 계획」 → 「작업해줘」(11-27, 분배 방 전달)", "v2.163.0"],["모든 표 틀고정 머리 열 제목 오른쪽 위 빨간 숫자 = 그 열 빨강(꼭) 칸 수(흐름 「확인필요 N」 과 같은 기준, 0 = 안 보임, 마우스 「빨강 칸 N」, 구역 안 나눔 — 조혼 구역 열 이름 줄은 v2.162.1 걷음) · 화면만", "모든 흐름·갈래·설정 탭 표", "사장님 「조혼가구 나누지 말고, 틀고정된 상단의 열이름부에 해당 열 미입력 수량이 나타나게 해주세요. 경계에 열제목 추가 취소」 · 사장님 「(품목등록업로드 60열 이름: 보드두께 … 필름 소요량(M)) 의 열 이름을 조혼가구 경계에도 나타나게 해주고, 해당 칸 필수 또는 계산수식에 필요한 칸인데 미입력 시 열의 제목에 미입력 칸의 숫자를 보여주세요 — 영림원품목등록 각 흐름」(11-27, 분배 방 전달)", "v2.162.0~1"],["품목등록업로드 「조혼생산제품정보」 구역 경계 = 진한 검정 띠 머리 줄(흰 큰 글 · 굵은 위 선) · 화면만", "품목등록업로드 표", "사장님 「품목등록업로드에 조혼 칸의 분계(경계)를 더 크게 해서 잘 알아볼 수 있게 해주세요」(11-27, 분배 방 전달)", "v2.161.1"],["품목등록업로드 표 = 출처 구역 둘 — 「품목등록test서버용」 줄 먼저 · 「조혼생산제품정보」 줄 뒤(구역 머리 줄로 나눔, 구역 안 차례 그대로) · 화면만(창고 자료·칸 값·BOM·워크센터·외주계약·보내기 셈 그대로)", "품목등록업로드 표", "사장님 「조혼 것을 테스트서버에서 온 거랑 따로 분리하는 게 어때」 → (분배 방: 화면에서만 나누고 자료는 하나) 「네」(11-27)", "v2.161.0"],["공정흐름 「조혼가공통합」 줄 = 보링수량 막음(흐름에 보링 공정 없음 — v2.92 보링있음 규칙 그대로) · 나머지 입력 칸(보드두께·엣지두께·엣지W·엣지D·결보호·합판코드·필름코드·공정흐름·소요량·기본구매처·품목설명)은 원장·필름 소요자재·품목 칸이라 열림 · 조혼생산제품정보도 같음", "품목등록업로드 보링수량 · 조혼생산제품정보 보링수량", "사장님 「(조혼가공통합 줄) 관계없는 칸 입력제한 작업한 거지?」(11-27, 분배 방 전달)", "v2.160.1"],["공정흐름 「조혼가공통합」 줄 = 외주계약 외주단가 = 조혼생산제품정보 반제품 「가공단가」(가공단가관리 공정 단가 셈 안 씀 · 빈칸 = 빨강) · BOM = 그 한 공정 밑 원장(합판코드·재단률) + 엣지필름(필름코드·필름 소요량, 엣지 있을 때) · 거래처 이름으로 가르지 않음", "외주계약등록 외주단가 · BOM등록업로드 · 소요자재", "사장님 「그럼 영림원 품목등록 쪽 흐름을 그렇게 먼저 수정하고, 이전 입력된 것들에 문제가 없는지 확인하고, 작업계획 알려줘」(11-27, 분배 방 전달 — 조혼가구용 흐름 따로 안 만듦 · 공정흐름 조혼가공통합 줄만 다르게)", "v2.160.0"],["조혼생산제품정보 줄 · 공정흐름 「조혼가공통합」 = 엣지 있음/없음을 그 메뉴 엑셀 엣지면으로 봄(있으면 엣지두께·엣지W·엣지D·필름코드 열림 · 필름 소요량 셈 · 없으면 막음) · 다른 줄은 흐름 글자 그대로", "품목등록업로드 엣지 관련 칸 · 필름 소요량", "사장님 「조혼생산제품정보 공정명이 조혼가공통합인것 각 부속별 소요자재만 입력하면 되는데」(11-27, 분배 방 전달)", "v2.159.4"],["조혼가구부속명 「조혼생산제품정보」 메뉴에서 체크한 제품 + 그 반제품 = 품목등록업로드 줄 끝에 더함 · 보드두께·엣지두께·엣지W·엣지D·소요량 = 그 메뉴 값(손 값이 먼저) · 반제품 품번 빈칸이면 줄 열쇠 #행", "품목등록업로드", "「…「조혼생산제품정보」를 영림원 품목등록업로드 형태로 만들기 위한 중간단계 목록입니다… 체크하면 영림원 품목등록업로드로 가게 한다」(11-27, 분배 방 전달)", "v2.159.0"],["부속명(원래 품명 마지막 _ 뒤)이 이동선반으로 시작(이동선반 · 이동선반L · 이동선반S …) = 엣지W 1 · 엣지D 1(손 값·동일속성 값이 빌 때, 회색 자동) · 공정흐름에 엣지 없으면 막음이 먼저", "품목등록업로드", "「모든 이동선반 엣지W-1 엣지D-1 이 기본값입니다」(11-26, 분배 방 전달)", "v2.158.0"],["공정흐름 「NC멤브레인」 반제품 줄 = 결보호 입력 막음(회색 · 든 값·동일속성 받은 값은 그대로 보이고 그대로 씀) · 흐름 바뀌면 바로", "품목등록업로드 결보호", "「공정흐름 엔씨멤브레인 - 결보호 입력제한」(11-26, 분배 방 전달)", "v2.156.0"],["공정흐름에 엣지 공정이 없는 반제품 줄 = 엣지 관련 칸(엣지두께 · 엣지W · 엣지D · 필름코드) 입력 막음(회색 · 든 값은 그대로 보임·안 지움) · 흐름 바뀌면 바로", "품목등록업로드", "「공정흐름상 엣지가 없는 행은 엣지두께 입력 제한」 · 「엣지W, D도 입력제한」 · 「공정흐름에 엣지 없으면 엣지 관련 입력 제한 — 엣지 관련 입력 제한 관련 중복되는 코드 삭제」(11-26, 분배 방 전달)", "v2.157.0"],["칸을 고르면 그 줄 = 옅은 노랑 덧칠(다른 칸 고르면 옮김 · 제 색·확인필요 연보라 위에 겹침 · 표 다시 그리지 않음)", "모든 입력 표", "「품목등록업로드 등 입력흐름 셀 선택 시 해당 행 하이라이트 되게 해주세요」(11-26, 분배 방 전달)", "v2.154.0"],["화면 제품 중 기본구매처 「본사」 = 「공정별/품목별 워크센터 기본값」 품목별 표에 그 제품 · 조립 줄 저절로 · 워크센터 빈칸 빨강(입력폼 워크센터등록 완료에서 고름) · 고르면 품목별이 공정별보다 먼저 · 본사가 아니게 됐는데 고른 조립 워크센터가 남으면 품번 주황(값 안 지움)", "공정별/품목별 워크센터 기본값 품목별", "「본사 조립 건 앞으로 공정별/품목별 워크센터 기본값 - 품목별에 나타나게 해줘」(11-26, 분배 방 전달)", "v2.153.0"],["필름코드 드롭 두께 맞춤 = 소분류 끝 숫자(소수점 없으면 첫 자리 뒤 소수점) + 소분류 안에 0.45·045 가 있으면 0.45 · 0.45 = 0.6 같음 · 맞는 필름이 위(파랑 띠)", "품목등록업로드 필름코드 드롭", "「숫자에서 0.45, 045를 찾아」(11-26, 분배 방 전달)", "v2.152.0"],["외주계약등록 = 그 품목·공정 1순위 워크센터(제품별공정별워크센터등록)의 워크센터구분이 「자체생산」(입력폼 워크센터등록 완료) 이면 그 줄 뺌 — 외주단가 빨강 없음 · 보내기에도 없음 · 사외외주는 그대로", "외주계약등록", "「본사 조립품 외주단가 빈칸 오류 어쩔거야」(11-26, 분배 방 전달)", "v2.151.0"],["본사창고관리 「창고 등록」·「워크센터 등록」 칸 = 입력폼 창고등록·워크센터등록 같은 이름 문서 상태 글자(완료가 있으면 완료 · 아니면 가장 늦은 문서) · 없으면 미등록 · 워크센터 지정 안 한 줄은 빈칸", "본사창고관리", "「본사창고관리 창고로 등록완료 되었는지 / 워크센터로 등록완료 되었는지 보여줘야지」(11-26, 분배 방 전달)", "v2.150.0"],["표 위 폐기 품번 상세 = 지금 폐기 품번과 같은 품번(빨강) 줄이 있을 때만 · 새 품번으로 바꾼 줄은 「폐기품번 변경」 탭에만", "품목등록업로드 표 위", "「이건 페이지에 왜 계속 띄워 두나요」(11-26, 분배 방 전달)", "v2.149.0"],["본사창고관리 워크센터 지정 ✓ = 그 창고를 현장창고로 쓰는 자체생산 워크센터 · 이름 기본값 = 그 줄 창고명(고칠 수 있음 · 지우면 빨강) · 입력폼 4 워크센터등록 완료면 초록 · 아니면 노랑 + 입력폼 4 워크센터등록 받기로 보냄(워크센터구분 자체생산 · 생산부서 = 현장부서 · 현장창고 = 창고명 · 외주거래처 빈칸)", "본사창고관리 → 입력폼 4 워크센터등록", "「그럼 이곳에 워크센터 지정 유무를 표기하게 하여 워크센터 지정 시 워크센터 등록완료가 안 된 건이면 해당 입력폼 자리에 등록준비가 되게 해주세요」(11-26, 분배 방 전달) · 「창고명이 기본값으로 나타나게 하면 됩니다」", "v2.148.1"],["가공코드가 같으면 빨강 — 구매+가공품 공정끼리는 예외(빨강 없음)", "가공단가관리 가공코드", "「구매+가공품은 예외로 합시다」 · 「구매+가공품은 공정마다 이름 자체가 달라 꼬리표가 같아도 상관없어요」(11-26, 분배 방 전달)", "v2.147.1"],["연 뒤 손 값·품목등록업로드·입력폼 대조 자료 10가지를 다 받을 때까지 표·확인필요 표시를 감춤(「읽는 중입니다…」) · 못 받는 자료가 있으면 10초 뒤 보임", "모든 탭(첫 화면)", "「확인필요 열 왜 하이라이트 있다 없다 하고, 묶기는 왜 있다 없다 하는 거야」(11-26)", "v2.145.0"],["합판코드 드롭 = 그 줄 보드두께가 있으면 그 두께(소분류 끝 숫자, 2.7≈3) 합판만 · 비면 전부 · 이미 든 합판코드가 보드두께와 안 맞으면 빨강(값 그대로) · 필름코드는 두께 맞는 것 위 차례만(그대로)", "품목등록업로드 합판코드", "「품명 앞에 자재두께 넣었는데 왜 합판코드 모든 두께가 드롭 선택 목록에 나타나냐」(11-26)", "v2.144.0"],["가공단가관리 「두께」 열 = 단가 단서 — 두께 칸에 숫자가 있는 줄 = 그 보드두께 품목의 단가(모든 공정) · 없으면 그 공정 기준단가(재단·재공품재단은 두께 단가만)", "가공단가관리 · 외주계약등록 외주단가", "「가공단가관리 두께열 따로관리 이곳에 숫자가 있는 경우 이것이 단서임, 우라홈 가공의 경우 기준단가 * (규격W값/1000)」 · 「두께 넣는 열을 따로 만들라고」(11-26)", "v2.143.0"],["우라홈 외주단가 = 가공단가관리 우라홈 단가(두께 단가가 있으면 보드두께로 맞춘 그 단가, 없으면 기준단가) × (규격 W ÷ 1000) · 규격 W 못 읽음·단가 빈칸 = 빨강", "외주계약등록 우라홈 줄", "「가공단가관리 두께열 따로관리 이곳에 숫자가 있는 경우 이것이 단서임, 우라홈 가공의 경우 기준단가 * (규격W값/1000)」 → 「맞아」(11-26)", "v2.141.0"],["중측판 = 같은 제품 측판R·측판L과 규격이 같으면(돌려도 같음) 엣지W·엣지D·엣지두께·보드두께 = 측판 값 · 공정흐름 = 재단-엣지-우라홈-보링(손 값·동일속성 값이 빌 때, 회색 자동)", "품목등록업로드(공정흐름은 동일속성 값보다 먼저 — v2.140.0 「중측판 조건에 맞으면 「재단-엣지-우라홈-보링」이라니까」)", "「제품 하위 반제품 부속명이 측판R, 측판L, 중측판인 것의 사이즈가 동일하면 중측판의 엣지W, 엣지D, 엣지두께, 보드두께는 측판 값과 동일하게 입력된다」 + 「1번 규칙에 추가, 동일 조건 중측판의 공정 흐름은 재단-엣지-우라홈-보링이다」(11-26)", "v2.139.0"],["부속명 상판·지판·도어R·도어L·도어 = 엣지W 2 · 엣지D 2 · 엣지두께 1(손 값·동일속성 값이 빌 때, 회색 자동)", "품목등록업로드", "「모든 제품 부속명이 상판, 지판, 도어R, 도어L, 도어인 것은 엣지W-2, 엣지D-2, 엣지두께-1 자동입력」(11-26)", "v2.139.0"],["재단률 = 에이엠티 재단확정 값, 없으면 재단편집과 같은 셈(엑셀 값 안 씀)", "품목등록업로드 재단률 · 외주계약 재단·재공품재단 단가 · BOM 재단 줄", "「사이즈 넣으면 이미 재단편집이 최적 수량을 주잖아」(11-25)", "v2.112.0"], ["값이 없으면 다른 값으로 대신 채우지 않고 빈칸 빨강", "모든 탭", "「오류를 보여줘야 오류를 수정하지 숨은그림찾기 하게 하지 마라」(11-25)", "v2.109.0"], ["입력폼 대조 자료를 못 읽으면 그 칸 빨강(통과 안 함)", "등록 흐름 탭 · 품목등록업로드", "「입력폼에 문제가 있으면 이곳 등록흐름에도 문제를 보여줘야지」(11-25)", "v2.114.0"], ["확인필요 = 그 탭 빨강 칸 1개 이상 · 등록가능 = 0개", "등록 흐름 단추", "「영림원품목등록 - 등록 흐름 각 메뉴에 해당 입력 미비한 상태이면 붉은색 확인필요, 완료된 상태이면 연두색 등록가능 표기를 해주세요」(11-24)", "v2.81.0"], ["확인필요 줄 = 연보라 덧칠 · 「확인필요」 누름 = 다음 빨강 줄로", "모든 표", "「입력흐름 확인필요 표기 시 확인필요한 입력이 있는 품목 줄에 하이라이트하여 찾아가서 입력하게 해주세요. 입력완료 시 하이라이트 꺼짐」(11-25)", "v2.113.0"], ["입력이 막힌 칸 = 회색 하나 · 까닭은 마우스", "모든 입력 표", "「영림원품목등록의 모든 입력부에서 입력이 막힌 칸은 모두 같은 회색 비활성 표시로 통일 … 막힌 이유는 마우스를 올렸을 때만」(11-25, 분배 방 전달)", "v2.108.0"], ["값·입력에 따라 열·줄·순서를 저절로 바꾸지 않음", "모든 표", "「품목명 입력되면 열 변동 생기네. 왜 이딴 기능을 넣는 거야. 가만히 있어야 안 헷갈리지. 시키지 않은 짓거리 좀 하지 마라」(11-26)", "v2.119.0"], ["업체별 단품명에 없는 제품과 그 반제품 = 표 끝으로", "품목등록업로드", "「없애지 마세요」(11-26, 분배 방 전달)", "v2.119.2"], ["줄 차례 = 품목등록test서버용에서 고른 차례(제품 + 그 반제품)", "품목등록업로드", "「아니 그냥 테스트서버용에서 추가한 순서대로만 표기해 달라고요」(11-26)", "v2.134.0"], ["동일속성 = 같은 묶음 다른 제품의 같은 부속명 반제품 손 값을 받음(보드두께·엣지두께·공정흐름·엣지W·엣지D·합판코드·필름코드·결보호) · 받은 값 보라", "품목등록업로드", "「품목등록test서버용 체크앞에 동일속성을 설정 할 수 있게 해주세요 - 동일속성이란 같은 시리즈의 제품으로 동일속성이 된 그룹의 제품들은 원장,엣지필름, 보드두께,엣지두께,엣지W,엣지D,공정흐름,합판코드,필름코드 등이 품목등록업로드에서 자동으로 입력됩니다.」(11-25)", "v2.96.0"], ["계산·연결 칸(보링수량·재단률·필름 소요량·외주단가·소요량 등)은 동일속성으로 안 넘김", "품목등록업로드", "「보링규격등 기타 계산으로 입력되는 부분은 통일시키면 안됩니다」(11-25)", "v2.98.1"], ["부속명이 다른 반제품은 동일속성 값을 안 받음(주황 짝 없음)", "품목등록업로드", "「부속명이 다른것은 확인이 필요하니 동일값이 오면 안됩니다.」(11-25)", "v2.98.2"], ["결보호도 동일속성으로 받음", "품목등록업로드", "「결보호 값도 동일속성(동일묶음) 논리에 넣어 주세요」(11-25)", "v2.111.0"], ["소요량 = 품목등록test서버용 투입수량", "품목등록업로드 · BOM 조립 줄 · 소요자재", "「품목등록업로드 소요량은 품목등록테스트서버용의 투입수량 값을 가져오게 해주세요」(11-25)", "v2.100.0"], ["보링수량 자동 = 로앤 출고내역 보링규격(같은 부속명 · 사이즈 1~2mm 차이 허용)", "품목등록업로드 보링수량", "「품목등록업로드 공정흐름 입력 앞에 보링수량 입력열을 만들어 주세요 . 입력은 로앤출고내역 해당 단품명(업체별단품명연결하여 선택된단품명)에 해당하는 영림원품목등록 대기상태에서 매칭된 부속명이 동일한 품목명일때의 보링규격이 나타나면 됩니다. 사이즈와 규격은 미세하게 1~2mm 다를 수 있으니 참고하세요」(11-25)", "v2.90.0"], ["공정흐름에 보링 없는 부속 = 보링수량 입력 막음", "품목등록업로드 보링수량", "「품목등록업로드 보링수량 공정흐름에 보링,경첩보링 이 없는 부속은 입력제한 주세요」(11-25)", "v2.92.0"], ["적용시작일 기본 = 20250101", "외주계약등록", "「영림원품목등록에 입력되는 적용시작일의 기본 입력값은 20250101로 통일합니다」(11-25)", "v2.92.0"], ["재공품 소요량 = 1/1 고정(입력 칸 아님)", "제품별공정별소요자재등록 소요자재", "「이곳은 직접 못넣게 하자」(11-24)", "v2.83.0"], ["조립 외주단가 = 업체별 단품명 조립비 + 철물비 · 부가세포함여부 ✓(임시)", "외주계약등록 조립 줄", "「이제 업체별 단품명의 합계단가를 영림원품목등록과 연결하여 해당 단품의 조립비가 입력되어야 할 곳에 자동으로 입력되게 해줘」(11-24)", "v2.87.0"], ["재단·재공품재단 외주단가 = 보드두께별 단가 ÷ 재단률", "외주계약등록 · 가공단가관리", "「아 재단과 재공품재단 공정의 단가는 자재의 두께에 따라 달라 지네요 이부분을 가공단가관리에서 작성하여 적용되게 할 수 있을까요?」(11-25)", "v2.106.0"], ["엣지 외주단가 = ((W × 엣지W + D × 엣지D) ÷ 1000) × 엣지 단가", "외주계약등록 엣지 줄", "「엣지단가의 경우 품목등록업로드의 (((규격 사이즈 앞 W × 엣지W값) + (규격 사이즈 뒤 D × 엣지D값)) / 1000) × 가공단가관리 페이지에 엣지 입력단가가 나타나면 됩니다. 이에 따른 가공단가관리 설명도 수정해 주세요」(11-25)", "v2.89.0"], ["보링 외주단가 = 보링 단가 × 보링수량", "외주계약등록 보링 줄", "「외주계약등록 보링단가 계산방식- 가공단가 관리의 보링단가*품목등록업로드의 해당부속 보링수량 입니다.」(11-25)", "v2.91.0"], ["가공코드 = 재공품 자재번호 꼬리(재단 _c · 엣지 _ed · 보링 _br …)", "자재등록(재공품) · BOM · 소요자재 · 외주계약 재공품 번호", "「이 공정에 대한 표의 값을 가공단가관리 가공코드 칸을 만들어 채워주시고 추가 입력이 가능하게 해주세요」(11-25)", "v2.101.0"], ["외주계약 = 그 공정 워크센터 모든 순위 거래처마다 같은 단가 한 줄", "외주계약등록", "「그럼 그렇게 되게 수정해주세요」(11-25, 분배 방 전달)", "v2.93.0"], ["워크센터 기본값 차례 = 품목 직접 → 품목별 → 제품별 → 자재별 → 공정별(임시 — 차례 아직 안 정함)", "제품별공정별워크센터등록 · 외주계약 후보", "「아, 제품별 설정도 필요합니다.」(11-26)", "v2.122.0"], ["자재별 기본값 = 반제품 합판코드 → 필름코드 차례로 맞는 자재", "제품별공정별워크센터등록", "「네, 자재별 공정에 대한 워크센터를 이곳에서 설정하면 우선 표기가 되게 해주세요」(11-26)", "v2.121.0"], ["공통반자재 묶음 품번 칸 값 = 묶인 줄 손 값이 하나일 때 그 값 · 여럿이면 빨강", "품목등록업로드 공통 품번 줄", "「품목명은 내가 직접 써넣을 테니, 공통반자재로 묶을 수 있는 장치를 해줘. 묶이면 품목명·번호 변경 가능하게.」(11-26)", "v2.115.0"], ["공통반자재 후보 = 원장 같고 규격 같음 · 1~2mm 도 「묶기」, 누를 때마다 물음", "품목등록업로드 공통 칸 · 공통반자재 탭", "「1~2 오차는 어느 선택에서든 묶기 후보로 보여주세요. 단 선택 시마다 질문이 필요합니다.」(11-26)", "v2.131.0"], ["이름·번호 있는 묶음에 더할 후보가 새 묶음 후보보다 먼저(동일속성 달라도)", "공통반자재 후보", "「사이즈와 소모원장이 같다면 한 번 완료된 공통자재라도 묶을 수 있는 기회를 주는 건 어떤가요?」(11-26)", "v2.129.0"], ["묶음 안 규격·원장이 다르면 주황", "공통반자재 탭", "「묶인 후에도 공통반자재 관리 화면에서 사이즈가 동일하지 않다면 색상 표시로 동일묶음 칸에서 눈에 띄게 해주세요」(11-26)", "v2.130.0"], ["입력폼 품목등록 완료 품번이 영림원과 안 맞으면 빨강", "공통반자재", "「영림원에 등록완료된 자료 포함입니다(동기화 필요).」(11-26)", "v2.130.0"], ["폐기 품번과 같은 품번 = 빨강(영림원 문구 「중복된 품번 ○○이(가) 입력되었습니다.」) · 표 위 상세", "품목등록업로드", "「현재 완료된 품목을 폐기 상태가 연동되도록 하고 해당 품번이 다시 입력 시도될 때 알아차릴 수 있게 해줘」(11-26)", "v2.124.0"], ["폐기 품번 = 그 자리에서 품번 바꿈(반제품만) · 쓰는 곳 모두 새 품번", "품목등록업로드 표 위 상세", "「폐기가 확인된 곳에서 품번을 변경할 수 있게 해줘야지」(11-26)", "v2.126.0"], ["품번 바꾼 기록은 지우지 않음", "폐기품번 변경 탭", "「폐기품번 변경 후 저장된 자료를 따로 관리해 주세요.」(11-26)", "v2.127.0"], ["색: 빨강 = 꼭 채울 칸·오류 · 주황 = 모자람·다름 · 노랑 = 신규 · 파랑 = 저장된 손 값 · 보라 = 기본값·받은 값 · 회색 = 입력 막힘 · 청록 = 공통반자재 묶기·공통 · 살구 = 목록 없는 입력 칸", "모든 표", "(기록에 한 말씀으로 없음 — 판마다 정함)", "—"]];   /* v2.137.0 기록 탭 */
 let 공통캐시 = null, 보일캐시 = null, 캐시틀 = 0;   /* v2.119.0 한 차례 안에서 한 번 셈 */
-function 캐시비움(){ 두께표캐시 = null; 바꿈캐시 = null; 공통캐시 = null; 보일캐시 = null; 자재캐시 = null; 제품캐시 = null; try{ 후보캐시 = null; }catch(e){} }
+function 캐시비움(){ 셈기억.clear(); 두께표캐시 = null; 바꿈캐시 = null; 공통캐시 = null; 보일캐시 = null; 자재캐시 = null; 제품캐시 = null; try{ 후보캐시 = null; }catch(e){} }
 function 캐시예약(){ if(!캐시틀) 캐시틀 = setTimeout(() => { 캐시틀 = 0; 캐시비움(); }, 0); }
 /* v2.286.0 사장님 「품목등록업로드에 상품 추가 되는것도 현재 묶기에 해당하는 품목있으면 들어가게 해줘」 — 품목명·품번 있는 손 공통 묶음(진아 뺌)에 안 묶인 반제품이
    다른 제품 · 같은 합판코드 · 규격 똑같음(돌려도, 0mm) · 도어 L·R 안 섞음 · 잠기지 않음(입력폼 문서 없음) · 품목등록업로드에 나온 줄 · 맞는 묶음이 하나 · 그 제품에서 한 줄만 → 셈으로 그 묶음에 붙임(저장 안 함, g.자동).
@@ -2110,8 +2352,12 @@ function 반분류적용(r){ if(!품목칸 || !r) return r; const ai = 품목칸
   if(r.공묶){ const g = 공통묶음들().find(x => x.id === r.공묶); if(g && g.대) return r; }
   const ix = 품분류칸.map(c => 품목칸.indexOf(c)); if(ix.some(i => i < 0) || ix.every((i, j) => String(r.v[i] ?? '').trim() === 반제품분류[j])) return r;
   const v = r.v.slice(); ix.forEach((i, j) => { if(!(r.손분류 && r.손분류[j])) v[i] = 반제품분류[j]; }); return Object.assign({}, r, { v }); }   /* v2.220.0 손 값 칸은 그대로 */
-function 공통적용(){
-  if(!품목칸) return 품목원.slice();
+function 공통적용(){ return 품목칸 ? 조혼겹뺌(판줄넣기(공통적용앞())) : 품목원.slice(); }
+/* v2.425.6 조혼생산제품정보에서 넘긴 제품과 품번이 같은 시트 제품(과 그 부속)은 줄에서 뺌 — 전: 보내기에 시트 줄이 먼저 잡혀 분류가 빈칸, BOM·소요자재에 옛 부속이 섞임(비르케) */
+function 조혼겹뺌(조각){ const [pi, ai, mi] = ['품번','품목자산분류','모품목(상위 품번)'].map(c => 품목칸.indexOf(c)), 글 = (r, i) => i < 0 ? '' : String(r.v[i] ?? '').trim();
+  const 제 = new Set(조혼줄.filter(r => 글(r, ai) === '제품').map(r => 글(r, pi)).filter(Boolean)); if(!제.size) return 조각;
+  return 조각.map(z => z && z.some(r => !r.조혼 && (제.has(글(r, pi)) || 제.has(글(r, mi)))) ? z.filter(r => r.조혼 || !(제.has(글(r, pi)) || 제.has(글(r, mi)))) : z); }
+function 공통적용앞(){
   const ni = 품목칸.indexOf('품명'), pi = 품목칸.indexOf('품번'), ai = 품목칸.indexOf('품목자산분류'), mi = 품목칸.indexOf('모품목(상위 품번)'), m = new Map();
   for(const g of 공통묶음들()) for(const q of g.줄) if(!m.has(q)) m.set(q, g);
   const 바꿈 = 품번바꿈들();
@@ -2134,17 +2380,26 @@ function 폼품분류(p){ if(!p || !window.폼결과 || !폼결과.문서) retur
 function 폼분류판(){ const 결 = window.폼결과 && 폼결과.결과 ? 폼결과.결과('품목') : null; if(!결) return ''; return Object.keys(결).sort().map(k => { const d = 폼결과.문서('품목', k); return k + '=' + (d ? String(d.small ?? '') : ''); }).join('\n'); }
 function 손분류적용(r, pi){ const q = String(r.v[pi] ?? '').trim(); if(!q || r.공묶) return r; const 손 = 품분류칸.map(c => String(원값(q, c) ?? '').trim()); if(!손.some(Boolean)) return r;   /* v2.220.0 품목 분류 손 값 = 자동값보다 먼저(공통 묶음 줄 = 공통반자재 탭) */
   const v = r.v.slice(); 품분류칸.forEach((c, j) => { const i = 품목칸.indexOf(c); if(i >= 0 && 손[j]) v[i] = 손[j]; }); return Object.assign({}, r, { v, 손분류:손 }); }
-function 손분류판(){ const 목 = []; for(const [p, o] of Object.entries(입력 || {})) for(const c of 품분류칸) if(o && o[c] != null) 목.push(p + '\t' + c + '\t' + o[c]);
-  for(const [x, v] of 더럽){ const k = x.split('\t')[1]; if(품분류칸.includes(k)) 목.push(x + '\t' + v + '\t더'); } return 목.sort().join('\n'); }
+function 손분류판(){ const 목 = new Map(); for(const [p, o] of Object.entries(입력 || {})) for(const c of 품분류칸) if(o && o[c] != null) 목.set(열쇠(p, c), o[c]);
+  for(const [x, v] of 더럽) if(품분류칸.includes(x.split('\t')[1])) 목.set(x, v); return [...목].map(x => x.join('\t')).sort().join('\n'); }   /* v2.399.0 저장 전·뒤 = 같은 글(전 = 「더」 표시로 두 번 바뀜) */
+let 손분류본 = '';
+/* v2.399.0 사장님 12-27 「대중소 분류 넣을때도 하나 입력하면 … 화면새로교쳐지고」 — 품목 분류 손 값은 다른 메뉴 셈에 안 쓰임 → 품목 줄 값과 그 표의 분류 칸·신규 표시·줄 표시·품목 단추만 고침(표 안 새로 만듦) */
+function 분류만고침(){
+  손분류본 = 손분류판(); if(!품목원.length || 품목원.some(x => !x)) return; 캐시비움(); 품목조각 = 공통적용(); 셈기억.clear(); 캐시비움();
+  const 통 = 받은[품목시트]; if(!통 || !통.querySelectorAll) return;
+  통.querySelectorAll(품분류칸.map(k => `td[data-k="${k}"]`).join(',')).forEach(td => { if(td.classList.contains('편집중')) return; const p = td.parentNode.dataset.p, k = td.dataset.k; 글넣기(td, 값(p, k)); });
+  품목분류칠(통); 잠김칠(통); 못칠();
+  document.querySelectorAll('#고름 .흐름줄 .chip[data-u]').forEach(b => { if(b.dataset.u === 품목시트 && !b.dataset.t) 흐름단추칠(b); });
+  try{ if(window.등록저장칠) 등록저장칠(); }catch(e){} }
 function 공통확인(){   /* 묶음·이름·번호가 바뀌면 품목 줄을 다시 셈 → 모든 탭 */
-  const 판 = JSON.stringify([공통묶음들(), [...품번바꿈들()], 폼분류판(), 색판(), 손분류판()]);   /* v2.220.0 품목 분류 손 값 */   /* v2.218.0 색상 */ if(판 === 공통판) return false; 공통판 = 판;   /* v2.126.0 품번 바꿈도 */
+  const 판 = JSON.stringify([[...판지도], 공통묶음들(), [...품번바꿈들()], 폼분류판(), 색판()]);   /* v2.220.0 품목 분류 손 값 */   /* v2.218.0 색상 */ if(판 === 공통판){ if(손분류판() !== 손분류본) 분류만고침(); return false; } 공통판 = 판; 손분류본 = 손분류판();   /* v2.126.0 품번 바꿈도 */
   if(!품목원.length || 품목원.some(x => !x)) return false;
-  캐시비움(); 품목조각 = 공통적용(); 캐시비움();   /* v2.287.0 품목표 다시 그림 = 아래 고른제품바뀜 → 품목다시 한 번(전 = 여기서 한 번 더) */
+  캐시비움(); 품목조각 = 공통적용(); 셈기억.clear(); 캐시비움();   /* v2.287.0 품목표 다시 그림 = 아래 고른제품바뀜 → 품목다시 한 번(전 = 여기서 한 번 더) */
   try{ 고른제품바뀜(); }catch(e){ try{ if(받은[품목시트]) 품목표다시(); }catch(e2){} }
   return true;
 }
 const 공통번묶 = p => 공통묶음들().find(g => g.번 && g.번 === p) || null;
-const 공통비교칸 = ['공정흐름','결보호','보링수량','보드두께','엣지두께','합판코드','필름코드','엣지W','엣지D'];
+const 공통비교칸 = ['공정흐름','결보호','보링수량','경첩보링수량','보드두께','엣지두께','합판코드','필름코드','엣지W','엣지D'];
 function 공통다름(p, k){ const g = 공통번묶(p); if(!g) return null; const 들 = [...new Set(g.줄.map(q => 원값(q, k).trim() || (동일칸.has(k) ? ((동일값(q, k) || {}).v || '') : '')).filter(Boolean))]; return 들.length > 1 ? 들 : null; }
 /* v2.130.0 사장님 「1~2 오차는 당연히 묶이는 게 아닙니다. 질문이 필요합니다.」 — 규격 똑같음(돌려도) = 「묶기」 · 1~2mm 차이 = 「질문」(누르면 묻고 묶음) */
 const 규열쇠 = k => [...k].sort((a, b) => a - b).join('*');
@@ -2286,17 +2541,22 @@ document.addEventListener('click', e => { { const 자 = e.target.closest && e.ta
   바꿈([{ p:공통자리, k:'줄@' + c.id, v:c.줄.join('|') }].concat(c.기존 ? [] : [{ p:공통자리, k:'대@' + c.id, v:공통대 }])); });   /* v2.193.0 새 묶음 = 품목대분류 「공통부속」 */
 /* v2.281.0 사장님 「재공품 또 안떳다가 새로고침하니 뜬다」 — 품목 대·중·소분류 칸 글 = 품목 줄(공통적용 셈: 반제품 재공품 · 공통부속 묶음 · 손 값 · 입력폼 문서) 값.
    전에는 다시 칠(칸칠·바로칸)이 손 값(원값)만 써서, 손 값 없는 줄(재공품 자동)이 처음 그린 뒤 빈칸이 됐음. 고친 뒤 셈 전(더럽)은 고친 값. */
-let 줄분류판 = null, 줄분류표 = null;
+let 줄분류판 = null, 줄분류표 = null;   /* v2.425.3 같은 품번이 시트와 조혼생산제품정보에 다 있으면 조혼 줄 값(비르케 — 시트 줄은 조혼겹 으로 안 보임) */
 function 줄분류(p, k){ if(!품목칸 || 더럽.has(열쇠(p, k))) return null;
   if(줄분류판 !== 품목조각){ 줄분류판 = 품목조각; 줄분류표 = new Map(); const pi = 품목칸.indexOf('품번'), ix = 품분류칸.map(c => 품목칸.indexOf(c));
-    if(pi >= 0 && ix.every(i => i >= 0)) for(const z of 품목조각) for(const r of (z || [])){ const q = String(r.v[pi] ?? '').trim(); if(q && !줄분류표.has(q)) 줄분류표.set(q, ix.map(i => String(r.v[i] ?? ''))); } }
+    if(pi >= 0 && ix.every(i => i >= 0)) for(const z of 품목조각) for(const r of (z || [])){ const q = String(r.v[pi] ?? '').trim(); if(q && (r.조혼 || !줄분류표.has(q))) 줄분류표.set(q, ix.map(i => String(r.v[i] ?? ''))); } }
   const a = 줄분류표.get(p); return a ? a[품분류칸.indexOf(k)] : null; }
 /* v2.303.0 사장님 「지우도 다시는 못오게 막아 여기는 입력칸도 아니고 영림원등록완료된 코드도 아니잖아」 — 공정흐름 NC멤브레인 반제품 = 합판코드·필름코드·엣지두께·엣지W·엣지D 늘 빈칸(손 값·시트 짝·공통 묶음·동일속성·색상·부속명 규칙·자재매칭 모든 길 · 화면·보내기 모두) · 입력폼 완료 잠긴 줄 = 그대로 · 진아 원장 셈(진아원장코드·진아부속목록)은 값NC 로 옛 값을 봄 */
 const NC빈칸목 = new Set(['합판코드','필름코드','엣지두께','엣지W','엣지D']);
 const NC빈칸 = (p,k) => NC빈칸목.has(k) && !완료잠긴번(p) && NC흐름(p);
-const 값 = (p,k) => NC빈칸(p,k) ? '' : 값NC(p,k);
+/* v2.398.0 사장님 12-27 「백판넬 2.7은 공정흐름 무조건 재단만 되게 해줘」 — 부속명 백판넬 + 2.7(이름 또는 넣은 보드두께) = 공정흐름 「재단」(손 값·자동·동일속성보다 먼저) · 엣지 칸 빈칸 · 통합 흐름(AMT통합가공·조혼가공통합)과 입력폼 진행중·완료 품번 = 그대로 */
+const 백재단 = p => { const t = 공꼬리.get(p) || ''; return t.startsWith('백판넬') && (/2\.7/.test(t) || 원값(p, '보드두께').trim() === '2.7') && !완료잠긴번(p) && !통합흐름(값NC(p, '공정흐름')); };
+/* v2.415.0 사장님 12-27 「측판이 1000이 넘는 서랍장과 그세트인 제품들의 백판넬에 … 타공을 하는데 이걸빼먹었네」 · 「흐름은 재단-홀가공 홀가공 공정을 추가하고」 — 손으로 고른 「재단-홀가공」만 받음 */
+const 백타공흐름 = '재단-홀가공', 백흐름 = p => String(조혼칸(p, '공정흐름') ? (조혼값.get(p) || {}).공정흐름 ?? '' : 원값(p, '공정흐름')).trim() === 백타공흐름 ? 백타공흐름 : '재단';
+const 백빈 = (p,k) => 엣지관련칸.includes(k) && 백재단(p), 백막글 = '2.7T 백판넬 — 공정흐름 「재단」, 타공하면 「재단-홀가공」', 백받음 = (p, v) => v === '재단' || v === 백타공흐름 || 통합흐름(v) || !백재단(p);
+const 값 = 기억셈('값', (p,k) => k === '공정흐름' && 백재단(p) ? 백흐름(p) : NC빈칸(p,k) || 백빈(p,k) ? '' : 값NC(p,k));
 const 값NC = (p,k) => { const v = 값원(p,k); if((k === '합판코드' || k === '필름코드') && v && 등록자재번 && 등록자재번.size && !등록자재번.has(String(v).trim()) && !완료잠긴번(p)) return ''; return v; };   /* v2.302.0 영림원(입력폼 완료) 자재가 아니면 빈칸 */
-const 값원 = (p,k) => { if(k === 제흐름칸) return 원값(p, k) || '조립'; if(k === '공정흐름'){ const v = 제통합흐름(p); if(v) return v; }   /* v2.364.0 */
+const 값원 = (p,k) => { if(k === 제흐름칸) return 원값(p, k) || '조립'; if(k === '공정흐름'){ const v = (판지도.get(p) || {}).공정 || 제통합흐름(p); if(v) return v; }   /* v2.364.0 */
   if(품분류칸.includes(k)){ const z = 줄분류(p, k); if(z != null) return z; }
   if(색칸.has(k)){ const c = 색값(p, k); if(c) return c.v; if(색빈(p, k)) return ''; }   /* v2.218.0 제품 색상 = 손 값보다 먼저 · v2.244.0 색상 있는데 규칙 빈칸 = 빈칸(옛 값 안 씀) */
   { const f = 고정값(p, k); if(f && !고정바꿈(p, k)) return f.v; }   /* v2.244.0 전 제품 고정값 = 손 값보다 먼저(확인창으로 바꾼 값만 예외) */
@@ -2316,13 +2576,22 @@ const 값원 = (p,k) => { if(k === 제흐름칸) return 원값(p, k) || '조립'
    ① 같은 제품 측판R·측판L·중측판 규격이 같으면(돌려도 같음, 1~2mm 다름은 아님) 중측판 엣지W·엣지D·엣지두께·보드두께 = 측판 값(측판R·L 값이 같을 때만) · 공정흐름 = 재단-엣지-우라홈-보링
    ② 부속명 상판·지판·도어R·도어L·도어 = 엣지W 2 · 엣지D 2 · 엣지두께 1 */
 const 부속2 = ['상판','지판','도어R','도어L','도어'], 부속2값 = { 엣지W:'2', 엣지D:'2', 엣지두께:'1' };
+let 중측찾 = null, 중측판 = [];
 function 중측판짝(p){ if(!품목칸) return null; const pi = 품목칸.indexOf('품번'), mi = 품목칸.indexOf('모품목(상위 품번)'), gi = 품목칸.indexOf('규격'), 트 = (r, i) => String(r.v[i] ?? '').trim();
-  const 줄 = [].concat(...품목조각.filter(Boolean)), 나 = 줄.find(r => 트(r, pi)===p); if(!나) return null;
+  if(!중측찾 || 중측판.length !== 품목조각.length || 중측판.some((x, i) => x !== 품목조각[i])){ 중측판 = 품목조각.slice(); 중측찾 = { 번:new Map(), 모:new Map() };   /* v2.402.0 품번·모품목으로 바로 찾음(칸마다 표 전체를 훑던 것) */
+    for(const r of [].concat(...품목조각.filter(Boolean))){ const q = 트(r, pi), m = 트(r, mi); if(!중측찾.번.has(q)) 중측찾.번.set(q, r); (중측찾.모.get(m) || 중측찾.모.set(m, []).get(m)).push(r); } }
+  const 나 = 중측찾.번.get(p); if(!나) return null;
   const m = 트(나, mi), 크 = r => (트(r, gi).match(/(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/) || []).slice(1).map(Number), k0 = 크(나); if(k0.length < 2) return null;
-  const 짝 = t => 줄.find(r => 트(r, mi)===m && 공꼬리.get(트(r, pi))===t), R = 짝('측판R'), L = 짝('측판L'); if(!R || !L) return null;
+  const 짝 = t => 중측찾.모.get(m).find(r => 공꼬리.get(트(r, pi))===t), R = 짝('측판R'), L = 짝('측판L'); if(!R || !L) return null;
   const kR = 크(R), kL = 크(L); if(kR.length < 2 || kL.length < 2 || !규같음(kR, k0) || !규같음(kL, k0)) return null;
   return { R:트(R, pi), L:트(L, pi), 규:트(나, gi) }; }
-function 부속규칙(p, k){ return 부속규칙앞(p, k) || 시트속성(p, k); }   /* v2.264.0 보드두께·엣지두께·결보호 = 맨 끝 차례 */
+function 부속규칙(p, k){ return 부속규칙앞(p, k) || 시트속성(p, k) || (k === '공정흐름' ? 로앤흐름(p) : null); }   /* v2.264.0 보드두께·엣지두께·결보호 = 맨 끝 차례 */
+/* v2.424.0 (12-27) 사장님 「조검이 맞으면 자동으로 들어가게 코딩을 해야지」 — 공정흐름 빈칸의 맨 끝 차례: 연결된 로앤 명세에 이 제품·부속명·사이즈(±2mm) 줄이 있고 보링규격이 1 이상 = 「재단-엣지-보링」(등록완료 420줄 중 415줄이 이 흐름) ·
+   그 줄이 모두 nc 표기 = 「재단-엣지-보링-NC」(사장님 「nc 표기된 부속의  가공흐름은 재단-엣지-보링-nc 야」) · 섞이면 빈칸 · 도어 · 조혼 줄 · 완료 품번 · 동일속성 값이 있는 줄 = 안 함 */
+const 로흐름 = 후 => { const 셀 = 후.filter(y => +String(y.규).replace(/,/g, '') > 0), nc = 셀.filter(y => /nc/i.test(y.품)).length; return !셀.length || (nc && nc < 셀.length) ? '' : nc ? '재단-엣지-보링-NC' : '재단-엣지-보링'; };
+function 로앤흐름(p){ if(!로앤읽음 || 조혼값.has(p) || 완료잠긴번(p) || 도어부속(p) || (동일값(p, '공정흐름') || {}).v) return null; const 후 = [];
+  for(const 모 of 색모.get(p) || []){ const 부속 = 공모꼬리.get(p + '\t' + 모) || 공꼬리.get(p); if(부속) for(const x of 시트부속(원번(모))) if(x.부 === 부속) 후.push(...보링찾기(모, 부속, x.규.join('*')).후); }
+  const v = 로흐름(후); return v && 공정목록.includes(v) ? { v, 근거:'자동 — 로앤 명세 ' + [...new Set(후.map(x => x.제 + ' · ' + x.품))].slice(0, 3).join(' / ') + ' = ' + v } : null; }
 /* v2.268.0 사장님 「멤브레인 자재인 부속은 공정흐름이 자동으로 「NC멤브레인」이 되게 작업할까요? - 네」 — 반제품 공정흐름 빈칸 = NC멤브레인(입력폼 완료 공정흐름 글자) · 화면 셈만 · 조혼생산제품정보 줄·잠긴 줄 안 함.
    멤브레인 = 시트 합판코드가 멤브코(원부자재코드 표 가공 「멤브레인+라미날」) 또는 멤브행(본사1208 신발장 원본 자재 글자가 「15T-MD-E1-멤브레인」·「15T-MD-E0-멤브레인」 인 줄의 행 번호) + 합판코드 md_15_rs_wt 그대로. md_15_rs_wt 는 표에 「라미날(단)」 이라 코드만으로는 안 봄 → 새 줄을 올릴 때 원본이 멤브레인이면 여기 행을 더함 */
 const 멤브코 = new Set(['md_15_mr_wta', 'md_18_mr_wta']), 멤브행 = new Set([10507, 10508, 10516, 10517, 10525, 10526, 10534, 10535, 10544, 10545, 10546, 10555, 10556, 10557, 10569, 10581]);
@@ -2341,6 +2610,7 @@ function 원본엣우선(p, k){ if((k !== '엣지W' && k !== '엣지D') || 조�
 function 부속규칙앞(p, k){ if(k === '공정흐름'){ const 왜 = 멤브(p); if(왜) return { v:'NC멤브레인', 근거:'자동 — 멤브레인 자재(' + 왜 + ') 공정흐름 NC멤브레인' }; }   /* v2.268.0 */
   const t = 공꼬리.get(p); if(!t) return null;
   if(k === '합판코드' || k === '필름코드') return 짝규칙(p, k);   /* v2.257.0 */
+  { const 서 = 서랍엣(p, k) || 서속결(p, k); if(서) return 서; }   /* v2.371.2 */
   if(부속2.includes(t) && 부속2값[k]){ const 원 = 원본엣우선(p, k); if(원) return 원; }   /* v2.298.0 */
   if(부속2.includes(t) && 부속2값[k]) return { v:부속2값[k], 근거:'자동 — 부속명 「' + t + '」 규칙(엣지W 2 · 엣지D 2 · 엣지두께 1)' };
   if(t.startsWith('이동선반') && (k==='엣지W' || k==='엣지D') && 본사이선(p)){ const n = 원엣면(p), z = 엣면표[n]; return { v:z[k === '엣지W' ? 0 : 1], 근거:'자동 — 원본 시트 엣지면 ' + n + ' = 엣지W ' + z[0] + ' · 엣지D ' + z[1] }; }   /* v2.271.0 */
@@ -2362,9 +2632,11 @@ const 짝표 = new Map([
   ['조혼|크림버치|18|1|조혼가공통합', ['pb-18LPM-giv','tr_1*18_bi']], ['조혼|크림버치|18|1|재단', ['pb-18LPM-giv','tr_1*18_bi']], ['조혼|크림버치|12|0.45|재단-엣지', ['pb-12-oc-beoc','tr_0.45*12_be']], ['조혼|크림버치|15||재단', ['pb-15-ra-wtc','']],
   ['조혼|블랙버치|18|1|조혼가공통합', ['PB18T_bk','tr_1*18_bi']], ['조혼|블랙버치|18|1|재단', ['PB18T_bk','tr_1*18_bi']], ['조혼|블랙버치|12|0.45|재단-엣지', ['pb-12-oc-beoc','tr_0.45*12_be']], ['조혼|블랙버치|15||재단', ['pb-15-ra-wtc','']]]);
 let 짝중 = false, 품명표 = null, 품명표판 = null;
-function 품명색(p){ const 모 = 색모.get(p); if(!모 || !모.size || !색설정.목록 || !품목칸) return '';
+function 품명들(){
   const 판 = 품목조각.map(x => x ? x.length : -1).join(',');
   if(품명표판 !== 판){ 품명표판 = 판; 품명표 = new Map(); const pi = 품목칸.indexOf('품번'), ni = 품목칸.indexOf('품명'); for(const r of [].concat(...품목조각.filter(Boolean))) 품명표.set(String(r.v[pi] ?? '').trim(), String(r.v[ni] ?? '').trim()); }
+  return 품명표; }
+function 품명색(p){ const 모 = 색모.get(p); if(!모 || !모.size || !색설정.목록 || !품목칸) return ''; 품명들();
   const 하나 = 명 => { const 들 = 색설정.목록.filter(c => c.이름 && 명.includes(c.이름)), 남 = 들.filter(c => !들.some(d => d !== c && d.이름.includes(c.이름))); return 남.length === 1 ? 남[0].id : ''; };
   const 들 = [...new Set([...모].map(m => 하나(품명표.get(m) || '')))]; return 들.length === 1 ? 들[0] : ''; }
 /* v2.295.0 사장님 「지금 외주단가 왜저러냐」 — 자동 규칙 값(시트 코드 매칭·두께·색상 짝·멤브레인 흐름·부속워크·조립업체)은 입력폼 「완료」 품번만 안 씀.
@@ -2505,7 +2777,9 @@ function 테섭말(td){ if(고른 !== 품목시트 || !td || !td.closest('#속')
   for(const r of [].concat(...품목조각)){ if(String(r.v[pi] ?? '').trim() !== String(p)) continue; const v = String(r.v[i] ?? '').trim(); if(v) 들.add(v); }
   return [...들].join(', ') || '빈칸'; }
 window.칸말덧 = { 곳:'#속 tr[data-p] > td[data-k="합판코드"], #속 tr[data-p] > td[data-k="필름코드"]', 글:테섭말, 만:true };   /* v2.353.0 사장님 「값만 남기기」 — 이 칸 말풍선 = 테스트서버용 값 하나만(원래 title 글은 안 띄움 · title 값 그대로) */
-const 시트짝of = (p, k) => { const c = 시트코(p, k); if(!c) return null; const 손 = 매칭값(k, c); if(손 !== null) return 손 ? [손, '', '', 1] : null; const m = 시트짝표[k]; return m[c] || m[c + '|' + 시트코(p, '합판코드')] || null; };
+/* v2.425.0 (12-28) 사장님 「그로일핏 화이트 제품은 엣지가 블랙」 · 「조검이 맞으면 자동으로 들어가게 코딩을 해야지」 — 제품명에 「그로잉핏」 과 「화이트」 가 든 제품의 18T 화이트 보드(PB18T_201) 부속 필름코드 = 1T 블랙. 시트 코드 짝과 같은 자리(손 값 먼저 · 엣지 있는 흐름만 · 입력폼 진행중·완료 품번 안 바뀜) */
+const 그로화이트 = p => { const 모 = 색모.get(p); if(!모 || !모.size || !품목칸) return false; const 명 = 품명들(); return [...모].every(m => { const n = 명.get(m) || ''; return n.includes('그로잉핏') && n.includes('화이트'); }) && (시트짝of(p, '합판코드') || [])[0] === 'PB18T_201'; };
+const 시트짝of = (p, k) => { if(k === '필름코드' && 그로화이트(p)) return ['tr_1*18_bk', '1', '18']; const c = 시트코(p, k); if(!c) return null; const 손 = 매칭값(k, c); if(손 !== null) return 손 ? [손, '', '', 1] : null; const m = 시트짝표[k]; return m[c] || m[c + '|' + 시트코(p, '합판코드')] || null; };
 /* v2.317.0 사장님 「자재 매칭으로 들어가는게 우선으로 해주세요 - 그래서 자재매칭을 하는겁니다」 — 합판코드·필름코드 차례 = 손 값 → 자재매칭 짝(저장 짝 → 코드 기본 짝) → 그 밖 자동(공통 묶음·동일속성 등) · `값원` 에서 손 값 바로 다음.
    두께·손 합판이 안 맞아도 짝은 버리지 않음 → 넣고 주황(td.동일다름 · 마우스 = 까닭 `안맞`) · 안 넣는 줄(전과 같음) = 조혼 줄 · 입력폼 완료 잠긴 줄 · NC멤브레인 · 필름인데 흐름에 엣지 없음 · 고정값 부속(서랍재·속고·서랍쫄대) · 짝 자재가 입력폼 완료 아님 */
 function 시트짝(p, k){ if(짝중) return null; const 짝 = 시트짝of(p, k); if(!짝 || 조혼값.has(p) || 완료잠긴번(p) || NC흐름(p) || (k === '필름코드' && !엣지있음(p))) return null;
@@ -2522,7 +2796,7 @@ function 시트짝(p, k){ if(짝중) return null; const 짝 = 시트짝of(p, k);
 /* v2.264.0 사장님 「이걸로 보드두께 엣지두께도 채울 수 있어 결보호도 자재에 따라 결정되는거니 지난입력 확인해서 같이 채워지게 해줘」 — 빈칸일 때만 · 맨 끝 차례 · 저장 안 함 · 조혼생산제품정보 줄·잠긴 줄 안 함.
    보드두께 = 시트 합판코드 안 숫자(27 = 2.7) · 엣지두께 = 시트 필름코드 ed_001 = 1 · ed_045 = 0.45(등록과 어긋나는 조합은 빈칸) · 결보호 = 그 줄 합판코드(실제 자재)마다 등록완료 줄 값이 하나인 것만 · 내추럴오크 = O(v2.265.0 사장님 「내츄럴오크는 O」).
    ⚠ 짝중(합판·필름 짝 셈 안)에서는 늘 null — 새로 채운 두께로 짝셈이 새로 걸리지 않음(합판·필름 = v2.263.0 그대로) · 맴돌지 않음 */
-const 결보호표 = { O:['PB18T_BO','pb-18-ra-boc','PB18T_NO','pb-18-ra-noc','PB28T_NO'], X:['PB18T_201','pb-18-or-wto','pb-18LPM-giv','pb-12-oc-beoc','PB28T_201','md-2.7-ra-wtc','md-2.7-ra-boc','md-2.7-ra-ivc','md-2.7-ra-bec','md-2.7-ra-noc'] };
+const 결보호표 = { O:['PB18T_BO','pb-18-ra-boc','PB18T_NO','pb-18-ra-noc','PB28T_NO'], X:['PB18T_201','PB18T_bk','md-2.7-ra-bkc','pb-18-or-wto','pb-18LPM-giv','pb-12-oc-beoc','PB28T_201','md-2.7-ra-wtc','md-2.7-ra-boc','md-2.7-ra-ivc','md-2.7-ra-bec','md-2.7-ra-noc'] };
 /* v2.266.0 사장님 「본사·유한·럭스 제품의 엣지W·D를 「엣지면」 숫자로 자동으로 채우게 작업할까요? 네」 · 「부속명과 자재명을 매칭하면 엣지 W D 값을 채울 수 있을텐데?」 — 엣지W·D 빈칸일 때만 · 맨 끝 차례(손 값 → 동일속성 → 부속명 규칙 → 원본 엣지면 → 부속명+자재 짝) · 저장 안 함 · 조혼생산제품정보 줄·잠긴 줄·엣지 없는 흐름·속고·서랍재·서랍쫄대·NC멤브레인 안 함.
    엣지면 = `_업체별단품고름.원[행].엣`(원본 시트 숫자 4·3·2·1, 빈 줄은 칸 없음) · 짝 = 12-10 입력폼 품목 완료 줄에서 늘 한 값이던 [부속명 바탕(괄호·끝 L/R/S 뗌)|실제 합판코드]. 뺀 것: 중측판|PB18T_201(W1 12 · W2 5) · 슬라이딩판 · 이동선반·상판·지판·도어(부속명 규칙이 먼저) · 보호대|pb-18LPM-giv(한 줄뿐) */
 const 엣면표 = { 4:['2','2'], 3:['1','2'], 2:['2','0'], 1:['1','0'] };
@@ -2544,11 +2818,11 @@ function 엣지자동(p, k){ if(!엣지있음(p) || NC흐름(p)) return null; { 
   const i = k === '엣지W' ? 0 : 1, 딴 = i ? '엣지W' : '엣지D', 손 = String(원값(p, 딴) ?? '').trim() || ((동일값(p, 딴) || {}).v || ''), 낼 = (z, 근거) => 손 && 손 !== z[1 - i] ? null : { v:z[i], 근거 };   /* 한쪽을 다르게 넣은 줄 = 나머지도 안 넣음 */
   const n = 원엣면(p); if(n) return 엣면표[n] ? 낼(엣면표[n], '자동 — 원본 시트 엣지면 ' + n + ' = 엣지W ' + 엣면표[n][0] + ' · 엣지D ' + 엣면표[n][1]) : null;
   const t = 바탕(String(공꼬리.get(p) || '').replace(/\([^)]*\)/g, '').trim()), z = Object.hasOwn(부속엣표, t) ? 부속엣표[t] : null, c = z ? String(값(p, '합판코드') ?? '').trim() : '';
-  return c && z[2].includes(c) ? 낼(z, '자동 — 지난 등록 같은 부속명 「' + t + '」 + 자재 ' + c + ' = 엣지W ' + z[0] + ' · 엣지D ' + z[1]) : null; }
+  if(c && z[2].includes(c)) return 낼(z, '자동 — 지난 등록 같은 부속명 「' + t + '」 + 자재 ' + c + ' = 엣지W ' + z[0] + ' · 엣지D ' + z[1]);
+  const 이 = 이룸엣지(p); return 이 ? 낼(이.z, '자동 — 이룸 명세 ' + 이.근거) : null; }   /* v2.401.0 */
 function 시트속성(p, k){ if(짝중 || (k !== '결보호' && k !== '엣지W' && k !== '엣지D') || 조혼값.has(p) || 완료잠긴번(p)) return null;   /* v2.343.0 보드두께·엣지두께 = 자재매칭(두께짝) */
   if(k === '엣지W' || k === '엣지D') return 엣지자동(p, k);   /* v2.266.0 */
-  const h = 시트코(p, '합판코드'), 맞 = (v, 칸, t) => { const c = String(값(p, 칸) ?? '').trim(), m = c && 자재목록[t].find(x => x.code === c); return !m || 두께맞음(m, v, t); };   /* 들어 있는 자재 두께와 다르면 안 넣음 */
-  if(!h || NC흐름(p)) return null; const c = String(값(p, '합판코드') ?? '').trim(), v = !c ? '' : 결보호표.O.includes(c) ? 'O' : 결보호표.X.includes(c) ? 'X' : '';
+  if(NC흐름(p)) return null;   /* v2.424.0 테스트서버용 시트 코드가 없는 새 제품도 = 실제 합판코드로 */ const c = String(값(p, '합판코드') ?? '').trim(), v = !c ? '' : 결보호표.O.includes(c) ? 'O' : 결보호표.X.includes(c) ? 'X' : '';
   return v ? { v, 근거:'자동 — 등록된 같은 자재(' + c + ') 결보호 ' + v } : null; }
 function 짝규칙(p, k){ const s = 조혼값.has(p) ? null : 시트짝(p, k); if(s) return s; if(!조혼값.has(p)) return null;   /* v2.302.0 자재매칭 짝 없음 = 빈칸 */   /* v2.265.0 시트 매칭 먼저 · 없는 줄만 색상 짝 */
   const a = 짝셈(p, k); if(a && !a.빈){ const 딴 = 조혼값.has(p) ? null : 시트짝(p, k === '합판코드' ? '필름코드' : '합판코드'); if(!딴 || !a.짝 || !a.짝[0] || a.짝[k === '합판코드' ? 1 : 0] === 딴.v) return a; }
@@ -2586,11 +2860,22 @@ function 동일짝셈(){   /* 반제품 품번 → {g 묶음, k 부속, 짝:[같
   for(const [g, mm] of 묶별) for(const [k, 들] of mm) for(const x of 들){ const 짝 = [...new Set(들.filter(y => y.m !== x.m && y.p !== x.p).map(y => y.p))];
     const 앞 = 동일짝.get(x.p); 동일짝.set(x.p, { g, k, 짝: 앞 ? [...new Set(앞.짝.concat(짝))] : 짝 }); }
 }
-function 동일값(p, k){   /* → null(묶음 아님) | {v, 온:[품번], 다름, 들:[[값, 품번…]], 없음} */
+/* v2.371.2 사장님 12-23 「서랍재는 모두 w1  1면 이어야 함」 — 부속명 서랍재W·서랍재D 엣지W·D 빈칸 = 1 · 0 (엣지면 숫자·동일속성 안 봄) · 한쪽을 손으로 다르게 넣은 줄 · 조혼 줄 · 완료 품번 · 엣지 없는 흐름 = 안 함 */
+function 서랍엣(p, k){ if((k !== '엣지W' && k !== '엣지D') || !/^서랍재[WD]$/.test(공꼬리.get(p) || '') || 조혼값.has(p) || 완료잠긴번(p) || NC흐름(p) || !엣지있음(p)) return null;
+  const z = { 엣지W:'1', 엣지D:'0' }, 딴 = k === '엣지W' ? '엣지D' : '엣지W', 손 = String(원값(p, 딴) ?? '').trim(); return 손 && 손 !== z[딴] ? null : { v:z[k], 근거:'자동 — 서랍재 = 엣지W 1 · 엣지D 0(한 면)' }; }
+/* v2.371.3 사장님 12-23 「서랍재 속고는 모든 다 X」 — 부속명 서랍재…·속고… 결보호 빈칸 = X · 조혼 줄 · 완료 품번 · NC멤브레인 = 안 함 */
+/* v2.404.0 사장님 12-27 「내추럴오크 색 제품은 백판넬 후면보호대만 결보호 X 나머지 모두 O」 · 「후면판도 X」 — 새로 채우는 자동 칸만(손 값 먼저 · 조혼 줄·완료 품번·NC멤브레인 = 안 함). 내추럴오크 = 합판코드가 내추럴오크 판이거나 제품 색상이 내추럴오크 · O = 내추럴오크 판(pb…)을 쓰는 부속만 */
+const 오크색 = p => /내[추츄]럴\s*오크/.test(String(색이름(색고름(p) || 품명색(p)) || '').normalize('NFC'));
+const 서속결 = (p, k) => { if(k !== '결보호') return null; const t = 공꼬리.get(p) || ''; if(!t || 조혼값.has(p) || 완료잠긴번(p) || NC흐름(p)) return null;
+  if(/^(서랍재|속고)/.test(t)) return { v:'X', 근거:'자동 — 서랍재·속고 = 결보호 X' };
+  const c = String(값(p, '합판코드') ?? '').trim(), 판 = /[-_]no[a-z]?$/i.test(c);
+  if(/^(백판넬|후면보호대|후면판)/.test(t)) return 판 || 오크색(p) ? { v:'X', 근거:'자동 — 내추럴오크 제품 백판넬·후면보호대·후면판 = 결보호 X' } : null;
+  return 판 && /^pb/i.test(c) ? { v:'O', 근거:'자동 — 내추럴오크 판 = 결보호 O' } : null; };
+function 동일값(p, k){ if(서랍엣(p, k) || 서속결(p, k)) return null;   /* → null(묶음 아님) | {v, 온:[품번], 다름, 들:[[값, 품번…]], 없음} */
   const e = 동일짝.get(p) || 동일짝.get(바꾼원(p)); if(!e) return null;   /* v2.126.0 품번을 바꾼 줄 = 원래 품번 짝 */
   if(!e.짝.length) return { v:'', 없음:true, e };   /* v2.98.2 짝 없음 = 값 안 받음(v2.98.0 묶음 보드·엣지필름 걷음) */
   const 새만 = (k === '엣지W' || k === '엣지D') && 서랍새(p);   /* v2.269.0 새 서랍재 엣지W·D = 옛 서랍재(1·1) 값 안 받음 */
-  const 셈 = new Map(); for(const y of e.짝){ if(새만 && !서랍새(y)) continue; const v = 원값(y, k).trim(); if(v){ if(!셈.has(v)) 셈.set(v, []); 셈.get(v).push(y); } }
+  const 셈 = new Map(); for(const y of e.짝){ if(새만 && !서랍새(y)) continue; const v = 원값(y, k).trim(); if(v && !(k === '공정흐름' && AMT통합인(v))){ if(!셈.has(v)) 셈.set(v, []); 셈.get(v).push(y); } }
   const 들 = [...셈.entries()].sort((a, b) => b[1].length - a[1].length);
   return 들.length ? { v:들[0][0], 온:들[0][1], 다름:들.length > 1, 들, e } : { v:'', e };
 }
@@ -2600,6 +2885,7 @@ function 동일값(p, k){   /* → null(묶음 아님) | {v, 온:[품번], 다�
    ① td.막음 ② 입력 칸(td.편)이 있는 열의 입력 안 되는 칸(붙박이 첫 칸 빼고) ③ 품목등록업로드 계산 칸(재단률 · 필름 소요량).
    바탕 색 표시가 있는 칸(빨강 꼭 · 주황 · 노랑 · 연한 파랑 영채움 …)은 그 표시가 먼저라 안 칠함. 까닭 = title(없으면 기본 글). */
 const 잠김뺌 = ['고칸','공해제','꼭','모자람','영채움','신규','재단못','필름못','흐름없음','엣지없음','동일다름','보링여럿','보링없음','조립바뀜','편집중','후보줄'];   /* v2.135.0 후보줄 = 회색 안 칠함 */
+const 품표뺌 = ['고칸','편집중'];   /* v2.421.0 품목등록업로드 = 막힌 칸은 다른 표시가 있어도 회색 */
 function 단추잠김(td){   /* v2.168.0 공통 「공통」(풀기)·「묶기」 칸 · 공통반자재 탭 후보 줄 「묶기」 — 잠기면 누름 자리(data-) 걷음 · 회색 · 까닭 마우스 · 풀리면 되돌림 */
   const 묶 = td.dataset.묶 || td.dataset.등묶 || '', 후 = td.dataset.후보 || td.dataset.등후 || '', 후k = (td.dataset.k || '').startsWith('#후@') ? td.dataset.k : (td.dataset.등후k || '');
   if(!묶 && !후 && !후k) return;
@@ -2611,11 +2897,12 @@ function 단추잠김(td){   /* v2.168.0 공통 「공통」(풀기)·「묶기�
 /* v2.187.0 사장님 「영림원품목등록 등록완료 건 — 완료 건 접기로 안 보이게 해 줘」 — 입력폼 완료(줄 칩 완료) 줄 = tr.완료접 · 접힘이면 hidden(표입력 위아래 옮김이 건너뜀).
    품목등록업로드 = 반제품 완료 줄 접힘 · 제품 줄은 그 제품과 반제품 줄 모두 완료일 때만. 보이기만(보내기·잠금·확인필요 셈 그대로). 기본 접힘 · 이 기기 기억 */
 let 완료접힘 = !작업쪽;   /* v2.225.0 열 때는 늘 숨김(기기 기억 없앰) */
-function 완료접칠(줄들, 칩메){
-  const 완 = tr => (tr.dataset.등원 || tr.dataset.등상) === '완료', 표 = (tr, v) => { tr.classList.toggle('완료접', v); tr.hidden = 완료접힘 && v; };
+function 완료접칠(줄들, 칩메){ let 머 = null;
+  const 완 = tr => (tr.dataset.등원 || tr.dataset.등상) === '완료', 중 = tr => 머 && 머.dataset.등상 === '등록중' && 등록막힘.has(tr.dataset.등원) && !BOM풀림(tr.dataset.p),   /* v2.398.0 사장님 「입력진행중 품목들 품목등록업로드에서 접히고」 — 등록중 제품 = 제품 줄만(오류·풀린 부속은 보임) */
+    표 = (tr, v) => { tr.classList.toggle('완료접', v); tr.hidden = 완료접힘 && v; };
   if(!칩메){ 줄들.forEach(tr => { const 공 = !!tr.querySelector('td.공완'); if(공 || tr.classList.contains('완료접')) 표(tr, 공); }); return; }   /* v2.278.0 공통반자재 완료 묶음 */
-  if(칩메 === '품목'){ let 머 = null, 무 = []; const 끝 = () => { if(머) 표(머, 완(머) && 무.every(완) && 제품완료(머.dataset.p)); };   /* v2.187.1 제품 줄 = 그 제품 보내기 조각 모든 줄 폼결과 완료 */
-    줄들.forEach(tr => { if(tr.classList.contains('출처줄')) return; if(tr.classList.contains('제품줄')){ 끝(); 머 = tr; 무 = []; } else { 무.push(tr); 표(tr, 완(tr)); } }); 끝(); }
+  if(칩메 === '품목'){ let 무 = []; const 끝 = () => { if(머) 표(머, 완(머) && 무.every(완) && 제품완료(머.dataset.p)); };   /* v2.187.1 제품 줄 = 그 제품 보내기 조각 모든 줄 폼결과 완료 */
+    줄들.forEach(tr => { if(tr.classList.contains('출처줄')) return; if(tr.classList.contains('제품줄')){ 끝(); 머 = tr; 무 = []; } else { 무.push(tr); 표(tr, 완(tr) || 중(tr)); } }); 끝(); }
   else 줄들.forEach(tr => { if(!tr.classList.contains('출처줄')) 표(tr, 완(tr)); }); }
 /* v2.187.1 분배 방(사장님 「연동이다 연동 — 그렇게 연동되게 하라는 거야」) — 제품 완료 = 그 제품 보내기 조각(품목·재공품·BOM·공정흐름·소요자재·워크센터)의 모든 줄 열쇠가 폼결과(입력폼 지금 상태) 완료(재공품 = 단계 모두) · 저장 없음 · 로그인 전 = 완료 없음(품목등록test서버용 v1.8.0 과 같은 판단) */
 const 제품메뉴 = ['품목', '재공품', 'BOM', '공정흐름', '소요자재', '워크센터'];
@@ -2626,10 +2913,10 @@ function 제품완료(p){ if(!p || !window.폼결과 || !폼결과.다()) return
 /* v2.199.0 등록중 쪽(분배 방 사장님 「대상 = 아직 등록이 다 안 끝난 제품(메뉴 하나라도 안 끝났으면 여기, 끝난 메뉴 줄은 지금처럼 잠금 표시)」) —
    흐름 탭 줄 중 제품이 끝난 줄만 숨김(보이기만 — 셈·보내기·확인필요 그대로) · 끝남 = 제품완료(6 메뉴) + 그 제품 외주계약 줄 거래처 모두 완료 */
 /* v2.326.0 분배 방(사장님 「외주계약 완료 판정을 거래처 단위에서 줄 단위(제품번호+공정+거래처)로 … 값이 같을 때만 완료 … 오류 문서에 든 줄은 완료가 아님」) —
-   외주계약 줄 x(보내기 조각 선) 완료 = 그 거래처 입력폼 계약 줄(폼결과.계약행, 오류 문서 뺌) 중 같은 제품번호+공정이 있고 모두 완료 + 그중 하나가 지금 보내기 값과 같음(외행같음) · 못 읽으면 거래처 통째(전처럼) · 작업완료·조각판정 같이 씀 */
+   외주계약 줄 x(보내기 조각 선) 완료 = 그 거래처 입력폼 계약 줄(폼결과.계약행, 오류 문서 뺌) 중 같은 제품번호+공정이 있고 모두 완료 · v2.371.4 사장님 「영림원 완료상태와 동일」 — 완료 문서가 기준이라 지난 보내기 사본 값과 안 견줌(등록저장도 완료 줄 = 입력폼 값) · 못 읽으면 거래처 통째(전처럼) · 작업완료·조각판정 같이 씀 */
 function 외줄완판(){ const 결 = (window.폼결과 && 폼결과.결과('외주계약')) || {}, 캐 = new Map();
   return x => { if(!캐.has(x.열쇠)) 캐.set(x.열쇠, 외계약행(x.열쇠)); const 행 = 캐.get(x.열쇠); if(!행) return 폼완(결[x.열쇠]);
-    const k = 외계약키(x.줄 || {}), 내 = 행.filter(y => 외행키(y.r) === k); return 내.length > 0 && 내.every(y => y.상태 === '완료') && 내.some(y => 외행같음(x.줄 || {}, y.r)); }; }
+    const k = 외계약키(x.줄 || {}), 내 = 행.filter(y => 외행키(y.r) === k); return 내.length > 0 && 내.every(y => y.상태 === '완료'); }; }
 function 작업완료(p){ if(!제품완료(p)) return false; const S = 보내기들.외주계약 && 보내기들.외주계약.S, z = S && S.조 && S.조.get(조각이름(p));
   return ((z && z.선) || []).every(외줄완판()); }
 function 작업거름(줄들, 칩메, ki){ if(!칩메) return; const 지 = 제품지도(), 끝 = new Map(), 완 = q => { if(!q) return false; if(!끝.has(q)) 끝.set(q, 작업완료(q)); return 끝.get(q); };
@@ -2662,7 +2949,7 @@ function 완료접바꿈(){ 완료접힘 = !완료접힘;
   if(!완료접힘 && 뺀제품.size){ 뺀제품 = new Set(); 다시셈(); }   /* v2.225.0 「완료 보기」 누를 때 셈 */
   document.querySelectorAll('tr.완료접').forEach(tr => { tr.hidden = 완료접힘; }); Object.values(받은).forEach(x => x && x.querySelectorAll && x.querySelectorAll('tr.완료접').forEach(tr => { tr.hidden = 완료접힘; })); 완료접단추(); }
 function 완료접단추(){ const b = document.getElementById('완료접기'); if(!b) return; b.classList.toggle('on', !완료접힘);
-  b.title = (완료접힘 ? '입력폼 완료 줄 숨김' : '입력폼 완료 줄 보임') + ' — 이 탭 ' + document.querySelectorAll('#속 tr.완료접').length.toLocaleString() + '줄' + (뺀제품.size ? ' · 완료 제품 ' + 뺀제품.size : '') + (document.querySelector('#속 td.공완머') ? ' · 공통 묶음 ' + document.querySelectorAll('#속 td.공완머').length : ''); }
+  b.title = (완료접힘 ? '입력폼 완료·등록중 줄 숨김' : '입력폼 완료·등록중 줄 보임') + ' — 이 탭 ' + document.querySelectorAll('#속 tr.완료접').length.toLocaleString() + '줄' + (뺀제품.size ? ' · 완료 제품 ' + 뺀제품.size : '') + (document.querySelector('#속 td.공완머') ? ' · 공통 묶음 ' + document.querySelectorAll('#속 td.공완머').length : ''); }
 /* v2.320.0 사장님 「대기만 새 규칙」 ④ — 진행중·완료 열쇠(보내기 옛 줄을 지키는 줄)의 화면 값이 보낸 값과 다르면 그 칸 주황(td.보낸다름) · 마우스 = 보낸 값.
    줄 ↔ 보내기 줄 = 머리 칸 이름이 보내기 칸 이름과 같은 열쇠 칸(품번·제품번호·모품목번호·자재번호·외주거래처·공정)으로 · 안 칸(BOM 하위·소요자재 공정/소요자재·외주계약 공정별계약) = 하위품번·표시순서·공정·공정순서·자재번호·제품번호·공정차수로.
    끝난 제품(보내기 조각을 안 받은 것)은 견줄 보낸 값이 없어 안 칠함 · 확인필요 셈에 안 넣음. */
@@ -2691,11 +2978,15 @@ function 보낸값칠(줄들, 머, 메, 머리수){
       td.title = '입력폼 진행중·완료 — 보낸 값: ' + (글(m.v) || '(빈칸)') + (td.dataset.보낸말 ? '\n' + td.dataset.보낸말 : ''); });
   });
 }
+/* v2.402.0 한 번 다시 칠할 때 표 전체 잠김 검사를 다섯 번 하던 것 → 끝에 한 번(칸칠 동안 모아 둠) */
+let 잠김모음 = null, 잠김안모음 = false;
+function 잠김모아(f){ if(잠김모음 || 잠김안모음) return f(); 잠김모음 = new Set(); try{ return f(); } finally{ const 들 = 잠김모음; 잠김모음 = null; for(const x of 들) 잠김칠(x); } }
 function 잠김칠(표){   /* v2.327.0 흐름 탭 정렬 — 칠하기·완료 접기·작업거름은 원래 줄 차례(원줄)로 · 끝에 지금 정렬대로 화면 차례만 */
   if(!표 || !표.querySelectorAll) return; if(표.tagName !== 'TABLE') 표 = 표.querySelector('table'); if(!표 || !표.tBodies[0]) return;
+  if(잠김모음){ 잠김모음.add(표); return; }
   if(흐름메뉴.includes(표탭(표))) 원차달기(표); try{ 잠김칠속(표); } finally { try{ 줄정렬(표); }catch(e){ console.warn('줄정렬', e); } } }
 function 잠김칠속(표){
-  const 줄들 = 원줄(표), 입력열 = new Set(), 메 = 탭메뉴[표.dataset.탭 || ''] || '';   /* v2.169.0 계산 탭 = 그 탭 메뉴 잠금 */
+  const 품표 = 표.classList.contains('품표'), 줄들 = 원줄(표), 입력열 = new Set(), 메 = 탭메뉴[표.dataset.탭 || ''] || '';   /* v2.169.0 계산 탭 = 그 탭 메뉴 잠금 */
   줄들.forEach(tr => [...tr.cells].forEach(td => {   /* v2.167.0 입력폼 대기·진행중·완료 품번 = 입력 칸 막음(풀리면 되돌림) */
     if(td.classList.contains('편집중')) return; const p = td.dataset.p || (tr.dataset && tr.dataset.p) || '', 왜 = (td.classList.contains('편') || td.dataset.등잠) ? 자리잠김왜(p, td.dataset.k, 메) : '';   /* v2.168.0 # 자리(공통·품목별·제품별·폐기 품번)도 */
     단추잠김(td);
@@ -2727,11 +3018,11 @@ function 잠김칠속(표){
       const 첫 = tr.cells[0];   /* v2.180.1 ::before 의 attr() = 그 td 속성 → 첫 칸에도 글 */
       if(칩){ tr.dataset.등상 = 칩[0]; tr.dataset.등원 = 원칩; tr.title = 칩[1]; tr.dataset.등상말 = '1'; if(첫) 첫.dataset.등상 = 칩[0]; }
       else if(tr.dataset.등상말){ delete tr.dataset.등상; delete tr.dataset.등원; delete tr.dataset.등상말; tr.removeAttribute('title'); if(첫) delete 첫.dataset.등상; } });
-    완료접칠(줄들, 칩메); 완료접단추(); if(작업쪽) 작업거름(줄들, 칩메, ki); try{ 보낸값칠(줄들, 머, 칩메, ((계산시트[표.dataset.탭 || ''] || {}).머리 || []).length); }catch(e){ console.warn('보낸값칠', e); } }   /* v2.165.0 폐기 품번 칸은 열을 회색으로 안 만듦 */
+    완료접칠(줄들, 칩메); 완료접단추(); if(작업쪽) 작업거름(줄들, 칩메, ki); if(칩메 !== '품목') try{ 보낸값칠(줄들, 머, 칩메, ((계산시트[표.dataset.탭 || ''] || {}).머리 || []).length); }catch(e){ console.warn('보낸값칠', e); } }   /* v2.165.0 폐기 품번 칸은 열을 회색으로 안 만듦 */
   줄들.forEach(tr => tr.classList.contains('출처줄') || [...tr.cells].forEach((td, i) => {   /* v2.161.0 출처 머리 줄 뺌 */
     const 계 = td.dataset.k==='재단률' || td.dataset.k==='필름소요';
     const 막 = !td.classList.contains('편') && (td.classList.contains('막음') || 계 || (입력열.has(i) && !td.classList.contains('dpr-k')));
-    const 칠 = 막 && !잠김뺌.some(c => td.classList.contains(c));
+    const 칠 = 막 && !(품표 ? 품표뺌 : 잠김뺌).some(c => td.classList.contains(c));
     if(칠){ td.classList.add('잠김');
       if(!td.title){ td.title = td.dataset.알림 || (계 ? '계산 값 — 입력 칸 아님' : td.classList.contains('막음') ? '제품 — 반제품만 입력됩니다' : '입력 칸 아님 — 계산·고정 값'); td.dataset.잠말 = '1'; } }
     else if(td.classList.contains('잠김') || td.dataset.잠말){ td.classList.remove('잠김'); if(td.dataset.잠말){ delete td.dataset.잠말; if(td.classList.contains('편')) td.removeAttribute('title'); } }
@@ -2743,7 +3034,7 @@ function 잠김칠속(표){
    한 줄씩 정렬(같은 값 = 원래 차례) · 빈칸 = 늘 아래 · 숫자는 수로 · 출처줄(품목등록test서버용·조혼생산제품정보) 구역 안에서만 · 합친 칸(rowspan) 줄 = 한 덩이.
    원래 차례로: 같은 머리 세 번째 누름 · 등록저장 누름 · 품목등록test서버용 고른 제품 바뀜 · 기존↔조혼 흐름 바꿈 · 새로고침(기억 = 이 창 안만). 칸 고치는 중(편집중)엔 줄을 안 옮김(끝나고 다시 칠할 때).
    v2.362.0 줄 차례 = 머리를 누른 때 한 번만 셈(정렬상태.차례) — 값을 넣어도 줄이 안 옮겨 감 · 머리를 다시 누르면 새로. */
-const 정렬상태 = {};
+const 정렬상태 = {}, 정렬탭 = u => 흐름메뉴.includes(u) || !!계산시트[u];   /* v2.384.0 입력설정·기록 탭 표도 같은 정렬 */
 let 끈눌림 = false;
 const 머글 = th => [...th.childNodes].filter(n => !(n.nodeType === 1 && (n.classList.contains('열빨') || n.classList.contains('칸끈')))).map(n => n.textContent).join('').trim();
 function 표탭(표){ if(!표 || !표.dataset) return ''; if(표.dataset.탭) return 표.dataset.탭; for(const u of [품목시트, BOM시트]){ const x = 받은[u]; if(x && x.contains && x.contains(표)) return u; } return ''; }
@@ -2756,10 +3047,10 @@ const 정렬값 = s => { s = String(s ?? '').trim(); if(s === '') return null; c
 function 정렬견줌(a, b){ if(a === null || b === null) return a === b ? 0 : a === null ? 1 : -1; if(typeof a === 'number' && typeof b === 'number') return a - b;
   if(typeof a !== typeof b) return typeof a === 'number' ? -1 : 1; return a.localeCompare(b, 'ko', { numeric:true }); }
 function 정렬줄열쇠(줄들){ const 센 = new Map(); return 줄들.map(tr => {   /* v2.362.0 표를 다시 만들어도 같은 줄 = 품번(없으면 칸의 품번·칸 이름, 그것도 없으면 앞 세 칸 글) + 몇째 */
-  let k = tr.dataset.p || ''; if(!k){ const td = [...tr.cells].find(x => x.dataset.p); k = td ? td.dataset.p + '\t' + (td.dataset.k || '') : [...tr.cells].slice(0, 3).map(x => x.textContent.trim()).join('\t'); }
+  let k = tr.dataset.p || ''; if(!k){ const 칸 = window.표기능 ? window.표기능.원칸(tr) : [...tr.cells], td = 칸.find(x => x.dataset.p); k = td ? td.dataset.p + '\t' + (td.dataset.k || '') : 칸.slice(0, 3).map(x => x.textContent.trim()).join('\t'); }
   const n = 센.get(k) || 0; 센.set(k, n + 1); return k + '\n' + n; }); }
 function 줄정렬(표){
-  const u = 표탭(표); if(!흐름메뉴.includes(u) || !표.tHead || !표.tBodies[0]) return;
+  const u = 표탭(표); if(!정렬탭(u) || !표.tHead || !표.tBodies[0]) return;
   const 머r = 표.tHead.rows[표.tHead.rows.length - 1]; if(!머r) return;
   const 상 = 정렬상태[정렬열쇠(u)] || null, 머 = [...머r.cells].map(머글);
   let ci = -1; if(상){ let n = 0; 머.forEach((k, i) => { if(ci < 0 && k === 상.열){ if(n === (상.째 || 0)) ci = i; n++; } }); }
@@ -2793,36 +3084,39 @@ function 정렬모두풀기(){ if(!Object.keys(정렬상태).length) return; for
 window.정렬모두풀기 = 정렬모두풀기;
 (function(){
   const st = document.createElement('style'); st.textContent = '.dpr-t th[data-정렬="오름"]::after{content:"▲";font-size:8px;margin-left:2px}.dpr-t th[data-정렬="내림"]::after{content:"▼";font-size:8px;margin-left:2px}'; document.head.appendChild(st);
-  document.addEventListener('pointerdown', e => { 끈눌림 = !!(e.target.closest && e.target.closest('.칸끈, .열손')); }, true);
+  let 끈톡 = 0;   /* 폰 = 칸 넓이 손잡이(머리 오른쪽 28px)를 짧게 누름 = 정렬(넓이는 0.3초 누르고 끎) */
+  document.addEventListener('pointerdown', e => { const k = e.target.closest && e.target.closest('.칸끈, .열손'); 끈눌림 = !!k; 끈톡 = k && e.pointerType === 'touch' && k.matches('.꾹') ? performance.now() : 0; }, true);
   document.addEventListener('click', e => {
     const 등 = e.target.closest && e.target.closest('#등록저장'); if(등){ if(!등.disabled) 정렬모두풀기(); return; }   /* 등록저장 누름 = 원래 차례(등록저장.js 보다 먼저 들음) */
     const th = e.target.closest && e.target.closest('#속 table.dpr-t > thead th'); if(!th) return;
-    if(끈눌림 || document.body.classList.contains('칸끄는중') || e.target.closest('.칸끈, button, input, select, a')){ 끈눌림 = false; return; }
-    const 표 = th.closest('table'), u = 표탭(표); if(!흐름메뉴.includes(u)) return;
+    const 톡 = 끈톡 && performance.now() - 끈톡 < 300; 끈톡 = 0;
+    if((끈눌림 && !톡) || document.body.classList.contains('칸끄는중') || e.target.closest(톡 ? 'button, input, select, a' : '.칸끈, button, input, select, a')){ 끈눌림 = false; return; } 끈눌림 = false;
+    const 표 = th.closest('table'), u = 표탭(표); if(!정렬탭(u)) return;
     const 머r = th.parentNode; if(머r !== 표.tHead.rows[표.tHead.rows.length - 1]) return;
     const 이름 = 머글(th), 째 = [...머r.cells].slice(0, th.cellIndex).filter(x => 머글(x) === 이름).length, 열쇠 = 정렬열쇠(u), 상 = 정렬상태[열쇠];
-    if(!상 || 상.열 !== 이름 || (상.째 || 0) !== 째) 정렬상태[열쇠] = { 열:이름, 째, 방:1 }; else if(상.방 > 0) 상.방 = -1; else delete 정렬상태[열쇠];
+    if(!상 || 상.열 !== 이름 || (상.째 || 0) !== 째) 정렬상태[열쇠] = { 열:이름, 째, 방:1 }; else if(상.방 > 0){ 상.방 = -1; delete 상.차례; } else delete 정렬상태[열쇠];   /* v2.384.0 둘째 누름이 내림으로 안 바뀌던 것(오름 차례가 남아 있었음) */
     줄정렬(표); }, true);
 })();
 function 기본꼭칠(통 = 받은[품목시트]){
   if(!통 || !통.querySelector) return;
   통.querySelectorAll('tbody tr[data-p]').forEach(tr => {
-    const p = tr.dataset.p, 공들 = 흐름공정(BOM흐름(p).v).공들, 재 = 공들.some(x => x==='재단' || x==='재공품재단'), 엣 = 공들.some(x => x.includes('엣지')), 보 = 흐름공정(원흐름(p).v).공들.some(x => x.includes('보링')), 보f = BOM흐름(p), 통 = AMT통합인(보f.v), 무엣 = 통 && (통합무엣(p) || (값(p, '엣지W').trim() === '0' && 값(p, '엣지D').trim() === '0'));   /* v2.361.1 AMT통합가공 = 재단·엣지를 안에 가짐 → 같은 빈칸 빨강(엣지W·D 둘 다 0 = 엣지 없음) */   /* v2.211.0 보링수량 필수 = 칸 값 흐름 */
+    const p = tr.dataset.p, 공들 = 흐름공정(BOM흐름(p).v).공들, 재 = 공들.some(x => x==='재단' || x==='재공품재단'), 엣 = 공들.some(x => x.includes('엣지')), 보 = 보링있음(p), 보f = BOM흐름(p), 통 = AMT통합인(보f.v), 무엣 = 통 && (통합무엣(p) || (값(p, '엣지W').trim() === '0' && 값(p, '엣지D').trim() === '0'));   /* v2.361.1 AMT통합가공 = 재단·엣지를 안에 가짐 → 같은 빈칸 빨강(엣지W·D 둘 다 0 = 엣지 없음) */   /* v2.211.0 보링수량 필수 = 칸 값 흐름 */
     let 소본 = false;
     tr.querySelectorAll('td[data-k]').forEach(td => {
       const k = td.dataset.k; let 왜 = '';
       if(td.classList.contains('편') && !td.classList.contains('편집중') && !td.textContent.trim()){
         if(k==='공정흐름') 왜 = '공정흐름 — BOM · 품목별공정흐름 · 소요자재 · 외주계약에 필요';
-        else if(k.startsWith('투입수량@')){ if(!소본) 왜 = '소요량 — BOM 조립 줄 · 소요자재 분자'; 소본 = true; }
+        else if(k.startsWith('투입수량@')){ if(!소본 && !판지도.has(p)) 왜 = '소요량 — BOM 조립 줄 · 소요자재 분자'; 소본 = true; }
         else if(k==='보드두께' && (재 || 통)) 왜 = '보드두께 — 흐름에 재단(합판코드 드롭 차례)';
         else if(k==='결보호' && (재 || 통)) 왜 = '결보호 — 흐름에 재단(재단률 셈)';   /* v2.110.0 */
         else if((k==='엣지두께' || k==='필름코드' || k==='엣지W' || k==='엣지D') && (엣 || (통 && !무엣))) 왜 = k + ' — 흐름에 엣지(BOM 엣지 줄 · 필름 소요량)';
         else if(k==='보링수량' && 보) 왜 = '보링수량 — 흐름에 보링(외주계약 보링 단가)';
-      } else if(k.startsWith('투입수량@')) 소본 = true;
+        else if(k==='경첩보링수량') 왜 = '경첩보링수량 — 흐름에 경첩보링(외주계약 경첩보링 단가)';   /* v2.407.0 칸이 열린 줄만 여기 옴 */
+      } else if(k.startsWith('투입수량@')){ if(!소본 && td.classList.contains('편') && !td.classList.contains('편집중') && !메뉴잠긴번('BOM', p)) 왜 = 틀린왜(p, k, td.textContent); 소본 = true; }   /* v2.391.0 */
       else if(k==='재단률'){ 재단률칠(td); return; }   /* v2.109.0 */
       if(!왜 && td.classList.contains('편') && 공통비교칸.includes(k) && !원값(p, k).trim()){ const 다 = 공통다름(p, k); if(다) 왜 = '공통반자재 묶인 줄 값이 다름 — ' + 다.join(' · '); }   /* v2.115.0 */
       if(!왜 && 품목의존[k] && !td.classList.contains('편집중') && (td.classList.contains('편') || (k==='기본구매처' && td.textContent.trim()))
-        && (k!=='보링수량' || (보 && !원값(p, k).trim()))){ const 못 = 품목의존[k].filter(x => !자료읽음[x]()); if(못.length) 왜 = 못읽음글(못); }   /* v2.114.0 */
+        && (!수량칸(k) || (보 && !원값(p, k).trim()))){ const 못 = 품목의존[k].filter(x => !자료읽음[x]()); if(못.length) 왜 = 못읽음글(못); }   /* v2.114.0 */
       if(k==='공정흐름' && !왜 && 보f.보0){ if(보f.보0못){ td.classList.add('꼭'); td.dataset.기꼭 = '1'; td.title = `보링수량 0 — 보링을 뺀 흐름 「${보f.보0못}」 이 입력폼 공정흐름 완료에 없음`; } else { if(td.dataset.기꼭){ delete td.dataset.기꼭; td.classList.remove('꼭'); } td.title = `보링수량 0 — 보링을 뺀 흐름 「${보f.v}」 으로 셈`; } return; }   /* v2.211.0 */
       if(k==='공정흐름' && (td.title || '').startsWith('보링수량 0 — ')) td.removeAttribute('title');
       if(!왜 && k==='기본구매처' && td.classList.contains('편') && 구매처없음(td.textContent)) 왜 = '기본구매처 「' + td.textContent.trim() + '」 — 영림원 거래처(입력폼 거래처등록 완료)에 없음';   /* v2.215.0 */
@@ -2862,7 +3156,7 @@ function 폐기칠(통){
   상.dataset.판 = 판;
   상.innerHTML = `<table class="dpr-t 폐기표"><thead><tr><th colspan="2">영림원품목등록</th><th colspan="3">입력폼 품목등록 완료</th><th rowspan="2">영림원 문구</th></tr><tr>`
     + ['품명','품번','품명','품번','품목상태'].map(x => `<th>${x}</th>`).join('') + '</tr></thead><tbody>'
-    + 행.map(x => '<tr>' + x.칸.map((v, j) => j===1
+    + 행.map(x => `<tr data-key="${글(x.원)}">` + x.칸.map((v, j) => j===1
         ? `<td class="편 살구${x.걸림?' 꼭':''}" data-원="${글(x.원)}" title="원래 품번 ${글(x.원)}">${글(x.p)}</td>`   /* v2.165.0 제품 줄도 */
         : `<td class="글빨">${글(v)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
   const 표 = 상.querySelector('table');
@@ -2907,32 +3201,20 @@ function 겹부속칠(통){
 function 동일칠(통 = 받은[품목시트]){
   if(!통 || !통.querySelector) return;
   통.querySelectorAll('td[data-k]').forEach(td => { const k = td.dataset.k; if(!동일칸.has(k)) return;
-    td.classList.remove('동일받음', '동일다름', '손자동다름'); if(td.title.startsWith('동일속성') || td.title.startsWith(손자동말)) td.title = td.classList.contains('살구') ? 살말 : '';
+    td.classList.remove('동일다름'); if(td.title.startsWith('동일속성')) td.title = td.classList.contains('살구') ? 살말 : '';
     if(!td.classList.contains('편') || td.classList.contains('편집중')) return;
     if(td.dataset.부속){ delete td.dataset.부속; td.classList.remove('공자동'); if(td.title.startsWith('자동 — ')) td.title = td.classList.contains('살구') ? 살말 : ''; }   /* v2.139.0 */
     const p = td.parentNode.dataset.p;
-    if(k === '합판코드' || k === '필름코드' || k === '보드두께' || k === '엣지두께'){ const m = k.endsWith('코드') ? 시트짝(p, k) : 매두짝(p, k); if(m && 값(p, k) === m.v){ td.dataset.부속 = '1'; td.classList.add('공자동'); td.classList.remove('저장값'); td.title = m.근거 + (원값(p, k) !== '' ? ' · 손 값 같음' : '') + (m.안맞 ? ' · ' + m.안맞 : ''); if(m.안맞){ td.classList.add('동일다름'); td.classList.remove('꼭'); } if(td.textContent !== m.v) td.textContent = m.v; if(!k.endsWith('코드')){ const 손 = String(원값(p, k) ?? '').trim(); td.classList.remove('편', '살구', '드롭칸', '저장값'); td.classList.add('막음'); td.title = m.근거 + ' · 자재매칭이 우선 — 고치려면 입력설정 자재매칭 자재두께에서' + (손 && 손 !== m.v ? ' · 옛 손 값 ' + 손 + '(안 씀)' : ''); td.dataset.알림 = td.title; } return; } }   /* v2.355.0 자재매칭 두께 = 못 고침 */   /* v2.317.0 자재매칭 = 회색 · 안 맞으면 주황 */
-    if(원값(p, k) !== ''){ 손자동칠(td, p, k); return; }
+    if(k === '합판코드' || k === '필름코드' || k === '보드두께' || k === '엣지두께'){ const m = k.endsWith('코드') ? 시트짝(p, k) : 매두짝(p, k); if(m && 값(p, k) === m.v){ td.dataset.부속 = '1'; td.classList.add('공자동'); td.title = m.근거 + (원값(p, k) !== '' ? ' · 손 값 같음' : '') + (m.안맞 ? ' · ' + m.안맞 : ''); if(m.안맞){ td.classList.add('동일다름'); td.classList.remove('꼭'); } if(td.textContent !== m.v) td.textContent = m.v; if(!k.endsWith('코드')){ const 손 = String(원값(p, k) ?? '').trim(); td.classList.remove('편', '살구', '드롭칸'); td.classList.add('막음'); td.title = m.근거 + ' · 자재매칭이 우선 — 고치려면 입력설정 자재매칭 자재두께에서' + (손 && 손 !== m.v ? ' · 옛 손 값 ' + 손 + '(안 씀)' : ''); td.dataset.알림 = td.title; } return; } }   /* v2.355.0 자재매칭 두께 = 못 고침 */   /* v2.317.0 자재매칭 = 회색 · 안 맞으면 주황 */
+    if(원값(p, k) !== '') return;
     const d = 동일값(p, k);
     if(!(d && (d.v || d.다름)) || (k==='공정흐름' && (공꼬리.get(p)==='중측판' || 공꼬리.get(p)==='전도방지' || 멤브(p)))){ const a = 부속규칙(p, k); if(a && 값(p, k)===a.v){ td.dataset.부속 = '1'; td.classList.add('공자동'); td.title = a.근거; if(td.textContent !== a.v) td.textContent = a.v; return; } }   /* v2.139.0 부속명 규칙 = 회색(자동) · 출처 마우스 */
     if(!d) return;
     if(d.없음){ td.classList.add('동일다름'); td.title = `동일속성 「${d.e.g}」 — 같은 부속(${d.e.k}) 짝 없음`; return; }
     if(!d.v && !d.다름) return;
-    td.classList.add(d.다름 ? '동일다름' : '동일받음');
+    if(d.다름) td.classList.add('동일다름');
     td.title = `동일속성 「${d.e.g}」 ${d.e.k} — ` + (d.다름 ? '값이 서로 다름: ' + d.들.map(([v, ps]) => `${v} (${ps.join(', ')})`).join(' · ') : `${d.온.join(', ')} 에서 옴`);
   });
-}
-/* v2.335.0 손 값이 자동 셈을 가리는 칸 = 주황 글자(td.손자동다름) · 마우스 = 자동이면 나올 값 · 표시만(값·보내기·확인필요 셈 그대로)
-   자동 = 동일칠과 같은 차례: 자재매칭 짝(합판·필름) → 동일속성(값 하나일 때 · 중측판·전도방지·멤브 공정흐름은 건너뜀) → 부속명 규칙. 조혼 값·공통 묶음·고정값(따로 고정다름)은 안 봄 */
-const 손자동말 = '손 값 · 자동이면 ';
-function 손자동칠(td, p, k){
-  const 손 = 원값(p, k).trim(); if(String(값(p, k)).trim() !== 손) return;   /* 화면 값이 손 값일 때만 */
-  let a = null;
-  if(k === '합판코드' || k === '필름코드' || k === '보드두께' || k === '엣지두께'){ const m = k.endsWith('코드') ? 시트짝(p, k) : 매두짝(p, k); if(m && m.v) a = { v:m.v, 근거:m.근거 }; }
-  if(!a && !(k === '공정흐름' && (공꼬리.get(p) === '중측판' || 공꼬리.get(p) === '전도방지' || 멤브(p)))){ const d = 동일값(p, k); if(d && d.v && !d.다름) a = { v:d.v, 근거:'동일속성 「' + d.e.g + '」' }; }
-  if(!a){ const r = 부속규칙(p, k); if(r && r.v) a = r; }
-  if(!a || String(a.v).trim() === 손) return;
-  td.classList.add('손자동다름'); if(!td.title || td.title === 살말) td.title = 손자동말 + '「' + a.v + '」' + (a.근거 ? ' — ' + a.근거 : '');
 }
 const 파랑 = (p,k) => k === '공정흐름' && 제통합흐름(p) ? !!원값(p, 부흐름칸).trim() : 규칙이김(p, k) || 매칭같음(p, k) || 두께매칭이김(p, k) ? false : 조혼칸(p, k) ? (j => !!j['손@' + 조혼키(k)] || (!조혼덧.includes(k) && !String(k).startsWith('투입수량@') && String(j[k] ?? '') !== ''))(조혼값.get(p) || {}) : !더럽.has(열쇠(p,k)) && String(((입력[p]||{})[k]) ?? '') !== '';   /* v2.234.0 조혼 엣지W·D = 조혼생산제품정보 손 값이면 파랑 */
 /* v2.317.0 손 값이 자재매칭 짝과 같은 칸 = 자재매칭(회색 자동)으로 보임 · 손 값은 그대로 둠 */
@@ -2998,7 +3280,7 @@ function 자재차례(목, 두께, t){
 }
 function 자재정리(){
   const 사본 = (공개완료원 || []).map(x => { const 트 = v => String(v ?? '').trim(); return { code:트(x.자재번호), name:트(x.자재명), spec:트(x.규격), big:트(x.대분류), sm:트(x.소분류) }; });   /* v2.51.0 로그인 없으면 입력폼 완료 사본 _자재 도(구매+가공 재공품 md-… 등) */
-  const 목 = 폼자재 || 공개자재.concat(사본), 본 = new Set(); 자재목록 = { 합판:[], 필름:[] }; 등록자재번 = new Set(목.map(m => String(m.code ?? '').trim()).filter(Boolean));
+  const 목 = 폼자재 || 공개자재.concat(사본), 본 = new Set(); 자재목록 = { 합판:[], 필름:[] }; 등록자재번 = new Set(목.map(m => String(m.code ?? '').trim()).filter(Boolean)); 셈기억.clear();
   for(const m of 목){ const t = 자재종류(m.big, m.sm); if(!t || !m.code || 본.has(m.code)) continue; 본.add(m.code); 자재목록[t].push(m); }
   for(const t in 자재목록) 자재목록[t].sort((a,b) => (a.name||a.code).localeCompare(b.name||b.code) || a.code.localeCompare(b.code));
   연동칠();
@@ -3200,13 +3482,18 @@ function 자리잠김왜(p, k, 메){ p = String(p ?? ''); k = String(k ?? '');
   if(p === 바꿈자리 && k.startsWith('번@')) return 등록잠긴번(k.slice(2));
   return ''; }
 function 후보잠김왜(id){ const c = 후보들().get(id);   /* v2.199.0 한 차례 한 번 셈(묶기 칸마다 공통후보를 새로 셈하던 것) */ if(!c) return ''; for(const q of c.줄 || []){ const w = 등록잠긴번(q); if(w) return w; } return c.기존 ? 묶음잠김왜(c.기존) : ''; }
-let 등록잠금틀 = 0;
+let 등록잠금틀 = 0, 저장중보류 = { 잠금:false, 흐름:false };
+/* v2.373.0 사장님(12-23) 「영림원품목등록 여전히 느리다 정말 이럴필요가 있나 싶어」 — 실제 기록(12-23 22:08): 153.6초 중 127초가 7단계 저장, 단계마다 문서 수와 관계없이 8~21초.
+   까닭: 단계마다 입력폼 문서·보내기 결과가 바뀔 때마다 이 화면이 표 전체 잠금 칠·흐름 단추 셈·조각 다시 받기를 되풀이(화면이 바쁜 동안 등록저장도 멈춤).
+   고침: 등록저장이 도는 동안(window.등록저장도는) 이 화면 다시 셈을 미뤄 두고 끝나면 한 번만(저장중풀기). 셈·검사·보내는 자료 그대로. */
+const 저장도는 = () => !!(window.등록저장도는 && window.등록저장도는());
+window.저장중풀기 = () => { const z = 저장중보류; if(z.잠금){ z.잠금 = false; 등록잠금갱신(); } if(z.흐름){ z.흐름 = false; 흐름상태예약(); } };
 let 잠긴차례글 = '';   /* v2.253.0 품목등록업로드를 그린 때의 잠긴 제품 — 바뀌면 다시 그림(잠긴 제품 아래로) */
 const 잠긴차례 = 번들 => JSON.stringify(번들.filter(p => p && 등록잠긴번(p)));
 function 잠긴차례확인(){ const t = 받은[품목시트] && 받은[품목시트].querySelector && 받은[품목시트].querySelector('table'); if(!t) return;
   if(t.querySelector('td.편집중, td[contenteditable="true"]')) return;
   const 번 = 원줄(t).filter(tr => tr.classList.contains('제품줄')).map(tr => tr.dataset.p || '');   /* v2.327.0 정렬돼도 원래 차례로 견줌 */ if(잠긴차례(번) !== 잠긴차례글 || (단품고 && 단품잠글 !== 단품잠셈())) try{ 품목표다시(); }catch(e){ console.warn('잠긴차례', e); } }
-function 등록잠금갱신(){ if(등록잠금틀) return; 등록잠금틀 = setTimeout(() => { 등록잠금틀 = 0; for(const b of Object.values(보내기들)) try{ b.조각받기(); }catch(e){ console.warn('조각받기', e); } try{ 완료풀림확인(); }catch(e){ console.warn('완료풀림', e); } if(!등록잠금셈()) return; new Set([...document.querySelectorAll('#속 table'), ...Object.values(받은).map(x => x && x.querySelector && x.querySelector('table')).filter(Boolean)]).forEach(t => { try{ 잠김칠(t); }catch(e){} });   /* v2.176.0 안 보이는 탭 표도 */ 잠긴차례확인(); 흐름상태예약(); }, 200); }
+function 등록잠금갱신(){ if(저장도는()){ 저장중보류.잠금 = true; return; } if(등록잠금틀) return; 등록잠금틀 = setTimeout(() => { 등록잠금틀 = 0; for(const b of Object.values(보내기들)) try{ b.조각받기(); }catch(e){ console.warn('조각받기', e); } try{ 완료풀림확인(); }catch(e){ console.warn('완료풀림', e); } if(!등록잠금셈()) return; new Set([...document.querySelectorAll('#속 table'), ...Object.values(받은).map(x => x && x.querySelector && x.querySelector('table')).filter(Boolean)]).forEach(t => { try{ 잠김칠(t); }catch(e){} });   /* v2.176.0 안 보이는 탭 표도 */ 잠긴차례확인(); 흐름상태예약(); }, 200); }
 /* v2.172.0 분배 방 「입력폼 소요자재 대기 28건이 이 원장들을 「조달구분 제작」으로 적고 있음 — 원자재면 「구매」여야 함」(구매+가공품 = 원장 v2.171) —
    잠긴(대기·진행중·완료) 소요자재 줄은 옛 값 그대로지만, 그 안 소요자재 줄 「조달구분」 만: 옛 값 제작 · 지금 셈 구매(손 값 없음 = 자재 자산분류 따라) · 입력폼 자재 자산분류 원자재 → 구매로 고쳐 보냄(지문 다시) — 입력폼 대기 문서는 받기 상자 「넘길」(고쳐 다시 대기)로 반영. */
 function BOM풀린품번(){   /* v2.173.0 BOM 보내기 줄 중 입력폼 결과 없는(풀린) 줄의 반제품 품번(모품목 = 품번 또는 품번_재공품 꼬리) */
@@ -3233,20 +3520,33 @@ const 외계약줄 = v => window.폼결과 && 폼결과.계약줄 ? 폼결과.�
 const 외계약행 = v => window.폼결과 && 폼결과.계약행 ? 폼결과.계약행(v) : null;
 const 외행꼴 = r => ({ 제품명:String(r.prod ?? ''), 제품번호:String(r.pcode ?? ''), 공정차수:String(r.seq ?? ''), 공정:String(r.proc ?? ''), 외주품명:String(r.oname ?? ''), 외주품번:String(r.ocode ?? ''), 단위:String(r.unit ?? ''), 통화:String(r.cur ?? ''), 정산기준:String(r.basis ?? ''), 부가세포함여부:r.vat ? '✓' : '', 외주단가:String(r.price ?? ''), 적용시작일:String(r.from ?? '') });
 const 외행같음 = (z, r) => { const a = 외행꼴(r), 수 = v => Number(String(v ?? '').replace(/,/g, '')); return ['제품번호','공정차수','공정','외주품번','통화','정산기준','적용시작일'].every(k => String(z[k] ?? '').trim() === String(a[k]).trim()) && 수(z.외주단가) === 수(a.외주단가) && !String(z.부가세포함여부 ?? '').trim() === !a.부가세포함여부; };
+/* v2.371.4 사장님 12-23 「이런건 무조건 영림원 완료상태와 동일한 상황을 만들어 줘야해」 — 외주계약등록 줄(제품번호+공정)에 입력폼 계약 줄이 있으면:
+   진행중·완료 = 모든 칸 입력폼 값 그대로 · 대기인데 품목은 진행중·완료 = 자동 규칙(보드두께·워크센터 …)이 멈춰 못 셈 → 단가·외주거래처만 대기 문서 값(손 값 · 조립·AMT통합가공처럼 그대로 셈하는 단가는 둠) */
+function 계약폼맞춤(줄){ const 폼 = new Map(), 결 = (window.폼결과 && 폼결과.결과('외주계약')) || {};
+  for(const v of Object.keys(결)) for(const y of (외계약행(v) || [])){ const k = 외행키(y.r), a = 폼.get(k); if(!a || a.상태 === '대기') 폼.set(k, { v, r:y.r, 상태:y.상태 }); }
+  if(!폼.size) return;
+  const 이 = ['제품명','제품번호','','','공정차수','공정','외주품명','외주품번','통화','정산기준','부가세포함여부','외주단가','적용시작일'], 손 = c => !!(c && c.편 && String(저값(c.편.p, c.편.k, '')).trim());
+  for(const r of 줄){ const p = 칸글(r[1]), 공 = 칸글(r[5]), y = 폼.get(p + '\t' + 공); if(!y) continue;
+    const f = 외행꼴(y.r), 넣 = (i, v) => { v = String(v).trim(); if(칸글(r[i]) === v) return; const c = r[i] && typeof r[i] === 'object' ? Object.assign({}, r[i]) : {}; for(const k of ['꼭','모','기','못','신']) delete c[k]; r[i] = Object.assign(c, { v, t:'입력폼 외주계약 ' + y.상태 + ' 값' }); };
+    if(y.상태 !== '대기'){ 이.forEach((n, i) => { if(n) 넣(i, f[n]); }); 넣(3, y.v); }
+    else if(완료잠긴번(p)){
+      if(f.외주단가.trim() && !손(r[외단열]) && !(칸글(r[외단열]) && /^조립$|통합/.test(공))) 넣(외단열, f.외주단가);
+      if(저값(p, '부가세@' + 공, null) === null) 넣(10, f.부가세포함여부);   /* v2.390.0 이미 등록된 품목의 대기 계약 = 그 문서 표시 그대로 */
+      const 일 = 일순위(p, 공); if(!손(r[3]) && !(일 && (일.손 || 일.바꿈 || 일.품기본))) 넣(3, y.v); } } }
 /* v2.320.0 사장님 「대기만 새 규칙」 ③ — 워크센터 보내기 열쇠 = 제품번호⇥공정⇥워크센터. 대기 문서의 옛 열쇠(옛 1순위 워크센터)가 새 셈에 없고 같은 제품번호⇥공정의 새 줄(옛 보내기에 없는 열쇠)이 있으면
    새 줄을 그 옛 열쇠로 보냄 → 입력폼이 그 대기 문서를 새 값으로 고침(옛 1순위 문서가 남아 새 1순위와 「중복된 우선순위」로 멈추지 않음). 진행중·완료 열쇠는 그대로(막키) · 그 제품·공정의 다른 열쇠 새 줄은 뺌. */
-function 대기열쇠넘김(줄, 옛, 결){
+function 대기열쇠넘김(줄, 옛, 결){ const 지 = 지킴표(), 지킴인 = k => 옛지킴('워크센터', 결[k]) || !!(지 && 지.지킴(k, 결[k]));   /* v2.398.0 */
   const 새열쇠 = new Set(줄.map(x => x.열쇠)), 옛열쇠 = new Set(옛.map(x => x.열쇠)), 앞 = k => String(k).split('\t').slice(0, 2).join('\t'), 쓴 = new Set();
   const 바꿈 = new Map();
-  for(const o of 옛){ if(새열쇠.has(o.열쇠) || 잠상태('워크센터', 결[o.열쇠]) !== '대기' || 옛지킴('워크센터', 결[o.열쇠])) continue;
+  for(const o of 옛){ if(새열쇠.has(o.열쇠) || 잠상태('워크센터', 결[o.열쇠]) !== '대기' || 지킴인(o.열쇠)) continue;
     const n = 줄.find(x => !쓴.has(x.열쇠) && !옛열쇠.has(x.열쇠) && 앞(x.열쇠) === 앞(o.열쇠)); if(!n) continue; 쓴.add(n.열쇠); 바꿈.set(n.열쇠, o.열쇠); }
   /* 진행중·완료 제품·공정 = 보낸 줄만(옛지킴 열쇠는 막키가 옛 줄로 둠) — 새 셈이 다른 워크센터(다른 열쇠)를 내면 그 새 줄은 안 보냄(입력폼에 같은 순위 둘 = 「중복된 우선순위」로 멈춤) */
-  const 지킨 = new Set(옛.filter(o => 옛지킴('워크센터', 결[o.열쇠])).map(o => 앞(o.열쇠)));
+  const 지킨 = new Set(옛.filter(o => 지킴인(o.열쇠)).map(o => 앞(o.열쇠)));
   if(지킨.size) 줄 = 줄.filter(x => 옛열쇠.has(x.열쇠) || !지킨.has(앞(x.열쇠)));
   if(!바꿈.size) return 줄;
   return 줄.map(x => { const k = 바꿈.get(x.열쇠); if(!k) return x; const y = Object.assign({}, x, { 열쇠:k }); delete y.지문; y.지문 = JSON.stringify(Object.assign({}, y, { 지문:undefined })); return y; });
 }
-function 외계약합침(줄, 옛, 결){
+function 외계약합침(줄, 옛, 결){ const 지킴인 = v => 옛지킴('외주계약', 결[v]) || !!(window.등록지킴 && (외계약행(v) || []).length);   /* v2.398.0 입력 중 묶음이 있으면 계약이 있는 거래처는 모두 입력폼 줄 + 새 줄 */
   const 옛맵 = new Map(옛.map(x => [x.열쇠, x])), 새열쇠 = new Set(줄.map(x => x.열쇠));
   const 맞춤 = (x, o) => { const 행 = 외계약행(o.열쇠); if(!행) return o;
     const 옛줄 = (o.외주계약등록 || {}).공정별계약 || [], 새줄 = x ? ((x.외주계약등록 || {}).공정별계약 || []) : [], 옛m = new Map(옛줄.map(z => [외계약키(z), z])), 새m = new Map(새줄.map(z => [외계약키(z), z]));
@@ -3255,8 +3555,8 @@ function 외계약합침(줄, 옛, 결){
     합.push(...추);
     if(!추.length && JSON.stringify(합) === JSON.stringify(옛줄)) return o;
     const 새 = Object.assign({}, o, { 외주계약등록:Object.assign({}, o.외주계약등록, { 공정별계약:합 }) }); delete 새.지문; delete 새.추가; if(추.length) 새.추가 = 추.length; 새.지문 = 짧은지문(같은꼴(Object.assign({}, 새, { 지문:undefined }))); return 새; };   /* v2.319.0 */
-  const 밖 = 줄.map(x => { const o = 옛맵.get(x.열쇠); return o && 옛지킴('외주계약', 결[x.열쇠]) ? 맞춤(x, o) : x; });   /* v2.320.0 진행중·완료 거래처만 입력폼 계약 줄 그대로(대기 = 새 셈) */
-  for(const x of 옛) if(!새열쇠.has(x.열쇠) && 옛지킴('외주계약', 결[x.열쇠])) 밖.push(맞춤(null, x));
+  const 밖 = 줄.map(x => { const o = 옛맵.get(x.열쇠); return o && 지킴인(x.열쇠) ? 맞춤(x, o) : x; });   /* v2.320.0 진행중·완료 거래처만 입력폼 계약 줄 그대로(대기 = 새 셈) */
+  for(const x of 옛) if(!새열쇠.has(x.열쇠) && 지킴인(x.열쇠)) 밖.push(맞춤(null, x));
   return 밖;
 }
 /* v2.204.0 보내기 ↔ 입력폼 어긋남(열 때·새로고침 — 흐름 단추 주황 · 마우스 = 줄 수·예) = 입력폼 문서 열쇠가 저장된 보내기에 없음 · 외주계약 = 거래처 계약 줄(제품번호+공정)과 저장된 보내기 줄이 다름 */
@@ -3316,15 +3616,25 @@ function 조각판정(){   /* v2.318.0 열 때 안 받을 끝난 제품 = 제품
   for(const m of 제품메뉴){ const 결 = 폼결과.결과(m) || {}, g = new Map(); for(const k of Object.keys(결)){ const p = 지.get(m === '워크센터' ? String(k).split('\t')[0] : k); if(!p) continue; const id = 조각이름(p); let a = g.get(id); if(!a) g.set(id, a = { 끝:true }); if(!폼완(결[k])) a.끝 = false; } 색[m] = g; }
   const 외완 = 외줄완판(), f = id => 제품메뉴.every(m => { const a = 색[m].get(id); return !!a && a.끝; }) && (((외.조.get(id) || {}).선) || []).every(외완);   /* v2.326.0 외주계약 = 줄 단위(작업완료와 같은 외줄완판) */
   판잰 = { t:Date.now(), f }; return f; }
+/* v2.399.0 저장된 차례 번호를 가장 많이 그대로 두고(늘어나는 가장 긴 줄기) 새·옮긴 줄만 그 사이 번호로 — 번호만 밀려 지난 제품 조각까지 다시 쓰지 않게. 옛 = 줄마다 저장된 번호(없으면 undefined) */
+function 차례잇기(옛){
+  const 끝 = [], 앞 = [];   /* 끝[n] = 길이 n+1 줄기의 마지막 자리 */
+  옛.forEach((v, i) => { if(typeof v !== 'number') return; let a = 0, b = 끝.length; while(a < b){ const m = (a + b) >> 1; if(옛[끝[m]] < v) a = m + 1; else b = m; } 앞[i] = a ? 끝[a - 1] : -1; 끝[a] = i; });
+  if(!끝.length) return 옛.map((_, i) => i);
+  const 새 = new Array(옛.length); for(let i = 끝[끝.length - 1]; i >= 0; i = 앞[i]) 새[i] = 옛[i];
+  for(let i = 0; i < 새.length; i++){ if(새[i] !== undefined) continue; let j = i; while(j < 새.length && 새[j] === undefined) j++;
+    const L = i ? 새[i - 1] : null, R = j < 새.length ? 새[j] : null, 칸 = j - i + 1; for(let k = i; k < j; k++) 새[k] = L === null ? R - (j - k) : R === null ? L + (k - i + 1) : L + (R - L) * (k - i + 1) / 칸; i = j; }
+  return 새.every((v, i) => !i || v > 새[i - 1]) ? 새 : 옛.map((_, i) => i);   /* 사이가 다 차면 처음부터 다시 */
+}
 function 보내기틀(이름, 짜기){
   const S = { 머:undefined, 조:null, 쓰는중:false, 쓴:null, 옛판:undefined, 이름, F:null, 받:new Map(), 실:new Map(), 남:0, 첫:false, 전체:false, 기다림:0 };   /* v2.179.0 폼결과 열쇠 · v2.318.0 F = 안 받은 끝난 제품 조각 */
   const 지문들 = 목 => (목||[]).map(z => z.지문).join('\n'), 부분 = 조각나눔메뉴.includes(이름), 결이름 = 이름 === '품목별공정흐름' ? '공정흐름' : 이름;
   return { S, 구독(){ const { doc, getDoc, collection, onSnapshot } = window.fbRead;
       getDoc(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_영림원폼','_' + 이름 + '_영림원품목등록')).then(d => { S.옛판 = (d.exists() && d.data().보내기 && d.data().보내기.판) || 0; this.쓰기(); }, () => { S.옛판 = 0; this.쓰기(); });
-      onSnapshot(doc(window.db, ...보내기자리, 이름), d => { S.머 = d.exists() ? d.data() : null; this.조각받기(); this.쓰기(); 등록잠금갱신(); }, () => {});
+      onSnapshot(doc(window.db, ...보내기자리, 이름), d => { S.머 = d.exists() ? d.data() : null; if(저장도는()){ 등록잠금갱신(); return; } this.조각받기(); this.쓰기(); 등록잠금갱신(); }, () => {});   /* v2.371.0 등록저장 중 = 끝난 뒤 등록잠금갱신(조각받기 포함) 한 번 */
       if(!부분) this.통째받기(); else this.조각받기(); },
     통째받기(){ if(S.전체) return; S.전체 = true; const { collection, onSnapshot } = window.fbRead;
-      onSnapshot(collection(window.db, ...보내기자리, 이름, '제품'), q => { S.조 = new Map(q.docs.map(d => [d.id, d.data()])); this.쓰기(); 등록잠금갱신(); }, () => {}); },
+      onSnapshot(collection(window.db, ...보내기자리, 이름, '제품'), q => { S.조 = new Map(q.docs.map(d => [d.id, d.data()])); if(!저장도는()) this.쓰기(); 등록잠금갱신(); }, () => {}); },
     /* v2.318.0 분배 방 「화면을 열 때 … 지금 화면에 나온 제품 조각만 받게 · 등록이 끝난 제품 조각은 받지도 다시 쓰지도」 — 제품 6메뉴 = 조각 문서 하나씩 듣기 · 열 때 끝난 제품(입력폼 결과로 셈 = 조각판정) = 안 받음(S.F) · 끝남이 풀리면 그때 받음 */
     조각받기(){ if(!부분 || S.전체) return; const 판 = 조각판정();
       if(판 === null){ if(!S.기다림) S.기다림 = setTimeout(() => { S.기다림 = 0; this.조각받기(); }, 300); return; }
@@ -3336,7 +3646,7 @@ function 보내기틀(이름, 짜기){
         S.남++; let 첫 = true; const 끝 = () => { if(첫){ 첫 = false; S.남--; } this.조합(); };
         S.받.set(id, onSnapshot(doc(window.db, ...보내기자리, 이름, '제품', id), d => { if(d.exists()) S.실.set(id, d.data()); else S.실.delete(id); 끝(); }, 끝)); }
       S.첫 = true; this.조합(); },
-    조합(){ if(S.남 > 0) return; const 새 = new Map(S.실); if(S.조 && S.조.size === 새.size && [...새].every(([k, v]) => S.조.get(k) === v)) return; S.조 = 새; S.유 = null; this.쓰기(); 등록잠금갱신(); },
+    조합(){ if(S.남 > 0) return; const 새 = new Map(S.실); if(S.조 && S.조.size === 새.size && [...새].every(([k, v]) => S.조.get(k) === v)) return; S.조 = 새; S.유 = null; if(!저장도는()) this.쓰기(); 등록잠금갱신(); },
     유령키(){ if(!S.F || !S.F.size || !S.조 || !window.폼결과) return new Set(); const t = Date.now(); if(S.유 && S.유.조 === S.조 && t - S.유.t < 1000) return S.유.v;   /* 안 받은 조각에 들었을 줄 열쇠(입력폼 결과로 셈) */
       const 결 = 폼결과.결과(결이름) || {}, 있 = new Set(), v = new Set(); for(const z of S.조.values()) for(const x of ((z && z.줄) || [])) 있.add(x.열쇠);
       for(const k of Object.keys(결)) if(!있.has(k) && 폼들(이름, 결[k]).length) v.add(k);   /* 입력폼 문서가 있는데 받은 조각에 없는 열쇠 = 안 받은 조각 줄 */
@@ -3346,7 +3656,8 @@ function 보내기틀(이름, 짜기){
     준비(){ return !!(window.폼로그인 && S.머!==undefined && S.조!==null && !S.남 && S.옛판!==undefined); },   /* v2.199.0 셈할 자료 다 받음 */
     셈(){ return 전체로(() => this.셈속()); },   /* v2.224.0 셈 = 늘 전체(화면 흐름과 상관없음) */
     셈속(){ if(!this.준비()) return null;   /* v2.199.0 보낼 줄(잠긴 줄 = 옛 그대로까지) — 쓰기와 같은 셈 · 쓰지 않음 */
-      let 줄; try{ 줄 = 짜기(); }catch(e){ console.warn('보내기 셈 못 함', 이름, e); return null; } if(!줄) return null;
+      let 줄; try{ 줄 = 짜기(); }catch(e){ console.warn('보내기 셈 못 함', 이름, e); return null; } if(!줄) return null; const 지킴 = 지킴표();   /* v2.398.0 */
+      if(지킴 && 이름 === '외주계약') 줄 = 줄.map(r => Object.assign({}, r, { 외주계약등록:Object.assign({}, r.외주계약등록, { 공정별계약:r.외주계약등록.공정별계약.filter(z => !지킴.계약뺌(z.제품번호)) }) })).filter(r => r.외주계약등록.공정별계약.length);
       줄.forEach(r => { r.지문 = JSON.stringify(Object.assign({}, r, { 지문:undefined })); if(이름==='외주계약') r.지문 = 짧은지문(같은꼴(Object.assign({}, r, { 지문:undefined }))); });   /* v2.319.0 외주계약 지문 = 칸 이름 차례(같은꼴) — 창고가 돌려주는 칸 차례가 열 때마다 달라 같은 내용도 지문이 달랐음 */   /* 외주계약 = 거래처 한 줄에 모든 제품 계약이 들어 지문(줄 JSON)이 머리 문서를 키움 → 짧게 */
       const 옛 = 보내기모음(이름, S.머, S.조);
       const 옛자리 = new Map();
@@ -3359,14 +3670,15 @@ function 보내기틀(이름, 짜기){
         const 분만 = x => { if(이름 !== '품목') return false; const n = 새맵0.get(x.열쇠), 폼 = 폼품분류(x.열쇠); if(!n || !폼 || !n.품목등록 || !x.품목등록) return false;   /* v2.194.0 잠긴 품목 줄 = 분류만 다르고 새 분류 = 입력폼 문서면 새 줄 */
           const a = n.품목등록, b = x.품목등록, 분 = c => /^품목(대|중|소)분류$/.test(c); if([a.품목대분류, a.품목중분류, a.품목소분류].join('>') !== 폼.join('>')) return false;
           return Object.keys(a).every(c => 분(c) || a[c] === b[c]) && Object.keys(b).every(c => c in a) && JSON.stringify(n.임시 || []) === JSON.stringify(x.임시 || []); };
+        if(지킴 && 나눔키[이름] && 이름 !== '외주계약' && 이름 !== '창고' && 이름 !== '워크센터등록') 줄 = 줄.filter(x => 결들(결[x.열쇠]).length || !지킴.막새(품키(x.열쇠)));
         if(이름 === '외주계약') 줄 = 외계약합침(줄, 옛, 결);   /* v2.204.0 잠긴 거래처 = 입력폼 계약 줄 그대로 */
         if(이름 === '워크센터') 줄 = 대기열쇠넘김(줄, 옛, 결);   /* v2.320.0 열쇠에 워크센터가 든 메뉴 — 대기 옛 줄 자리 = 새 1순위 줄 */
         const 셈열쇠 = new Set(줄.map(x => x.열쇠));
-        const 막키 = new Set(이름 === '외주계약' ? [] : 옛.filter(x => { const st = 잠상태(이름, 결[x.열쇠]); return st && (옛지킴(이름, 결[x.열쇠]) || !셈열쇠.has(x.열쇠)) && !풀림(x.열쇠, st) && !폼같음(x.열쇠) && !분만(x); }).map(x => x.열쇠));   /* v2.320.0 대기 = 새로 셈한 줄(새 셈에 없는 대기 줄 = 전처럼 옛 줄 남김 — 대상 밖 제품 등) */   /* v2.169.0 열쇠마다(메뉴마다 — 같은 조각의 풀린 줄은 고쳐 보냄) */
+        const 막키 = new Set(이름 === '외주계약' ? [] : 옛.filter(x => { if(지킴 && 지킴.지킴(x.열쇠, 결[x.열쇠])) return true; const st = 잠상태(이름, 결[x.열쇠]); return st && (옛지킴(이름, 결[x.열쇠]) || !셈열쇠.has(x.열쇠)) && !풀림(x.열쇠, st) && !폼같음(x.열쇠) && !분만(x); }).map(x => x.열쇠));   /* v2.320.0 대기 = 새로 셈한 줄(새 셈에 없는 대기 줄 = 전처럼 옛 줄 남김 — 대상 밖 제품 등) */   /* v2.169.0 열쇠마다(메뉴마다 — 같은 조각의 풀린 줄은 고쳐 보냄) */
         if(막키.size){ const 옛맵 = new Map(옛.filter(x => 막키.has(x.열쇠)).map(x => [x.열쇠, x])), 새열쇠 = new Set(줄.map(x => x.열쇠)), 새맵 = new Map(줄.map(x => [x.열쇠, x]));
           줄 = 줄.map(x => 막키.has(x.열쇠) ? 옛맵.get(x.열쇠) : x); for(const x of 옛) if(막키.has(x.열쇠) && !새열쇠.has(x.열쇠)) 줄.push(x);
           for(const x of 옛맵.values()) 옛자리.set(x, 옛키(x));
-          if(이름 === '소요자재') 줄 = 줄.map(x => { if(!막키.has(x.열쇠)) return x; const y = 조달만고침(x, 새맵.get(x.열쇠)); if(y !== x) 옛자리.set(y, 옛자리.get(x)); return y; }); } }
+          if(이름 === '소요자재') 줄 = 줄.map(x => { if(!막키.has(x.열쇠) || (지킴 && 지킴.지킴(x.열쇠, 결[x.열쇠]))) return x; const y = 조달만고침(x, 새맵.get(x.열쇠)); if(y !== x) 옛자리.set(y, 옛자리.get(x)); return y; }); } }
       if(보내기흐름 && 이름 !== '창고' && 이름 !== '워크센터등록'){ const 옛조 = new Map(); if(S.조) for(const [id, v] of S.조) for(const x of ((v && v.줄) || [])) 옛조.set(x.열쇠, id);
         줄 = 흐름합침(이름, 줄, 옛, 보내기흐름, 흐름번셈(), 옛조, 옛자리, 결과모음(S)); }   /* v2.224.0 */
       return { 줄, 옛, 옛자리 }; },
@@ -3379,24 +3691,47 @@ function 보내기틀(이름, 짜기){
       if(옛 && 이름==='외주계약' && 외계약내용(옛)===외계약내용(줄)) return Promise.resolve('같음');   /* v2.319.0 외주계약 = 쓰는 내용(머리 열쇠·상태·사업단위·임시 · 계약 줄과 차례)이 같으면 안 씀 — 옛 지문(칸 차례 따라 달랐음)이 달라도 */ if(!옛 && !줄.length) return Promise.resolve('같음'); if(지문들(줄)===S.쓴) return Promise.resolve('같음');
       const 조각 = new Map(), 차례 = [], 넣 = k => { if(!조각.has(k)){ 조각.set(k, 이름==='외주계약' ? { 선:[] } : { 줄:[], 차례:[] }); 차례.push(k); } return 조각.get(k); };
       let 머리 = null;
-      if(이름==='외주계약'){ 머리 = 줄.map((r, i) => ({ 열쇠:r.열쇠, 상태:r.상태, 사업단위:r.외주계약등록.사업단위, 임시:r.임시, 지문:r.지문, 차례:i })); let n = 0;
-        줄.forEach(r => r.외주계약등록.공정별계약.forEach(x => { 넣(조각이름(지.get(x.제품번호) || x.제품번호)).선.push({ 열쇠:r.열쇠, 줄:x, i:n++ }); })); }
-      else if(!뺌) 줄.forEach((r, i) => { const z = 넣(곳(r)); z.줄.push(r); z.차례.push(i); });   /* v2.167.2 그대로 둔 옛 줄 = 옛 조각 */
-      else { const 옛차 = new Map(); for(const [id, v] of S.조) ((v && v.줄) || []).forEach((x, j) => 옛차.set(id + '\n' + x.열쇠, (v.차례 || [])[j]));   /* v2.318.0 안 받은 조각 줄 수를 모름 → 저장된 차례를 잇고(차례가 이어지면 그대로) 새·옮긴 줄만 앞 줄 바로 뒤 */
-        let L = -Infinity; 줄.forEach(r => { const k = 곳(r), s = 옛차.get(k + '\n' + r.열쇠), c = typeof s === 'number' && s > L ? s : (L === -Infinity ? 0 : L + 0.001); L = c; const z = 넣(k); z.줄.push(r); z.차례.push(c); }); }
+      if(이름==='외주계약'){ 머리 = 줄.map((r, i) => ({ 열쇠:r.열쇠, 상태:r.상태, 사업단위:r.외주계약등록.사업단위, 임시:r.임시, 지문:r.지문, 차례:i }));
+        /* v2.375.0 저장된 i 를 이음 → v2.399.0 거래처마다 따로(차례잇기) — i 는 한 거래처 안 줄 차례에만 쓰임(보내기모음·입력폼 nwAssemble 둘 다 거래처로 거른 뒤). 전: 거래처 차례만 바뀌어도 모든 조각을 다시 씀(12-27 제품 2개에 531조각) */
+        const 옛i = new Map(); if(S.조) for(const [id, v] of S.조) ((v && v.선) || []).forEach(y => { if(typeof y.i !== 'number') return; const k = id + '\n' + y.열쇠 + '\n' + 같은꼴(y.줄 ?? null), a = 옛i.get(k); if(a) a.push(y.i); else 옛i.set(k, [y.i]); });
+        for(const a of 옛i.values()) a.sort((p, q) => p - q);
+        줄.forEach(r => { const 계 = r.외주계약등록.공정별계약, id들 = 계.map(x => 조각이름(지.get(x.제품번호) || x.제품번호)), 번 = 차례잇기(계.map((x, j) => (옛i.get(id들[j] + '\n' + r.열쇠 + '\n' + 같은꼴(x ?? null)) || []).shift()));
+          계.forEach((x, j) => 넣(id들[j]).선.push({ 열쇠:r.열쇠, 줄:x, i:번[j] })); }); }
+      else { const 옛차 = new Map(); if(S.조) for(const [id, v] of S.조) ((v && v.줄) || []).forEach((x, j) => 옛차.set(id + '\n' + x.열쇠, (v.차례 || [])[j]));   /* v2.318.0 안 받은 조각 줄 수를 모름 → 저장된 차례를 이음 · v2.399.0 차례잇기 */
+        const 번 = 차례잇기(줄.map(r => 옛차.get(곳(r) + '\n' + r.열쇠))); 줄.forEach((r, i) => { const z = 넣(곳(r)); z.줄.push(r); z.차례.push(번[i]); }); }
       const 판옛 = S.머 && S.머.보내기 ? (S.머.보내기.판 || 0) : S.옛판;
       let 들 = 차례; if(뺌){ const 옛들 = (S.머 && S.머.보내기 && S.머.보내기.제품들) || [], 남 = 차례.filter(k => !뺌.has(k)); let j = 0; 들 = [];   /* v2.318.0 안 받은 조각 = 제품들 자리 그대로 */
         for(const id of 옛들){ if(뺌.has(id)) 들.push(id); else if(j < 남.length) 들.push(남[j++]); } while(j < 남.length) 들.push(남[j++]); }
       const 지금 = new Date().toISOString(), 새 = { 판:판옛 + 1, 고친때:지금, 나눔:true, 제품들:들 }; if(머리) 새.머리 = 머리;
       S.쓰는중 = true; S.쓴 = 지문들(줄);
-      const { doc, setDoc } = window.fbRead, 칸들 = 이름==='외주계약' ? ['선'] : ['줄','차례'];
-      const 쓸 = [...조각].filter(([k, v]) => { if(뺌 && 뺌.has(k)) return false; const o = S.조.get(k), 꼴 = 보내기흐름 ? 같은꼴 : JSON.stringify; return !o || 칸들.some(f => 꼴(o[f] ?? null) !== 꼴(v[f])); })   /* v2.224.0 흐름 보내기 = 값이 같은 조각(다른 흐름)은 안 씀 */
-        .map(([k, v]) => setDoc(doc(window.db, ...보내기자리, 이름, '제품', k), Object.assign({}, v, { 고친때:지금 }), { mergeFields:칸들.concat(['고친때']) }));   /* 결과(입력폼이 씀) 칸은 안 건드림 */
-      return Promise.all(쓸).then(() => setDoc(doc(window.db, ...보내기자리, 이름), { 보내기:새, 고친때:지금, 출처:'발주역입력 영림원품목등록' }, { mergeFields:['보내기','고친때','출처'] }))
+      const { doc, setDoc, writeBatch } = window.fbRead, 칸들 = 이름==='외주계약' ? ['선'] : ['줄','차례'];
+      /* v2.419.0 줄 내용이 같으면 차례 번호·놓인 순서만 바뀐 조각은 안 씀(저장된 번호 그대로 = 줄 세우는 데만 쓰임). 전: 마틴 6제품 저장에 끝난 제품 80개 조각까지 다시 올려 41초 */
+      const 줄꼴 = v => (v.선 ? v.선.map(({ i, ...y }) => 같은꼴([y, typeof i])) : (v.줄 || []).map((r, j) => 같은꼴([r, typeof (v.차례 || [])[j]]))).sort().join('\n');
+      const 쓸 = [...조각].filter(([k, v]) => { const o = S.조.get(k); return !(뺌 && 뺌.has(k)) && (!o || 줄꼴(o) !== 줄꼴(v)); })
+        .map(([k, v]) => [doc(window.db, ...보내기자리, 이름, '제품', k), Object.assign({}, v, { 고친때:지금 }), { mergeFields:칸들.concat(['고친때']) }]);   /* 결과(입력폼이 씀) 칸은 안 건드림 */
+      const 머리쓸 = [doc(window.db, ...보내기자리, 이름), { 보내기:새, 고친때:지금, 출처:'발주역입력 영림원품목등록' }, { mergeFields:['보내기','고친때','출처'] }];
+      /* v2.417.0 조각마다 따로 쓰면 저장소가 한 줄로 세워 하나씩 처리(22제품 7.7초) → 묶어서 한 번에. 머리는 늘 조각 뒤(한 묶음이면 같이 = 다 되거나 다 안 됨) · 묶음이 거절되면(아무것도 안 써짐) 전처럼 하나씩 */
+      const 하나씩 = 목 => Promise.all(목.map(x => setDoc(...x))), 묶어 = async 목 => { const b = writeBatch(window.db); for(const x of 목) b.set(...x); await b.commit(); };
+      const 짐 = []; let 글 = 0; for(const x of 쓸){ const n = JSON.stringify(x[1]).length; if(!짐.length || 짐.at(-1).length >= 100 || 글 + n > 1000000){ 짐.push([]); 글 = 0; } 짐.at(-1).push(x); 글 += n; }
+      const 쓴다 = 짐.length === 1 ? 묶어(쓸.concat([머리쓸])).catch(() => 하나씩(쓸).then(() => setDoc(...머리쓸))) : Promise.all(짐.map(목 => 묶어(목).catch(() => 하나씩(목)))).then(() => setDoc(...머리쓸));
+      return 쓴다
         .then(() => '씀', e => { console.warn('보내기 못 씀', 이름, e); S.쓴 = null; return '못씀'; }).finally(() => { S.쓰는중 = false; }); } };
 }
 const 임시들 = (o, 필) => 필.filter(k => !String(o[k] ?? '').trim());
 const 확정 = () => { const 품 = 보일품목(); return 품 && 공정읽음 && !품.some(o => !o.확) ? 품 : null; };
+/* v2.398.0 등록저장 때 입력 중인 앞 묶음(window.등록지킴 — 등록저장.js 지킴셈) 안 건드리기
+   지킴(k, 결) = 입력폼 문서가 있는 줄 → 보낸 줄 그대로 · 막새(c) = 그 품번을 쓰는 제품이 모두 입력 중 → 문서 없는 줄도 안 보냄(새 제품이 같이 쓰는 부속은 보냄) */
+function 소유제품(){ const 모 = new Map(), 더 = (c, m) => { if(!모.has(c)) 모.set(c, new Set()); 모.get(c).add(m); }, I = k => 품목칸.indexOf(k), pi = I('품번'), ai = I('품목자산분류'), mi = I('모품목(상위 품번)'), 보 = 한제품번호() || new Set(), 글 = (r, i) => i < 0 ? '' : String(r.v[i] ?? '').trim();
+  for(const r of [].concat(...품목조각)){ const p = 글(r, pi), m = 글(r, ai) === '반제품' ? 글(r, mi) : p; if(p && 보.has(m)) 더(p, m); }
+  for(const z of (재공품들() || [])) if(z.번) for(const m of (모.get(z.p) || [z.p])) 더(z.번, m);
+  return 모; }
+function 지킴표(){ const g = window.등록지킴; if(!g) return null; if(g.표) return g.표;
+  const 모 = 전체로(소유제품), 제 = new Set(); for(const c of g.품){ const a = 모.get(c); if(a && a.size === 1) 제.add([...a][0]); }
+  const 막새 = c => { const a = 모.get(c); return !!a && [...a].every(m => 제.has(m)); };
+  return g.표 = { 막새, 지킴:(k, 결) => { const c = String(k).split('\t')[0]; return 결들(결).length > 0 && (g.번.has(c) || 막새(c)); }, 계약뺌:c => g.번.has(c) || 막새(c), 제 }; }
+/* 입력 중인 묶음 말고 등록저장할 품목 수 */
+window.등록새제품 = g => { const 결 = window.폼결과 && 폼결과.결과('품목'), 품 = 보일품목(); if(!결 || !품) return 0; const 모 = 소유제품(), 제 = new Set(); for(const c of g.품){ const a = 모.get(c); if(a && a.size === 1) 제.add([...a][0]); }
+  return 품.filter(o => !결들(결[o.p]).length && ![...(모.get(o.p) || [])].every(m => 제.has(m))).length; };
 const 보내기들 = {
   재공품:보내기틀('재공품', () => 재공품줄들()),   /* v2.105.0 나눔 문서로 */
   워크센터:보내기틀('워크센터', () => 워크센터줄들()),
@@ -3455,10 +3790,17 @@ const 보내기들 = {
 function 모두보내기(){ for(const k in 보내기들) 보내기들[k].쓰기(); }   /* v2.199.0 보내기허락 없으면 아무것도 안 함 */
 let 보내기허락 = false;
 async function 보내기다쓰기(흐){   /* v2.224.0 흐 = 그 흐름 줄만 · v2.199.0 등록저장 — 보내기 메뉴 모두 셈해 쓰고 끝날 때까지 기다림 · 하나라도 셈 못 함·못 씀 = 그 이름들 */
+  if(!입력쓸만()) return ['손으로 고친 값 못 읽음'];   /* v2.381.0 자동 값만 넘어가지 않게 */
   if(!공정쓸만()) return ['입력폼 공정흐름 못 읽음'];   /* v2.276.0 */
+  if(!조립단가읽음) return ['조립비·철물비 못 읽음(입력폼 승인된 로그인 필요)'];   /* 빈 외주단가가 넘어가지 않게 */
+  if(!본사재단자재) return ['현진 구매+가공품목 못 읽음'];   /* v2.377.0 재단 자재를 모른 채 외주계약이 넘어가지 않게 */
   const 못 = []; 보내기허락 = true; 보내기흐름 = 흐 === '조혼' ? '조혼' : '기존';
-  try{ await 흐름표지쓰기(); for(const k in 보내기들){ const r = await 보내기들[k].쓰기(); if(r === '안됨' || r === '못씀' || r === '막음') 못.push(k + ' ' + r); } }
-  finally{ 보내기허락 = false; 보내기흐름 = null; }
+  const 잰 = window.보내기잰 = {}; let t = Date.now(); const 재 = n => { const u = Date.now(); 잰[n] = Math.round((u - t) / 100) / 10; t = u; };   /* v2.374.0 보내기 안 걸린 초(등록저장 「걸린」 에 붙음) */
+  try{ await 흐름표지쓰기(); 재('보내기 흐름표지'); 흐름번메모 = 전체로(흐름번셈속); 재('보내기 흐름셈');   /* 흐름표지(옛 조혼) 쓴 뒤 셈 — 각 보내기가 부르던 흐름번셈과 같은 값 */
+    const 키 = Object.keys(보내기들), 일 = 키.map(k => { const u = Date.now(), p = 보내기들[k].쓰기(); 잰['보내기 셈 ' + k] = Math.round((Date.now() - u) / 100) / 10; return p; }); t = Date.now();   /* v2.370.0 9가지를 차례로 → 한꺼번에(셈은 그대로 차례, 쓰기 기다림만 겹침) */
+    흐름번메모 = null; const 결 = await Promise.all(일); 재('보내기 쓰기');
+    키.forEach((k, i) => { const r = 결[i]; if(r === '안됨' || r === '못씀' || r === '막음') 못.push(k + ' ' + r); }); }
+  finally{ 보내기허락 = false; 보내기흐름 = null; 흐름번메모 = null; }
   return 못; }
 function 보내기준비(){ return 흐름표지 !== undefined && Object.values(보내기들).every(b => b.준비()); }
 function 공개자재구독(){}   /* v2.186.0 공개 사본 안 읽음(로그인 전 = 빈 값) — 사장님(11-28) 「로그인이 될 때까지 안 나오게 하면 되잖아」 → 「바꿔」 */
@@ -3500,12 +3842,12 @@ function 입력구독(){
     if(JSON.stringify(새) === JSON.stringify(동일묶음)) return; 동일묶음 = 새; 동일짝셈(); 고른제품바뀜(); 칸칠(); }, () => {});
   onSnapshot(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_조혼생산제품정보', '_보내기'), d => {   /* v2.159.0 조혼생산제품정보 메뉴 체크 줄 */
     const 줄 = (d.exists() && d.data().줄) || [], 글자 = JSON.stringify(줄); if(글자 === 조혼판) return; 조혼판 = 글자;
-    조혼원 = 줄; 조혼줄 = 줄.map(r => ({ v:r.v || [], 행:r.행, 조혼:true })); 조혼값 = new Map(줄.map(r => [r.열쇠, r.값 || {}])); 조혼맞춤예약();
+    조혼원 = 줄; 조혼줄 = 줄.map(r => ({ v:r.v || [], 행:r.행, 조혼:true })); 조혼값 = new Map(줄.map(r => [r.열쇠, r.값 || {}])); 셈기억.clear(); 조혼맞춤예약();
     if(!품목원.length || 품목원.some(x => !x)) return;
-    캐시비움(); 품목조각 = 공통적용(); 캐시비움(); try{ if(받은[품목시트]) 품목표다시(); }catch(e){}
+    캐시비움(); 품목조각 = 공통적용(); 셈기억.clear(); 캐시비움(); try{ if(받은[품목시트]) 품목표다시(); }catch(e){}
     try{ 고른제품바뀜(); }catch(e){} }, () => {});
   onSnapshot(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_조혼생산제품정보', '_가공단가'), d => { 조혼단가줄 = (d.exists() && d.data().줄) || []; }, () => {});   /* v2.249.0 조혼단가 */
-  onSnapshot(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_조혼생산제품정보', '_입력'), d => { 조혼입력 = d.exists() ? d.data() : {}; 조혼맞춤예약(); }, () => {});   /* v2.237.0 */
+  onSnapshot(doc(window.db, 'artifacts','vivivic-4b7ef','public','data','발주역입력_조혼생산제품정보', '_입력'), d => { const 옛 = JSON.stringify((조혼입력 || {}).단품 || {}); 조혼입력 = d.exists() ? d.data() : {}; if(JSON.stringify(조혼입력.단품 || {}) !== 옛) 고른제품바뀜(); 조혼맞춤예약(); }, () => {});   /* v2.237.0 */
   onSnapshot(doc(window.db, ...창고자리, '_고른제품'), d => { const 새 = d.exists() && Array.isArray(d.data().제품) ? d.data().제품.map(String) : null, 글자 = JSON.stringify(새);   /* v2.94.0 */
     if(글자 === 고른제품글) return; 고른제품글 = 글자; 고른제품 = 새 ? new Set(새) : null; 정렬모두풀기(); 고른제품바뀜(); }, () => {});
   입력나눔구독();   /* v2.105.0 _입력 → 발주역입력_영림원품목등록_입력/{조각} */
@@ -3535,8 +3877,8 @@ const 바탕 = t => t.replace(/[A-Z]+$/, '') || t;
 let 공규칙 = null;
 function 공규칙셈(){
   const 꼬 = new Map(), 바 = new Map(), 넣 = (m,k,v,p) => { if(!m.has(k)) m.set(k, new Map()); const x = m.get(k); x.set(v, (x.get(v)||new Set()).add(p)); };
-  for(const [p,t] of 공꼬리){ const v = 원값(p,'공정흐름').trim();   /* v2.96.0 손 값만 */ if(!v || !공정목록.includes(v)) continue; 넣(꼬,t,v,p); 넣(바,바탕(t),v,p); }
-  공규칙 = { 꼬, 바 };
+  for(const [p,t] of 공꼬리){ const v = 원값(p,'공정흐름').trim();   /* v2.96.0 손 값만 */ if(!v || !공정목록.includes(v) || AMT통합인(v)) continue;   /* v2.371.1 AMT통합가공 = 그 제품만 고른 흐름 — 배우면 다른 제품 같은 부속명으로 번지고, 값이 갈려 원래 자동값도 사라짐 */ 넣(꼬,t,v,p); 넣(바,바탕(t),v,p); }
+  공규칙 = { 꼬, 바 }; 셈기억.clear();
 }
 function 공자동(p){   /* → {v, 근거} 또는 null */
   if(값(p,'공정흐름').trim()) return null;
@@ -3544,8 +3886,9 @@ function 공자동(p){   /* → {v, 근거} 또는 null */
   if(!공규칙) 공규칙셈();
   const 하나 = (x, 이름) => x && x.size===1 ? (([v,ps]) => ({ v, 근거:`자동 — _${이름} ${ps.size}줄` }))([...x][0]) : null;
   const 꼬 = 공규칙.꼬.get(t);
-  if(꼬) return 하나(꼬, t);
-  return 하나(공규칙.바.get(바탕(t)), 바탕(t));
+  const 배 = 꼬 ? 하나(꼬, t) : 하나(공규칙.바.get(바탕(t)), 바탕(t)); if(배) return 배;
+  if(본재중 || !공정목록.includes('재단')) return null;   /* v2.377.0 합판코드 값이 다시 공정흐름을 물음(NC빈칸) → 한 번만 */
+  본재중 = true; try{ return 본사재단(p, '재단') ? { v:'재단', 근거:'자동 — 현진 구매+가공 재단 자재' } : null; }finally{ 본재중 = false; }
 }
 /* v2.7.0 목록에 없는 공정흐름 값 = 빨강 + title (값은 그대로) */
 const 공밖 = p => { const v = 값(p,'공정흐름').trim(); return 공정읽음 && !!v && !공정목록.includes(v); };
@@ -3555,25 +3898,25 @@ function 공정칠(){
   통.querySelectorAll('td.편[data-k="공정흐름"]').forEach(td => {
     const 밖 = 공밖(td.parentNode.dataset.p) && !td.classList.contains('편집중');
     const 자 = !td.classList.contains('편집중') && 공자동(td.parentNode.dataset.p);   /* v2.8.0 */
-    if(!td.classList.contains('편집중')) td.textContent = 자 ? 자.v : 값(td.parentNode.dataset.p, '공정흐름');
+    if(!td.classList.contains('편집중')) 글넣기(td, 자 ? 자.v : 값(td.parentNode.dataset.p, '공정흐름'));
     td.classList.toggle('공자동', !!자);
     td.classList.toggle('목록밖', 밖); if(밖) td.title = '입력폼 공정흐름에 없음'; else if(자) td.title = 자.근거; else td.removeAttribute('title');
   });
   통.querySelectorAll('td.편[data-k="공정흐름"]').forEach(td => { if(td.classList.contains('편집중')) return; const p = td.parentNode.dataset.p, 모 = [...(색모.get(p) || [])].filter(제켬); if(!모.length) return;   /* v2.364.0 */
-    if(제통합줄(p)){ const 손 = !!원값(p, 부흐름칸).trim(); if(제통합흐름(p) && !손){ td.classList.add('공자동'); td.classList.remove('저장값'); td.title = '제품 공정흐름 「' + AMT조립 + '」 — 원래 흐름 「' + (본흐름(p) || '빈칸') + '」'; } }
+    if(제통합줄(p)){ const 손 = !!원값(p, 부흐름칸).trim(); if(제통합흐름(p) && !손){ td.classList.add('공자동'); td.title = '제품 공정흐름 「' + AMT조립 + '」 — 원래 흐름 「' + (본흐름(p) || '빈칸') + '」'; } }
     else if(!조혼값.has(p)) td.title = '다른 제품도 함께 쓰는 부속 — 그대로 둠'; });
   통.querySelectorAll('td[data-k="' + 제흐름칸 + '"]').forEach(td => { if(td.classList.contains('편집중')) return; const p = td.parentNode.dataset.p, 왜 = 제흐름왜(p);
-    td.textContent = 값(p, 제흐름칸); td.classList.toggle('편', !왜); td.classList.toggle('드롭칸', !왜); td.classList.toggle('막음', !!왜); td.classList.toggle('저장값', 제켬(p)); td.dataset.알림 = 왜; td.title = 왜 || (제켬(p) ? '화면 표시 — 영림원·입력폼 제품 흐름은 「조립」' : ''); });
-  엣지칠(); 필름칠(); 합판칠(); 보링칠(); 동일칠(); 투입칠(); 기본꼭칠(); 고정칠();   /* v2.241.0 고정칠 · v2.40.0 · v2.41.0 · v2.51.0 · v2.90.0 · v2.96.0 · v2.99.0 */
+    글넣기(td, 값(p, 제흐름칸)); td.classList.toggle('편', !왜); td.classList.toggle('드롭칸', !왜); td.classList.toggle('막음', !!왜); td.dataset.알림 = 왜; td.title = 왜 || (제켬(p) ? '화면 표시 — 영림원·입력폼 제품 흐름은 「조립」' : ''); });
+  엣지칠(); 필름칠(); 합판칠(); 보링칠(); 동일칠(); 투입칠(); 기본꼭칠(); 고정칠(); if(window.추천칠) 추천칠(통);   /* v2.241.0 고정칠 · v2.40.0 · v2.41.0 · v2.51.0 · v2.90.0 · v2.96.0 · v2.99.0 */
   const 머 = 통.querySelector('th.단서:not(.소요):not(.두께):not(.엣지):not(.보링)');   /* v2.22.0 입력폼 공정흐름을 못 읽음 = 주황 머리 */
-  if(머){ 머.classList.toggle('공정못', !!공정못); 머.title = 공정못 ? '입력폼 공정흐름을 읽지 못함 — ' + 공정못 : '영림원 칸 아님 — BOM 연동용 · 목록 = 입력폼 공정흐름 완료'; }
+  if(머){ 머.title = 공정못 ? '입력폼 공정흐름을 읽지 못함 — ' + 공정못 : '영림원 칸 아님 — BOM 연동용 · 목록 = 입력폼 공정흐름 완료'; }
   BOM공정칠();
 }
 /* v2.22.0 목록 = 입력폼 공정흐름 완료 — 로그인 있으면 erp_flows(폼공정), 없거나 못 읽으면 공개 사본 발주역입력_영림원폼/_공정흐름(공개공정, 입력폼·결과맞추기.py 가 씀) */
 let 폼공정 = null, 공개공정 = null, 폼공정왜 = '', 공개공정왜 = '', 공정못 = '';
 function 공정목록받기(){
   const 목 = 폼공정 || 공개공정;
-  공정읽음 = !!목; 공정목록 = 목 ? [...new Set(목)] : [];
+  공정읽음 = !!목; 공정목록 = 목 ? [...new Set(목)] : []; 셈기억.clear();
   공정못 = !목 && 폼공정왜 && 공개공정왜 ? 폼공정왜 + ' · ' + 공개공정왜 : '';   /* 둘 다 못 읽었을 때만 */
   공정칠();
 }
@@ -3595,12 +3938,15 @@ window.폼공정받음 = (줄, 왜) => {
 };
 function 공정목록구독(){}   /* v2.186.0 공개 사본 안 읽음(로그인 전 = 빈 값) — 사장님(11-28) 「로그인이 될 때까지 안 나오게 하면 되잖아」 → 「바꿔」 */
 
-function 칸칠(){
+/* v2.399.0 같은 글이면 안 씀 — 칸 3,200개를 다시 쓰면 값이 같아도 브라우저가 표 전체를 다시 놓음(한 번 약 1초) */
+function 글넣기(td, v){ v = String(v ?? ''); if(td.textContent !== v) td.textContent = v; }
+function 칸칠(){ return 잠김모아(칸칠속); }   /* v2.402.0 */
+function 칸칠속(){
   const 통 = 받은[품목시트]; if(!통 || !통.querySelector) return;
   통.querySelectorAll('td.편').forEach(td => {
     if(td.classList.contains('편집중')) return;
     const p = td.parentNode.dataset.p, k = td.dataset.k;
-    td.textContent = 값(p,k); td.classList.toggle('저장값', 파랑(p,k));
+    if(k !== '공정흐름' && !(수량칸(k) && td.dataset.반 === '1')) 글넣기(td, 값(p,k));   /* 이 두 칸 글 = 바로 아래 공정칠·보링칠 */
   });
   공정칠();
 }
@@ -3627,7 +3973,7 @@ function 조립짜기(칸){
   const 합수 = rs => { const a = rs.map(줄수); return a.every(x => x !== '' && isFinite(Number(x))) ? String(Math.round(a.reduce((t, x) => t + Number(x), 0) * 1e6) / 1e6) : ''; };
   const 놓은 = new Set();
   for(const r of 줄){
-    if(String(r.v[ai]??'').trim()!=='반제품') continue;
+    if(r.판 || String(r.v[ai]??'').trim()!=='반제품') continue;   /* v2.393.0 판 = 도어 밑 */
     const m = String(r.v[mi]??'').trim(), p = 제.get(m); if(!p) continue;
     const 열 = m + '\t' + String(r.v[pi]??'').trim(), 여럿 = (진합.get(열) || []).length > 1;
     if(여럿){ if(놓은.has(열)) continue; 놓은.add(열); }
@@ -3685,17 +4031,20 @@ function 가공만들기(칸){   /* → Map 반제품 품번 → [줄] (품목�
         if(짝){ const 가 = 자재찾기(합);   /* v2.173.0 구매+가공 = 원장 한 장 + 가공 한 장(같은 1/n — 사장님 「원장 한 장 = 가공 한 장」) */
           새('재단', { 명:가 && 가.name, 번:합, 규:가 && 가.spec, 단:'EA', 자:n ? 1 : null, 모:n || null, 비:n ? `가공 — 원장 1매에 1장 · 원장 1매에서 ${n}개` : null }); } }
       if(공==='엣지'){ const 자 = 필 ? 자재찾기(필) : null, 량 = 필름값(p, 규 || '');   /* v2.42.0 화면 필름 소요량 계산값 */
-        새('엣지', { 명:자 && 자.name, 번:필, 규:자 && 자.spec, 단:'M', 자:량 || null, 모:량 ? 1 : null }); }
+        새('엣지', { 명:자 && 자.name, 번:필, 규:자 && 자.spec, 단:'M', 자:량 || null, 모:량 ? 엣지분모(필, 자 && 자.spec) : null }); }
+      { const 판 = 판지도.get(p); if(판) for(const w of 판.자재){ const 자 = 자재찾기(w.번), 량 = Number(w.량) > 0 ? Number(w.량) : null;   /* v2.393.0 */
+        새('NC', { 명:자 && 자.name, 번:w.번, 규:자 && 자.spec, 단:'EA', 자:량 && 1, 모:량, 비:량 ? `원장 1매에서 ${량}개` : null }); } }
       if(접미열쇠(공) === 'nc멤브레인'){ const g = 공통번묶(p); if(g && g.진아){   /* v2.233.0 진아 공통반자재 자신의 NC멤브레인 = 원장 + 필름(제품 BOM 에는 완성 반자재만) */
+        const 적힌 = new Set(진아원장줄(g).map(x => x.번));   /* v2.418.0 짝 원장이 단가표에 따로 적혀 있으면 그 줄만(두 번 소진 막음) */
         for(const w of 진아원장줄(g)){ 새('NC', { 명:w.명, 번:w.번, 규:w.규, 단:'EA', 자:w.량 ? 1 : null, 모:w.량 || null, 비:w.량 ? `원장 1매에서 ${w.량}개` : null, 임:w.임 });
           const 짝 = 가공쌍.get(w.번), 원 = 짝 ? 자재찾기(짝) : null;   /* v2.321.0 구매+가공 가공품 밑 = 짝 원장 한 장(같은 1/n — 현진 재단 줄과 같음) · 짝 = 보드매입현황 _가공품목_ 저장값 */
-          if(짝) 새('NC', { 명:원 && 원.name, 번:짝, 규:원 && 원.spec, 단:'EA', 자:w.량 ? 1 : null, 모:w.량 || null, 비:w.량 ? `원장 — 가공 1매에 1장 · 원장 1매에서 ${w.량}개` : null }); }
+          if(짝 && !적힌.has(짝)) 새('NC', { 명:원 && 원.name, 번:짝, 규:원 && 원.spec, 단:'EA', 자:w.량 ? 1 : null, 모:w.량 || null, 비:w.량 ? `원장 — 가공 1매에 1장 · 원장 1매에서 ${w.량}개` : null }); }
         for(const f of 진아필름줄(g)) 새('NC', { 명:f.명, 번:f.번, 규:f.규, 단:'M', 자:1, 모:f.량, 비:`필름 1M에서 ${f.량}개` }); } }   /* v2.229.0 */
       if(통합흐름(f.v)){   /* v2.160.0 공정흐름 조혼가공통합 = 그 한 공정 소요자재 = 원장(합판코드·재단률) + 엣지필름(필름코드·필름 소요량, 엣지 있을 때) — 1119 「가공」 한 공정 밑 합판·필름 꼴 */
         const 자 = 합 ? 자재찾기(합) : null, 재 = 재단셈(p, 글(r.v, mi), 글(r.v, gi)), n = 재.n || '';
         새('재단', { 명:자 && 자.name, 번:합, 규:자 && 자.spec, 단:'EA', 자:n ? 1 : null, 모:n || null, 비:n ? `원장 1매에서 ${n}개` : null });
         const 엣0 = AMT통합인(f.v) && (엣지없부속(p) || (값(p,'엣지W').trim() === '0' && 값(p,'엣지D').trim() === '0'));   /* v2.361.0 엣지 없는 부속 = 필름 줄 없음 */
-        if(엣지있음(p) && !엣0){ const 자2 = 필 ? 자재찾기(필) : null, 량 = 필름값(p, 규 || ''); 새('엣지', { 명:자2 && 자2.name, 번:필, 규:자2 && 자2.spec, 단:'M', 자:량 || null, 모:량 ? 1 : null }); } }
+        if(엣지있음(p) && !엣0){ const 자2 = 필 ? 자재찾기(필) : null, 량 = 필름값(p, 규 || ''); 새('엣지', { 명:자2 && 자2.name, 번:필, 규:자2 && 자2.spec, 단:'M', 자:량 || null, 모:량 ? 엣지분모(필, 자2 && 자2.spec) : null }); } }
     });
     out.set(p, 줄);
   }
@@ -3714,9 +4063,33 @@ function BOM줄짜기(칸){   /* 조립 줄(제품마다) 뒤에 그 반제품�
     for(const r of 줄){ const s = String(r.v[bi]??'').trim(); r.v = r.v.slice(); r.v[hi] = s ? (모들.has(s) ? '1' : '0') : ''; } }
   return 줄;
 }
+/* v2.396.0 등록 완료(입력폼 「완료」) 품번 = BOM·소요자재 화면만 입력폼 문서 값 그대로 — 자동 규칙은 완료 품번에서 멈춰(완료잠긴번) 셈 값이 비거나 다름 · 보내기(BOM줄짜기·짜)는 안 바꿈 */
+const 폼완문 = (n, p) => { const d = window.폼로그인 && window.폼결과 ? 폼결과.문서(n, p) : null; return d && d.status === '완료' && !d.ylwGone ? d : null; };
+function 소요폼줄(짠){ if(!짠) return 짠;
+  const 묶 = new Map(), 머리 = new Map(), 줄 = [];
+  for(const r of 짠.소요자재){ const p = 칸글(r[1]); if(!묶.has(p)) 묶.set(p, []); 묶.get(p).push(r); }
+  for(const r of 짠.공정){ const p = 칸글(r[1]); if(!머리.has(p)) 머리.set(p, r.slice(0, 8)); }
+  for(const [p, 머] of 머리){ const d = 폼완문('소요자재', p); if(!d || !(d.mats || []).length){ 줄.push(...(묶.get(p) || [])); continue; }
+    for(const m of d.mats){ const 뒤 = '@' + m.proc + '@' + m.ccode, 편 = (k, v) => ({ v:v ?? '', 편:{ p, k:k + 뒤 } });   /* 편 = 이 줄이 잠긴 품번 줄임을 잠김칠이 아는 자리(완료라 못 고침) */
+      줄.push(머.slice(0, 7).concat([d.flow, m.order, m.proc, m.cname, m.ccode, m.cspec, m.inunit, m.qn, m.qd, 편('조달', m.supply), m.asset, m.srev, m.inLoss, m.outLoss, 편('위치', m.pos), 편('특이', m.note)])); } }
+  return Object.assign({}, 짠, { 소요자재:줄 }); }
+const BOM폼칸 = { 표시순서:'order', 공정:'proc', 하위품명:'cname', 하위품번:'ccode', 하위규격:'cspec', 하위BOM차수:'cver', 투입단위:'inunit', '소요량(분자)':'qn', '소요량(분모)':'qd', 사내Loss율:'inLoss', 사외Loss율:'outLoss', 적용시작일:'from', 적용종료일:'to', 조립위치:'pos', 비고:'note', 비고1:'note1', 비고2:'note2', 비고3:'note3', 비고4:'note4', 비고5:'note5', 기준단위:'baseUnit', 품목자산분류:'asset' };
+function BOM화면줄(칸){ const 짠 = BOM줄짜기(칸); if(!짠) return 짠;
+  const mi = 칸.indexOf('모품목번호'), 묶 = new Map(), 글 = r => String(r.v[mi] ?? '').trim();
+  for(const r of 짠){ const p = r.m || 글(r); if(!묶.has(p)) 묶.set(p, []); 묶.get(p).push(r); }
+  for(const o of 보일품목() || []) if(!묶.has(o.p)) 묶.set(o.p, []);
+  const 밖 = [], 놓음 = new Set();
+  const 놓기 = p => { if(놓음.has(p)) return; 놓음.add(p); const rs = 묶.get(p), 제 = 폼완문('BOM', p); if(!제){ 밖.push(...rs); return; }
+    const 번들 = new Set(((폼완문('소요자재', p) || {}).procs || []).map(x => String(x.pcode || '').trim()).filter(Boolean)); for(const r of rs) if(글(r)) 번들.add(글(r)); 번들.delete(p); 번들.add(p);   /* 앞 공정 재공품 → 자신 */
+    for(const q of 번들){ const d = 폼완문('BOM', q); if(!d){ 밖.push(...rs.filter(r => 글(r) === q)); continue; }
+      const 겉 = { 모품목명:d.pname, 모품목번호:d.pcode, 모품목규격:d.pspec, 모품목BOM차수:d.pver, 모품목단위:d.punit };
+      for(const y of d.rows || []) 밖.push({ v:칸.map(k => k in 겉 ? 겉[k] : k === '하위유무' ? (y.hasSub ? '1' : '0') : k in BOM폼칸 ? y[BOM폼칸[k]] ?? '' : ''), m:p, 폼:true, 재모:q !== p }); }
+    for(const y of 제.rows || []) if(묶.has(y.ccode)) 놓기(y.ccode); };   /* 제품 바로 아래 그 반제품 */
+  for(const p of 묶.keys()) 놓기(p);
+  return 밖; }
 function BOM다시(){
   if(!BOM원 || !받은[BOM시트]) return;
-  const 짠 = BOM줄짜기(BOM원.칸); if(!짠) return;
+  const 짠 = BOM화면줄(BOM원.칸); if(!짠) return;
   if(JSON.stringify(짠.map(r => r.v))===BOM거름) return;   /* 같으면 안 만듦 */
   const 옛 = 받은[BOM시트], 자리 = [옛.scrollLeft, 옛.scrollTop];
   받은[BOM시트] = 표만들기(BOM원.칸, [], BOM시트);
@@ -3732,11 +4105,14 @@ function BOM다시(){
    흐름 이름 = 입력폼 공정흐름 완료(공정목록) 중 공정 차례가 남은 공정과 똑같은 것 · 없으면 흐름 없음(밖) + 품목등록업로드 공정흐름 칸 빨강(까닭 마우스) · 빈칸 = 0 아님(전처럼) ·
    원흐름 = 칸 값 그대로(보링수량 칸 켜기·보링수량 필수 판단은 이것 — 0 을 지우거나 바꾸면 원래대로) */
 const 보링0 = p => { const v = String(값(p,'보링수량') ?? '').trim(); return v !== '' && Number(v.replace(/,/g, '')) === 0; };
-function BOM흐름(p){ const f = 원흐름(p); if(!f.v || !보링0(p)) return f;
+const BOM흐름기억 = 기억셈('B', p => BOM흐름셈(p)), 원흐름기억 = 기억셈('원', p => 원흐름셈(p));   /* v2.400.0 */
+function BOM흐름(p){ return BOM흐름기억(p, ''); }
+function 원흐름(p){ return 원흐름기억(p, ''); }
+function BOM흐름셈(p){ const f = 원흐름(p); if(!f.v || !보링0(p)) return f;
   const 공들 = 흐름공정(f.v).공들; if(!공들.includes('보링')) return f;
   const 남 = 공들.filter(x => x !== '보링'), 이름 = 남.length ? (공정목록 || []).find(n => { const g = 흐름공정(n).공들; return g.length === 남.length && g.every((x, i) => x === 남[i]); }) : '';
   return 이름 ? Object.assign({}, f, { v:이름, 보0:f.v }) : { v:'', 자:false, 밖:true, 보0:f.v, 보0못:남.join('-') }; }
-function 원흐름(p){ const v = 값(p,'공정흐름').trim(); if(v) return 공정목록.includes(v) ? { v, 자:false } : { v:'', 자:false, 밖:true };   /* v2.22.0 입력폼 공정흐름에 없는 값 = 안 씀 */
+function 원흐름셈(p){ const v = 값(p,'공정흐름').trim(); if(v) return 공정목록.includes(v) ? { v, 자:false } : { v:'', 자:false, 밖:true };   /* v2.22.0 입력폼 공정흐름에 없는 값 = 안 씀 */
   const a = 공자동(p); return a ? { v:a.v, 자:true } : { v:'', 자:false }; }
 function BOM공정칠(뺌){   /* v2.279.0 뺌 = 바로 앞에서 BOM다시·계산그리기를 막 한 때(연동칠) · 칠묶 = 바로 뒤 연동칠이 함(다시칠예약) — 같은 자료로 또 셈하지 않음 */
   if(!뺌 && !칠묶){ BOM다시();   /* v2.21.0 공정흐름이 바뀌면 가공 줄 수도 바뀜 */
@@ -3843,8 +4219,8 @@ function 재단률칠(td){   /* v2.109.0 재단편집 값만 · 없으면 빈칸
   if(!td || td.classList.contains('편집중')) return;
   const 번 = td.dataset.번, r = 재단셈(번, td.dataset.모, td.dataset.규);
   td.classList.remove('재단못');
-  if(r.n){ td.textContent = r.n; td.classList.remove('꼭'); td.title = r.근거; return; }
-  td.textContent = '';
+  if(r.n){ 글넣기(td, r.n); td.classList.remove('꼭'); td.title = r.근거; return; }
+  글넣기(td, '');
   if(재단필요(번)){ td.classList.add('꼭'); td.title = '꼭 채울 칸 — ' + r.왜; }
   else { td.classList.remove('꼭'); td.title = r.왜; }
 }
@@ -3865,6 +4241,7 @@ function 품분류앞(p, j, 목){ const k = 품분류칸[j - 1], x = 목.find(y 
   return td ? td.textContent.trim() : String(값(p, k) ?? '').trim(); }
 let 저장틀 = null;
 function 바꿈(목){
+  목 = 목.concat(목.filter(x => x.k === '보링수량' && String(원값(x.p, '보링팝') ?? '').trim()).map(x => ({ p:x.p, k:'보링팝', v:'' })));   /* v2.411.0 나중에 직접 넣은 값이 먼저 — 전에 팝업에서 고른 값은 지움 */
   목 = 목.filter(x => !자리잠김왜(x.p, x.k) && !(/^(wc|wcr|wct|wctm|wcb)@/.test(String(x.k)) && 메뉴잠긴번('워크센터', x.p)));
   { const 고 = 목.filter(x => { const f = 고정값(x.p, x.k), v = String(x.v ?? '').trim(); return f && v && v !== f.v && v !== 값(x.p, x.k); });   /* v2.241.0 서랍재·속고 고정값을 다른 값으로 = 확인창 · 아니오 = 안 씀 */
     if(고.length && !confirm(고정경고())){ 목 = 목.filter(x => !고.includes(x)); setTimeout(() => { try{ 칸칠(); }catch(e){} }); }
@@ -3876,7 +4253,7 @@ function 바꿈(목){
   { const 조 = 목.filter(x => 조혼엣지칸(x.p, x.k)); if(조.length){ 목 = 목.filter(x => !조혼엣지칸(x.p, x.k));   /* v2.234.0 조혼 반제품 엣지W·D = 조혼생산제품정보에 저장 */
       const 맞 = 조.map(x => Object.assign({}, x, { v:String(x.v ?? '').trim() })).filter(x => !x.v || 엣지수.includes(x.v));
       if(맞.length < 조.length) 막음알림(null, '0 · 1 · 2 중에서 고르세요');
-      if(맞.length) 조혼쓰기(맞.filter(x => x.v !== 값(x.p, x.k) || (!x.v && 파랑(x.p, x.k))));
+      if(맞.length) 조혼쓰기(맞.filter(x => x.v !== 값(x.p, x.k) || 못저장.has(열쇠(x.p, x.k)) || (!x.v && 파랑(x.p, x.k))));
       if(!목.length) return; } }
   if(목.some(x => x.k === '#품번')){ const d = new Date(), 때 = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace('T', ' ');   /* v2.165.0 품목등록업로드 품번 칸(폐기·겹침 줄) = 폐기 상세와 같은 #품번바꿈 */
     목 = [].concat(...목.map(x => { if(x.k !== '#품번') return [x]; const 원 = 원번(x.p), v = String(x.v ?? '').trim(), 지금 = 품번바꿈들().get(원) || 원; if(v === 지금) return [];
@@ -3932,6 +4309,7 @@ function 바꿈(목){
   if(!목.length) return;
   목 = 목.filter(x => {   /* v2.6.0 공정흐름 = 목록 안 값(또는 빈칸)만 · v2.22.0 목록 = 입력폼 공정흐름 */
     if(String(x.k).startsWith('wcr@')){ x.v = String(x.v ?? '').trim(); if(x.v && !/^[1-9][0-9]*$/.test(x.v)){ 막음알림(null, '우선순위 = 1 · 2 · 3 …'); return false; } return true; }   /* v2.52.0 */
+    if(x.k==='경첩보링수량'){ x.v = String(x.v ?? '').replace(/,/g, '').trim(); if(x.v && !경첩있음(x.p)){ 막음알림(null, 경첩막글); return false; } if(x.v && !(보링숫자(x.v) && +x.v > 0)){ 막음알림(null, '경첩보링수량 = 0 보다 큰 숫자'); return false; } return true; }   /* v2.407.0 */
     if(x.k==='보링수량' && !보링있음(x.p)){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll('td[data-k="보링수량"]')].find(t => t.parentNode.dataset.p===x.p) : null; 막음알림(td, 보링막글); return false; }   /* v2.92.0 */
     if(x.k==='색상'){ if(제품완료(x.p)){ 막음알림(null, '영림원 등록 완료 제품 — 색상 못 고름'); return false; } x.v = String(x.v ?? '').trim(); const c = (색설정.목록 || []).find(o => o.이름 === x.v || o.id === x.v); if(x.v && !c){ 막음알림(null, '구매자재설정 색상 목록에 없음'); return false; } if(c) x.v = c.id; return true; }   /* 화면 = 이름 · 저장 = id */   /* v2.218.0 */
     if(엣지관련칸.includes(x.k) && (엣지없부속(x.p) || !엣지있음(x.p))){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll(`td[data-k="${x.k}"]`)].find(t => t.parentNode.dataset.p===x.p) : null; if(td && td.dataset.반==='1'){ 막음알림(td, 엣지막글(true)); return false; } }   /* v2.157.0 엣지 관련 칸 한 규칙 */   /* v2.155.0 */
@@ -3948,15 +4326,16 @@ function 바꿈(목){
       return true; }
     if(x.k!=='공정흐름' && x.k!==부흐름칸) return true;
     x.v = String(x.v ?? '').trim();
+    if(x.v && !백받음(x.p, x.v)){ 막음알림(null, 백막글); return false; }   /* v2.398.0 */
     if(!x.v || (x.v !== AMT조립 && 공정목록.includes(x.v))) return true;
     if(!틀림) 틀림 = x; return false;
   });
   if(틀림){ const 통 = 받은[품목시트], td = 통 && 통.querySelector ? [...통.querySelectorAll('td[data-k="공정흐름"]')].find(t => t.parentNode.dataset.p===틀림.p) : null;
     막음알림(td, '공정흐름 목록에 없음 — 드롭에서 고르세요'); }
   { const 조 = 목.filter(x => 조혼칸(x.p, x.k)); if(조.length){ 목 = 목.filter(x => !조혼칸(x.p, x.k));   /* v2.237.0 조혼칸 = 조혼생산제품정보에 저장(같은 줄키 모든 벌) */
-      const 바 = 조.map(x => Object.assign({}, x, { v:String(x.v ?? '').trim() })).filter(x => x.v !== 값(x.p, x.k) || (!x.v && 파랑(x.p, x.k)));
+      const 바 = 조.map(x => Object.assign({}, x, { v:String(x.v ?? '').trim() })).filter(x => x.v !== 값(x.p, x.k) || 못저장.has(열쇠(x.p, x.k)) || (!x.v && 파랑(x.p, x.k)));
       if(바.length) 조혼쓰기(바); if(!목.length) return; } }
-  for(const x of 목){ if(원값(x.p,x.k)===x.v && !못저장.has(열쇠(x.p,x.k))) continue;   /* v2.96.0 손 값과 견줌 · v2.288.0 저장 못 한 칸 = 같은 값도 다시 저장 */ 더럽.set(열쇠(x.p,x.k), x.v); n++; } 캐시비움();
+  for(const x of 목){ if(원값(x.p,x.k)===x.v && !못저장.has(열쇠(x.p,x.k)) && !(/^부가세@/.test(x.k) && 저값(x.p, x.k, null) === null)) continue;   /* v2.390.0 부가세 ✓ 가 처음 값이라 빈칸으로 끈 것도 저장 */   /* v2.96.0 손 값과 견줌 · v2.288.0 저장 못 한 칸 = 같은 값도 다시 저장 */ 더럽.set(열쇠(x.p,x.k), x.v); n++; } 캐시비움();
   if(목.some(x => x.k === '색상')) 조혼맞춤예약();   /* v2.237.0 */
   if(!n) return;
   if(작업쪽){ 바로칸(목); 폼상태('저장 중…'); 다시칠예약(); clearTimeout(저장틀); 저장틀 = setTimeout(저장, 700); return; }   /* v2.199.0 등록중 쪽 = 고친 칸만 바로 · 다시 칠 = 멈춘 뒤 한 번 · 저장 = 멈추고 0.7초 뒤 한 번 */
@@ -3966,6 +4345,8 @@ function 바꿈(목){
 /* v2.105.0 손 값 나눔 — 발주역입력_영림원품목등록_입력/{조각} {값:{품번:{칸:값}}} · 조각 = 품목등록업로드 시트(엑셀 전체)로 정함: 제품 = 그 품번 · 반제품 = 모품목 · 재공품(반제품 품번_…) = 그 반제품의 모품목 · # 로 시작·모름 = _공통.
    처음 한 번: 새 컬렉션이 비었고 옛 _입력 이 있으면 옛 값을 나눠 옮김(지우지 않음). 옮긴 뒤엔 옛 _입력 은 안 읽음. */
 const 입력자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_영림원품목등록_입력'];
+let 입력못 = '', 입력쉼 = 3000, 입력끊기 = null, 입력틀 = 0;   /* v2.381.0 손 값 읽기가 끊긴 까닭 */
+const 입력쓸만 = () => 입력새 !== null && !입력못;
 let 입력지도판 = null, 입력지도값 = new Map(), 입력새 = null, 입력옛 = undefined, 입력옮기는중 = false;
 function 입력지도(){
   if(입력지도판 === 품목조각) return 입력지도값; const m = new Map();
@@ -3975,14 +4356,17 @@ function 입력지도(){
   return m; }
 function 입력조각(p){ p = String(p); if(p.startsWith('#')) return '_공통'; const m = 입력지도(); if(m.has(p)) return 조각이름(m.get(p));
   let 큰 = ''; for(const q of m.keys()) if(q.length > 큰.length && p.startsWith(q + '_')) 큰 = q; return 큰 ? 조각이름(m.get(큰)) : '_공통'; }
-function 입력모음(){ 캐시비움(); if(입력새 === null) return; if(!입력새.size && 입력옛) { 입력 = JSON.parse(JSON.stringify(입력옛)); 입력옮기기(); }
-  else { const 모 = {}; for(const v of 입력새.values()) for(const [p, o] of Object.entries((v && v.값) || {})) 모[p] = Object.assign(모[p] || {}, o); 입력 = 모; }
+function 입력모음(){ 캐시비움(); if(입력새 === null) return; if(!입력새.size && 입력옛) { 입력 = JSON.parse(JSON.stringify(입력옛)); 셈기억.clear(); 입력옮기기(); }
+  else { const 모 = {}; for(const v of 입력새.values()) for(const [p, o] of Object.entries((v && v.값) || {})) 모[p] = Object.assign(모[p] || {}, o); 입력 = 모; 셈기억.clear(); }
   칸칠(); 연동칠(); 조혼맞춤예약(); }
 function 입력나눔구독(){
   const { doc, getDoc, collection, onSnapshot } = window.fbRead;
   입력옛 = null;   /* v2.109.0 옛 _입력 대체 읽기 없앰(11-25 옮김 끝 — 새 컬렉션만) */
-  onSnapshot(collection(window.db, ...입력자리), q => { const 내것 = 입력새 !== null && q.docChanges().length > 0 && q.docChanges().every(c => c.doc.metadata.hasPendingWrites);   /* v2.199.0 등록중 쪽 = 내 저장이 되돌아온 알림은 다시 안 셈(다른 컴퓨터 입력은 셈) · v2.279.0 기존 쪽도 */
-    입력새 = new Map(q.docs.map(d => [d.id, d.data()])); if(내것) return; if(입력옛 !== undefined) 입력모음(); }, () => {});
+  if(입력끊기) 입력끊기(); clearTimeout(입력틀);
+  입력끊기 = onSnapshot(collection(window.db, ...입력자리), q => { const 내것 = 입력새 !== null && q.docChanges().length > 0 && q.docChanges().every(c => c.doc.metadata.hasPendingWrites);   /* v2.199.0 등록중 쪽 = 내 저장이 되돌아온 알림은 다시 안 셈(다른 컴퓨터 입력은 셈) · v2.279.0 기존 쪽도 */
+    if(입력못){ 입력못 = ''; 폼상태(''); } 입력쉼 = 3000; 입력새 = new Map(q.docs.map(d => [d.id, d.data()])); if(내것) return; if(입력옛 !== undefined) 입력모음(); },
+    e => { 입력못 = (e && (e.code || e.message)) || '못 읽음'; 폼상태('손으로 고친 값을 읽지 못했습니다 — 다시 읽는 중 ' + 입력못, true); try{ if(window.등록저장칠) 등록저장칠(); }catch(x){}   /* v2.381.0 못 읽으면 등록저장 막고 3초부터 늘려(최대 1분) 다시 이음 */
+      clearTimeout(입력틀); 입력틀 = setTimeout(입력나눔구독, 입력쉼); 입력쉼 = Math.min(입력쉼 * 2, 60000); });
 }
 function 입력옮기기(){
   if(입력옮기는중 || !입력옛 || (입력새 && 입력새.size) || !window.fbRead.setDoc) return;
@@ -4002,8 +4386,8 @@ async function 저장(){
     { const 조 = new Map(), 지금 = new Date().toISOString(); for(const [p, o] of Object.entries(묶음)){ const k = 입력조각(p); if(!조.has(k)) 조.set(k, {}); 조.get(k)[p] = o; }   /* v2.105.0 조각마다 */
       await Promise.all([...조].map(([k, 값]) => setDoc(doc(window.db, ...입력자리, k), { 값, 고친때:지금 }, { merge:true }))); }
     for(const [x,v] of 보낼){ const [p,k] = x.split('\t'); (입력[p] ||= {})[k] = v; if(더럽.get(x)===v) 더럽.delete(x); 못저장.delete(x); } 캐시비움(); 못칠();
-    큰알림(null); 폼상태('저장됨 ' + new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));
-    if(!작업쪽) 다시칠예약();   /* v2.199.0 등록중 쪽 = 값은 이미 화면에 있음(저장 뒤 다시 셈 안 함) · v2.279.0 기존 쪽 = 다시 칠 한 번(늦춤) */
+    if(!못저장.size) 큰알림(null); 폼상태('저장됨 ' + new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));
+    if([...보낼.keys()].every(x => 품분류칸.includes(x.split('\t')[1]))) 분류만고침(); else if(!작업쪽) 다시칠예약();   /* v2.399.0 분류 칸만 = 그 칸들만 · v2.199.0 등록중 쪽 = 값은 이미 화면에 있음(저장 뒤 다시 셈 안 함) · v2.279.0 기존 쪽 = 다시 칠 한 번(늦춤) */
   }catch(e){ if(!작업쪽) 다시칠예약();
     const 왜 = (e&&(e.code||e.message))||''; for(const x of 보낼.keys()) 못저장.set(x, '저장 못 함 — ' + 왜); 못칠();   /* v2.288.0 못 쓴 칸 = 빨강 · 친 값은 더럽에 남아 그 칸에 그대로 */ 폼상태('저장하지 못했습니다 ' + 왜, true);
     큰알림('⚠ 저장하지 못했습니다 — 새로고침하지 마십시오. 인터넷을 확인하고 칸을 다시 고치면 다시 저장합니다. ' + 왜);
@@ -4024,7 +4408,7 @@ function 큰알림(t){
     document.body.append(el); }
   el.textContent = t;
 }
-window.addEventListener('beforeunload', e => { if(작업쪽) 바로저장(); if(더럽.size || document.querySelector('td.편집중')){ e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if(작업쪽) 바로저장(); if(더럽.size || 못저장.size || 조혼도는 || document.querySelector('td.편집중')){ e.preventDefault(); e.returnValue = ''; } });
 /* v2.199.0 등록중 쪽 — 창 닫기·새로고침·숨김 전 = 바로 저장 */
 function 바로저장(){ if(더럽.size){ clearTimeout(저장틀); 저장(); } }
 if(작업쪽){ window.addEventListener('pagehide', 바로저장); document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') 바로저장(); }); }
@@ -4033,7 +4417,7 @@ function 다시칠예약(){ clearTimeout(다시칠틀); 다시칠틀 = setTimeou
 function 바로칸(목){   /* 고친 칸 글만 바로(무거운 다시 칠은 다시칠예약) */
   const 바 = new Set(목.map(x => 열쇠(x.p, x.k)));
   document.querySelectorAll('#속 td.편').forEach(td => { if(td.classList.contains('편집중')) return; const p = td.dataset.p || (td.parentNode && td.parentNode.dataset.p) || '', k = td.dataset.k;
-    if(!k || !바.has(열쇠(p, k))) return; td.textContent = 값(p, k); td.classList.toggle('저장값', 파랑(p, k)); }); 못칠(); }
+    if(!k || !바.has(열쇠(p, k))) return; td.textContent = 값(p, k); td.classList.toggle('저장값', 파랑(p, k)); }); if(목.some(x => 품분류칸.includes(x.k))) 품목분류칠(받은[품목시트]); if(window.추천칠) 추천칠(받은[품목시트], 목); 못칠(); }
 
 /* ── 엑셀처럼: 누름 = 고름 · 끌기 = 여러 칸 · 두 번 누름/Enter/글 치기 = 고치기 · Ctrl+C/V · Delete ── */
 function 편집달기(통){
@@ -4048,22 +4432,23 @@ function 편집달기(통){
       칸: td => td.classList.contains('편'),
       막음: td => td.classList.contains('막음'),
       알림: (td, 글) => 막음알림(td, 글),
-      읽기: td => td.dataset.k === '색상' || 품분류칸.includes(td.dataset.k) ? td.textContent.trim() : (td.classList.contains('공자동') && !(td.dataset.k === '보링수량' && td.classList.contains('드롭칸'))) || td.dataset.k === '#품번' ? td.textContent.trim() : 값(td.parentNode.dataset.p, td.dataset.k),   /* v2.247.0 보링 드롭 칸 = 손 값(자동 값과 같은 값을 골라도 저장) */
-      쓰기: 목 => 바꿈(목.map(([td, v]) => ({ p:td.parentNode.dataset.p, k:td.dataset.k, v }))),
+      읽기: td => td.dataset.k === '색상' || 품분류칸.includes(td.dataset.k) ? td.textContent.trim() : (td.classList.contains('공자동') && !(수량칸(td.dataset.k) && td.classList.contains('드롭칸'))) || td.dataset.k === '#품번' ? td.textContent.trim() : 값(td.parentNode.dataset.p, td.dataset.k),   /* v2.247.0 보링 드롭 칸 = 손 값(자동 값과 같은 값을 골라도 저장) */
+      쓰기: 목 => { const 들 = 목.map(([td, v]) => ({ p:td.parentNode.dataset.p, k:td.dataset.k, v })); 바꿈(window.추천붙임 ? 추천붙임(들) : 들); },   /* v2.404.0 추천 = 선택추천.js */
       목록: td => { if(td.dataset.k === 제흐름칸) return ['조립', AMT조립].map(v => ({ v, 글:'' }));   /* v2.364.0 */
         if(td.dataset.k === '색상') return (색설정.목록 || []).map(c => ({ v:c.이름, 글:'' })).concat([{ v:'신규색상입력', 글:'' }]);   /* v2.218.0 */
         if(품분류칸.includes(td.dataset.k)){ const j = 품분류칸.indexOf(td.dataset.k), 위 = 품분류칸.slice(0, j).map(c => ((td.parentNode.querySelector(`td[data-k="${c}"]`) || {}).textContent || '').trim());   /* v2.220.0 위 칸 아래만 */
           return [...new Set((폼품목분류 || []).filter(x => 위.every((y, i) => x[i] === y)).map(x => x[j]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko')).map(v => ({ v, 글:'' })).concat([{ v:분류신규, 글:'' }]); }   /* v2.221.0 맨 끝 「신규입력」 */
+        if(td.dataset.k === '경첩보링수량') return td.classList.contains('드롭칸') ? 경첩목록(td).map(x => ({ v:x.v, 글:x.글, title:x.title })) : [];   /* v2.407.0 */
         if(td.dataset.k === '보링수량') return td.classList.contains('드롭칸') ? 보링목록(td).map(x => ({ v:x.v, 글:x.글, title:x.title })) : [];   /* v2.247.0 */
         const t = 고를칸[td.dataset.k]; if(!t) return [];
         const 두 = 두께짝[t] ? 값(td.parentNode.dataset.p, 두께짝[t]) : '';
-        const 원 = t==='결보호' ? 결보호값.map(c => ({ code:c, name:'' })) : t==='엣지수' ? 엣지수.map(c => ({ code:c, name:'' })) : t==='공정' ? 공정목록.filter(c => c !== AMT조립).map(c => ({ code:c, name:'' })) : t==='외주' ? 외주목록 : 합판거름(자재차례(자재목록[t], 두, t), t, 두);
-        return 원.map(m => ({ v:m.code, 글:m.name, 덧:m.구처, 맞음:m.맞음, 찾:[m.spec, m.sm], title:[m.spec, m.구처전체].filter(Boolean).join(' · '), ...(t==='합판' || t==='필름' ? { 업:완료업체(m.code) } : {}) })); },   /* v2.177.0 업 = 입력폼 등록완료 구매단가 업체(드롭 위 업체 체크) */
+        const 원 = t==='결보호' ? 결보호값.map(c => ({ code:c, name:'' })) : t==='엣지수' ? 엣지수.map(c => ({ code:c, name:'' })) : t==='공정' ? 공정목록.filter(c => c !== AMT조립 && 백받음(td.parentNode.dataset.p, c)).map(c => ({ code:c, name:'' })) : t==='외주' ? 외주목록 : 합판거름(자재차례(자재목록[t], 두, t), t, 두);
+        const 낼 = 원.map(m => ({ v:m.code, 글:m.name, 덧:m.구처, 맞음:m.맞음, 찾:[m.spec, m.sm], title:[m.spec, m.구처전체].filter(Boolean).join(' · '), ...(t==='합판' || t==='필름' ? { 업:완료업체(m.code) } : {}) })); return window.추천먼저 ? 추천먼저(td, 낼) : 낼; },   /* v2.408.0 추천 값 = 맨 위 */   /* v2.177.0 업 = 입력폼 등록완료 구매단가 업체(드롭 위 업체 체크) */
       업of: (td, v) => { const t = 고를칸[td.dataset.k]; return t==='합판' || t==='필름' ? 완료업체(v) : null; },   /* v2.196.0 기억 줄 = 같은 업체 판단(표입력.js v12) */
-      목록머리: td => { if(td.dataset.k !== '보링수량' || !td.classList.contains('드롭칸')) return ''; const p = td.parentNode.dataset.p, 두 = 값(p,'보드두께');   /* v2.254.0 사장님 「보링 제품선택시 해당 보링수량 입력중인 품목의 사이즈가 나와서 비교」 */
+      목록머리: td => { { const 추 = window.추천머리 && 추천머리(td); if(추) return 추; } if(!수량칸(td.dataset.k) || !td.classList.contains('드롭칸')) return ''; const p = td.parentNode.dataset.p, 두 = 값(p,'보드두께');   /* v2.254.0 사장님 「보링 제품선택시 해당 보링수량 입력중인 품목의 사이즈가 나와서 비교」 */
         return '본 품목 · ' + (공꼬리.get(p) || '') + ' · ' + String(td.dataset.규 || '').replace(/\s+/g, '') + (두 ? '*' + 두 : ''); },
       목록만: td => td.dataset.k === 제흐름칸 || td.dataset.k === '색상' || td.dataset.k === '공정흐름' || 엣지칸.includes(td.dataset.k) || td.dataset.k === '결보호',
-      기억안씀: td => td.dataset.k === '보링수량' && td.classList.contains('드롭칸')   /* v2.247.0 보링 드롭 = 로앤·파일 값만 */
+      기억안씀: td => 수량칸(td.dataset.k) && td.classList.contains('드롭칸')   /* v2.247.0 보링 드롭 = 로앤·파일 값만 */
     });
     return;
   }
@@ -4093,7 +4478,7 @@ function 편집달기(통){
   function 펼침(inp, 거름){
     const t = 고를칸[편집 && 편집.td.dataset.k]; if(!t){ 목록.hidden = true; return; }
     const 두 = 두께짝[t] ? 값(편집.td.parentNode.dataset.p, 두께짝[t]) : '';
-    let 원 = t==='결보호' ? 결보호값.map(c => ({ code:c, name:'', spec:'' })) : t==='엣지수' ? 엣지수.map(c => ({ code:c, name:'', spec:'' })) : t==='공정' ? 공정목록.map(c => ({ code:c, name:'', spec:'' })) : t==='외주' ? 외주목록 : 합판거름(자재차례(자재목록[t], 두, t), t, 두);   /* v2.27.0 두께 맞는 자재 위 · 나머지 전부 아래 */
+    let 원 = t==='결보호' ? 결보호값.map(c => ({ code:c, name:'', spec:'' })) : t==='엣지수' ? 엣지수.map(c => ({ code:c, name:'', spec:'' })) : t==='공정' ? 공정목록.filter(c => 백받음(편집.td.parentNode.dataset.p, c)).map(c => ({ code:c, name:'', spec:'' })) : t==='외주' ? 외주목록 : 합판거름(자재차례(자재목록[t], 두, t), t, 두);   /* v2.27.0 두께 맞는 자재 위 · 나머지 전부 아래 */
     const 낱 = String(거름||'').toLowerCase().split(/\s+/).filter(Boolean), 목 = 원.filter(m => { const 통 = [m.code, m.name, m.spec, m.sm, m.구처].map(x => String(x ?? '')).join(' ').toLowerCase(); return 낱.every(w => 통.includes(w)); });   /* v2.312.0 띄어 친 낱말 모두 · 규격·소분류도 */
     if(!목.length){ 목록.hidden = true; return; }
     목록.innerHTML = 목.map(m => `<div class="${m.code===inp.value.trim()?'지금':''}${m.맞음?' 맞음':''}" data-v="${글(m.code)}" title="${글((m.맞음 ? 두께짝[t] + ' ' + 두 + ' 맞음 · ' : '') + (m.sm ? '소분류 ' + m.sm + ' · ' : '') + (m.spec||''))}">${글(m.code)}<span>${글(m.name)}</span>${'구처' in m ? `<span class="구처${m.구처?'':' 모름'}"${m.구처전체?` title="${글(m.구처전체)}"`:''}>${글(m.구처)}</span>` : ''}</div>`).join('');
@@ -4113,7 +4498,7 @@ function 편집달기(통){
   function 고치기(td, 처음){
     if(편집) 끝내기(true);
     const p = td.parentNode.dataset.p, k = td.dataset.k;
-    td.classList.add('편집중'); td.classList.remove('저장값');
+    td.classList.add('편집중');
     const inp = document.createElement('input'); inp.autocomplete = 'off';
     if(k==='공정흐름' && 거친손){ inp.readOnly = true; inp.inputMode = 'none'; }   /* v2.6.0 폰 = 드롭에서만(자판 안 뜸) */
     inp.value = 처음 ?? 값(p,k); td.textContent = ''; td.appendChild(inp);
@@ -4133,9 +4518,8 @@ function 편집달기(통){
     const { td, inp } = 편집; 편집 = null; 목록.hidden = true;
     const v = inp.value;
     td.classList.remove('편집중'); td.textContent = 값(td.parentNode.dataset.p, td.dataset.k);
-    td.classList.toggle('저장값', 파랑(td.parentNode.dataset.p, td.dataset.k));
     if(td.dataset.k==='공정흐름') 공정칠();   /* v2.8.0 자동 값 다시 보임 */
-    if(td.dataset.k==='보링수량'){ 보링칠(); 기본꼭칠(); }   /* v2.90.0 · v2.106.1 */
+    if(수량칸(td.dataset.k)){ 보링칠(); 기본꼭칠(); }   /* v2.90.0 · v2.106.1 */
     if(넣기) 바꿈([줄값(td, v)]);
     if(흐림) return;
     if(내림){ const [r,c] = 자리(td), 다음 = 칸(r+1,c); if(다음){ 고름 = { r0:r+1, c0:c, r1:r+1, c1:c }; 칠(); } }
@@ -4248,11 +4632,16 @@ function 고른제품바뀜(){
   if(BOM원 && 받은[BOM시트]){ BOM거름 = ''; BOM다시(); }
   try{ if(계산시트[고른]) 계산그리기(고른); }catch(e){} try{ 흐름상태예약(); }catch(e){} try{ 모두보내기(); }catch(e){}
 }
+/* v2.416.0 사장님 12-27 「테스트 서버용에 조혼생산제품 정보의 제품과 동일한 품목이 있다면 비활성화 해서 체크가 되않게 막아줘」 — 테스트서버용 제품 품번이 조혼생산제품정보 단품 코드와 같거나 품명이 똑같으면(등록 전 줄만) 체크돼 있어도 품목등록업로드·보내기에 안 넣음(그 제품은 조혼 구역에서 등록) */
+let 조혼코드판 = null, 조혼코드들 = new Set();
+const 조이름 = v => '명:' + String(v ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
+function 조혼겹(p, 명){ if(조혼코드판 !== 조혼입력){ 조혼코드판 = 조혼입력; 조혼코드들 = new Set(Object.values((조혼입력 || {}).단품 || {}).flat().flatMap(x => x ? [String(x.코드 || '').trim().toLowerCase(), x.이름 ? 조이름(x.이름) : ''] : []).filter(Boolean)); }
+  return ([p, 원번(p)].some(q => 조혼코드들.has(String(q).toLowerCase())) || (!!명 && 조혼코드들.has(조이름(명)))) && !등록잠긴번(p) && !제품완료(p); }
 function 한제품번호(칸 = 품목칸, 줄0 = null){   /* 품목 줄 → 제품 품번 + 그 반제품 품번 · 줄을 안 주면 품목조각(다 받기 전엔 null) */
   if(!줄0 && (!칸 || !품목조각.length || 품목조각.some(x => !x))) return null;
   const I = k => 칸.indexOf(k), ni = I('품명'), pi = I('품번'), ai = I('품목자산분류'), mi = I('모품목(상위 품번)'), 글 = (v, i) => i<0 ? '' : String(v[i]??'').trim();
   const 줄 = 줄0 || [].concat(...품목조각), s = new Set();
-  for(const r of 줄) if(흐름맞(r) && 글(r.v, ai)==='제품' && 글(r.v, pi) && (r.조혼 || (고른제품 ? 고른제품.has(원번(글(r.v, pi))) : 글(r.v, ni)===한제품명)) && (완료넣기 || (뺌정함 && !뺀제품.has(글(r.v, pi))))) s.add(글(r.v, pi));   /* v2.225.0 */   /* v2.94.0 · v2.159.0 조혼 = 그 메뉴에서 체크한 것 */
+  for(const r of 줄) if(흐름맞(r) && 글(r.v, ai)==='제품' && 글(r.v, pi) && (r.조혼 || (고른제품 ? 고른제품.has(원번(글(r.v, pi))) && !조혼겹(글(r.v, pi), 글(r.v, ni)) : 글(r.v, ni)===한제품명)) && (완료넣기 || (뺌정함 && !뺀제품.has(글(r.v, pi))))) s.add(글(r.v, pi));   /* v2.225.0 */   /* v2.94.0 · v2.159.0 조혼 = 그 메뉴에서 체크한 것 */
   const 제 = new Set(s);
   for(const r of 줄) if(흐름맞(r) && 글(r.v, ai)==='반제품' && 제.has(글(r.v, mi)) && (글(r.v, pi) || r.조혼)) s.add(글(r.v, pi) || '#' + r.행);   /* v2.159.0 조혼 반제품 품번 빈칸 = #행 */
   return s;
@@ -4260,7 +4649,7 @@ function 한제품번호(칸 = 품목칸, 줄0 = null){   /* 품목 줄 → 제�
 function 표만들기(칸, 줄, 이름){
   const 통 = document.createElement('div');
   if(이름===BOM시트){   /* v2.20.0 줄 = BOM줄짜기(품목등록업로드 화면 값만) — 받은 BOM 시트 줄은 안 씀 */
-    const mi = 칸.indexOf('모품목번호'), 짠 = BOM줄짜기(칸);
+    const mi = 칸.indexOf('모품목번호'), 짠 = BOM화면줄(칸);
     BOM원 = { 칸 }; 줄 = 짠 || []; BOM거름 = 짠 ? JSON.stringify(짠.map(r => r.v)) : '';
     const 보일 = 한제품번호() || new Set(); 줄 = 줄.filter(r => 보일.has(r.m || String(r.v[mi]??'').trim()));   /* v2.50.0 재공품 모품목 줄 = 반제품(r.m)으로 거름 */   /* v2.16.0 한 제품만 — 짜기 뒤에 거름 */
   }
@@ -4278,7 +4667,7 @@ function 표만들기(칸, 줄, 이름){
         return a==='제품' ? 없음.has(String(r.v[pi]??'').trim()) : a==='반제품' && 없음.has(String(r.v[mi0]??'').trim()); };
       줄 = 줄.filter(r => !빠짐(r)).concat(줄.filter(빠짐)); }   /* v2.119.2 되살림(분배 방 정정 — 입력과 상관없음: 업체별 단품명이 바뀔 때만 차례가 바뀜) */
   }
-  if(품){ const ni = 칸.indexOf('품명'); 공꼬리 = new Map(); 공모꼬리 = new Map();   /* v2.8.0 · v2.297.0 */
+  if(품){ const ni = 칸.indexOf('품명'); 공꼬리 = new Map(); 공모꼬리 = new Map(); 셈기억.clear();   /* v2.8.0 · v2.297.0 */
     if(ni>=0 && pi>=0) for(const r of 줄) if(String(r.v[ai]??'').trim()==='반제품'){ const p = String(r.v[pi]??'').trim(), n = String(r.원명 ?? r.v[ni]??'').trim(), j = n.lastIndexOf('_');   /* v2.118.2 공통반자재 = 원래 품명 꼬리 */
       if(p && j>=0 && n.slice(j+1)){ 공꼬리.set(p, n.slice(j+1)); const m = mi0>=0 ? String(r.v[mi0]??'').trim() : ''; if(m) 공모꼬리.set(p + '\t' + m, n.slice(j+1)); } }   /* v2.297.0 공모꼬리 = 그 제품 아래 부속명 */
     색모 = new Map(); if(pi>=0 && mi0>=0) for(const r of 줄) if(String(r.v[ai]??'').trim()==='반제품'){ const p = String(r.v[pi]??'').trim(), m = String(r.v[mi0]??'').trim(); if(p && m){ if(!색모.has(p)) 색모.set(p, new Set()); 색모.get(p).add(m); } }   /* v2.218.0 부속 → 제품 */
@@ -4288,11 +4677,11 @@ function 표만들기(칸, 줄, 이름){
   let 순 = 칸.map((_, i) => i);   /* v2.219.0 사장님 지시 — 품목등록업로드 화면 열 차례만: 투입수량·재단률·합판코드·필름코드·필름 소요량(M)(지금 차례 그대로) = 영문명 바로 앞 · 자료·셈·저장·보내기 = 칸 차례 그대로 */
   if(품){ const 옮 = ['투입수량','재단률','합판코드','필름코드','필름 소요량(M)'].map(k => 칸.indexOf(k)).filter(i => i >= 0).sort((a, b) => a - b), ei = 칸.indexOf('영문명');
     if(ei >= 0 && 옮.length && !옮.includes(ei)){ const 남 = 순.filter(i => !옮.includes(i)); 남.splice(남.indexOf(ei), 0, ...옮); 순 = 남; } }
-  const h = ['<table class="dpr-t"><thead><tr>' +
+  const h = ['<table class="dpr-t' + (품 ? ' 품표' : '') + '"><thead><tr>' +
     순.map(i => { const k = 칸[i]; const 필 = 필수칸[이름]?.has(String(k).trim()), 영 = (품 && 영림원열.has(String(k).trim())) || 이름===BOM시트;   /* v2.39.0 · v2.44.0 BOM = 500302 30칸(11-23 대조 같음) */
       const t = [영?(품?'영림원 품목등록업로드(500259) 열':'영림원 BOM등록업로드(500302) 열'):'', 필?'영림원 필수':''].filter(Boolean).join(' · ');
-      return `<th class="${(i===0?'dpr-k':'') + (필?' 필수':'') + (영?' 영열':'')}"${t?` title="${t}"`:''}>${글(k)}</th>`; }).join('') + '</tr></thead><tbody>'];
-  if(품) h[0] = h[0].replace('<thead><tr>', `<thead><tr><th class="단서 두께" title="영림원 칸 아님 — 합판코드 드롭 차례">보드두께</th><th class="단서 두께" title="영림원 칸 아님 — 필름코드 드롭 차례">엣지두께</th><th class="단서 보링" title="영림원 칸 아님 — 로앤 출고내역 보링규격">보링수량</th><th class="단서${공정못?' 공정못':''}" title="${글(공정못 ? '입력폼 공정흐름을 읽지 못함 — ' + 공정못 : '영림원 칸 아님 — BOM 연동용 · 목록 = 입력폼 공정흐름 완료')}">공정흐름</th><th class="단서 소요" title="영림원 칸 아님 — BOM 연동용">소요량</th>` + 엣지칸.map(e => `<th class="단서 엣지" title="영림원 칸 아님 — 공정흐름에 엣지가 있는 반제품만 · 0 · 1 · 2">${e}</th>`).join('') + '<th class="단서 결보호" title="영림원 칸 아님 — 재단률 셈(에이엠티 재단편집 기본규칙) · O · X">결보호</th><th class="단서" title="공통반자재 — 여러 제품에 같은 반제품(입력설정 공통반자재)">공통</th><th class="단서" title="영림원 칸 아님 — 구매자재설정 색상">색상</th>');   /* v2.110.0 품명 바로 앞 */   /* v2.40.1 엣지W·D = 품명 왼쪽(영림원 45열 한 덩어리) */   /* v2.19.0 소요량 덧칸 */   /* v2.6.0 품명 앞 덧칸 */
+      return `<th class="${(i===0?'dpr-k':'') + (필?' 필수':'') + (영 && !품?' 영열':'')}"${t?` title="${t}"`:''}>${글(k)}</th>`; }).join('') + '</tr></thead><tbody>'];
+  if(품) h[0] = h[0].replace('<thead><tr>', `<thead><tr><th class="단서 두께" title="영림원 칸 아님 — 합판코드 드롭 차례">보드두께</th><th class="단서 두께" title="영림원 칸 아님 — 필름코드 드롭 차례">엣지두께</th><th class="단서 보링" title="영림원 칸 아님 — 로앤 출고내역 보링규격">보링수량</th><th class="단서 보링" title="영림원 칸 아님 — 공정흐름에 경첩보링이 있는 반제품만 · 명세 1장 단가 ÷ 경첩보링 단가">경첩보링수량</th><th class="단서" title="${글(공정못 ? '입력폼 공정흐름을 읽지 못함 — ' + 공정못 : '영림원 칸 아님 — BOM 연동용 · 목록 = 입력폼 공정흐름 완료')}">공정흐름</th><th class="단서 소요" title="영림원 칸 아님 — BOM 연동용">소요량</th>` + 엣지칸.map(e => `<th class="단서 엣지" title="영림원 칸 아님 — 공정흐름에 엣지가 있는 반제품만 · 0 · 1 · 2">${e}</th>`).join('') + '<th class="단서 결보호" title="영림원 칸 아님 — 재단률 셈(에이엠티 재단편집 기본규칙) · O · X">결보호</th><th class="단서" title="공통반자재 — 여러 제품에 같은 반제품(입력설정 공통반자재)">공통</th><th class="단서" title="영림원 칸 아님 — 구매자재설정 색상">색상</th>');   /* v2.110.0 품명 바로 앞 */   /* v2.40.1 엣지W·D = 품명 왼쪽(영림원 45열 한 덩어리) */   /* v2.19.0 소요량 덧칸 */   /* v2.6.0 품명 앞 덧칸 */
   if(품) 줄 = 줄.filter(r => !r.조혼).concat(줄.filter(r => r.조혼));
   if(품 && pi>=0 && ai>=0){   /* v2.253.0 사장님 「비활성품목이 있는 상태에서 새로운 입력준비를 할때 해당 목록들은 등록중 또는 완료 목록의 하단에」 — 구역마다 잠긴(입력폼 품목 대기·진행중·완료) 제품 + 그 반제품 = 아래(화면 차례만) */
     const 제키 = r => String(r.v[String(r.v[ai]??'').trim()==='반제품' ? mi0 : pi] ?? '').trim(), 잠 = r => !!등록잠긴번(제키(r));
@@ -4300,24 +4689,25 @@ function 표만들기(칸, 줄, 이름){
     잠긴차례글 = 잠긴차례(줄.filter(r => String(r.v[ai]??'').trim()==='제품').map(r => String(r.v[pi]??'').trim())); }   /* v2.161.0 출처 구역 — 화면 차례만(자료·셈 그대로) */
   const 열수 = (h[0].match(/<th[ >]/g) || []).length, 빈번들 = []; let 구역 = null;
   for(const r of 줄){
-    if(품 && 구역 !== !!r.조혼){ 구역 = !!r.조혼; h.push(`<tr class="출처줄${구역 ? ' 조혼구역' : ''}"><td colspan="${열수}"><span>${구역 ? '조혼생산제품정보' : '품목등록test서버용'}</span></td></tr>`);}
+    if(품 && 구역 !== !!r.조혼){ 구역 = !!r.조혼; h.push(`<tr class="출처줄"><td colspan="${열수}"><span>${구역 ? '조혼생산제품정보' : '품목등록test서버용'}</span></td></tr>`);}
     const p = 품 ? (String(r.v[pi]??'').trim() || '#' + r.행) : '';
     const 빈번 = 품 && 빈번줄(r, 칸);   /* v2.262.0 */
     let tr = 품 ? `<tr data-p="${글(p)}" data-줄행="${글(r.행)}"${빈번 ? ` data-빈번="${글(String(r.v[mi0]??'').trim())}"` : ''}${String(r.v[ai]??'').trim()==='제품'?' class="제품줄"':''}>` : '<tr>';   /* v2.107.0 */
     const 반 = 품 && String(r.v[ai]??'').trim()==='반제품';
     const 빨 = 없음.size && (반 ? 없음.has(String(r.v[mi0]??'').trim()) : 없음.has(p));
     if(품) for(const k of 두께칸)   /* v2.27.0 공정흐름 앞 두께 두 칸 — 반제품만 */
-      tr += 반 ? `<td class="편 num 살구${파랑(p,k)?' 저장값':''}" data-k="${k}" data-반="1" title="${살말}">${글(값(p,k))}</td>` : `<td class="막음" data-k="${k}"></td>`;   /* v2.64.0 살구 */
-    if(품) tr += 반 ? `<td class="편 num 살구${파랑(p,'보링수량')?' 저장값':''}" data-k="보링수량" data-반="1" data-모="${글(String(r.v[mi0]??'').trim())}" data-규="${글(String(r.v[칸.indexOf('규격')]??''))}">${글(값(p,'보링수량'))}</td>` : `<td class="막음" data-k="보링수량" data-반="0"></td>`;   /* v2.90.0 보링칠 이 자동 값 · v2.92.0 흐름에 보링 없으면 보링칠 이 막음 */
+      tr += 반 ? `<td class="편 num 살구" data-k="${k}" data-반="1" title="${살말}">${글(값(p,k))}</td>` : `<td class="막음" data-k="${k}"></td>`;   /* v2.64.0 살구 */
+    if(품) tr += 반 ? `<td class="편 num 살구" data-k="보링수량" data-반="1" data-모="${글(String(r.v[mi0]??'').trim())}" data-규="${글(String(r.v[칸.indexOf('규격')]??''))}">${글(값(p,'보링수량'))}</td>` : `<td class="막음" data-k="보링수량" data-반="0"></td>`;   /* v2.90.0 보링칠 이 자동 값 · v2.92.0 흐름에 보링 없으면 보링칠 이 막음 */
+    if(품) tr += 반 ? `<td class="편 num 살구" data-k="경첩보링수량" data-반="1" data-모="${글(String(r.v[mi0]??'').trim())}" data-규="${글(String(r.v[칸.indexOf('규격')]??''))}">${글(값(p,'경첩보링수량'))}</td>` : `<td class="막음" data-k="경첩보링수량" data-반="0"></td>`;   /* v2.407.0 경첩칠 */
     if(품) tr += 반 || String(r.v[ai]??'').trim()!=='제품'
-      ? ((자) => `<td class="편 드롭칸${파랑(p,'공정흐름')?' 저장값':''}${공밖(p)?' 목록밖" title="입력폼 공정흐름에 없음':자?` 공자동" title="${글(자.근거)}`:''}" data-k="공정흐름">${글(자 ? 자.v : 값(p,'공정흐름'))}</td>`)(반 && 공자동(p))   /* v2.6.0 · v2.8.0 자동 */
+      ? ((자) => `<td class="편 드롭칸${공밖(p)?' 목록밖" title="입력폼 공정흐름에 없음':자?` 공자동" title="${글(자.근거)}`:''}" data-k="공정흐름">${글(자 ? 자.v : 값(p,'공정흐름'))}</td>`)(반 && 공자동(p))   /* v2.6.0 · v2.8.0 자동 */
       : r.조혼 || 빈번 ? `<td class="막음" data-k="공정흐름" data-알림="제품 — 조립">조립</td>`   /* v2.6.1 제품 = 조립 고정 */
-      : `<td class="편 드롭칸${제켬(p)?' 저장값':''}" data-k="${제흐름칸}">${글(값(p, 제흐름칸))}</td>`;   /* v2.364.0 조립 · AMT통합가공-조립(공정칠 이 막음·까닭) */
+      : `<td class="편 드롭칸" data-k="${제흐름칸}">${글(값(p, 제흐름칸))}</td>`;   /* v2.364.0 조립 · AMT통합가공-조립(공정칠 이 막음·까닭) */
     if(품){ const k = '투입수량@' + String(r.v[mi0]??'').trim();   /* v2.19.0 공정흐름 옆 「소요량」 = 투입수량 칸과 같은 열쇠(같은 값) → BOM 조립 줄 분자 */
-      tr += 반 ? `<td class="편 num 살구${파랑(p,k)?' 저장값':''}" data-k="${글(k)}" title="${살말}">${글(값(p,k))}</td>` : `<td class="막음" data-k="${글(k)}"></td>`; }   /* v2.64.0 살구 */
+      tr += 반 ? `<td class="편 num 살구" data-k="${글(k)}" title="${살말}">${글(값(p,k))}</td>` : `<td class="막음" data-k="${글(k)}"></td>`; }   /* v2.64.0 살구 */
     if(품) for(const k of 엣지칸) tr += 엣지td(p, 반, k);
-    if(품) tr += 반 && NC흐름(p) ? `<td class="막음 엣지막${파랑(p,'결보호')?' 저장값':''}" data-k="결보호" data-반="1" data-엣원="편 드롭칸" data-엣막="1" data-알림="${NC막글}" title="${NC막글}">${글(값(p,'결보호'))}</td>`   /* v2.156.0 */
-      : 반 ? `<td class="편 드롭칸${파랑(p,'결보호')?' 저장값':''}" data-k="결보호" data-반="1">${글(값(p,'결보호'))}</td>` : `<td class="막음" data-k="결보호" data-알림="제품 — 반제품만 입력됩니다"></td>`;   /* v2.110.0 */   /* v2.40.1 품명 왼쪽 */
+    if(품) tr += 반 && NC흐름(p) ? `<td class="막음 엣지막" data-k="결보호" data-반="1" data-엣원="편 드롭칸" data-엣막="1" data-알림="${NC막글}" title="${NC막글}">${글(값(p,'결보호'))}</td>`   /* v2.156.0 */
+      : 반 ? `<td class="편 드롭칸" data-k="결보호" data-반="1">${글(값(p,'결보호'))}</td>` : `<td class="막음" data-k="결보호" data-알림="제품 — 반제품만 입력됩니다"></td>`;   /* v2.110.0 */   /* v2.40.1 품명 왼쪽 */
     if(품) tr += 공통td(r, p, 반);   /* v2.115.0 */
     if(품) tr += 색td(p, 반, !반 && 제품완료(p));   /* v2.218.0 */
     for(const i of 순){   /* v2.219.0 화면 열 차례 */
@@ -4328,16 +4718,16 @@ function 표만들기(칸, 줄, 이름){
           tr += `<td class="막음${없 ? ' 꼭' : ''}" data-k="${k}" data-알림="${글(본사업체(u) ? '제품 — 업체별 단품명 「' + String(u).trim() + '」 = 자체생산 · 기본구매처 빈칸' : 없 ? '기본구매처 「' + v + '」 — 영림원 거래처(입력폼 거래처등록 완료)에 없음' : '제품 — 업체별 단품명 업체')}"${없 ? ` title="${글('기본구매처 「' + v + '」 — 영림원 거래처(입력폼 거래처등록 완료)에 없음')}"` : ''}>${글(v)}</td>`; continue; }
         if(반제품칸.has(k) && !반){ tr += `<td class="막음" data-k="${k}"></td>`; continue; }   /* v2.3.0 제품 줄 = 입력 안 됨 */
         if(k==='투입수량') k = '투입수량@' + String(r.v[mi0]??'').trim();
-        tr += `<td class="편${k.startsWith('투입수량')?' num':''}${고를칸[k]?' 드롭칸':' 살구'}${파랑(p,k)?' 저장값':''}" data-k="${글(k)}"${반 && (엣지관련칸.includes(k) || k==='합판코드')?' data-반="1"':''}${고를칸[k]?'':` title="${살말}"`}>${글(값(p,k))}</td>`; continue; }   /* v2.64.0 목록 없는 칸 = 살구 */
+        tr += `<td class="편${k.startsWith('투입수량')?' num':''}${고를칸[k]?' 드롭칸':' 살구'}" data-k="${글(k)}"${반 && (엣지관련칸.includes(k) || k==='합판코드')?' data-반="1"':''}${고를칸[k]?'':` title="${살말}"`}>${글(값(p,k))}</td>`; continue; }   /* v2.64.0 목록 없는 칸 = 살구 */
       const v = r.v[i];
       if(빈번 && i===pi){ const o = 단품고.상, 부 = (o.고름[r.행] || {}).부 || (o.원[r.행] || {}).부;
         tr += `<td class="꼭" title="${글('품번 없음 — ' + (부 ? '같은 제품에 같은 부속명 · 이미 있는 품번' : '부속명 고르기'))}"></td>`; continue; }
-      if(품 && 품분류칸.includes(칸[i]) && !r.공묶 && String(r.v[pi] ?? '').trim()){ tr += `<td class="편 드롭칸${파랑(p, 칸[i]) ? ' 저장값' : ''}" data-k="${칸[i]}">${글(v)}</td>`; continue; }   /* v2.220.0 품목 분류 = 입력폼 완료 분류 드롭 · 손 값 먼저 */
+      if(품 && 품분류칸.includes(칸[i]) && !r.공묶 && String(r.v[pi] ?? '').trim()){ tr += `<td class="편 드롭칸" data-k="${칸[i]}">${글(v)}</td>`; continue; }   /* v2.220.0 품목 분류 = 입력폼 완료 분류 드롭 · 손 값 먼저 */
       if(품 && 칸[i]==='필름 소요량(M)'){ tr += `<td class="num" data-k="필름소요" data-반="${반?1:0}" data-규="${글(String(r.v[칸.indexOf('규격')]??''))}"></td>`; continue; }   /* v2.41.0 필름칠 이 채움 */
       if(반 && 칸[i]==='재단률'){   /* v2.9.0 에이엠티 재단 편집 기본규칙 — 재단칠 이 채움 */
         tr += `<td class="num" data-k="재단률" data-번="${글(p)}" data-모="${글(String(r.v[mi0]??'').trim())}" data-규="${글(String(r.v[칸.indexOf('규격')]??''))}" ></td>`; continue; }   /* v2.109.0 엑셀 원래 값 안 씀 */
       const 빨칸 = 빨 && 칸[i]==='품명';
-      const cls = (i===0?'dpr-k':'') + (typeof v==='number'?' num':'') + (품 && 칸[i]==='품명'?' 품명칸':'') + (빨칸?' 단품없음':'') + (r.꼭 && r.꼭.has(i) ? ' 꼭' : '');   /* v2.50.0 */
+      const cls = (i===0?'dpr-k':'') + (typeof v==='number'?' num':'') + (품 && 칸[i]==='품명'?' 품명칸':'') + (r.꼭 && r.꼭.has(i) ? ' 꼭' : '');   /* v2.50.0 */
       if(r.말 && r.말[i] != null){ tr += `<td${cls?` class="${cls.trim()}"`:''} title="${글(r.말[i])}">${글(별명(v))}</td>`; continue; }
       tr += `<td${cls?` class="${cls.trim()}"`:''}${빨칸?' title="업체별 단품명에 없음 — 매칭될 때까지 등록 안 됨"':(i===0?` title="${글(별명(v) + (반 && 단품고 && 단품고.원명(r.행) ? ' — 원래 「' + 별명(단품고.원명(r.행)) + '」' : ''))}"`:'')}>${글(별명(v))}${반 && 칸[i]==='품명' ? 단품단추(r, '부') : ''}</td>`;
     }
@@ -4352,21 +4742,21 @@ function 표만들기(칸, 줄, 이름){
       td.className = 합 ? '고칸' : '막음'; for(const k of Object.keys(td.dataset)) delete td.dataset[k]; td.removeAttribute('title'); td.textContent = ''; if(!합){ td.dataset.알림 = '품번 없음'; return; }
       td.innerHTML = 글(String(r.v[칸.indexOf('합판코드')] ?? '').trim()) + 단품단추(r, '합'); }); }); }
   if(품) 통.querySelectorAll([...색칸].map(k => `td[data-k="${k}"]`).join(',')).forEach(td => { if(NC자재막(td.parentNode.dataset.p, td.dataset.k)) return; const c = 색값(td.parentNode.dataset.p, td.dataset.k); if(!c) return;   /* v2.218.0 색상 자동 = 못 고침(보라 · 까닭 마우스) */
-    td.classList.remove('편', '살구', '드롭칸', '저장값'); td.classList.add('막음', '색자동'); td.dataset.알림 = td.title = c.근거; td.textContent = c.v; });
+    td.classList.remove('편', '살구', '드롭칸'); td.classList.add('막음', '색자동'); td.dataset.알림 = td.title = c.근거; td.textContent = c.v; });
   if(품) 통.querySelectorAll([...색칸].map(k => `td[data-k="${k}"]`).join(',')).forEach(td => { const b = 색빈(td.parentNode.dataset.p, td.dataset.k); if(!b || td.classList.contains('엣지막') || NC자재막(td.parentNode.dataset.p, td.dataset.k)) return;   /* v2.244.0 규칙 빈칸 = 못 고침 · 빈칸(빨강은 고정칠) */
-    td.classList.remove('편', '살구', '드롭칸', '저장값'); td.classList.add('막음', '색자동'); td.dataset.알림 = td.title = b.왜; td.textContent = ''; });
+    td.classList.remove('편', '살구', '드롭칸'); td.classList.add('막음', '색자동'); td.dataset.알림 = td.title = b.왜; td.textContent = ''; });
   if(품) 엣지칠(통);   /* v2.157.0 엣지 관련 칸 막음 = 그리자마자 */
   if(품) 재단칠예약();   /* v2.9.0 · v2.287.0 한 차례에 여러 번 그려도 한 번 */
-  if(품) setTimeout(() => { 필름칠(); 보링칠(); 동일칠(); 투입칠(); 기본꼭칠(); 고정칠(통); 흐름상태예약(); });   /* v2.41.0 · v2.90.0 · v2.96.0 · v2.99.0 */
+  if(품) setTimeout(() => { 필름칠(); 보링칠(); 동일칠(); 투입칠(); 기본꼭칠(); 고정칠(통); if(window.추천칠) 추천칠(통); 흐름상태예약(); });   /* v2.41.0 · v2.90.0 · v2.96.0 · v2.99.0 */
   if(품) 편집달기(통);
   if(이름===BOM시트){
     const 몫 = k => 칸.indexOf(k), mi = 몫('모품목번호'), gi = 몫('공정'), i번 = 몫('하위품번');
     const trs = 통.querySelectorAll('tbody tr'); 연동줄 = [];
-    줄.forEach((r, n) => { if(r.가공) 연동줄.push({ tr:trs[n], m:r.m, gi, 필:r.필, 공:r.공, 빈:r.빈 }); trs[n].dataset.행 = r.가공 ? (r.행 || (r.필 ? '엣지' : '재단')) : '조립'; });   /* v2.50.0 재공 */   /* v2.26.0 행 = BOM빈칠 까닭 */   /* v2.11.0 공정 칸 · v2.20.0 필 = 필름 줄 */
+    줄.forEach((r, n) => { if(r.폼) return; if(r.가공) 연동줄.push({ tr:trs[n], m:r.m, gi, 필:r.필, 공:r.공, 빈:r.빈 }); trs[n].dataset.행 = r.가공 ? (r.행 || (r.필 ? '엣지' : '재단')) : '조립'; });   /* v2.50.0 재공 */   /* v2.26.0 행 = BOM빈칠 까닭 */   /* v2.11.0 공정 칸 · v2.20.0 필 = 필름 줄 */
     const i모명 = 몫('모품목명'); 모줄 = [];   /* v2.12.0 */
-    if(i모명>=0) 줄.forEach((r, n) => { if(r.재모) return; const td = trs[n].cells[i모명]; 모줄.push({ td, 명:String(r.v[i모명]??'').trim(), 원:td.getAttribute('title')||'' }); });
+    if(i모명>=0) 줄.forEach((r, n) => { if(r.재모 || r.폼) return; const td = trs[n].cells[i모명]; 모줄.push({ td, 명:String(r.v[i모명]??'').trim(), 원:td.getAttribute('title')||'' }); });
     const i자 = 몫('소요량(분자)'), i모 = 몫('소요량(분모)'); 조립줄 = [];   /* v2.3.0 투입수량 짝 = 조립 줄 */
-    줄.forEach((r, n) => { if(String(r.v[gi]??'').trim()!=='조립') return;
+    줄.forEach((r, n) => { if(r.폼 || String(r.v[gi]??'').trim()!=='조립') return;
       조립줄.push({ tr:trs[n], m:String(r.v[mi]??'').trim(), 번:String(r.v[i번]??'').trim(), 합:r.합, 자:String(r.v[i자]??''), 모:String(r.v[i모]??''), i자, i모 }); });
     if(!연동중) setTimeout(연동칠);   /* v2.287.0 연동칠 안에서 그린 BOM = 그 연동칠이 이어서 칠함 */
   }
@@ -4385,13 +4775,16 @@ function 확인가기(열쇠, 다음){
   const 들 = 확인줄들(); if(!들.length) return false;
   let i = 다음 ? (확인차례[열쇠] ?? -1) + 1 : 0; if(i >= 들.length) i = 0; 확인차례[열쇠] = i;
   const tr = 들[i]; 칸가기(tr, tr.querySelector(확인칸고름())); return true; }
-function 칸가기(tr, td){ const 통 = tr.closest('.표통');
-  document.querySelectorAll('#속 tr.확인지금').forEach(x => x.classList.remove('확인지금')); tr.classList.add('확인지금');
+/* 표 찾기로 가려진 줄로 갈 때 = 찾기를 비우고 감 */
+function 찾기풀기(tr){ if(!tr || tr.dataset.찾기밖 == null) return; const 통 = tr.closest('.표통'), 바 = 통 && 통.previousElementSibling, 칸 = 바 && 바.matches('.표찾기') ? 바.querySelector('input') : 통 && [...통.parentElement.querySelectorAll(':scope > .표찾기 input')].pop(); if(칸 && 칸.value){ 칸.value = ''; 칸.dispatchEvent(new Event('input')); } }
+function 칸가기(tr, td){ const 통 = tr.closest('.표통'); 찾기풀기(tr);
+  document.querySelectorAll('#속 tr.확인지금').forEach(x => x.classList.remove('확인지금')); tr.classList.add('확인지금'); if(tr.closest('.품표') && td.title) setTimeout(() => 막음알림(td, td.title.split('\n')[0]), 60);   /* v2.421.0 색 없음 = 까닭 글(밀린 뒤) */
   const 붙 = tr.querySelector(':scope > td.dpr-k'), 왼 = 붙 ? 붙.offsetWidth : 0, 머 = (통.querySelector('thead') || {}).offsetHeight || 0;
   const t = 통.getBoundingClientRect(), r = tr.getBoundingClientRect(), c = td.getBoundingClientRect();
   통.scrollTop += (r.top - t.top) - 머 - Math.max(0, (통.clientHeight - 머) / 3);
-  if(c.left < t.left + 왼 || c.right > t.left + 통.clientWidth) 통.scrollLeft += (c.left - t.left) - 왼 - 40;
-  const 위 = 통.getBoundingClientRect().top; if(위 < 0 || 위 > innerHeight * .6) window.scrollBy(0, 위 - 8);
+  if(붙 && getComputedStyle(붙).right === '0px' && td.cellIndex < 붙.cellIndex){ if(c.left < t.left || c.right > t.left + 통.clientWidth - 왼) 통.scrollLeft += c.left - t.left - 8; }   /* v2.382.0 폰 = 품명이 오른쪽에 붙어 있는 동안 */
+  else if(c.left < t.left + 왼 || c.right > t.left + 통.clientWidth) 통.scrollLeft += (c.left - t.left) - 왼 - 40;
+  const 쪽통 = document.querySelector('.wrap'), 위 = 통.getBoundingClientRect().top; if(위 < 0 || 위 > innerHeight * .6) 쪽통.scrollTop += 위 - 8;   /* v2.382.0 밀리는 상자 = .wrap */
 }
 document.addEventListener('click', e => {
   const 표 = e.target.closest && e.target.closest('#고름 .흐름표.bad'); if(!표) return;
@@ -4399,20 +4792,22 @@ document.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation();
   const u = b.dataset.u; let t = b.dataset.t;
   if(!t && 계산시트[u]){ const 탭 = Object.keys(계산시트[u].탭 || {}); t = 탭.includes(계산탭[u]) && 흐름센(u, 계산탭[u]) ? 계산탭[u] : (탭.find(x => 흐름센(u, x)) || 계산탭[u]); }
+  폰접기();   /* v2.382.0 */
   const 열쇠 = u + '\t' + (t || ''), 여기 = 고른 === u && (!t || 계산탭[u] === t) && 확인줄들().length;
   if(여기){ 확인가기(열쇠, true); return; }
   if(t) 계산탭[u] = t;
   Promise.resolve(시트고름(u)).then(() => { let n = 0; const 기다림 = () => { if(확인가기(열쇠, false) || ++n > 30) return; setTimeout(기다림, 100); }; setTimeout(기다림, 50); });
 }, true);
-function 흐름상태예약(){ clearTimeout(흐름틀); 흐름틀 = setTimeout(() => { 흐름틀 = 0; 흐름상태(); }, 300); }
+function 흐름상태예약(){ if(저장도는()){ 저장중보류.흐름 = true; return; } clearTimeout(흐름틀); 흐름틀 = setTimeout(() => { 흐름틀 = 0; 흐름상태(); }, 300); }
 /* v2.180.0 사장님(11-28) 「등록가능으로 된 곳은 고칠 곳이 수두룩하고」 — 「등록가능」 = 고칠 표시가 하나도 없을 때만. 셈 = 빨강(꼭·목록밖·보링없음·흐름없음) + 주황(모자람·동일다름·보링여럿·재단못·필름못·엣지없음) + 노랑(신규·조립바뀜)
    흐름센 = 합(숫자 — 전과 같은 자리) · 흐름갈래 = {빨, 주, 노} · 단추 색 = 가장 센 것 · 마우스 = 셋 수. 보내기·잠금과 상관없음(표시만). */
 const 흐름빨 = ['꼭','목록밖','보링없음','흐름없음'], 흐름주 = ['모자람','동일다름','보링여럿','재단못','필름못','엣지없음'], 흐름노 = ['신규','조립바뀜'];
 function 흐름갈래(u, 탭){ const o = 흐름칸셈(u, 탭); if(!o) return null; const 메 = 칩탭[u];   /* v2.181.0 + 입력폼 받기 못 넘길 줄(빨강 쪽) — 소요자재는 바깥 단추·소요자재 갈래에만 */
   o.폼 = 0; return o; }   /* v2.184.0 확인필요 = 보통 줄의 빨강·주황·노랑만(입력폼 받기 「못 넘길」 수 안 더함) */
+let 흐름짠 = null;
 function 흐름칸셈(u, 탭){
   const d = 계산시트[u], o = { 빨:0, 주:0, 노:0 };
-  if(d){ let 짠 = null; try{ 짠 = 필수빨강(u, d.짜()); }catch(e){ return null; } if(!짠) return null;   /* v2.97.0 */
+  if(d){ let 짠 = 흐름짠 && 흐름짠.get(u) || null; if(!짠){ try{ 짠 = 필수빨강(u, d.짜()); }catch(e){ return null; } if(!짠) return null; if(흐름짠) 흐름짠.set(u, 짠); }   /* v2.399.0 한 번의 흐름상태 안 = 갈래 단추도 같은 셈 */   /* v2.97.0 */
     const 덧 = (c, 목) => !!c.cls && 목.some(k => (' ' + c.cls + ' ').includes(' ' + k + ' '));
     const 메 = 탭메뉴[u], 값 = c => c && typeof c==='object' ? c.v : c;   /* v2.183.0 잠긴 줄(입력폼 대기·진행중·완료 — 고칠 수 없음) = 셈에서 뺌 · 잠김칠과 같은 판단(입력 칸 품번 · 입력 칸 없는 탭 = 칸 값) */
     const 잠줄 = 줄 => !!메 && (줄.some(c => c && typeof c==='object' && c.편) ? 줄.some(c => c && typeof c==='object' && c.편 && c.편.p && 메뉴잠긴번(메, c.편.p)) : 줄.some(c => { const v = 값(c); return v != null && v !== '' && !!메뉴잠긴번(메, String(v).trim()); }));
@@ -4427,6 +4822,14 @@ function 흐름칸셈(u, 탭){
   o.노 = 고(흐름노).filter(td => !td.classList.contains('분류신규') && ![...흐름빨, ...흐름주].some(k => td.classList.contains(k))).length;   /* v2.280.0 분류 신규 뺌 */
   return o;
 }
+/* v2.421.0 품목등록업로드에 색 표시가 없으므로 등록저장이 막힐 때 제품 · 부속 · 칸 이름을 글로(흐름칸셈 의 빨강과 같은 칸) */
+function 품목막힌글(최대 = 15){
+  const 표 = 받은[품목시트] && 받은[품목시트].querySelector && 받은[품목시트].querySelector('table'); if(!표) return '';
+  const 머 = [...표.tHead.rows[표.tHead.rows.length - 1].cells].map(머글), ni = 머.indexOf('품명'), 줄 = [];
+  for(const tr of 원줄(표)){ if(!tr.dataset.p || tr.classList.contains('등록줄')) continue;
+    const 칸 = [...tr.cells].flatMap((td, i) => 흐름빨.some(k => td.classList.contains(k)) ? [머[i]] : []); if(칸.length) 줄.push((tr.cells[ni] ? tr.cells[ni].textContent.trim() : '') + ' — ' + [...new Set(칸)].join(', ')); }
+  return 줄.length ? '품목등록업로드에 채울 칸이 있어 등록저장을 멈췄습니다.\n\n' + 줄.slice(0, 최대).join('\n') + (줄.length > 최대 ? '\n… 외 ' + (줄.length - 최대) + '줄' : '') : ''; }
+window.품목막힌글 = 품목막힌글;
 function 흐름센(u, 탭){ const o = 흐름갈래(u, 탭); return o ? o.빨 + o.주 + o.노 + o.폼 : null; }
 let 자료모양본 = '';
 /* v2.145.0 사장님 「확인필요 열 왜 하이라이트 있다 없다 하고, 묶기는 왜 있다 없다 하는 거야」 — 원인(사장님 크롬 재현) = 연 뒤 약 1.4초에 업체별 단품 자료가 오기 전 표를 먼저 그려 확인필요 185줄·묶기 0 이 보였다가 0.3초 뒤 14줄·묶기 107 로 바뀜.
@@ -4445,21 +4848,21 @@ function 받음보기(){ if(받음끝) return;
   try{ if(받은[품목시트]) 품목표다시(); }catch(e){} try{ 기본꼭칠(); }catch(e){} try{ if(계산시트[고른]) 계산그리기(고른); }catch(e){}
   requestAnimationFrame(() => { document.body.classList.remove('받는중'); 흐름상태예약(); }); }
 setInterval(() => { if(!받음끝) 받음보기(); }, 200);
+function 흐름단추칠(b){
+    const g = 흐름갈래(b.dataset.u, b.dataset.t), n = g ? g.빨 + g.주 + g.노 + g.폼 : null; let 표 = b.querySelector('.흐름표');   /* v2.103.0 갈래 단추도 · v2.180.0 빨·주·노 */
+    if(n == null){ if(표) 표.remove(); return; }
+    if(!표){ 표 = document.createElement('span'); b.appendChild(표); }
+    표.className = '흐름표 ' + (n ? 'bad' + (g.빨 || g.폼 ? '' : g.주 ? ' 주황' : ' 노랑') : 'ok'); 표.textContent = n ? '확인필요 ' + n : '등록가능';   /* v2.146.0 사장님 「영림원품목등록 각 흐름의 확인필요에 확인필요가 몇 칸인지 작성해줘」 */ 표.title = n ? '고칠 칸 ' + n + ' — 빨강 ' + g.빨 + ' · 주황 ' + g.주 + ' · 노랑 ' + g.노 + (g.폼 ? ' · 입력폼 못 넘길 ' + g.폼 + '줄' : '') + (g.빨 ? ' — 누르면 다음 빨강 줄' : '') : '고칠 칸 0(빨강·주황·노랑 없음)';   /* v2.180.0 */
+}
 function 흐름상태(){
   받음보기();
   const 모양 = 자료모양();   /* v2.114.0 자료가 오면(또는 끊기면) 다시 칠함 */
   if(모양 !== 자료모양본){ 자료모양본 = 모양; try{ 기본꼭칠(); }catch(e){} try{ if(계산시트[고른]) 계산그리기(고른); }catch(e){} }
   const 단추들 = [...document.querySelectorAll('#고름 .흐름줄 .chip[data-u]')];
-  const 하나 = b => {
-    const g = 흐름갈래(b.dataset.u, b.dataset.t), n = g ? g.빨 + g.주 + g.노 + g.폼 : null; let 표 = b.querySelector('.흐름표');   /* v2.103.0 갈래 단추도 · v2.180.0 빨·주·노 */
-    if(n == null){ if(표) 표.remove(); return; }
-    if(!표){ 표 = document.createElement('span'); b.appendChild(표); }
-    표.className = '흐름표 ' + (n ? 'bad' + (g.빨 || g.폼 ? '' : g.주 ? ' 주황' : ' 노랑') : 'ok'); 표.textContent = n ? '확인필요 ' + n : '등록가능';   /* v2.146.0 사장님 「영림원품목등록 각 흐름의 확인필요에 확인필요가 몇 칸인지 작성해줘」 */ 표.title = n ? '고칠 칸 ' + n + ' — 빨강 ' + g.빨 + ' · 주황 ' + g.주 + ' · 노랑 ' + g.노 + (g.폼 ? ' · 입력폼 못 넘길 ' + g.폼 + '줄' : '') + (g.빨 ? ' — 누르면 다음 빨강 줄' : '') : '고칠 칸 0(빨강·주황·노랑 없음)';   /* v2.180.0 */
-  };
   const 번 = Object.values(어긋).some(x => x.length) ? 흐름번셈() : null;
   단추들.forEach(b => { if(b.dataset.t) return; const 예 = (어긋[칩탭[b.dataset.u]] || []).filter(x => 흐름속(번, 보기흐름, x[0])).map(x => x[1]);   /* v2.204.0 보내기 ↔ 입력폼 어긋남 = 단추 주황 · 마우스 = 줄 수·예 */
     b.classList.toggle('어긋', 예.length > 0); if(예.length) b.title = '입력폼과 어긋남 ' + 예.length + '줄 — ' + 예.slice(0, 5).join(' · ') + (예.length > 5 ? ' …' : ''); else if((b.title || '').startsWith('입력폼과 어긋남')) b.removeAttribute('title'); });
-  단추들.forEach(하나);   /* 한 차례에 모두(캐시를 같이 씀 — 나눠 돌리면 단추마다 다시 셈해 더 느림) */
+  흐름짠 = new Map(); try{ 단추들.forEach(흐름단추칠); } finally{ 흐름짠 = null; }   /* 한 차례에 모두(캐시를 같이 씀 — 나눠 돌리면 단추마다 다시 셈해 더 느림) */
   try{ if(window.등록저장칠) 등록저장칠(); }catch(e){}   /* v2.199.0 계산 끝 = 등록저장 풀림 */
   try{ 새로고침칠(); }catch(e){}
   try{ 폼남은칠(); }catch(e){ console.warn('폼남은', e); }
@@ -4484,7 +4887,7 @@ function 폼남은속(흐){   /* v2.248.0 흐 = 그 흐름 줄만(제품지도 =
   const 대 = {}, 대관 = {}, 전 = {}, 전관 = {}, 예 = {}, 열쇠들 = {}; let 오류 = 0;
   const 더 = (o, n, x) => { o[n] = (o[n] || 0) + 1; if(x != null){ (예[n] ||= []); if(예[n].length < 3) 예[n].push(x); } };
   const 품경 = new Set(); for(const z of ((보내기들.품목 && 보내기들.품목.모음()) || [])){ const r = z.품목등록 || {}; const 경 = [r.품목대분류, r.품목중분류, r.품목소분류].map(v => String(v ?? '').trim()); if(경[2]) 품경.add(경.join('>')); }   /* v2.212.2 분류 = 지금 목록 품목(저장된 품목 보내기) 대·중·소 경로와 같으면 관계있음 */
-  const 만든 = new Set([].concat(...Object.values((흐 ? ((window.__등록저장 && __등록저장.기록) || {}).만든 : (window.__등록저장 && __등록저장.만든모두)) || {})));   /* v2.212.1 지금 등록저장 기록이 만든 문서(같이 넘긴 분류·부서 포함) = 관계있음 */
+  const 만든 = new Set([].concat(...Object.values((window.__등록저장 && (흐 ? __등록저장.내만든 : __등록저장.만든모두)) || {})));   /* v2.212.1 지금 등록저장 기록이 만든 문서(같이 넘긴 분류·부서 포함) = 관계있음 */
   const 남 = new Set(흐 ? [].concat(...Object.values((window.__등록저장 && __등록저장.만든모두) || {})).filter(id => !만든.has(id)) : []);   /* v2.248.1 흐름별 셈 = 다른 흐름 등록저장 기록이 만든 문서는 안 셈 */
   for(const [c, 목] of Object.entries(열)){ const n = 폼남은표[c] || c;
     for(const d of 목){ if(남.has(d.id)) continue; const bd = d.bd || {}, 우리 = bd.출처 === '영림원품목등록' && bd.열쇠 != null;
@@ -4523,8 +4926,8 @@ async function 새로고침(){ if(새로고치는중) return; 새로고치는중
   catch(e){ console.warn('새로고침', e); 새로필요 = '입력폼 못 읽음 ' + ((e && (e.code || e.message)) || ''); }
   finally{ 새로고치는중 = false; 새로고침칠(); try{ if(window.등록저장칠) 등록저장칠(); }catch(e){} } }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#새로고침'); if(b && !b.disabled) 새로고침(); });
-window.등록계산끝 = () => 받음끝 && 공정쓸만() && 보내기준비() && !다시칠틀 && !흐름틀;   /* 다시 칠·흐름 단추 셈 끝난 뒤 */
-window.등록못읽음 = () => 받음끝 && !공정쓸만() ? '입력폼 공정흐름 못 읽음' : '';   /* v2.276.0 */
+window.등록계산끝 = () => 받음끝 && 조혼입력 && 공정쓸만() && 입력쓸만() && 보내기준비() && !다시칠틀 && !흐름틀;   /* 다시 칠·흐름 단추 셈 끝난 뒤 */
+window.등록못읽음 = () => !받음끝 ? '' : !공정쓸만() ? '입력폼 공정흐름 못 읽음' : !입력쓸만() ? '손으로 고친 값 못 읽음' : !조혼입력 ? '조혼생산제품정보 못 읽음' : '';   /* v2.276.0 */
 window.등록새로막힘 = () => 작업쪽 ? (새로필요 || (폼바뀜() ? '입력폼 변동 — 새로고침 필요' : '')) : '';
 
 /* ── v2.354.0 사장님 「이런 질문에 링크걸어서 그 해당 질문페이지 의 그 자리 페이지가 열리면서 그 칸이 하일라이트 되게」(12-19)
@@ -4543,20 +4946,28 @@ if(!document.getElementById('링크강조꼴')){ const s = document.createElemen
     + 'td.링크강조,th.링크강조{animation:링크깜빡 .7s ease-in-out 3;box-shadow:inset 0 0 0 3px #f57f17 !important;background:#fff59d !important}'
     + 'tr.링크강조줄>td{background:#fffde7 !important}';
   document.head.appendChild(s); }
-function 링크줄찾기(표, o){ const 머리 = [...표.tHead.rows[0].cells].map(c => c.textContent.trim()), ni = 머리.indexOf('품명');
-  const 줄들 = [...표.tBodies[0].rows].filter(r => r.dataset.p), 명 = r => ni >= 0 && r.cells[ni] ? r.cells[ni].textContent.trim() : '';
-  if(o.품번){ const r = 줄들.filter(r => r.dataset.p === o.품번); if(r.length) return r; }
+const 링크번머리 = ['품번','제품번호','모품목번호','자재번호','외주품번'];
+function 링크줄찾기(표, o){ const 머리 = [...표.tHead.rows[0].cells].map(머글), ni = 머리.indexOf('품명');
+  const 모든줄 = [...표.tBodies[0].rows], 품줄 = 모든줄.filter(r => r.dataset.p), 줄들 = 품줄.length ? 품줄 : 모든줄, 명 = r => ni >= 0 && r.cells[ni] ? r.cells[ni].textContent.trim() : '';
+  if(o.품번){ const r = 줄들.filter(r => r.dataset.p === o.품번); if(r.length) return r;
+    if(!품줄.length) for(const k of 링크번머리){ const i = 머리.indexOf(k), z = i < 0 ? [] : 줄들.filter(r => r.cells[i] && r.cells[i].textContent.trim() === o.품번); if(z.length) return z; } }   /* 품목등록업로드 말고는 줄(tr)에 품번이 없음 — 머리 칸 값으로 */
   if(o.품명){ const r = 줄들.filter(r => 명(r) === o.품명); if(r.length) return r; }
   if(o.제품){ const 다 = o.부속 ? o.제품 + '_' + o.부속 : o.제품, 같 = 줄들.filter(r => 명(r) === 다); if(같.length) return 같;
     const 낱 = o.제품.split(/\s+/).filter(Boolean);
     return 줄들.filter(r => { const n = 명(r), j = n.lastIndexOf('_'), 제 = j >= 0 ? n.slice(0, j) : n, 부 = j >= 0 ? n.slice(j + 1) : '';
       if(!낱.every(w => 제.includes(w))) return false; return o.부속 ? (부 === o.부속 || 부.includes(o.부속)) : !부; }); }
   return []; }
-function 링크칸찾기(표, tr, 칸){ const 머리 = [...표.tHead.rows[0].cells], 글들 = 머리.map(c => c.textContent.trim());
+function 링크칸찾기(표, tr, 칸){ const 머리 = [...표.tHead.rows[0].cells], 글들 = 머리.map(머글);
   let j = 글들.indexOf(칸); if(j < 0) j = 글들.findIndex(t => t.startsWith(칸)); if(j < 0) j = 글들.findIndex(t => t.includes(칸));
   return j < 0 ? null : (tr ? tr.cells[j] : 머리[j]); }
 async function 링크가기(받은o){ const o = 받은o || 링크읽기(); if(!o) return; const 차 = ++링크틀.차;
   const 탭 = o.탭 || 품목시트; if(고른 !== 탭){ if(!시트들.some(t => t.이름 === 탭) && !계산시트[탭] && 탭 !== 구매자재){ 링크알림('바로가기: 「' + 탭 + '」 탭이 없어요'); return; } 시트고름(탭); }
+  if(탭 === '원부자재' && window.통일표 && !통일표못 && !(o.품번 || o.품명 || o.제품)){ for(let n = 0; o.칸 && n < 400 && 차 === 링크틀.차 && !(await 통일표.칸으로(o.칸)); n++) await new Promise(r => setTimeout(r, 300)); return; }   /* v2.378.0 */
+  if(탭 === '원부자재' && window.통일표 && !통일표못){ const 머 = o.품번 ? '자재번호' : '자재명', 값 = o.품번 || o.품명 || (o.제품 + (o.부속 ? '_' + o.부속 : '')); let td = null, 뜬때 = 0;   /* 원부자재 = Tabulator(줄 자료로 찾음) */
+    for(let n = 0; n < 400 && 차 === 링크틀.차 && !td && !(뜬때 && Date.now() > 뜬때 + 10000); n++){ td = await 통일표.줄찾기(머, 값, o.칸); if(!뜬때 && document.querySelector('#속 .통일표통 .tabulator-row')) 뜬때 = Date.now(); if(!td) await new Promise(r => setTimeout(r, 300)); }
+    if(차 !== 링크틀.차) return; if(!td){ 링크알림('바로가기: 「' + 값 + '」 줄을 「' + 탭 + '」에서 못 찾았어요'); return; }
+    document.querySelectorAll('.링크강조').forEach(x => x.classList.remove('링크강조')); td.classList.add('링크강조');
+    setTimeout(() => document.addEventListener('pointerdown', () => td.classList.remove('링크강조'), { capture:true, once:true }), 300); return; }
   let 칸 = null, 줄 = null, 몇 = 0, 끝 = Date.now() + 120000, 표때 = 0;   /* v2.355.3 표가 늦게 오면(창고 읽기 20초 넘음) 못 찾던 것 — 표 기다림 2분 · 줄은 표가 온 뒤 10초 */
   while(Date.now() < 끝){ if(차 !== 링크틀.차) return;
     const 표 = 고른 === 탭 && document.querySelector('#속 .표통 table');
@@ -4571,7 +4982,7 @@ async function 링크가기(받은o){ const o = 받은o || 링크읽기(); if(!o
   if(줄 && 줄.hidden) 링크알림('바로가기: 이 줄은 완료로 접혀 있어요 — 「완료 보기」를 켜면 보여요');
   else if(몇 > 1) 링크알림('바로가기: 맞는 줄이 ' + 몇 + '개라 첫 줄로 갔어요');
   document.querySelectorAll('.링크강조').forEach(x => x.classList.remove('링크강조')); document.querySelectorAll('.링크강조줄').forEach(x => x.classList.remove('링크강조줄'));
-  if(줄) 줄.classList.add('링크강조줄'); 칸.classList.add('링크강조');
+  찾기풀기(줄); if(줄) 줄.classList.add('링크강조줄'); 칸.classList.add('링크강조');
   칸.scrollIntoView({ block: 'center', inline: 'center' }); setTimeout(() => { if(차 === 링크틀.차 && 칸.isConnected) 칸.scrollIntoView({ block: 'center', inline: 'center' }); }, 800);
   let 꺼짐 = false; const 끔 = e => { if(e && 칸.contains(e.target)) return; 꺼짐 = true; document.querySelectorAll('.링크강조').forEach(x => x.classList.remove('링크강조')); document.querySelectorAll('.링크강조줄').forEach(x => x.classList.remove('링크강조줄')); document.removeEventListener('pointerdown', 끔, true); };
   setTimeout(() => document.addEventListener('pointerdown', 끔, true), 300);

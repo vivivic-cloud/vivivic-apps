@@ -14,6 +14,7 @@
 import sys, os, re, glob, json, datetime
 from urllib.parse import quote
 import 로앤출고읽기 as 로앤
+import 담당자칸
 from 에이엠티가공읽기 import 칸 as 가공칸, 발주
 
 NFC, 수 = 로앤.NFC, 로앤.수
@@ -82,16 +83,14 @@ def 가공(f, 이름):
 
 
 def 더하기(모두, 백업):
-    html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '재단.html'), encoding='utf-8').read()
-    key = re.search(r'apiKey:\s*"([^"]+)"', html).group(1)
-    토큰 = 로앤.부름(f'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={key}', {'returnSecureToken': True})['idToken']
+    토큰 = 담당자칸.토큰()
     뿌리 = 'projects/vivivic-4b7ef/databases/(default)/documents'; api = 'https://firestore.googleapis.com/v1/'
     for 곳, 달들 in 모두.items():
         길 = f'{뿌리}/artifacts/vivivic-4b7ef/public/data/{곳}'
         목 = 로앤.부름(api + quote(길, safe='/()') + '/_달목록'.replace('달목록', quote('달목록')), None, 토큰)
         with open(os.path.join(백업, f'{곳}__달목록.json'), 'x', encoding='utf-8') as o: json.dump(목, o, ensure_ascii=False)
         옛 = [x['stringValue'] for x in 목['fields']['달들']['arrayValue']['values']]
-        ws = [{'update': {'name': f'{길}/{m}', 'fields': {k: 로앤.값싸기(v) for k, v in d.items()}}, 'currentDocument': {'exists': False}} for m, d in 달들.items()]
+        ws = [w for m, d in 달들.items() for w in 담당자칸.쓸것(곳.split('_')[1], m, d, 로앤.값싸기, True)]
         ws.append({'update': {'name': f'{길}/_달목록', 'fields': {'달들': 로앤.값싸기(sorted({*옛, *달들}))}}, 'updateMask': {'fieldPaths': ['`달들`']},
                    'currentDocument': {'updateTime': 목['updateTime']}})
         로앤.부름(api + 뿌리 + ':commit', {'writes': ws}, 토큰)

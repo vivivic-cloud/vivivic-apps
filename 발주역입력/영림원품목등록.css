@@ -79,53 +79,53 @@ html,body{height:100%;overflow:hidden}
 .dpr-t{width:max-content;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;
   border-top:1px solid #C7C7C3;border-left:1px solid #C7C7C3}
 .dpr-t th,.dpr-t td{border-right:1px solid #D6D6D3;border-bottom:1px solid #D6D6D3;white-space:nowrap}
+.dpr-t[data-탭^="기록"] tbody td{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}.dpr-t[data-탭^="기록"] tbody td{max-width:300px}@media (max-width:600px){.dpr-t[data-탭^="기록"] tbody td:not(.dpr-k){max-width:220px}}   /* 12-25 기록 = 줄바꿈 — 한 줄이면 첫 칸(붙박이)이 화면보다 넓어 뒤 칸을 못 봄 */
 .dpr-t th{font-size:11.5px;font-weight:800;line-height:1.3;color:var(--vg-ink);text-align:center;vertical-align:middle;
   padding:4px 5px;background:var(--vg-fill);border-bottom:1px solid #C7C7C3}
 .dpr-t td{font-size:11.5px;line-height:1.3;color:var(--vg-body);padding:2px 5px;vertical-align:top;background:var(--vg-bg)}
 .dpr-t td.num{text-align:right}
 .dpr-t td.묶선{border-top:2px solid #1A1A19}   /* v2.118.0 묶음 사이 굵은 선 */
-.dpr-t td.참고{background:#EFEFEC;cursor:not-allowed}   /* v2.117.0 읽기만 참고 칸 */
-.dpr-t td.공후보{background:#E0F2F1;color:#00695C;font-weight:700;cursor:pointer;text-align:center}.dpr-t td.공묶{color:#00695C;font-weight:700;text-align:center}.dpr-t td.공묶.공자동묶{background:#E8EAF6;cursor:pointer}.dpr-t td.공후보.공질문{background:#FFF3E0;color:#E65100}.dpr-t td.후보줄{background:#F1F8F7;color:#4E6E69}.dpr-t td.후보줄.후묶기{background:#E0F2F1;color:#00695C;font-weight:700;cursor:pointer;text-align:center}   /* v2.135.0 */   /* v2.115.0 공통반자재 */
-.dpr-t tbody tr:not(.등록줄):has(> td.꼭, > td.목록밖, > td.보링없음, > td.흐름없음, > td.모자람, > td.동일다름, > td.보링여럿, > td.재단못, > td.필름못, > td.엣지없음, > td.신규:not(.분류신규), > td.조립바뀜) > td{background-image:linear-gradient(rgba(126,87,194,.13),rgba(126,87,194,.13))}   /* v2.113.0 확인필요 줄 = 연보라 덧칠(제 색 위에) */   /* v2.236.1 확인필요 줄(늘 보이는 연보라) = 숫자에 든 칸 전부(빨강·주황·노랑, 확인칸고름과 같음) · 잠긴 줄(등록줄) 뺌(셈도 뺌) */
-.dpr-t tbody tr:not(.등록줄):has(> td.꼭, > td.목록밖, > td.보링없음, > td.흐름없음, > td.모자람, > td.동일다름, > td.보링여럿, > td.재단못, > td.필름못, > td.엣지없음, > td.신규:not(.분류신규), > td.조립바뀜) > td.dpr-k:not(.꼭){box-shadow:inset 4px 0 0 #7E57C2}
-.dpr-t tbody tr[data-등상] > td:first-child::before{content:attr(data-등상);display:inline-block;margin:0 5px 0 0;padding:0 5px;border-radius:8px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;border:1px solid transparent}   /* v2.179.0 줄 상태 칩 */
-.dpr-t tbody tr[data-등상="대기"] > td:first-child::before{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.dpr-t tbody tr[data-등상="진행중"] > td:first-child::before,.dpr-t tbody tr[data-등상="등록중"] > td:first-child::before{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.dpr-t tbody tr[data-등상="완료"] > td:first-child::before{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}.dpr-t tbody tr[data-등상="오류"] > td:first-child::before{background:#FDE2E1;color:#b91c1c;border-color:#b91c1c}.dpr-t tbody tr[data-등상="넘길"] > td:first-child::before{background:#fff;color:#6b6b68;border-color:#C9C9C5}.dpr-t tbody tr[data-등상="못 넘김"] > td:first-child::before{background:#fff;color:#b91c1c;border-color:#b91c1c}
+.dpr-t:where(:not(.품표)) td.참고{background:#EFEFEC;cursor:not-allowed}   /* v2.117.0 읽기만 참고 칸 */
+.dpr-t:where(:not(.품표)) td.공후보{background:#E0F2F1;color:#00695C;font-weight:700;cursor:pointer;text-align:center}.dpr-t:where(:not(.품표)) td.공묶{color:#00695C;font-weight:700;text-align:center}.dpr-t:where(:not(.품표)) td.공묶.공자동묶{background:#E8EAF6;cursor:pointer}.dpr-t:where(:not(.품표)) td.공후보.공질문{background:#FFF3E0;color:#E65100}.dpr-t:where(:not(.품표)) td.후보줄{background:#F1F8F7;color:#4E6E69}.dpr-t:where(:not(.품표)) td.후보줄.후묶기{background:#E0F2F1;color:#00695C;font-weight:700;cursor:pointer;text-align:center}   /* v2.135.0 */   /* v2.115.0 공통반자재 */
+.dpr-t:where(:not(.품표)) tbody tr:not(.등록줄):has(> td.꼭, > td.목록밖, > td.보링없음, > td.흐름없음, > td.모자람, > td.동일다름, > td.보링여럿, > td.재단못, > td.필름못, > td.엣지없음, > td.신규:not(.분류신규), > td.조립바뀜) > td{background-image:linear-gradient(rgba(126,87,194,.13),rgba(126,87,194,.13))}   /* v2.113.0 확인필요 줄 = 연보라 덧칠(제 색 위에) */   /* v2.236.1 확인필요 줄(늘 보이는 연보라) = 숫자에 든 칸 전부(빨강·주황·노랑, 확인칸고름과 같음) · 잠긴 줄(등록줄) 뺌(셈도 뺌) */
+.dpr-t:where(:not(.품표)) tbody tr:not(.등록줄):has(> td.꼭, > td.목록밖, > td.보링없음, > td.흐름없음, > td.모자람, > td.동일다름, > td.보링여럿, > td.재단못, > td.필름못, > td.엣지없음, > td.신규:not(.분류신규), > td.조립바뀜) > td.dpr-k:not(.꼭){box-shadow:inset 4px 0 0 #7E57C2}
+.dpr-t:where(:not(.품표)) tbody tr[data-등상] > td:first-child::before{content:attr(data-등상);display:inline-block;margin:0 5px 0 0;padding:0 5px;border-radius:8px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;border:1px solid transparent}   /* v2.179.0 줄 상태 칩 */
+.dpr-t:where(:not(.품표)) tbody tr[data-등상="대기"] > td:first-child::before{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.dpr-t:where(:not(.품표)) tbody tr[data-등상="진행중"] > td:first-child::before,.dpr-t:where(:not(.품표)) tbody tr[data-등상="등록중"] > td:first-child::before{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.dpr-t:where(:not(.품표)) tbody tr[data-등상="완료"] > td:first-child::before{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}.dpr-t:where(:not(.품표)) tbody tr[data-등상="오류"] > td:first-child::before{background:#FDE2E1;color:#b91c1c;border-color:#b91c1c}.dpr-t:where(:not(.품표)) tbody tr[data-등상="넘길"] > td:first-child::before{background:#fff;color:#6b6b68;border-color:#C9C9C5}.dpr-t:where(:not(.품표)) tbody tr[data-등상="못 넘김"] > td:first-child::before{background:#fff;color:#b91c1c;border-color:#b91c1c}
 
-.dpr-t tbody tr.확인지금 > td{background-image:linear-gradient(rgba(126,87,194,.30),rgba(126,87,194,.30))}   /* v2.234.3 지금 간 줄 = 빨강 없는 줄(주황·노랑)도 진하게 */
-.dpr-t tbody tr.표입력줄 > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22))}   /* v2.154.0 고른 칸 줄 = 옅은 노랑 */
-.dpr-t tbody tr.표입력줄:not(.등록줄):has(> td.꼭, > td.목록밖, > td.보링없음, > td.흐름없음, > td.모자람, > td.동일다름, > td.보링여럿, > td.재단못, > td.필름못, > td.엣지없음, > td.신규:not(.분류신규), > td.조립바뀜) > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22)),linear-gradient(rgba(126,87,194,.13),rgba(126,87,194,.13))}
-.dpr-t tbody tr.등록줄 > td{background-image:linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20));color:rgba(60,60,55,.6)}   /* v2.176.0 입력폼 대기·진행중·완료로 잠긴 줄 = 회색 덮개 · v2.179.3 사장님 「품목등록업로드 확인필요 — 회색 스크린에 가려져 하이라이트 안 보이고」 — 덮개는 흐림만: 확인필요·고른 줄 덧칠을 덮개 위에 · 빨강·노랑·목록밖 칸은 덮지 않음 */
-.dpr-t tbody tr.등록줄.확인지금:has(> td.꼭, > td.목록밖) > td{background-image:linear-gradient(rgba(126,87,194,.30),rgba(126,87,194,.30)),linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20))}
-.dpr-t tbody tr.등록줄.표입력줄 > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22)),linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20))}
-.dpr-t tbody tr.등록줄 > td.꼭,.dpr-t tbody tr.등록줄 > td.목록밖,.dpr-t tbody tr.등록줄 > td.신규,.dpr-t tbody tr.등록줄 > td.모자람{color:inherit}
-.dpr-t tbody tr.등록줄:not(.표입력줄):not(.확인지금) > td.꼭,.dpr-t tbody tr.등록줄:not(.표입력줄):not(.확인지금) > td.목록밖,.dpr-t tbody tr.등록줄:not(.표입력줄):not(.확인지금) > td.신규{background-image:none}
-.dpr-t td.잠김{background:#EFEFEC;cursor:not-allowed}.dpr-t td.등록단추{background:#EFEFEC!important;color:var(--vg-muted,#8a8a85)!important;cursor:not-allowed}.dpr-t td.등록단추.꼭{background:#FFCDD2!important}   /* v2.179.4 잠긴 단추 칸이라도 빨강(확인필요)은 빨강 */   /* v2.108.0 입력 막힌 칸 = 한 회색(까닭 = 마우스) — 뒤 색 표시(꼭·모자람·신규 …)가 먼저 */
+.dpr-t:where(:not(.품표)) tbody tr.확인지금 > td{background-image:linear-gradient(rgba(126,87,194,.30),rgba(126,87,194,.30))}   /* v2.234.3 지금 간 줄 = 빨강 없는 줄(주황·노랑)도 진하게 */
+.dpr-t:where(:not(.품표)) tbody tr.표입력줄 > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22))}   /* v2.154.0 고른 칸 줄 = 옅은 노랑 */
+.dpr-t:where(:not(.품표)) tbody tr.표입력줄:not(.등록줄):has(> td.꼭, > td.목록밖, > td.보링없음, > td.흐름없음, > td.모자람, > td.동일다름, > td.보링여럿, > td.재단못, > td.필름못, > td.엣지없음, > td.신규:not(.분류신규), > td.조립바뀜) > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22)),linear-gradient(rgba(126,87,194,.13),rgba(126,87,194,.13))}
+.dpr-t:where(:not(.품표)) tbody tr.등록줄 > td{background-image:linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20));color:rgba(60,60,55,.6)}   /* v2.176.0 입력폼 대기·진행중·완료로 잠긴 줄 = 회색 덮개 · v2.179.3 사장님 「품목등록업로드 확인필요 — 회색 스크린에 가려져 하이라이트 안 보이고」 — 덮개는 흐림만: 확인필요·고른 줄 덧칠을 덮개 위에 · 빨강·노랑·목록밖 칸은 덮지 않음 */
+.dpr-t:where(:not(.품표)) tbody tr.등록줄.확인지금:has(> td.꼭, > td.목록밖) > td{background-image:linear-gradient(rgba(126,87,194,.30),rgba(126,87,194,.30)),linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20))}
+.dpr-t:where(:not(.품표)) tbody tr.등록줄.표입력줄 > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22)),linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20))}
+.dpr-t:where(:not(.품표)) tbody tr.등록줄 > td.꼭,.dpr-t:where(:not(.품표)) tbody tr.등록줄 > td.목록밖,.dpr-t:where(:not(.품표)) tbody tr.등록줄 > td.신규,.dpr-t:where(:not(.품표)) tbody tr.등록줄 > td.모자람{color:inherit}
+.dpr-t:where(:not(.품표)) tbody tr.등록줄:not(.표입력줄):not(.확인지금) > td.꼭,.dpr-t:where(:not(.품표)) tbody tr.등록줄:not(.표입력줄):not(.확인지금) > td.목록밖,.dpr-t:where(:not(.품표)) tbody tr.등록줄:not(.표입력줄):not(.확인지금) > td.신규{background-image:none}
+.dpr-t:where(:not(.품표)) td.잠김{background:#EFEFEC;cursor:not-allowed}.dpr-t:where(:not(.품표)) td.등록단추{background:#EFEFEC!important;color:var(--vg-muted,#8a8a85)!important;cursor:not-allowed}.dpr-t:where(:not(.품표)) td.등록단추.꼭{background:#FFCDD2!important}   /* v2.179.4 잠긴 단추 칸이라도 빨강(확인필요)은 빨강 */   /* v2.108.0 입력 막힌 칸 = 한 회색(까닭 = 마우스) — 뒤 색 표시(꼭·모자람·신규 …)가 먼저 */
 .dpr-t tr.제품줄 td.품명칸{font-weight:700}.dpr-t tr:not(.제품줄) td.품명칸{font-weight:400}   /* v2.107.0 제품 품명 굵게 · 반제품 보통(붙박이 칸 굵기 .dpr-k 700 을 덮음) */
 .dpr-t tbody tr.제품줄:not(:first-child) td{border-top:2px solid #1A1A19}
 .dpr-t tbody tr.출처줄 td{background:var(--vg-fill);font-weight:700;border-top:2px solid #1A1A19;padding:3px 0}.dpr-t tbody tr.출처줄 td>span{position:sticky;left:0;padding:0 8px}   /* v2.161.0 출처 구역 머리 줄 */
-.dpr-t tbody tr.출처줄.조혼구역 td{background:#1A1A19;color:#fff;font-size:15px;letter-spacing:.5px;border-top:8px solid #1A1A19;border-bottom:3px solid #1A1A19;padding:9px 0}.dpr-t tbody tr.출처줄.조혼구역 td>span{padding:0 12px}   /* v2.161.1 조혼 구역 경계 = 진한 검정 띠 · 큰 글 · 굵은 선(색 규칙과 안 겹침) */   /* v2.107.0 제품 묶음 경계 굵은 선 */
 .dpr-t .dpr-k{position:sticky;left:0;z-index:1;font-weight:700;color:var(--vg-ink)}
 .dpr-t th.dpr-k{background:var(--vg-fill)}
 /* v2.3.1 머리 줄 고정 — 표 상자(.표통) 안에서 위아래로 밀어도 머리가 맨 위에 남는다. 붙박이 첫 칸 머리(모서리)가 맨 위. */
 .dpr-t thead th{position:sticky;top:0;z-index:2}
-.dpr-t th>.열빨{position:absolute;top:1px;right:9px;min-width:13px;height:13px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:#e53935;color:#fff;font:700 9px/13px -apple-system,sans-serif;text-align:center;letter-spacing:-.3px;pointer-events:auto}   /* v2.162.0 열 빨강 칸 수(제목 칸 안에 떠 있음 — 열 너비 안 바뀜) */
-.dpr-t th>.열빨.주{background:#F57C00}.dpr-t th>.열빨.노{background:#FBC02D;color:#3E2723}   /* v2.280.0 열 수 색 = 흐름표 주황·노랑과 같음 */
+.dpr-t:where(:not(.품표)) th>.열빨{position:absolute;top:1px;right:9px;min-width:13px;height:13px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:#e53935;color:#fff;font:700 9px/13px -apple-system,sans-serif;text-align:center;letter-spacing:-.3px;pointer-events:auto}   /* v2.162.0 열 빨강 칸 수(제목 칸 안에 떠 있음 — 열 너비 안 바뀜) */
+.dpr-t:where(:not(.품표)) th>.열빨.주{background:#F57C00}.dpr-t:where(:not(.품표)) th>.열빨.노{background:#FBC02D;color:#3E2723}   /* v2.280.0 열 수 색 = 흐름표 주황·노랑과 같음 */
 .dpr-t thead th.dpr-k{z-index:3}
-.dpr-t thead th.필수{color:#e53935}   /* v2.4.0 영림원 필수 칸(영림원 화면 빨간 머리와 같게) */
-.dpr-t thead th.영열{background:#CDEB8B}
+.dpr-t:where(:not(.품표)) thead th.필수{color:#e53935}   /* v2.4.0 영림원 필수 칸(영림원 화면 빨간 머리와 같게) */
+.dpr-t:where(:not(.품표)) thead th.영열{background:#CDEB8B}
 .dpr-t thead th.공정열{min-width:120px}   /* v2.120.1 제품별공정별 「공정」 열 — 잘려 보이지 않게 고정 너비 */   /* v2.39.0 영림원 품목등록업로드(500259)에 들어가는 열 = 연두(단서 옅은 초록 #EAF3E6 보다 진함) — 필수 빨간 글자는 그 위에 */
-.dpr-t td.모자람{background:#FFE3BF}
+.dpr-t:where(:not(.품표)) td.모자람{background:#FFE3BF}
 table[data-칸넓이^="본사창고관리|"] tbody td:empty::after{content:"\00a0"}
 table[data-칸넓이^="공정별/품목별 워크센터 기본값|"] tbody td:empty::after{content:"\00a0"}   /* v2.123.0 빈 표 더하기 줄이 5px 로 눌려 안 보이던 것 */   /* v2.69.1 빈 줄 높이(다른 탭 줄과 같은 20px) */
-.dpr-t td.살구{background:#FBD3B9;outline:1px dashed #D9895A;outline-offset:-3px}   /* v2.64.0 영림원 선택 목록 기록 없음 = 글자 입력 칸(살구, 점선) — 주황(빈 값)보다 먼저 · 빨강(꼭)은 그 위 */   /* v2.26.0 품목등록업로드만으로 못 채움 — 마우스 = 무엇으로 채우나 */
-.dpr-t td.꼭{background:#FFCDD2;box-shadow:inset 0 0 0 1px #e53935}
-.dpr-t td.저장못{background:#FFCDD2;box-shadow:inset 0 0 0 1px #e53935}   /* v2.288.0 저장 못 한 칸 — 마우스 = 까닭 */   /* v2.45.0 꼭 채울 빈칸 = 빨강(T 시험에서 비면 저장·출고가 막힌 칸) — 마우스 = 까닭 */
+.dpr-t:where(:not(.품표)) td.살구{background:#FBD3B9;outline:1px dashed #D9895A;outline-offset:-3px}   /* v2.64.0 영림원 선택 목록 기록 없음 = 글자 입력 칸(살구, 점선) — 주황(빈 값)보다 먼저 · 빨강(꼭)은 그 위 */   /* v2.26.0 품목등록업로드만으로 못 채움 — 마우스 = 무엇으로 채우나 */
+.dpr-t:where(:not(.품표)) td.꼭{background:#FFCDD2;box-shadow:inset 0 0 0 1px #e53935}
+.dpr-t:where(:not(.품표)) td.저장못{background:#FFCDD2;box-shadow:inset 0 0 0 1px #e53935}   /* v2.288.0 저장 못 한 칸 — 마우스 = 까닭 */   /* v2.45.0 꼭 채울 빈칸 = 빨강(T 시험에서 비면 저장·출고가 막힌 칸) — 마우스 = 까닭 */
 body:not(.펼침) .dpr-t .접힘{display:none}   /* v2.32.0 빈 열 접힘 — 펼쳐보기면 보임 */
-.dpr-t td.영채움{background:#E9EEF5}
+.dpr-t:where(:not(.품표)) td.영채움{background:#E9EEF5}
 #속 .표통 > table{margin-bottom:240px}   /* v2.63.0 맨 아래 줄 밑 여백 — 드롭 목록이 안 잘리게(줄을 더해도 늘 남음) */
-.dpr-t td.기본값{color:#7b1fa2}   /* v2.60.0 공정별 워크센터 기본값에서 온 칸(보라 글자) — 손 값 = 파랑 */
-.dpr-t td.신규{background:#FFF59D}   /* v2.54.0 분류 신규(입력폼 완료에 없음, 규칙 통과) = 노랑 */
-.dpr-t td.등완{color:#2e7d32;font-weight:700}   /* v2.43.0 입력폼 자재등록 완료(자재번호 같음) */   /* v2.26.0 영림원이 기본값·단추로 채움 — 마우스 = 어떻게 */
+.dpr-t:where(:not(.품표)) td.기본값{color:#7b1fa2}   /* v2.60.0 공정별 워크센터 기본값에서 온 칸(보라 글자) — 손 값 = 파랑 */
+.dpr-t:where(:not(.품표)) td.신규{background:#FFF59D}   /* v2.54.0 분류 신규(입력폼 완료에 없음, 규칙 통과) = 노랑 */
+.dpr-t:where(:not(.품표)) td.등완{color:#2e7d32;font-weight:700}   /* v2.43.0 입력폼 자재등록 완료(자재번호 같음) */   /* v2.26.0 영림원이 기본값·단추로 채움 — 마우스 = 어떻게 */
 @media (max-width:600px),(max-height:600px){#속>.표통{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}}
 @media (max-width:600px){.dpr-t .dpr-k{max-width:42vw;overflow:hidden;text-overflow:ellipsis}}   /* v2.2.0 폰 — 붙박이 품명 칸이 화면을 다 덮어 옆 칸을 못 누름 */
 #속>.months{margin-bottom:10px}
@@ -144,25 +144,22 @@ body:not(.펼침) .dpr-t .접힘{display:none}   /* v2.32.0 빈 열 접힘 — �
 .dpr-t td.편집중 input{font:inherit;font-size:11.5px;line-height:1.3;color:var(--vg-body);border:0;border-radius:0;background:transparent;
   padding:2px 5px;margin:0;outline:none;width:100%;min-width:9em}
 @media (pointer:coarse){.dpr-t td.편집중 input{font-size:16px}}
-.dpr-t .저장값{color:#1565c0}
-.dpr-t thead th.단서{background:#EAF3E6}   /* v2.6.0 영림원 칸 아님(공정흐름 — BOM 연동 단서) */
+.dpr-t:where(:not(.품표)) .저장값{color:#1565c0}
+/* v2.421.0 사장님 「입력제한이 걸리는 곳만 회색비활성표기만 해줘 그외 다른 표기는 일단 모두 코드에서 삭제해봐」 — 품목등록업로드 표(.품표) = 막힌 칸·잠긴 줄 회색 하나뿐. 다른 색 규칙은 위에서 이 표를 뺌 */
+.품표 td.막음,.품표 td.잠김,.품표 tr.등록줄>td{background:#EFEFEC;color:var(--vg-muted);cursor:not-allowed}
+.품표 td.공후보,.품표 td.공묶{text-align:center}.품표 td.공후보:not(.잠김){cursor:pointer}
 .dpr-t td.막음{cursor:not-allowed}   /* v2.3.0 제품 줄의 합판·필름·투입수량 칸 */
-.dpr-t td.엣지막{background:#EFEFEC}
-.dpr-t td.필름못{background:#FFF1E0}   /* v2.41.0 필름 소요량 — 규격에서 숫자 둘을 못 찾음 */   /* v2.40.0 엣지W·엣지D 비활성(제품 · 공정흐름에 엣지 없음) = 회색 */
-.dpr-t td.단품없음{color:#e53935}   /* v2.5.0 업체별 단품명에 없는 제품·그 반제품 품명 */
-.dpr-t thead th.단서.공정못{background:#FFE0B2}   /* v2.22.0 입력폼 공정흐름 못 읽음 */
-.dpr-t td.목록밖{color:#e53935}   /* v2.7.0 · v2.22.0 입력폼 공정흐름에 없는 값 */
-.dpr-t td.재단못{background:#FFF1E0}   /* v2.9.0 재단률 에이엠티 계산 안 됨(엑셀 원래 값) */
+.dpr-t:where(:not(.품표)) td.목록밖{color:#e53935}   /* v2.7.0 · v2.22.0 입력폼 공정흐름에 없는 값 */
+.dpr-t:where(:not(.품표)) td.재단못{background:#FFF1E0}   /* v2.9.0 재단률 에이엠티 계산 안 됨(엑셀 원래 값) */
 .dpr-t td[data-k="재단률"]{cursor:pointer}
-.dpr-t td.조립바뀜{background:#FFF6CC}   /* v2.14.0 자동 조립 줄 — 원본 BOM 과 다른 칸 */
-.dpr-t td.모없음{color:#e53935}   /* v2.12.0 BOM 모품목명 — 품목등록업로드 품명에 없음 */
-.dpr-t td.흐름없음{background:#FDECEA}   /* v2.11.0 BOM 가공 줄 — 그 반제품 공정흐름 없음 */
-.dpr-t td.엣지없음{background:#FFF1E0}   /* v2.11.0 BOM 필름 줄 — 흐름에 엣지 공정 없음 */
-.dpr-t td.공자동{color:#A3A39F}
-.dpr-t td.동일받음{color:#7b1fa2}   /* v2.96.0 동일속성 묶음 짝에서 받은 값(보라 — 손 값 파랑과 다름) */
-.dpr-t td.편.동일다름,.dpr-t td.동일다름{background:#FFE0B2}   /* v2.96.0 짝 없음 · 짝 값이 서로 다름 */
-.dpr-t td.보링여럿{background:#FFE0B2}   /* v2.90.0 로앤 보링규격이 여럿(가장 많은 값) */
-.dpr-t td.보링없음{background:#FDECEA}   /* v2.90.0 공정흐름에 보링 · 로앤 짝 없음 */   /* v2.8.0 공정흐름 자동 값(부속명 규칙 · 저장 안 된 것) = 옅은 글자 */
+.dpr-t:where(:not(.품표)) td.조립바뀜{background:#FFF6CC}   /* v2.14.0 자동 조립 줄 — 원본 BOM 과 다른 칸 */
+.dpr-t:where(:not(.품표)) td.모없음{color:#e53935}   /* v2.12.0 BOM 모품목명 — 품목등록업로드 품명에 없음 */
+.dpr-t:where(:not(.품표)) td.흐름없음{background:#FDECEA}   /* v2.11.0 BOM 가공 줄 — 그 반제품 공정흐름 없음 */
+.dpr-t:where(:not(.품표)) td.엣지없음{background:#FFF1E0}   /* v2.11.0 BOM 필름 줄 — 흐름에 엣지 공정 없음 */
+.dpr-t:where(:not(.품표)) td.공자동{color:#A3A39F}
+.dpr-t:where(:not(.품표)) td.편.동일다름,.dpr-t:where(:not(.품표)) td.동일다름{background:#FFE0B2}   /* v2.96.0 짝 없음 · 짝 값이 서로 다름 */
+.dpr-t:where(:not(.품표)) td.보링여럿{background:#FFE0B2}   /* v2.90.0 로앤 보링규격이 여럿(가장 많은 값) */
+.dpr-t:where(:not(.품표)) td.보링없음{background:#FDECEA}   /* v2.90.0 공정흐름에 보링 · 로앤 짝 없음 */   /* v2.8.0 공정흐름 자동 값(부속명 규칙 · 저장 안 된 것) = 옅은 글자 */
 .막음알림{position:fixed;z-index:60;background:#c62828;color:#fff;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:6px;pointer-events:none;white-space:nowrap}
 .자재고름{position:fixed;z-index:50;background:var(--vg-bg);border:1px solid #C7C7C3;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.12);
   max-height:260px;overflow:auto;min-width:160px;padding:3px 0;font-size:12px}
@@ -192,7 +189,7 @@ body:not(.펼침) .dpr-t .접힘{display:none}   /* v2.32.0 빈 열 접힘 — �
 .state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
 .state .sub{font-size:12.5px;color:var(--vg-muted);line-height:1.85}
 .state .why{font-size:11.5px;color:var(--vg-red);padding-top:6px;font-family:ui-monospace,monospace}
-#속>.폐기상세{order:-1;flex:0 0 auto;margin:0 0 8px;max-width:100%;overflow-x:auto}.폐기표 td{white-space:nowrap}.폐기표 td.글빨{color:#C62828}   /* v2.164.0 폐기 상세 = 표(표통 바깥, 위) · v2.125.0 */
+#속>.폐기상세{order:-1;flex:0 0 auto;margin:0 0 8px;max-width:100%;overflow-x:auto}.폐기표 td{white-space:nowrap}.폐기표 td.글빨{color:#C62828}html[data-표높이="촘촘"] .폐기상세>table>tbody>tr>td{padding-top:1px!important;padding-bottom:1px!important}html[data-표높이="넓게"] .폐기상세>table>tbody>tr>td{padding-top:10px!important;padding-bottom:10px!important}   /* v2.164.0 폐기 상세 = 표(표통 바깥, 위) · v2.125.0 */
 body.받는중 #속 .표통,body.받는중 #고름 .흐름표{visibility:hidden}body.받는중 #속{position:relative}body.받는중 #속::before{content:'읽는 중입니다…';position:absolute;left:0;top:0;color:var(--vg-muted,#6B6B67)}body.받는중 #속[data-못]::before{content:attr(data-못)}   /* v2.145.0 자료 다 받기 전 = 표·확인필요 안 보임 */
 #새로고침.변동{background:#F57C00;border-color:#E65100;color:#fff}#새로고침.막힘,#등록저장.막힘{background:#E53935;border-color:#B71C1C;color:#fff}#등록저장.막힘:disabled{opacity:1}   /* v2.199.0 등록중 쪽 */
 .dpr-t td.공해제{background:#E0F2F1;color:#00695C;font-weight:700;cursor:pointer;text-align:center}.dpr-t td.공해제.공해제막{background:#EFEFEC;color:var(--vg-muted,#8a8a85);cursor:not-allowed}   /* v2.201.0 묶음 해제 */
@@ -200,11 +197,8 @@ body.받는중 #속 .표통,body.받는중 #고름 .흐름표{visibility:hidden}
 #고름 .흐름줄 .chip.어긋{background:#FFE0B2;border-color:#F57C00;box-shadow:inset 0 0 0 1px #F57C00}   /* v2.204.0 저장된 보내기 ↔ 입력폼 어긋남 = 주황(마우스 = 줄 수·예) */
 #고름 .저장묶음{position:relative;display:inline-flex;flex-shrink:0}#고름 .흐름표.폼남은{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin:0;line-height:12px;white-space:nowrap}#고름 .흐름표.폼남은.못{background:#E0E0E0;color:#616161}   /* v2.208.0 등록저장 옆 — 입력폼에 지금 목록과 관계없는 대기·저장 전 줄(없음 = 연두 · 있음 = 주황/빨강 · 못 셈 = 회색) */
 #고름 .흐름표.폼남은.중계{left:auto;right:0;transform:none}   /* v2.212.0 등록저장 중계 = 오른쪽 맞춤(흐름 줄 끝 넘지 않게) */
-td.색자동{color:#6a1b9a !important}   /* v2.218.0 색상 자동 값 */
 #흐름전환{display:inline-flex;gap:6px;flex:none}#흐름전환 .chip:disabled{opacity:.5;cursor:not-allowed}   /* v2.224.0 기존 / 조혼 */
 #고름 #등록저장{box-sizing:border-box;width:45px;height:26px;padding:0 2px;line-height:11px;white-space:normal;word-break:break-all;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;text-align:center}#고름 .저장묶음{position:sticky;right:0;z-index:1;background:var(--vg-bg,#fff);box-shadow:-3px 0 0 var(--vg-bg,#fff)}   /* v2.236.3 사장님 「등록저장 버튼이 화면에 짤립니다」 — 단추 크기 고정(긴 글 = 두 줄) · 좁은 화면 = 흐름 줄 오른쪽 끝에 붙어 늘 보임 */
-td.고정다름{color:#e65100 !important}   /* v2.241.0 서랍재·속고 고정값과 다른 손 값(까닭 마우스) */
-td.손자동다름{color:#e65100 !important}   /* v2.335.0 손 값 ≠ 자동 셈(마우스 = 자동 값) · 표시만 */
 .dpr-t td .고드롭{font:inherit;font-size:10.5px;width:18px;height:16px;padding:0;margin:0 0 0 4px;border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-bg);color:var(--vg-muted);cursor:pointer;vertical-align:middle}.dpr-t td .고드롭::before{content:'▾'}.dpr-t td .고드롭:hover{color:var(--vg-ink);border-color:#C7C7C3}@media (max-width:600px){.dpr-t td .고드롭{width:24px;height:22px}}   /* v2.262.0 품번 없는 줄 부속명·합판코드 ▾ = 품목등록test서버용과 같은 꼴 */
 #메뉴접기{align-self:flex-start;margin-top:6px}
 body:not(.메뉴펼침) .wrap>:is(header,.쪽길,.머리줄,#고름),body:not(.메뉴펼침) #속>.months{display:none}   /* v2.348.0 사장님 「모바일환경 … 상부의 메뉴들을 모두 가리고 펼칠 수 있게」 · 「일반 화면에도 적용」 · 「입력설정 화면까지 모두요」 */
@@ -213,3 +207,28 @@ body:not(.메뉴펼침) .wrap>:is(header,.쪽길,.머리줄,#고름),body:not(.�
 .dpr-t td.AMT나눔칸::before{content:'자동으로 나뉨'}.dpr-t td.AMT자동:not(.편집중)::before{content:'명세에서 자동'}
 .dpr-t td.AMT넣기:not(.편집중)::before{content:'여기에 제품 단가 입력 (부가세 포함)';font-weight:700;color:#c62828;margin-left:22px}   /* 왼쪽 = ▾ 자리 */
 #단가띠{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;font-size:12.5px;color:#c62828}#단가띠 .chip{border-color:#e53935;color:#c62828}
+/* v2.382.0 폰에서 쓰기 편하게(12-25) */
+#고름 .흐름표.bad:not(.폼남은){position:relative;z-index:1}   /* 단추 누름 자리(.chip::after)에 덮여 「확인필요」 가 안 눌리던 것 */
+#설정 .설정묶음{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-right:10px}#설정 .설정묶음>b{font-size:11px;font-weight:700;color:var(--vg-muted)}
+@media (max-width:600px),(max-height:600px){
+  .dpr-t .dpr-k{right:0}   /* 품명이 뒤쪽 열이라 처음에 안 보이던 것 = 오른쪽 끝에 붙어 늘 보임 · 지나가면 왼쪽에 붙음 */
+  .dpr-t tbody td.dpr-k{box-shadow:inset 1px 0 0 var(--vg-edge)}
+}
+@media (max-width:600px){
+  .dpr-t tbody td.dpr-k{white-space:normal;word-break:break-all}   /* 뒤쪽 부속명까지 보이게 */
+  #메뉴접기,#폼메뉴,#엑셀내려,#엑셀올려,#구글시트{padding:9px 13px}
+  body:not(.메뉴펼침) :is(#엑셀내려,#엑셀올려,#구글시트){display:none}   /* 표 자리를 넓게 — 메뉴를 펼치면 보임 */
+  #설정 .설정묶음{display:flex;margin:0 0 6px}#설정 .설정묶음>b{flex-basis:100%}#설정 .기타줄 .chip{padding:8px 12px}
+  #고름>.흐름줄{flex-wrap:wrap;overflow:visible;gap:8px 4px;padding-bottom:20px}#고름 .흐름줄 .chip{font-size:13px;padding:8px 9px}
+  #고름 .흐름표.bad:not(.폼남은){padding:6px 5px;margin:-6px 0 -6px 4px;font-size:12px;letter-spacing:-.3px}
+  #고름 .갈래,#고름 .갈래목{flex-wrap:wrap;max-width:100%}#고름 .갈래 .갈래선{display:none}#고름 .갈래목{flex-direction:row;gap:6px}
+  .터치띠 button{white-space:nowrap;padding:8px}
+  #고름 #등록저장{width:auto;min-width:78px;height:38px;padding:0 10px}
+  .쪽길{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.쪽길 .묶음{flex-wrap:nowrap;flex:none}.쪽길 .묶음>b{white-space:nowrap}.쪽길 a{padding:9px 0 10px;flex:none}
+  .wrap>div:has(>#메뉴접기){order:-2}.wrap>#고름{order:-1}   /* 메뉴를 펼치면 등록 흐름 단추가 맨 위 */
+}
+@media (pointer:coarse){
+  .표입력목록 div:not(.업줄):not(.목머리):not(.창머리):not(.창빈){padding:11px 12px;font-size:14px}
+  .규팝 .규닫{flex-basis:38px;height:38px;font-size:20px;line-height:36px}
+  .bs-찾{font-size:16px}.bs-바{padding:9px 6px}.bs-닫{min-width:44px;min-height:44px}
+}

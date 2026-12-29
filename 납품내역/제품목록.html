@@ -2,7 +2,9 @@
 <!-- 납품내역 / 제품목록 — 재단 명세서 전부(4~9월, 날짜 시트 + 세부내역 시트)에서 모은 제품명별 품목 정보.
      사장님 10-28: 「재단의 모든 명세서를 확인하여 제품명,품목,사이즈,원장종류,원장색상,원장모델명,원장출고처,출고예정일 …
      제품명의 중복없는 목록만 보여주는 제품목록 페이지」. 발주와 상관없는 단순 제품 정보 — PO·수량·금액은 없다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v6.9.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v6.10.0
+     v6.10.0(12-26): 사장님 「그럼 이버튼을 동일한 곳에서 동일하게 각자 사용하게 하면 되잖아」 · 「어디서 누가 업데이트했던 동일하게 적용되게」 · 「버튼 쓰는곳 벤더피아 연동까지 다 찾아서 수정해」
+       — 제목 옆 공용 「벤더피아 업데이트」(shared/벤더피아업데이트.js). 다른 데서 업데이트해도 새로고침 없이 단품·상품 목록을 다시 읽음.
      v6.9.2(11-23): 공용 쓰기 안전장치 ../shared/쓰기지킴.js 부름 — 옛 판 창이면 저장 멈춤(위 빨간 띠) · 같은 문서 10초 50번 넘게 쓰면 멈춤(주황) · 같은 내용 10초 안 다시 쓰기 건너뜀. 사장님 「이 앱은 앞으로 여러 사람이 계속 쓰게 될 앱인데, 이런 문제(옛 판 창이 공개 문서를 끝없이 덮어쓰기)는 발생 안 해야 되는 거 아닌가요?」
      v6.4.1(10-28): 제품명 묶음 머리를 걷고 품목 줄마다 제품명을 적은 한 표로 폈다. 머리 칸을 누르면 그 열로 오름 → 내림.
      v6.5.0(10-29): 제품명 옆 「벤더피아 단품」 칸 — 단품을 검색해 고르면 제품명이 같은 모든 줄에 같이 붙는다.
@@ -34,7 +36,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const app = initializeApp({
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -45,7 +47,7 @@
     });
     const auth = getAuth(app);
     window.db = getFirestore(app);
-    window.fbRead = { collection, getDocs, doc, setDoc, deleteDoc, query, where };
+    window.fbRead = { collection, getDocs, doc, setDoc, deleteDoc, query, where, onSnapshot };
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
         window.목록읽기();
@@ -219,7 +221,7 @@ html,body{height:100%;overflow:hidden}
 <a class="back" href="납품내역.html">← 납품내역</a>
 <header>
   <div class="logo"><b>VIVIVIC</b> — 제품목록</div>
-  <div class="badge">v6.9.2</div>
+  <div class="badge">v6.10.0</div>
 </header>
 <h1>제품목록</h1>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
@@ -229,6 +231,7 @@ html,body{height:100%;overflow:hidden}
 
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. 화면을 갈아엎을 때도 이 줄은 남긴다. -->
 <script src="../shared/viggle.js"></script>
+<script src="../발주역입력/벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=1"></script>
 
 <script>/* ════ 값은 **창고에서 받는다.** 읽기만 한다. ════ */
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','납품내역_제품목록'];
@@ -267,6 +270,7 @@ window.목록읽기 = async function(){
     그리기();
     단품받기 = 단품읽기().then(() => { for(const p in 연결) 같은칸바꾸기(p); });   /* 판매중지 딱지 — 못 읽어도 표는 그대로 */
     단품받기.catch(() => { 단품받기 = null; });
+    VP업데이트.달기(document.querySelector('h1'), { db: window.db, ...window.fbRead, 바뀜: () => { 상품받기 = null; 단품읽기().then(() => { for(const p in 연결) 같은칸바꾸기(p); }, () => {}); } });
   }catch(e){ 답했나=true; window.목록못읽음('창고를 읽지 못했습니다',(e&&(e.code||e.message))||''); }
 };
 

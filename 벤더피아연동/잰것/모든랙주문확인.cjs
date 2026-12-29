@@ -52,7 +52,10 @@ const 못 = (ok) => { ok ? 초록++ : 빨강++; return ok ? '✓' : '✗ 틀림'
       await 쪽.addScriptTag({ content: fs.readFileSync(path.join(확장, 'vp-data.js'), 'utf8') });   // 진짜 공용 줄
       await 쪽.addScriptTag({ content: 'const 원래받기=VP_DATA.받기;VP_DATA.받기=(u,o,급)=>{공용줄.push(급);return 원래받기(u,o,급);};' });
       await 쪽.addScriptTag({ content: fs.readFileSync(path.join(확장, 'search.js'), 'utf8') });
+      await 쪽.evaluate(`(() => { const b = document.querySelector('.vp-조회단추') || (/ordermst/i.test(location.pathname) && document.querySelector('.vp-bar:not([style*=none]) button[type=submit]')); if (b) b.click(); })()`);   // 12-26 — 조회 전에는 안 받는다 → 「조회」 를 누르고 잰다
       await 쪽.waitForSelector('#vp-root .vp-table tbody tr');
+      await 쪽.waitForFunction(() => /건$/.test(document.querySelector('#vp-root .vp-note').textContent));
+      보낸것.length = 0; await 쪽.evaluate(() => { window.공용줄.length = 0; });   // 처음 「조회」 몫은 비우고 단추 누른 것만 센다
       return { 쪽, 탈 };
     };
     const 끝기다림 = (쪽) => 쪽.waitForFunction(() => !window.VP조회중 && /건$|결과|일부만/.test(document.querySelector('#vp-root .vp-note').textContent));

@@ -1,0 +1,30 @@
+name: 올릴 때 검사
+on: push
+permissions:
+  contents: read
+jobs:
+  check:
+    name: 판 번호 · 셈 시험 · 없는 이름
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 판 번호
+        run: node 검사/판번호.mjs
+      - name: 셈 시험
+        if: ${{ !cancelled() }}
+        run: |
+          bad=0
+          while IFS= read -r -d '' f; do
+            echo "== $f"
+            node "$f" || { bad=1; echo "::error::셈 시험 실패 — $f"; }
+          done < <(git ls-files -z '*시험.mjs')
+          exit $bad
+      - name: 없는 이름 부르기 (ESLint no-undef)
+        if: ${{ !cancelled() }}
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts eslint@10.17.0 globals@17.15.1
+          node 검사/없는이름.mjs

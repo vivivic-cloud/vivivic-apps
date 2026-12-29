@@ -11,9 +11,12 @@
      `납품내역_상품목록/상품_N.줄` = "상품코드\t상품명\t판매상태\t단품코드,단품코드,…" — `loadLinked()` 판매중·전체 기간 목록(= 단품 상세 「관련 상품」 과 같은 목록)
      `납품내역_단품목록/단품_N.줄` = "단품코드\t단품명\t판매상태\t양품수"
      짝 = 단품코드 trim + 소문자(벤더피아연동 `codeKey`).
-   관련 상품이 없는 단추 = 색(.vp-관련없음)만, 까닭은 title(마우스 올림). 「없음」 = 판매중 상품 없음(판매중지에만 든 것도 빨강, title 에 중지 수).
+   빨간 단추 = 색(.vp-관련없음)만, 까닭은 title(마우스 올림). 기준은 아래 12-26.
    11-19 판매중지 상품도 관련 상품에 — 확장 0.35.7 이 판매상태 2(중지)를 따로 받아 같은 `납품내역_상품목록` 에 판매상태 「중지」 로 함께 올림.
      관련 상품 단추 중 그 이름 상품이 모두 중지 = `.vp-중지`(회색·옅게, 판매중 뒤) + title.
+   12-26 빨강 기준 바꿈(쓰는 쪽 모두 같음) — 사장님 「아니 이게 판매중인 단품에도 이렇게 되어 있다니까?」 · 「모든영역 다 적용된거지?」: 단품 자체가 「중지」(또는 단품관리에 없음)이고 판매중 상품에도 하나도 안 들었을 때만 빨강. 전에는 단품 상태를 안 보고 판매중 상품이 없으면 빨강.
+   12-28 「입고전 N」 — 사장님 「수입관리의 단품버튼에는 양수수량외에 아직 입고전인 발주수량 표기도 필요 합니다」. `VP단품단추.입고전표시 = true` 로 켠 쪽(수입관리)만.
+     자료 = `납품내역_단품목록/_입고전.발주` ["단품코드\t안 들어온 수량\t구매사명\t구매발주명"] — 「벤더피아 업데이트」 때 양품수와 같이 저장(goods.js `목록갱신`).
    쓰는 법:
      VP단품단추.읽기({ db, collection, getDocs }) → Promise   (한 번만 받음)
      VP단품단추.단추글(코드, 이름) → HTML 글(통째) — 표 칸 안에 넣는다
@@ -45,6 +48,8 @@
 .vp-goods-list .vp-code,.vp단품뿌리 .vp-code{margin-left:6px;font-size:11px;font-weight:500;color:#787774}
 .vp-code.vp-코드줄{display:block;margin-left:0}
 .vp-goods-list .vp-qty{margin-left:6px;padding:1px 6px;border-radius:999px;background:#eef7e0;color:#3d6b12;font-size:11px;font-weight:700}
+.vp-goods-list .vp-수들{display:inline-block;white-space:nowrap}
+.vp-goods-list .vp-입고전{margin-left:4px;padding:1px 6px;border-radius:999px;background:#fdecc8;color:#7a4b00;font-size:11px;font-weight:700;white-space:nowrap}
 .vp-goods-list .vp-점,.vp단품뿌리 .vp-chips .vp-점{display:flex;gap:3px;min-height:6px;margin-top:2px;line-height:0}
 .vp-점 i{display:none;width:6px;height:6px;border-radius:50%}
 .vp-instock .vp-점 i.g{display:block;background:#06AED5}
@@ -74,13 +79,13 @@
 .vp단품뿌리 .vp-goto{display:block;padding:12px;border-radius:12px;background:#37352f;color:#fff;font-size:14px;font-weight:800;text-align:center;text-decoration:none}`;
   document.head.appendChild(꼴);
 
-  let 정보 = {}, 받기 = null, 다받음 = false, 단품 = new Map(), 상품 = new Map(), 셈값 = { 단품: 0, 붙음: 0, 없음: 0 };
+  let 정보 = {}, 받기 = null, 다받음 = false, 단품 = new Map(), 입고전 = new Map(), 상품 = new Map(), 셈값 = { 단품: 0, 붙음: 0, 없음: 0 };
   const 칠할곳 = new Set();
 
   async function 문서줄(fb, 이름, 머리) {
     const 눈 = await fb.getDocs(fb.collection(fb.db, ...자리, 이름));
     const 문들 = [];
-    눈.forEach((d) => { if (d.id === '_정보') { 정보[이름] = d.data() || {}; return; } const m = d.id.match(new RegExp('^' + 머리 + '_(\\d+)$')); if (m) 문들.push([Number(m[1]), d.data().줄 || []]); });   // 11-30 _정보(올린때 등)도 받아 둠
+    눈.forEach((d) => { if (d.id === '_입고전') { 입고전 = new Map(); for (const s of d.data().발주 || []) { const [c, n, 사, 제목] = s.split('\t'); 입고전.set(키(c), [...(입고전.get(키(c)) || []), [Number(n), 사 || '', 제목 || '']]); } return; } if (d.id === '_정보') { 정보[이름] = d.data() || {}; return; } const m = d.id.match(new RegExp('^' + 머리 + '_(\\d+)$')); if (m) 문들.push([Number(m[1]), d.data().줄 || []]); });   // 11-30 _정보(올린때 등)도 받아 둠
     문들.sort((a, b) => a[0] - b[0]);
     return [].concat(...문들.map((x) => x[1]));
   }
@@ -166,11 +171,17 @@
         if (!q) { q = document.createElement('small'); q.className = 'vp-qty'; b.insertBefore(q, b.querySelector('.vp-점')); }
         q.textContent = `양품 ${양.toLocaleString()}`;
       } else if (q) q.remove();
+      const 전 = window.VP단품단추.입고전표시 && (입고전.get(k) || []).filter(([, 사, 제목]) => !(제목 && window.VP단품단추.입고전뺌 && window.VP단품단추.입고전뺌(사, 제목, b.dataset.vpn))).reduce((a, [n]) => a + n, 0);
+      let w = b.querySelector('.vp-입고전');
+      if (전) {
+        if (!w) { w = document.createElement('small'); w.className = 'vp-입고전'; const 통 = document.createElement('span'); 통.className = 'vp-수들'; b.insertBefore(통, b.querySelector('.vp-점')); if (q) 통.append(q); 통.append(w); }   // 좁은 폭에서도 두 수가 한 줄에
+        w.textContent = `입고전 ${전.toLocaleString()}`;
+      } else if (w) { const 통 = w.parentNode; w.remove(); 통.replaceWith(...통.childNodes); }
       if (k) { 본.add(k); if (관련) 붙.add(k); }
-      b.classList.toggle('vp-관련없음', !관련);
-      if (관련) b.removeAttribute('title');
-      else b.title = !k ? '단품코드 없음' : !d ? '벤더피아 단품관리에 이 단품코드 없음'
-        : 중지수 ? `이 단품이 든 판매중 상품 없음 — 판매중지 상품 ${중지수}개뿐` : '이 단품이 든 판매중 상품 없음(벤더피아 상품관리)';
+      const 괜찮 = 관련 || (d && d.상태 !== '중지');
+      b.classList.toggle('vp-관련없음', !괜찮);
+      if (괜찮) b.removeAttribute('title');
+      else b.title = !k ? '단품코드 없음' : !d ? '벤더피아 단품관리에 이 단품코드 없음' : '단품 판매중지 · 이 단품이 든 판매중 상품 없음';
     });
     const 점수 = (c) => 뿌리.querySelectorAll('button[data-vpc].' + c).length;
     셈값 = { 단품: 본.size, 붙음: 붙.size, 없음: 본.size - 붙.size, 조혼: 점수('vp-johon'), 카탈로그: 점수('vp-ing'), 서류: 점수('vp-서류') };
@@ -242,5 +253,5 @@
   });
 
   /* 단품목록 = 받은 단품 전부 [{코드, 이름, 상태, 양품}] (단품관리 올린 차례) · 빨강누름 = 쪽이 넣으면 빨간 단추 누름이 상세 창 대신 그것 */
-  window.VP단품단추 = { 읽기, 단추글, 칠하기, 셈: () => 셈값, 키, 단품목록: () => [...단품.values()], 정보: () => 정보, 빨강누름: null, 상세덧: null };   // 12-14 상세덧(코드, 단추) → [[칸 이름, 값(글·Node)]] — 단품명 아래에 덧붙임   // 11-30 정보 = {납품내역_단품목록: _정보, 납품내역_상품목록: _정보}
+  window.VP단품단추 = { 읽기, 단추글, 칠하기, 셈: () => 셈값, 키, 단품목록: () => [...단품.values()], 정보: () => 정보, 빨강누름: null, 상세덧: null, 입고전표시: false, 입고전뺌: null };   // 12-14 상세덧(코드, 단추) → [[칸 이름, 값(글·Node)]] — 단품명 아래에 덧붙임   // 11-30 정보 = {납품내역_단품목록: _정보, 납품내역_상품목록: _정보}
 })();

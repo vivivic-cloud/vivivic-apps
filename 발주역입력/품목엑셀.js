@@ -14,13 +14,13 @@
   const 칸들 = [['줄','행',6],['줄','제품 품번',16],['줄','품번',20],['줄','품명',54],['줄','규격',16],['올리기','올리기',8,'올'],
     ['품목등록업로드','부속명',14,'부'],['품목등록업로드','색상',12,'색'],['품목등록업로드','품목대분류',16,'대',1],['품목등록업로드','품목중분류',20,'중',1],['품목등록업로드','품목소분류',24,'소',1],
     ['BOM등록업로드','합판코드',30,'합'],['BOM등록업로드','보드두께',12],['BOM등록업로드','필름코드',30,'필'],['BOM등록업로드','엣지두께',12],['BOM등록업로드','투입수량',12],
-    ['품목별공정흐름','공정흐름',26,'공'],['소요자재','엣지W',10,'엣'],['소요자재','엣지D',10,'엣'],['소요자재','결보호',10,'결'],['외주계약','보링수량',12,'보',1]];
-  const 머리 = 칸들.map(c => c[1]), 참고 = 5, 숫칸 = new Set(['보드두께','엣지두께','투입수량','보링수량']);
+    ['품목별공정흐름','공정흐름',26,'공'],['소요자재','엣지W',10,'엣'],['소요자재','엣지D',10,'엣'],['소요자재','결보호',10,'결'],['외주계약','보링수량',12,'보',1],['외주계약','경첩보링수량',14]];
+  const 머리 = 칸들.map(c => c[1]), 참고 = 5, 숫칸 = new Set(['보드두께','엣지두께','투입수량','보링수량','경첩보링수량']);
   const 열글 = i => { let s = ''; for(i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
 
   /* 올린 표에서 고친 칸만 — 줄 = 2차원 글자, 원 = _원본 2차원 글자([행, 칸…]) → { 고침:[{행,제품,품번,품명,칸,v}], 못:[…까닭] } */
   function 고친칸(줄, 원){
-    const hi = 줄.findIndex(r => 머리.every(h => r.some(x => 글(x) === h))); if(hi < 0) throw new Error('머리 칸이 내려받은 양식과 다름');
+    const hi = 줄.findIndex(r => 머리.every(h => h === '경첩보링수량' || r.some(x => 글(x) === h))); if(hi < 0) throw new Error('머리 칸이 내려받은 양식과 다름');
     const 자 = 머리.map(h => 줄[hi].findIndex(x => 글(x) === h)), 옛 = new Map(원.map(r => [글(r[0]), r])), 고침 = [], 못 = [], 본 = new Set();
     for(const r of 줄.slice(hi + 1)){ if(!r.some(x => 글(x))) continue; const z = 자.map(i => 글(r[i])), 행 = z[0], o = 옛.get(행), 이 = { 행, 제품:z[1], 품번:z[2], 품명:z[3] };
       if(!o || 글(o[1]) !== z[1]){ 못.push({ ...이, 칸:'', v:'', 왜:'내려받은 줄이 아님' }); continue; }
@@ -75,7 +75,7 @@
   const 엑꼴 = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 제품인 = r => 칸값(r, '품목자산분류') === '제품', 제키 = r => 원번(칸값(r, 제품인(r) ? '품번' : 모칸));
   const 줄들 = () => [].concat(...품목조각).filter(r => !r.조혼), 자재글 = m => m.code + (m.name ? ' · ' + m.name : '');
   const 준비안됨 = () => !window.폼로그인 ? '입력폼 로그인이 필요합니다' : !(window.폼결과 && 폼결과.다()) || !뺌정함 || 입력새 === null || !품목조각.length || 품목조각.some(x => !x) || !등록자재번 || !공정목록.length || !색설정.목록 || !폼품목분류 || !로앤읽음 ? '자료를 읽는 중입니다. 잠시 뒤 다시 눌러 주십시오' : '';
-  const 등록전 = c => !!c && !등록잠긴번(c) && !제품완료(c);
+  const 등록전 = (c, 명) => !!c && !등록잠긴번(c) && !제품완료(c) && !조혼겹(c, 명);
   function 목록들(){ const 분 = j => [...new Set(폼품목분류.map(x => x[j]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
     return { 올:['O'], 부:[...단품고.등약().keys()].sort((a, b) => a.localeCompare(b, 'ko')), 색:색설정.목록.map(c => c.이름), 대:분(0), 중:분(1), 소:분(2), 합:자재목록.합판.map(자재글), 필:자재목록.필름.map(자재글), 공:공정목록.slice(), 엣:엣지수.slice(), 결:결보호값.slice() }; }
   /* 등록 전 제품만 고른 것으로 치고 화면 표를 그려 봄(화면에 안 붙임 · 저장 없음) — 품번 없는 줄은 임시 품번으로 셈 · 끝나면 원래 값으로 다시 그림 */
@@ -87,7 +87,7 @@
   const td찾 = (tr, k) => tr && tr.querySelector(k === '투입수량' ? 'td[data-k^="투입수량@"]' : `td[data-k="${k}"]`);
   async function 양식(시트){
     const 왜 = 준비안됨(); if(왜) return void 알림창(왜); 등록잠금셈(); 알림창(시트 ? '시트를 만드는 중입니다…' : '엑셀을 만드는 중입니다…'); await 쉼(50);
-    const X = await 엑셀부품(), 들 = 줄들(), 제 = 들.filter(제품인).filter(r => 등록전(칸값(r, '품번'))), 순 = 제.map(제키); if(!순.length) return void 알림창('등록 전 제품이 없습니다');
+    const X = await 엑셀부품(), 들 = 줄들(), 제 = 들.filter(제품인).filter(r => 등록전(칸값(r, '품번'), 칸값(r, '품명'))), 순 = 제.map(제키); if(!순.length) return void 알림창('등록 전 제품이 없습니다');
     const tr들 = 그려봄(순), 묶 = new Map(순.map(c => [c, []])), 목 = 목록들(), 합이 = new Map(자재목록.합판.concat(자재목록.필름).map(m => [m.code, 자재글(m)])), 고 = 고른제품 || new Set();
     for(const r of 들) if(묶.has(제키(r))) 제품인(r) ? 묶.get(제키(r)).unshift(r) : 묶.get(제키(r)).push(r);
     const 줄 = [].concat(...묶.values()).map(r => { const tr = tr들.get(String(r.행)), 제 = 제품인(r), 번 = 칸값(r, '품번'), z = { v:[String(r.행), 제 ? 번 : 칸값(r, 모칸), 번, 칸값(r, '품명'), 칸값(r, '규격')], s:Array(참고).fill(제 ? 꼴.제 : 꼴.참), 보:[] }, 흐td = td찾(tr, '공정흐름'), 흐빈 = !제 && !!흐td && 흐td.classList.contains('편') && !글(흐td.textContent), 놓 = (v, s) => { z.v.push(v); z.s.push(s); };
@@ -118,7 +118,7 @@
     const 줄 = () => new Map(줄들().map(r => [String(r.행), r])), 처 = 줄(); let 할 = [];
     for(const x of 고침){ const r = 처.get(x.행), c = r && 제키(r);
       if(!r || (제품인(r) ? 칸값(r, '품번') : 칸값(r, 모칸)) !== x.제품){ 낼못(x, '테스트서버용에 이 줄이 없음(그사이 바뀜)'); continue; }
-      if(!등록전(칸값(r, 제품인(r) ? '품번' : 모칸))){ 낼못(x, '이미 등록 대기·진행중·완료인 제품'); continue; }
+      if(!등록전(칸값(r, 제품인(r) ? '품번' : 모칸), 제품인(r) ? 칸값(r, '품명') : '')){ 낼못(x, '이미 등록 대기·진행중·완료이거나 조혼생산제품정보에 있는 제품'); continue; }
       if(x.칸 === '올리기' && !제품인(r)){ 낼못(x, '제품 줄에만 넣는 칸'); continue; }
       if(x.칸 === '부속명' && 칸값(r, '품번') && 칸값(r, '품명').endsWith('_' + x.v)) continue;   /* 전에 올린 파일을 이어 쓰고 다시 올림 */
       if(x.칸 === '부속명' && (제품인(r) || 칸값(r, '품번') || !단품고.드롭(r, '부'))){ 낼못(x, '품번이 정해진 줄은 부속명을 여기서 못 바꿈'); continue; }
@@ -142,7 +142,6 @@
       알림창('값을 넣는 중입니다…'); await 쉼(30); 캐시비움(); 칸칠(); const t = 표줄(), 쓸 = new Map(), 겹 = new Set();
       for(const x of 이번){ const tr = t.get(x.행), td = td찾(tr, x.칸); if(!tr || !td){ 낼못(x, '품번이 없어 넣을 자리가 없음'); continue; }
         if(!td.classList.contains('편') || tr.dataset.p.startsWith('#')){ 낼못(x, td.dataset.알림 || td.title || '지금 못 바꾸는 칸'); continue; }
-        if(x.칸 === '보링수량'){ const g = 보링고름(tr.dataset.p, td.dataset.모, td.dataset.규); if(g.팝 || (g.a && g.a.들.length && !g.a.옛 && !g.a.전들.some(([v]) => v === x.v))){ 낼못(x, '로앤 값 ' + g.v + ' 이 먼저'); continue; } }
         x.p = tr.dataset.p; x.k = td.dataset.k; const 키 = x.p + '\t' + x.k, 앞 = 쓸.get(키) || []; if(앞.length && 앞[0].v !== x.v) 겹.add(키); 쓸.set(키, 앞.concat(x)); }
       for(const 키 of 겹){ 쓸.get(키).forEach(x => 낼못(x, '같은 품번(공통반자재) 줄끼리 값이 다름')); 쓸.delete(키); }
       if(!쓸.size) continue; 바꿈([...쓸.values()].map(a => ({ p:a[0].p, k:a[0].k, v:a[0].v }))); 캐시비움();

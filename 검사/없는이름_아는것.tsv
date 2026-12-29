@@ -1,0 +1,45 @@
+# 없는이름.mjs 가 전부터 아는 것(12-25) — 「파일<탭>이름」. 여기 없는 것이 새로 나오면 검사가 멈춘다. 고치면 줄을 지운다.
+# 안 불리는 함수 moveTlCardToDate 안에만 있음
+에이엠티/에이엠티.html	selectedTlCard
+# 빈 목록을 넣기만 함(읽는 곳 없음)
+에이엠티/에이엠티.html	timelineExtraDates
+# 없을 때를 코드가 이미 챙김(typeof · try)
+벤더피아연동/johon-read.js	pageToSupplierMap
+벤더피아연동/johon-read.js	currentFullData
+조혼가구/조혼가구.html	__app_id
+# 화면 안에서 도는 시험 조각(page.evaluate) — 영림원품목등록 화면의 이름을 씀
+발주역입력/tools/칸속도시험.mjs	바꿈
+발주역입력/tools/칸속도시험.mjs	받은
+발주역입력/tools/칸속도시험.mjs	품목시트
+발주역입력/tools/칸속도시험.mjs	공통판
+발주역입력/tools/칸속도시험.mjs	캐시비움
+발주역입력/tools/칸속도시험.mjs	연동칠
+발주역입력/tools/칸속도시험.mjs	칸칠
+발주역입력/tools/칸속도시험.mjs	추천칠
+발주역입력/tools/칸속도시험.mjs	등록잠긴
+발주역입력/tools/칸속도시험.mjs	조혼값
+발주역입력/tools/칸속도시험.mjs	입력
+발주역입력/tools/경첩보링시험.mjs	가공단가기
+발주역입력/tools/경첩보링시험.mjs	경첩고름
+발주역입력/tools/경첩보링시험.mjs	경첩목록
+발주역입력/tools/경첩보링시험.mjs	경첩팝고름
+발주역입력/tools/경첩보링시험.mjs	계산시트
+발주역입력/tools/경첩보링시험.mjs	등록잠긴
+발주역입력/tools/경첩보링시험.mjs	바꿈
+발주역입력/tools/경첩보링시험.mjs	보일품목
+발주역입력/tools/경첩보링시험.mjs	외단열
+발주역입력/tools/경첩보링시험.mjs	재공품들
+발주역입력/tools/경첩보링시험.mjs	칸글
+# 화면 안(page.evaluate)에서 부르는 이름
+발주역입력/tools/명세흐름시험.mjs	값
+발주역입력/tools/명세흐름시험.mjs	공꼬리
+발주역입력/tools/명세흐름시험.mjs	등록잠긴
+발주역입력/tools/명세흐름시험.mjs	로앤달
+발주역입력/tools/명세흐름시험.mjs	명세흐름
+발주역입력/tools/명세흐름시험.mjs	바꿈
+발주역입력/tools/명세흐름시험.mjs	받은
+발주역입력/tools/명세흐름시험.mjs	보링찾기캐시
+발주역입력/tools/명세흐름시험.mjs	셈기억
+발주역입력/tools/명세흐름시험.mjs	추천붙임
+발주역입력/tools/명세흐름시험.mjs	추천칠
+발주역입력/tools/명세흐름시험.mjs	품목시트

@@ -79,8 +79,8 @@ const 쪽 = (제목, 액션, 칸들) => `<html><head><meta charset="utf-8"><titl
     if (조회) { await p.click('.vp-bar button[type=submit]'); await p.waitForTimeout(3500); }
     return p;
   };
-  const 글들 = ['재고조회 목록에 있음', '조혼가구와 일치', '카탈로그(inghome)와 맞음', '서류관리 연결'];
-  const 색들 = ['rgb(6, 174, 213)', 'rgb(221, 28, 26)', 'rgb(240, 200, 8)', 'rgb(8, 103, 136)'];
+  const 글들 = ['재고조회 목록에 있음', '조혼가구와 일치', '카탈로그(inghome)와 맞음'];
+  const 색들 = ['rgb(6, 174, 213)', 'rgb(221, 28, 26)', 'rgb(240, 200, 8)'];
   const 안내재기 = (p) => p.evaluate(() => { const L = [...document.querySelectorAll('#vp-root .vp-legend')]; const e = L[0]; if (!e) return { n: 0 };
     const r = e.getBoundingClientRect(); const sp = [...e.querySelectorAll('span')];
     return { n: L.length, w: r.width, h: r.height, 글: sp.map((x) => x.textContent), 색: sp.map((x) => getComputedStyle(x, '::before').color) }; });
@@ -90,7 +90,7 @@ const 쪽 = (제목, 액션, 칸들) => `<html><head><meta charset="utf-8"><titl
       ['배송관리', '/System/Delivery/firmDvList.aspx', true], ['CS등록', '/System/Sales/orderMst.aspx#vgCS']]) {
     console.log('\n■ ' + 이름);
     const p = await 화면(길, false);
-    await 검사(이름 + ' 조회 전 점 안내(1개·크기>0·네 글·네 색)', p);
+    await 검사(이름 + ' 조회 전 점 안내(1개·크기>0·세 글·세 색)', p);
     if (조회) { await p.click('.vp-bar button[type=submit]'); await p.waitForTimeout(3500); await 검사(이름 + ' 조회 뒤 점 안내', p); }
     else { await p.waitForTimeout(2500); await 검사(이름 + ' 뒤(목록 뜬 뒤) 점 안내', p); }
     await p.close();

@@ -1,4 +1,4 @@
-// 벤더피아 목록 받기 — 단품관리·상품관리·재고조회 화면과 메인 화면(미리 받기)이 함께 쓴다.
+// 벤더피아 목록 받기 — 단품관리·상품관리·재고조회 화면이 함께 쓴다.
 // 한 번 받은 목록은 크롬 안에 저장해 두고, 새로고침하거나 새로 로그인하기 전까지 다시 받지 않는다.
 const VP_DATA = (() => {
   // 화면별 설정
@@ -367,52 +367,6 @@ const VP_DATA = (() => {
     }
   }
 
-  // ── 미리 받기 ──────────────────────────────────────────────────────
-  // 지금 화면의 목록을 다 받은 뒤(메인 화면은 바로) 다른 메뉴가 쓸 목록을 뒤에서 조용히 받아 둔다. 각 화면이 처음 열 때 쓰는 것과 같은 조건이라
-  // 그 화면을 열면 저장해 둔 것이 바로 나온다. 벤더피아가 요청을 하나씩 처리해서 차례로 받는다.
-  let prefetching = null;  // 한 화면에서 두 번 시작하지 않는다
-  function prefetch() {
-    prefetching ||= prefetchAll();
-    return prefetching;
-  }
-  async function prefetchAll() {
-    const GOODS = "/System/Master/goods.aspx", SALES = "/System/Master/salesGoods.aspx", STOCK = "/System/Stock/StockList.aspx";
-    const today = new Date();
-    const start = new Date(today);
-    start.setMonth(start.getMonth() - 3);
-    const three = { from: ymd(start), to: ymd(today) };
-    const open = async (url) => (await idle(), new DOMParser().parseFromString(await (await 벤더피아받기(url, { credentials: "include" }, "뒤")).text(), "text/html"));
-    const noop = () => {};
-    const steps = [
-      // 단품관리 (상품관리 상세의 단품 버튼도 이것을 쓴다)
-      () => list(PAGES[GOODS], GOODS, "", { from: "2000-01-01" }, noop, undefined, null, true),
-      // 최근 3개월 단품별 순위 (단품관리·재고조회 첫 화면)
-      () => list({ nameCol: "단품명", rowCnt: "500", passes: 1 }, "/System/SResult/prePostDeliveryList4.aspx", "", three, noop, undefined, null, true),
-      // 재고조회 단품별 양품수 (연두색 단품 버튼)
-      () => list({ ...PAGES[STOCK], fixed: { ddlSearchType: "ALL" } }, STOCK, "전체", {}, noop, undefined, null, true),
-      // 상품관리 — 원래 화면의 처음 조건(판매상태·등록기간) 그대로
-      async () => {
-        const doc = await open(SALES);
-        const status = doc.getElementById("ddlStatus")?.value || "전체";
-        const from = doc.getElementById("dcStartDt")?.value || "2000-01-01";
-        const to = doc.getElementById("dcEndDt")?.value;
-        return list(PAGES[SALES], SALES, status, { from, to }, noop, undefined, doc, true);
-      },
-      // 최근 3개월 상품별 순위 (상품관리 첫 화면)
-      () => list({ nameCol: "상품명", rowCnt: "500", passes: 1 }, "/System/SResult/prePostDeliveryList2.aspx", "", three, noop, undefined, null, true),
-      // 재고조회 — 원래 화면의 처음 판매상태 그대로
-      async () => {
-        const doc = await open(STOCK);
-        return list(PAGES[STOCK], STOCK, doc.getElementById("ddlStatus")?.value || "전체", { from: "2000-01-01" }, noop, undefined, doc, true);
-      },
-      // 단품관리 상세의 관련 상품 (판매중 상품 전체 기간)
-      () => list(PAGES[SALES], SALES, "1", { from: "2000-01-01" }, noop, undefined, null, true),
-    ];
-    for (const step of steps) {
-      try { await step(); } catch (e) { /* 하나가 안 돼도 다음 것을 받는다 */ }
-    }
-  }
-
   // ── 이름표 (10-25 [새 지시 이름단추 느림]) ───────────────────────────
   // 배송관리·CS등록의 이름 단추는 상품·단품의 **이름과 코드만** 있으면 된다. 전체 목록(수십 번 요청·큰 HTML·저장)을 받는 대신
   //  화면에 보인 이름만 그 이름·코드로 하나씩 찾는다(`하나찾기`) — 전체 이름 모으기(`이름받기`)는 10-25 [새 지시 보인 이름만] 에 없앴다.
@@ -534,16 +488,252 @@ const VP_DATA = (() => {
       foreground--;
     }
   }
+  /* 12-23 [새 지시 수입관리 구매입고] 발주역입력 「수입관리」 가 연 이 탭에 `{__vp:"구매입고찾기", 표, 구매사들}` 을 물으면 그 구매사들의 구매입고(작년 같은 달 1일~오늘 · 0.35.55 「최근 1년」)를
+     `{__vp:"구매입고답", 표, 로그인, 줄:[[구매사명, PO번호, 입고일자, 단품코드, 단품명, 발주수량, 입고수량, 구매발주명]]}` 로 건넨다. 조회만.
+     구매발주명(12-25)은 구매입고 표에 없어 그 구매사들의 구매발주목록(입고 기간 여섯 달 앞부터)에서 PO번호로 찾는다. 못 받아도 입고 줄은 건넨다.
+     ⚠ 입고단가는 건네지 않는다(12-25 사장님 「입고단가 삭제 하라고」). 받은 목록에는 단가가 들어 있어 확장 저장소에 남기지 않는다(구매입고.js 와 같음). */
+  async function 구매입고받기(구매사들) {
+    const url = "/System/Stock/POWList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 }, 오늘 = new Date(), from = ymd(new Date(오늘.getFullYear() - 1, 오늘.getMonth(), 1)), to = ymd(오늘);
+    const 칸 = ["구매사명", "PO번호", "입고일자", "단품코드", "단품명", "발주수량", "입고수량"], 맨 = (t) => String(t || "").replace(/\s+/g, "");
+    처음문서들.delete(url);
+    const src = await 처음문서(url, "사람");
+    처음문서들.delete(url);
+    if (!src.getElementById("btnSearch")) return { 로그인: false, 줄: [] };
+    const 원하는 = new Set(구매사들.map(맨)), 줄들 = new Map(), 열쇠 = PREFIX + [url, cfg.nameCol, "{}", "", from, to].join("|");
+    let 총 = 0;
+    await ready;
+    if (store) await store.remove(열쇠);
+    try {
+      await list(cfg, url, "", { from, to }, (heads, rows, 받은, 전체) => {
+        if (rows.length && ["창고번호", ...칸].some((h) => !heads.includes(h))) throw new Error("구매입고 표의 칸이 바뀌었습니다.");
+        총 = 전체;
+        for (const x of rows) 줄들.set(x[heads.indexOf("창고번호")], 칸.map((h) => x[heads.indexOf(h)]));
+      }, undefined, src);
+    } finally { if (store) await store.remove(열쇠); }
+    const 줄 = [...줄들.values()].filter((x) => 원하는.has(맨(x[0])));
+    let 까닭 = 줄들.size < 총 ? "구매입고 " + 총 + "건 가운데 " + 줄들.size + "건만 받음" : "";
+    try { const 이름 = await 발주명들(new Set(줄.map((x) => 맨(x[0]))), from, to); for (const x of 줄) x.push(이름.get(x[1]) || ""); }
+    catch (e) { 까닭 ||= "구매발주명을 받지 못함"; }
+    return { 로그인: true, 줄, 까닭 };
+  }
+  async function 목록화면(url, 구매사들) {
+    const 맨 = (t) => String(t || "").replace(/\s+/g, ""), 원하는 = new Set(구매사들.map(맨));
+    처음문서들.delete(url); const src = await 처음문서(url, "사람"); 처음문서들.delete(url);
+    if (!src.getElementById("btnSearch")) throw Object.assign(new Error("로그인"), { 로그인: false });
+    const 틀 = 질문틀({ nameCol: "단품명", noDates: /StockList/.test(url) }, url, src, "", "사람"), 고 = [...src.querySelectorAll("select")].find((s) => /ddlSupplier$/.test(s.name));
+    return { 묻기: async (from, to, texts, 칸들) => {
+      const r = await 틀.query({ from, to, sel: {} }, "700", texts);
+      if (r.rows.length && 칸들.some((h) => !r.heads.includes(h))) throw new Error("벤더피아 표의 칸이 바뀌었습니다.");
+      if (r.total > r.rows.length) throw new Error("벤더피아 목록 " + r.total + "건 가운데 " + r.rows.length + "건만 받음");
+      return r.rows.map((x) => Object.fromEntries(칸들.map((h) => [h, x[r.heads.indexOf(h)]])));
+    }, src, 사들: [...고.options].filter((o) => 원하는.has(맨(o.text))).map((o) => o.value) };
+  }
+  /* 12-28 [수입관리 발주확정] 사장님 「벤더피아는 바로 등록 되게하고」 — ⚠ 벤더피아 쓰기 예외 여덟 번째(구매발주 등록). 수입관리에서 사람이 「발주확정」 을 누를 때만.
+     `{__vp:"구매발주", 표, 일:"준비"|"등록", 구매사들, 차수, …}` → `{__vp:"구매발주답", 표, 로그인, …}`. 단가는 안 읽고 안 건넨다.
+     등록 = 구매발주 일괄등록(POUpload)에 단품코드·수량 엑셀. 보내기 직전에 그 차수 발주가 있나 다시 보고(있으면 안 보냄), 보낸 뒤 목록에서 수량까지 견준다. */
+  const 차수있나 = (제목, 차수) => { const [해, 번] = 차수.split("-").map(Number); return [...String(제목).matchAll(/(?<!\d)(\d\d)\s*-\s*(\d{1,2})(?!\d)(?:\s*차?\s*[~,]\s*(?:\d\d-)?(\d{1,2})(?!\d))?/g)].some((m) => Number(m[1]) === 해 && 번 >= Number(m[2]) && 번 <= Number(m[3] || m[2])); };
+  const 발주견줌 = (있는, 줄) => { const 원 = new Map(줄); return [...new Set([...원.keys(), ...Object.keys(있는.단)])].filter((c) => (원.get(c) || 0) !== (있는.단[c] || 0)); };
+  async function 구매발주읽기(구매사들, 차수) {
+    const 구 = await 목록화면("/System/Purchase/POList.aspx", 구매사들), 오늘 = new Date(), 달 = (n, 일 = 1) => ymd(new Date(오늘.getFullYear(), 오늘.getMonth() + n, 일)), 발주 = new Map();
+    if (!구.사들.length) throw new Error("벤더피아 구매발주목록에 이 업체의 구매사가 없습니다.");
+    for (const 사 of 구.사들) for (const [from, to] of [[달(-12), 달(-5, 0)], [달(-5), 달(13, 0)]]) for (const r of await 구.묻기(from, to, { ddlSupplier: 사 }, ["PO번호", "구매발주명", "구매사명", "입고창고", "발주일", "입고일", "단품코드", "발주수량"])) {
+      if (!r.PO번호) continue;
+      if (!발주.has(r.PO번호)) 발주.set(r.PO번호, { 번호: r.PO번호, 제목: r.구매발주명, 사: r.구매사명, 창고: r.입고창고, 발주일: r.발주일, 납기: r.입고일, 단: {} });
+      const 단 = 발주.get(r.PO번호).단; 단[r.단품코드] = (단[r.단품코드] || 0) + (Number(String(r.발주수량).replace(/,/g, "")) || 0);
+    }
+    const 이름들 = (id) => [...([...구.src.querySelectorAll("select")].find((s) => s.name.endsWith(id)) || { options: [] }).options].map((o) => o.text.trim()).filter((t) => t && t !== "전체"), 들 = [...발주.values()];
+    return { 발주: 들, 겹침: 들.filter((p) => 차수있나(p.제목, 차수)), 사들: 이름들("ddlSupplier").filter((t) => 구매사들.some((g) => g.replace(/\s+/g, "") === t.replace(/\s+/g, ""))), 창고들: 이름들("ddlWarehouse") };
+  }
+  const 겹침답 = (있는, 줄) => { const 다른 = 있는.length === 1 ? 발주견줌(있는[0], 줄) : []; return { 로그인: true, 번호: 있는.map((p) => p.번호).join(", "), 다른, 결과: 있는.length === 1 && !다른.length ? "등록됨" : "다름" }; };
+  async function 구매발주올리기({ 구매사들, 차수, 제목, 사, 창고, 발주일, 납기, 줄, 파일 }, 알림) {
+    const 날꼴 = /^\d{4}-\d\d-\d\d$/;
+    if (!/^\d\d-\d{1,2}$/.test(차수) || !차수있나(제목, 차수) || !사 || !창고 || !날꼴.test(발주일) || !날꼴.test(납기) || !(파일 instanceof Uint8Array) || !Array.isArray(줄) || !줄.length || 줄.some(([c, n]) => !c || !(Number.isInteger(n) && n > 0))) return { 로그인: true, 결과: "안됨", 까닭: "등록할 값이 빠졌습니다" };
+    알림("벤더피아에 같은 차수가 있는지 보는 중…");
+    const 앞 = await 구매발주읽기(구매사들, 차수);
+    if (앞.겹침.length) return 겹침답(앞.겹침, 줄);
+    const url = "/System/Purchase/POUpload.aspx", 글 = await (await 벤더피아받기(url, { credentials: "include" }, "보호")).text(), src = new DOMParser().parseFromString(글, "text/html");
+    if (src.getElementById("txtID")) return { 로그인: false };
+    const 칸 = (id) => { const e = [...(src.forms[0] || { elements: [] }).elements].find((x) => x.id === id || (x.name || "").endsWith("$" + id)); if (!e || !e.name) throw Object.assign(new Error("구매발주 일괄등록 화면에 " + id + " 칸이 없습니다"), { 안보냄: true }); return e; };
+    const 고르기 = (id, 이름) => { const o = [...칸(id).options].find((x) => x.text.replace(/\s+/g, "") === 이름.replace(/\s+/g, "")); if (!o) throw Object.assign(new Error("벤더피아 목록에 「" + 이름 + "」 이 없습니다"), { 안보냄: true }); return o.value; };
+    const fd = formData(src), 단추 = 칸("btnUpload");
+    if (!["submit", "image"].includes(단추.type)) throw Object.assign(new Error("구매발주 일괄등록의 저장 단추가 바뀌었습니다"), { 안보냄: true });
+    fd.set(칸("tbPONm").name, 제목); fd.set(칸("ddlSupplier").name, 고르기("ddlSupplier", 사)); fd.set(칸("ddlWarehouse").name, 고르기("ddlWarehouse", 창고));
+    fd.set(칸("dcPODt").name, 발주일); fd.set(칸("dcWarehousingDt").name, 납기);
+    fd.set(칸("customFile").name, new Blob([파일], { type: "application/vnd.ms-excel" }), "PO_" + 차수 + ".xls");
+    if (단추.type === "image") { fd.append(단추.name + ".x", "5"); fd.append(단추.name + ".y", "5"); } else fd.append(단추.name, 단추.value);
+    알림("벤더피아에 등록하는 중…");
+    const 알림뽑기 = (t) => [...t.matchAll(/alert\(\s*['"]([^'"]{1,120})['"]/g)].map((m) => m[1]), 늘 = new Set(알림뽑기(글));
+    let 답글 = "";
+    try { 답글 = await (await 벤더피아받기(url, { method: "POST", body: fd, credentials: "include" }, "보호")).text(); } catch (e) { 답글 = ""; }   /* 답을 못 받아도 들어갔을 수 있어 목록으로 확인 */
+    알림("등록됐는지 확인하는 중…");
+    const 뒤 = await 구매발주읽기(구매사들, 차수);
+    if (뒤.겹침.length) return 겹침답(뒤.겹침, 줄);
+    return { 로그인: true, 결과: 답글 ? "안됨" : "모름", 까닭: 알림뽑기(답글).filter((a) => !늘.has(a))[0] || (답글 ? "벤더피아가 등록하지 않았습니다" : "벤더피아 답을 받지 못했습니다") };
+  }
+  /* 12-29 [수입관리 라트생성] 사장님 「발주서 확정후 라트생성누르면 해당 단품수량으로 라트 발행되게 하고」 — ⚠ 벤더피아 쓰기 예외 아홉 번째(단품Lot 만들기). 수입관리에서 사람이 「라트생성」 을 누를 때만.
+     `{__vp:"구매발주", 일:"라트준비"|"라트만들기", 줄:[[단품코드, 수]], 송장}` → `{로그인, 결과, 까닭, 송장:{매입처번호: 송장번호}, 있는, 바코드:["단품코드\t라트번호\t바코드"]}`. 준비 = 조회만.
+     길은 라트관리.js `바코드만들기` 와 같음(벤더피아 화면이 바뀌면 둘 다 고칠 것). 송장번호 = 매입처번호+오늘+차수 — 준비 때 정해 수입관리가 창고에 적어 두고 다시 부를 때 그대로 준다
+     → 그 송장번호로 이미 만든 수를 세어 **모자란 만큼만** 만드니, 중간에 끊겨 다시 눌러도 두 번 안 만들어진다. */
+  const 라트표 = (doc, 표) => {
+    const 열쇠들 = [...doc.querySelectorAll(`#${표} th[data-ig*=":key:"]`)].map((h) => (h.dataset.ig.match(/:key:(\w+)/) || [])[1]);
+    return [...doc.querySelectorAll(`#${표} tr[data-rowkey], #${표} tr[role="row"]`)].filter((tr) => tr.cells.length === 열쇠들.length && tr.cells[0].tagName === "TD").map((tr) => Object.fromEntries(열쇠들.map((k, i) => [k, tr.cells[i].textContent.trim()])));
+  };
+  let 라트중 = false;
+  async function 라트(만들까, 줄, 송장, 알림) {
+    if (!Array.isArray(줄) || !줄.length || 줄.some(([c, n]) => !c || !(Number.isInteger(n) && n > 0))) return { 로그인: true, 결과: "안됨", 까닭: "만들 단품과 수량이 없습니다" };
+    if (라트중) return { 로그인: true, 결과: "안됨", 까닭: "라트를 만드는 중입니다. 잠시 뒤 다시 눌러 주세요" };
+    라트중 = true; foreground++;
+    try {
+      const 수 = (t) => Number(String(t || "").replace(/,/g, "")) || 0, 맨 = (t) => String(t || "").trim().toLowerCase();
+      const 문서 = async (주소, 표식, 몸) => {
+        const 답 = await 벤더피아받기(주소, { credentials: "include", cache: "no-store", ...(몸 ? { method: "POST", body: 몸 } : {}) }, "보호"), 받은글 = await 답.text(), doc = new DOMParser().parseFromString(받은글, "text/html");
+        if (doc.getElementById("txtID") || /location\.href\s*=\s*['"][^'"]*SignIn\.aspx/i.test(받은글)) throw Object.assign(new Error("로그인"), { 로그인: false });
+        if (!답.ok || (표식 && !doc.getElementById(표식))) throw new Error("벤더피아 라트 화면을 받지 못했습니다");
+        return doc;
+      };
+      알림("벤더피아 단품을 보는 중…");
+      const 목 = await 문서("/System/Master/goodsLot.aspx", "ddlSupplier"), 단품들 = 라트표(목, "oGrid"), 회사 = ([...목.scripts].map((s) => s.textContent.match(/VP_PAGE_ACCOUNT='(\d+)\|/)).find(Boolean) || [])[1];
+      if (!회사 || !단품들.length || ["goodsNo", "goodscd", "supplierNm", "optionvalue"].some((k) => !(k in 단품들[0]))) throw new Error("벤더피아 단품Lot 화면이 바뀌었습니다");
+      const 매입처 = new Map([...목.getElementById("ddlSupplier").options].map((o) => [o.text.trim(), o.value])), 탈 = [], 것들 = [];
+      for (const [코드, 양] of 줄) {
+        const 맞 = 단품들.filter((x) => 맨(x.goodscd) === 맨(코드)), 번호 = 맞.length === 1 && 매입처.get(맞[0].supplierNm);
+        if (맞.length !== 1) 탈.push(코드 + (맞.length ? "(옵션 여러 개)" : "(판매중 단품에 없음)")); else if (!/^\d+$/.test(번호 || "")) 탈.push(코드 + "(매입처번호 없음)");
+        else 것들.push({ 코드, 양, 번호, 물음: { vendorCd: 회사, goodsNo: 맞[0].goodsNo, optionValue: 맞[0].optionvalue } });
+      }
+      if (탈.length) return { 로그인: true, 결과: "안됨", 까닭: "라트를 만들 수 없는 단품: " + 탈.join(", ") };
+      const 길 = (쪽, 것, 더) => "/System/Master/" + 쪽 + "?" + new URLSearchParams({ ...것.물음, ...더 }), 송 = { ...송장 };
+      for (const 번호 of new Set(것들.map((x) => x.번호))) if (!송[번호]) {
+        if (만들까) return { 로그인: true, 결과: "안됨", 까닭: "송장번호가 정해지지 않았습니다. 다시 눌러 주세요" };
+        const 확인길 = "/System/Stock/LotNoCheckingList.aspx", 오늘 = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }), 앞 = 번호 + 오늘.replace(/-/g, "");
+        const 확 = await 문서(확인길, "txtInvoiceNo"), 글 = new URLSearchParams(new FormData(확.forms[0])), 이름 = (id) => 확.getElementById(id).name;
+        글.set(이름("dcStartDt"), 오늘); 글.set(이름("dcEndDt"), 오늘); 글.set(이름("txtInvoiceNo"), 앞); 글.append(이름("btnSearch") + ".x", "5"); 글.append(이름("btnSearch") + ".y", "5");
+        const 뒤 = await 문서(확인길, "txtInvoiceNo", 글);
+        if (!뒤.querySelector('#oGrid th[data-ig*=":key:memo:"]')) throw new Error("벤더피아 Lot입고확인 화면이 바뀌었습니다");
+        송[번호] = 앞 + (Math.max(0, ...라트표(뒤, "oGrid").filter((x) => x.memo.startsWith(앞)).map((x) => Number(x.memo.slice(앞.length))).filter(Number.isInteger)) + 1);
+      }
+      let 있는 = 0; const 바코드 = [];
+      for (const [i, 것] of 것들.entries()) {
+        알림((만들까 ? "라트를 만드는 중… " : "라트를 보는 중… ") + (i + 1) + "/" + 것들.length);
+        const 내것 = async () => 라트표(await 문서(길("goodsLotPopup.aspx", 것), "hdLotNo"), "oGrid").filter((x) => x.memo === 송[것.번호]), 합 = (l) => l.reduce((a, x) => a + 수(x.qty), 0);
+        let 들 = 만들까 || 송장[것.번호] ? await 내것() : [];
+        if (만들까) {
+          while (합(들) < 것.양) {
+            const 앞 = 합(들), 주소 = 길("goodsLotAddPopup.aspx", 것, { LotNo: "" }), doc = await 문서(주소, "tbLotNo"), [번, 수칸, 송칸, 저장] = ["tbLotNo", "tbSeq", "tbMemo", "btnSave"].map((id) => doc.getElementById(id));
+            if (!번.value || !수칸 || !송칸 || !저장 || (doc.querySelector('[name$="$hdMODE"]') || {}).value !== "NEW") throw new Error("벤더피아 Lot 등록 화면이 바뀌어 보내지 않았습니다");
+            const 글 = new URLSearchParams(new FormData(doc.forms[0])); 글.set(수칸.name, String(Math.min(999, 것.양 - 앞))); 글.set(송칸.name, 송[것.번호]); 글.append(저장.name + ".x", "5"); 글.append(저장.name + ".y", "5");
+            try { await 문서(주소, "", 글); } catch (e) { if (e.로그인 === false) throw e; }   /* 답을 못 받아도 들어갔을 수 있어 목록으로 확인 */
+            들 = await 내것();
+            if (합(들) <= 앞) return { 로그인: true, 결과: "안됨", 까닭: 것.코드 + " 라트가 만들어지지 않았습니다", 송장: 송 };
+          }
+          if (합(들) !== 것.양) return { 로그인: true, 결과: "다름", 까닭: 것.코드 + " 라트가 " + 합(들) + "장입니다(발주 " + 것.양 + ")", 송장: 송 };
+          for (const x of [...들].reverse()) {   /* 벤더피아 목록은 새것부터 — 순서는 엑셀 보기용일 뿐 */
+            const 주소 = 길("goodsLotPopup.aspx", 것), doc = await 문서(주소, "hdLotNo"), 글 = new URLSearchParams(new FormData(doc.forms[0]));
+            글.set(doc.getElementById("hdLotNo").name, x.lotNo); 글.append(doc.getElementById("btnLotDetailSearch").name, "Button");
+            const 줄들 = 라트표(await 문서(주소, "hdLotNo", 글), "dGrid").filter((r) => r.lotNo === x.lotNo && r.barcode);
+            if (줄들.length !== 수(x.qty)) throw new Error(것.코드 + " 바코드를 다 읽지 못했습니다. 다시 눌러 주세요");
+            바코드.push(...줄들.sort((a, b) => Number(a.seqNo) - Number(b.seqNo)).map((r) => [것.코드, x.lotNo, r.barcode].join("\t")));
+          }
+        }
+        있는 += 합(들);
+      }
+      return { 로그인: true, 결과: 만들까 ? "만듦" : "준비됨", 송장: 송, 있는, 바코드 };
+    } finally { foreground--; 라트중 = false; }
+  }
+  /* 12-28 [수입관리 발주추천] `{__vp:"발주자료찾기", 표, 구매사들, 코드들}` → `{__vp:"발주자료답", 표, 로그인, 부, 단, 발주, 끝}`. 조회만. 단가·고객은 안 건넨다.
+     부 = 출고 기간의 첫날들(1·2·3·4·6·12개월 전) · 단 = {단품코드: [양품수(창고 합, 재고조회에 없으면 null), 기간마다 출고수량…]}(물은 코드만)
+     발주 = 아직 안 들어온 구매발주 [{제목, 도착(입고예정일), 단: {코드: 남은 수}}] · 제목들 = 최근 1년 구매발주명(차수를 정할 때 씀)
+     출고 = 출고조회(송장등록일) 매입처 전체 — 같은 단품이 예전 매입처 이름으로 나간 줄도 있어 매입처로 거르면 빠진다. 한 번에 반년을 물으면 40초라 두 달씩. */
+  async function 발주자료받기(구매사들, 코드들, 알림) {
+    const 수 = (t) => Number(String(t || "").replace(/,/g, "")) || 0, 오늘 = new Date();
+    const 달전 = (n) => { const d = new Date(오늘.getFullYear(), 오늘.getMonth() - n, 1); d.setDate(Math.min(오늘.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return ymd(d); };
+    const 부 = [1, 2, 3, 4, 6, 12].map(달전), 단 = Object.fromEntries(코드들.map((c) => [c, [null, ...부.map(() => 0)]])), 발주 = new Map(), 제목들 = new Set();
+    const 화면 = (url) => 목록화면(url, 구매사들);
+    foreground++;
+    try {
+      if (코드들.length) {
+      알림("양품수량을 받는 중…");
+      const 재 = await 화면("/System/Stock/StockList.aspx");
+      for (const 사 of 재.사들) for (const r of await 재.묻기("", "", { ddlSupplier: 사, ddlStatus: "전체" }, ["단품코드", "양품수"])) if (단[r.단품코드]) 단[r.단품코드][0] = (단[r.단품코드][0] || 0) + 수(r.양품수);
+      }
+      알림("구매발주를 받는 중…");
+      const 구 = await 화면("/System/Purchase/POList.aspx"), 반 = ymd(new Date(new Date(부[4] + "T00:00:00").getTime() - 864e5));
+      for (const 사 of 구.사들) for (const [from, to] of [[부[5], 반], [부[4], ymd(오늘)]]) for (const r of await 구.묻기(from, to, { ddlSupplier: 사 }, ["PO번호", "구매발주명", "입고일", "단품코드", "발주수량", "입고수량", "입고여부"])) {
+        제목들.add(r.구매발주명); const 남 = 수(r.발주수량) - 수(r.입고수량); if (r.입고여부 === "Y" || 남 <= 0) continue;
+        const k = r.PO번호 + "|" + r.입고일; if (!발주.has(k)) 발주.set(k, { 제목: r.구매발주명, 도착: r.입고일, 단: {} }); const m = 발주.get(k).단; m[r.단품코드] = (m[r.단품코드] || 0) + 남;
+      }
+      if (!코드들.length) return { 로그인: true, 부, 단, 발주: [...발주.values()], 제목들: [...제목들] };   /* 차수만 볼 때 = 구매발주만 */
+      const 출 = await 화면("/System/Stock/DeliveryQty.aspx"), 끝들 = [ymd(오늘), ...[부[0], 부[1], 부[2], 부[3], 부[4], 달전(8), 달전(10)].map((d) => ymd(new Date(new Date(d + "T00:00:00").getTime() - 864e5)))], 첫들 = [...부.slice(0, 5), 달전(8), 달전(10), 부[5]];
+      for (let i = 0; i < 첫들.length; i++) {
+        알림("출고수량을 받는 중… " + (i + 1) + "/" + 첫들.length);
+        for (const r of await 출.묻기(첫들[i], 끝들[i], {}, ["단품코드", "합계"])) if (단[r.단품코드]) 부.forEach((b, j) => { if (첫들[i] >= b) 단[r.단품코드][j + 1] += 수(r.합계); });
+      }
+      return { 로그인: true, 부, 단, 발주: [...발주.values()], 제목들: [...제목들] };
+    } catch (e) { if (e.로그인 === false) return { 로그인: false }; throw e; } finally { foreground--; }
+  }
+  /* 12-28 [수입관리 단품 단추 「입고전」] 아직 안 들어온 구매발주(입고여부 「미입고」, 모든 구매사)를 단품코드별로 더함 → ["단품코드\t남은 수량\t구매사명\t구매발주명"]. 조회만, 단가는 안 읽음.
+     벤더피아가 「입고」 로 닫은 줄은 덜 들어왔어도 안 셈(2026년 5,863줄 중 23줄) — 발주추천의 기발주와 같은 규칙.
+     shortcut: 미입고 700줄까지(12-28 에 287줄), 넘으면 못 받았다고 알림 — 그때 구매사별로 나눠 물을 것 */
+  async function 입고전발주() {
+    const 수 = (t) => Number(String(t || "").replace(/,/g, "")) || 0, 오늘 = new Date(), 단 = new Map();
+    const 구 = await 목록화면("/System/Purchase/POList.aspx", []);
+    for (const r of await 구.묻기("2000-01-01", ymd(new Date(오늘.getFullYear() + 1, 오늘.getMonth(), 1)), { ddlWarehousingYn: "false" }, ["단품코드", "발주수량", "입고수량", "입고여부", "구매사명", "구매발주명"])) {
+      const c = r.단품코드.trim(), 꼬 = [r.구매사명, r.구매발주명].map((t) => String(t || "").replace(/\s+/g, " ").trim()).join("\t"), 열 = c + "\n" + 꼬, 남 = 수(r.발주수량) - 수(r.입고수량);
+      if (c && r.입고여부 !== "Y" && 남 > 0) 단.set(열, (단.get(열) || 0) + 남);
+    }
+    if (!단.size) throw new Error("받은 발주가 없음");   // 오류 쪽도 0줄로 읽힌다 — 빈 값으로 창고를 덮지 않게
+    return [...단].map(([열, n]) => 열.replace("\n", "\t" + n + "\t"));
+  }
+  async function 발주명들(구매사들, from, to) {
+    const url = "/System/Purchase/POList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2, serverSelect: ["구매사명", "ddlSupplier"] }, 이름 = new Map(), 앞 = new Date(from);
+    앞.setMonth(앞.getMonth() - 6);
+    const src = new DOMParser().parseFromString(await (await 벤더피아받기(url, { credentials: "include" }, "사람")).text(), "text/html");
+    const 고르기 = [...src.querySelectorAll("select")].find((s) => /ddlSupplier$/.test(s.name));
+    for (const o of 고르기.options) if (구매사들.has(o.text.replace(/\s+/g, ""))) {
+      const 열쇠 = PREFIX + [url, cfg.nameCol, "{}", o.value, ymd(앞), to].join("|");
+      try {
+        await list(cfg, url, o.value, { from: ymd(앞), to }, (heads, rows) => {
+          const [번, 명] = ["PO번호", "구매발주명"].map((h) => heads.indexOf(h));
+          if (rows.length && (번 < 0 || 명 < 0)) throw new Error("구매발주목록 표의 칸이 바뀌었습니다.");
+          for (const x of rows) 이름.set(x[번], x[명]);
+        }, undefined, src);
+      } finally { if (store) await store.remove(열쇠); }   /* 단가가 든 목록 — 남기지 않는다 */
+    }
+    return 이름;
+  }
   if (typeof addEventListener === "function" && typeof location === "object" && /^https:\/\/(www\.)?vendorpia\.com$/.test(location.origin)) {
     const 깃집 = "https://vivivic-cloud.github.io";
     const 연쪽 = () => { try { const o = window.top.opener; return o && !o.closed ? o : null; } catch (e) { return null; } };
-    const 인사 = () => { const o = 연쪽(); if (o) try { o.postMessage({ __vp: "단품창" }, 깃집); } catch (e) {} };
+    /* 갱신 = 이 쪽에서 목록을 새로 받을 수 있음(goods.js `VP목록갱신`) · 로그인칸 = 벤더피아 로그인 화면 (12-26 공용 「벤더피아 업데이트」) */
+    const 인사말 = () => ({ __vp: "단품창", 갱신: typeof window.VP목록갱신 === "function", 로그인칸: !!document.getElementById("txtID") });
+    const 인사 = () => { const o = 연쪽(); if (o) try { o.postMessage(인사말(), 깃집); } catch (e) {} };
     인사(); setInterval(인사, 2000);
     addEventListener("message", (e) => {
       if (e.origin !== 깃집 || !e.data || !e.source) return;
-      if (e.data.__vp === "단품안녕") { try { e.source.postMessage({ __vp: "단품창" }, 깃집); } catch (er) {} return; }
-      if (e.data.__vp !== "단품찾기") return;
+      if (e.data.__vp === "단품안녕") { try { e.source.postMessage(인사말(), 깃집); } catch (er) {} return; }
       const 표 = String(e.data.표 || "").slice(0, 40);
+      if (e.data.__vp === "목록갱신") {      // 단품·재고·상품을 모두 새로 받아 공용 창고에 저장(goods.js) — 이 길로는 진행 글과 됨·까닭만 건넨다
+        const 답 = (x) => { try { e.source.postMessage({ __vp: "목록갱신답", 표, ...x }, 깃집); } catch (er) {} };
+        if (typeof window.VP목록갱신 !== "function") { 답({ 됨: false, 까닭: "벤더피아 단품관리 화면이 아닙니다" }); return; }
+        window.VP목록갱신((말) => 답({ 말 })).then(답, (er) => 답({ 됨: false, 까닭: String(er && er.message || er).slice(0, 80) }));
+        return;
+      }
+      if (e.data.__vp === "구매입고찾기") {
+        const 답 = (x) => { try { e.source.postMessage({ __vp: "구매입고답", 표, ...x }, 깃집); } catch (er) {} };
+        구매입고받기((Array.isArray(e.data.구매사들) ? e.data.구매사들 : []).map(String)).then(답, (er) => 답({ 로그인: null, 줄: [], 까닭: String(er && er.message || er).slice(0, 80) }));
+        return;
+      }
+      if (e.data.__vp === "발주자료찾기") {
+        const 답 = (x) => { try { e.source.postMessage({ __vp: "발주자료답", 표, ...x }, 깃집); } catch (er) {} }, 글들 = (v) => (Array.isArray(v) ? v : []).map(String).slice(0, 2000);
+        발주자료받기(글들(e.data.구매사들), 글들(e.data.코드들), (말) => 답({ 말 })).then(답, (er) => 답({ 로그인: null, 까닭: String(er && er.message || er).slice(0, 80) }));
+        return;
+      }
+      if (e.data.__vp === "구매발주") {
+        const 답 = (x) => { try { e.source.postMessage({ __vp: "구매발주답", 표, ...x }, 깃집); } catch (er) {} }, d = e.data, 사들 = (Array.isArray(d.구매사들) ? d.구매사들 : []).map(String);
+        (/^라트/.test(d.일) ? 라트(d.일 === "라트만들기", d.줄, d.송장 || {}, (말) => 답({ 말 })) : d.일 === "등록" ? 구매발주올리기({ ...d, 구매사들: 사들 }, (말) => 답({ 말 })) : 구매발주읽기(사들, String(d.차수 || "")).then((x) => ({ 로그인: true, ...x })))
+          .then(답, (er) => 답(er && er.로그인 === false ? { 로그인: false } : { 로그인: null, 결과: ["등록", "라트만들기"].includes(d.일) && !(er && er.안보냄) ? "모름" : "안됨", 까닭: String(er && er.message || er).slice(0, 80) }));
+        return;
+      }
+      if (e.data.__vp !== "단품찾기") return;
       const 낱말들 = (Array.isArray(e.data.낱말) ? e.data.낱말 : [e.data.낱말]).map((w) => String(w || "").trim().slice(0, 60)).filter(Boolean);
       const 답 = (x) => { try { e.source.postMessage({ __vp: "단품찾기답", 표, 낱말: 낱말들, ...x }, 깃집); } catch (er) {} };
       if (!낱말들.length) { 답({ 로그인: null, 줄: [] }); return; }
@@ -551,7 +741,7 @@ const VP_DATA = (() => {
     });
   }
 
-  return { PAGES: PAGES_, list, ymd, prefetch, clearCache, 하나찾기, 단품검색, 받기: 벤더피아받기, 잡기 };
+  return { PAGES: PAGES_, list, ymd, clearCache, 하나찾기, 단품검색, 입고전발주, 받기: 벤더피아받기, 잡기 };
 })();
 
 /* ── 공용 팝업 부품 `VP팝업(판, {머리, 몸})` (11-01 [새 지시 문의큰팝업]) ──

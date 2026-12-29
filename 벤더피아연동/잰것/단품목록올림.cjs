@@ -77,7 +77,7 @@ async function 한번(b, 줄, 제목, 재고멈춤 = false) {
       }
       return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
     }
-    return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });   // 차수·수입정보 물음
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });   // 그 밖의 물음
   });
   await ctx.route('**://vendorpia.com/**', (r) => {
     기록.push({ 셈: r.request().method(), 길: 'vendorpia ' + new URL(r.request().url()).pathname, 몸: '' });
@@ -92,6 +92,7 @@ async function 한번(b, 줄, 제목, 재고멈춤 = false) {
   await page.addScriptTag({ content: VP흉내(줄) });
   for (const f of ['johon.js', 'amt-draw.js', 'goods.js'])
     await page.addScriptTag({ content: fs.readFileSync(path.join(확장, f), 'utf8') }).catch((e) => 탈.push(f + ' ' + String(e).slice(0, 200)));
+  await page.evaluate(() => document.querySelector('.vp-조회단추').click());   // 12-26 — 조회 전에는 안 받는다
   await page.waitForFunction(() => window.__말.some((t) => /^단품목록:/.test(t)), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);   // 0.34.83 재고 뒤 두 번째 올림까지
   const 말 = (await page.evaluate(() => window.__말)).filter((t) => /^단품목록:/.test(t));

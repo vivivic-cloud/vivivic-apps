@@ -33,7 +33,7 @@
     run: async (req) => {
       const I = Y.imp; if (!I || !I.patch) throw new Error('불러오기-공통.js 먼저');
       const basis = req.basis || '실재고', now = new Date().toISOString();
-      await I.patch('erp_imports', req.id, { status: '진행중', agentNote: '' });
+      await I.claim('erp_imports', req.id, { set: { agentNote: '' } });
       try {
         let rows = Y.stock.read(501179, { wh: true });
         if (req.only === 'T') rows = rows.filter((r) => String(r['품번'] || '').startsWith('T'));

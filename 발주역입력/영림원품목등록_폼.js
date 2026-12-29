@@ -1,7 +1,8 @@
 /* 영림원품목등록 — 창고·입력폼 로그인(모듈) · 영림원품목등록.html · 영림원품목등록_등록중.html 같이 씀(v2.199.0). */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, getDocs, setDoc, collection, onSnapshot, query, where, deleteField, runTransaction } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, getDocs, setDoc, collection, onSnapshot, query, where, deleteField, runTransaction, writeBatch } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import * as FS from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -32,8 +33,9 @@
     const auth = getAuth(app);
     /* v2.2.0 입력폼(영림원외주입력 — 앱 이름 'erp-input') 로그인을 같이 씀 — 보드매입현황 v1.20 과 같은 길: 자재등록(erp_materials) status 완료만 읽기.
        로그인·로그아웃·쓰기 안 함 · 로그인이 없거나 못 읽으면 공개 사본(발주역입력_영림원폼 결과 자재 완료). */
+    let 폼auth, 폼db;
     try{
-        const 폼앱 = initializeApp(설정, 'erp-input'), 폼auth = getAuth(폼앱), 폼db = getFirestore(폼앱);
+        폼auth = getAuth(initializeApp(설정, 'erp-input')); 폼db = getFirestore(폼auth.app);
         let 끄기 = null, 끄기2 = null, 끄기3 = null, 끄기4 = null, 흐름다시 = null;
         onAuthStateChanged(폼auth, (u) => {
             window.폼로그인 = !!(u && !u.isAnonymous);   /* v2.186.0 로그인 여부(쓰기지킴 로그인필요) */
@@ -43,6 +45,9 @@
             if (끄기) { 끄기(); 끄기 = null; }
             if (끄기2) { 끄기2(); 끄기2 = null; }
             if (끄기3) { 끄기3(); 끄기3 = null; } clearTimeout(흐름다시);
+            { const 받음12 = x => { window.폼조립단가대기 = [x]; if (window.폼조립단가받음) window.폼조립단가받음(x); };   /* 조립비·철물비 = 담당자 전용 칸 */
+              if (window.__끄기12) { window.__끄기12(); window.__끄기12 = null; }
+              if (!u || u.isAnonymous) 받음12(null); else window.__끄기12 = onSnapshot(doc(폼db, 'erp_prices', '조립단가'), d => 받음12(d.exists() ? d.data() : null), () => 받음12(null)); }
             const 받음 = (줄, 왜) => { window.폼자재대기 = [줄, 왜]; if (window.폼자재받음) window.폼자재받음(줄, 왜); };
             /* v2.5.0 입력폼 거래처등록(erp_vendors) status 완료 — 기본구매처(업체 이름 맞춤 · 반제품 외주가공 드롭) */
             const 받음2 = (줄, 왜) => { window.폼거래처대기 = [줄, 왜]; if (window.폼거래처받음) window.폼거래처받음(줄, 왜); };
@@ -103,8 +108,8 @@
         });
     }catch(e){ window.폼자재대기 = [null, String(e && e.message || e)]; window.폼거래처대기 = [null, String(e && e.message || e)]; window.폼공정대기 = [null, String(e && e.message || e)]; }
     window.db = getFirestore(app);
-    window.fbRead = { doc, getDoc, setDoc, collection, onSnapshot, deleteField, runTransaction };   /* v2.267.0 runTransaction — 업체단품고름.js 한 번에 쓰기 */   /* v2.234.0 deleteField — 조혼 엣지W·D 지우기 */
+    window.fbRead = 돈자리.씌움(FS, { doc, getDoc, setDoc, collection, onSnapshot, deleteField, runTransaction, writeBatch });   /* v2.417.0 writeBatch = 보내기 조각만(금액 칸을 나눈 문서는 못 가르니 setDoc 으로) · 금액 자료 = 담당자 전용 칸(shared/돈자리.js) */   /* v2.267.0 runTransaction — 업체단품고름.js 한 번에 쓰기 */   /* v2.234.0 deleteField — 조혼 엣지W·D 지우기 */
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
-        window.목록읽기();
+        돈자리.고름(폼auth, 폼db).catch(e => console.warn('돈자리', e)).then(() => { window.목록읽기(); });   /* 입력폼 로그인이면 창고도 그 로그인으로 */
     });

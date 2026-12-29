@@ -57,6 +57,7 @@ const vp데이터 = fs.readFileSync(path.join(확장, 'vp-data.js'), 'utf8').rep
       await page.addScriptTag({ content: 흉내(자료) });
       await page.addScriptTag({ content: vp데이터 });
       await page.addScriptTag({ content: fs.readFileSync(path.join(확장, 'goods.js'), 'utf8') });
+      await page.evaluate(`(() => { const b = document.querySelector('.vp-조회단추') || (/ordermst/i.test(location.pathname) && document.querySelector('.vp-bar:not([style*=none]) button[type=submit]')); if (b) b.click(); })()`);   // 12-26 — 조회 전에는 안 받는다 → 「조회」 를 누르고 잰다
       await page.waitForTimeout(1500);
       const 원 = PAGES[길].원래칸, 덧 = (PAGES[길].덧칸 || []).map((d) => d.name);
       let v = await page.evaluate(() => {

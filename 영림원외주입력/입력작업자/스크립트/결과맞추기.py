@@ -75,6 +75,12 @@ def col(path):
         if not tok: return out
 
 
+def bd_docs():   # 거래처 문서·_가공품목_ = 담당자 전용 칸(돈자리.py), 나머지 = 공개 자리
+    import 돈자리
+    돈 = [dict({k: dec(v) for k, v in (d.get('fields') or {}).items()}, id=d['id']) for d in 돈자리.앞모음('영림원폼_')]
+    return [d for d in col(BD) if 돈자리.문서길(BD + '/' + d['id']) == BD + '/' + d['id']] + 돈
+
+
 def fp(*segs):   # 칸 경로 — 모든 조각을 `` 로 감쌈
     return '.'.join('`' + s.replace('\\', '\\\\').replace('`', '\\`') + '`' for s in segs)
 
@@ -194,7 +200,8 @@ def write(vn, ch):
         mask.append(fp('결과', k, st))
         if v is not None: fields.setdefault('결과', {}).setdefault(k, {})[st] = v
     body = {'fields': {n: enc(x) for n, x in fields.items()}}
-    url = DB + q(BD + '/' + vn) + '?currentDocument.exists=true&' + '&'.join('updateMask.fieldPaths=' + urllib.parse.quote(m) for m in mask)
+    import 돈자리
+    url = DB + q(돈자리.문서길(BD + '/' + vn)) + '?currentDocument.exists=true&' + '&'.join('updateMask.fieldPaths=' + urllib.parse.quote(m) for m in mask)
     req('PATCH', url, body)
 
 
@@ -392,7 +399,7 @@ def run(only=None, dry=False):
     data = {k: col('erp_' + k) for k in ('classes', 'materials', 'purprices', 'flows', 'processes')}
     yin = only is None or only == YIN_SRC   # v376
     if yin: data.update({k: col('erp_' + k) for k in set(YIN_KEY.values())})
-    docs = col(BD)
+    docs = bd_docs()
     vendors = sorted([d for d in docs if not d['id'].startswith('_') and isinstance((d.get('보내기') or {}).get('줄'), list)], key=lambda d: d['id'])
     left = 0
     for d in vendors:
@@ -411,7 +418,7 @@ def run(only=None, dry=False):
     cp = copy_pub(docs, data, dry)
     nw = nw_pub(data, dry) if yin else 0
     if not dry:   # 다시 읽어 확인
-        docs = col(BD)
+        docs = bd_docs()
         for d in docs:
             if d['id'].startswith('_') or not isinstance((d.get('보내기') or {}).get('줄'), list) or (only and d['id'] != only): continue
             left += len(diff(d, want(d, data)))

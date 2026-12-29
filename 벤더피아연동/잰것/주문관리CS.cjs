@@ -1,9 +1,7 @@
 /* **CS등록 = 벤더피아 주문관리 목록 그대로** 를 재는 자 (10-24 다시 시작).
    사장님 (10-24): 「배송관리의 모습이 보여지면 안되는곳이야 정확히 주문관리의 화면을 보여줘야하는곳이야 일단 cs등록 들어갔을때
    벤더피아의 주문관리 현재 목록이 그대로 보이게 해줘 …목록의 디자인 일관성을 유지해줘」
-   재는 것: ㄱ) th 머리줄 · td 머리줄 표를 페이지에서 그대로 읽나(칸 이름·차례·값) ㄴ) 페이지 목록이 비면 같은 기본값으로 한 번만 조회하나
-           ㄷ) 못 읽으면 빈 표 + 까닭 한 줄이고 배송목록을 안 부르나 ㄹ) 배송관리 모습(기간·검색창·거르개·출처)·이름 단추·줄 클릭 상담이 없나
-           ㅁ) 표 꼴(머리 줄바꿈 없음·가로 스크롤) ㅂ) 늦게 오는 목록(AJAX)도 읽나
+   재는 것: 「조회」 전에는 표도 조회도 없나(12-26) · 검색어를 주문관리 폼 칸에 나눠 묻고 보이는 칸만 그리나
    ⚠ 진짜 vendorpia.com 은 못 닿는다 — 주문관리 모양은 흉내다. 자료는 전부 가짜. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -72,7 +70,7 @@ const 경우 = [
     await 쪽.addStyleTag({ content: ['login.css', 'search.css'].map((f) => fs.readFileSync(path.join(확장, f), 'utf8')).join('\n') });
     await 쪽.addScriptTag({ content: VP흉내 });
     await 쪽.addScriptTag({ content: fs.readFileSync(path.join(확장, 'search.js'), 'utf8') });
-    await 쪽.waitForTimeout(4500);
+    await 쪽.waitForTimeout(1500);
     const 화면 = await 쪽.evaluate(() => {
       const 보임 = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 5 && r.height > 5 && s.display !== 'none' && s.visibility !== 'hidden'; };
       const t = document.querySelector('#vp-root .vp-table table');
@@ -86,28 +84,17 @@ const 경우 = [
         검색창: !!document.querySelector('#vp-root form.vp-bar input.vp-q') && document.querySelectorAll('#vp-root form.vp-bar input[type=date]').length === 2
           && document.querySelector('#vp-root form.vp-bar input[name=from]').value === '2026-09-25' && document.querySelector('#vp-root form.vp-bar input[name=to]').value === '2026-10-25',
         단추: document.querySelectorAll('#vp-root .vp-goods-list, #vp-root .vp-상담알, #vp-root tr.vp-줄상담').length,
-        글: document.querySelector('#vp-root .vp-note').textContent, 까닭: document.querySelector('#vp-root .vp-진단').textContent,
+        글: document.querySelector('#vp-root .vp-note').textContent,
         가로: 통 ? 통.scrollWidth > 통.clientWidth + 1 : false, 쪽가로: document.documentElement.scrollWidth > innerWidth + 1,
         글자수: document.querySelector('#vp-root').innerText.length };
     });
     console.log('\n  ◆ ' + c.이름 + ' · ' + (해시 || '(#vgCS 없이)') + ' · 창 ' + 너비);
-    console.log('    제목 ' + 화면.제목 + ' · 칸 ' + 화면.머리.length + ' · 줄 ' + 화면.줄.length + ' · 글 "' + 화면.글 + '"' + (화면.까닭 ? '\n    까닭: ' + 화면.까닭.slice(0, 260) : ''));
+    console.log('    제목 ' + 화면.제목 + ' · 칸 ' + 화면.머리.length + ' · 줄 ' + 화면.줄.length + ' · 글 "' + 화면.글 + '"');
     console.log('    ★ 제목 CS등록 · ← 메인 · 주문관리 원래 화면 가림 ' + 못(화면.제목 === 'CS등록' && 화면.메인 && 화면.청소 && !화면.원래));
     console.log('    ★ 기간+검색창은 있고(10-26 새 지시, 기간 = 주문관리 폼 값) 거르개·출처·CS판은 없다 ' + 못(화면.검색창 && !화면.배송꼴));
     console.log('    ★ 배송목록을 안 불렀다(10-25: 이름 단추·줄 클릭은 되살림 — 이름줄길 시험이 잰다) ' + 못(!부름.some((x) => /firmDvList/i.test(x))));
-    if (c.읽는곳 === '못읽음') {
-      console.log('    ★ 빈 표 + 까닭 한 줄(#oGrid 없음) · 달력을 목록으로 안 집음 ' + 못(화면.머리.length === 0 && /읽지 못/.test(화면.글) && /#oGrid 없음/.test(화면.까닭) && !화면.머리.includes('월')));
-    } else {
-      const 내머리 = c.다른칸 || 기대머리, 보인 = 보임찾기(내머리);
-      const 내줄 = Array.from({ length: 줄수 }, (_, r) => 내머리.map((h) => { const k = 전체머리.findIndex((x, i) => x === h && 보인[i]); return 전체머리[k] === 'IMG' ? '' : '가짜' + r + '_' + k; }));
-      const 내보임 = 전체머리.filter((h, i) => 보인[i] && i !== 0);
-      console.log('    ★ 달력(일 월 화 …)을 목록으로 안 집음 ' + 못(!화면.머리.includes('월') && !화면.머리.includes('토')));
-      console.log('    ★ 보이는 칸만·같은 차례(숨긴 칸 안 나옴, 체크 칸 뺌) ' + 못(JSON.stringify(화면.머리) === JSON.stringify(내보임)) + ' (' + 화면.머리.length + '칸)');
-      console.log('    ★ 줄 수 = 몸줄 수(' + 줄수 + ') · 값 그대로 ' + 못(화면.줄.length === 줄수 && JSON.stringify(화면.줄) === JSON.stringify(내줄.map((_, r) => 내보임.map((h) => { const k = 전체머리.findIndex((x, i) => x === h && 보인[i]); return 전체머리[k] === 'IMG' ? '' : '가짜' + r + '_' + k; })))));
-      console.log('    ★ 합계 글 그대로 ' + 못(화면.글 === '주문수량: 11,029 / 행수: 10,758건 / 매입금액: 281,897,937원'));
-      console.log('    ★ 자료를 읽은 곳 = 쪽(조회 안 누름) ' + 못(!부름.some((x) => /^POST/.test(x))));
-      console.log('    ★ 머리글 전부 한 줄(nowrap) · 쪽 전체는 안 밀림 ' + 못(화면.한줄 && !화면.쪽가로) + ' · 표 통 가로 스크롤 ' + 화면.가로);
-    }
+    /* 12-26 [새 지시 조회 전 안 부름] — 들어올 때 목록을 그리지도 조회하지도 않는다 */
+    console.log('    ★ 「조회」 전에는 표 없음 · 벤더피아 조회 0 ' + 못(화면.머리.length === 0 && 화면.줄.length === 0 && !부름.some((x) => /^POST/.test(x))));
     console.log('    ★ 쪽 오류 ' + 탈.length + ' ' + 못(탈.length === 0));
     if (c === 경우[0] && 해시 === '#vgCS') {
       /* 멀티검색: 검색어 → 주문관리 폼 칸에 나눠 POST, 응답을 지금 쪽에서 보이는 칸으로 그림 */

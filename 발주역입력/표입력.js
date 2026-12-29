@@ -1,6 +1,9 @@
 /* 발주역입력 표 입력 — 모든 입력 표가 같게 움직이는 공통 파일(11-21 — 보드매입현황 v1.41.0 · 영림원품목등록 v2.35.0 부터)
    사장님(그대로): 「그냥 입력값 플러스 버튼으로 드레그 하면 복사되게 하고 방향키로 이동시 즉시 입력가능 상황 만들어 주세요.
                   그리고 한번 입련된건 기억해서 드롭다운 목록에 나타나게 해주세요」
+   v23(12-27): 고르기 창 자리 = 고르기창.js 를 부른 쪽(로앤 · 이룸산업)이면 그 줄 아래·위(줄을 안 덮음). 그 밖의 쪽은 전과 같음.
+   v22(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 — 표기능.js 찾기로 가려진 줄(data-찾기밖)도 숨은 줄로 봄(붙여넣기·채우기·↑↓ 가 건너뜀).
+   v20(12-22): 대신(td, {열기, 글쇠}) — 목록 열기(▾·Alt+↓·폰 다시 누름)와 친 글쇠를 쪽에 알려 줌(안 받으면 전과 같음) · 고르기 창 앵커가 표 칸이면 닫은 뒤 초점 = 그 칸.
    v19(12-22): 사장님 「화면에 안보이는 다른 품목 즉 제공품이 붙여넣어짐」 — 정렬로 가운데 줄만 자리를 바꾸면(첫·끝 줄 그대로) 옛 줄 차례를 써 다른 줄이 복사·채우기 되던 것 → 모든 줄을 견줌.
    v18(12-14): 목록 줄 x.다름 → 드롭 목록에도 주황 왼쪽 줄(영림원품목등록 보링수량 확인 안 된 두 장 파일 값 — 없으면 전과 같음).
    v17(12-13): 사장님 「이미등록된 동일한 자재가 왜 등록완료에서 검색이 안되었는지」 — 드롭·고르기 창 찾기 = 띄어 친 낱말 모두(차례 상관없음) · 값·글·덧 + 줄의 찾(규격·소분류 등, 안 보임).
@@ -130,7 +133,8 @@
   let 지금 = null, 편집 = null, 끌기 = null, 채우기 = null, 그림틀 = 0, 고른줄 = null;   /* v7 고른 칸 줄 = tr.표입력줄(모양은 쪽 CSS) */
   const 줄표시 = tr => { if(tr === 고른줄) return; if(고른줄) 고른줄.classList.remove('표입력줄'); if(tr) tr.classList.add('표입력줄'); 고른줄 = tr || null; };   // 지금 = {표, 어, r0,c0,r1,c1, ar,ac(머리 칸)}
   const 줄들 = t => t.tBodies[0] ? [...t.tBodies[0].rows] : [];
-  const 보임 = td => !!td && td.offsetParent !== null && !td.parentNode.hidden;
+  const 숨줄 = tr => tr.hidden || tr.dataset.찾기밖 != null;   /* 표기능.js 찾기로 가려진 줄도 숨은 줄 — 붙여넣기·↑↓ 가 건너뜀 */
+  const 보임 = td => !!td && td.offsetParent !== null && !숨줄(td.parentNode);
   /* 11-26 합친 칸(rowspan) 표 = 보이는 열 자리로 셈(영림원품목등록 공통반자재 탭) — 사장님 「입력될 때마다 화면 꺼떡거리는 게 입력 내용이 다른 위치에 적용되면서 그런 거지?」.
      전엔 칸 번호(cellIndex)로 세어 합친 칸이 있는 줄에선 Enter·방향키·붙여넣기·채우기가 다른 열로 갔음. 합친 칸 없는 표는 전과 같음(열 자리 = 칸 번호). */
   const 격자표 = new WeakMap();
@@ -145,13 +149,52 @@
   const 범위 = () => [Math.min(지금.r0, 지금.r1), Math.min(지금.c0, 지금.c1), Math.max(지금.r0, 지금.r1), Math.max(지금.c0, 지금.c1)];
   function 칸판(b){   /* 범위 안 보이는 칸 [[td…]…] */
     const [r0, c0, r1, c1] = b || 범위(), 줄 = 줄들(지금.표), 판 = [];
-    for(let r = r0; r <= r1; r++){ const tr = 줄[r]; if(!tr || tr.hidden) continue;
+    for(let r = r0; r <= r1; r++){ const tr = 줄[r]; if(!tr || 숨줄(tr)) continue;
       const 줄칸 = [], 격 = 격자(지금.표); for(let c = c0; c <= c1; c++){ const td = (격.g[r] || [])[c]; if(td && 보임(td) && !줄칸.includes(td) && 격.자리.get(td)[0] === r) 줄칸.push(td); } if(줄칸.length) 판.push(줄칸); }
     return 판;
   }
-  function 바꿔끼움(t){ if(!지금) return; 지금.표 = t; 지금.어 = 어들.get(t); 다시(); }
+  /* 고른 칸 = 순번이 아니라 줄 열쇠 + data-k 로 기억(지금.적) — 표를 다시 그리거나 줄이 옮겨지면 그 칸을 다시 찾음 · 못 찾으면 고름을 풂(치던 값은 안 넣고 알림).
+     줄 열쇠 = tr 의 data-줄행 → data-p·data-key(+ data-c 같은 품목이 여러 제품 아래인 표) → 그 줄 첫 td 의 data-p·data-k. 열쇠가 하나도 없는 표 = 순번 그대로(전과 같음). */
+  const 줄쇠 = tr => { if(!tr) return ''; const d = tr.dataset; if(d.줄행) return '행\t' + d.줄행; if(d.p || d.key) return '품\t' + (d.p || d.key) + '\t' + (d.c || '');
+    for(const td of tr.cells) if(td.dataset.p && td.dataset.k) return '칸\t' + td.dataset.p + '\t' + td.dataset.k; return ''; };
+  const 쇠표 = t => !!(t.tBodies[0] && t.tBodies[0].querySelector('tr[data-줄행],tr[data-p],tr[data-key],td[data-p][data-k]'));
+  const 같은칸들 = (t, p, k) => [...t.tBodies[0].querySelectorAll(`td[data-p="${CSS.escape(p)}"][data-k="${CSS.escape(k)}"]`)];
+  function 칸쇠(r, c){ const t = 지금.표, tr = 줄들(t)[r], td = 칸at(r, c), 쇠 = { td, r:줄쇠(tr), c }; if(!td || !쇠.r) return 쇠;
+    const k = td.dataset.k; 쇠.k = k;
+    if(쇠.r.startsWith('칸\t') && td.dataset.p && k){ 쇠.p = td.dataset.p; 쇠.째 = 같은칸들(t, 쇠.p, k).indexOf(td); return 쇠; }
+    if(!쇠.r.startsWith('행\t')){ const 들 = 줄들(t).filter(x => 줄쇠(x) === 쇠.r); 쇠.째 = 들.indexOf(tr); 쇠.수 = 들.length; }
+    if(k) 쇠.k째 = [...tr.cells].filter(x => x.dataset.k === k).indexOf(td);
+    return 쇠; }
+  function 칸찾(쇠){ const t = 지금.표, 줄 = 줄들(t); let td = null;
+    if(!쇠.r || !t.tBodies[0]) return null;
+    if(쇠.p){ const 들 = 같은칸들(t, 쇠.p, 쇠.k); td = 들[Math.min(쇠.째, 들.length - 1)] || null; }
+    else { const 들 = 줄.filter(x => 줄쇠(x) === 쇠.r); if(쇠.수 && 들.length !== 쇠.수) return null; const tr = 들[쇠.째 || 0]; if(!tr) return null;
+      if(쇠.k) td = [...tr.cells].filter(x => x.dataset.k === 쇠.k)[쇠.k째] || null;
+      if(!td){ td = 칸at(줄.indexOf(tr), 쇠.c); if(td && 쇠.k && td.dataset.k) td = null; } }   /* 칸 이름이 아직 안 붙은 칸(품번 — 그린 뒤 폐기칠이 붙임) = 같은 열 */
+    return td ? 격자(t).자리.get(td) : null; }
+  const 범위쇠 = () => { const [r0, , r1] = 범위(); return 줄들(지금.표).slice(r0, r1 + 1).map(줄쇠).join('\n'); };
+  function 적기(){ const { 표, r0, c0, r1, c1 } = 지금; 지금.적 = 쇠표(표) ? { 표, r0, c0, r1, c1, 머:칸쇠(r0, c0), 끝:칸쇠(r1, c1), 줄:범위쇠() } : { 표 }; }
+  function 맞추기(){   /* 고른 칸이 아직 그 줄·칸인지 — 아니면 옮김 · 참 = 고름 있음 */
+    if(!지금) return false;
+    if(!지금.표.isConnected){ const 새 = 지금.어 && 지금.어.이름 && 이름표.get(지금.어.이름); if(새 && 새 !== 지금.표 && 새.isConnected){ 지금.표 = 새; 지금.어 = 어들.get(새); } }
+    const a = 지금.적, 같은표 = !!a && a.표 === 지금.표;
+    if(!a || (!a.머 && 같은표)){ 적기(); return true; }
+    if(!a.머){ a.표 = 지금.표; return true; }   /* 열쇠 없는 표 */
+    if(같은표 && (a.r0 !== 지금.r0 || a.c0 !== 지금.c0 || a.r1 !== 지금.r1 || a.c1 !== 지금.c1)){ 적기(); return true; }   /* 사람이 옮김 */
+    if(같은표 && 칸at(a.r0, a.c0) === a.머.td && 칸at(a.r1, a.c1) === a.끝.td && a.머.td && a.머.td.dataset.k === a.머.k && (!a.머.p || a.머.td.dataset.p === a.머.p) && 범위쇠() === a.줄) return true;
+    if(채우기){ cancelAnimationFrame(채우기.틀); 채우기 = null; }
+    const 머 = 칸찾(a.머), 끝 = 머 && 칸찾(a.끝);
+    if(!머){ 잃음(); return false; }
+    [지금.r0, 지금.c0] = 머; [지금.r1, 지금.c1] = 끝 || 머; if(범위쇠() !== a.줄){ 지금.r1 = 지금.r0; 지금.c1 = 지금.c0; }   /* 사이 줄이 달라졌으면 머리 칸만 */
+    if(편집){ const td = 머칸(); if(td !== 편집.td){ 편집.td = td; 편집.옮김 = true; } }
+    적기(); return true;
+  }
+  const 못넣음 = v => '표가 바뀌어 넣지 못함' + (v ? ' — 「' + v + '」' : '');
+  function 잃음(){ const 어 = 지금.어, v = 칸.value, 침 = !!편집 && v !== 편집.원; if(편집) 끝내기(false); 풀기(); if(침 && 어 && 어.알림) 어.알림(null, 못넣음(v)); }
+  function 바꿔끼움(t){ if(!지금) return; 지금.표 = t; 지금.어 = 어들.get(t); if(맞추기()) 다시(); }
   function 고르기(td, 넓힘){
     const t = td.closest('table'), 어 = 어들.get(t); if(!어) return;
+    if(넓힘) 맞추기();
     const r = 줄들(t).indexOf(td.parentNode), c = 열of(td);
     if(넓힘 && 지금 && 지금.표 === t){ 지금.r1 = r; 지금.c1 = c; }
     else 지금 = { 표:t, 어, r0:r, c0:c, r1:r, c1:c };
@@ -169,7 +212,7 @@
   function 보이는틀(L, T, R, B){   /* 표 상자·머리·붙박이 열에 가려지는 곳을 깎음 */
     const 통 = 지금.표.closest('.표통') || 지금.표.parentNode, s = 통.getBoundingClientRect();
     const 머 = 지금.표.tHead ? Math.min(지금.표.tHead.getBoundingClientRect().bottom, s.bottom) : s.top;
-    let 붙 = s.left; const tr = 줄들(지금.표).find(x => !x.hidden);
+    let 붙 = s.left; const tr = 줄들(지금.표).find(x => !숨줄(x));
     if(tr) for(const td of tr.cells){ if(열of(td) >= Math.min(지금.c0, 지금.c1)) break; if(getComputedStyle(td).position === 'sticky') 붙 = Math.max(붙, td.getBoundingClientRect().right); }
     return { l:Math.max(L, 붙, s.left), t:Math.max(T, 머, s.top), r:Math.min(R, s.right - 10), b:Math.min(B, s.bottom - 10) };
   }
@@ -179,7 +222,8 @@
   function 그리기(){
     그림틀 = 0;
     if(!지금) return;
-    if(!지금.표.isConnected){ const 새 = 지금.어 && 지금.어.이름 && 이름표.get(지금.어.이름); if(새 && 새.isConnected && 새 !== 지금.표){ 지금.표 = 새; 지금.어 = 어들.get(새); } else { 풀기(); return; } }
+    if(!맞추기()) return;
+    if(!지금.표.isConnected){ 풀기(); return; }
     줄표시(줄들(지금.표)[지금.r1] || null);   /* v7 */
     const 판 = 칸판(); if(!판.length){ 틀.style.display = 손.style.display = 'none'; return; }
     const [L, T, R, B] = 둘레(판), 보 = 보이는틀(L, T, R, B);
@@ -229,7 +273,7 @@
   const 크기봄 = window.ResizeObserver ? new ResizeObserver(() => { if(!지금) return; if(그림틀){ cancelAnimationFrame(그림틀); 그림틀 = 0; } 그리기(); }) : null;   /* v9.5 칸 넓이를 끌어 바꾸는 동안에도 ▾ 가 글 끝을 따라감(표·고른 칸 크기 바뀜 = 다시 그림) */
   function 자리지킴(t){
     자리달기(t); if(지켜봄.has(t)) return; 지켜봄.add(t); if(크기봄) 크기봄.observe(t);
-    let f = 0; new MutationObserver(() => { if(!f) f = requestAnimationFrame(() => { f = 0; 자리달기(t); }); }).observe(t, { childList:true, subtree:true });
+    let f = 0; new MutationObserver(() => { if(!f) f = requestAnimationFrame(() => { f = 0; 자리달기(t); if(지금 && 지금.표 === t && 지금.적 && 지금.적.머) 다시(); }); }).observe(t, { childList:true, subtree:true });
   }
   let 세모난때 = 0, 세모칸 = null;   /* ▾ 가 막 나타난 직후의 누름(같은 손가락의 뒤따른 click)은 무시 */
   function 세모그리기(){   /* 고른 칸 하나(또는 고치는 중) + 그 칸에 목록이 있을 때만 · 끌기 중엔 숨김 */
@@ -269,11 +313,11 @@
     if(getComputedStyle(td).position !== 'sticky'){ if(q.left < 붙) 통.scrollLeft -= 붙 - q.left + 2; else if(q.right > s.right - 12) 통.scrollLeft += q.right - s.right + 14; }
   }
   function 옮김(dr, dc, 넓힘){
-    if(!지금) return;
+    if(!맞추기()) return;
     const 줄 = 줄들(지금.표), 기r = 넓힘 ? 지금.r1 : 지금.r0, 기c = 넓힘 ? 지금.c1 : 지금.c0;
     let r = 기r, c = 기c;
     const 격 = 격자(지금.표), 칸 = (i, j) => (격.g[i] || [])[j], 지금칸 = 칸(r, c);
-    if(dr){ let i = r + dr; while(줄[i] && (줄[i].hidden || 칸(i, c) === 지금칸)) i += dr; if(줄[i]) r = i; }
+    if(dr){ let i = r + dr; while(줄[i] && (숨줄(줄[i]) || 칸(i, c) === 지금칸)) i += dr; if(줄[i]) r = i; }
     if(dc){ let i = c + dc; while(칸(r, i) && (!보임(칸(r, i)) || 칸(r, i) === 지금칸)) i += dc; if(칸(r, i)) c = i; }
     const td = 칸(r, c); if(!td) return; r = 격.자리.get(td)[0];   /* 합친 칸 = 그 칸 첫 줄 */
     if(넓힘){ 지금.r1 = r; 지금.c1 = c; } else { 지금.r0 = 지금.r1 = r; 지금.c0 = 지금.c1 = c; }
@@ -337,12 +381,12 @@
     else { x = Math.max(4, Math.min(q.left, innerWidth - w - 4)); y = q.bottom + 10 + h <= 끝 ? q.bottom + 10 : q.top - 10 - h >= 4 ? q.top - 10 - h : Math.max(4, 끝 - h - 4); }   /* 아래 자리 없으면 위 · 위도 없으면 화면 안 끝에 붙임 */
     목록.style.left = x + 'px'; 목록.style.top = y + 'px';
   }
-  function 고치기(방식, 첫글, 열기){   /* 방식 'F2' = 지금 값(←→ 글자 사이) · '친' = 친 글로 바꿈(←→ = 넣고 옮김) */
-    if(!지금) return false;
+  function 고치기(방식, 첫글, 열기, 글쇠){   /* 방식 'F2' = 지금 값(←→ 글자 사이) · '친' = 친 글로 바꿈(←→ = 넣고 옮김) */
+    if(!맞추기()) return false;
     const td = 머칸(), 어 = 지금.어;
     if(!td) return false;
     if(!어.칸(td)){ if(어.막음 && 어.막음(td) && 어.알림) 어.알림(td); return false; }
-    if(어.대신 && 어.대신(td)){ const v = 칸.value; 칸.value = ''; if(v && 창상){ 창상.찾.value = v; 창그림(); } return 방식 === '친'; }   /* v14 쪽이 맡는 칸 — 친 글자는 쪽이 연 찾기 칸으로(글쇠 = 그대로 · 겹친 칸에 이미 들어온 글 = 옮김) */
+    if(어.대신 && 어.대신(td, { 열기:!!열기, 글쇠:글쇠 || 첫글 || '' })){ const v = 칸.value; 칸.value = ''; if(v && 창상){ 창상.찾.value = v; 창그림(); } return 방식 === '친'; }   /* v14 쪽이 맡는 칸 — 친 글자는 쪽이 연 찾기 칸으로(글쇠 = 그대로 · 겹친 칸에 이미 들어온 글 = 옮김) */
     편집 = { td, 방식, 원:어.읽기(td), 목록:목록들(td), 머리:(어.목록머리 && 어.목록머리(td)) || '', 처음글:!!열기 };
     편집.손목 = !!열기 && 거친();   /* v16 폰 = 목록만(초점 없음 → 자판 없음) · 뜬 칸을 누르면 초점 */
     칸.classList.remove('숨음'); 칸.readOnly = !!(어.목록만 && 어.목록만(td) && 거친());
@@ -355,11 +399,14 @@
   }
   function 끝내기(넣기, 값){
     if(!편집) return;
-    let { td } = 편집; const 어 = 지금 && 지금.어; 편집 = null;
-    if(!td.isConnected && 지금 && 거친()){ const 새 = 지금.표.isConnected && 머칸(), 줄 = x => x.parentNode && (x.parentNode.dataset.p || x.parentNode.dataset.key); if(새 && 줄(td) && 줄(td) === 줄(새) && 새.dataset.k === td.dataset.k && 어.칸(새)) td = 새; }   /* v16 그 사이 표를 다시 그렸어도 친 값을 같은 칸에 */ 칸.style.paddingRight = '';
+    if(넣기) 맞추기(); if(!편집) return;
+    const { td, 원, 방식, 옮김:옮 } = 편집, 어 = 지금 && 지금.어, 쇠 = !!(지금 && 지금.적 && 지금.적.머); 편집 = null;
+    칸.style.paddingRight = '';
     const v = 값 != null ? 값 : 칸.value;
     칸.value = ''; 칸.classList.add('숨음'); 칸.readOnly = false; 칸.inputMode = ''; 목록.style.display = 'none';
-    if(넣기 && 어 && td.isConnected && v !== 어.읽기(td)){
+    if(넣기 && 어 && 쇠 && (!td.isConnected || !어.칸(td))){ if(v !== 원 && 어.알림) 어.알림(null, 못넣음(v)); }   /* 표가 없어졌거나 그 사이 잠긴 칸 */
+    else if(넣기 && 옮 && 값 == null && 방식 === 'F2' && v === 원){}   /* 안 고친 채 표가 바뀜 = 다른 데서 온 새 값을 옛 값으로 덮지 않음 */
+    else if(넣기 && 어 && td.isConnected && v !== 어.읽기(td)){
       if(어.목록만 && 어.목록만(td) && v.trim() && !목록들(td).some(x => String(x.v) === v.trim())){ if(어.알림) 어.알림(td, '목록에 없음 — 드롭에서 고르세요'); }
       else 어.쓰기([[td, v]]);
     }
@@ -383,7 +430,7 @@
 
   /* ── 글쇠 ── */
   칸.addEventListener('keydown', e => {
-    if(!지금 || e.isComposing) return;
+    if(!지금 || e.isComposing || !맞추기()) return;
     const 명 = e.ctrlKey || e.metaKey;
     if(편집){
       const 목보임 = 목록.style.display !== 'none' && 목록줄.length;
@@ -408,7 +455,7 @@
     if(명 && (e.key === 'a' || e.key === 'A')){ e.preventDefault(); const 줄 = 줄들(지금.표); 지금.r0 = 0; 지금.r1 = 줄.length - 1; 그리기(); return; }
     if(명 || e.altKey) return;   /* ⌘C·⌘V·⌘X = copy/paste 이벤트로 */
     if(e.key.length === 1 || e.key === 'Process'){
-      if(!고치기('친')) e.preventDefault();   /* 입력 칸 아님 = 글자 버림 · 맞으면 글자가 그대로 칸으로 들어감(한글 조합 포함) */
+      if(!고치기('친', null, false, e.key)) e.preventDefault();   /* 입력 칸 아님 = 글자 버림 · 맞으면 글자가 그대로 칸으로 들어감(한글 조합 포함) */
     }
   });
   칸.addEventListener('compositionstart', () => { if(지금 && !편집) 고치기('친'); });
@@ -423,23 +470,23 @@
   function 지우기(){ const 모두 = 칸판().flat(), 어 = 지금.어; 막음보기(모두); const 목 = 모두.filter(td => 어.칸(td) && 어.읽기(td) !== '').map(td => [td, '']); if(목.length) 어.쓰기(목); 다시(); }
   const 복사글 = () => 칸판().map(줄 => 줄.map(칸값).join('\t')).join('\n');
   function 붙이기(글자){
-    if(!지금 || 글자 == null || 글자 === '') return;
+    if(글자 == null || 글자 === '' || !맞추기()) return;
     const 어 = 지금.어, 줄 = String(글자).replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').map(l => l.split('\t').map(v => v.replace(/^"(.*)"$/s, '$1').replace(/""/g, '"')));
     const 모두 = 칸판().flat();
     if(줄.length === 1 && 줄[0].length === 1){ 막음보기(모두); 어.쓰기(모두.filter(td => 어.칸(td)).map(td => [td, 줄[0][0]])); 다시(); return; }
     const [r0, c0] = 범위(), 표줄 = 줄들(지금.표), 목 = [], 닿은 = [];
     const 덮임 = tr => { const 격 = 격자(지금.표), ri = 표줄.indexOf(tr), td = (격.g[ri] || [])[c0]; return !!td && 격.자리.get(td)[0] !== ri; };   /* v14 합친줄 */
-    const 아래 = 표줄.slice(r0).filter(tr => !tr.hidden && !(어.합친줄 && 덮임(tr)));
+    const 아래 = 표줄.slice(r0).filter(tr => !숨줄(tr) && !(어.합친줄 && 덮임(tr)));
     let 끝r = r0, 끝c = c0;
     for(let i = 0; i < 줄.length && i < 아래.length; i++){
       const 격 = 격자(지금.표), ri = 표줄.indexOf(아래[i]), 보칸 = [...new Set((격.g[ri] || []).slice(c0))].filter(td => td && 보임(td) && 격.자리.get(td)[0] === ri);   /* 합친 칸은 첫 줄에서만 */
       for(let j = 0; j < 줄[i].length && j < 보칸.length; j++){ const td = 보칸[j]; 닿은.push(td); if(어.칸(td)) 목.push([td, 줄[i][j]]); 끝r = Math.max(끝r, 표줄.indexOf(td.parentNode)); 끝c = Math.max(끝c, 열of(td)); }
     }
     지금.r0 = r0; 지금.c0 = c0; 지금.r1 = 끝r; 지금.c1 = 끝c;
-    막음보기(닿은); if(목.length) 어.쓰기(목); 다시();
+    적기(); 막음보기(닿은); if(목.length) 어.쓰기(목); 다시();
   }
-  칸.addEventListener('copy', e => { if(!지금 || 편집) return; e.preventDefault(); e.clipboardData.setData('text/plain', 복사글()); });
-  칸.addEventListener('cut', e => { if(!지금 || 편집) return; e.preventDefault(); e.clipboardData.setData('text/plain', 복사글()); });
+  칸.addEventListener('copy', e => { if(편집 || !맞추기()) return; e.preventDefault(); e.clipboardData.setData('text/plain', 복사글()); });
+  칸.addEventListener('cut', e => { if(편집 || !맞추기()) return; e.preventDefault(); e.clipboardData.setData('text/plain', 복사글()); });
   칸.addEventListener('paste', e => { if(!지금 || 편집) return; e.preventDefault(); 붙이기((e.clipboardData || window.clipboardData).getData('text')); });
 
   /* ── 마우스: 누름 = 고름 · 끌기 = 범위 · 두 번 = 고치기 ── */
@@ -465,7 +512,7 @@
     끌기 = { 시작:td };
   }, true);
   document.addEventListener('mouseover', e => {
-    if(!끌기 || !지금) return; const td = 내표칸(e.target); if(!td || td.closest('table') !== 지금.표) return;
+    if(!끌기 || !맞추기()) return; const td = 내표칸(e.target); if(!td || td.closest('table') !== 지금.표) return;
     const r = 줄들(지금.표).indexOf(td.parentNode), c = 열of(td); if(r === 지금.r1 && c === 지금.c1) return;
     지금.r1 = r; 지금.c1 = c; 그리기();
   }, true);
@@ -475,7 +522,7 @@
 
   /* ── + 끌기 = 복사(위·아래, 옆) ── */
   손.addEventListener('pointerdown', e => {
-    if(!지금 || e.pointerType === 'touch') return;
+    if(e.pointerType === 'touch' || !맞추기()) return;
     e.preventDefault(); e.stopPropagation(); try{ 손.setPointerCapture(e.pointerId); }catch(_){}
     목록닫기(); 세모.style.display = 'none';
     채우기 = { id:e.pointerId, x:e.clientX, y:e.clientY, b:범위() }; 채우기.원 = 채우기.b.slice();
@@ -503,7 +550,7 @@
   }
   손.addEventListener('pointermove', e => { if(!채우기 || e.pointerId !== 채우기.id) return; 채우기.x = e.clientX; 채우기.y = e.clientY; 채움범위(e.clientX, e.clientY); });
   const 채움끝 = 넣기 => e => {
-    if(!채우기 || e.pointerId !== 채우기.id) return;
+    if(!채우기 || e.pointerId !== 채우기.id || !맞추기() || !채우기) return;
     const { 원, b, 틀:f } = 채우기; cancelAnimationFrame(f); 채우기 = null;
     if(넣기 && b.join() !== 원.join()){
       const 어 = 지금.어, 원판 = 칸판(원), 목 = [];
@@ -519,7 +566,7 @@
           (새칸[i] || []).forEach((td, j, 다) => { const k = 왼으로 ? (n - 1 - ((다.length - 1 - j) % n)) : (j % n); if(어.칸(td)) 목.push([td, 원값[k]]); }); });
       }
       막음보기(칸판(b).flat().filter(td => !원판.flat().includes(td)));
-      지금.r0 = b[0]; 지금.c0 = b[1]; 지금.r1 = b[2]; 지금.c1 = b[3];
+      지금.r0 = b[0]; 지금.c0 = b[1]; 지금.r1 = b[2]; 지금.c1 = b[3]; 적기();
       if(목.length) 어.쓰기(목);
     }
     그리기(); 초점();
@@ -550,7 +597,8 @@
   const 창 = 만들('div', '표입력목록 표입력창'); let 창상 = null;
   창.addEventListener('mousedown', e => { if(e.target.tagName !== 'INPUT') e.preventDefault(); });
   function 창닫기(){ 창.style.display = 'none'; 창상 = null; }
-  function 창자리(){ if(!창상) return; const { t:위끝, b:끝 } = 거친() ? 보틀() : { t:0, b:보틀().b };   /* v16 */
+  function 창자리(처음){ if(!창상) return; if(window.고르기창 && 창상.앵커.closest('.표통')){ 고르기창.놓기(창, 창상.앵커, 처음 === true); return; }   /* v23 명세 세 쪽 = 그 줄을 안 덮음 */
+    const { t:위끝, b:끝 } = 거친() ? 보틀() : { t:0, b:보틀().b };   /* v16 */
     창.style.maxHeight = Math.max(120, Math.min(420, 끝 - 위끝 - 8)) + 'px';
     const q = 창상.앵커.getBoundingClientRect(), w = 창.offsetWidth, h = 창.offsetHeight; let x, y = Math.max(위끝 + 4, Math.min(q.top, 끝 - h - 4));
     if(q.right + 10 + w <= innerWidth) x = q.right + 10; else if(q.left - 10 - w >= 0) x = q.left - 10 - w;
@@ -576,12 +624,13 @@
     창상 = { 앵커, 열쇠:String(열쇠 || ''), 고름, 고:-1, 줄:(줄들 || []).map(x => typeof x === 'string' ? { v:x } : x).filter(x => x && x.v !== '' && x.v != null), 찾:창.querySelector('.창찾') };
     창상.찾.addEventListener('input', () => { 창상.고 = -1; 창그림(); });
     창상.찾.addEventListener('keydown', e => { if(!창상 || e.isComposing) return;
-      if(e.key === 'Escape'){ e.preventDefault(); const a = 창상.앵커; 창닫기(); try{ a.focus(); }catch(_){} return; }
+      if(e.key === 'Escape'){ e.preventDefault(); const a = 창상.앵커; 창닫기(); 창초점(a); return; }
       if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); 창상.고 = Math.max(0, Math.min(창상.보.length - 1, 창상.고 + (e.key === 'ArrowDown' ? 1 : -1))); 창그림(); const 고 = 창.querySelector('.지금'); if(고) 고.scrollIntoView({ block:'nearest' }); return; }
       if(e.key === 'Enter'){ e.preventDefault(); const x = 창상.보[창상.고 >= 0 ? 창상.고 : 0]; if(x) 창고름(x); } });
-    창그림(); 창.scrollTop = 0;
+    창그림(); 창자리(true); 창.scrollTop = 0;
     if(!matchMedia('(pointer:coarse)').matches) 창상.찾.focus({ preventScroll:true }); }
-  function 창고름(x){ const f = 창상.고름, a = 창상.앵커; 창닫기(); if(!거친()) try{ a.focus({ preventScroll:true }); }catch(_){} if(f) f(String(x.v), x); }
+  const 창초점 = a => { if(a.tagName === 'TD'){ if(지금) 초점(); return; } try{ a.focus({ preventScroll:true }); }catch(_){} };
+  function 창고름(x){ const f = 창상.고름, a = 창상.앵커; 창닫기(); if(!거친()) 창초점(a); if(f) f(String(x.v), x); }
   창.addEventListener('click', e => { if(!창상) return;
     const u = e.target.closest('[data-업]'); if(u){ e.preventDefault(); const 끔 = 창끔(), n = u.dataset.업; if(끔.has(n)) 끔.delete(n); else 끔.add(n); try{ localStorage.setItem('표입력_업체끔:' + 창상.열쇠, JSON.stringify([...끔])); }catch(_){} 창그림(); return; }
     const d = e.target.closest('[data-i]'); if(d) 창고름(창상.보[+d.dataset.i]); });

@@ -8,7 +8,7 @@
    점 안내는 **여기 한 곳에서만** 만든다(색은 goods.css `--점-*`). 단품·상품·재고 쪽은 아래 `root.innerHTML` 에서,
    배송관리·CS등록(`search.js` 가 쪽 머리를 그린다)은 `점안내붙이기` 가 제목 밑에 같은 글을 붙인다.
    ⚠ 새 쪽에 상품/단품 단추를 넣으면 거기에도 이 안내를 붙여라. */
-const 점안내글 = () => '<div class="vp-legend"><span class="g">재고조회 목록에 있음</span><span class="r">조혼가구와 일치</span><span class="o">카탈로그(inghome)와 맞음</span><span class="b">서류관리 연결</span></div>';
+const 점안내글 = () => '<div class="vp-legend"><span class="g">재고조회 목록에 있음</span><span class="r">조혼가구와 일치</span><span class="o">카탈로그(inghome)와 맞음</span></div>';
 const 점안내붙이기 = () => {
   if (VP_DATA.PAGES[location.pathname]) return;          // 단품·상품·재고는 제 머리에서 이미 그린다
   const 붙이기 = () => {
@@ -33,8 +33,8 @@ const 점안내붙이기 = () => {
 };
 if (!window.__vp점안내돌았나) { window.__vp점안내돌았나 = true; try { 점안내붙이기(); } catch (e) {} }
 /* 10-26 [새 지시 한번에] 사장님: 「되도록 불러온 정보의 상태과 그 작동은 한번에 되게 해줘」
-   배송관리·CS등록(곁다리 두 벌)의 이름 단추는 **네 점·양품 수량이 다 갖춰진 뒤에 한꺼번에** 붙는다 — 단추 먼저, 점은 누른 뒤에 — 이렇게 나뉘지 않게.
-   갖출 것: 단품 벌 = 재고조회(초록 점·양품)·조혼가구(빨강)·서류관리 차수(파랑) / 상품 벌 = 카탈로그(주황). 모두 되면(`다됨`) 두 벌이 함께 칸을 채운다.
+   배송관리·CS등록(곁다리 두 벌)의 이름 단추는 **점·양품 수량이 다 갖춰진 뒤에 한꺼번에** 붙는다 — 단추 먼저, 점은 누른 뒤에 — 이렇게 나뉘지 않게.
+   갖출 것: 단품 벌 = 재고조회(초록 점·양품)·조혼가구(빨강) / 상품 벌 = 카탈로그(주황). 모두 되면(`다됨`) 두 벌이 함께 칸을 채운다.
    재고조회 전체는 **열 때 받지 않는다**(0.34.60 그대로). 조회 목록이 다 온 뒤(`VP조회중` 꺼짐) 한 번 받고, 받는 동안 이름 찾기는 쉰다(벤더피아는 요청을 하나씩 처리한다).
    받은 재고는 `vpStock`(단품코드·양품수 두 칸뿐, 금액·사람 칸 없음)에 **10분** 둔다 — 10분 안의 F5·다시 열기는 요청 0 으로 바로 다 붙는다. 10분이 넘으면 다시 받는다.
    ⚠ `vpCache:`(F5 에 지움) 가 아닌 따로 칸이다: 목록 화면(단품·상품·재고조회)은 그대로 F5 마다 새로 받는다. 이 칸은 단추 점·수량에만 쓴다. */
@@ -137,20 +137,6 @@ const 한벌돌리기 = (단품곁다리) => {
   //  단품관리 → 상품관리: 단품코드 → 그 단품이 들어간 상품 줄들
   // 단품코드 뒤에 공백이 붙어 있거나 대소문자가 다른 경우가 있어 맞춰서 비교한다
   const codeKey = (code) => code.trim().toLowerCase();
-  /* ② **맞댈 때만 쓰는 열쇠** (바이글 10-15 가 정했다) — 서류관리와 코드 꼴이 달라
-       조용히 안 맞던 것을 잡는다:
-         벤더피아연동  `code.trim().toLowerCase()`            (소문자로 만든다)
-         서류관리      `replace(밑줄꼴, "_")`                  (소문자로 안 만든다)
-       어느 쪽도 다른 쪽을 품지 못한다. 그래서 셋을 다 한다 —
-       **앞뒤 빈칸 털기 → 밑줄 꼴과 `-` 를 `_` 하나로 → 소문자.**
-     ⚠ **저장된 값은 안 고친다.** 화면에 보이는 코드는 서류에 적힌 그대로다.
-       이 열쇠는 **맞대는 순간에만** 씌운다.
-     ⚠ 서류관리의 `코드열쇠`(그쪽 `js/parse.js`)를 **고치지 마라** — 딴 작업자 자리다.
-     ⚠⚠ `-` 를 `_` 로 함께 보는 것은 **바이글이 정한 것**이고, 서류관리 쪽 주석과 어긋난다:
-       거기엔 「`-`(U+002D) 는 **넣지 마십시오** — 진짜로 다른 제품입니다」 라고 적혀 있다.
-       바이글에게 그 글귀를 그대로 올렸다. 되돌리려면 아래 묶음에서 `\u002D` 만 빼면 된다. */
-  const 맞대기열쇠 = (v) => String(v == null ? "" : v).trim()
-    .replace(/[\u005F\u2581\uFF3F\u2017\u002D]/g, "_").toLowerCase();
   const toNumber = (text) => Number(String(text).replace(/,/g, "")) || 0;
   // 조혼가구 프로그램의 단품명 검색(모든 거래처 탭)과 연결된 단품 (ing단품코드 = 단품코드) → 버튼 아래 붉은 선
   // 목록은 조혼가구 프로그램을 크롬에서 열 때 받아 둔 것(vpJohon)을 쓰고, 아직 없으면 johon.js에 넣어 둔 목록을 쓴다
@@ -298,12 +284,13 @@ const 한벌돌리기 = (단품곁다리) => {
         ${page.selects.map(([col, label, src]) =>
           `<select data-col="${col}" data-src="${src || ""}"><option value="">${label} 전체</option></select>`).join("")}
         <span class="vp-dates" ${page.noDates ? "hidden" : ""}><input type="date" name="from"><span>~</span><input type="date" name="to"></span>
+        <button type="button" class="vp-조회단추">조회</button>
       </div>
       <div class="vp-pillbar" hidden>
         <strong class="vp-pillbar-t"></strong>
         <div class="vp-pills"></div>
       </div>
-      <div class="vp-note">불러오는 중…</div>
+      <div class="vp-note">「조회」 를 누르면 목록을 불러옵니다.</div>
       <div class="vp-ing-note" hidden></div>
       <div class="vp-cached"></div>
       <div class="vp-표통 vp-목록표"><table class="vp-촘촘"><thead><tr></tr></thead></table></div>
@@ -511,26 +498,12 @@ const 한벌돌리기 = (단품곁다리) => {
     overlay.querySelector("button").focus();
   }
 
-  /* ── ② 수입정보 (서류관리 자료) ──────────────────────────
-     사장님 10-15: 「단품코드와 서류관리프로그램에서 사용되는 코드와 일치시 서류관리
-       프로그램의 해당코드에 대한 상세정보가 본 단품버튼의 상세팝업에서 수입정보 버튼을
-       누르면 나타나게 해줘」 (장부 a1792025546)
-     읽는 곳 — `artifacts/vivivic-4b7ef/public/data/docs_files` 의 **`cipl` 칸만**.
-       서류관리(`vivivic-docs`)의 앱스 스크립트가 잔액서류(CI&PL) 엑셀을 읽어 적어 둔 것이다.
-       ⚠ **읽기만 한다. 한 글자도 안 쓴다.** 서류관리 코드는 한 줄도 건드리지 않았다.
-       ⚠ `cipl` 만 받는다 — 파일 이름·경로·거래처 칸은 **받지도 않는다**(사람 칸이 샐 틈을 없앤다).
-       ⚠ **거래처 이름을 조건에 박지 않는다.** 코드가 맞으면 뜨고, 안 맞으면 단추가 안 생긴다.
-         그래서 다음 거래처가 들어와도 그대로 된다.
+  /* ── 공개 창고 길 — 단품·상품 목록 올리기(`창고목록올리기`)가 쓴다 ──
      ⚠ 표(토큰)는 손잡이가 쓰는 `vg.tok` 칸을 **같이 쓴다**. `shared/viggle.js` 는
        고치지 않기로 되어 있어 거기서 꺼내 쓸 수 없다. */
   const 서류 = {
     KEY: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
     PROJ: "vivivic-4b7ef",
-    /* ⚠⚠ 10-16 사장님 (수입정보 상세 창을 짚어 보내신 말씀, 그대로):
-         「**단품코드/상품명/색상/포장규격/입수/CBM/FOB 순으로 표기를 해주고 지금 언급한 표기는
-           공통정보로 한번만 표기해 주면됩니다. … 수량과 서류날짜는 부분은 삭제하고**」
-         ⚠ 차례를 바꾸지 마라. ⚠ **수량·서류 날짜는 여기 넣지 않는다** — 차수 박스로 갈 것이다. */
-    머리: ["단품코드", "상품명", "색상", "포장규격", "입수", "CBM", "FOB"],
   };
   /* ⚠⚠ **밖으로 나가는 길을 둘 둔다 (10-15).** 사장님 PC 에서 수입정보 단추가 **아예 안
        생겼다** — 403 길의 모습과 같았다. 벤더피아 쪽 **CSP `connect-src`** 가 창고로 나가는
@@ -579,64 +552,20 @@ const 한벌돌리기 = (단품곁다리) => {
     }
     return null;
   };
-  let 수입 = null;            // 맞대기열쇠 → [줄] · null 이면 아직 안 받았다/못 받았다
-  async function 수입받기() {
-    const tok = await 서류표();
-    const 주소 = `https://firestore.googleapis.com/v1/projects/${서류.PROJ}/databases/(default)`
-      + `/documents/artifacts/${서류.PROJ}/public/data:runQuery`;
-    const 물음 = { structuredQuery: {
-      from: [{ collectionId: "docs_files" }],
-      /* 표를 이미 읽어 둔 줄만 받는다 — 나머지는 품목이 없어 받을 것이 없다 */
-      where: { fieldFilter: { field: { fieldPath: "cipl.v" }, op: "GREATER_THAN_OR_EQUAL",
-                              value: { integerValue: "1" } } },
-      select: { fields: [{ fieldPath: "cipl" }] } } };   // ⚠ `cipl` 만. 사람 칸은 받지 않는다
-    const r = await 밖에서(주소, { method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok },
-      body: JSON.stringify(물음) });
-    if (!r.ok) throw new Error("창고 " + r.status + (r.탈 ? "/" + r.탈 : ""));  // 창고가 막았나(403)
-    const 칸 = new Map();
-    for (const 한줄 of JSON.parse(r.글)) {
-      const cipl = 풀기(한줄?.document?.fields?.cipl);
-      for (const it of (cipl && cipl.items) || []) {
-        const 코드 = String(it.code == null ? "" : it.code).trim();
-        if (!코드) continue;
-        const 열쇠 = 맞대기열쇠(코드);
-        /* ⚠ 칸은 **모두 글자**여야 한다. `detailFields` 가 `row[i].trim()` 을 부른다 —
-             숫자를 그대로 넣으면 상세가 **한 줄도 안 그려진다**(10-15 재서 잡았다). */
-        const 글자 = (v) => (v === null || v === undefined || v === "" ? "" : String(v));
-        const 줄 = [코드, 글자(it.name), (it.colors || []).join(" · "), 글자(it.size),
-                    글자(it.perCtn), 글자(it.cbm), 글자(it.price)];
-        const 둔것 = 칸.get(열쇠) || [];
-        /* 같은 코드가 서류 여러 장에 오면 **다 보여 드린다** — 다만 똑같은 줄은 한 번만 */
-        if (!둔것.some((x) => x.join("\u0001") === 줄.join("\u0001"))) 둔것.push(줄);
-        칸.set(열쇠, 둔것);
-      }
-    }
-    수입 = 칸;
-    /* 늦게 왔으면 열려 있는 상세를 다시 그려 단추를 끼운다 */
-    if (!panel.hidden && panel.dataset.name && panel._args) show(panel.dataset.name, ...panel._args);
-  }
-
-  /* 이 단품(들)에 맞는 서류 줄 — 없으면 빈 배열. 거래처 이름은 아무 데도 안 쓴다. */
-  function 수입찾기(h, items) {
-    if (!수입) return [];
-    const 본것 = new Set();
-    const 모음 = [];
-    for (const row of items) {
-      for (const 코드 of String(row[h.indexOf(page.codeCol)] || "").split("+")) {
-        const 열쇠 = 맞대기열쇠(코드);
-        if (!열쇠 || 본것.has(열쇠)) continue;
-        본것.add(열쇠);
-        모음.push(...(수입.get(열쇠) || []));
-      }
-    }
-    return 모음;
+  /* ── 수입정보 · 수입내역보기 (12-26 서류관리와 끊음) ──
+     사장님(그대로): 「이거 나중에 수입관리랑 연결시킬 예정이니 지금은 서류관리와 연결코드 삭제해줘」 · 「단추는 그대로둬 수입관리랑 차후 연결하게」
+     ⚠ 자료를 받는 자리는 **`수입자료` 여기 한 곳**이다. 수입관리와 이을 때 이 안만 채우면 창·표·차수 칸이 그대로 그려진다.
+       줄들 = `수입머리` 차례의 **글자** 배열들(숫자를 그대로 넣으면 표가 안 그려진다) · 차수들 = [{ batch, 어디, 수량 }].
+     전에 서류관리(`docs_files`·`docs_단품수량`)에서 읽던 코드는 커밋 0500793 에 있다. */
+  const 수입머리 = ["단품코드", "상품명", "색상", "포장규격", "입수", "CBM", "FOB"];   // 10-16 사장님이 정한 차례
+  async function 수입자료(코드들) {
+    return { 줄들: [], 차수들: [] };
   }
 
   /* 여러 장에서 온 줄을 **한 벌로** 모은다 — 사장님: 「공통정보로 한번만 표기」.
      ⚠ 장마다 값이 다르면 **버리지 않고** 가운뎃점으로 잇는다(없는 것으로 보이면 안 된다). */
   function 공통한벌(줄들) {
-    return 서류.머리.map((_, i) => {
+    return 수입머리.map((_, i) => {
       const 본것 = [];
       for (const 줄 of 줄들) {
         const v = String(줄[i] == null ? "" : 줄[i]).trim();
@@ -644,65 +573,6 @@ const 한벌돌리기 = (단품곁다리) => {
       }
       return 본것.join(" · ");
     });
-  }
-
-  /* ── ㄷ 차수 박스 (10-16) ────────────────────────────────
-     사장님: 「**수입내역보기 클릭시** … 차수 박스 … 관련된 단품의 발주 또는 상차 수량이
-       표기 되어야 합니다. 잔액서류 올라오기전 - **발주수량(입고전)** / 잔액서류가 있는 차수는
-       **상차수량**」(장부 a1792135808)
-     읽는 곳 — 서류관리(`vivivic-docs` ce1f071)가 내주는 `docs_단품수량`.
-       칸은 넷뿐이다: `vendor · code · 차수들 · updatedAt`,
-       `차수들[] = { batch · 수량 · 어디 · 잔액있음 }`.
-     ⚠ **읽기만 한다.** 한 글자도 안 쓴다. 글귀(「발주수량(입고전)」·「상차수량」)는
-       서류관리가 적어 준 것을 **그대로** 보인다 — 여기서 새로 짓지 않는다.
-     ⚠ 그 단품이 안 들어간 차수는 아예 안 온다. **0 과 「없음」 은 다르다.**
-     ⚠ 거래처 이름을 조건에 박지 않는다 — 칸을 통째로 읽어 **코드로** 찾는다. */
-  const 수량칸 = "docs_단품수량";
-  /* ⚠⚠ 열쇠가 **두 가지**다. 서류관리는 밑줄 꼴만 모으고 **대소문자·`-` 는 살린다**
-       (`BHP8_B` 와 `BHP_B` 는 남이다 — 그 집 `js/parse.js` 주석). 이 집 열쇠(`맞대기열쇠`)는
-       `-` 까지 `_` 로 바꾸고 소문자로 내린다 — 더 헐겁다.
-       그래서 **엄한 열쇠로 먼저** 찾고, 못 찾으면 헐거운 열쇠로 찾되 **딱 하나일 때만** 쓴다.
-       둘 이상이 걸리면 남의 수량을 보일 수 있으니 **안 보인다.** */
-  const 엄열쇠 = (v) => String(v == null ? "" : v).trim().replace(/[\u005F\u2581\uFF3F\u2017]/g, "_");
-  let 수량 = null;                 // 엄열쇠 → 차수들
-  let 수량헐 = null;               // 헐거운열쇠 → Set(엄열쇠)
-  let 수량받는중 = null;
-  async function 수량받기() {
-    if (수량) return 수량;
-    if (수량받는중) return 수량받는중;
-    수량받는중 = (async () => {
-      const tok = await 서류표();
-      const 주소 = `https://firestore.googleapis.com/v1/projects/${서류.PROJ}/databases/(default)`
-        + `/documents/artifacts/${서류.PROJ}/public/data:runQuery`;
-      /* ⚠ `code` 와 `차수들` 만 받는다 — 거래처 이름은 받지도 않는다 */
-      const 물음 = { structuredQuery: {
-        from: [{ collectionId: 수량칸 }],
-        select: { fields: [{ fieldPath: "code" }, { fieldPath: "차수들" }] } } };
-      const r = await 밖에서(주소, { method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok },
-        body: JSON.stringify(물음) });
-      if (!r.ok) throw new Error("창고 " + r.status);
-      const 칸 = new Map(), 헐 = new Map();
-      for (const 한줄 of JSON.parse(r.글)) {
-        const f = 한줄 && 한줄.document && 한줄.document.fields;
-        if (!f) continue;
-        const 코드 = 풀기(f.code);
-        const 차수들 = 풀기(f["차수들"]) || [];
-        const 엄 = 엄열쇠(코드);
-        if (!엄 || !차수들.length) continue;
-        칸.set(엄, (칸.get(엄) || []).concat(차수들));
-        const 헐열 = 맞대기열쇠(코드);
-        헐.set(헐열, (헐.get(헐열) || new Set()).add(엄));
-      }
-      수량 = 칸; 수량헐 = 헐;
-      window.VP말?.("차수:" + 칸.size + "코드");
-      return 칸;
-    })().catch((e) => {
-      수량받는중 = null;
-      window.VP말?.("차수:못받음 " + (e && e.message ? e.message : e));
-      throw e;
-    });
-    return 수량받는중;
   }
 
   /* ── 납품내역 제품목록에 단품 목록 올리기 (10-29, 0.34.78) ──────────────
@@ -726,6 +596,7 @@ const 한벌돌리기 = (단품곁다리) => {
   const 단품목록칸 = "납품내역_단품목록";
   const 단품목록묶음 = 1000;
   let 단품목록올리는중 = false;
+  const 단품올림 = { 칸: 단품목록칸, 앞: "단품_", 수칸: "단품수", 파일: "벤더피아연동 단품관리(자동)", 딱: "단품목록", 없음: "단품코드·단품명 칸 없음" };
   /* 줄들 → 문서별 `줄` 배열들 (제품목록 `올리기` 와 같은 꼴·차례. 같은 이름이면 코드 차례로 굳힌다 — 견주기가 흔들리지 않게) */
   function 단품목록짓기(머리, 줄들, 재고, 옛양품) {
     const ci = 머리.indexOf("단품코드"), ni = 머리.indexOf("단품명"), si = 머리.indexOf("판매상태");
@@ -757,7 +628,7 @@ const 한벌돌리기 = (단품곁다리) => {
     if (단품목록올리는중) { 단품목록또 = [머리, 줄들]; return; }
     단품목록올리는중 = true;
     try { await 창고목록올리기((옛) => 단품목록짓기(머리, 줄들, stockByCode, stockByCode ? null : 옛양품읽기(옛)),
-      { 칸: 단품목록칸, 앞: "단품_", 수칸: "단품수", 파일: "벤더피아연동 단품관리(자동)", 딱: "단품목록", 없음: "단품코드·단품명 칸 없음" }); }
+      단품올림); }
     finally { 단품목록올리는중 = false; }
     if (단품목록또) { const [h, 줄] = 단품목록또; 단품목록또 = null; 단품목록올리기(h, 줄); }
   }
@@ -765,8 +636,10 @@ const 한벌돌리기 = (단품곁다리) => {
      새 = {수, 문서들} 또는 (옛 → {수, 문서들}) · 딱지 = `{딱}:올림/같음/안올림/못올림 …`
      0.34.83 한 화면에서 같은 칸을 두 번 올리면(단품목록: 목록 뒤·재고 뒤) 두 번째는 창고를 다시 안 읽고 처음 읽은 것(+쓴 것)과 견준다 — 읽기 +0 */
   const 창고옛 = new Map();                            // 칸 → (문서 이름 → 칸)
-  async function 창고목록올리기(새, { 칸, 앞, 수칸, 파일, 딱, 없음 }) {
+  async function 창고목록올리기(새, { 칸, 앞, 수칸, 파일, 딱, 없음, 꼭 }) {
+    /* 꼭 = 12-26 「벤더피아 업데이트」: 그사이 다른 컴퓨터가 썼을 수 있어 창고를 다시 읽고, 같은 문서도 모두 쓴다(마지막에 누른 것이 통째로 남음). 됐으면 true */
     try {
+      if (꼭) 창고옛.delete(칸);
       const tok = await 서류표();
       const 뿌리 = `projects/${서류.PROJ}/databases/(default)/documents`;
       const 자리 = `${뿌리}/artifacts/${서류.PROJ}/public/data/${칸}`;
@@ -784,17 +657,17 @@ const 한벌돌리기 = (단품곁다리) => {
         창고옛.set(칸, 옛);
       }
       if (typeof 새 === "function") 새 = 새(옛);
-      if (!새 || !새.수) return window.VP말?.(`${딱}:안올림 ${없음}`);
+      if (!새 || !새.수) { window.VP말?.(`${딱}:안올림 ${없음}`); return false; }
       /* 진짜 단품관리는 5,000개 남짓(10-29). 100개 아래면 반쪽 목록이거나 시험 흉내 쪽이다 — 창고에 안 쓴다
          (10-29 창고를 가로채지 않는 옛 시험이 가짜 단품 셋을 진짜 창고에 써 버렸다) */
-      if (새.수 < 100) return window.VP말?.(`${딱}:안올림 ${새.수}개 — 너무 적음`);
+      if (새.수 < 100) { window.VP말?.(`${딱}:안올림 ${새.수}개 — 너무 적음`); return false; }
       /* 벤더피아가 반쪽만 준 목록으로 창고를 비우지 않는다 — 전보다 절반 아래로 줄면 안 올린다 */
       const 옛수 = Number((옛.get("_정보") || {})[수칸]) || 0;
-      if (옛수 && 새.수 < 옛수 / 2) return window.VP말?.(`${딱}:안올림 ${새.수}개(전 ${옛수}) — 너무 줄었음`);
+      if (옛수 && 새.수 < 옛수 / 2) { window.VP말?.(`${딱}:안올림 ${새.수}개(전 ${옛수}) — 너무 줄었음`); return false; }
       const 쓰기 = [];
       새.문서들.forEach((줄, i) => {
         const 이름 = 앞 + (i + 1), 전 = 옛.get(이름);
-        if (전 && JSON.stringify(전.줄 || []) === JSON.stringify(줄)) return;
+        if (!꼭 && 전 && JSON.stringify(전.줄 || []) === JSON.stringify(줄)) return;
         쓰기.push({ update: { name: `${자리}/${이름}`,
           fields: { 줄: { arrayValue: { values: 줄.map((s) => ({ stringValue: s })) } } } } });
       });
@@ -803,7 +676,8 @@ const 한벌돌리기 = (단품곁다리) => {
         const k = 번호꼴.exec(이름);
         if (k && Number(k[1]) > 새.문서들.length) 쓰기.push({ delete: `${자리}/${이름}` });
       }
-      if (!쓰기.length && 옛.has("_정보")) return window.VP말?.(`${딱}:같음 ${새.수}개 · 쓰기0`);
+      if (새.입고전) 쓰기.push({ update: { name: `${자리}/_입고전`, fields: { 발주: { arrayValue: { values: 새.입고전.map((s) => ({ stringValue: s })) } } } } });
+      if (!쓰기.length && 옛.has("_정보")) { window.VP말?.(`${딱}:같음 ${새.수}개 · 쓰기0`); return true; }
       쓰기.push({ update: { name: `${자리}/_정보`, fields: {
         올린때: { stringValue: new Date().toISOString() }, [수칸]: { integerValue: String(새.수) },
         문서수: { integerValue: String(새.문서들.length) }, 파일: { stringValue: 파일 } } } });
@@ -815,8 +689,10 @@ const 한벌돌리기 = (단품곁다리) => {
       for (const 이름 of [...옛.keys()]) { const k = 번호꼴.exec(이름); if (k && Number(k[1]) > 새.문서들.length) 옛.delete(이름); }
       옛.set("_정보", { ...(옛.get("_정보") || {}), [수칸]: 새.수 });
       window.VP말?.(`${딱}:올림 ${새.수}개 · 문서${쓰기.length - 1}+정보`);
+      return true;
     } catch (e) {
       window.VP말?.(`${딱}:못올림 ` + (e && e.message ? e.message : e));
+      return false;
     }
   }
 
@@ -828,9 +704,10 @@ const 한벌돌리기 = (단품곁다리) => {
      자리 `납품내역_상품목록` · 문서 `상품_N`(1,000개씩) 칸 `줄` = ["상품코드\t상품명\t판매상태\t단품코드,단품코드,…", …]
        · `_정보` = {올린때, 상품수, 문서수, 파일:"벤더피아연동 상품관리(자동)"}.
      ⚠ 네 칸만 — 금액·매입처·매출처·사람 칸은 안 담는다. 단품코드는 벤더피아 글 그대로(대소문자 안 바꿈), 「a+a+b」 는 「a,a,b」(수량 그대로).
-     ⚠ 매출처마다 한 줄인 같은 상품코드는 하나로(단품코드는 첫 줄 것, 판매상태는 중지 아닌 것이 있으면 그것). */
+     ⚠ 매출처마다 한 줄인 같은 상품코드는 하나로(단품코드는 첫 줄 것, 판매상태는 중지 아닌 것이 있으면 그것) — 단 판매중 줄의 구성 단품이 다르면 한 줄 더(12-26). */
   const 상품목록칸 = "납품내역_상품목록";
   let 상품목록올리는중 = false;
+  const 상품올림 = { 칸: 상품목록칸, 앞: "상품_", 수칸: "상품수", 파일: "벤더피아연동 상품관리(자동)", 딱: "상품목록", 없음: "상품코드·상품명·단품코드 칸 없음" };
   /* 창고에 있던 「중지」 줄 그대로(문자열) */
   const 옛중지줄 = (옛) => [].concat(...[...옛.entries()].filter(([이름]) => /^상품_\d+$/.test(이름)).map(([, d]) => d.줄 || []))
     .map((x) => String(x).split("\t")).filter((a) => a[0] && a[2] === "중지");
@@ -838,6 +715,7 @@ const 한벌돌리기 = (단품곁다리) => {
     const ci = 머리.indexOf("상품코드"), ni = 머리.indexOf("상품명"), si = 머리.indexOf("판매상태"), di = 머리.indexOf("단품코드");
     if (ci < 0 || ni < 0 || di < 0) return null;
     const 글 = (v) => String(v == null ? "" : v).trim();
+    const 구성 = (v) => v.toLowerCase().split(",").sort().join(",");
     const m = new Map();
     for (const r of 줄들) {
       const c = 글(r[ci]).replace(/\t/g, " ");
@@ -848,6 +726,10 @@ const 한벌돌리기 = (단품곁다리) => {
       if (!전) { m.set(c, [c, 글(r[ni]).replace(/\t/g, " "), 상태, 단품]); continue; }
       if (전[2] === "중지" && 상태 && 상태 !== "중지") 전[2] = 상태;
       if (!전[3] && 단품) 전[3] = 단품;
+      /* 12-26 매출처마다 구성 단품이 다른 상품 — 판매중 줄의 다른 구성은 한 줄 더(버리면 그 단품이 「판매중 상품 없음」 으로 빨개진다) */
+      if (상태 === "중지" || !단품 || 구성(전[3]) === 구성(단품)) continue;
+      const k = c + "\t" + 구성(단품);
+      if (!m.has(k)) m.set(k, [c, 글(r[ni]).replace(/\t/g, " "), 상태, 단품]);
     }
     for (const a of 덧줄) if (!m.has(a[0])) m.set(a[0], [a[0], a[1] || "", "중지", a[3] || ""]);
     const 다 = [...m.values()].sort((a, b) => (a[2] === "중지") - (b[2] === "중지")
@@ -861,34 +743,62 @@ const 한벌돌리기 = (단품곁다리) => {
     while (상품목록올리는중) await new Promise((r) => setTimeout(r, 200));
     상품목록올리는중 = true;
     try { await 창고목록올리기(덧줄 === null ? (옛) => 상품목록짓기(머리, 줄들, 옛중지줄(옛)) : 상품목록짓기(머리, 줄들, 덧줄),
-      { 칸: 상품목록칸, 앞: "상품_", 수칸: "상품수", 파일: "벤더피아연동 상품관리(자동)", 딱: "상품목록", 없음: "상품코드·상품명·단품코드 칸 없음" }); }
+      상품올림); }
     finally { 상품목록올리는중 = false; }
   }
 
-  /* 이 단품(들)의 차수 줄 — 없으면 빈 배열. 같은 차수가 둘 오면 수량을 더한다. */
-  function 차수찾기(코드들) {
-    if (!수량) return [];
-    const 모음 = new Map();
-    const 본열쇠 = new Set();
-    for (const 코드 of 코드들) {
-      /* ⚠ **같은 열쇠를 두 번 더하지 않는다.** 서류 두 장에 `myT▁3C`·`myT＿3C` 로 적혀 와도
-           열쇠는 하나다 — 두 번 돌면 수량이 **갑절**이 된다(10-16 재서 잡았다). */
-      let 열 = 엄열쇠(코드);
-      let 것 = 수량.get(열);
-      if (!것) {
-        const 짝 = 수량헐 && 수량헐.get(맞대기열쇠(코드));
-        if (짝 && 짝.size === 1) { 열 = [...짝][0]; 것 = 수량.get(열); }   // 하나일 때만 쓴다
+  /* ── 「벤더피아 업데이트」 (12-26, 0.35.72) — 단품·재고·상품(판매중·중지)을 모두 새로 받아 공용 창고 두 칸에 저장 ──
+     사장님(그대로): 「그럼 이버튼을 동일한 곳에서 동일하게 각자 사용하게 하면 되잖아」 · 「어디서 누가 업데이트했던 동일하게 적용되게」 · 「버튼 쓰는곳 벤더피아 연동까지 다 찾아서 수정해」
+     부르는 곳 둘: 이 화면 제목 옆 단추 · 깃 페이지의 같은 단추(shared/벤더피아업데이트.js → vp-data.js 「목록갱신」).
+     화면에서 고른 거르개와 상관없이 늘 전체 목록을 받는다. 두 칸은 다 받은 뒤 잇달아 저장한다. */
+  let 갱신중 = null;
+  const 갱신듣기 = new Set(), 알림 = (말) => { for (const f of 갱신듣기) f(말); };     // 두 쪽이 겹쳐 눌러도 받기는 한 번, 진행 글은 둘 다
+  const 목록갱신 = (듣기 = () => {}) => (갱신듣기.add(듣기), 갱신중 ||= (async () => {
+    const 첫 = await (await VP_DATA.받기(단품길, { credentials: "include" })).text();
+    if (!new DOMParser().parseFromString(첫, "text/html").getElementById("btnSearch")) return { 됨: false, 까닭: "벤더피아 로그인이 필요합니다" };
+    await VP_DATA.clearCache();
+    const 다받기 = async (이름, url, 값, cfg = PAGES[url], 날 = { from: "2000-01-01" }) => {
+      let 머리 = [];
+      const 줄 = [];
+      await fetchList(cfg, url, 값, 날, (h, rows, 받은, 전체) => {
+        머리 = h; for (const x of rows) 줄.push(x);
+        알림(`${이름} ${Math.min(받은, 전체).toLocaleString()} / ${전체.toLocaleString()}`);
+      });
+      return { 머리, 줄 };
+    };
+    const 단 = await 다받기("단품", 단품길, "");
+    const 재 = await 다받기("재고", STOCK_URL, "전체", { ...PAGES[STOCK_URL], fixed: { ddlSearchType: "ALL" } }, {});
+    const 판 = await 다받기("판매중 상품", 곁다리길, "1");
+    const 중 = await 다받기("중지 상품", 곁다리길, "2");
+    if (중.줄.length && 중.머리.join("\t") !== 판.머리.join("\t")) throw new Error("상품관리 표의 칸이 바뀌었습니다");
+    const 재고 = new Map(), ci = 재.머리.indexOf("단품코드"), qi = 재.머리.indexOf("양품수"), si = 판.머리.indexOf("판매상태");
+    for (const x of 재.줄) if (x[ci].trim()) 재고.set(codeKey(x[ci]), (재고.get(codeKey(x[ci])) || 0) + toNumber(x[qi]));
+    if (si >= 0) 중.줄 = 중.줄.map((x) => { const y = [...x]; y[si] = "중지"; return y; });
+    알림("구매발주");
+    let 까닭 = "";      // 구매발주를 못 받아도 단품·재고·상품은 저장하고, 창고의 전 값을 남긴다
+    const 입고전 = await VP_DATA.입고전발주().catch((e) => { 까닭 = "구매발주는 받지 못했습니다: " + String(e && e.message || e).slice(0, 60); return null; });
+    알림("저장하는 중…");
+    while (단품목록올리는중 || 상품목록올리는중) await new Promise((r) => setTimeout(r, 200));
+    const 됨 = await 창고목록올리기({ ...단품목록짓기(단.머리, 단.줄, 재고), 입고전 }, { ...단품올림, 꼭: true })
+      && await 창고목록올리기(상품목록짓기(판.머리, [...판.줄, ...중.줄]), { ...상품올림, 꼭: true });
+    return 됨 ? { 됨, 까닭 } : { 됨: false, 까닭: "받은 목록을 저장하지 못했습니다" };
+  })().finally(() => { 갱신중 = null; 갱신듣기.clear(); }));
+  if (!곁다리) {
+    window.VP목록갱신 = 목록갱신;
+    const 통 = root.querySelector("h1").appendChild(document.createElement("span"));
+    통.className = "vp-업데이트";
+    통.innerHTML = '<button type="button">벤더피아 업데이트</button><span role="status"></span>';
+    const [단추, 글] = 통.children;
+    단추.addEventListener("click", async () => {
+      단추.disabled = true; 글.textContent = "벤더피아에서 받는 중…";
+      const 답 = await 목록갱신((t) => { 글.textContent = t; }).catch((e) => ({ 됨: false, 까닭: "받지 못했습니다 " + (e && e.message || e) }));
+      단추.disabled = false; 글.textContent = 답.됨 ? "업데이트했습니다" + (답.까닭 ? ". " + 답.까닭 : "") : 답.까닭;
+      if (답.됨 && 조회함) {      // 보던 목록도 방금 받은 것으로
+        await load();
+        if (page.stock === "link" || page.stock === "parts") await loadStock().catch(() => {});
+        if (page.link) await loadLinked().catch(() => {});
       }
-      if (!것 || 본열쇠.has(열)) continue;
-      본열쇠.add(열);
-      for (const b of 것 || []) {
-        const 열 = String(b.batch) + "\u0001" + String(b["어디"]);
-        const 둔것 = 모음.get(열);
-        if (둔것) 둔것.수량 = (Number(둔것.수량) || 0) + (Number(b["수량"]) || 0);
-        else 모음.set(열, { batch: b.batch, 수량: b["수량"], 어디: b["어디"] });
-      }
-    }
-    return [...모음.values()].sort((a, z) => String(z.batch).localeCompare(String(a.batch)));
+    });
   }
 
   function 차수한칸(글, 밑글) {
@@ -899,8 +809,8 @@ const 한벌돌리기 = (단품곁다리) => {
     return 칸;
   }
 
-  /* 「수입내역보기」 — 누르면 차수 박스를 그린다. 아직 없으면 「아직 없음」 한 칸. */
-  function 수입내역칸(코드들) {
+  /* 「수입내역보기」 — 누르면 차수 박스를 편다. 없으면 「아직 없음」 한 칸. */
+  function 수입내역칸(차수들) {
     const 통 = document.createElement("div");
     통.className = "vp-차수통";
     const b = 통.appendChild(document.createElement("button"));
@@ -910,48 +820,40 @@ const 한벌돌리기 = (단품곁다리) => {
     const 몸 = 통.appendChild(document.createElement("div"));
     몸.className = "vp-차수들";
     몸.hidden = true;
-    let 받아봤나 = false;
-    b.addEventListener("click", async () => {
+    몸.replaceChildren(...(차수들.length
+      ? 차수들.map((x) => 차수한칸(String(x.batch), String(x["어디"]) + " " + String(x["수량"])))
+      : [차수한칸("아직 없음", "")]));
+    b.addEventListener("click", () => {
       몸.hidden = !몸.hidden;
       b.classList.toggle("on", !몸.hidden);
-      if (몸.hidden || 받아봤나) return;
-      받아봤나 = true;
-      몸.replaceChildren(차수한칸("불러오는 중…", ""));
-      try { await 수량받기(); } catch (e) {}
-      const 줄 = 차수찾기(코드들);
-      /* ⚠ 못 받았거나 아직 안 올라온 단품이면 **빈 박스에 「아직 없음」** — 붉은 줄은 안 띄운다 */
-      몸.replaceChildren(...(줄.length
-        ? 줄.map((x) => 차수한칸(String(x.batch), String(x["어디"]) + " " + String(x["수량"])))
-        : [차수한칸("아직 없음", "")]));
     });
     return 통;
   }
 
-  function 수입창(이름, 줄들) {
+  function 수입창(이름, { 줄들, 차수들 }) {
     modalTitle.textContent = 이름 + " · 수입정보";
     /* ⚠ 차수마다 되풀이하지 않는다 — **한 벌만** 그린다 (10-16 분부) */
-    const 코드들 = [...new Set(줄들.map((줄) => String(줄[0] == null ? "" : 줄[0]).trim()).filter(Boolean))];
-    modalBody.replaceChildren(detailFields(서류.머리, 공통한벌(줄들), null, true),
-                              수입내역칸(코드들));
+    const 없음 = document.createElement("div");
+    없음.className = "vp-차수들";
+    없음.appendChild(차수한칸("아직 없음", ""));
+    modalBody.replaceChildren(줄들.length ? detailFields(수입머리, 공통한벌(줄들), null, true) : 없음,
+                              수입내역칸(차수들));
     modalGoto.textContent = "";                    // 「…로 가기」 는 둘 곳이 없다
     modalGoto.removeAttribute("href");
     modal.hidden = false;
   }
 
-  /* 상세 맨 위에 놓는 「수입정보」 단추. **맞는 것이 없으면 아무것도 안 만든다**(분부). */
+  /* 단품 상세 맨 위에 놓는 「수입정보」 단추 */
   function 수입단추(h, items) {
-    const 줄들 = 수입찾기(h, items);
-    if (!줄들.length) return null;
     const 통 = document.createElement("div");
     통.className = "vp-수입";
     const b = 통.appendChild(document.createElement("button"));
     b.type = "button";
     b.textContent = "수입정보";
-    b.appendChild(Object.assign(document.createElement("small"),
-      { textContent: 줄들.length > 1 ? 줄들.length + "건" : "" }));
-    b.addEventListener("click", (e) => {
+    b.addEventListener("click", async (e) => {
       e.preventDefault();
-      수입창(items[0][h.indexOf(page.nameCol)] || "", 줄들);
+      const 코드들 = [...new Set(items.flatMap((row) => String(row[h.indexOf(page.codeCol)] || "").split("+").map((c) => c.trim())))].filter(Boolean);
+      수입창(items[0][h.indexOf(page.nameCol)] || "", await 수입자료(코드들));
     });
     return 통;
   }
@@ -1062,6 +964,47 @@ const 한벌돌리기 = (단품곁다리) => {
     return box;
   }
 
+  /* 12-24 [새 지시 매입처정보] 사장님(그대로): 「벤더피아연동 단품버튼 클릭시 매입처정보가 나타나게 해줘」
+     단품 상세의 매입처 이름 바로 밑에 벤더피아 매입처관리(`supplier.aspx`)에 적힌 것을 보인다 — 조회만, 이름마다 한 번(이 화면을 떠날 때까지 기억).
+     ⚠ 그 목록에는 아이디·비밀번호·계좌 칸도 글자로 있다 — 아래 `매입처칸` 밖의 칸은 읽지 않는다. */
+  const 매입처칸 = ["대표자", "담당자", "전화번호", "팩스번호", "이메일", "주소", "사업자번호", "비고사항"];
+  const 매입처기억 = new Map();   // 매입처명 → 약속(보일 글)
+  const 한칸 = (t) => String(t || "").replace(/\s+/g, " ").trim();
+  async function 매입처조회(이름) {
+    const 주소 = "/System/Master/supplier.aspx";
+    const 문서 = async (opt) => {
+      const 답 = await VP_DATA.받기(주소, { credentials: "include", cache: "no-store", ...opt }, "사람");
+      const doc = new DOMParser().parseFromString(답.ok ? await 답.text() : "", "text/html");
+      if (!doc.getElementById("tbSNm")) throw new Error("매입처관리 화면을 못 받음");
+      return doc;
+    };
+    const src = await 문서(), 단 = src.getElementById("btnSearch").name;
+    const 글 = new URLSearchParams(new FormData(src.forms[0]));
+    글.set(src.getElementById("tbSNm").name, 이름);
+    글.append(단 + ".x", "5"); 글.append(단 + ".y", "5");
+    const 줄들 = [...(await 문서({ method: "POST", body: 글 })).querySelectorAll("tr")].map((tr) => [...tr.cells]);
+    const 머리 = (줄들.find((c) => ["매입처명", "대표자"].every((h) => c.some((x) => 한칸(x.textContent) === h))) || []).map((x) => 한칸(x.textContent));
+    if (!머리.length) throw new Error("매입처 목록의 칸이 바뀜");
+    const 줄 = 줄들.find((c) => c.length === 머리.length && 한칸(c[머리.indexOf("매입처명")].textContent) === 이름);
+    if (!줄) return "매입처관리에서 찾지 못했습니다.";
+    return 매입처칸.map((h) => [h, 한칸(줄[머리.indexOf(h)]?.textContent)]).filter(([, v]) => v).map((x) => x.join("  ")).join("\n")
+      || "매입처관리에 더 적힌 정보가 없습니다.";
+  }
+  function 매입처정보(heads, row, dl) {
+    const i = heads.includes("상품명") || !heads.includes("단품코드") ? -1 : heads.findIndex((h) => h === "매입처명" || h === "매입처");
+    const 이름 = i < 0 ? "" : 한칸(row[i]);
+    const 자리 = 이름 && [...dl.children].find((x) => x.tagName === "DT" && x.textContent === heads[i])?.nextElementSibling;
+    if (!자리) return;
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = "매입처 정보";
+    dd.textContent = "불러오는 중…";
+    dd.style.whiteSpace = "pre-line";
+    자리.after(dt, dd);
+    if (!매입처기억.has(이름)) 매입처기억.set(이름, 매입처조회(이름));
+    매입처기억.get(이름).then((글) => { dd.textContent = 글; },
+      () => { 매입처기억.delete(이름); dd.textContent = "불러오지 못했습니다. 단품을 다시 눌러 주세요."; });
+  }
+
   /* `빈칸도` — 값이 비어도 칸 이름을 **그대로 보인다.**
      ⚠ 10-16 사장님이 수입정보 상세에서 **일곱 칸의 차례를 집어** 시키셨다. 그런데 창고에는
        아직 `code·name·qty` 뿐이라(재서 확인) 나머지는 비어 있다. 비었다고 감추면 사장님께는
@@ -1083,6 +1026,7 @@ const 한벌돌리기 = (단품곁다리) => {
     const box = document.createElement("div");
     box.className = "vp-fields";
     const main = box.appendChild(listOf(visible));
+    매입처정보(heads, row, main);
     if (linkCell?.extra) {
       main.appendChild(document.createElement("dt")).textContent = linkCell.extra;
       main.appendChild(document.createElement("dd")).appendChild(linkCell.render(row));
@@ -1105,7 +1049,7 @@ const 한벌돌리기 = (단품곁다리) => {
     return box;
   }
 
-  /* 수입정보 창의 표 — 머리줄 한 줄 + 값 한 줄. 칸·차례·값은 그대로(서류관리 Firestore 자료).
+  /* 수입정보 창의 표 — 머리줄 한 줄 + 값 한 줄. 칸·차례·값은 그대로.
      11-17 [새 지시 모든표 양식] 사장님(그대로): 「벤더피아 연동에 나타나는 모든 표데이터 양식을 현재의 배송관리 상품관리등 셀가로변경, 가로스크롤하단유지 단품명버튼 열바뀜 등으로 나타나게 변경해 주세요」
      → 옛 서류관리 꼴(`.vp-gt`) 대신 배송관리와 같은 `table.vp-촘촘` + 공용 `VP표`(열 끌기·넓이 기억 `vp열넓이:수입정보`·화면 아래 밀대). 첫 칸 붙음. */
   function 서류표로(heads, row, only) {
@@ -1152,25 +1096,6 @@ const 한벌돌리기 = (단품곁다리) => {
 
   // 버튼 글자: 이름 + 작은 글씨의 코드 (같은 이름에 코드가 여러 개면 모두)
   // qty가 있으면(재고조회에 있는 단품) 양품수를 붙이고 연두색 버튼으로
-  /* ⚠⚠ 10-16 사장님: 「**서류관리에서 코드가 연결된 단품버튼은 주황색 버튼** 버튼하단에
-       붉은색 테두리 표현 해주세요」(장부 a1792135920)
-     「연결」 의 잣대는 **차수 수량과 같은 자리**(`docs_단품수량`)다 — 두 벌로 만들지 않는다.
-     ⚠ 밑의 붉은 줄은 **조혼가구** 표다(`vp-johon`). 그것은 그대로 두고 **칠만** 주황으로 바꾼다 —
-       그래야 둘이 같이 보인다. 연두(재고)도 안 지운다(겹치면 왼쪽에 연두 줄로 남는다). */
-  const 서류연결 = (codes) => {
-    if (!수량) return false;
-    /* ⚠ 한 칸에 `A + B` 로 둘이 들어오는 단품이 있다 — **갈라서** 본다
-         (갈라 보지 않아 `EF-al55 + bd-whsqa` 가 안 주황이었다. 10-16 재서 잡았다). */
-    for (const c of codes.flatMap((x) => String(x == null ? "" : x).split("+"))) {
-      const 코드 = String(c).trim();
-      if (!코드) continue;
-      if (수량.has(엄열쇠(코드))) return true;
-      const 짝 = 수량헐 && 수량헐.get(맞대기열쇠(코드));
-      if (짝 && 짝.size === 1) return true;
-    }
-    return false;
-  };
-
   function labelButton(b, name, codes, qty) {
     const shown = [...new Set(codes.map((c) => c.trim()).filter(Boolean))];
     b.replaceChildren(name);
@@ -1179,13 +1104,12 @@ const 한벌돌리기 = (단품곁다리) => {
     const 코드 = (c, k) => b.appendChild(Object.assign(document.createElement("small"), { className: k ? "vp-code vp-코드줄" : "vp-code", textContent: c }));
     if (shown.length) 코드(shown[0], 0);
     b.classList.toggle("vp-instock", qty !== undefined);
-    b.classList.toggle("vp-서류", 서류연결(codes));   // 판단만 둔다 — 10-22 에 화면 표시는 뺐다 (주황은 카탈로그 점)
     if (qty !== undefined) {
       b.appendChild(Object.assign(document.createElement("small"), { className: "vp-qty", textContent: `양품 ${qty.toLocaleString()}` }));
     }
     shown.slice(1).forEach((c) => 코드(c, 1));
     // 연동 점 (초록·빨강·주황) — 어느 점이 켜지는지는 위 클래스(vp-instock·vp-johon·vp-ing)를 보고 CSS 가 정한다
-    b.appendChild(Object.assign(document.createElement("span"), { className: "vp-점", innerHTML: '<i class="g"></i><i class="r"></i><i class="o"></i><i class="b"></i>' }));
+    b.appendChild(Object.assign(document.createElement("span"), { className: "vp-점", innerHTML: '<i class="g"></i><i class="r"></i><i class="o"></i>' }));
   }
 
   // 목록 버튼의 재고 수량: 재고조회 화면은 창고별 줄의 양품수 합, 단품관리는 재고조회에서 찾은 값
@@ -1208,7 +1132,7 @@ const 한벌돌리기 = (단품곁다리) => {
     }
     fillRow(group);
   }
-  /* 10-25 — 점(재고·조혼가구·서류·카탈로그)이 바뀔 때 단추를 다시 칠한다. 곁다리는 줄(group)이 없고 건네준 단추(`낱단추`)만 있다. */
+  /* 10-25 — 점(재고·조혼가구·카탈로그)이 바뀔 때 단추를 다시 칠한다. 곁다리는 줄(group)이 없고 건네준 단추(`낱단추`)만 있다. */
   function 전부다시칠하기() {
     if (곁다리) { 곁다리다시칠하기(); return; }
     for (const [name, group] of groups) labelGroup(name, group);
@@ -1460,6 +1384,7 @@ const 한벌돌리기 = (단품곁다리) => {
   const serverSel = page.serverSelect && selects.find((x) => x.dataset.col === page.serverSelect[0]);
   const localSelects = selects.filter((x) => x !== serverSel);
   let loading = false;
+  let 조회함 = false;                                 // 12-26 — 「조회」 를 누르기 전에는 목록을 받지 않는다(아래 `조회하기`)
   let loadId = 0;
 
   // 현위치 = 창고, 창고가 0.본사면 매입처 (재고조회 상세의 「현위치」 탭과 같은 논리)
@@ -1587,6 +1512,7 @@ const 한벌돌리기 = (단품곁다리) => {
   };
   // 필터에 맞는 항목이 하나라도 있는 줄만 보여준다
   const apply = () => {
+    if (!조회함 && !곁다리) return;
     renderPills();
     const words = 검색낱말(q.value);
     const searchIdx = page.search.map(col).filter((i) => i >= 0);
@@ -1775,6 +1701,7 @@ const 한벌돌리기 = (단품곁다리) => {
        그 전에 화면을 떠나면 아무것도 안 올라갔다(11-02 사장님 「연결된 단품 양품수가 안보이는데」 — 창고는 11:43 세 칸 그대로). */
   let 받은단품목록 = null;
   async function load() {
+    if (!조회함 && !곁다리) return;                    // 조회 전에는 칸을 바꿔도 받지 않는다
     const id = ++loadId;
     groups.clear();
     pillNames.clear(); pillSig = "";
@@ -2334,8 +2261,13 @@ const 한벌돌리기 = (단품곁다리) => {
 
   filters.addEventListener("input", apply);
   filters.addEventListener("change", apply);
-  (곁다리 ? Promise.resolve() : load()).then(() => {
-    if (곁다리) return;   // 곁다리는 아래 `곁다리시작` 이 따로 돈다 (전체 목록을 받지 않는다)
+  /* 12-26 [새 지시 조회 전 안 부름] 사장님(그대로): 「조회전까지는 자료를 불러오지마,, 그외 벤더피아 연동에이연결점등의 이유없이 자료를 조회전에 불러오는 곳이 있다면 막아줘」
+     → 「조회」(또는 검색칸 Enter)를 눌러야 목록을 받는다. 예외 하나 — 다른 화면이 `#vp-q=이름` 으로 보낸 것(「단품관리로 가기」)은 그 링크가 조회다.
+     곁다리(배송관리·CS등록에서 부른 것)는 아래 `곁다리시작` 이 따로 돈다(전체 목록을 받지 않는다). */
+  function 조회하기() {
+    if (조회함) { if (!loading) load(); return; }
+    조회함 = true;
+    load().then(() => {
     for (const [s, v] of firstValues) if (v && [...s.options].some((o) => o.value === v)) s.value = v;
     apply();
     /* ④ 목록이 들어왔다고 알린다 — 배송관리가 이미 그려 둔 상품명 칸을 그때 단추로 바꾼다.
@@ -2344,29 +2276,14 @@ const 한벌돌리기 = (단품곁다리) => {
     (page.top && !단품곁다리 ? loadTop().catch(() => { top = null; apply(); }) : Promise.resolve())
       .then(() => (page.stock === "link" || page.stock === "parts") && loadStock().catch(() => {}))
       .then(() => { if (받은단품목록 && stockByCode) 단품목록올리기(...받은단품목록); })   // 양품수를 얹어 한 번 더
-      .then(() => page.link && loadLinked().catch(() => { linked = { heads: [], byCode: new Map() }; }))
-      /* ② 단품관리에서만 — 서류관리 자료를 뒤에서 조용히 받는다.
-         ⚠ 못 받아도 화면은 그대로 돌아야 한다. 그때는 단추가 안 생길 뿐이다. */
-      /* ⚠ 차수 수량도 **같이** 받아 둔다 — 주황 칠(`서류연결`)이 그 자리를 쓴다 (10-16).
-           못 받아도 화면은 그대로 돈다. 그때는 아무것도 주황이 안 될 뿐이다. */
-      .then(() => (page.nameCol === "단품명"
-        ? 수량받기()
-            .then(() => 전부다시칠하기())
-            .catch(() => {})
-        : Promise.resolve()))
-      .then(() => (page.nameCol === "단품명"
-        ? 수입받기()
-            .then(() => window.VP말?.("수입정보:코드" + (수입 ? 수입.size : 0) + "가지/" + 어느길))
-            /* ⚠ 까닭을 적는다 (10-15) — 사장님 PC 에서 단추 자체가 안 생겼다.
-                 403 인지, CSP 로 막힌 것인지, 표를 못 받은 것인지 **글로** 남긴다. */
-            .catch((e) => { 수입 = null;
-              window.VP말?.("수입정보:못받음 " + (e && e.message ? e.message : e)
-                + " · 길" + (어느길 || (window.VP밖에 ? "다리있음" : "다리없음")));
-              console.warn("수입정보", e); })
-        : Promise.resolve()))
-      // 지금 화면의 목록을 다 받았으면 다른 메뉴가 쓸 목록을 뒤에서 받아 둔다
-      .then(() => VP_DATA.prefetch());
-  });
+      .then(() => page.link && loadLinked().catch(() => { linked = { heads: [], byCode: new Map() }; }));
+    });
+  }
+  if (!곁다리) {
+    filters.querySelector(".vp-조회단추").addEventListener("click", 조회하기);
+    q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); 조회하기(); } });
+    if (linkedFrom) 조회하기();
+  }
 
   /* ④ 곁다리 — 배송관리·CS등록이 쓸 **이름 단추**를 만들어 준다.
      ⚠ 없는 이름에는 **`null`** 을 돌려준다. 사장님 분부대로 그 칸은 **글자 그대로** 둔다 — 가짜 단추를 만들지 않는다.
@@ -2430,7 +2347,7 @@ const 한벌돌리기 = (단품곁다리) => {
     return undefined;
   };
   function 낱칠하기(x) {
-    labelButton(x.b, x.name, x.codes, 재고수(x.codes));          // 목록의 `labelGroup` 이 하는 것과 같은 것 (점 넷 — 재고·조혼가구·카탈로그·서류)
+    labelButton(x.b, x.name, x.codes, 재고수(x.codes));          // 목록의 `labelGroup` 이 하는 것과 같은 것 (점 셋 — 재고·조혼가구·카탈로그)
     if (page.nameCol === "단품명") markJohon(x.b, x.codes);
     x.b.classList.toggle("vp-ing", ing한이름(x.name));
   }
@@ -2541,7 +2458,7 @@ const 한벌돌리기 = (단품곁다리) => {
     항목.focus();
   };
   /* 이름표에 없는 것을 **하나씩 찾는다** — 목록에 실제로 나온 이름만 (search.js 가 부른다). 찾은 줄은 이름표에 더하고 저장한다. */
-  let 찾는중 = 0, 마지막일 = Date.now();
+  let 찾는중 = 0;
   const 찾기동시 = 3;
   let 알림훅 = () => {};
   const 시도한것 = new Set();
@@ -2563,7 +2480,6 @@ const 한벌돌리기 = (단품곁다리) => {
           await 한번에.비켜서기();      // 10-26 재고 받기·누른 단추 상세가 먼저
           const x = 차례.shift();
           if (!x) break;
-          마지막일 = Date.now();
           try {
             const 답 = await VP_DATA.하나찾기(page, 내길, 서버값(), { name: x.이름, code: x.코드 || "", 가볍게: true });
             if (!답) continue;
@@ -2580,7 +2496,7 @@ const 한벌돌리기 = (단품곁다리) => {
       await Promise.all(Array.from({ length: 찾기동시 }, 일꾼));
       if (늘) 표쓰기(곁다리표, 곁다리표.처음 || 오늘글()).catch(() => {});
       else 날쓰기();
-    } finally { 찾는중--; 마지막일 = Date.now(); }
+    } finally { 찾는중--; }
     return 늘;
   }
   if (곁다리) {
@@ -2588,10 +2504,6 @@ const 한벌돌리기 = (단품곁다리) => {
     let 알릴예약 = 0;
     const 곧알림 = () => { if (!알릴예약) 알릴예약 = setTimeout(() => { 알릴예약 = 0; 알림(); }, 700); };
     알림훅 = 곧알림;
-    const 조용해지면 = (일) => {
-      const 재 = () => { if (곁다리표.다됨 && !찾는중 && !window.VP조회중 && Date.now() - 마지막일 > 1500) 일(); else setTimeout(재, 400); };
-      setTimeout(재, 400);
-    };
     (async () => {
       /* 10-25 [새 지시 보인 이름만] — 전체 이름표 모으기·7일 처음부터·새 등록 더하기를 없앴다. 저장된 「찾은 것 모음」만 읽는다. */
       let 옛 = null;
@@ -2604,7 +2516,7 @@ const 한벌돌리기 = (단품곁다리) => {
       곁다리표.다됨 = true;
       window.VP말?.((단품곁다리 ? "단품" : "상품") + "찾은것모음:" + 곁다리표.이름.size + "가지(저장에서)");
       /* 10-26 [새 지시 한번에] 이 벌의 점 자료(벤더피아 아님 — 확장 저장·Firestore·깃허브)를 열 때 받아 둔다. 다 되면 `한번에` 에 알린다.
-         단품 = 조혼가구(저장)·서류관리 차수(Firestore) / 상품 = 카탈로그 목록(깃허브). 재고는 `한번에` 가 조회 뒤에 받는다. */
+         단품 = 조혼가구(저장) / 상품 = 카탈로그 목록(깃허브). 재고는 `한번에` 가 조회 뒤에 받는다. */
       한번에.들을것(() => {
         if (한번에.s.재고) stockByCode = 한번에.s.재고;
         곁다리다시칠하기();
@@ -2612,22 +2524,15 @@ const 한벌돌리기 = (단품곁다리) => {
         if (!panel.hidden && panel.dataset.name && panel._args) show(panel.dataset.name, ...panel._args);
       });
       const 내준비 = 단품곁다리
-        ? Promise.all([johon읽기.catch(() => {}), 수량받기().then(() => 곁다리다시칠하기()).catch(() => {})])
+        ? johon읽기.catch(() => {})
         : ing맞춰보기().catch(() => {});
       /* 벤더피아 아닌 자료가 끝내 늦으면(창고·깃허브가 답 없음) 단추를 한없이 붙들지 않는다 — 8초 뒤엔 그대로 준비로 치고, 늦게 오면 그때 칠한다(위 `곁다리다시칠하기`) */
       Promise.race([내준비, new Promise((r) => setTimeout(r, 8000))])
         .then(() => { 한번에.s.준비[단품곁다리 ? "단품" : "상품"] = true; 한번에.살피기(); });
       알림();       // 이미 그려진 칸이 있으면(CS등록은 이 글보다 목록이 먼저 그려진다) 칸을 다시 훑게 → 그때 `곁다리단추` 가 재고 받기를 시작한다
-      /* 뒤에서 조용히 — 단품 한 벌만: 재고조회(초록 점)·서류관리 차수·수입. 화면의 이름이 다 붙고 벤더피아가 한가해진 뒤. */
+      /* 뒤에서 조용히 — 단품 한 벌만: 재고조회(초록 점). 화면의 이름이 다 붙고 벤더피아가 한가해진 뒤. */
       /* 10-26 [새 지시 뒤 요청·멈춤] — 열 때 뒤에서 벤더피아에 요청하지 않는다: 재고조회 전체(StockList 5~6번·7MB)는 열 때 받지 않는다.
-         (10-26 [새 지시 한번에] 그 뒤: 재고는 조회 목록이 다 온 뒤 `한번에` 가 받는다 — 단추를 누르기 전에. 차수 수량은 위 `내준비` 에서 열 때 받는다.)
-         수입정보(Firestore, 상세에만 쓰임)는 조회가 끝나고 한가해진 뒤에 받는다(큰 JSON 읽기가 조회 그리기와 겹치지 않게). */
-      if (단품곁다리) {
-        조용해지면(() => {
-          수입받기().then(() => window.VP말?.("수입정보:코드" + (수입 ? 수입.size : 0) + "가지/" + 어느길))
-            .catch((e) => { 수입 = null; window.VP말?.("수입정보:못받음 " + (e && e.message ? e.message : e) + " · 길" + (어느길 || (window.VP밖에 ? "다리있음" : "다리없음"))); });
-        });
-      }
+         (10-26 [새 지시 한번에] 그 뒤: 재고는 조회 목록이 다 온 뒤 `한번에` 가 받는다 — 단추를 누르기 전에.) */
     })();
     if (단품곁다리) {
       window.VP단품단추 = 곁다리단추;

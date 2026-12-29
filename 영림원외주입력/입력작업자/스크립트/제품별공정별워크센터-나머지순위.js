@@ -17,7 +17,7 @@
     const im = (await Y.imp.list('erp_itemmats')).find((x) => x.code === code);
     if (!im || im.status !== '완료') throw new Error(code + ' 소요자재 완료 아님');
     const l = all.filter((x) => x.status === '대기'); if (!l.length) return code + ' 대기 없음';
-    for (const v of l) if (im.procs.some((p) => +p.seq === +v.seq && p.proc === v.proc)) await Y.imp.patch('erp_itemwcs', v.id, { status: '진행중' });
+    await Y.imp.claim('erp_itemwcs', l.filter((v) => im.procs.some((p) => +p.seq === +v.seq && p.proc === v.proc)).map((v) => v.id));
     Home.OpenPageSeq(500865); await Y.sleep(1800);
     await Y.iw.open(code);
     const G = (k) => Y.win('500865').document.getElementById(k);
