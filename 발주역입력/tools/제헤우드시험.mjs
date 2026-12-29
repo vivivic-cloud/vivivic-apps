@@ -18,4 +18,8 @@ assert.equal(z.차수번호('제헤우드/zh-26-25/x', 'TalkFile_AMT(ZH)26-26 Or
 for(const [차, 코, 명, 색, 답] of [['26-13', 'ZBY_LKN', 'Bjork Bed w/o Head LK', '내추럴오크 Natural Oak', 'BY_LKN'], ['26-16', 'ZBY_SSB', 'Bjork Bed w/o Head SS', '블랙 Black', 'B18_SB'], ['26-13', 'BSD-800N', 'Bjork Side Drawer 800', '', 'GSD_800N'], ['26-13', 'BSD_80OB', 'Bjork Side Table 800', '', 'GST_8B'],
   ['26-01', 'myB_W03C', 'Tori mybook D-opne 3s', '', 'myB_DO3C'], ['26-19', 'myB_W03C', 'Tori mybook 3s open bookcase', 'Cream/birch edge', 'myB_O3C'], ['26-07', 'gro2N_C', 'Growingfit end unit 3S', '', 'gro3co_C'], ['26-18', 'gro3N_W', 'Growingfit C-bookcacse 3s', 'Cream/birch edge', 'gro3co_C'],
   ['26-11', '', '그로브 선반협탁 Grove Side Table 450', '블랙 Black', 'GST_B'], ['26-10', '', 'Grove Head Panel 800', '', ''], ['26-29', 'to_3B', 'Tori 3s bookshelf', '', '']]) assert.equal(z.지금코드(차, 코, 명, 색), 답, 코 + ' ' + 명);
+{ const 겹 = ['비요크 침대 헤드 Q/K Bjork Head Q/K 비요크 침대 헤드 LK Bjork Head LK', '1610*55*792 1810*55*792', 'GH_QKN GH_LKN', '내추럴오크 Natural Oak 내추럴오크 Natural Oak'];
+  assert.deepEqual(z.겹줄풀기([[...겹, '15'], [...겹, '30'], ['헤드', '', 'GHP_N', '', '15']], 2, 0, 4), [['비요크 침대 헤드 Q/K Bjork Head Q/K', '1610*55*792', 'GH_QKN', '내추럴오크 Natural Oak', '15'], ['비요크 침대 헤드 LK Bjork Head LK', '1810*55*792', 'GH_LKN', '내추럴오크 Natural Oak', '30'], ['헤드', '', 'GHP_N', '', '15']]);
+  const 색다름 = [['', '', 'myB_O2C myB_O2B', '크림버치', '30'], ['', '', 'myB_O2C myB_O2B', '블랙', '10']]; assert.deepEqual(z.겹줄풀기(색다름, 2, 0, 4), 색다름); }
+assert.equal(z.지금코드('26-41', 'BY_SSN1', '그로브/비요크 무헤드 침대 SS Grove/Bjork Bed w/o Head SS', '내추럴오크'), 'BY_SSN');
 console.log('제헤우드서류 시험 통과');

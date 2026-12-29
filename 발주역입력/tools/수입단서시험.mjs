@@ -29,4 +29,6 @@ assert.deepEqual(단서.서류단서([줄('가', { [없칸]: '29+1PCS(AS)' }), �
 assert.deepEqual(단서.단서가름('BED · SS bed base (1P) · Oat beige', ['SS 깔판', 'Oat beige', 'oat beige', 'bed base']), { 명: 'BED · SS bed base (1P)', 단서: ['Oat beige', 'SS 깔판'] });
 assert.deepEqual(단서.단서가름('Oat beige', ['Oat beige']), { 명: 'Oat beige', 단서: [] });
 assert.deepEqual(['(K)모든랙 서랍 400 1단_화이트', '(30mm발통)모든랙 800 서랍행거 서랍_블랙', '원목 해드- 킹(K)', '(KD)플레인책장 1200 화이트 상부장', undefined].map(단서.국내), [true, true, false, false, false]);
+for(const [명, 코드, 이름] of [['비요크 침대 헤드 Q/K Bjork Head Q/K · 내추럴오크 Natural Oak · GH_QKN', ['GH_QKN'], '비요크 침대 헤드 Q/K · 내추럴오크'], ['알베로 원형 (NEW)상판 · 1200 · 크림옐로우', [], '알베로 원형 (NEW)상판 · 크림옐로우 · 1200'], ['TABLE TOP · 1600*800*11 mm · 웜그레이 #601', [], 'TABLE TOP · 1600*800*11 mm · 웜그레이 #601'],
+  ['MORI(모리)침대 KING 1660*2120*600(mm) · MORI BED- KING 1660*2120*600(mm) · KING 깔판(2P) (K bed base (2P)) · Oat beige', [], 'MORI(모리)침대 KING 1660*2120*600(mm) · KING 깔판(2P) · Oat beige'], ['gro3N_B', ['gro3N_B'], '']]) assert.deepEqual(단서.짧은이름(명), { 코드, 이름 });
 console.log('✓ 시험 통과');

@@ -49,6 +49,7 @@
     if(침) return /^26-1[67]$/.test(차) ? `B18_${침[1][0]}${침[2]}` : `BY_${침[1]}${침[2]}`;
     if(/^myB_W03[CB]$/.test(코)) return `myB_${/D-op/i.test(명) ? 'DO3' : 'O3'}${코.at(-1)}`;
     if(/^gro[23]N_[CBW]$/.test(코)) return `gro${/3S/i.test(명) ? 3 : 코[3]}co_${크림 ? 'C' : 코.at(-1)}`;
+    if(/^BY_(LK|QK|SS)[NB]1$/.test(코) && /무헤드|w\/o head/i.test(명)) return 코.slice(0, -1);   /* 침대 한 대에 첫 상자 코드만 적음 — 입고는 차수마다 1/3 · 2/3 이 같은 수량 */
     if(코 === 'gro3E_W' && 크림) return 'gro3E_C';
     if(/^B(H|HP|SD|ST)_/.test(코) || /^BSD-/.test(코)) return 'G' + 코.slice(1).replace('-', '_');
     if(/Grove Side Table 450/i.test(명)) return /^GST_[NB]$/.test(코) ? 코 : !코 && 검 ? 'GST_' + 검 : '';
@@ -59,6 +60,23 @@
     const 온 = s.rows.slice(h).map(r => r.c || []), 합 = c => c.some(t => /^\s*(s\/|sub-?)?total\b/i.test(t || ''));
     if(s.f != null && s.f > h) return 온.slice(0, s.f - h).filter(c => !합(c));
     const 끝 = 온.findIndex(합); return s.f == null || 끝 < 0 ? 온.filter(c => !합(c)) : 온.slice(0, 끝);
+  }
+  /* 서류관리가 PDF 의 붙은 두 줄을 한 칸으로 읽고 두 줄에 되풀이한 것(26-41차 비요크 헤드 Q/K 15 · LK 30, 원본 PDF 와 견줌 12-29) → 코드 차례대로 제 줄에. 칸마다 똑같이 나뉠 때만 */
+  function 겹줄풀기(몸, 코, 명, 수칸){
+    const 답 = 몸.map(r => [...r]);
+    for(let a = 0; a < 몸.length; a++){
+      const 코들 = String(몸[a][코] || '').trim().split(/\s+/), k = 코들.length; if(k < 2 || new Set(코들).size !== k || !코들.every(c => /^[a-z][a-z0-9]*[_▁-][\w▁-]+$/i.test(c))) continue;
+      const 떼 = 몸.slice(a, a + k); if(떼.length < k || 떼.some(r => r[코] !== 몸[a][코])) continue;
+      const 가름 = (t, i) => {
+        const 말 = String(t || '').trim().split(/\s+/), 조각 = i === 명 ? String(t || '').trim().split(/(?<=[a-z0-9)\]])\s+(?=[가-힣])/i) : 말.length % k ? [] : 말.reduce((m, w, j) => { (m[Math.floor(j / (말.length / k))] ||= []).push(w); return m; }, []).map(w => w.join(' '));
+        return 조각.length === k ? 조각 : null;
+      };
+      const 겹칸 = [...new Set(떼.flatMap(r => r.map((_, i) => i)))].filter(i => i !== 수칸 && 몸[a][i] && 떼.every(r => r[i] === 몸[a][i])), 나 = 겹칸.map(i => [i, 가름(몸[a][i], i)]);
+      if(!나.some(([i, m]) => i === 명 && m)) continue;   /* 제품명까지 나뉘어야 두 줄이 합쳐진 것 */
+      for(const [i, m] of 나) if(m) 떼.forEach((_, j) => { 답[a + j][i] = m[j]; });
+      a += k - 1;
+    }
+    return 답;
   }
   function 만들기(문서들, 단품들){
     const 찾개 = 단품찾개(단품들), 차수 = new Map(), 줄 = [], 본 = new Set(), 이름표 = [];
@@ -71,12 +89,13 @@
       if(본.has(표) || (/분류전/.test(d.path) && 본.has(파일꼴))) continue; 본.add(표); 본.add(파일꼴);
       if(!차수.has(n)) 차수.set(n, { 차수: 차수말(n), PO: [], CI: [] });
       const 파일 = d.path.replace(/^제헤우드\/(?!분류전)[^/]+\//, '').replace(/^제헤우드\//, ''), c = 차수.get(n); c[g].push({ 이름: 파일, 드라이브: d.driveId });
-      const 몸 = 몸줄(s, s.h || 1), 폭 = Math.max(...머.map(r => r.length)), 몇 = {}, 칸 = [];
+      let 몸 = 몸줄(s, s.h || 1); const 폭 = Math.max(...머.map(r => r.length)), 몇 = {}, 칸 = [];
       for(let i = 0; i < 폭; i++){
         let m = 머.map(r => r[i] || '').filter(Boolean).join(' '); if(!m && !몸.some(r => r[i])) continue;
         if(!m) m = '(이름 없는 칸)'; 몇[m] = (몇[m] || 0) + 1; 칸.push({ i, 열: 몇[m] > 1 ? `${m} (${몇[m]})` : m, 돈: 가격.test(m) });
       }
       const 열 = 칸.map(k => k.열), 찾 = 꼴 => 칸.find(k => 꼴.test(k.열)), 코칸 = 찾(/code/i), 명칸 = 찾(/item nam|product model/i), 색칸 = 찾(/colou?r/i), 수칸 = 찾(/order qty|qty pcs/i), 크칸 = 찾(/^size|packing size/i);
+      if(코칸 && 명칸) 몸 = 겹줄풀기(몸, 코칸.i, 명칸.i, 수칸 && 수칸.i);
       const 끝 = 몸.at(-1); if(끝 && 수칸 && !(명칸 && 끝[명칸.i]) && !(코칸 && 끝[코칸.i]) && 몸.length > 1 && 수(끝[수칸.i]) === 몸.slice(0, -1).reduce((a, r) => a + 수(r[수칸.i]), 0)) 몸.pop();   /* 글자 없이 숫자만 있는 합계 줄 */
       /* 여러 쪽 PDF 는 서류관리에 첫 쪽 표만 있음 → 나머지 제품은 품목 목록의 코드와 수량만. 더해서 서류의 전체 수량을 넘으면 안 더함 */
       if(/26-11 Ordersheet_(2차)?수정/.test(d.name.normalize('NFC')) && Array.isArray(d.cipl.items) && !d.cipl.items.some(t => t.code === 'GH_SSB')) d.cipl.items = [...d.cipl.items, { code: 'GH_SSB', qty: 5 }];   /* 원본 PDF 1쪽 끝 줄 「그로브 침대 헤드 SS 블랙 5」 를 서류관리가 못 읽음(12-26 원본에서 확인) */
@@ -117,6 +136,6 @@
     }
     return { 서류: [...차수].sort((a, b) => a[0].localeCompare(b[0])).map(a => a[1]), 줄 };
   }
-  const 것 = { 이름, 만들기, 차수번호, 차수말, 코드꼴, 지금코드 };
+  const 것 = { 이름, 만들기, 차수번호, 차수말, 코드꼴, 지금코드, 겹줄풀기 };
   if(typeof module !== 'undefined') module.exports = 것; else window.제헤우드서류 = 것;
 })();
