@@ -6783,18 +6783,18 @@ function vpnGroups(){   /* 상품명 하나 = 줄 하나 (벤더피아연동 「
 /* v613 판매량 = 벤더피아 주문관리에 올린 월별 주문 요약(벤더피아연동_주문상품/{2026-01_1} {월, 줄:[{번, 상:[{코, 량}]}]}, 만드는 셈 = 발주역입력/주문묶기.js)의 정상 주문 수량(취소·교환·반품·AS 뺌).
    그 량은 단품마다 「상품 수량 × 상품 1개에 든 그 단품 수」라 단품끼리 더하면 겹친다 → 달마다 든 수로 나눈 값 중 가장 큰 것 하나가 그 상품의 수량.
    shortcut: 달 중간에 구성이 바뀐 상품은 지금 구성으로 나눠 조금 다를 수 있음 — 정확히 하려면 주문묶기가 상품 수량을 따로 내게 */
-var VPS={raw:null,months:[],busy:null,err:'',of:null,sum:{},name:{},rank:{}};
+var VPS={raw:null,months:[],busy:null,err:'',of:null,sum:{},nm:{},name:{},rank:{}};
 function vpsLoad(){
   if(VPS.raw)return Promise.resolve();
   if(VPS.busy)return VPS.busy;
   if(!db||!db.readCol)return Promise.resolve();
   VPS.err='';
   VPS.busy=db.readCol(VP_PATH+'벤더피아연동_주문상품').then(function(ds){
-    var raw={},ms={};
+    var raw={},ms={},nm={};
     ds.forEach(function(d){var m=String(d['월']||'');if(!/^\d{4}-\d{2}$/.test(m))return;ms[m]=1;
       (d['줄']||[]).forEach(function(r){var k=vpKey(r['번']);(r['상']||[]).forEach(function(x){var c=vpKey(x['코']),q=Number(x['량'])||0;if(!c||!q)return;
-        var P=raw[c]=raw[c]||{},M=P[m]=P[m]||{};M[k]=(M[k]||0)+q;});});});
-    VPS.raw=raw;VPS.months=Object.keys(ms).sort();VPS.of=null;VPS.busy=null;
+        nm[c]=String(x['명']||'').trim();var P=raw[c]=raw[c]||{},M=P[m]=P[m]||{};M[k]=(M[k]||0)+q;});});});
+    VPS.raw=raw;VPS.nm=nm;VPS.months=Object.keys(ms).sort();VPS.of=null;VPS.busy=null;
   }).catch(function(e){VPS.busy=null;VPS.err='판매량을 읽지 못했습니다: '+errText(e);});
   return VPS.busy;
 }
@@ -6805,8 +6805,9 @@ function vpsOf(code){   /* 상품코드 → 판매량 */
       var n={};p.codes.forEach(function(x){var k=vpKey(x);n[k]=(n[k]||0)+1;});
       VPS.sum[c]=Object.keys(P).reduce(function(a,m){return a+Math.max.apply(null,Object.keys(P[m]).map(function(k){return Math.round(P[m][k]/(n[k]||1));}));},0);});
     /* v614 상품명 수량·순위 = 늘 전체 목록 기준(찾기·판매상태로 줄여 봐도 안 바뀜). 같은 수량 = 같은 순위, 0 = 순위 없음 */
-    var had={};VPS.name={};VPS.rank={};
-    (VP.prods||[]).forEach(function(p){var c=vpKey(p.code),k=p.name+'\n'+c;if(had[k])return;had[k]=1;VPS.name[p.name]=(VPS.name[p.name]||0)+(VPS.sum[c]||0);});
+    var own={};VPS.name={};VPS.rank={};   /* 한 상품코드가 두 상품명에 있으면 주문에 적힌 상품명 한 곳에만 셈 */
+    (VP.prods||[]).forEach(function(p){var c=vpKey(p.code);if(!(c in own)||p.name===VPS.nm[c])own[c]=p.name;});
+    Object.keys(own).forEach(function(c){VPS.name[own[c]]=(VPS.name[own[c]]||0)+(VPS.sum[c]||0);});
     var last=-1,at=0;Object.keys(VPS.name).filter(function(k){return VPS.name[k]>0;}).sort(function(a,b){return VPS.name[b]-VPS.name[a];}).forEach(function(k,i){if(VPS.name[k]!==last){last=VPS.name[k];at=i+1;}VPS.rank[k]=at;});}
   return VPS.sum[vpKey(code)]||0;
 }
@@ -6870,6 +6871,11 @@ function vpnGoodsPop(code){   /* 단품 단추 누름 = 단품 팝업 (popup) */
   vpnModal._go.href='https://vendorpia.com/System/Master/goods.aspx#vp-q='+encodeURIComponent(g.code);
   vpnModal.hidden=false;
 }
+function vpnCombos(G){   /* v614 단품 구성(단품코드·수량)이 같은 상품코드끼리 한 덩이 — 단품은 한 번만 보임. 구성이 다르면 따로 */
+  var by={},out=[];
+  G.items.forEach(function(p){var k=p.codes.map(vpKey).sort().join('\n'),o=by[k];if(!o){o=by[k]={codes:p.codes,items:[]};out.push(o);}o.items.push(p);});
+  return out;
+}
 function vpnChips(p){   /* partChips: 단품코드 「a+a+b」 → [a] [a] [b] */
   var box=h('div',{class:'vp-chips'});
   p.codes.forEach(function(c){
@@ -6879,12 +6885,12 @@ function vpnChips(p){   /* partChips: 단품코드 「a+a+b」 → [a] [a] [b] *
   });
   return box;
 }
-function vpnShow(G){   /* 상품 상세 창 (show) — 상품코드마다 한 덩이 */
+function vpnShow(G){   /* 상품 상세 창 (show) — 단품 구성마다 한 덩이(v614) */
   vpnPop();vpnModal.hidden=true;
   vpnPanel._t.textContent=G.name;
-  vpnPanel._b.replaceChildren.apply(vpnPanel._b,G.items.map(function(p){
-    var dl=vpnDl([['상품코드',p.code],['상품명',p.name],['판매상태',p.st],['단품코드',p.codes.join('+')]]);
-    dl.append(h('dt',{},'단품명'),h('dd',{},vpnChips(p)));return dl;}));
+  vpnPanel._b.replaceChildren.apply(vpnPanel._b,vpnCombos(G).map(function(o){
+    var dl=vpnDl([['상품코드',uniq(o.items.map(function(p){return p.code;})).join(', ')],['상품명',G.name],['판매상태',uniq(o.items.map(function(p){return p.st;})).join(', ')],['단품코드',o.codes.join('+')]]);
+    dl.append(h('dt',{},'단품명'),h('dd',{},vpnChips(o)));return dl;}));
   vpnPanel.hidden=false;
 }
 function renderVpNames(){
@@ -6914,13 +6920,16 @@ function renderVpNames(){
       var b=h('button',{type:'button'});vpnLabel(b,G.name,G.items.map(function(p){return p.code;}),false);
       if(onName===G.name)b.classList.add('on');
       b.addEventListener('click',function(){tw.querySelectorAll('.vpn-gl button.on').forEach(function(x){x.classList.remove('on');});b.classList.add('on');vpnShow(G);});
-      var chips=h('div',{class:'vp-chips'});G.items.forEach(function(p){Array.prototype.slice.call(vpnChips(p).childNodes).forEach(function(c){chips.append(c);});});
+      var cs=vpnCombos(G);
       rows.push(h('tr',{class:'vpnh'+(op?' open':'')},
-        h('td',{class:'vpn-m'},h('div',{class:'vpn-mw'},arr,h('div',{class:'vpn-gl'},b))),h('td',{class:'vpn-n'},num(vpsGroup(G)),VPS.raw&&VPS.rank[G.name]?h('small',{},VPS.rank[G.name].toLocaleString()+'위'):''),h('td',{class:'vpn-c'},chips),
+        h('td',{class:'vpn-m'},h('div',{class:'vpn-mw'},arr,h('div',{class:'vpn-gl'},b))),h('td',{class:'vpn-n'},num(vpsGroup(G)),VPS.raw&&VPS.rank[G.name]?h('small',{},VPS.rank[G.name].toLocaleString()+'위'):''),h('td',{class:'vpn-c'},cs.map(vpnChips)),
         h('td',{class:'mono'},G.items.map(function(p){return p.code;}).join(', ')),h('td',{},uniq(G.items.map(function(p){return p.st;})).join(', ')),
-        h('td',{class:'mono w'},G.items.map(function(p){return p.codes.join('+');}).join(', ')),h('td',{}),h('td',{})));
-      if(op)G.items.forEach(function(p){p.codes.forEach(function(c,ci){var e=vpnErp(c),one=vpnChips({codes:[c]});
-        rows.push(h('tr',{class:'vpnd'},h('td',{class:'vpn-m'}),h('td',{class:'vpn-n'},ci?'':num(vpsOf(p.code))),h('td',{class:'vpn-c'},one),h('td',{class:'mono'},p.code),h('td',{},p.st),h('td',{class:'mono'},c),
+        h('td',{class:'mono w'},cs.map(function(o){return h('div',{},o.codes.join('+'));})),h('td',{}),h('td',{})));
+      var had={};
+      if(op)cs.forEach(function(o){var pc=uniq(o.items.map(function(p){return p.code;})).join(', '),st=uniq(o.items.map(function(p){return p.st;})).join(', '),
+          q=o.items.reduce(function(a,p){var k=vpKey(p.code);if(had[k])return a;had[k]=1;return a+vpsOf(p.code);},0);
+        o.codes.forEach(function(c,ci){var e=vpnErp(c),one=vpnChips({codes:[c]});
+        rows.push(h('tr',{class:'vpnd'},h('td',{class:'vpn-m'}),h('td',{class:'vpn-n'},ci?'':num(q)),h('td',{class:'vpn-c'},one),h('td',{class:'mono'},pc),h('td',{},st),h('td',{class:'mono'},c),
           h('td',{class:'mono'},e?e.code:''),h('td',{},e?h('span',{class:'chip'},e.status):'')));});});
     });
     tw.replaceChildren(h('table',{},h('thead',{},h('tr',{},[VPN_COLS[0],'판매량'].concat(VPN_COLS.slice(1)).map(function(c,j){var i=j===1?'판매량':j?j-1:0,first=j===1?-1:1;if(i>4)return h('th',{},c);var on=VPN.k===i,d=on&&VPN.dir<0;   /* 영림원 품번·상태 = 펼친 줄에만 있어 정렬 없음 */
