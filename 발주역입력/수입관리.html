@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.67.0
-     v1.67.0(12-29): 사장님 「발주서 확정후 라트생성누르면 해당 단품수량으로 라트 발행되게 하고 이를 중국업체에 제품명으로 어느 제품에 붙여야 하는지 설명하는 엑셀파일도 같이 생성되게 해줘」 — 「확정한 발주」 표에 「라트생성」·「엑셀」. 벤더피아 라트(Lot)는 누를 때만 만듦
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.68.0
+     v1.68.0(12-29): 사장님 「발주서 확정후 라트생성누르면 해당 단품수량으로 라트 발행되게 하고 이를 중국업체에 제품명으로 어느 제품에 붙여야 하는지 설명하는 엑셀파일도 같이 생성되게 해줘」 — 「확정한 발주」 표에 「라트생성」·「엑셀」. 벤더피아 라트(Lot)는 누를 때만 만듦
+     v1.67.0(12-29): 사장님 「단품매칭 수입서류명에 수량도 적어줘」 · 「확인필요 시 수량이 많은것이 위로 나타나게 해줘」 — 제품명 뒤 「수량 N」(차수마다 CI, 없으면 발주서) · 누르면 차수별 · 「확인 필요」 켜면 그 수량 많은 순
      v1.66.1(12-29): 사장님 「그럼 시아이에서 색상구분 연결 못하니?」 · 「그럼 그렇게 연결해서 매칭완료 하면 되잖아」 — 해피코 25-17차 CI 플로우 책상(색 없는 완제품 60개)을 같은 차수 발주서의 색별 30개로 상판·가로대·원통다리에 이음(tools/수입서류단품.py `플로우세트`, `단품.확` = 크기 견주기 안 함)
      v1.66.0(12-28): 사장님 「수입관리 발주시 차수 자동으로 기본입력 안하나요?」 · 「그럼 발주를 시작하면 - 제품선택등 ...이것부터 불러와」 — 저장된 자료로 차수를 바로 채움(옆에 「언제 기준」). 제품을 고르거나 수량을 넣으면 벤더피아 차수부터 받아 맞춤. 직접 적은 차수는 그대로
      v1.65.1(12-28): CI 날짜가 입고일보다 뒤로 적힌 차수(DELUX 26-06차)도 받은 차수로 봄
@@ -267,6 +268,7 @@ html,body{height:100%;overflow:hidden}
 .묶머리{position:sticky;top:0;z-index:2;background:#fff;border-top:0;font-size:11.5px;font-weight:700;color:var(--vg-muted)}
 .묶 .작은사진{width:56px;height:56px;object-fit:contain}
 .묶 h3{font-size:12.5px;line-height:1.4;padding:2px 0;font-weight:800;color:var(--vg-ink);overflow-wrap:anywhere}
+.제수{border:0;background:none;padding:0 2px;font:inherit;font-weight:700;color:#1F6FA8;cursor:pointer;white-space:nowrap}.묶 h3 .제차{display:block;margin:2px 0 0;line-height:1.5}
 .묶 h3 small{font-weight:600;font-size:10.5px;color:var(--vg-muted);margin-left:6px}
 .묶 .체들{padding-left:9px;border-left:3px solid #C7C7C3}
 .묶 .vp-goods-list,.묶 .vp-goods-list button{min-width:0;max-width:100%}.묶 .vp-goods-list button{white-space:normal;text-align:left;overflow-wrap:anywhere}
@@ -340,7 +342,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.67.0</div>
+  <div class="badge">v1.68.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -658,6 +660,14 @@ function 내용표(들, 앞글){
 }
 /* v1.18.0 단품매칭 — 한 묶음 = 같은 제품명(v1.24.0 대표키). 상 = 모든 줄이 한 단품이면 맞음, 일부만·섞임이면 확인 */
 let 매칭앞 = null;
+/* v1.67.0 제품명의 수량 — 차수마다 CI(실제 받은 수량), 없으면 발주서. 둘을 안 더하고, 같은 표가 두 시트·두 파일에 있으면 큰 쪽 하나만 */
+const 펼수 = new Set();
+function 차수량(나온){
+  const 맵 = new Map();
+  for(const r of 나온){ if(!(r.양 > 0)) continue; if(!맵.has(r.차수)) 맵.set(r.차수, { CI: new Map(), PO: new Map(), 날: '' }); const c = 맵.get(r.차수), m = c[r.서류]; if(!m) continue; m.set(r.표, (m.get(r.표) || 0) + r.양); if(r.날짜 > c.날) c.날 = r.날짜; }
+  return [...맵].map(([차수, c]) => { const 갈 = c.CI.size ? 'CI' : 'PO'; return { 차수, 갈: 갈 === 'CI' ? 'CI' : '발주서', 날: c.날, 양: Math.max(0, ...c[갈].values()) }; }).sort((a, b) => b.날.localeCompare(a.날));
+}
+const 수량글 = n => { const 줄 = n.차수들.map(c => `${c.차수} ${c.갈} ${c.양.toLocaleString()}`), 폄 = 펼수.has(n.키); return n.수량 ? ` <button type="button" class="제수" data-제수="${글(n.키)}" aria-expanded="${폄}" title="${글(줄.join('\n'))}">수량 ${n.수량.toLocaleString()}</button>${폄 ? `<small class="제차">${줄.map(글).join('<br>')}</small>` : ''}` : ' <small>수량 0</small>'; };
 const 매칭들 = (k = 업) => 매칭자료(k).들;
 function 매칭자료(k){
   if(!매칭앞 || 매칭앞.내용 !== 내용 || 매칭앞.입고 !== 입고 || 매칭앞.코드명 !== 코드명) 매칭앞 = { 내용, 입고, 코드명, 곳: new Map() };
@@ -667,7 +677,7 @@ function 매칭자료(k){
     const 단 = x.단품; if(!단 || !단.명키) continue;
     const 키 = 대표키(단); if(!맵.has(키)) 맵.set(키, { 키, 명: '', 명들: new Set(), 색: [], 후보: [], 나온: [], 줄들: [], 적힌: false });
     const n = 맵.get(키); n.명들.add(단.명); n.줄들.push(x); if(Object.keys(x.값).some(h => /code|벤더코드|^item no$/i.test(h))) n.적힌 = true; if(단.명.length > n.명.length) n.명 = 단.명; if(단.색) n.색 = 단.색;
-    n.후보.push(...단.코드, ...단.후보.flatMap(c => c.split('+'))); n.나온.push({ 차수: x.차수, 날짜: d.날, 양: 단.양 || 0, 서류: x.서류 });
+    n.후보.push(...단.코드, ...단.후보.flatMap(c => c.split('+'))); n.나온.push({ 차수: x.차수, 날짜: d.날, 양: 단.양 || 0, 서류: x.서류, 표: d });
   }
   const 들 = [...맵.values()], 단서 = 입고 ? 수입단서.찾기(들, 내입고(k).map(r => ({ ...r, 발주: 수로(r.발주), 입고: 수로(r.입고) }))) : new Map();
   for(const n of 들){
@@ -687,7 +697,7 @@ function 매칭자료(k){
     for(const c of 이름후.slice(0, 5)) 넣기(c);
     const 하나 = n.이은.size === 1 && [...n.이은][0];
     n.상 = n.수동 ? (n.수동.코드들.length ? '맞음' : n.목록.size ? '확인' : '없음') : n.서류코드 ? '맞음' : 하나 && 하나[1].단서 ? '단서' : 하나 && !안된 ? '맞음' : n.목록.size ? '확인' : '없음';
-    n.체크 = n.수동 ? n.수동.코드들 : n.서류코드 || (n.상 === '맞음' ? 하나[0].split('+') : []);
+    n.체크 = n.수동 ? n.수동.코드들 : n.서류코드 || (n.상 === '맞음' ? 하나[0].split('+') : []); n.차수들 = 차수량(n.나온); n.수량 = n.차수들.reduce((a, c) => a + c.양, 0);
   }
   const 답 = { 들: 들.sort((a, b) => a.명.localeCompare(b.명, 'ko', { numeric: true })), 맵 }; 매칭앞.곳.set(k, 답); return 답;
 }
@@ -706,11 +716,11 @@ function 매칭쪽(k){
   const 칩 = 확인칩(들.filter(n => 확인필요(n.상)).length, 부단추); if(부단추 && 부피칸) return 칩 + 부피칸들(k);
   let h = 칩 + `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '구매입고 다시 받기' : '구매입고로 후보 찾기'}</button><span class="표자리" style="padding:0">${글(입고말)}</span></div>`
     + `<div class="표통">${들.length ? `<div class="묶머리${사진업체.includes(k) ? ' 묶 사진' : ''}">${사진업체.includes(k) ? '<span></span>' : ''}<span>서류상 제품명</span><span>벤더피아 단품명</span></div>` : ''}`;
-  for(const n of 들){
+  for(const n of 단필 ? [...들].sort((a, b) => b.수량 - a.수량) : 들){
     if(!보일묶(n, 단필)) continue;
     const 딴 = [...n.명들].filter(m => m !== n.명);
     const 그림 = 사진[사진명[n.키들.find(a => 사진명[a])]];
-    h += `<section class="묶 ${n.상}${사진업체.includes(k) ? ' 사진' : ''}">${그림 ? `<img class="작은사진" src="${글(그림)}" alt="제품 사진">` : 사진업체.includes(k) ? '<span></span>' : ''}<h3${딴.length ? ` title="${글('서류에 다르게 적힌 꼴\n' + 딴.join('\n'))}"` : ''}>${글(n.명)}</h3>${체들(n, 5, true)}</section>`;
+    h += `<section class="묶 ${n.상}${사진업체.includes(k) ? ' 사진' : ''}">${그림 ? `<img class="작은사진" src="${글(그림)}" alt="제품 사진">` : 사진업체.includes(k) ? '<span></span>' : ''}<h3${딴.length ? ` title="${글('서류에 다르게 적힌 꼴\n' + 딴.join('\n'))}"` : ''}>${글(n.명)}${수량글(n)}</h3>${체들(n, 5, true)}</section>`;
   }
   return h + (내용 ? (들.length ? '' : '<div class="state"><div class="big">글로 옮긴 서류가 없는 업체입니다</div></div>') : '<div class="state"><div class="big">서류 내용을 읽는 중입니다…</div></div>') + '</div>';
 }
@@ -728,7 +738,7 @@ async function 입고받기(){
   else 입고말 = 답.로그인 === false ? '벤더피아 로그인이 필요합니다. 열린 벤더피아 탭에서 로그인한 뒤 다시 눌러 주세요.' : `구매입고를 받지 못했습니다: ${답.까닭 || '답 없음'}. 벤더피아연동이 깔린 컴퓨터의 크롬에서 됩니다.`;
   그리기();
 }
-document.getElementById('속').addEventListener('click', e => { if(e.target.closest('[data-입고]')) 입고받기(); });
+document.getElementById('속').addEventListener('click', e => { if(e.target.closest('[data-입고]')) 입고받기(); const 수 = e.target.closest('[data-제수]'); if(수){ const 키 = 수.dataset.제수; 펼수.delete(키) || 펼수.add(키); 그리기(); [...document.querySelectorAll('#속 [data-제수]')].find(b => b.dataset.제수 === 키)?.focus({ preventScroll: true }); } });
 /* v1.19.0 업체 박스 순서 — 오늘부터 거꾸로 1년 건수. 단가는 넣지 않음 */
 async function 입고순적기(){
   const 한해 = new Date(); 한해.setFullYear(한해.getFullYear() - 1); const 부터 = 한해.toLocaleDateString('sv-SE'), 업체 = {};
@@ -1141,7 +1151,7 @@ async function 벤올리기(k, 차){
   try{ await 확정적기(k, 차, 옛 => 옛 && { ...옛, 벤 }); }catch(e){ 벤상태('벤더피아 등록 결과를 저장하지 못했습니다. 「다시 확인」을 눌러 주세요', true); }
   if(업 === k) 그리기(); 셈말(벤.상태 === '등록됨' ? `벤더피아에 등록했습니다: ${벤.번호}` : `벤더피아: ${벤.말}`);
 }
-/* v1.67.0 라트생성 — 확정한 발주의 단품 수량만큼 벤더피아 라트(Lot)를 만들고, 어느 제품에 붙이는지 적은 업체용 엑셀을 받음(라트엑셀.js). 누를 때만.
+/* v1.68.0 라트생성 — 확정한 발주의 단품 수량만큼 벤더피아 라트(Lot)를 만들고, 어느 제품에 붙이는지 적은 업체용 엑셀을 받음(라트엑셀.js). 누를 때만.
    송장번호를 먼저 창고에 적고 만듦 → 끊겨서 다시 눌러도 그 번호로 만든 수를 세어 모자란 만큼만. 바코드 = 창고 `_라트_업체_차수`(단가 없음), 폰에서도 엑셀을 다시 받음 */
 const 라트중 = d => !!d.라트 && d.라트.상태 === '만드는중' && Date.now() - Date.parse(d.라트.때 + '+09:00') < 600e3, 라트자리 = (k, 차) => window.fbRead.doc(window.db, ...창고자리, `_라트_${k}_${차}`);
 const 엑셀꾸밈 = () => window.ExcelJS ? null : new Promise((됨, 안됨) => { const t = document.createElement('script'); t.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'; t.integrity = 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz'; t.crossOrigin = 'anonymous'; t.onload = 됨; t.onerror = () => { t.remove(); 안됨(new Error('엑셀 도구를 받지 못했습니다. 인터넷을 확인해 주세요')); }; document.head.append(t); });

@@ -1,4 +1,4 @@
-/* 수입관리 「라트생성」(v1.67.0)을 처음부터 끝까지 — 벤더피아는 전부 가짜, 창고는 읽기만(쓰기는 기억 속). 실제 라트는 안 만듦.
+/* 수입관리 「라트생성」(v1.68.0)을 처음부터 끝까지 — 벤더피아는 전부 가짜, 창고는 읽기만(쓰기는 기억 속). 실제 라트는 안 만듦.
    쓰는 법: PLAYWRIGHT=… CHROME=… S=그림자리/(선택) node 발주역입력/tools/라트생성시험.mjs (저장소 뿌리에서) */
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT), 뿌리 = path.resolve(import.meta.dirname, '..', '..');
