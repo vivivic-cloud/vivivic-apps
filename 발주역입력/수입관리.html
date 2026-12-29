@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.66.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.67.0
+     v1.67.0(12-29): 사장님 「발주서 확정후 라트생성누르면 해당 단품수량으로 라트 발행되게 하고 이를 중국업체에 제품명으로 어느 제품에 붙여야 하는지 설명하는 엑셀파일도 같이 생성되게 해줘」 — 「확정한 발주」 표에 「라트생성」·「엑셀」. 벤더피아 라트(Lot)는 누를 때만 만듦
      v1.66.1(12-29): 사장님 「그럼 시아이에서 색상구분 연결 못하니?」 · 「그럼 그렇게 연결해서 매칭완료 하면 되잖아」 — 해피코 25-17차 CI 플로우 책상(색 없는 완제품 60개)을 같은 차수 발주서의 색별 30개로 상판·가로대·원통다리에 이음(tools/수입서류단품.py `플로우세트`, `단품.확` = 크기 견주기 안 함)
      v1.66.0(12-28): 사장님 「수입관리 발주시 차수 자동으로 기본입력 안하나요?」 · 「그럼 발주를 시작하면 - 제품선택등 ...이것부터 불러와」 — 저장된 자료로 차수를 바로 채움(옆에 「언제 기준」). 제품을 고르거나 수량을 넣으면 벤더피아 차수부터 받아 맞춤. 직접 적은 차수는 그대로
      v1.65.1(12-28): CI 날짜가 입고일보다 뒤로 적힌 차수(DELUX 26-06차)도 받은 차수로 봄
@@ -339,7 +340,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.66.1</div>
+  <div class="badge">v1.67.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -356,7 +357,7 @@ a.chip{text-decoration:none}
 <script src="입고차수.js?v=6"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=4"></script>
-<script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=2"></script><script src="발주서틀.js?v=2"></script>
+<script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=2"></script><script src="발주서틀.js?v=2"></script><script src="라트엑셀.js?v=1"></script>
 <script src="칸넓이.js?v=7"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
 <script>
@@ -1140,20 +1141,44 @@ async function 벤올리기(k, 차){
   try{ await 확정적기(k, 차, 옛 => 옛 && { ...옛, 벤 }); }catch(e){ 벤상태('벤더피아 등록 결과를 저장하지 못했습니다. 「다시 확인」을 눌러 주세요', true); }
   if(업 === k) 그리기(); 셈말(벤.상태 === '등록됨' ? `벤더피아에 등록했습니다: ${벤.번호}` : `벤더피아: ${벤.말}`);
 }
+/* v1.67.0 라트생성 — 확정한 발주의 단품 수량만큼 벤더피아 라트(Lot)를 만들고, 어느 제품에 붙이는지 적은 업체용 엑셀을 받음(라트엑셀.js). 누를 때만.
+   송장번호를 먼저 창고에 적고 만듦 → 끊겨서 다시 눌러도 그 번호로 만든 수를 세어 모자란 만큼만. 바코드 = 창고 `_라트_업체_차수`(단가 없음), 폰에서도 엑셀을 다시 받음 */
+const 라트중 = d => !!d.라트 && d.라트.상태 === '만드는중' && Date.now() - Date.parse(d.라트.때 + '+09:00') < 600e3, 라트자리 = (k, 차) => window.fbRead.doc(window.db, ...창고자리, `_라트_${k}_${차}`);
+const 엑셀꾸밈 = () => window.ExcelJS ? null : new Promise((됨, 안됨) => { const t = document.createElement('script'); t.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'; t.integrity = 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz'; t.crossOrigin = 'anonymous'; t.onload = 됨; t.onerror = () => { t.remove(); 안됨(new Error('엑셀 도구를 받지 못했습니다. 인터넷을 확인해 주세요')); }; document.head.append(t); });
+async function 라트받기(k, 차, 바코드){
+  await 엑셀꾸밈(); if(!바코드){ const s = await window.fbRead.getDoc(라트자리(k, 차)); if(!s.exists()) throw new Error('저장된 라트가 없습니다. 「라트생성」을 다시 눌러 주세요'); 바코드 = s.data().바코드; }
+  const d = 확정(k)[차], 줄 = 발줄들(k, d.틀), 값 = p => (줄.get(p.키) || { 값: {} }).값;
+  const 묶 = await 라트엑셀.만들기(ExcelJS, `HPC ${차}  LOT / BARCODE`, d.제품.map(p => ({ 코드: 값(p)['code#'] || '', 명: p.명, 영문: 값(p)['ITEM NAME\n(ENG)'] || '', 양: p.양, 코드들: p.코드들 })), 바코드, c => 코드명.get(c) || c);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([묶], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = `HPC-${차}차_LOT.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function 라트생성(k, 차){
+  const d = 확정(k)[차], 줄 = 확정줄(d.제품), 장 = 줄.reduce((a, [, n]) => a + n, 0), 적 = 라트 => 확정적기(k, 차, 옛 => 옛 && { ...옛, 라트: { ...옛.라트, ...라트, 때: 이때() } });
+  if(!confirm(`${차}차 라트를 벤더피아에 만들까요?\n단품 ${줄.length}개, 라트 ${장.toLocaleString()}장`)) return;
+  let 송장 = (d.라트 || {}).송장, 답;
+  if(!송장){ 답 = await 벤묻기('라트준비', k, { 줄 }, 셈말); if(답.로그인 !== true) return 셈말(확장말(답)); if(!답.송장) return 셈말(답.까닭 || '벤더피아 탭을 새로고침한 뒤 다시 눌러 주세요'); 송장 = 답.송장; }
+  try{ await 엑셀꾸밈(); await 확정적기(k, 차, 옛 => { if(!옛) throw new Error('확정한 발주가 없습니다'); if(라트중(옛)) throw new Error('다른 화면에서 라트를 만드는 중입니다'); 송장 = (옛.라트 || {}).송장 || 송장; return { ...옛, 라트: { 상태: '만드는중', 송장, 때: 이때() } }; }); }
+  catch(e){ return 셈말(e.message); }
+  그리기(); 답 = await 벤묻기('라트만들기', k, { 줄, 송장 }, 셈말);
+  if(답.결과 !== '만듦'){ const 말 = 답.로그인 === true && 답.까닭 || 확장말(답); await 적({ 상태: '안됨', 말 }).catch(() => {}); if(업 === k) 그리기(); return 셈말(`라트: ${말}`); }
+  try{ await window.fbRead.setDoc(라트자리(k, 차), { 바코드: 답.바코드, 때: 이때() }); await 적({ 상태: '됨', 장, 말: '' }); }catch(e){ 벤상태('만든 라트를 저장하지 못했습니다. 「라트생성」을 다시 눌러 주세요', true); }
+  if(업 === k) 그리기(); try{ await 라트받기(k, 차, 답.바코드); 셈말(`라트 ${장.toLocaleString()}장을 만들었습니다`); }catch(e){ 셈말(`라트는 만들었습니다. 엑셀: ${e.message}`); }
+}
+const 라트칸 = (d, c) => { const r = d.라트 || {}; return r.상태 === '됨' ? `${r.장.toLocaleString()}장 <button type="button" class="chip" data-라트엑셀="${글(c)}">엑셀</button>` : 라트중(d) ? '만드는 중' : d.벤.상태 === '등록됨' ? `<button type="button" class="chip" data-라트="${글(c)}">라트생성</button>${r.상태 ? `<br><small class="나쁨">${글(r.말 || '확인 필요')}</small>` : ''}` : ''; };
 const 등록중 = d => d.벤.상태 === '등록중' && Date.now() - Date.parse(d.벤.때 + '+09:00') < 180e3;
 const 벤말 = { 등록됨: '등록됨', 등록중: '등록 중', 다름: '확인 필요', 안됨: '등록 안 됨', 모름: '확인 필요', 대기: '등록 안 됨' };
 function 확정표(k){
   const 들 = 확정순(k); if(!들.length) return '';
-  return `<h3>확정한 발주</h3><div class="표통"><table class="dpr-t 확표"><thead><tr><th>차수</th><th>벤더피아 구매발주</th><th>영림원</th><th>발주일</th><th>상차요청일</th><th>수량</th><th aria-label="확정 취소"></th></tr></thead><tbody>${들.map(c => { const d = 확정(k)[c], 중 = 등록중(d), 됨 = d.벤.상태 === '등록됨', 줄 = 확정줄(d.제품), 빈 = 줄.filter(([a]) => 품빈(품값(k, a, 코드명.get(a) || '')).length).length;
-    return `<tr data-key="${글(c)}"><td>${글(c)}차</td><td>${됨 ? `등록됨 ${글(d.벤.번호)}` : `<span class="${중 ? '' : '나쁨'}" title="${글(d.벤.말 || '')}">${중 ? '등록 중' : 벤말[d.벤.상태 === '등록중' ? '모름' : d.벤.상태]}</span>${중 ? '' : ` <button type="button" class="chip" data-확다시="${글(c)}">${['안됨', '대기'].includes(d.벤.상태) ? '다시 등록' : '다시 확인'}</button>${d.벤.말 ? `<br><small>${글(d.벤.말)}</small>` : ''}`}`}</td><td><a href="${글(자리글(k, '영림원', '품목등록'))}" data-확볼="${글(c)}">${(d.영 || {}).Order ? '수입Order 보냄' : (d.영 || {}).품목 ? '품목등록 보냄' : '등록 대기'}</a>${빈 && !(d.영 || {}).품목 ? ` <small>필수 빈칸 ${빈}</small>` : ''}</td><td>${글(d.발주일)}</td><td>${글(d.상차일)}</td><td class="num">${줄.reduce((a, [, n]) => a + n, 0).toLocaleString()}</td><td>${중 ? '' : `<button type="button" class="chip" data-확취소="${글(c)}">확정 취소</button>`}</td></tr>`; }).join('')}</tbody></table></div>`;
+  return `<h3>확정한 발주</h3><div class="표통"><table class="dpr-t 확표"><thead><tr><th>차수</th><th>벤더피아 구매발주</th><th>라트</th><th>영림원</th><th>발주일</th><th>상차요청일</th><th>수량</th><th aria-label="확정 취소"></th></tr></thead><tbody>${들.map(c => { const d = 확정(k)[c], 중 = 등록중(d), 됨 = d.벤.상태 === '등록됨', 줄 = 확정줄(d.제품), 빈 = 줄.filter(([a]) => 품빈(품값(k, a, 코드명.get(a) || '')).length).length;
+    return `<tr data-key="${글(c)}"><td>${글(c)}차</td><td>${됨 ? `등록됨 ${글(d.벤.번호)}` : `<span class="${중 ? '' : '나쁨'}" title="${글(d.벤.말 || '')}">${중 ? '등록 중' : 벤말[d.벤.상태 === '등록중' ? '모름' : d.벤.상태]}</span>${중 ? '' : ` <button type="button" class="chip" data-확다시="${글(c)}">${['안됨', '대기'].includes(d.벤.상태) ? '다시 등록' : '다시 확인'}</button>${d.벤.말 ? `<br><small>${글(d.벤.말)}</small>` : ''}`}`}</td><td>${라트칸(d, c)}</td><td><a href="${글(자리글(k, '영림원', '품목등록'))}" data-확볼="${글(c)}">${(d.영 || {}).Order ? '수입Order 보냄' : (d.영 || {}).품목 ? '품목등록 보냄' : '등록 대기'}</a>${빈 && !(d.영 || {}).품목 ? ` <small>필수 빈칸 ${빈}</small>` : ''}</td><td>${글(d.발주일)}</td><td>${글(d.상차일)}</td><td class="num">${줄.reduce((a, [, n]) => a + n, 0).toLocaleString()}</td><td>${중 ? '' : `<button type="button" class="chip" data-확취소="${글(c)}">확정 취소</button>`}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 async function 확정취소(k, 차){
   if(!confirm(`${차}차 발주확정을 취소할까요?`)) return;
+  const 라 = 확정(k)[차].라트; if(라 && 라.송장){ if(라트중(확정(k)[차])) return 셈말('라트를 만드는 중에는 취소할 수 없습니다'); const 답 = await 벤묻기('라트준비', k, { 줄: 확정줄(확정(k)[차].제품), 송장: 라.송장 }, 셈말); if(답.로그인 !== true) return 셈말(확장말(답)); if(답.있는 !== 0) return 셈말(답.있는 ? `벤더피아 라트 ${답.있는.toLocaleString()}장(송장번호 ${Object.values(라.송장).join(', ')})을 먼저 초기화해 주세요` : 답.까닭 || '벤더피아 라트를 확인하지 못했습니다'); }
   const 답 = await 벤묻기('준비', k, { 차수: 차 }, 셈말);
   if(답.로그인 !== true) return 셈말(확장말(답));
   if((확정(k)[차].영 || {}).Order){ const 창 = await 담당자자료.창고(), 번호 = `HPC ${차}`; if(!창) return 셈말('입력폼에 로그인한 뒤 다시 눌러 주세요'); let 주; try{ 주 = await 수입등록대기.주문찾기(창, 번호); }catch(e){ return 셈말('입력폼을 읽지 못했습니다'); } if(주) return 셈말(`입력폼 수입Order ${번호}를 먼저 지워 주세요`); }
   if(답.겹침.length) return 셈말(`벤더피아 구매발주 ${답.겹침.map(p => p.번호).join(', ')}를 먼저 삭제해 주세요`);
-  try{ await 확정적기(k, 차, 옛 => { if(옛 && 등록중(옛)) throw new Error('등록하는 중에는 취소할 수 없습니다'); return null; }); 그리기(); 셈말(`${차}차 발주확정을 취소했습니다`); }catch(e){ 셈말(/등록하는 중/.test(e.message) ? e.message : '취소하지 못했습니다. 인터넷을 확인해 주세요'); }
+  try{ await 확정적기(k, 차, 옛 => { if(옛 && 등록중(옛)) throw new Error('등록하는 중에는 취소할 수 없습니다'); if(옛 && 라트중(옛)) throw new Error('등록하는 중에는 취소할 수 없습니다'); return null; }); 그리기(); 셈말(`${차}차 발주확정을 취소했습니다`); }catch(e){ 셈말(/등록하는 중/.test(e.message) ? e.message : '취소하지 못했습니다. 인터넷을 확인해 주세요'); }
 }
 /* v1.61.0 수입Order 환율 = 하나은행 고시 「송금 보낼 때」 1단위 원화. 네이버 환율 계산기 응답(통화 이름만 보냄, 키 없음). 고시 시각은 안 와서 조회한 때를 적음.
    차례: 이 차수에 적힌 값(직접 고침 · 등록대기로 보낸 값) → 방금 조회한 값. 못 받으면 빈칸(다른 환율로 안 채움). shortcut: 엔처럼 100 단위로 고시되는 통화는 안 됨, 그런 거래처가 생기면 고칠 것 */
@@ -1261,12 +1286,14 @@ document.getElementById('속').addEventListener('input', e => {
 document.getElementById('속').addEventListener('click', e => { if(e.target.id === '번호말' || e.target.dataset.발 === '차수' && !e.target.value) 차수받기(업); });
 document.getElementById('속').addEventListener('change', e => { if(e.target.dataset.볼차 !== undefined){ 볼차들[업] = e.target.value; e.target.blur(); return 그리기(); } if(e.target.dataset.환율 !== undefined) return 환적기(e.target.value); if(e.target.dataset.단가칸 !== undefined){ 단판.줄[e.target.dataset.단가칸].단가 = Number(e.target.value.replace(/,/g, '')) || 0; return; } if(e.target.dataset.확칸){ 확판[e.target.dataset.확칸] = e.target.value.trim(); return; } if(e.target.dataset.발양 !== undefined) 시작차수(업); if(e.target.dataset.부적) 부피적기(e.target); else if(e.target.dataset.품칸) 품적기(e.target); });
 document.getElementById('속').addEventListener('click', async e => {
-  const b = e.target.closest('[data-발시작],[data-발뺌],[data-발만들기],[data-발추천],[data-발부피칸],[data-보냄],[data-확정],[data-확닫],[data-확등록],[data-확다시],[data-확취소],[data-확볼],[data-입보],[data-환조]'); if(!b) return;
+  const b = e.target.closest('[data-발시작],[data-발뺌],[data-발만들기],[data-발추천],[data-발부피칸],[data-보냄],[data-확정],[data-확닫],[data-확등록],[data-확다시],[data-확취소],[data-확볼],[data-라트],[data-라트엑셀],[data-입보],[data-환조]'); if(!b) return;
   if(b.dataset.환조 !== undefined) return 환적기(null);
   if(b.dataset.입보) return 입력폼보내기(업, b.dataset.입보);
   if('확정' in b.dataset) return 확정열기(업);
   if('확닫' in b.dataset){ 확판 = null; return 그리기(); }
   if('확등록' in b.dataset) return 확정하기();
+  if(b.dataset.라트) return 라트생성(업, b.dataset.라트);
+  if(b.dataset.라트엑셀) return 라트받기(업, b.dataset.라트엑셀).catch(x => 셈말(x.message));
   if(b.dataset.확다시) return 벤올리기(업, b.dataset.확다시);
   if(b.dataset.확취소) return 확정취소(업, b.dataset.확취소);
   if(b.dataset.확볼){ 볼차들[업] = b.dataset.확볼; return; }

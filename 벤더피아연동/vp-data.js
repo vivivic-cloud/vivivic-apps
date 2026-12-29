@@ -570,6 +570,75 @@ const VP_DATA = (() => {
     if (뒤.겹침.length) return 겹침답(뒤.겹침, 줄);
     return { 로그인: true, 결과: 답글 ? "안됨" : "모름", 까닭: 알림뽑기(답글).filter((a) => !늘.has(a))[0] || (답글 ? "벤더피아가 등록하지 않았습니다" : "벤더피아 답을 받지 못했습니다") };
   }
+  /* 12-29 [수입관리 라트생성] 사장님 「발주서 확정후 라트생성누르면 해당 단품수량으로 라트 발행되게 하고」 — ⚠ 벤더피아 쓰기 예외 아홉 번째(단품Lot 만들기). 수입관리에서 사람이 「라트생성」 을 누를 때만.
+     `{__vp:"구매발주", 일:"라트준비"|"라트만들기", 줄:[[단품코드, 수]], 송장}` → `{로그인, 결과, 까닭, 송장:{매입처번호: 송장번호}, 있는, 바코드:["단품코드\t라트번호\t바코드"]}`. 준비 = 조회만.
+     길은 라트관리.js `바코드만들기` 와 같음(벤더피아 화면이 바뀌면 둘 다 고칠 것). 송장번호 = 매입처번호+오늘+차수 — 준비 때 정해 수입관리가 창고에 적어 두고 다시 부를 때 그대로 준다
+     → 그 송장번호로 이미 만든 수를 세어 **모자란 만큼만** 만드니, 중간에 끊겨 다시 눌러도 두 번 안 만들어진다. */
+  const 라트표 = (doc, 표) => {
+    const 열쇠들 = [...doc.querySelectorAll(`#${표} th[data-ig*=":key:"]`)].map((h) => (h.dataset.ig.match(/:key:(\w+)/) || [])[1]);
+    return [...doc.querySelectorAll(`#${표} tr[data-rowkey], #${표} tr[role="row"]`)].filter((tr) => tr.cells.length === 열쇠들.length && tr.cells[0].tagName === "TD").map((tr) => Object.fromEntries(열쇠들.map((k, i) => [k, tr.cells[i].textContent.trim()])));
+  };
+  let 라트중 = false;
+  async function 라트(만들까, 줄, 송장, 알림) {
+    if (!Array.isArray(줄) || !줄.length || 줄.some(([c, n]) => !c || !(Number.isInteger(n) && n > 0))) return { 로그인: true, 결과: "안됨", 까닭: "만들 단품과 수량이 없습니다" };
+    if (라트중) return { 로그인: true, 결과: "안됨", 까닭: "라트를 만드는 중입니다. 잠시 뒤 다시 눌러 주세요" };
+    라트중 = true; foreground++;
+    try {
+      const 수 = (t) => Number(String(t || "").replace(/,/g, "")) || 0, 맨 = (t) => String(t || "").trim().toLowerCase();
+      const 문서 = async (주소, 표식, 몸) => {
+        const 답 = await 벤더피아받기(주소, { credentials: "include", cache: "no-store", ...(몸 ? { method: "POST", body: 몸 } : {}) }, "보호"), 받은글 = await 답.text(), doc = new DOMParser().parseFromString(받은글, "text/html");
+        if (doc.getElementById("txtID") || /location\.href\s*=\s*['"][^'"]*SignIn\.aspx/i.test(받은글)) throw Object.assign(new Error("로그인"), { 로그인: false });
+        if (!답.ok || (표식 && !doc.getElementById(표식))) throw new Error("벤더피아 라트 화면을 받지 못했습니다");
+        return doc;
+      };
+      알림("벤더피아 단품을 보는 중…");
+      const 목 = await 문서("/System/Master/goodsLot.aspx", "ddlSupplier"), 단품들 = 라트표(목, "oGrid"), 회사 = ([...목.scripts].map((s) => s.textContent.match(/VP_PAGE_ACCOUNT='(\d+)\|/)).find(Boolean) || [])[1];
+      if (!회사 || !단품들.length || ["goodsNo", "goodscd", "supplierNm", "optionvalue"].some((k) => !(k in 단품들[0]))) throw new Error("벤더피아 단품Lot 화면이 바뀌었습니다");
+      const 매입처 = new Map([...목.getElementById("ddlSupplier").options].map((o) => [o.text.trim(), o.value])), 탈 = [], 것들 = [];
+      for (const [코드, 양] of 줄) {
+        const 맞 = 단품들.filter((x) => 맨(x.goodscd) === 맨(코드)), 번호 = 맞.length === 1 && 매입처.get(맞[0].supplierNm);
+        if (맞.length !== 1) 탈.push(코드 + (맞.length ? "(옵션 여러 개)" : "(판매중 단품에 없음)")); else if (!/^\d+$/.test(번호 || "")) 탈.push(코드 + "(매입처번호 없음)");
+        else 것들.push({ 코드, 양, 번호, 물음: { vendorCd: 회사, goodsNo: 맞[0].goodsNo, optionValue: 맞[0].optionvalue } });
+      }
+      if (탈.length) return { 로그인: true, 결과: "안됨", 까닭: "라트를 만들 수 없는 단품: " + 탈.join(", ") };
+      const 길 = (쪽, 것, 더) => "/System/Master/" + 쪽 + "?" + new URLSearchParams({ ...것.물음, ...더 }), 송 = { ...송장 };
+      for (const 번호 of new Set(것들.map((x) => x.번호))) if (!송[번호]) {
+        if (만들까) return { 로그인: true, 결과: "안됨", 까닭: "송장번호가 정해지지 않았습니다. 다시 눌러 주세요" };
+        const 확인길 = "/System/Stock/LotNoCheckingList.aspx", 오늘 = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }), 앞 = 번호 + 오늘.replace(/-/g, "");
+        const 확 = await 문서(확인길, "txtInvoiceNo"), 글 = new URLSearchParams(new FormData(확.forms[0])), 이름 = (id) => 확.getElementById(id).name;
+        글.set(이름("dcStartDt"), 오늘); 글.set(이름("dcEndDt"), 오늘); 글.set(이름("txtInvoiceNo"), 앞); 글.append(이름("btnSearch") + ".x", "5"); 글.append(이름("btnSearch") + ".y", "5");
+        const 뒤 = await 문서(확인길, "txtInvoiceNo", 글);
+        if (!뒤.querySelector('#oGrid th[data-ig*=":key:memo:"]')) throw new Error("벤더피아 Lot입고확인 화면이 바뀌었습니다");
+        송[번호] = 앞 + (Math.max(0, ...라트표(뒤, "oGrid").filter((x) => x.memo.startsWith(앞)).map((x) => Number(x.memo.slice(앞.length))).filter(Number.isInteger)) + 1);
+      }
+      let 있는 = 0; const 바코드 = [];
+      for (const [i, 것] of 것들.entries()) {
+        알림((만들까 ? "라트를 만드는 중… " : "라트를 보는 중… ") + (i + 1) + "/" + 것들.length);
+        const 내것 = async () => 라트표(await 문서(길("goodsLotPopup.aspx", 것), "hdLotNo"), "oGrid").filter((x) => x.memo === 송[것.번호]), 합 = (l) => l.reduce((a, x) => a + 수(x.qty), 0);
+        let 들 = 만들까 || 송장[것.번호] ? await 내것() : [];
+        if (만들까) {
+          while (합(들) < 것.양) {
+            const 앞 = 합(들), 주소 = 길("goodsLotAddPopup.aspx", 것, { LotNo: "" }), doc = await 문서(주소, "tbLotNo"), [번, 수칸, 송칸, 저장] = ["tbLotNo", "tbSeq", "tbMemo", "btnSave"].map((id) => doc.getElementById(id));
+            if (!번.value || !수칸 || !송칸 || !저장 || (doc.querySelector('[name$="$hdMODE"]') || {}).value !== "NEW") throw new Error("벤더피아 Lot 등록 화면이 바뀌어 보내지 않았습니다");
+            const 글 = new URLSearchParams(new FormData(doc.forms[0])); 글.set(수칸.name, String(Math.min(999, 것.양 - 앞))); 글.set(송칸.name, 송[것.번호]); 글.append(저장.name + ".x", "5"); 글.append(저장.name + ".y", "5");
+            try { await 문서(주소, "", 글); } catch (e) { if (e.로그인 === false) throw e; }   /* 답을 못 받아도 들어갔을 수 있어 목록으로 확인 */
+            들 = await 내것();
+            if (합(들) <= 앞) return { 로그인: true, 결과: "안됨", 까닭: 것.코드 + " 라트가 만들어지지 않았습니다", 송장: 송 };
+          }
+          if (합(들) !== 것.양) return { 로그인: true, 결과: "다름", 까닭: 것.코드 + " 라트가 " + 합(들) + "장입니다(발주 " + 것.양 + ")", 송장: 송 };
+          for (const x of [...들].reverse()) {   /* 벤더피아 목록은 새것부터 — 순서는 엑셀 보기용일 뿐 */
+            const 주소 = 길("goodsLotPopup.aspx", 것), doc = await 문서(주소, "hdLotNo"), 글 = new URLSearchParams(new FormData(doc.forms[0]));
+            글.set(doc.getElementById("hdLotNo").name, x.lotNo); 글.append(doc.getElementById("btnLotDetailSearch").name, "Button");
+            const 줄들 = 라트표(await 문서(주소, "hdLotNo", 글), "dGrid").filter((r) => r.lotNo === x.lotNo && r.barcode);
+            if (줄들.length !== 수(x.qty)) throw new Error(것.코드 + " 바코드를 다 읽지 못했습니다. 다시 눌러 주세요");
+            바코드.push(...줄들.sort((a, b) => Number(a.seqNo) - Number(b.seqNo)).map((r) => [것.코드, x.lotNo, r.barcode].join("\t")));
+          }
+        }
+        있는 += 합(들);
+      }
+      return { 로그인: true, 결과: 만들까 ? "만듦" : "준비됨", 송장: 송, 있는, 바코드 };
+    } finally { foreground--; 라트중 = false; }
+  }
   /* 12-28 [수입관리 발주추천] `{__vp:"발주자료찾기", 표, 구매사들, 코드들}` → `{__vp:"발주자료답", 표, 로그인, 부, 단, 발주, 끝}`. 조회만. 단가·고객은 안 건넨다.
      부 = 출고 기간의 첫날들(1·2·3·4·6·12개월 전) · 단 = {단품코드: [양품수(창고 합, 재고조회에 없으면 null), 기간마다 출고수량…]}(물은 코드만)
      발주 = 아직 안 들어온 구매발주 [{제목, 도착(입고예정일), 단: {코드: 남은 수}}] · 제목들 = 최근 1년 구매발주명(차수를 정할 때 씀)
@@ -660,8 +729,8 @@ const VP_DATA = (() => {
       }
       if (e.data.__vp === "구매발주") {
         const 답 = (x) => { try { e.source.postMessage({ __vp: "구매발주답", 표, ...x }, 깃집); } catch (er) {} }, d = e.data, 사들 = (Array.isArray(d.구매사들) ? d.구매사들 : []).map(String);
-        (d.일 === "등록" ? 구매발주올리기({ ...d, 구매사들: 사들 }, (말) => 답({ 말 })) : 구매발주읽기(사들, String(d.차수 || "")).then((x) => ({ 로그인: true, ...x })))
-          .then(답, (er) => 답(er && er.로그인 === false ? { 로그인: false } : { 로그인: null, 결과: d.일 === "등록" && !(er && er.안보냄) ? "모름" : "안됨", 까닭: String(er && er.message || er).slice(0, 80) }));
+        (/^라트/.test(d.일) ? 라트(d.일 === "라트만들기", d.줄, d.송장 || {}, (말) => 답({ 말 })) : d.일 === "등록" ? 구매발주올리기({ ...d, 구매사들: 사들 }, (말) => 답({ 말 })) : 구매발주읽기(사들, String(d.차수 || "")).then((x) => ({ 로그인: true, ...x })))
+          .then(답, (er) => 답(er && er.로그인 === false ? { 로그인: false } : { 로그인: null, 결과: ["등록", "라트만들기"].includes(d.일) && !(er && er.안보냄) ? "모름" : "안됨", 까닭: String(er && er.message || er).slice(0, 80) }));
         return;
       }
       if (e.data.__vp !== "단품찾기") return;
