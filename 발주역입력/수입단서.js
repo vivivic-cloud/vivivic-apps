@@ -1,4 +1,4 @@
-/* 수입단서.js v7 (12-29) — 벤더피아 구매입고를 단서로 서류상 제품명 ↔ 단품 후보 찾기 (수입관리 「단품매칭」).
+/* 수입단서.js v8 (12-29) — 벤더피아 구매입고를 단서로 서류상 제품명 ↔ 단품 후보 찾기 (수입관리 「단품매칭」).
    ① 차수마다 그 서류와 수량·이름이 가장 많이 겹치는 구매입고(PO번호) 하나를 고르고(이름이 하나도 안 겹치면 안 씀) ② 그 안에서 수량이 같은 단품을 후보로 낸다. v2(12-25): 품번(적힌)이나 이름이 비슷한 단품(후보)이 있으면 그 이름 후보 안에서만 고름 — 수량만 같은 딴 제품은 안 냄.
    색이나 크기 숫자가 서로 다르게 적힌 단품은 뺀다. 후보만 내고 연결은 사람이 누른다. 단가는 받지도 쓰지도 않는다.
    이름들 = [{키, 명, 색[], 후보[] = 이름이 비슷하거나 이미 맞은 단품코드, 나온:[{차수, 날짜, 양}]}] · 입고 = [{po, 코드, 이름, 날, 발주, 입고}] → Map(키 → [{코드, 번, 이름도, 까닭}])
@@ -104,6 +104,25 @@
     const 덧 = 남.filter(s => !/[가-힣]/.test(s) && (/sample/i.test(s) || (/^[\d.*x\s]+(mm|T)?$/i.test(s) ? !s.match(/[\d.]+/g).every(a => 몸.includes(a)) : 색뽑(s).length && s.replace(new RegExp(모든색, 'gi'), '').replace(/[^a-z]/gi, '').length < 6 && !색뽑(s).every(c => 색뽑(몸).includes(c)))));
     return { 코드, 이름: [...new Set([...한, ...덧])].join(' · ') };
   }
-  const 것 = { 짧은이름, 국내, 서류단서, 단서가름, 찾기, 어긋남, 엣지필름, 다름, 고친후보, 가름 };
+  /* v8 (12-29) 사장님 「매칭에는 중복없어야 정상아니냐?」 — 같은제품(들 [{키, 명, 코드들, 부, 양}], 꼴) → [[키…]…]. 이은 단품이 모두 같고 이름의 색·크기·부위·인용·세트/낱개가 안 어긋나면 한 제품(발주서 ↔ CI 표기만 다름).
+     크기는 같은 단품코드가 두 이름에 다 적혔으면 안 봄(「리안 210」 오타). 이은 단품이 없으면 이름 꼴이 같을 때만. 양이 많은 이름부터 묶고, 묶음의 모두와 맞아야 들어감 */
+  const 부위말 = [['헤드', /헤드/, /\bhead\b/i], ['풋', /풋/, /\bfoot\b/i], ['소', /소가드/, /small guard|guard - small/i], ['중', /중가드|포켓\s*가드/, /medium/i], ['대', /대가드/, /large/i], ['깔판', /깔판/, /bed base/i], ['문', /도어/, /\bdoor\b(?!\s*guard)/i], ['문가드', /도어용\s*포켓\s*가드/, /door guard/i]];
+  const 부위 = (명, 줄) => 부위말.filter(m => m[줄].test(명.replace(/\(door-(?:right|left)/i, ''))).map(m => m[0]).join(), 하나만 = 명 => /[_\s-](only|dn|up)\b|\bupper\b|하부|상부/i.test(명);
+  const 재질 = 명 => /stainless|스테인/i.test(명) ? '스텐' : /powder|철제|분체/i.test(명) ? '철' : '', 인용 = 명 => /sofa|소파/i.test(명) ? (명.match(/(\d)\s*(?:인|P\b)/i) || [])[1] || '' : '';
+  const 둘다르 = (a, b) => !!a && !!b && a !== b;
+  function 딴제품(가, 나){
+    const [a, b] = [가, 나].map(n => n.명.replace(/^.*Hardware parts \(配件\) · /, '').replace(/coating/gi, '')), 밑 = t => t.replace(/[-▁]/g, '_'), 코 = n => n.코드들.filter(c => 밑(n.명).includes(밑(c))), x = 크기(a), y = 크기(b);
+    return 이름색(a).length && 이름색(b).length && 이름색(a).sort().join() !== 이름색(b).sort().join() || x.length && y.length && !코(가).some(c => 코(나).includes(c)) && !x.some(v => y.some(w => Math.abs(v - w) <= 10))
+      || [1, 2].some(i => 둘다르(부위(a, i), 부위(b, i))) || 둘다르(재질(a), 재질(b)) || 둘다르(인용(a), 인용(b)) || 하나만(a) !== 하나만(b);
+  }
+  function 같은제품(들, 꼴){
+    const 칸 = new Map(), 맨꼴 = 명 => 꼴(명.replace(/[(（][^()（）]*(?:볼트|bolt)[^()（）]*[)）]/gi, ' '));
+    for(const n of [...들].sort((a, b) => b.양 - a.양)){
+      const 키 = (n.부 ? '부' : '') + (n.코드들.length ? [...n.코드들].sort().join('+') : '?' + 맨꼴(n.명)), 묶들 = 칸.get(키) || 칸.set(키, []).get(키), 묶 = 묶들.find(m => m.every(o => !딴제품(o, n)));
+      if(묶) 묶.push(n); else 묶들.push([n]);
+    }
+    return [...칸.values()].flat().map(m => m.map(n => n.키));
+  }
+  const 것 = { 같은제품, 짧은이름, 국내, 서류단서, 단서가름, 찾기, 어긋남, 엣지필름, 다름, 고친후보, 가름 };
   if(typeof module !== 'undefined') module.exports = 것; else window.수입단서 = 것;
 })();

@@ -31,4 +31,8 @@ assert.deepEqual(단서.단서가름('Oat beige', ['Oat beige']), { 명: 'Oat be
 assert.deepEqual(['(K)모든랙 서랍 400 1단_화이트', '(30mm발통)모든랙 800 서랍행거 서랍_블랙', '원목 해드- 킹(K)', '(KD)플레인책장 1200 화이트 상부장', undefined].map(단서.국내), [true, true, false, false, false]);
 for(const [명, 코드, 이름] of [['비요크 침대 헤드 Q/K Bjork Head Q/K · 내추럴오크 Natural Oak · GH_QKN', ['GH_QKN'], '비요크 침대 헤드 Q/K · 내추럴오크'], ['알베로 원형 (NEW)상판 · 1200 · 크림옐로우', [], '알베로 원형 (NEW)상판 · 크림옐로우 · 1200'], ['TABLE TOP · 1600*800*11 mm · 웜그레이 #601', [], 'TABLE TOP · 1600*800*11 mm · 웜그레이 #601'],
   ['MORI(모리)침대 KING 1660*2120*600(mm) · MORI BED- KING 1660*2120*600(mm) · KING 깔판(2P) (K bed base (2P)) · Oat beige', [], 'MORI(모리)침대 KING 1660*2120*600(mm) · KING 깔판(2P) · Oat beige'], ['gro3N_B', ['gro3N_B'], '']]) assert.deepEqual(단서.짧은이름(명), { 코드, 이름 });
+const 묶 = 들 => 단서.같은제품(들.map(([명, ...코드들], i) => ({ 키: i, 명, 코드들, 양: 99 - i })), s => s.toLowerCase()).map(g => g.join('')).join('|');
+assert.equal(묶([['a_1 · Gana desk 1200 (black) · 가나 책상 1200 블랙', 'a_1'], ['Gana desk 1200(black) 가나 책상 1200(블랙) · a-1', 'a_1'], ['Gana desk 1200 가나 책상 1200(화이트)', 'a_1'], ['Gana desk 1600 가나 책상', 'a_1'], ['Gana desk 160 · a_1', 'a_1']]), '014|2|3');   // 색·크기가 다르면 따로, 같은 코드가 적힌 크기 오타는 묶음
+assert.equal(묶([['BED · Head & Foot & Small guard', 'b'], ['헤드 (1P) & 풋 & 소가드', 'b'], ['소가드 · BED GUARD - Small', 'b'], ['Side Frame Stainless Frame', 'c'], ['Side Frame White Powder Coating', 'c'], ['Side Frame', 'c'], ['desk set 1400 세트', 'd'], ['desk set 1400 - desk only', 'd']]), '01|2|35|4|6|7');
+assert.equal(묶([['400 선반 (연결봉 , 볼트 포함)'], ['400 선반 '], ['600 선반']]).split('|').length, 3 - 0);
 console.log('✓ 시험 통과');

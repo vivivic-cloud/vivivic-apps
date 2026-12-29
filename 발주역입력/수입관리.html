@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.72.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.73.0
+     v1.73.0(12-29): 사장님 「그럼 매칭에서빼야 지 이게 뭐야 매칭에는 중복없어야 정상아니냐?」 — 단품매칭·부자재 매칭 = 같은 제품 한 줄(발주서 ↔ CI 표기 차이는 제목에 올리면 보임), 수량이 한 번도 없던 제품은 뺌
      v1.72.2(12-29): 제헤우드 무헤드 침대 = 다리 상자(3/3)까지, 차수마다 입고된 코드로(제헤우드서류.js `침대상자`)
      v1.72.0(12-29): 사장님 「서류명이 이렇게 길다고?? 코드는 없나?」 — 단품매칭 제품명 = 코드 먼저 + 짧은 한글 이름·색(온 이름은 title). 제헤우드 PDF 의 붙은 두 줄을 제 줄로 나눔
      v1.71.2(12-29): 후보에서 국내생산 (K) 단품은 K 없는 단품 뒤로
@@ -352,7 +353,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.72.2</div>
+  <div class="badge">v1.73.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -365,7 +366,7 @@ a.chip{text-decoration:none}
 <script src="../shared/벤더피아단품단추.js?v=12-28b"></script><script>VP단품단추.입고전표시 = true; VP단품단추.입고전뺌 = (사, 제목, 이름) => 박스묶음().some(g => 내줄(g.이름, { 사, 제목, 이름 }) && 받은차수(g.이름, 제목차수(제목)));</script>
 <script src="단품검색.js?v=1"></script><link rel="stylesheet" href="../shared/tom-select/tom-select.min.css"><script src="../shared/tom-select/tom-select.base.min.js"></script>
 <script src="벤더피아실시간.js?v=12-28c"></script><script src="발주추천.js?v=1"></script><script src="../shared/벤더피아업데이트.js?v=2"></script>
-<script src="수입단서.js?v=7"></script>
+<script src="수입단서.js?v=8"></script>
 <script src="입고차수.js?v=6"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=8"></script>
@@ -556,17 +557,17 @@ function 단품칸(x){ const n = 그룹(x), 옛 = n && n.수동 && 그때(n.수�
   return `<td class="단칸" data-값="${n ? 글(n.체크.map(c => 코드명.get(c) || c).join(' ')) : ''}">${n ? 체들(n, 3) : ''}</td>`; }
 /* 그 제품명으로 묶인 모든 명키에 같은 값 — 화면을 먼저 바꾸고 저장, 못 하면 되돌림. 후보 = 보이던 차례 그대로 남김 */
 async function 묶음저장(n, 코드들){
-  const { doc, setDoc } = window.fbRead, 값 = { 코드들, 때: new Date().toISOString(), 거래처: 업, 명: n.명, 후보: [...new Set([...n.목록.keys(), ...코드들])], ...(n.수동 && n.수동.옛 ? { 옛: n.수동.옛 } : {}) };
+  const { doc, setDoc } = window.fbRead, 때 = new Date().toISOString(), 값들 = new Map((n.합 || [n]).flatMap(m => { const 값 = { 코드들, 때, 거래처: 업, 명: m.명, 후보: [...new Set([...n.목록.keys(), ...코드들])], ...(m.수동 && m.수동.옛 ? { 옛: m.수동.옛 } : {}) }; return m.키들.map(k => [k, 값]); }));
   const 앞 = n.키들.map(k => [k, 명연결[k]]), 다시 = () => {
     매칭앞 = null; const 통 = document.querySelector('#속 .표통'), 위 = 통 ? [통.scrollLeft, 통.scrollTop] : [0, 0]; 그리기(); window.표기능.바로();   /* 고른 정렬을 먼저 입힌 뒤 보던 자리·초점 */
     const 새 = document.querySelector('#속 .표통'); if(새) [새.scrollLeft, 새.scrollTop] = 위;
   };
-  for(const k of n.키들) 명연결[k] = 값; 머문.add(n.키); 다시();
-  try{ await setDoc(doc(window.db, ...창고자리, '_단품연결'), { 명칭: Object.fromEntries(n.키들.map(k => [k, 값])) }, { mergeFields: n.키들.map(k => `명칭.${k}`) }); }   /* merge:true 는 옛 `단서` 가 남음 */
-  catch(e){ for(const [k, v] of 앞) if(명연결[k] === 값){ if(v) 명연결[k] = v; else delete 명연결[k]; } 다시(); 벤상태('단품 연결을 저장하지 못했습니다 ' + ((e && (e.code || e.message)) || ''), true); return; }
+  for(const [k, 값] of 값들) 명연결[k] = 값; 머문.add(n.키); 다시();
+  try{ await setDoc(doc(window.db, ...창고자리, '_단품연결'), { 명칭: Object.fromEntries(값들) }, { mergeFields: n.키들.map(k => `명칭.${k}`) }); }   /* merge:true 는 옛 `단서` 가 남음 */
+  catch(e){ for(const [k, v] of 앞) if(명연결[k] === 값들.get(k)){ if(v) 명연결[k] = v; else delete 명연결[k]; } 다시(); 벤상태('단품 연결을 저장하지 못했습니다 ' + ((e && (e.code || e.message)) || ''), true); return; }
   벤상태(`${코드들.length ? `단품 ${코드들.length}개로 연결했습니다` : '단품 연결을 풀었습니다'} · 같은 제품명의 서류 줄 ${n.줄들.length}개`);
 }
-const 묶찾 = 키 => 매칭들().find(n => n.키 === 키);
+const 묶찾 = 키 => 보일매칭().find(n => n.키 === 키) || (r => r && (보일매칭().find(n => n.키들.includes(r.키들[0])) || r))(매칭들().find(n => n.키 === 키));   /* 서류 탭에서 고쳐도 묶인 표기 모두에 */
 document.getElementById('속').addEventListener('change', e => {
   const i = e.target.closest('input[data-체]'); if(!i) return;
   const n = 묶찾(i.dataset.체), c = i.dataset.코드, 몇 = [...document.querySelectorAll('#속 input[data-체]')].filter(a => a.dataset.체 === n.키 && a.dataset.코드 === c).indexOf(i);
@@ -690,6 +691,22 @@ function 차수량(나온){
 }
 const 수량글 = n => { const 줄 = n.차수들.map(c => `${c.차수} ${c.갈} ${c.양.toLocaleString()}`), 폄 = 펼수.has(n.키); return n.수량 ? ` <button type="button" class="제수" data-제수="${글(n.키)}" aria-expanded="${폄}" title="${글(줄.join('\n'))}">수량 ${n.수량.toLocaleString()}</button>${폄 ? `<small class="제차">${줄.map(글).join('<br>')}</small>` : ''}` : ' <small>수량 0</small>'; };
 const 매칭들 = (k = 업) => 매칭자료(k).들;
+/* v1.73.0 단품매칭·부자재 매칭 목록 = 같은 제품은 한 줄(수입단서.js 같은제품), 어느 차수에도 수량이 없던 제품은 뺌(이은 것은 그대로 두어 수량이 생기면 다시 나옴). 묶음은 서류를 읽을 때 한 번만 정함 → 체크를 바꾸는 동안 안 흩어짐 */
+let 합앞 = null;
+const 모두매칭 = (k = 업) => {
+  const 자료 = 매칭자료(k); if(자료.합) return 자료.합;
+  if(!합앞 || 합앞.내용 !== 내용 || 합앞.코드명 !== 코드명) 합앞 = { 내용, 코드명, 곳: new Map() };
+  if(!합앞.곳.has(k)) 합앞.곳.set(k, 수입단서.같은제품(자료.들.map(n => ({ 키: n.키, 명: n.명, 코드들: n.체크, 부: n.부, 양: n.수량 })), 수입묶음.꼴));
+  const 찾 = new Map(자료.들.map(n => [n.키, n])), 모 = (들, 칸) => 들.flatMap(n => [...n[칸]]);
+  return 자료.합 = 합앞.곳.get(k).map(키들 => {
+    const 들 = 키들.map(a => 찾.get(a)).filter(Boolean); if(들.length < 2) return 들[0];
+    const 첫 = 들.find(n => n.체크.some(c => n.명.includes(c))) || 들[0], 나온 = 모(들, '나온'), 차수들 = 차수량(나온);   /* 지금 쓰는 단품코드가 적힌 이름이 앞 */
+    return { ...첫, 합: 들, 키들: 모(들, '키들'), 줄들: 모(들, '줄들'), 적단: 모(들, '적단'), 명들: new Set(모(들, '명들')), 목록: new Set([...첫.목록, ...모(들, '목록')]), 단서후: new Set(모(들, '단서후')), 나온, 차수들, 수량: 차수들.reduce((a, c) => a + c.양, 0) };
+  }).filter(Boolean).sort((a, b) => a.명.localeCompare(b.명, 'ko', { numeric: true }));
+};
+const 적힌수량 = n => n.줄들.some(x => x.단품.양 === undefined && Object.entries(x.값).some(([h, v]) => /qty|quant|수량/i.test(h) && !/carton|ctn/i.test(h) && /[1-9]/.test(v)));   /* 셈은 못 했지만 서류에 수량이 있는 줄(모리 부속) */
+const 갈래합 = x => x.거래처 === 'HAIBAOTE' && x.시트 === '发票';   /* 해보트 INVOICE = 「CABINET 93」 처럼 갈래마다 더한 줄. 제품은 发货明细 에 따로 있음 */
+const 보일매칭 = (k = 업) => 모두매칭(k).filter(n => (n.수량 || 적힌수량(n)) && !n.줄들.every(갈래합));
 function 매칭자료(k){
   if(!매칭앞 || 매칭앞.내용 !== 내용 || 매칭앞.입고 !== 입고 || 매칭앞.코드명 !== 코드명) 매칭앞 = { 내용, 입고, 코드명, 곳: new Map() };
   if(매칭앞.곳.has(k)) return 매칭앞.곳.get(k);
@@ -743,7 +760,7 @@ function 매칭쪽(k, 쪽){
   const 부 = 쪽 === '부자재';
   if(내용) 사진읽기(k);
   const { 사진 = {}, 명: 사진명 = {} } = 제품사진[k] || {};
-  const 들 = 내용 ? 매칭들(k).filter(n => n.부 === 부) : [];
+  const 들 = 내용 ? 보일매칭(k).filter(n => n.부 === 부) : [];
   const 없 = !부 && 내용 && 발주틀[k] ? 부피없음(k) : [], 부단추 = 없.length ? `<button type="button" class="chip${부피칸 ? ' on' : ''}" data-발부피칸 aria-expanded="${부피칸}">CBM 없음 ${없.filter(r => !적은부피(r.적)).length}</button>` : '';
   const 칩 = 확인칩(들.filter(n => 확인필요(n.상)).length, 부단추); if(부단추 && 부피칸) return 칩 + 부피칸들(k);
   let h = 칩 + `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '구매입고 다시 받기' : '구매입고로 후보 찾기'}</button><span class="표자리" style="padding:0">${글(입고말)}</span></div>`
@@ -884,7 +901,7 @@ function 첫쪽(){
   return `<div class="박스판"><div class="박스들">${들.map(g => 박스(자리글(g.이름), '업체', g.이름, `차수 ${서류[g.이름].length || 제수}개`)).join('')}${박스('#/품목', '품목', '품목목록', `전체 ${목.줄.length.toLocaleString()}줄`)}</div></div>`;
 }
 function 업체쪽(k){
-  const 모두 = 내용 ? 매칭들(k) : null, 들 = 모두 && 모두.filter(n => !n.부), 된수 = 들 => 들.filter(n => n.상 === '맞음' || n.상 === '단서').length, 된 = 들 && 된수(들), 부들 = 모두 ? 모두.filter(n => n.부) : [];
+  const 모두 = 내용 ? 보일매칭(k) : null, 들 = 모두 && 모두.filter(n => !n.부), 된수 = 들 => 들.filter(n => n.상 === '맞음' || n.상 === '단서').length, 된 = 들 && 된수(들), 부들 = 모두 ? 모두.filter(n => n.부) : [];
   return '<div class="박스판"><div class="박스들">' + (영입 && 영입[k] ? 박스(자리글(k, '영림원'), '품목', 박스이름.영림원, '') : '') + 박스(자리글(k, '서류'), '서류', 박스이름.서류, 서류 ? `차수 ${((서류 || {})[k] || []).length}개` : '읽는 중…') + 박스(자리글(k, '입고'), '입고', 박스이름.입고, '')
     + 박스(자리글(k, '단품'), '단품', 박스이름.단품, !들 ? '읽는 중…' : 들.length ? `명칭 ${들.length}개 중 ${된}개 연결` : '글로 옮긴 서류 없음') + (부들.length ? 박스(자리글(k, '부자재'), '단품', 박스이름.부자재, `명칭 ${부들.length}개 중 ${된수(부들)}개 연결`) : '') + '</div></div>';
 }
