@@ -6783,7 +6783,7 @@ function vpnGroups(){   /* 상품명 하나 = 줄 하나 (벤더피아연동 「
 /* v613 판매량 = 벤더피아 주문관리에 올린 월별 주문 요약(벤더피아연동_주문상품/{2026-01_1} {월, 줄:[{번, 상:[{코, 량}]}]}, 만드는 셈 = 발주역입력/주문묶기.js)의 정상 주문 수량(취소·교환·반품·AS 뺌).
    그 량은 단품마다 「상품 수량 × 상품 1개에 든 그 단품 수」라 단품끼리 더하면 겹친다 → 달마다 든 수로 나눈 값 중 가장 큰 것 하나가 그 상품의 수량.
    shortcut: 달 중간에 구성이 바뀐 상품은 지금 구성으로 나눠 조금 다를 수 있음 — 정확히 하려면 주문묶기가 상품 수량을 따로 내게 */
-var VPS={raw:null,months:[],busy:null,err:'',of:null,sum:{}};
+var VPS={raw:null,months:[],busy:null,err:'',of:null,sum:{},name:{},rank:{}};
 function vpsLoad(){
   if(VPS.raw)return Promise.resolve();
   if(VPS.busy)return VPS.busy;
@@ -6803,10 +6803,14 @@ function vpsOf(code){   /* 상품코드 → 판매량 */
   if(VPS.of!==VP.prods){VPS.of=VP.prods;VPS.sum={};
     (VP.prods||[]).forEach(function(p){var c=vpKey(p.code),P=VPS.raw[c];if(!P||c in VPS.sum)return;
       var n={};p.codes.forEach(function(x){var k=vpKey(x);n[k]=(n[k]||0)+1;});
-      VPS.sum[c]=Object.keys(P).reduce(function(a,m){return a+Math.max.apply(null,Object.keys(P[m]).map(function(k){return Math.round(P[m][k]/(n[k]||1));}));},0);});}
+      VPS.sum[c]=Object.keys(P).reduce(function(a,m){return a+Math.max.apply(null,Object.keys(P[m]).map(function(k){return Math.round(P[m][k]/(n[k]||1));}));},0);});
+    /* v614 상품명 수량·순위 = 늘 전체 목록 기준(찾기·판매상태로 줄여 봐도 안 바뀜). 같은 수량 = 같은 순위, 0 = 순위 없음 */
+    var had={};VPS.name={};VPS.rank={};
+    (VP.prods||[]).forEach(function(p){var c=vpKey(p.code),k=p.name+'\n'+c;if(had[k])return;had[k]=1;VPS.name[p.name]=(VPS.name[p.name]||0)+(VPS.sum[c]||0);});
+    var last=-1,at=0;Object.keys(VPS.name).filter(function(k){return VPS.name[k]>0;}).sort(function(a,b){return VPS.name[b]-VPS.name[a];}).forEach(function(k,i){if(VPS.name[k]!==last){last=VPS.name[k];at=i+1;}VPS.rank[k]=at;});}
   return VPS.sum[vpKey(code)]||0;
 }
-function vpsGroup(G){return uniq(G.items.map(function(p){return vpKey(p.code);})).reduce(function(a,c){return a+vpsOf(c);},0);}
+function vpsGroup(G){vpsOf('');return VPS.name[G.name]||0;}
 function vpnSort(gs){   /* 상품명 묶음째 정렬 — 펼친 단품 줄은 제 상품명 아래 그대로 · 빈칸은 늘 아래 */
   if(VPN.k==null)return gs;
   if(VPN.k==='판매량')return VPS.raw?gs.map(function(G,i){return {G:G,v:vpsGroup(G),i:i};}).sort(function(a,b){return (a.v-b.v)*VPN.dir||a.i-b.i;}).map(function(x){return x.G;}):gs;
@@ -6902,7 +6906,7 @@ function renderVpNames(){
     var gs=vpnSort(vpnGroups()),t=VP.at&&VP.at[1],onName=vpnPanel&&!vpnPanel.hidden?vpnPanel._t.textContent:'';
     info.replaceChildren(h('span',{},'상품명 '+uniq(VP.prods.map(function(p){return p.name;})).length.toLocaleString()),h('span',{},'찾음 '+gs.length.toLocaleString()),
       t?h('span',{},'벤더피아에서 올린 일시 '+stkTime(t)):'',
-      h('span',{},VPS.err||(VPS.raw?(VPS.months.length?'판매량 '+VPS.months[0]+' ~ '+VPS.months[VPS.months.length-1]:'판매량 자료 없음'):'판매량 불러오는 중')));
+      h('span',{},VPS.err||(VPS.raw?(VPS.months.length?'판매량 '+VPS.months[0]+' ~ '+VPS.months[VPS.months.length-1]+' · 전체 상품명 기준 순위':'판매량 자료 없음'):'판매량 불러오는 중')));
     var rows=[],num=function(n){return VPS.raw?n.toLocaleString():'';};
     gs.slice(0,VPN.max).forEach(function(G){
       var k=G.name,op=VPN.all?!VPN.open[k]:!!VPN.open[k];
@@ -6912,7 +6916,7 @@ function renderVpNames(){
       b.addEventListener('click',function(){tw.querySelectorAll('.vpn-gl button.on').forEach(function(x){x.classList.remove('on');});b.classList.add('on');vpnShow(G);});
       var chips=h('div',{class:'vp-chips'});G.items.forEach(function(p){Array.prototype.slice.call(vpnChips(p).childNodes).forEach(function(c){chips.append(c);});});
       rows.push(h('tr',{class:'vpnh'+(op?' open':'')},
-        h('td',{class:'vpn-m'},h('div',{class:'vpn-mw'},arr,h('div',{class:'vpn-gl'},b))),h('td',{class:'vpn-n'},num(vpsGroup(G))),h('td',{class:'vpn-c'},chips),
+        h('td',{class:'vpn-m'},h('div',{class:'vpn-mw'},arr,h('div',{class:'vpn-gl'},b))),h('td',{class:'vpn-n'},num(vpsGroup(G)),VPS.raw&&VPS.rank[G.name]?h('small',{},VPS.rank[G.name].toLocaleString()+'위'):''),h('td',{class:'vpn-c'},chips),
         h('td',{class:'mono'},G.items.map(function(p){return p.code;}).join(', ')),h('td',{},uniq(G.items.map(function(p){return p.st;})).join(', ')),
         h('td',{class:'mono w'},G.items.map(function(p){return p.codes.join('+');}).join(', ')),h('td',{}),h('td',{})));
       if(op)G.items.forEach(function(p){p.codes.forEach(function(c,ci){var e=vpnErp(c),one=vpnChips({codes:[c]});
