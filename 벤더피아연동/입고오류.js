@@ -25,7 +25,7 @@
 #vp-root .vp-오류보기 button[aria-pressed="true"] { background: #37352f; color: #fff; }
 #vp-root .vp-table button.vp-고침 { display: block; margin: 2px 0; padding: 4px 10px; background: #37352f; color: #fff; }
 #vp-root .vp-table table.vp-촘촘 td { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
-#vp-root .vp-table table.vp-촘촘 td.vp-상품칸 .vp-goods-list + .vp-goods-list { margin-top: 3px; }
+#vp-root .vp-table table.vp-촘촘 td.vp-상품칸 .vp-goods-list { padding-bottom: 8px; }
 #vp-root .vp-고침틀 { width: 100%; height: calc(100vh - 190px); min-height: 420px; border: 1px solid #c0c0c0; background: #fff; }
 #vp-root .vp-입고오류 [hidden] { display: none; }`;
   document.head.appendChild(st);
@@ -141,7 +141,7 @@
     }
     통.replaceChildren(t);
     통.hidden = 보기칸.hidden = !!틀;
-    window.VP표.넓이틀(t, 칸들, "vp열넓이:입고오류").맞춤(글들, (i) => (칸들[i] === "단품명" ? { 끝: 260, 더함: 20 } : 칸들[i] === "뒤에 고친 입력" || 칸들[i] === "추천 수정" ? { 끝: 240 } : { 끝: 170, 더함: 24 }));
+    window.VP표.넓이틀(t, 칸들, "vp열넓이:입고오류").맞춤(글들, (i) => (칸들[i] === "단품명" ? { 끝: 340, 더함: 130 } : 칸들[i] === "뒤에 고친 입력" ? { 끝: 210 } : 칸들[i] === "추천 수정" ? { 끝: 170 } : { 끝: i === 9 ? 170 : 130, 더함: 24 }));
     단추붙이기();
   }
 
