@@ -15,4 +15,7 @@ assert.equal(b.단품.상, '확인'); assert.deepEqual(b.단품.후보, ['HD_N']
 assert.deepEqual(c.단품.코드, ['GX_SSN1', 'GX_SSN2']); assert.equal(c.단품.양, 30);   /* 다음 쪽 제품 = 코드·수량, 상자 1/3+2/3 */
 assert.deepEqual(d.단품.코드, ['aa_1C']); assert.equal(d.단품.명키, a.단품.명키);   /* 코드 칸이 빈 발주서 = 같은 제품명·색 */
 assert.equal(z.차수번호('제헤우드/zh-26-25/x', 'TalkFile_AMT(ZH)26-26 Ordersheet.pdf'), '26-26'); assert.equal(z.차수번호('', 'ZEHE-ING26 -102026.06.18- CI&PL...xls'), '26-10'); assert.equal(z.차수번호('제헤우드/분류전/x', 'ZEHE-ING -1 20251212.xlsx'), '');
+for(const [차, 코, 명, 색, 답] of [['26-13', 'ZBY_LKN', 'Bjork Bed w/o Head LK', '내추럴오크 Natural Oak', 'BY_LKN'], ['26-16', 'ZBY_SSB', 'Bjork Bed w/o Head SS', '블랙 Black', 'B18_SB'], ['26-13', 'BSD-800N', 'Bjork Side Drawer 800', '', 'GSD_800N'], ['26-13', 'BSD_80OB', 'Bjork Side Table 800', '', 'GST_8B'],
+  ['26-01', 'myB_W03C', 'Tori mybook D-opne 3s', '', 'myB_DO3C'], ['26-19', 'myB_W03C', 'Tori mybook 3s open bookcase', 'Cream/birch edge', 'myB_O3C'], ['26-07', 'gro2N_C', 'Growingfit end unit 3S', '', 'gro3co_C'], ['26-18', 'gro3N_W', 'Growingfit C-bookcacse 3s', 'Cream/birch edge', 'gro3co_C'],
+  ['26-11', '', '그로브 선반협탁 Grove Side Table 450', '블랙 Black', 'GST_B'], ['26-10', '', 'Grove Head Panel 800', '', ''], ['26-29', 'to_3B', 'Tori 3s bookshelf', '', '']]) assert.equal(z.지금코드(차, 코, 명, 색), 답, 코 + ' ' + 명);
 console.log('제헤우드서류 시험 통과');
