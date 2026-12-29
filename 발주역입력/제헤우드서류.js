@@ -45,7 +45,9 @@
   const 옛코드 = { kidb_C: 'toto_bc', kidt_C: 'toto_tc', to_2C: 'to_2B', to_3C: 'to_3B', groC_C: 'gro3C_C', gro3C_B: 'groC_B', gro3C_w: 'groC_W', 'Tr-el 600': 'Tr-el600', BST8_N: 'GST_8N', BST8_B: 'GST_8B', BSD_80ON: 'GST_8N', BSD_80OB: 'GST_8B', GHP8_N: 'BHP8_N', GHP8_B: 'BHP8_B' };
   /* 무헤드 침대 한 대 = 상자 1/3 · 2/3 + 다리 3/3(발주명 「(2/2)」 로 같은 날 같은 수량 입고). 서류에는 첫 상자나 묶음 코드만 적힘 — 차수마다 입고된 코드로(12-29, 구매입고와 견줌).
      26-13 · 14차 = ZGR 로 적혔어도 BY_ + 협, 26-16 · 17차 = 18T(B18_), 26-18차 블랙 LK = 프레임만 GR_. 협이 서류에 따로 적힌 차수(26-23차부터)는 협을 안 넣음 */
-  function 침대상자(차, 코){
+  function 침대상자(차, 코, 명 = '', 색말 = ''){
+    const 빈 = !코 && 명.match(/^그로브 무헤드 침대 (LK|Q\/K|SS)/), 빈색 = /black|블랙/i.test(색말) ? 'B' : /natural|내추럴/i.test(색말) ? 'N' : '';
+    if(빈 && 빈색) 코 = `ZGR_${빈[1].replace('/', '')}${빈색}`;   /* 26-11 · 12차 PDF 는 코드가 없음 */
     const m = 코.match(/^(Z?BY|ZGR)_(LK|QK|SS)([NB])1?$/); if(!m) return [];
     const [, 앞, 크, 색] = m, 셋 = t => [1, 2, 3].map(i => t + i);
     if(/^26-1[67]$/.test(차)) return 셋(`B18_${크[0]}${색}`);
@@ -122,7 +124,7 @@
         const 값 = {}, 가림 = [], v = k => k ? String(r[k.i] ?? '').trim() : '';
         for(const k of 칸){ const t = v(k); if(!t) continue; if(k.돈) 가림.push(k.열); else 값[k.열] = t; }
         if(!Object.keys(값).length) continue;
-        const 코 = 코드꼴(v(코칸)), 명 = v(명칸).replace(/\s+/g, ' '), 색말 = v(색칸).replace(/\s+/g, ' '), 지금 = 지금코드(n, 코, 명, 색말), 상자 = 침대상자(n, 코).flatMap(c => 찾개.코드로(c, -1)), 바뀐 = 상자.length ? 상자 : 지금 ? 찾개.코드로(지금, -1) : [], 산 = 바뀐.length ? 바뀐 : 코 ? 찾개.코드로(코, 몸색(색말)) : [], 이 = [명, 색말].filter(Boolean).join(' · ');
+        const 코 = 코드꼴(v(코칸)), 명 = v(명칸).replace(/\s+/g, ' '), 색말 = v(색칸).replace(/\s+/g, ' '), 지금 = 지금코드(n, 코, 명, 색말), 상자 = 침대상자(n, 코, 명, 색말).flatMap(c => 찾개.코드로(c, -1)), 바뀐 = 상자.length ? 상자 : 지금 ? 찾개.코드로(지금, -1) : [], 산 = 바뀐.length ? 바뀐 : 코 ? 찾개.코드로(코, 몸색(색말)) : [], 이 = [명, 색말].filter(Boolean).join(' · ');
         const x = { ...앞, 값, 가림 };
         const 한글 = 명.replace(/\bQ\/K\b/g, 'QK').split(/\s?(?=(?:Grove|Bjork|Tori|Totori|Growingfit|Rookyup)\b)/)[0], 색 = 색말.replace(/[^가-힣]/g, ' ').trim().split(' ')[0];
         if(이 || 코){
