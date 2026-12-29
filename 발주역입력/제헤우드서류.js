@@ -40,6 +40,20 @@
     }
     return { 코드로, 이름으로: (명, 색말) => (이름들.get(글자들(명 + 색말)) || []).filter(d => 맞색(d, 몸색(색말))) };
   }
+  /* 서류 코드 → 벤더피아 코드(12-29 사장님 「모든 발주서와 시아이를 비교하고 … 구매 입고등의 단서를 찾아서 다시한번 매칭해 주세요」) — 26-01 ~ 26-30차 입고 코드·수량과 차수마다 같은 것만. 없으면 ''.
+     26-16 · 17차 침대는 B18_*(비요크 18T), 나머지 차수는 BY_* 로 입고 */
+  const 옛코드 = { kidb_C: 'toto_bc', kidt_C: 'toto_tc', to_2C: 'to_2B', to_3C: 'to_3B', groC_C: 'gro3C_C', gro3C_B: 'groC_B', gro3C_w: 'groC_W', 'Tr-el 600': 'Tr-el600', BST8_N: 'GST_8N', BST8_B: 'GST_8B', BSD_80ON: 'GST_8N', BSD_80OB: 'GST_8B', GHP8_N: 'BHP8_N', GHP8_B: 'BHP8_B' };
+  function 지금코드(차, 코, 명, 색말){
+    if(옛코드[코]) return 옛코드[코];
+    const 크림 = /cream|크림/i.test(색말), 침 = 코.match(/^ZBY_(LK|QK|SS)([NB])$/), 검 = /black|블랙/i.test(색말) ? 'B' : /natural|내추럴/i.test(색말) ? 'N' : '';
+    if(침) return /^26-1[67]$/.test(차) ? `B18_${침[1][0]}${침[2]}` : `BY_${침[1]}${침[2]}`;
+    if(/^myB_W03[CB]$/.test(코)) return `myB_${/D-op/i.test(명) ? 'DO3' : 'O3'}${코.at(-1)}`;
+    if(/^gro[23]N_[CBW]$/.test(코)) return `gro${/3S/i.test(명) ? 3 : 코[3]}co_${크림 ? 'C' : 코.at(-1)}`;
+    if(코 === 'gro3E_W' && 크림) return 'gro3E_C';
+    if(/^B(H|HP|SD|ST)_/.test(코) || /^BSD-/.test(코)) return 'G' + 코.slice(1).replace('-', '_');
+    if(/Grove Side Table 450/i.test(명)) return /^GST_[NB]$/.test(코) ? 코 : !코 && 검 ? 'GST_' + 검 : '';
+    return !코 && 검 && /Grove Head Panel -1/i.test(명) ? 'GHP_' + 검 : '';
+  }
   /* 표에서 제품 줄만 — 합계(소계 포함) · 계약금 줄은 뺌. `f` 가 머리에 붙어 있으면(표를 못 가른 서류) 합계 줄까지 */
   function 몸줄(s, h){
     const 온 = s.rows.slice(h).map(r => r.c || []), 합 = c => c.some(t => /^\s*(s\/|sub-?)?total\b/i.test(t || ''));
@@ -81,14 +95,14 @@
         const 값 = {}, 가림 = [], v = k => k ? String(r[k.i] ?? '').trim() : '';
         for(const k of 칸){ const t = v(k); if(!t) continue; if(k.돈) 가림.push(k.열); else 값[k.열] = t; }
         if(!Object.keys(값).length) continue;
-        const 코 = 코드꼴(v(코칸)), 명 = v(명칸).replace(/\s+/g, ' '), 색말 = v(색칸).replace(/\s+/g, ' '), 산 = 코 ? 찾개.코드로(코, 몸색(색말)) : [], 이 = [명, 색말].filter(Boolean).join(' · ');
+        const 코 = 코드꼴(v(코칸)), 명 = v(명칸).replace(/\s+/g, ' '), 색말 = v(색칸).replace(/\s+/g, ' '), 지금 = 지금코드(n, 코, 명, 색말), 바뀐 = 지금 ? 찾개.코드로(지금, -1) : [], 산 = 바뀐.length ? 바뀐 : 코 ? 찾개.코드로(코, 몸색(색말)) : [], 이 = [명, 색말].filter(Boolean).join(' · ');
         const x = { ...앞, 값, 가림 };
         const 한글 = 명.replace(/\bQ\/K\b/g, 'QK').split(/\s?(?=(?:Grove|Bjork|Tori|Totori|Growingfit|Rookyup)\b)/)[0], 색 = 색말.replace(/[^가-힣]/g, ' ').trim().split(' ')[0];
         if(이 || 코){
           /* 코드가 벤더피아에 없으면 이름(한글 부분)과 색의 글자가 모두 같은 단품을 후보로만 */
           const 후보 = 산.length || !/[가-힣]/.test(한글) ? [] : 찾개.이름으로(한글, 색).map(d => d.코드);
           const 꼴 = [...new Set((명 + ' ' + 코.replace(/\D/g, ' ')).match(/\d+/g) || [])].sort().join() + (명.match(/\b[a-z](?=-)/i) || [''])[0].toLowerCase();   /* CI 는 다른 크기에 같은 코드를 잘못 적은 곳이 있어 이름 속 숫자도 봄 */
-          x.단품 = { 상: 산.length ? '맞음' : 후보.length ? '확인' : '없음', 코드: 산.map(d => d.코드), 후보, 까닭: 산.length ? '서류에 적힌 단품코드' : '', 양: 수(v(수칸)), 명: [이, 코].filter(Boolean).join(' · '),
+          x.단품 = { 상: 산.length ? '맞음' : 후보.length ? '확인' : '없음', 코드: 산.map(d => d.코드), 후보, 까닭: 산.length ? '서류에 적힌 단품코드' : '', ...(바뀐.length ? { 확: 1 } : {}), 양: 수(v(수칸)), 명: [이, 코].filter(Boolean).join(' · '),
             명키: 열쇠(산.length ? '코드|' + 산.map(d => d.코드).join('+') : 코 ? ['적힌', 뼈(코), 꼴].join('|') : ['글', 이, v(크칸)].join('|').toLowerCase()), 열쇠: 열쇠([c.차수, g, 파일, 줄.length].join('|')) };
           if(색말 && 명) 이름표.push([글자들(/[가-힣]/.test(한글) && 색 ? 한글 + 색 : 명 + 색말), x.단품, !!코]);
         }
@@ -103,6 +117,6 @@
     }
     return { 서류: [...차수].sort((a, b) => a[0].localeCompare(b[0])).map(a => a[1]), 줄 };
   }
-  const 것 = { 이름, 만들기, 차수번호, 차수말, 코드꼴 };
+  const 것 = { 이름, 만들기, 차수번호, 차수말, 코드꼴, 지금코드 };
   if(typeof module !== 'undefined') module.exports = 것; else window.제헤우드서류 = 것;
 })();
