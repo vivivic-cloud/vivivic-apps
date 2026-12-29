@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.69.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.70.0
+     v1.70.0(12-29): 사장님 「단품코드 검색창 평소에는 없게 만들고 + 버튼 누르면 나오게 하고 선택 끝나면 사라지게해」 — 단품 없는 줄도 + 만 · 여러 개 고르는 동안은 열려 있고 그 칸 밖·×·Esc 로 닫힘
      v1.69.1(12-29): 폰 폭에서 단품명 칸의 수량 표·찾는 칸이 잘리지 않게 줄바꿈
      v1.69.0(12-29): 사장님 「이런거 찾아서 단품매칭 서슈제품명 옆칸에 나타나게해줘」 — 단품매칭에 「서류 단서」 열(제목 없는 칸·비고·재질·품번에 적힌 글 그대로, 수입단서.js v5 `서류단서`·`단서가름`). 없으면 빈칸
      v1.68.0(12-29): 사장님 「발주서 확정후 라트생성누르면 해당 단품수량으로 라트 발행되게 하고 이를 중국업체에 제품명으로 어느 제품에 붙여야 하는지 설명하는 엑셀파일도 같이 생성되게 해줘」 — 「확정한 발주」 표에 「라트생성」·「엑셀」. 벤더피아 라트(Lot)는 누를 때만 만듦
@@ -259,7 +260,7 @@ html,body{height:100%;overflow:hidden}
 .글단추{font:inherit;font-size:10.5px;color:var(--vg-body);background:none;border:0;padding:4px 6px;cursor:pointer;text-decoration:underline}
 .체밑{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;font-size:10.5px;color:var(--vg-muted)}
 .더단품{position:absolute;top:0;right:0;font:inherit;font-size:15px;font-weight:700;line-height:1;width:21px;height:22px;padding:0;border:0;background:none;color:#337ea9;cursor:pointer}
-.더단품:hover{color:var(--vg-ink)}
+.더단품[aria-expanded="true"]{transform:rotate(45deg)}.더단품:hover{color:var(--vg-ink)}
 .체밑 details{overflow-wrap:anywhere}.체밑 details[open]{flex:1 0 100%}.체밑 summary{cursor:pointer;padding:3px 0;list-style:none;text-decoration:underline}.체밑 summary::-webkit-details-marker{display:none}
 .체밑 .상{line-height:22px;font-weight:800;color:var(--vg-ink)}.체밑 .상.없음{color:var(--vg-red)}.체밑 .상.단서{color:#7A5B00}
 .체들 input[type=search]{display:block;flex:1 0 100%;width:100%;margin:3px 0;padding:5px 8px;font:inherit;font-size:16px;border:1px solid #C7C7C3;border-radius:6px}
@@ -345,7 +346,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.69.1</div>
+  <div class="badge">v1.70.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -532,14 +533,14 @@ const 보일묶 = (n, 필) => !필 || 확인필요(n.상) || 머문.has(n.키);
 const 체줄 = (키, 코드, 켬, 꼴 = '', 꼬리 = '') => `<div class="체줄${켬 ? ' 켬' : ''}${꼴}"><label><input type="checkbox" data-체="${글(키)}" data-코드="${글(코드)}"${켬 ? ' checked' : ''} aria-label="${글(코드명.get(코드) || 코드)} 연결"></label>${VP단품단추.단추글(코드, 코드명.get(코드) || 코드)}${꼬리 ? `<small>${꼬리}</small>` : ''}</div>`;
 /* 한 제품명의 단품들 — 단품매칭과 월별 글 목록이 같은 것을 그림 */
 const 찾칸 = 키 => `<input type="search" autocomplete="off" placeholder="단품명이나 단품코드" aria-label="연결할 벤더피아 단품" data-찾="${글(키)}">`;
-function 체들(n, 처음, 바로){
+function 체들(n, 처음){
   const 줄들 = [...n.목록.keys()].map(c => {
     const 켬 = n.체크.includes(c), 이 = [...n.이은].find(([k]) => k.split('+').includes(c)), 단서 = 이 && 이[1].단서;
     return [켬, 체줄(n.키, c, 켬, 켬 && !n.수동 && !n.서류코드 ? ' 자동' : 단서 || (!켬 && n.단서후.has(c)) ? ' 노랑' : '',
       켬 ? (n.수동 || n.서류코드 ? '' : '자동 연결') : 단서 ? '구매입고로 연결 · 확인 전' : n.단서후.has(c) ? '구매입고 수량 같음' : 이 ? `${이[1].수}줄만 자동 연결` : '')];
   });
   const 다 = 머문.has(n.키), 앞 = 다 ? 줄들 : n.체크.length ? 줄들.filter(a => a[0]) : 줄들.slice(0, 처음), 뒤 = 줄들.filter(a => !앞.includes(a));
-  return `<div class="체들">${앞.map(a => a[1]).join('')}<div class="체밑">${바로 && n.상 === '없음' ? 찾칸(n.키) : `<button type="button" class="더단품" data-더="${글(n.키)}" title="다른 단품 고르기" aria-label="다른 단품 고르기">+</button>`}`
+  return `<div class="체들">${앞.map(a => a[1]).join('')}<div class="체밑"><button type="button" class="더단품" data-더="${글(n.키)}" title="다른 단품 고르기" aria-label="다른 단품 고르기" aria-expanded="false">+</button>`
     + (n.상 === '맞음' ? '' : `<span class="상 ${n.상}">${n.이은.size > 1 ? '확인 필요 · 서로 다른 단품에 연결됨' : n.다름 && n.상 === '확인' ? `확인 필요 · ${글(n.다름)}` : n.상 === '단서' ? '확인 전' : '확인 필요'}</span>`)
     + (n.상 === '단서' ? `<button type="button" class="글단추" data-아님="${글(n.키)}">아님</button>` : '')
     + (뒤.length ? `<details><summary>다른 후보 ${뒤.length}개</summary>${뒤.map(a => a[1]).join('')}</details>` : '') + '</div></div>';
@@ -566,8 +567,8 @@ document.getElementById('속').addEventListener('change', e => {
   const 칸 = 찾은.contains(i) && i.closest('.체들'), 찾던 = 칸 && { 몇: [...document.querySelectorAll('#속 .체들')].indexOf(칸), 말: 칸.querySelector('input[data-찾]').value, 위: 찾은.scrollTop };
   묶음저장(n, i.checked ? [...new Set([...n.체크, c])] : n.체크.filter(a => a !== c));
   if(찾던){   /* 찾기에서 고르던 중 = 닫지 않고 이어서 여러 개 */
-    const 칸 = document.querySelectorAll('#속 .체들')[찾던.몇], b = 칸 && 칸.querySelector('[data-더],[data-찾]');
-    if(b && (b.dataset.더 || b.dataset.찾) === n.키){ const 찾 = b.dataset.더 ? 찾기열기(b) : b; 찾.value = 찾던.말; 찾기그리기(찾); 찾은.scrollTop = 찾던.위; }
+    const 칸 = document.querySelectorAll('#속 .체들')[찾던.몇], b = 칸 && 칸.querySelector('[data-더]');
+    if(b && b.dataset.더 === n.키){ const 찾 = 찾기열기(b); 찾.value = 찾던.말; 찾기그리기(찾); 찾은.scrollTop = 찾던.위; }
   }
   const 새 = [...document.querySelectorAll('#속 input[data-체]')].filter(a => a.dataset.체 === n.키 && a.dataset.코드 === c)[Math.max(몇, 0)]; if(새) 새.focus({ preventScroll: true });
 });
@@ -576,10 +577,19 @@ const 찾은 = document.createElement('div'); 찾은.className = '찾은';
 document.getElementById('속').addEventListener('click', e => {
   const 아 = e.target.closest('[data-아님]'); if(아){ 묶음저장(묶찾(아.dataset.아님), []); return; }
   const b = e.target.closest('[data-더]'); if(!b) return;
-  찾기열기(b).focus();
+  const 열림 = b.getAttribute('aria-expanded') === 'true'; 찾기닫기(); if(!열림) 찾기열기(b).focus({ preventScroll: true });
 });
+/* v1.70.0 다 고르고 그 칸 밖을 누르거나 Esc 를 누르면 사라짐. pointerdown 에 닫으면 표가 밀려 누른 것이 빗나가 click 뒤에 닫음 */
+document.addEventListener('click', e => { const i = document.querySelector('#속 input[data-찾]'); if(i && !i.closest('.체들').contains(e.target)) 찾기닫기(e.target); });
+document.getElementById('속').addEventListener('keydown', e => { const 칸 = e.key === 'Escape' && !e.isComposing && e.target.closest('.체들'), b = 칸 && 칸.querySelector('[data-더][aria-expanded="true"]'); if(b){ 찾기닫기(); b.focus({ preventScroll: true }); } });
+function 찾기닫기(누른){
+  const i = document.querySelector('#속 input[data-찾]'); if(!i) return;
+  const 통 = i.closest('.표통'), 앞 = 누른 && 통 && 통.contains(누른) ? 누른.getBoundingClientRect().top : null;
+  i.closest('.체들').querySelector('[data-더]').setAttribute('aria-expanded', 'false'); 찾은.remove(); 찾은.replaceChildren(); i.remove();
+  if(앞 !== null && 누른.isConnected) 통.scrollTop += 누른.getBoundingClientRect().top - 앞;   /* 누른 줄이 제자리에 */
+}
 document.getElementById('속').addEventListener('input', e => { const i = e.target.closest('input[data-찾]'); if(i) 찾기그리기(i); });
-function 찾기열기(b){ b.insertAdjacentHTML('afterend', 찾칸(b.dataset.더)); const i = b.nextElementSibling; b.remove(); 찾은.replaceChildren(); i.after(찾은); return i; }
+function 찾기열기(b){ b.insertAdjacentHTML('afterend', 찾칸(b.dataset.더)); const i = b.nextElementSibling; b.setAttribute('aria-expanded', 'true'); 찾은.replaceChildren(); i.after(찾은); return i; }
 function 찾기그리기(i){
   if(i.nextElementSibling !== 찾은) i.after(찾은);
   const 말 = i.value.trim(), 들 = 말 ? 단품검색.찾기([...코드명].map(([코드, 이름]) => ({ 코드, 이름 })), 말) : [], n = 묶찾(i.dataset.찾);
@@ -724,7 +734,7 @@ function 매칭쪽(k){
     if(!보일묶(n, 단필)) continue;
     const 딴 = [...n.명들].filter(m => m !== n.명), 가 = 수입단서.단서가름(n.명, n.적단), 단글 = 들 => 들.map(s => `<div>${글(s)}</div>`).join('');
     const 그림 = 사진[사진명[n.키들.find(a => 사진명[a])]];
-    h += `<section class="묶 ${n.상}${사진업체.includes(k) ? ' 사진' : ''}">${그림 ? `<img class="작은사진" src="${글(그림)}" alt="제품 사진">` : 사진업체.includes(k) ? '<span></span>' : ''}<h3${딴.length ? ` title="${글('서류에 다르게 적힌 꼴\n' + 딴.join('\n'))}"` : ''}>${글(가.명)}${수량글(n)}</h3><div class="서단">${단글(가.단서.slice(0, 4))}${가.단서.length > 4 ? `<details><summary>${가.단서.length - 4}개 더</summary>${단글(가.단서.slice(4))}</details>` : ''}</div>${체들(n, 5, true)}</section>`;
+    h += `<section class="묶 ${n.상}${사진업체.includes(k) ? ' 사진' : ''}">${그림 ? `<img class="작은사진" src="${글(그림)}" alt="제품 사진">` : 사진업체.includes(k) ? '<span></span>' : ''}<h3${딴.length ? ` title="${글('서류에 다르게 적힌 꼴\n' + 딴.join('\n'))}"` : ''}>${글(가.명)}${수량글(n)}</h3><div class="서단">${단글(가.단서.slice(0, 4))}${가.단서.length > 4 ? `<details><summary>${가.단서.length - 4}개 더</summary>${단글(가.단서.slice(4))}</details>` : ''}</div>${체들(n, 5)}</section>`;
   }
   return h + (내용 ? (들.length ? '' : '<div class="state"><div class="big">글로 옮긴 서류가 없는 업체입니다</div></div>') : '<div class="state"><div class="big">서류 내용을 읽는 중입니다…</div></div>') + '</div>';
 }
@@ -993,7 +1003,7 @@ function 발주쪽(k){
 ${발.빠짐 && 발.빠짐.length ? `<p>${글(발.빠짐말 || '못 가져온 제품')}: ${글(발.빠짐.join(', '))}</p>` : ''}<div class="발부피">${칸('용적', '부피(CBM)', 'inputmode="decimal" autocomplete="off"', 머리부피(k))}<button type="button" class="chip" data-발추천${추천중 ? ' disabled' : ''}>발주추천</button><select data-발달 aria-label="출고 기간">${출고달.map(m => `<option value="${m}"${m === (발.달 || 2) ? ' selected' : ''}>출고 ${m === 12 ? '1년' : m + '개월'}</option>`).join('')}</select><small id="추천말" role="status"${추천말나쁨 ? ' class="나쁨"' : ''}>${글(추천말)}</small><small id="부피합" role="status">${글(부피글(k))}</small></div>
 <div class="발찾줄"><select data-발찾법 aria-label="찾는 방법"><option value="단품">벤더피아 단품명</option><option value="서류"${발찾법 === '서류' ? ' selected' : ''}>서류제품명</option></select><input type="text" data-발찾 placeholder="찾기" aria-label="발주할 제품 찾기"></div>
 ${담.length ? `<div class="표통"><table class="dpr-t 발표"><thead><tr><th aria-label="빼기"></th><th>벤더피아 단품</th><th>수량</th><th>서류제품명</th><th>CBM</th><th>개당 CBM</th><th>영문명</th></tr></thead><tbody>${담.map(r => { const 명 = r.x.값[발명], 키 = 글(r.키), 부 = 개부(k, r), 고침 = 그룹(r.x) && (!r.모두.length || 머문.has(그룹(r.x).키));
-    return `<tr data-key="${키}"><td><button type="button" class="발뺌" data-발뺌="${키}" aria-label="${글(명)} 빼기">×</button></td><td class="단칸">${고침 ? (r.모두.length ? '' : '단품 연결 안 됨') + 체들(그룹(r.x), 3, true) : r.모두.map(c => `<div class="체줄${r.코드들.includes(c) ? ' 켬' : ''}">${r.모두.length > 1 ? `<label><input type="checkbox" data-발단="${키}" data-코드="${글(c)}"${r.코드들.includes(c) ? ' checked' : ''} aria-label="${글(코드명.get(c) || c)} 추가"></label>` : ''}${발단추(c)}</div>`).join('') || '단품 연결 안 됨'}</td><td class="num"><input type="text" inputmode="numeric" autocomplete="off" data-발양="${키}" value="${r.양 || ''}" aria-label="${글(명)} 수량"></td><td>${글(명)}</td><td class="num" data-줄부피="${키}">${줄부피(k, r)}</td><td class="num"${부 ? ` title="${글(부.근거)}"` : ''}>${부 ? 부.개당 + (부.계산 ? ' <small>박스 계산</small>' : '') : '없음'}</td><td>${글(r.x.값['ITEM NAME\n(ENG)'])}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+    return `<tr data-key="${키}"><td><button type="button" class="발뺌" data-발뺌="${키}" aria-label="${글(명)} 빼기">×</button></td><td class="단칸">${고침 ? (r.모두.length ? '' : '단품 연결 안 됨') + 체들(그룹(r.x), 3) : r.모두.map(c => `<div class="체줄${r.코드들.includes(c) ? ' 켬' : ''}">${r.모두.length > 1 ? `<label><input type="checkbox" data-발단="${키}" data-코드="${글(c)}"${r.코드들.includes(c) ? ' checked' : ''} aria-label="${글(코드명.get(c) || c)} 추가"></label>` : ''}${발단추(c)}</div>`).join('') || '단품 연결 안 됨'}</td><td class="num"><input type="text" inputmode="numeric" autocomplete="off" data-발양="${키}" value="${r.양 || ''}" aria-label="${글(명)} 수량"></td><td>${글(명)}</td><td class="num" data-줄부피="${키}">${줄부피(k, r)}</td><td class="num"${부 ? ` title="${글(부.근거)}"` : ''}>${부 ? 부.개당 + (부.계산 ? ' <small>박스 계산</small>' : '') : '없음'}</td><td>${글(r.x.값['ITEM NAME\n(ENG)'])}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
 <div class="발끝"><button type="button" data-발만들기${수.length ? '' : ' disabled'}>발주서</button><button type="button" data-확정${수.length && !확정(k)[날.차수] && !확판 ? '' : ' disabled'}>${확정(k)[날.차수] ? `${글(날.차수)}차 확정됨` : '발주확정'}</button><span id="발셈" role="status">${발셈글(수)}</span></div>${확정칸(k)}${확정표(k)}`;
 }
 const 발명 = 'ITEM NAME/COLOR\n(KRO)', 발단추 = c => VP단품단추.단추글(c, 코드명.get(c) || c);
