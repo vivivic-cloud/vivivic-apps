@@ -6754,7 +6754,7 @@ function renderStock(){
    보기만 한다(쓰기 없음). 자료 = 벤더피아연동이 올린 납품내역_상품목록(상품코드·상품명·판매상태·단품코드 — 상품관리 화면 열 글자 그대로) + 납품내역_단품목록(단품명). vpLoad 가 같이 읽음.
    단품코드 「a+a+b」 = 같은 단품 두 번(구성 수량) → 펼치면 한 줄씩. 영림원 품번 = 단품코드(11-14 사장님 결정) → 폼 4 품목·5 자재 기록과 견줌(vpKey).
    ⚠ 저장 자료에 없는 것: 매출처명·매입처명·옵션상품유무·금액 칸(벤더피아연동이 네 칸만 올림). */
-var VPN={q:'',st:'',open:{},max:100,all:false,k:null,dir:1},vpnDraw=null;   /* k·dir = 머리 정렬(묶음째 · 안 보이는 「더 보기」 줄까지) */
+var VPN={q:'',st:'',open:{},max:100,all:false,k:'판매량',dir:-1},vpnDraw=null;   /* k·dir = 머리 정렬(묶음째 · 안 보이는 「더 보기」 줄까지) · v613 처음 = 판매량 많은 순 */
 /* v265 사장님 「벤더피아 상품명 연결의 상품명과 연결된 단품명이 해당 표기의 앞열에 나타나도록 하며 해당 상품명과 단품명은 벤더피아 연동과 동일한 버튼형태가 되어야 합니다. 단 해당 양품수량은 불러올 필요가 없으나 모든 기능 동일하게 작동되게 해주세요.」
    벤더피아연동 goods.js 를 그대로 옮김: 이름 하나에 표 줄 하나(상품명으로 묶음, 단추에 상품코드 작게 · 여럿이면 모두) · 누르는 글자 + 아래 연동 점(labelButton) ·
    상품명 누름 = 다른 이름의 .on 떼고 이것에 .on + 오른쪽 상세 창(show) · 상세 단품명 칸 = 단품 단추(partChips, 같은 단품이 여럿이면 그 수만큼) ·
@@ -6780,8 +6780,36 @@ function vpnGroups(){   /* 상품명 하나 = 줄 하나 (벤더피아연동 「
   });
   return out;
 }
+/* v613 판매량 = 벤더피아 주문관리에 올린 월별 주문 요약(벤더피아연동_주문상품/{2026-01_1} {월, 줄:[{번, 상:[{코, 량}]}]}, 만드는 셈 = 발주역입력/주문묶기.js)의 정상 주문 수량(취소·교환·반품·AS 뺌).
+   그 량은 단품마다 「상품 수량 × 상품 1개에 든 그 단품 수」라 단품끼리 더하면 겹친다 → 달마다 든 수로 나눈 값 중 가장 큰 것 하나가 그 상품의 수량.
+   shortcut: 달 중간에 구성이 바뀐 상품은 지금 구성으로 나눠 조금 다를 수 있음 — 정확히 하려면 주문묶기가 상품 수량을 따로 내게 */
+var VPS={raw:null,months:[],busy:null,err:'',of:null,sum:{}};
+function vpsLoad(){
+  if(VPS.raw)return Promise.resolve();
+  if(VPS.busy)return VPS.busy;
+  if(!db||!db.readCol)return Promise.resolve();
+  VPS.err='';
+  VPS.busy=db.readCol(VP_PATH+'벤더피아연동_주문상품').then(function(ds){
+    var raw={},ms={};
+    ds.forEach(function(d){var m=String(d['월']||'');if(!/^\d{4}-\d{2}$/.test(m))return;ms[m]=1;
+      (d['줄']||[]).forEach(function(r){var k=vpKey(r['번']);(r['상']||[]).forEach(function(x){var c=vpKey(x['코']),q=Number(x['량'])||0;if(!c||!q)return;
+        var P=raw[c]=raw[c]||{},M=P[m]=P[m]||{};M[k]=(M[k]||0)+q;});});});
+    VPS.raw=raw;VPS.months=Object.keys(ms).sort();VPS.of=null;VPS.busy=null;
+  }).catch(function(e){VPS.busy=null;VPS.err='판매량을 읽지 못했습니다: '+errText(e);});
+  return VPS.busy;
+}
+function vpsOf(code){   /* 상품코드 → 판매량 */
+  if(!VPS.raw)return 0;
+  if(VPS.of!==VP.prods){VPS.of=VP.prods;VPS.sum={};
+    (VP.prods||[]).forEach(function(p){var c=vpKey(p.code),P=VPS.raw[c];if(!P||c in VPS.sum)return;
+      var n={};p.codes.forEach(function(x){var k=vpKey(x);n[k]=(n[k]||0)+1;});
+      VPS.sum[c]=Object.keys(P).reduce(function(a,m){return a+Math.max.apply(null,Object.keys(P[m]).map(function(k){return Math.round(P[m][k]/(n[k]||1));}));},0);});}
+  return VPS.sum[vpKey(code)]||0;
+}
+function vpsGroup(G){return uniq(G.items.map(function(p){return vpKey(p.code);})).reduce(function(a,c){return a+vpsOf(c);},0);}
 function vpnSort(gs){   /* 상품명 묶음째 정렬 — 펼친 단품 줄은 제 상품명 아래 그대로 · 빈칸은 늘 아래 */
   if(VPN.k==null)return gs;
+  if(VPN.k==='판매량')return VPS.raw?gs.map(function(G,i){return {G:G,v:vpsGroup(G),i:i};}).sort(function(a,b){return (a.v-b.v)*VPN.dir||a.i-b.i;}).map(function(x){return x.G;}):gs;
   var v=[function(G){return G.name;},function(G){return G.items.map(function(p){return p.codes.map(function(c){var g=VP.byCode[vpKey(c)];return g?g.name:c;}).join(' ');}).join(' ');},
     function(G){return G.items.map(function(p){return p.code;}).join(' ');},function(G){return G.items.map(function(p){return p.st;}).join(' ');},function(G){return G.items.map(function(p){return p.codes.join(' ');}).join(' ');}][VPN.k];
   return gs.map(function(G,i){return {G:G,v:String(v(G)||'').trim(),i:i};}).sort(function(a,b){return (!a.v||!b.v?(a.v?-1:b.v?1:0):a.v.localeCompare(b.v,'ko',{numeric:true})*VPN.dir)||a.i-b.i;}).map(function(x){return x.G;});
@@ -6873,8 +6901,9 @@ function renderVpNames(){
     allBtn.textContent=VPN.all?'모두 접기':'모두 펼치기';
     var gs=vpnSort(vpnGroups()),t=VP.at&&VP.at[1],onName=vpnPanel&&!vpnPanel.hidden?vpnPanel._t.textContent:'';
     info.replaceChildren(h('span',{},'상품명 '+uniq(VP.prods.map(function(p){return p.name;})).length.toLocaleString()),h('span',{},'찾음 '+gs.length.toLocaleString()),
-      t?h('span',{},'벤더피아에서 올린 일시 '+stkTime(t)):'');
-    var rows=[];
+      t?h('span',{},'벤더피아에서 올린 일시 '+stkTime(t)):'',
+      h('span',{},VPS.err||(VPS.raw?(VPS.months.length?'판매량 '+VPS.months[0]+' ~ '+VPS.months[VPS.months.length-1]:'판매량 자료 없음'):'판매량 불러오는 중')));
+    var rows=[],num=function(n){return VPS.raw?n.toLocaleString():'';};
     gs.slice(0,VPN.max).forEach(function(G){
       var k=G.name,op=VPN.all?!VPN.open[k]:!!VPN.open[k];
       var arr=h('button',{type:'button',class:'vpn-arr','aria-expanded':op?'true':'false','aria-label':op?'단품 줄 접기':'단품 줄 펼치기',on:{click:function(){if(VPN.open[k])delete VPN.open[k];else VPN.open[k]=1;draw();}}},op?'▾':'▸');
@@ -6883,15 +6912,15 @@ function renderVpNames(){
       b.addEventListener('click',function(){tw.querySelectorAll('.vpn-gl button.on').forEach(function(x){x.classList.remove('on');});b.classList.add('on');vpnShow(G);});
       var chips=h('div',{class:'vp-chips'});G.items.forEach(function(p){Array.prototype.slice.call(vpnChips(p).childNodes).forEach(function(c){chips.append(c);});});
       rows.push(h('tr',{class:'vpnh'+(op?' open':'')},
-        h('td',{class:'vpn-m'},h('div',{class:'vpn-mw'},arr,h('div',{class:'vpn-gl'},b))),h('td',{class:'vpn-c'},chips),
+        h('td',{class:'vpn-m'},h('div',{class:'vpn-mw'},arr,h('div',{class:'vpn-gl'},b))),h('td',{class:'vpn-n'},num(vpsGroup(G))),h('td',{class:'vpn-c'},chips),
         h('td',{class:'mono'},G.items.map(function(p){return p.code;}).join(', ')),h('td',{},uniq(G.items.map(function(p){return p.st;})).join(', ')),
         h('td',{class:'mono w'},G.items.map(function(p){return p.codes.join('+');}).join(', ')),h('td',{}),h('td',{})));
-      if(op)G.items.forEach(function(p){p.codes.forEach(function(c){var e=vpnErp(c),one=vpnChips({codes:[c]});
-        rows.push(h('tr',{class:'vpnd'},h('td',{class:'vpn-m'}),h('td',{class:'vpn-c'},one),h('td',{class:'mono'},p.code),h('td',{},p.st),h('td',{class:'mono'},c),
+      if(op)G.items.forEach(function(p){p.codes.forEach(function(c,ci){var e=vpnErp(c),one=vpnChips({codes:[c]});
+        rows.push(h('tr',{class:'vpnd'},h('td',{class:'vpn-m'}),h('td',{class:'vpn-n'},ci?'':num(vpsOf(p.code))),h('td',{class:'vpn-c'},one),h('td',{class:'mono'},p.code),h('td',{},p.st),h('td',{class:'mono'},c),
           h('td',{class:'mono'},e?e.code:''),h('td',{},e?h('span',{class:'chip'},e.status):'')));});});
     });
-    tw.replaceChildren(h('table',{},h('thead',{},h('tr',{},VPN_COLS.map(function(c,i){if(i>4)return h('th',{},c);var on=VPN.k===i,d=on&&VPN.dir<0;   /* 영림원 품번·상태 = 펼친 줄에만 있어 정렬 없음 */
-      return h('th',{class:i===0?'vpn-m':'','data-k':c,'aria-sort':on?(d?'descending':'ascending'):'none'},h('button',{type:'button',class:'lsh-sort',on:{click:function(){if(!on){VPN.k=i;VPN.dir=1;}else if(d)VPN.k=null;else VPN.dir=-1;VPN.max=100;draw();}}},c,on?(d?' ▾':' ▴'):''));}))),h('tbody',{},rows)));
+    tw.replaceChildren(h('table',{},h('thead',{},h('tr',{},[VPN_COLS[0],'판매량'].concat(VPN_COLS.slice(1)).map(function(c,j){var i=j===1?'판매량':j?j-1:0,first=j===1?-1:1;if(i>4)return h('th',{},c);var on=VPN.k===i,d=on&&VPN.dir<0;   /* 영림원 품번·상태 = 펼친 줄에만 있어 정렬 없음 */
+      return h('th',{class:i===0?'vpn-m':'','data-k':c,'aria-sort':on?(d?'descending':'ascending'):'none'},h('button',{type:'button',class:'lsh-sort',on:{click:function(){if(!on){VPN.k=i;VPN.dir=first;}else if(VPN.dir!==first)VPN.k=null;else VPN.dir=-first;VPN.max=100;draw();}}},c,on?(d?' ▾':' ▴'):''));}))),h('tbody',{},rows)));
     more.replaceChildren(gs.length>VPN.max?h('button',{type:'button',class:'btn small',on:{click:function(){VPN.max+=100;draw();}}},'더 보기 ('+Math.min(VPN.max,gs.length)+' / '+gs.length.toLocaleString()+')'):'');
   }
   vpnDraw=draw;
@@ -6899,12 +6928,12 @@ function renderVpNames(){
     h('div',{class:'stephead'},
       h('p',{class:'path'},'벤더피아 경로',['Master','상품관리'].map(function(p){return h('code',{},p);}),h('span',{},'화면: 상품목록조회')),
       h('h2',{},'벤더피아 상품명연결')),
-    h('div',{class:'hint'},'상품명을 누르면 상세(연결된 단품 단추), 단품명을 누르면 단품 상세가 열립니다 — 벤더피아연동과 같습니다(보기만). ▸ 를 누르면 단품마다 줄이 펼쳐집니다. 영림원 품번 = 단품코드(11-14 결정) — 「영림원 품번」·「상태」는 이 폼 4 품목·5 자재 기록입니다.'),
+    h('div',{class:'hint'},'상품명을 누르면 상세(연결된 단품 단추), 단품명을 누르면 단품 상세가 열립니다 — 벤더피아연동과 같습니다(보기만). ▸ 를 누르면 단품마다 줄이 펼쳐집니다. 영림원 품번 = 단품코드(11-14 결정) — 「영림원 품번」·「상태」는 이 폼 4 품목·5 자재 기록입니다. 판매량 = 주문관리에 올린 정상 주문 수량(취소·교환·반품·AS 뺌).'),
     h('div',{class:'vpn-legend'},h('span',{class:'g'},'재고조회 목록에 있음'),h('span',{class:'r'},'조혼가구와 일치'),h('span',{class:'o'},'카탈로그(inghome)와 맞음'),h('span',{class:'b'},'서류관리 연결')),
     h('div',{class:'actions'},dl,msg),
     h('div',{class:'stkbar'},h('label',{class:'vpnq'},'찾기',qIn),h('label',{},'판매상태',stSel),allBtn),
     info,hbarFor(tw),tw,more));   /* v276 표 위 가로 스크롤 줄 */
-  draw();vpLoad().then(draw);vpUpdate(mainEl.querySelector('h2'),draw);
+  draw();vpLoad().then(draw);vpsLoad().then(draw);vpUpdate(mainEl.querySelector('h2'),draw);
 }
 /* ---------- v227 업체 링크 코드 뺌 (사장님 「업체링크,페이지 모두삭제」 · 분배 방 11-13 「남은 링크 관련 코드를 폼에서 뺍니다」) ----------
    v126~v222 의 발주서관리·발주서(조립업체 발주 링크)·업체별 링크 세 화면과, 폼이 열릴 때 링크 자료(erp_pobox·asmbox 내용·podocs·podocs_pub·pointok·poconfirm·poship·poin·podlv·prodconfirm·asmpo)를
