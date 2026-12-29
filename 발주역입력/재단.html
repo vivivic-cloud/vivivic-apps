@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 재단 — 에이엠티 「재단 세부내역」(상세내역서 PDF, 월별)을 달마다 표로 본다.
      사장님 11-16: 「월별 재단내역이 목록으로 보이는 페이지를 만들어라.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.24.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.25.0
+     v1.25.0(12-29): 사장님 「로앤이룸 에이엠티 출고 내역 확인필요 버튼 만들어서. 벤더피아단품과 연결되지 않은 명세 보여지게 해줘」 — 달 단추 옆 「확인필요 N」 = 단품(사람·자동·따름)이 하나도 없는 명세 줄만 보기, 다시 누르거나 「모두 보기」 = 전체(확인필요.js v1). 저장·셈 그대로.
      v1.24.0(12-27): 사장님 「모든 명세서에 입력폼등록완료 관련 상황을 이와같이 간단하게 정리해서 넣어줘」 · 「커서 머무르면 살짝 나타나게 해줘」 — 줄에 커서를 0.5초 머무르면 입력폼 등록 상황(명세등록.js). 표 칸·저장 그대로.
      v1.23.1(12-27): 사장님 12-27 「모든 표모양 버튼 삭제하고 표는 중간, 줄무늬 있음으로 선택해놔」 — 「표 모양」 단추 없앰, 줄 높이 보통·줄무늬 켬으로 고정(표기능.js v3).
      v1.23.0(12-27): 사장님 「로앤이룸에이엠티 명세서에 단품추가 칸을 긴 바형태가 아닌 원제품명 옆에+ 버튼을 두고 이것으로 검색선택이 가능하게 해주고 모든 선택목록이 현재 검색중인 내용을 가리지 않도록 나타나게 해줘」 — 제품명 바로 옆 「+」 → 표 밖 찾기 창(고르기창.js), 단품·부속명·합판코드 목록 = 그 줄 아래(자리가 모자라면 표를 밀고, 그래도 모자라면 줄 위). 고르는 규칙·저장 그대로.
@@ -293,7 +294,7 @@ html[data-표무늬] .dpr-t tr[data-덩]>td:not(.dpr-k){background-image:linear-
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.24.0</div>
+  <div class="badge">v1.25.0</div>
 </header>
 <nav class="쪽길 열림"><a href="재단.html" class="명세 on" role="button" aria-expanded="true" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공 on">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>재단 세부내역</h1>
@@ -306,7 +307,7 @@ html[data-표무늬] .dpr-t tr[data-덩]>td:not(.dpr-k){background-image:linear-
 <script src="../shared/viggle.js"></script>
 <script src="출고줄.js?v=6"></script><script src="부속따름.js?v=4"></script><script src="고르기창.js?v=1"></script><script src="부속명통일.js?v=27"></script><script src="누계묶음.js?v=3"></script><script src="../shared/입력폼업데이트.js?v=2"></script>   <!-- v1.10.0 품목명 분할·부속명 드롭 공용(이룸산업·로앤과 같은 코드) -->
 <script src="메모칸.js?v=7"></script>
-<script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=6"></script><script src="보이는줄.js?v=2"></script>   <!-- v1.10.8 누계 단품 찾기 -->   <!-- v1.10.0 메모 열 공용(재단·이룸산업·로앤) -->
+<script src="단품검색.js?v=1"></script><script src="단품찾기.js?v=6"></script><script src="보이는줄.js?v=2"></script><script src="확인필요.js?v=1"></script>   <!-- v1.10.8 누계 단품 찾기 -->   <!-- v1.10.0 메모 열 공용(재단·이룸산업·로앤) -->
 
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_재단'];
@@ -376,6 +377,8 @@ const 재단짝 = { '조혼':'조혼가구', '조흔':'조혼가구' };
 const 업맞춤 = u => 업체단품.맞춤(재단짝[u] || u);
 const 입고처 = (po, 출) => { const a = String(po ?? '').match(/([가-힣A-Za-z]+)\d{4}/); if(a) return a[1]; const b = String(출 ?? '').match(/\(([^)]+)\)/); return b && b[1].trim() !== '입고처' ? b[1].trim() : ''; };   /* PDF 머리 글 「(입고처)」 는 뺌 */
 /* 한 달 문서 → 칸·자리·묶음 열쇠·이은 값(합친 칸이면 그 칸 값) — 그리기·누계 같이 씀 */
+확인필요.달기(() => 달고름(고른));
+const 확인칠 = n => 확인필요.칠(연결읽음 && 서 && 서.읽음() ? n : null), 단품없나 = p => !((연(p) || {}).단품들 || []).length;   /* 확인필요 = 보이는 단품이 하나도 없는 줄 */
 function 달틀(d){
   const 원칸 = d.칸 || [], 줄 = d.줄 || [];
   const 칸 = [...한양식, ...원칸.filter(x => !한양식.includes(같은칸[x]||x))];
@@ -418,23 +421,25 @@ function 그리기(d){
       while(x+span < 순.length && (칸[i]==='재단일' || 순[x+span]===n+span) && 열쇠(줄[순[x+span]],i,순[x+span])===k) span++;
       남은[i] = span-1;
       const rs = span>1 ? ` rowspan="${span}"` : '';
+      let 첫n = n; while(첫n > 0 && 열쇠(줄[첫n],i,첫n) === 열쇠(줄[첫n-1],i,첫n-1)) 첫n--;   /* 확인필요로 합친 칸의 첫 줄이 빠져도 그 칸 값 · 메모 */
       if(메모열[칸[i]]){ const z = 메모열[칸[i]][0];   /* v1.10.0 메모 */
-        h += 메모.칸(z==='제품' ? '월제품' : '월품목', 줄P[n] ? d.달 + '\t' + n + '\t' + 줄P[n] : '', rs); continue; }   /* v1.10.11 그 줄(합친 칸 첫 줄) 하나 */
-      const 이름 = i===pi ? String(값(r,i)??'').trim() : '';
+        h += 메모.칸(z==='제품' ? '월제품' : '월품목', 줄P[n] ? d.달 + '\t' + 첫n + '\t' + 줄P[n] : '', rs); continue; }   /* v1.10.11 그 줄(합친 칸 첫 줄) 하나 */
+      const 이름 = i===pi ? String(값(줄[첫n],i)??'').trim() : '';
       /* v1.10.0 그 제품명 칸이 덮는 줄들의 입고처 → 업체별 단품명 거래처(드롭 = 그 거래처 단품만) */
       const 업들 = 이름 ? [...new Set(줄업.slice(n, n+span).map(u => 업맞춤(u)).filter(Boolean).map(x => x.문서))] : [];
       if(i===mi && 줄P[n] && 줄M[n]){   /* v1.8.0 품목 칸(연결) · v1.10.0 이름 = 누계 분할·부속명 */
         h += `<td class="pm${i===0?' dpr-k':''}"${rs} data-p="${글(줄P[n])}" data-m="${글(줄M[n])}" data-k="${글(줄M[n]+'\t'+줄S[n])}">${품목속(줄P[n], 줄M[n], 줄M[n]+'\t'+줄S[n])}</td>`; continue; }
       if(i===qi && 줄M[n]){ h += 수량td(줄Q[n], 줄M[n], rs, 월줄(줄P[n], 줄M[n], 줄S[n])); continue; }   /* v1.10.0 누계에서 나눈 품목명이면 위·아래 수(보기만) */
       const cls = (i===0?'dpr-k':'') + (숫자칸.has(칸[i])?' num':'') + (칸[i]==='재단금액'?' 단가막':'') + (이름?' pc':'');
-      h += `<td${cls.trim()?` class="${cls.trim()}"`:''}${rs}>${글(값(r,i))}${이름?단품칸(이름, 업들):''}</td>`;
+      h += `<td${cls.trim()?` class="${cls.trim()}"`:''}${rs}>${글(값(줄[첫n],i))}${이름?단품칸(이름, 업들):''}</td>`;
     }
     h += '</tr>';
   }
   return h + '</tbody></table>'; };
-  const 원순 = 줄.map((_, n) => n); let h = 표글(원순);
+  let 순 = 줄.map((_, n) => n), h = 표글(순);
   const 틀 = document.createElement('template'); 틀.innerHTML = h; const 상 = 보이는줄.상(틀.content.firstElementChild);
-  if(상){ if(!상.차례들[고른]) 상.차례들[고른] = 월차례(틀.content.firstElementChild, 상, 칸, 줄, 열쇠); h = 표글(상.차례들[고른]); }
+  if(상){ if(!상.차례들[고른]) 상.차례들[고른] = 월차례(틀.content.firstElementChild, 상, 칸, 줄, 열쇠); h = 표글(순 = 상.차례들[고른]); }
+  const 미 = 순.filter(n => 단품없나(줄P[n])); 확인칠(미.length); if(확인필요.켬) h = 표글(미);
   const 옛 = 속.querySelector('.표통'), 자 = 옛 && 옛.dataset.m === 고른 ? [옛.scrollLeft, 옛.scrollTop] : null;
   속.innerHTML = '<div class="표통">' + h + '</div>';
   if(window.단품찾기) 단품찾기.달기(속, { 전체:true });   /* v1.11.2 월별 명세도 누계와 같은 찾기(로앤·이룸과 같음) */
@@ -494,16 +499,17 @@ function 누계그리기(){
   const 줄들 = 묶은.sort((a,b) => b.합-a.합 || a.p.localeCompare(b.p, 'ko') || a.품.localeCompare(b.품, 'ko'));
   const 총 = 줄들.reduce((a,g) => a + g.합, 0);
   let h = '<table class="dpr-t"><thead><tr><th class="dpr-k">제품명</th><th>메모</th><th>품목명</th><th data-k="메모#2">메모</th><th>사이즈</th><th>입고처</th><th>재단수량</th></tr></thead><tbody>';
-  for(const g of 줄들){
+  const 미 = 줄들.filter(g => (g.원들 || [g]).some(x => 단품없나(x.p))); 확인칠(미.length);
+  for(const g of 확인필요.켬 ? 미 : 줄들){
     const 줄 = 누줄(g), 업들 = [...g.업.entries()], 없 = 업들.filter(([,x]) => !x).map(([원]) => 원);
     const 문서 = [...new Set(업들.filter(([,x]) => x).map(([,x]) => x.문서))];
     const 업글 = 업들.map(([원,x]) => x ? x.이름 : 원).join(' · ');
     const 업td = 없.length ? `<td class="업체없음" title="${글('업체별 단품명 거래처 없음 — 입고처 '+없.join(', '))}">${글(업글)}</td>`
                           : `<td title="${글('입고처 '+업들.map(([원]) => 원).join(', '))}">${글(업글)}</td>`;
-    h += `<tr data-key="${글(g.p + '\t' + g.품)}"><td class="dpr-k pc">${글(g.p)}${누계묶음.단품칸들(g, p => 단품칸(p, 문서))}</td>${메모들('누계제품', g)}${부통.품목칸(g.품, '', 줄 ? null : 자동(g.p, g.품), 줄)}${메모들('누계품목', g)}${사이즈칸(g.사)}${업td}${부통.수량칸(g.품, g.합, 수글, 줄)}</tr>`;
+    h += `<tr data-key="${글(g.p + '\t' + g.품)}"><td class="dpr-k pc">${글(g.p)}${누계묶음.단품칸들(g, p => 단품칸(p, 문서))}${확인필요.빠진(g, 단품없나)}</td>${메모들('누계제품', g)}${부통.품목칸(g.품, '', 줄 ? null : 자동(g.p, g.품), 줄)}${메모들('누계품목', g)}${사이즈칸(g.사)}${업td}${부통.수량칸(g.품, g.합, 수글, 줄)}</tr>`;
   }
-  h += '<tr class="합"><td class="dpr-k">총 합 계</td>' + '<td class="빔"></td>'.repeat(5) + '<td class="num">' + 수글(총) + '</td></tr>';
-  h += '</tbody></table>'; h = 보이는줄.글정렬(h, '누계');
+  if(!확인필요.켬) h += '<tr class="합"><td class="dpr-k">총 합 계</td>' + '<td class="빔"></td>'.repeat(5) + '<td class="num">' + 수글(총) + '</td></tr>';
+  h += '</tbody></table>'; h = 보이는줄.글정렬(h, '누계' + (확인필요.켬 ? ' 확인필요' : ''));
   const 속 = document.getElementById('속'), 옛 = 속.querySelector('.표통'), 자 = 옛 && 옛.dataset.m === '누계' ? [옛.scrollLeft, 옛.scrollTop] : null;
   속.innerHTML = '<div class="표통">' + h + '</div>';
   if(window.단품찾기) 단품찾기.달기(속, { 전체:true });   /* v1.10.8 · v1.11.2 누계 모든 칸 글자(로앤·이룸과 같음) */
@@ -601,7 +607,7 @@ document.addEventListener('pointerdown', e => {
    고른 것 = 창고 `발주역입력_단품연결`, 문서 하나 = PDF 제품명 하나 {제품명, 단품코드, 단품명, 고른때}. 지우면 문서를 지운다.
      PDF 제품명 글자 그대로 붙는다 — 같은 글자면 어느 달이든 같은 연결. */
 const 연결자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_단품연결'];
-let 연결 = {};
+let 연결 = {}, 연결읽음 = false;
 const 문이름 = p => p.replace(/\//g,'／') || '_빈이름';   /* 문서 이름에 / 는 못 쓴다 */
 
 /* ════ v1.8.0 단품 여러 개 · 품목(부속) 연결 · 품목 분할 ════
@@ -641,7 +647,7 @@ function 연결듣기(){
         if(c.type === 'removed') delete 연결[p]; else 연결[p] = 문해석(x);
         바뀐.add(p);
       });
-      if(처음){ 처음 = false; 풀(); return; }
+      if(처음){ 처음 = false; 연결읽음 = true; 풀(); return; }
       바뀐.forEach(제품다시);
     }, e => { if(처음){ 처음 = false; 못(e); } });
   });
