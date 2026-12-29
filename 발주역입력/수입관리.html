@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.69.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.69.1
+     v1.69.1(12-29): 폰 폭에서 단품명 칸의 수량 표·찾는 칸이 잘리지 않게 줄바꿈
      v1.69.0(12-29): 사장님 「이런거 찾아서 단품매칭 서슈제품명 옆칸에 나타나게해줘」 — 단품매칭에 「서류 단서」 열(제목 없는 칸·비고·재질·품번에 적힌 글 그대로, 수입단서.js v5 `서류단서`·`단서가름`). 없으면 빈칸
      v1.68.0(12-29): 사장님 「발주서 확정후 라트생성누르면 해당 단품수량으로 라트 발행되게 하고 이를 중국업체에 제품명으로 어느 제품에 붙여야 하는지 설명하는 엑셀파일도 같이 생성되게 해줘」 — 「확정한 발주」 표에 「라트생성」·「엑셀」. 벤더피아 라트(Lot)는 누를 때만 만듦
      v1.67.0(12-29): 사장님 「단품매칭 수입서류명에 수량도 적어줘」 · 「확인필요 시 수량이 많은것이 위로 나타나게 해줘」 — 제품명 뒤 「수량 N」(차수마다 CI, 없으면 발주서) · 누르면 차수별 · 「확인 필요」 켜면 그 수량 많은 순
@@ -276,7 +277,7 @@ html,body{height:100%;overflow:hidden}
 .묶 .vp-goods-list,.묶 .vp-goods-list button{min-width:0;max-width:100%}.묶 .vp-goods-list button{white-space:normal;text-align:left;overflow-wrap:anywhere}
 .묶 .체밑 input[type=search]{flex:1 1 150px;width:auto;margin:0}
 .묶.맞음 .체들{border-left-color:var(--vg-ink)}.묶.단서 .체들{border-left-color:#E0B93A}.묶.없음 .체들{border-left-color:var(--vg-red)}
-@media (max-width:600px){.묶 .vp-수들{white-space:normal}.묶 .vp-수들 small{white-space:nowrap}.묶,.묶머리{column-gap:8px;grid-template-columns:minmax(0,4fr) minmax(0,3fr) minmax(0,5fr)}.묶 .체줄{flex-wrap:wrap}.묶 .체줄 .vp-goods-list{flex:1}.묶 .체줄>small{flex:1 0 100%;max-width:none;margin:0;padding:0 0 4px 28px}.묶.사진{grid-template-columns:44px minmax(0,4fr) minmax(0,3fr) minmax(0,5fr);column-gap:8px}.묶 .작은사진{width:44px;height:44px}}
+@media (max-width:600px){.묶 .vp-goods-list .vp-수들{display:flex;flex-wrap:wrap}.묶 .체밑 input[type=search]{min-width:0;width:100%;flex:1 1 100%}.묶,.묶머리{column-gap:8px;grid-template-columns:minmax(0,4fr) minmax(0,3fr) minmax(0,5fr)}.묶 .체줄{flex-wrap:wrap}.묶 .체줄 .vp-goods-list{flex:1}.묶 .체줄>small{flex:1 0 100%;max-width:none;margin:0;padding:0 0 4px 28px}.묶.사진{grid-template-columns:44px minmax(0,4fr) minmax(0,3fr) minmax(0,5fr);column-gap:8px}.묶 .작은사진{width:44px;height:44px}}
 @media (pointer:coarse){.체들,.체줄{min-height:30px}.체들{padding-right:34px}.체밑 .상{line-height:30px}.체줄 label{height:30px;padding:0 9px 0 4px}.체줄 .vp-goods-list button{padding:7px 0}.체줄>small{padding:8px 0}.체줄 input{width:15px;height:15px}.더단품{width:30px;height:30px}.체밑 summary,.글단추{padding:7px 2px}}
 .거르기{flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-bottom:8px}
 a.chip{text-decoration:none}
@@ -344,7 +345,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.69.0</div>
+  <div class="badge">v1.69.1</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
