@@ -99,6 +99,7 @@ def 이름붙이기(파일들, 줄들, 정, 결, 단품, 거=''):
         명 = ' · '.join(x for k in (('코드', '이름', '크기', '색') if 적힌 else 갈) for x in 갈[k]); 말 = 낱말(명)
         제색 = 말 & 색 if not 덤줄.search(명) else 낱말(' '.join(엔(v.get(h)) for h in 글칸)) & 색   # A/S·견본 줄은 윗줄 색을 잘못 물려받음
         조[i] = [명, 제색, bool(코), '코드|' + 적힌 if 적힌 else 'k'.join(re.sub(r'\s+', '', 코드열쇠(unicodedata.normalize('NFKC', ' '.join(갈[k]))).casefold()) + '|' for k in 갈), 0]
+        if 결[i].get('부'): 조[i][3] += '|' + 결[i]['부']   # 한쪽만 온 줄 = 세트 줄과 따로(세트의 열쇠는 그대로)
         if 적힌: continue   # 코드가 적힌 줄 = 서류마다 이름이 달라도 코드 하나로 묶음(한 번 연결 = 그 코드가 나온 모든 서류)
         이름글 = ' '.join(갈['이름'])
         짝 = [c for x in 결[i]['코드'] + 결[i]['후보'] for c in x.split('+')]
@@ -222,6 +223,18 @@ def 스티커짝(F, v, 글, 양, 스티커, 단품, 발주들):
     return (코, {}, 양, bool(있 or (양 and all(발[k] == 양 for k in 코)))) if 코 else None
 
 
+플레인예외 = {('해피코 25-20차', '18_ru12W'): '상부장만'}   # 서류는 세트로 적혔지만 벤더피아 입고는 상부장 20개뿐(12-29 견줌) → 하부장을 안 더함
+
+
+def 플레인짝(차, 값들):
+    """해피코 플레인 책상 18_r[ud]NN색 → (단품 열쇠들, 부위 말) — 서류는 세트를 상부장 코드 하나로 적음. 「하부장만」·「상부장만」·-dn 이 적힌 줄만 한쪽(-up 은 사장님이 손으로 연결하심), 나머지는 상부장 + 하부장(차수별 입고 수량과 맞음)"""
+    코 = next((m for x in 값들 for m in [re.fullmatch(r'18_r[ud](1[24][WC])(-dn)?', 코드열쇠(x))] if m), None)
+    if not 코: return None
+    글 = ' '.join(map(엔, 값들))
+    부 = '하부장만' if 코[2] == '-dn' or re.search(r'하부장\s*만|desk only|only desk', 글, re.I) else '상부장만' if re.search(r'상부장\s*만', 글) else 플레인예외.get((차, 코[0]), '')
+    return [f'18_r{x}{코[1]}' for x in ('ud' if not 부 else 'd' if 부 == '하부장만' else 'u')], '' if 코[2] else 부
+
+
 플로우세트 = {('해피코 25-17차', f'flw{n}'): {f'flw{p}_{c}': 30 for p in (f'B{n}', f'F{n}', 'L') for c in 'BW'} for n in (10, 12, 14, 16)}
 # CI 는 완제품 60개(색 안 적힘) — 같은 차수 발주서(PDF)가 상판·가로대·원통다리 × 블랙 30·화이트 30, 부품 단가 합 = CI 단가(12-29). `확` = 쪽에서 크기 견주기 안 함(1000 책상 = 1060 상판)
 
@@ -240,7 +253,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
     def 매(k): return [단품[c][0] for c in k]
 
     앞f, 이은, 묶 = None, {}, None
-    정, 이은칸 = [], []
+    정, 이은칸, 부들 = [], [], []
     for i, r in enumerate(줄들):
         F = 파일들[r['f']]; v = r['값']; 열 = F['열']
         if r['f'] != 앞f: 앞f, 이은, 묶 = r['f'], {}, None
@@ -267,6 +280,9 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
         for h in [] if 코 else 칸(열, r'code|벤더코드|^item no$'):
             for t in 엔(v.get(h)).split():
                 if not 코: 코 = 꼴풀기(코드열쇠(t), 글, 단품, 뼈코드)
+        플 = 플레인짝(F['차수'], v.values()) if 거 == 'HAPPYCO' else None
+        부들.append(플[1] if 플 and all(k in 단품 for k in 플[0]) else '')
+        if 플 and all(k in 단품 for k in 플[0]): 코 = 플[0]
         적 = '' if 코 else next((t for h in 칸(글칸, r'code') for t in 엔(v.get(h)).split() if re.fullmatch(r'[A-Za-z]\w*[_▁\-]\w+', t)), '')
         정.append((F, v, 양, 글, 덧, 코, 글칸, 적)); 이은칸.append(덧칸)
         if 코 and F['서류'] == 'PO':   # 같은 묶음(설명 칸이 빈 아랫줄 = 프레임/선반) 코드를 설명에 모음
@@ -309,6 +325,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
             결[i] = {'상': '맞음', '코드': 매(코), '후보': ['+'.join(매(둘))] if len(코) == 1 and len(둘) > 1 else [],
                     '까닭': '서류에 적힌 단품코드' + (f' · {발글}에도 있음' if all(산것.get(k) for k in 코) else '')
                     + (' · 같은 세트의 다른 상자도 구매발주에 같은 수량' if len(코) == 1 and len(둘) > 1 else '')}
+            if 부들[i]: 결[i]['부'] = 부들[i]
             continue
         스 = 스티커짝(F, v, 글 + 덧, 양, 스티커, 단품, 발주들) if 스티커 else None
         if 스:
@@ -487,6 +504,8 @@ def 시험():
     포단 = {str(i): (str(i), '포니엘 침대 ' + n) for i, n in enumerate(dict.fromkeys(n for a in 포니엘구성.values() for n in a))}
     r10 = 포니엘짝([{'차수': 'a', '서류': 'CI', '파일': 'x'}, {'차수': 'b', '서류': 'CI', '파일': 'x'}], [{'f': f, '값': {'Description of Goods': g, 'Quantity': q}} for f, g, q in ((0, 'AMT-S03-01', '50'), (0, 'AMT-S03-04', '5'), (1, 'AMT-S03-04', '5'), (0, 'BED', ''))], 포단, {'b': ['포니엘 침대 SS (협)\t1']})
     assert [o and o['상'] for o in r10] == ['맞음', '맞음', '확인', None] and r10[0]['나눔']['0'] + r10[1]['나눔']['0'] == 105 and r10[0]['나눔']['1'] + r10[1]['나눔']['1'] == 60, r10
+    플 = 플레인짝; assert 플('a', ['18_ru14C', '*상하부장세트']) == (['18_ru14C', '18_rd14C'], '') and 플('a', ['18_ru14C', '세트\n-하부장만']) == (['18_rd14C'], '하부장만') and 플('a', ['18_ru14W-dn', 'x - desk only']) == (['18_rd14W'], '')
+    assert 플('a', ['18_ru14W-up', 'book shelf only']) is None and 플('해피코 25-20차', ['18_ru12W']) == (['18_ru12W'], '상부장만') and 플('a', ['35-de16b']) is None
     플단 = {k: (k, k) for x in 플로우세트.values() for k in x}
     플 = 잇기([{'차수': '해피코 25-17차', '서류': 'CI', '파일': 'a', '열': ['Description of goods', 'ITEM NO', 'QUANTITY']}, {'차수': '해피코 26-1차', '서류': 'CI', '파일': 'b', '열': ['Description of goods']}], [{'f': 0, '값': {'Description of goods': 'Flow Desk 1000', 'ITEM NO': 'flw10', 'QUANTITY': q}} for q in ('60', '50')] + [{'f': 1, '값': {'Description of goods': 'Daiko bed'}}], 플단, {}, 거='HAPPYCO')
     assert 플[0]['나눔'] == {f'flw{a}_{c}': 30 for a in ('B10', 'F10', 'L') for c in 'BW'} and 플[0]['양'] == 60 and '나눔' not in 플[1]
