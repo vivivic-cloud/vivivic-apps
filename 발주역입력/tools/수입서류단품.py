@@ -222,6 +222,10 @@ def 스티커짝(F, v, 글, 양, 스티커, 단품, 발주들):
     return (코, {}, 양, bool(있 or (양 and all(발[k] == 양 for k in 코)))) if 코 else None
 
 
+플로우세트 = {('해피코 25-17차', f'flw{n}'): {f'flw{p}_{c}': 30 for p in (f'B{n}', f'F{n}', 'L') for c in 'BW'} for n in (10, 12, 14, 16)}
+# CI 는 완제품 60개(색 안 적힘) — 같은 차수 발주서(PDF)가 상판·가로대·원통다리 × 블랙 30·화이트 30, 부품 단가 합 = CI 단가(12-29). `확` = 쪽에서 크기 견주기 안 함(1000 책상 = 1060 상판)
+
+
 def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커=None):
     """줄들 [{f, 값}] → [None | {상, 코드, 까닭, 후보}] (같은 차례). 단품 = {코드열쇠: (코드, 이름)} · 발주들 = {발주명: [(코드열쇠, 수량)]}"""
     결 = [None] * len(줄들); 이름들 = collections.defaultdict(list)
@@ -312,6 +316,9 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
             결[i] = {'상': '맞음' if 확 else '확인', '코드': 매(코들) if 확 else [], '후보': [] if 확 else 매(코들), '까닭': ('' if 확 else '그 차수 스티커·수량으로는 못 가름 · ') + 'QR 스티커의 단품명과 같음'
                     + ('' if 스티커.get(차) else '(이 차수는 스티커 파일이 없어 다른 차수 스티커 + 구매발주 수량)'), **({'나눔': {단품[k][0]: n for k, n in 나눔.items()}} if len(나눔) > 1 else {})}
             continue
+        플 = next((플로우세트[차, t] for h in 칸(열, '^item no$') for t in [엔(v.get(h))] if (차, t) in 플로우세트), None) if F['서류'] == 'CI' else None
+        if 플 and 양 == 60 and all(k in 단품 for k in 플):
+            결[i] = {'상': '맞음', '코드': 매(플), '후보': [], '까닭': '발주서의 제품명과 같음 · 색별 30개', '확': 1, '나눔': {단품[k][0]: n for k, n in 플.items()}}; continue
         이 = {c for t in 제품줄(v, 글칸) for c in 발이.get(t, ())}
         if len(이) == 1:
             결[i] = {'상': '맞음', '코드': 매(min(이)), '후보': [], '까닭': '발주서의 제품명과 같음'}; continue
@@ -480,6 +487,9 @@ def 시험():
     포단 = {str(i): (str(i), '포니엘 침대 ' + n) for i, n in enumerate(dict.fromkeys(n for a in 포니엘구성.values() for n in a))}
     r10 = 포니엘짝([{'차수': 'a', '서류': 'CI', '파일': 'x'}, {'차수': 'b', '서류': 'CI', '파일': 'x'}], [{'f': f, '값': {'Description of Goods': g, 'Quantity': q}} for f, g, q in ((0, 'AMT-S03-01', '50'), (0, 'AMT-S03-04', '5'), (1, 'AMT-S03-04', '5'), (0, 'BED', ''))], 포단, {'b': ['포니엘 침대 SS (협)\t1']})
     assert [o and o['상'] for o in r10] == ['맞음', '맞음', '확인', None] and r10[0]['나눔']['0'] + r10[1]['나눔']['0'] == 105 and r10[0]['나눔']['1'] + r10[1]['나눔']['1'] == 60, r10
+    플단 = {k: (k, k) for x in 플로우세트.values() for k in x}
+    플 = 잇기([{'차수': '해피코 25-17차', '서류': 'CI', '파일': 'a', '열': ['Description of goods', 'ITEM NO', 'QUANTITY']}] , [{'f': 0, '값': {'Description of goods': 'Flow Desk 1000', 'ITEM NO': 'flw10', 'QUANTITY': q}} for q in ('60', '50')], 플단, {}, 거='HAPPYCO')
+    assert 플[0]['나눔'] == {f'flw{a}_{c}': 30 for a in ('B10', 'F10', 'L') for c in 'BW'} and 플[0]['양'] == 60 and '나눔' not in 플[1]
     print('✓ 시험 통과')
 
 
