@@ -191,6 +191,9 @@ def 에르고짝(v, 글, 양, 들, 있, 단품, 발):
     return 코, {}, 양, bool((색 or 부) and ((있 and all(k in 들 for k in 코)) or (양 and all(발[k] == 양 for k in 코))))
 
 
+디럭스수납 = {'26-130': 'wiac_w', '26-154': 'wiac_s'}   # 7차 = 서류에 수납함이 안 적혔지만 책상과 같은 235개 입고(PO 2375), 9차 = 구매발주가 스토퍼 든 것(PO 2529) — 12-29 견줌
+
+
 def 스티커짝(F, v, 글, 양, 스티커, 단품, 발주들):
     """디럭스 CI 줄 → None | (코드열쇠[], {코드열쇠: 수량}, 양, 확실한가) — 그 차수 상자 스티커에 있는 단품 가운데 글에 적힌 부위·색 (사장님 12-26 「차수별로 포함된 단품박스에 붙이는 스티커거든? 거기에 단품명 나와 있다」)
     책상 1세트 = 상판 + 다리(서류에 「수납함(o)」·「소품(o)」 가 적혔으면 수납정리함도). 의자는 색별 수량이 안 적혔으면 같은 차수 구매발주의 합이 같을 때만. 스티커 파일이 없는 차수는 구매발주 수량까지 같아야."""
@@ -218,9 +221,17 @@ def 스티커짝(F, v, 글, 양, 스티커, 단품, 발주들):
     elif re.search(r'desk.*w/leg', 설, re.I | re.S):
         코 = 고('상판', '다리'); 수납 = 고('수납정리함'); 옆 = F['파일'] + F['차수'] + ' '.join(map(엔, v.values()))
         if len(코) != 2: return None
-        if re.search(r'(수납함|소품)\s*\(?\s*[oOㅇ○]|수납세트', 옆) or (양 and 수납 and 발[수납[0]] == 양 and not re.search(r'소품\s*\(?[xX]', 옆)): 코 = 코 + 수납
+        특 = 디럭스수납.get((번(F['차수']) or [''])[0])
+        if 특 in 단품 and 양: 코 = 코 + [특]
+        elif re.search(r'(수납함|소품)\s*\(?\s*[oOㅇ○]|수납세트', 옆) or (양 and 수납 and 발[수납[0]] == 양 and not re.search(r'소품\s*\(?[xX]', 옆)): 코 = 코 + 수납
     else: return None
     return (코, {}, 양, bool(있 or (양 and all(발[k] == 양 for k in 코)))) if 코 else None
+
+
+def 그로브다리(차, 코):
+    """해피코 그로브 침대 → 다리 상자(3/3) — 26-17 ~ 19차만 따로 구매입고됨(프레임과 같은 수량, 12-29 견줌). 그 앞 차수는 1/3 · 2/3 뿐, 블랙 LK 는 다리 입고가 없음"""
+    m = re.fullmatch(r'GR_(LK|DB|SS)([NB])1', 코[0]) if 코 and re.search(r'26-1[789]차', 차) else None
+    return f"GR_{m[1].replace('DB', 'QK')}{m[2]}3" if m and m[1] + m[2] != 'LKB' else ''
 
 
 플레인예외 = {('해피코 25-20차', '18_ru12W'): '상부장만'}   # 서류는 세트로 적혔지만 벤더피아 입고는 상부장 20개뿐(12-29 견줌) → 하부장을 안 더함
@@ -407,6 +418,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
         if 거 == '청아(Hong-S)' and F['서류'] == 'CI' and 엔(v.get('(이름 없는 칸)')).lower() in ('oat beige', 'soft mustard'): 글칸 = [*글칸, '(이름 없는 칸)']
         코 = []
         for h in 글칸 + [h for h in 열 if h.startswith('(이름 없는 칸)')]:   # 모리 CI 는 표 오른쪽 이름 없는 칸에 단품코드를 적어 둠
+            if 코 and 거 == '청아(Hong-S)' and h.startswith('(이름 없는 칸)'): break   # 벤더코드 칸이 있으면 그것만 — 11차 발주서는 이름 없는 칸의 코드가 줄이 밀려 있음(12-29)
             for t in re.split(r'[\s()/,]+', 엔(v.get(h))):
                 k = 코드열쇠(t)
                 if k in 단품 and k not in 코 and (re.search(r'code|벤더코드|^item no$', h.strip(), re.I) or re.search(r'[A-Za-z].*[_\-]|[_\-].*[A-Za-z]', k)): 코.append(k)
@@ -423,6 +435,8 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
         if 플 and all(k in 단품 for k in 플[0]): 코 = 플[0]
         상세 = next((g for g in 상자세트 if 코 == [k for k in g if k in 코]), ()) if 거 == 'HAPPYCO' and 코 else ()
         if 상세 and all(k in 단품 for k in 상세): 코 = list(상세)
+        다 = 그로브다리(F['차수'], 코) if 거 == 'HAPPYCO' else ''
+        if 다 in 단품: 코 = [*코, 다]
         이름 = 이름짝(거, F['차수'], ' '.join([글, 덧, *(엔(v[k]) for k in v if 거 == '청아(Hong-S)' and k.startswith('(이름 없는 칸'))]))
         번 = re.sub(r'^[lI1]N', 'IN', 엔(v.get('N.O'))) if 거 == 'HAIBAOTE' else ''
         if 바코드.get(번) in 단품 and 'leg' not in 글.lower(): 이름 = [바코드[번]]
@@ -460,7 +474,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
     if 거 == 'HAPPYCO':
         for F, v, 양, 글, 덧, 코, 글칸, 적 in 정:
             if F['서류'] == 'PO' and 코:
-                for t in 제품줄(v, 글칸): 발이[t].add(tuple(코))
+                for t in 제품줄(v, 글칸): 발이[t].add(tuple(k for k in 코 if k != 그로브다리(F['차수'], 코)))
 
     for i, (F, v, 양, 글, 덧, 코, 글칸, 적) in enumerate(정):
         차 = F['차수']; 산것, 발이름 = 차발[차]; 발글 = '벤더피아 구매발주 「' + ' · '.join(발이름) + '」'
@@ -487,7 +501,8 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
             결[i] = {'상': '맞음', '코드': 매(플), '후보': [], '까닭': '발주서의 제품명과 같음 · 색별 30개', '확': 1, '나눔': {단품[k][0]: n for k, n in 플.items()}}; continue
         이 = {c for t in 제품줄(v, 글칸) for c in 발이.get(t, ())}
         if len(이) == 1:
-            결[i] = {'상': '맞음', '코드': 매(min(이)), '후보': [], '까닭': '발주서의 제품명과 같음'}; continue
+            한이 = min(이); 다 = 그로브다리(차, 한이)
+            결[i] = {'상': '맞음', '코드': 매([*한이, 다] if 다 in 단품 else 한이), '후보': [], '까닭': '발주서의 제품명과 같음'}; continue
         ks = 설코[i]
         if ks and 양 and all(산것.get(k) == 실은[줄들[i]['f']][k] for k in ks):
             결[i] = {'상': '맞음', '코드': 매(ks), '후보': [], '까닭': f'같은 차수 발주서의 설명과 같음 · {발글}와 수량도 같음'}; continue
@@ -617,6 +632,7 @@ def 시험():
     assert 상[0] == ('맞음', ['aa_1w']) and 상[1] == ('맞음', ['aa_2w'])          # 밑줄 꼴만 다른 코드
     assert 상[3] == ('맞음', ['cc_Q1']) and r[3]['후보'] == ['cc_Q1+cc_Q2']      # 상자 세트는 알려만 줌
     assert 상[4] == 상[5] == ('맞음', ['aa_1w', 'aa_2w'])                       # CI 두 줄로 나뉘어도 합 10 = 발주 10
+    assert [그로브다리(a, b) for a, b in (('해피코 26-18차', ['GR_DBN1', 'GR_DBN2']), ('해피코 26-16차', ['GR_DBN1']), ('해피코 26-18차', ['GR_LKB1']), ('해피코 26-19차', []))] == ['GR_QKN3', '', '', '']
     assert 상[6] is None and 상[7][0] == '없음' and r[7]['열쇠'] != r[8]['열쇠']   # 합계 줄 · 똑같은 줄 둘
     assert 상[9] == ('맞음', ['bb_S']) and 상[10] == ('확인', []) and r[10]['후보'][0] == 'bb_S'   # 이름이 비슷한 것은 맞음이 아님
     assert 상[11][0] == '없음' and '목록에 없음' in r[11]['까닭']

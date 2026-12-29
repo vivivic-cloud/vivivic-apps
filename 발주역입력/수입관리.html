@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.72.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.72.1
+     v1.72.1(12-29): 제헤우드 무헤드 침대 = 다리 상자(3/3)까지, 차수마다 입고된 코드로(제헤우드서류.js `침대상자`)
      v1.72.0(12-29): 사장님 「서류명이 이렇게 길다고?? 코드는 없나?」 — 단품매칭 제품명 = 코드 먼저 + 짧은 한글 이름·색(온 이름은 title). 제헤우드 PDF 의 붙은 두 줄을 제 줄로 나눔
      v1.71.2(12-29): 후보에서 국내생산 (K) 단품은 K 없는 단품 뒤로
      v1.71.1(12-29): 제헤우드 서류의 옛 코드(BH_·BSD_·ZBY_·kidb_C …)를 입고 기록의 단품코드로 이음(제헤우드서류.js `지금코드`)
@@ -351,7 +352,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.72.0</div>
+  <div class="badge">v1.72.1</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -367,7 +368,7 @@ a.chip{text-decoration:none}
 <script src="수입단서.js?v=7"></script>
 <script src="입고차수.js?v=6"></script>
 <script src="수입묶음.js?v=3"></script>
-<script src="제헤우드서류.js?v=6"></script>
+<script src="제헤우드서류.js?v=7"></script>
 <script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=2"></script><script src="발주서틀.js?v=2"></script><script src="라트엑셀.js?v=1"></script>
 <script src="칸넓이.js?v=7"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>

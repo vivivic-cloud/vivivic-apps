@@ -43,13 +43,21 @@
   /* 서류 코드 → 벤더피아 코드(12-29 사장님 「모든 발주서와 시아이를 비교하고 … 구매 입고등의 단서를 찾아서 다시한번 매칭해 주세요」) — 26-01 ~ 26-30차 입고 코드·수량과 차수마다 같은 것만. 없으면 ''.
      26-16 · 17차 침대는 B18_*(비요크 18T), 나머지 차수는 BY_* 로 입고 */
   const 옛코드 = { kidb_C: 'toto_bc', kidt_C: 'toto_tc', to_2C: 'to_2B', to_3C: 'to_3B', groC_C: 'gro3C_C', gro3C_B: 'groC_B', gro3C_w: 'groC_W', 'Tr-el 600': 'Tr-el600', BST8_N: 'GST_8N', BST8_B: 'GST_8B', BSD_80ON: 'GST_8N', BSD_80OB: 'GST_8B', GHP8_N: 'BHP8_N', GHP8_B: 'BHP8_B' };
+  /* 무헤드 침대 한 대 = 상자 1/3 · 2/3 + 다리 3/3(발주명 「(2/2)」 로 같은 날 같은 수량 입고). 서류에는 첫 상자나 묶음 코드만 적힘 — 차수마다 입고된 코드로(12-29, 구매입고와 견줌).
+     26-13 · 14차 = ZGR 로 적혔어도 BY_ + 협, 26-16 · 17차 = 18T(B18_), 26-18차 블랙 LK = 프레임만 GR_. 협이 서류에 따로 적힌 차수(26-23차부터)는 협을 안 넣음 */
+  function 침대상자(차, 코){
+    const m = 코.match(/^(Z?BY|ZGR)_(LK|QK|SS)([NB])1?$/); if(!m) return [];
+    const [, 앞, 크, 색] = m, 셋 = t => [1, 2, 3].map(i => t + i);
+    if(/^26-1[67]$/.test(차)) return 셋(`B18_${크[0]}${색}`);
+    if(/^26-1[34]$/.test(차)) return [...셋(`BY_${크}${색}`), 'BY_' + 색 + 4];
+    if(차 === '26-18' && 코 === 'ZGR_LKB') return ['GR_LKB1', 'GR_LKB2', 'ZGR_LKB3'];
+    return 셋(`${앞 === 'ZGR' ? 'ZGR' : 'BY'}_${크}${색}`);
+  }
   function 지금코드(차, 코, 명, 색말){
     if(옛코드[코]) return 옛코드[코];
-    const 크림 = /cream|크림/i.test(색말), 침 = 코.match(/^ZBY_(LK|QK|SS)([NB])$/), 검 = /black|블랙/i.test(색말) ? 'B' : /natural|내추럴/i.test(색말) ? 'N' : '';
-    if(침) return /^26-1[67]$/.test(차) ? `B18_${침[1][0]}${침[2]}` : `BY_${침[1]}${침[2]}`;
+    const 크림 = /cream|크림/i.test(색말), 검 = /black|블랙/i.test(색말) ? 'B' : /natural|내추럴/i.test(색말) ? 'N' : '';
     if(/^myB_W03[CB]$/.test(코)) return `myB_${/D-op/i.test(명) ? 'DO3' : 'O3'}${코.at(-1)}`;
     if(/^gro[23]N_[CBW]$/.test(코)) return `gro${/3S/i.test(명) ? 3 : 코[3]}co_${크림 ? 'C' : 코.at(-1)}`;
-    if(/^BY_(LK|QK|SS)[NB]1$/.test(코) && /무헤드|w\/o head/i.test(명)) return 코.slice(0, -1);   /* 침대 한 대에 첫 상자 코드만 적음 — 입고는 차수마다 1/3 · 2/3 이 같은 수량 */
     if(코 === 'gro3E_W' && 크림) return 'gro3E_C';
     if(/^B(H|HP|SD|ST)_/.test(코) || /^BSD-/.test(코)) return 'G' + 코.slice(1).replace('-', '_');
     if(/Grove Side Table 450/i.test(명)) return /^GST_[NB]$/.test(코) ? 코 : !코 && 검 ? 'GST_' + 검 : '';
@@ -114,7 +122,7 @@
         const 값 = {}, 가림 = [], v = k => k ? String(r[k.i] ?? '').trim() : '';
         for(const k of 칸){ const t = v(k); if(!t) continue; if(k.돈) 가림.push(k.열); else 값[k.열] = t; }
         if(!Object.keys(값).length) continue;
-        const 코 = 코드꼴(v(코칸)), 명 = v(명칸).replace(/\s+/g, ' '), 색말 = v(색칸).replace(/\s+/g, ' '), 지금 = 지금코드(n, 코, 명, 색말), 바뀐 = 지금 ? 찾개.코드로(지금, -1) : [], 산 = 바뀐.length ? 바뀐 : 코 ? 찾개.코드로(코, 몸색(색말)) : [], 이 = [명, 색말].filter(Boolean).join(' · ');
+        const 코 = 코드꼴(v(코칸)), 명 = v(명칸).replace(/\s+/g, ' '), 색말 = v(색칸).replace(/\s+/g, ' '), 지금 = 지금코드(n, 코, 명, 색말), 상자 = 침대상자(n, 코).flatMap(c => 찾개.코드로(c, -1)), 바뀐 = 상자.length ? 상자 : 지금 ? 찾개.코드로(지금, -1) : [], 산 = 바뀐.length ? 바뀐 : 코 ? 찾개.코드로(코, 몸색(색말)) : [], 이 = [명, 색말].filter(Boolean).join(' · ');
         const x = { ...앞, 값, 가림 };
         const 한글 = 명.replace(/\bQ\/K\b/g, 'QK').split(/\s?(?=(?:Grove|Bjork|Tori|Totori|Growingfit|Rookyup)\b)/)[0], 색 = 색말.replace(/[^가-힣]/g, ' ').trim().split(' ')[0];
         if(이 || 코){
@@ -136,6 +144,6 @@
     }
     return { 서류: [...차수].sort((a, b) => a[0].localeCompare(b[0])).map(a => a[1]), 줄 };
   }
-  const 것 = { 이름, 만들기, 차수번호, 차수말, 코드꼴, 지금코드, 겹줄풀기 };
+  const 것 = { 이름, 만들기, 차수번호, 차수말, 코드꼴, 지금코드, 침대상자, 겹줄풀기 };
   if(typeof module !== 'undefined') module.exports = 것; else window.제헤우드서류 = 것;
 })();
