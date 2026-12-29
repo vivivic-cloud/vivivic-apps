@@ -520,6 +520,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
           if 못: break
         못.sort(key=lambda t: -t[0])
         못 = [t for t in 못 if t[0] >= max(.4, 못[0][0] * .75)]
+        못.sort(key=lambda t: bool(re.match(r'\((K|30mm ?발통)\)', 단품[t[2]][1])))   # 앞에 (K) = 국내생산 단품은 뒤로(12-29)
         후 = 매(같); 수같 = bool(not 같 and 못 and 못[0][1])
         for _, _, k in 못:
             x = '+'.join(매(세트(산것, k)))

@@ -28,4 +28,5 @@ assert.deepEqual(단서.서류단서([줄('가', { [없칸]: 'Oat beige', 수량
 assert.deepEqual(단서.서류단서([줄('가', { [없칸]: '29+1PCS(AS)' }), 줄('가', { remark: '* 상부장 only * 완제품으로 발송할것' }), 줄('가', { 비고: '커버1개보상' }), 줄('가', { [없칸]: '우형(상차오류)' }), 줄('HAIBAOTE', { [없칸]: '桌', 'N.O': 'IN063' }), 줄('청아(Hong-S)', { [없칸 + ' (4)']: 'QUANTITY', [없칸 + ' (6)']: 'SS' })]), [[], ['상부장 only'], ['커버1개보상'], ['우형(상차오류)'], ['IN063'], []]);
 assert.deepEqual(단서.단서가름('BED · SS bed base (1P) · Oat beige', ['SS 깔판', 'Oat beige', 'oat beige', 'bed base']), { 명: 'BED · SS bed base (1P)', 단서: ['Oat beige', 'SS 깔판'] });
 assert.deepEqual(단서.단서가름('Oat beige', ['Oat beige']), { 명: 'Oat beige', 단서: [] });
+assert.deepEqual(['(K)모든랙 서랍 400 1단_화이트', '(30mm발통)모든랙 800 서랍행거 서랍_블랙', '원목 해드- 킹(K)', '(KD)플레인책장 1200 화이트 상부장', undefined].map(단서.국내), [true, true, false, false, false]);
 console.log('✓ 시험 통과');
