@@ -128,7 +128,7 @@ def 이름붙이기(파일들, 줄들, 정, 결, 단품, 거=''):
         결[i].update({'명': 명, '명키': 'n' + hashlib.sha1(f'{사}|{열쇠}'.encode()).hexdigest()[:16]})
         if 색들: 결[i]['색'] = sorted(색들)
         if 홀: 결[i]['홀'] = 1
-        if 정[i][2] and not 미룬줄(F, 줄들[i]['값']): 결[i]['양'] = 정[i][2]
+        if 정[i][2] and not 미룬줄(F, 줄들[i]['값']) and not (거 == '청아(Hong-S)' and F['서류'] == 'CI' and 결[i]['코드'][:1] and 결[i]['코드'][0].startswith('mori_')): 결[i]['양'] = 정[i][2]   # 모리 CI 의 철물 = 상자 수(실수량이 아님)
 
 
 def 미룬줄(F, 값):
@@ -256,6 +256,121 @@ def 모리짝(v):
     return None
 
 
+# ── 이름표 (12-29 사장님 「모든 발주서와 시아이를 비교하고 … 벤더피아 구매발주/구매 입고등의 단서를 찾아서 다시한번 매칭해 주세요」)
+# 서류에 적힌 이름·크기·색 → 단품. 2025-09~2026-12 벤더피아 입고 358건의 단품코드·수량과 차수마다 견줘 확인한 것만 둠
+상자세트 = [tuple(f'1-HT{n}{x}{c}' for x in 'ABC') for c in 'wnb' for n in (10, 12, 14, 16)] + [tuple(f'1-HT6{x}wH' for x in 'ABC'), ('1-bt16', '1-bi16', '1-bs16')] \
+    + [tuple(f'HP-ac{n}{x}' for x in 'sfd') for n in (12, 14)] + [(f'35_2{c}1', f'35_2{c}2') for c in 'wnb']   # 해피코 서류는 완제품을 상자 하나의 코드로 적음 — 입고 49건 모두 세 상자(책장은 두 상자)가 같은 수량
+바코드 = dict(IN001='olgc400', IN002='olgc800', IN003='olgc1200', IN067='EF-co16', IN068='EF-co18', IN102='b_mtH3Y', IN104='b_mtL3Y', IN105='b_mtL4Y', IN106='b_mb1Y', IN107='b_mb2Y', IN108='b_mbO2Y', IN109='b_mbW2Y', IN110='b_mybD2Y', IN228='b_mybO3Y')   # HAIBAOTE 「N.O」 = 벤더피아 단품 바코드(12-29 사장님 「네」)
+바코드둘 = dict(IN103=('b_mtH4Y', 'b_mtH4W'), IN111=('Pn-cbl12', 'Pn-whl12'), IN112=('Pn-cbl14', 'Pn-whl14'), IN113=('Pn-whh12', 'Pn-cbh12'), IN114=('Pn-whh14', 'Pn-cbh14'), IN121=('P3-w320', 'P3-cb320'), IN013=('O-cb1440', '13-d144N'), IN172=('98_lg06', '4-st600'))   # 바코드가 두 단품에 같이 있음 → 후보만
+
+
+def 첫(t, 표): return next((코 for 꼴, 코 in 표 if re.search(꼴, t)), None)
+
+
+def 모리이름(차, t):
+    if re.search('sample|샘플|개발비|development', t): return None
+    색 = 'm' if 'soft mustard' in t else 'b' if 'oat beige' in t else ''
+    if '모리침대 1차' in 차:   # 발주서에 코드가 없는 첫 차수 — 입고 1614: 헤드 70 + 풋 70 + 소가드 25 = moSS_6b 165
+        철 = re.search(r'꺽쇠\).*?: ?(\d+) ?개', t)
+        if 철: return [f'mori_{철[1]}p']
+        코 = 첫(t, [('대가드', ['moK_g1']), ('중가드', ['moK_pg']), (r'king 헤드\+풋', ['moK_6', 'moK_pg']), ('king 풋', ['moK_pg']), ('king 600 헤드', ['moK_6']), ('king 900 헤드', ['moK_9']), ('king 깔판', ['moK_f']),
+                    (r'ss 헤드\+풋', ['moSS_6', 'moSS_6']), ('ss 900 헤드', ['moSS_9']), ('ss 깔판', ['moSS_f']), ('ss 600 헤드|ss 풋|소가드', ['moSS_6'])]) if 색 else None
+        return 코 and [c + 색 for c in 코]
+    철 = 첫(t, [(r'볼트 ?/|\[bolt\]', 'mori_a4'), (r'와셔 ?/|\[washer\]', 'mori_a3'), (r'꺽쇠|\[angle bracket\]', 'mori_a1'), (r'평철|\[flat bracket\]', 'mori_a2'), (r'세트스크류|\[set screw\]', 'mori_hwset')])
+    if 철: return [철]
+    if 'roy stool' in t and 'hardware' not in t: return ['royst_iv']   # 입고 2298 에 아이보리 50 뿐
+    if 색 != 'b': return None
+    문 = 첫(t, [('medium pocket guard ?& ?door', 'bg'), ('small guard with handle', 'b')])
+    if 문: return [f"moSS_{'L' if re.search('left|좌형', t) else 'R'}D{7 if re.search('73[05]|750', t) else 6}{문}"]   # 10~14차 발주서는 좌형 두 코드가 서로 바뀌어 적힘 → 벤더피아 이름대로
+    if re.search(r'- ?720', t): return 첫(t, [('small guard', ['m7SS_6b']), ('pocket guard', ['mo7K_pgb']), ('large guard', ['mo7K_g1b']), ('k- ?head', ['mo7K_6b'])])   # 720 → 730 으로 입고(2차 9개씩)
+    return None
+
+
+def 세라믹이름(t):
+    if re.search(r'리벤|계란형|cabinet|pad|크림옐로우|컬러 ?미정', t): return None
+    색 = 첫(t, [(r'화이트 ?\+ ?그레이|white ?\+ ?gr[ae]y', 'gw'), ('샌드그레이|sand gr[ae]y', 's'), ('베이지|beige', 'b'), ('웜그레이|gr[ae]y', 'g'), ('화이트|white', 'w'), ('마블|marble|대리석', 'm')]) or ''
+    크 = re.search(r'(?<!\d)(1000|1200|1400|1600|1800|2000)(?!\d)', t); 크 = 크[1][:2] if 크 else ''
+    if re.search(r'135\*135\*705', t): return ['ha_leg']
+    if re.search(r'프레임|table leg', t):
+        if '카르민' in t: return [f'Kar{크}_w'] if 크 else None
+        if '로이드' in t: return [f'loydf_{크}'] if 크 else None
+        if '테디' in t: return 첫(t, [('1100', ['Tedf_11S']), ('900', ['Tedf_9S'])])
+        일 = 첫(t, [(r'1294\*486|1600 프레임 \(일체형', '16'), (r'1094\*486|1400 프레임 \(일체형', '14')]); return [f'stfms_{일}', 'stms_leg'] if 일 else None   # 34차 60·24 + 다리 84, 35차 16 + 16
+    if '카르민' in t: return [f'Kar{크}t_{색}'] if 크 and 색 in ('g', 'w') else None
+    if '로이드' in t: return [f"lo{크}th_{'w' if '무늬목' in t else 'c'}"] if 크 and re.search('무늬목|세라믹', t) else None
+    if '테디' in t: return None
+    if '타원형' in t: return [f'sttwg_{크}'] if 색 == 'g' and '12t mdf' in t else None
+    if '1518*800' in t: return ['ard_R250'] if 색 == 'b' else None
+    if 색 == 's': return [f'alce{크}sg'] if 크 in ('10', '12') else None
+    if 색 == 'gw': return ['Cth20_gw'] if 크 == '20' else None
+    if '라운드' in t: return [f'39tar{크}{색.upper()}'] if 색 in ('w', 'm') else None
+    if re.search(r'r ?250', t): return [f'Cth{크}_{색}'] if 크 in ('16', '18') and 색 else None
+    return [f'39tas{크}{색.upper()}'] if re.search(r'r ?100', t) and 크 in ('14', '16', '18') and 색 else None
+
+
+def 이름짝(거, 차, 글):
+    """서류 글 → 단품코드들(같은 코드가 둘 = 1줄에 2개) 또는 None"""
+    t = ' '.join(unicodedata.normalize('NFKC', 엔(글)).lower().split())
+    if 거 == '청아(Hong-S)': return 모리이름(차, t)
+    if 거 == 'Sung-E': return 세라믹이름(t)
+    if 거 == 'CASO': return 첫(t, [(r'(sliver|silver) cover', ['Caso-AS']), (r'\bode\b', ['ods_l2', 'ods_r2']), (r'sofa ?\(r(ight)?\)', ['eira_r']), ('chair', ['eira_arm']), ('ottoman|stool', ['eira_stl']), ('sofa', ['eira_l', 'eira_r'])])
+    if 거 == 'ERGOTEK' and 'g01-22r' in t: return ['h436694']
+    if 'sample' in t or '샘플' in t: return None
+    if 거 == 'DP':
+        폭 = re.search(r'\b(?:w)?(1100|1600)\b', t); 두 = re.search(r'mgm(12|16)', t)
+        return {('16', '1600'): ['cool16K'], ('16', '1100'): ['coolly16'], ('12', '1100'): ['coolly12']}.get((두[1], 폭[1])) if 두 and 폭 and 'cover' not in t else None
+    if 거 == 'ERGOTEK':
+        의 = 첫(t, [('beige', 'pea'), ('gr[ae]y', 'gre'), ('purple', 'lav')])
+        if 'chair cover' in t: return [f'wi_c{의}'] if 의 else None
+        if 'm111' in t and 'replacement' in t: return ['ERGO-AS2']
+        if 'split backrest' in t: return [{'pea': 'wi_pea', 'gre': 'wi_grey', 'lav': 'wi_lav'}[의]] if 의 else None
+        책 = 첫(t, [('beige', 'C'), ('white', 'W')]); return [f'ki-de{책}', f'ki-leg{책}'] if 책 and 'table, without bookshelf' in t else None
+    if 거 == '청아(RH)':
+        if re.search('cover|커버|bed', t): return None
+        자 = 첫(t, [('stool|스툴', 'st'), (r'\b1p\b|1인', '1s'), ('left|좌형', 'le'), ('right|우형', 'ri'), ('gois|middle|암리스', 'al')]); N = 'N' if 자 != '1s' and re.search(r'플로라 26-([2-9]|\d\d)차', 차) else ''   # 4인은 26-2차부터 구매발주·입고가 모두 N플로라
+        return [f'{N}Flo{"" if N else "ra"}_{자}'] if 자 else None
+    if 거 == '청아(S-Hong)': return 첫(t, [('코너|corner', ['cal_CRL']), ('우형|right', ['calie_R']), ('좌형|left', ['calie_L']), ('암리스|gois', ['calie_A'])])
+    if 거 == 'YIJIAYI':
+        서 = re.search(r'([46])00 bookshelf with rolling drawer (white|black) ?/ ?(white|silver) edge', t)
+        if 서: return [f"md_{서[1]}00{'b' if 서[2] == 'black' else 'aw' if 서[3] == 'white' else 'w'}"]
+        색 = 'W' if 'white' in t else 'B' if 'black' in t else ''
+        if '책장 측면프레임' in t or 'book shelf side frame' in t: return 첫(t, [('stainless|스테인리스', ['mdb_s']), ('white|화이트', ['mdb_aw'])])
+        if 'mute shelf 1000 3-tier parts' in t: return ['mute1000']
+        if 'stainless steel tube 340' in t: return ['tespst']   # 8차 400 + 9차 1600 = 입고 2000
+        return 색 and 첫(t, [('800mm universal pegboard', [f'md_de2{색}']), ('drawer system hanger 800 connector type', [f'md_drp{색}', f'md_drr{색}']), ('400 side table', [f'md_st4{색}']), ('800 common desk top', [f'md_de1{색}']), ('living room shelf 1600 open', [f'modn_16{색}'])]) or None
+    if 거 == 'HAPPYCO':
+        판 = re.search(r'35[-_]2([wnb])[12]\b', t)
+        if 판 and re.search(r'shelf panel|\(선반\)', t): return [f'35_2{판[1]}1']   # 「(선반) 재고 맞춤용」 은 35-2w2 로 적혔어도 선반(입고 2026-09-14 = 세트 50 + 선반 10)
+        상판 = re.search(r'\bob(1[24]60)([wc])\b', t)
+        if 상판: return [f"{'OK-w' if 상판[2] == 'w' else 'o-cb'}{상판[1]}"]   # 서류 OB1260W/C · OB1460W/C = 입고는 OK-w · O-cb 로 50개씩(25-20 · 26-2차)
+        필 = re.search(r'edge banding.*?(0\.45|\b1) ?\* ?(\d+) ?t', t)
+        if 필 and re.search(r'26-(3\d|[4-9]\d)차', 차): return [f"tr_{필[1]}*{필[2]}_{첫(t, [('자작', 'bi'), ('화이트오크', 'wo'), ('발리오크', 'bo'), ('블랙', 'bk'), ('아이보리', 'iv'), ('베이지', 'be'), ('화이트', 'wt')])}"]   # 그 앞 차수 엣지필름은 사장님이 손으로 다 이으심 — 도구가 이으면 묶음 열쇠가 바뀌어 손 연결이 끊김
+        return None if '플레이트' in t else 첫(t, [('오즈 테이블 다리', ['ozu_leg']), ('토토리 테이블 다리', ['toto_leg'])])
+    return None
+
+
+def 합친줄(파일들, 줄들, 정, 결, 단품):
+    """Sung-E 인보이스 줄(「1800*800*11 · BEIGE」)은 R100·R250·라운드를 한 줄로 더해 적음 → 같은 차수 팩킹리스트의 같은 크기·색 줄 합과 같으면 그 단품들로 나눔"""
+    def 크색(t): t = ' '.join(unicodedata.normalize('NFKC', t).lower().split()); 크 = re.search(r'\b(1[468])00\*800\*11\b', t); return (크[1], 첫(t, [('베이지|beige', 'b'), ('gr[ae]y|그레이', 'g'), ('화이트|white', 'w')])) if 크 else None
+    모 = collections.defaultdict(lambda: collections.defaultdict(list)); 맨, 쓴 = [], set()
+    for i, x in enumerate(정):
+        if not 결[i] or x[0]['서류'] != 'CI' or not x[2]: continue
+        키 = 크색(x[3] + x[4]); 코 = 이름짝('Sung-E', '', x[3] + x[4])
+        if 키 and 코 and 코[0] in 단품: 모[x[0]['차수'], 키][줄들[i]['f']].append((단품[코[0]][0], x[2]))
+        elif 키 and not re.search(r'r ?\d|상판|\bas\b|pad', x[3], re.I): 맨.append((i, 키))
+    for i, 키 in 맨:
+        나 = None
+        for f, 짝 in 모[정[i][0]['차수'], 키].items():
+            합 = collections.Counter()
+            for c, n in 짝: 합[c] += n
+            한 = next((k for k, (c, n) in enumerate(짝) if n == 정[i][2] and (줄들[i]['f'], f, 키, k) not in 쓴), None)   # 같은 수량이 둘이면 적힌 차례대로
+            if sum(합.values()) == 정[i][2]: 나 = dict(합)
+            elif len(합) == 1: 나 = {짝[0][0]: 정[i][2]}
+            elif 한 is not None: 쓴.add((줄들[i]['f'], f, 키, 한)); 나 = {짝[한][0]: 정[i][2]}
+            if 나: break
+        if 나: 결[i] = {'상': '맞음', '코드': sorted(나), '후보': [], '까닭': '발주서의 제품명과 같음 · 같은 차수 팩킹리스트의 같은 크기·색', '확': 1, **({'나눔': 나} if len(나) > 1 else {})}
+
+
 def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커=None):
     """줄들 [{f, 값}] → [None | {상, 코드, 까닭, 후보}] (같은 차례). 단품 = {코드열쇠: (코드, 이름)} · 발주들 = {발주명: [(코드열쇠, 수량)]}"""
     결 = [None] * len(줄들); 이름들 = collections.defaultdict(list)
@@ -271,7 +386,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
 
     앞f, 이은, 묶 = None, {}, None
     줄이름 = lambda v: (엔(v.get('Dedcription of goods')), 엔(v.get('SIZE'))); 번쌍 = collections.Counter((r['f'], 줄이름(r['값'])) for r in 줄들)
-    정, 이은칸, 부들, 모들 = [], [], [], []
+    정, 이은칸, 부들, 모들, 표들, 같음 = [], [], [], [], [], set()
     for i, r in enumerate(줄들):
         F = 파일들[r['f']]; v = r['값']; 열 = F['열']
         if r['f'] != 앞f: 앞f, 이은, 묶 = r['f'], {}, None
@@ -306,6 +421,13 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
         플 = 플레인짝(F['차수'], v.values()) if 거 == 'HAPPYCO' else None
         부들.append(플[1] if 플 and all(k in 단품 for k in 플[0]) else '')
         if 플 and all(k in 단품 for k in 플[0]): 코 = 플[0]
+        상세 = next((g for g in 상자세트 if 코 == [k for k in g if k in 코]), ()) if 거 == 'HAPPYCO' and 코 else ()
+        if 상세 and all(k in 단품 for k in 상세): 코 = list(상세)
+        이름 = 이름짝(거, F['차수'], ' '.join([글, 덧, *(엔(v[k]) for k in v if 거 == '청아(Hong-S)' and k.startswith('(이름 없는 칸'))]))
+        번 = re.sub(r'^[lI1]N', 'IN', 엔(v.get('N.O'))) if 거 == 'HAIBAOTE' else ''
+        if 바코드.get(번) in 단품 and 'leg' not in 글.lower(): 이름 = [바코드[번]]
+        같음.add(i) if 코 and 이름 and set(이름) == set(코) else 0
+        표들.append([] if not 이름 or set(이름) == set(코) or not all(k in 단품 for k in 이름) else 이름)
         적 = '' if 코 else next((t for h in 칸(글칸, r'code') for t in 엔(v.get(h)).split() if re.fullmatch(r'[A-Za-z]\w*[_▁\-]\w+', t)), '')
         정.append((F, v, 양, 글, 덧, 코, 글칸, 적)); 이은칸.append(덧칸)
         if 코 and F['서류'] == 'PO':   # 같은 묶음(설명 칸이 빈 아랫줄 = 프레임/선반) 코드를 설명에 모음
@@ -343,6 +465,10 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
     for i, (F, v, 양, 글, 덧, 코, 글칸, 적) in enumerate(정):
         차 = F['차수']; 산것, 발이름 = 차발[차]; 발글 = '벤더피아 구매발주 「' + ' · '.join(발이름) + '」'
         if 합계줄.search(글): continue
+        if 표들[i] and (양 or len(v) + len(줄들[i].get('가림', ())) > 2):
+            셈 = collections.Counter(표들[i])
+            결[i] = {'상': '맞음', '코드': 매(셈), '후보': [], '까닭': '발주서의 제품명과 같음 · 벤더피아 단품명·입고와 견줌', '확': 1, **({'나눔': {단품[k][0]: n * 양 for k, n in 셈.items()}} if 양 and max(셈.values()) > 1 else {})}
+            continue
         if 코:
             둘 = [x for k in 코 for x in 세트(산것, k)]
             결[i] = {'상': '맞음', '코드': 매(코), '후보': ['+'.join(매(둘))] if len(코) == 1 and len(둘) > 1 else [],
@@ -410,6 +536,12 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
         if 수만: 말.append(f'{수만} = 구매발주에서 수량이 {양}인 것은 이것뿐')
         말.append(발글 if 산것 else '이 차수의 구매발주 자료 없음' + (f'(벤더피아 구매발주목록 {자료끝}까지)' if 자료끝 else ''))
         결[i] = {'상': '확인' if 후 else '없음', '코드': [], '후보': 후[:5], '까닭': ' · '.join(([] if 후 or 적 else ['비슷한 단품을 찾지 못함']) + 말)}
+    if 거 == 'Sung-E': 합친줄(파일들, 줄들, 정, 결, 단품)
+    for i in 같음:
+        if 결[i] and 결[i]['상'] == '맞음': 결[i]['확'] = 1   # 코드와 이름표가 같음 — 서류 735 = 단품명 750 처럼 적는 크기만 다름
+    for r, x, o in zip(줄들, 정, 결):
+        둘 = 바코드둘.get(re.sub(r'^[lI1]N', 'IN', 엔(r['값'].get('N.O')))) if 거 == 'HAIBAOTE' and o and o['상'] != '맞음' else None
+        if 둘: o.update({'상': '확인', '후보': 매(k for k in 둘 if k in 단품)})
     몇 = collections.Counter()
     for r, x, o in zip(줄들, 정, 결):
         if not o or o['상'] == '맞음': continue
@@ -540,6 +672,11 @@ def 시험():
     플단 = {k: (k, k) for x in 플로우세트.values() for k in x}
     플 = 잇기([{'차수': '해피코 25-17차', '서류': 'CI', '파일': 'a', '열': ['Description of goods', 'ITEM NO', 'QUANTITY']}, {'차수': '해피코 26-1차', '서류': 'CI', '파일': 'b', '열': ['Description of goods']}], [{'f': 0, '값': {'Description of goods': 'Flow Desk 1000', 'ITEM NO': 'flw10', 'QUANTITY': q}} for q in ('60', '50')] + [{'f': 1, '값': {'Description of goods': 'Daiko bed'}}], 플단, {}, 거='HAPPYCO')
     assert 플[0]['나눔'] == {f'flw{a}_{c}': 30 for a in ('B10', 'F10', 'L') for c in 'BW'} and 플[0]['양'] == 60 and '나눔' not in 플[1]
+    for 거, 차, 글, 답 in [('Sung-E', '', '스퀘어 1800 상판 1800*800*11 R250 * 4 웜그레이 #601', ['Cth18_g']), ('Sung-E', '', '스톤엘 타원형 1400 상판 (+12T MDF) 웜그레이', ['sttwg_14']), ('Sung-E', '', '테디 식탁 무늬목 원형 상판 900*900', None),
+                          ('청아(Hong-S)', '모리침대 1차', 'SS 헤드+풋(2P) Oat beige', ['moSS_6b', 'moSS_6b']), ('청아(Hong-S)', '모리침대 10차', 'Medium pocket guard & door (Left) - 735 Oat beige', ['moSS_LD7bg']), ('청아(Hong-S)', '모리침대 7차', 'ㄱ자 브라켓(꺽쇠) / 8控', ['mori_a1']),
+                          ('청아(RH)', '플로라 26-3차', 'SOFA (Left) 4인', ['NFlo_le']), ('청아(RH)', '플로라 19차', 'STOOL', ['Flora_st']), ('청아(RH)', '플로라 26-3차', 'SOFA 1P', ['Flora_1s']), ('DP', '', 'MGM16 1600*2000*160', ['cool16K']), ('DP', '', 'COVER FOR MGM16 1600*2000*160', None),
+                          ('HAPPYCO', '', '플러스 2 단 책장 화이트 (선반) 35-2w2', ['35_2w1']), ('HAPPYCO', '', '플러스 2 단책장(화이트) 35-2w1', None), ('YIJIAYI', '', '400 bookshelf with rolling drawer White /Silver Edge (KD)', ['md_400w']), ('CASO', '', 'SOFA(R) cream', ['eira_r'])]:
+        assert 이름짝(거, 차, 글) == 답, (거, 글, 이름짝(거, 차, 글))
     print('✓ 시험 통과')
 
 
