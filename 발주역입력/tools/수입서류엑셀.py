@@ -107,12 +107,24 @@ def 합계줄인가(줄, r):
     return False
 
 
-def 합치기(rows, 범위들):
+class 숨은줄(list): pass   # 엑셀에서 숨긴 줄(인쇄본에 안 나옴)
+
+
+def 숨김빼기(줄, 합줄, 수칸):
+    """합계가 보이는 줄만 더한 값이면 수량이 남은 숨긴 줄은 옛 차수 찌꺼기(플로라 26-7차 77 ↔ 143) → 뺌. 수량 0 인 숨긴 줄은 그대로"""
+    for c, v in enumerate(합줄 or []):
+        수 = lambda r: (셈수(r[c]) or 0) if c < len(r) else 0
+        n = 셈수(v); 보임 = sum(수(r) for r in 줄 if not isinstance(r, 숨은줄))
+        if n and abs(보임 - n) < .01 and abs(sum(map(수, 줄)) - n) > .01: return [r for r in 줄 if not isinstance(r, 숨은줄) or not any(c < len(r) and 셈수(r[c]) for c in 수칸)]
+    return 줄
+
+
+def 합치기(rows, 범위들, 숨은=()):
     for r1, r2, c1, c2 in 범위들:   # 0부터, r2·c2 는 다음 자리
         for i in range(r1, min(r2, len(rows))):
             for j in range(c1, min(c2, len(rows[i]))):
                 if (i, j) != (r1, c1) and not rows[i][j]: rows[i][j] = 위합 if j == c1 else 옆합
-    return rows
+    return [숨은줄(r) if i in 숨은 else r for i, r in enumerate(rows)]
 
 
 def 시트들(경로):
@@ -120,7 +132,7 @@ def 시트들(경로):
     확 = 경로.rsplit('.', 1)[-1].lower()
     if 확 in ('xlsx', 'xlsm'):
         wb = openpyxl.load_workbook(경로, data_only=True)
-        return [(ws.title, 합치기([[글(v) for v in r] for r in ws.iter_rows(min_row=1, min_col=1, values_only=True)], [(m.min_row - 1, m.max_row, m.min_col - 1, m.max_col) for m in ws.merged_cells.ranges]))
+        return [(ws.title, 합치기([[글(v) for v in r] for r in ws.iter_rows(min_row=1, min_col=1, values_only=True)], [(m.min_row - 1, m.max_row, m.min_col - 1, m.max_col) for m in ws.merged_cells.ranges], {i - 1 for i, d in ws.row_dimensions.items() if d.hidden}))
                 for ws in wb.worksheets if ws.sheet_state == 'visible']
     if 확 == 'xls':
         try: wb = xlrd.open_workbook(경로, formatting_info=True)   # 합친 칸은 이래야 나옴
@@ -128,7 +140,7 @@ def 시트들(경로):
         def 칸(c):
             if c.ctype == xlrd.XL_CELL_DATE: return xlrd.xldate_as_datetime(c.value, wb.datemode).strftime('%Y-%m-%d')
             return 글(c.value)
-        return [(ws.name, 합치기([[칸(c) for c in ws.row(i)] for i in range(ws.nrows)], ws.merged_cells)) for ws in wb.sheets() if ws.visibility == 0]
+        return [(ws.name, 합치기([[칸(c) for c in ws.row(i)] for i in range(ws.nrows)], ws.merged_cells, {i for i, d in ws.rowinfo_map.items() if d.hidden})) for ws in wb.sheets() if ws.visibility == 0]
     raise ValueError(확)
 
 
@@ -188,7 +200,7 @@ def 뽑기(rows):
                 if 무상말.search(첫글) and not 비용말.search(첫글) or 수 and 수[0] == '0' and sum(map(bool, r)) >= 4: 줄.append(r)
                 else: 남.append((i, r))
                 continue
-            if 합(r, 줄): 합계뒤 = 1; continue
+            if 합(r, 줄): 합계뒤 = 1; 줄 = 숨김빼기(줄, r, [c for c, m in enumerate(머리) if m and 수량말.search(m)]); continue
             줄.append(r)
         제 = next((m[1] for r in rows[max(0, 첫 - 3):첫] for v in r if v for m in [큰제목.search(v)] if m), '')
         if 줄: out.append((제, 머리, 줄, rows[:첫]))
@@ -404,6 +416,7 @@ def 시험():
     assert 모['파일들'][0]['열'] == ['품명', 'code', 'Qty', 'Color', 'Price', 이름없음, 이름없음 + ' (2)'], 모['파일들']
     assert 모['줄'][0] == {'f': 0, '값': {'품명': '가나', 'code': 'a_1', 'Qty': '3', 'Color': '흑', 이름없음: '메모'}, '가림': ['Price', 이름없음 + ' (2)']} and 모['줄'][1]['합'] == ['품명']
     assert not re.search(r'"(9|27|140|7)"', json.dumps(모, ensure_ascii=False))   # 가격이 하나도 안 남음
+    assert [r[1] for r in 숨김빼기([['가', '3'], 숨은줄(['나', '9']), 숨은줄(['다', '0'])], ['TOTAL', '3'], [1])] == ['3', '0'] and len(숨김빼기([['가', '3'], 숨은줄(['나', '9'])], ['TOTAL', '12'], [1])) == 2
     소 = 뽑기([머[:4], ['가', 'a', '1', ''], ['구성별 합계', '헤드', '1', ''], [위합, '깔판', '1', ''], ['Hardware', '볼트', '9', ''], ['TOTAL', '', '10', '']])
     assert [r[0] for r in 소[0][2]] == ['가', 'Hardware'], 소
     둘 = 뽑기([['HPC 26-13'], 머[:4], ['가', 'a', '1', ''], ['TOTAL', '', '1', ''], ['HPC 26-14 (59cbm)'], 머[:4], ['나', 'b', '2', ''], ['', '', '2', '']])
