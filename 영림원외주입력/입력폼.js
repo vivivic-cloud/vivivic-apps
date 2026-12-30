@@ -2070,7 +2070,8 @@ var NEED={depts:'depts',
   proddlvs:'warehouses workcenters prods proddlvs',
   samei:'items materials',
   vpnames:'items materials',
-  setitems:'items materials'};
+  setitems:'items materials',
+  ecount:'vendors warehouses workcenters items materials processes boms contracts purprices'};   /* v615 */
 Object.keys(NEED).forEach(function(k){NEED[k]=NEED[k].split(' ');});
 NEED.pdm=NEED.vappr=STEPS.map(function(s){return s.key;}).filter(function(k){return !PER_MENU[k];}).concat('rates','BD');   /* 발주·품의 = 저절로 만드는 문서가 여러 단계를 같이 봄 → 전처럼 모두 */
 function needMenu(k){if(!k||머리없음)return;(NEED[k]||[]).forEach(function(x){WANT[x]=1;});}
@@ -2085,6 +2086,7 @@ function wDefs(){
   d.push({c:'erp_rates',when:function(){return !!WANT.rates;},on:function(sn){data.rates=L(sn);delete RERR['환율'];refreshAll();},err:function(){data.rates=data.rates||[];RERR['환율']=1;refreshAll();}});   /* v167 환율(기준정보) */
   d.push({c:'erp_imports',when:function(){return !!cur||!!WATCH.erp_imports;},spec:{open:1,t:['createdAt']},on:function(sn){IMPORTS=L(sn);delete RERR['불러오기 요청'];if(impDraw)impDraw();if(ifRefresh)ifRefresh();},err:function(){IMPORTS=IMPORTS||[];RERR['불러오기 요청']=1;if(impDraw)impDraw();}});   /* v23 불러오기 요청 */
   d.push({c:'erp_stocks',when:PER_MENU.stocks,on:function(sn){STOCKS=L(sn);delete RERR['재고'];renderNav();if(stkDraw)stkDraw();},err:function(){STOCKS=STOCKS||[];RERR['재고']=1;renderNav();if(stkDraw)stkDraw();},off:function(){STOCKS=null;delete RERR['재고'];}});   /* v102 */
+  d.push({c:'erp_ecount',when:function(){return cur==='ecount';},on:function(sn){ECO=L(sn);ECO_ERR='';if(window.이카운트연동)window.이카운트연동.다시();},err:function(){ECO_ERR='이카운트 완료 상황';if(window.이카운트연동)window.이카운트연동.다시();},off:function(){ECO=null;ECO_ERR='';}});   /* v615 */
   return d;
 }
 function wSync(){
@@ -2135,6 +2137,7 @@ var NAV_BOXES=[
   {id:'vappr',title:'구매/발주 품의',icon:'sheet',items:function(){return ['vappr'];}},   /* v266 구매발주요청 품의 */
   {id:'samei',title:'동일품',icon:'sheet',items:function(){return ['samei'];}},   /* v506 명세 품명 ↔ 등록 품목 */
   {id:'물류',title:'물류',icon:'layers',items:function(){return ['setitems','vpnames','stocks'];}},   /* v235 세트구성품등록 · v263 2. 벤더피아 상품명연결 · v588 재고현황 박스를 합침 */
+  {id:'ecount',title:'이카운트 연동',icon:'import',items:function(){return ['ecount'];}},   /* v615 사장님 12-30 「입력폼쪽에 이카운드 연동 메뉴 만들어서」 — 화면·셈 = 이카운트연동.js */
   {id:'admin',title:'관리자',icon:'users',items:function(){return ['staff','ids'];}},   /* v255 사장님 「입력폼에 관리자메뉴를 만들어 이곳에서 현재의 담당자관리/거래처별 발주권한관리/아이디관리 를 할 수 있도록」 — 담당자 관리(#staff)를 이 박스 안으로 옮김(화면·기능 그대로) */
   {id:'vperm',옮김:1,title:'관리자',icon:'users',items:function(){return ['vperm'];}}];   /* v588 「거래처별 발주권한관리」 메뉴만 뺌(쓰는 곳 = v422 에서 숨긴 구매발주요청 칸뿐 · 화면·#vperm 주소·자료는 그대로) */
 var NARROW=function(){return !!(window.matchMedia&&matchMedia('(max-width:820px)').matches);};   /* v164 */
@@ -2157,6 +2160,7 @@ function renderNav(){
     else if(k==='ids'){num=ico('users');title='아이디관리';sub=STAFF?STAFF.length+'개':'불러오는 중';}   /* v255 */
     else if(k==='vpnames'){num=String(i);title='벤더피아 상품명연결';sub=VP.prods?'상품 '+VP.prods.length.toLocaleString():'';}   /* v263 */
     else if(k==='vappr'){num=ico('sheet');title='구매/발주 품의';sub='';}   /* v266 */
+    else if(k==='ecount'){num=ico('import');title='이카운트 연동';sub='';}   /* v615 */
     else if(k==='samei'){num=ico('sheet');title='동일품';sub='';}   /* v506 */
     else if(k==='bdreg'){num=ico('import');title='구매자재 일괄등록';sub='';}   /* v281 */
     else if(k==='bdmix'){num=ico('import');title=MIX_SRC;sub='';}   /* v314 */
@@ -2179,7 +2183,7 @@ function renderNav(){
   navEl.replaceChildren.apply(navEl,out);
 }
 function renderSum(){
-  if(!cur||cur==='stocks'||cur==='vpnames'||cur==='bdreg'||cur==='bdmix'||isAdmKey(cur)||cur==='pdm'||cur==='pgb'||cur==='vappr'||cur==='samei'||cur==='podocs'||cur==='asmpo'||cur==='links'||!canMenu(menuOf(cur),'r')){sumEl.replaceChildren();return;}   /* v115 담당자 관리도 */   /* v102 재고 조회는 대기·완료 문서가 없다 */
+  if(!cur||cur==='stocks'||cur==='vpnames'||cur==='bdreg'||cur==='bdmix'||isAdmKey(cur)||cur==='pdm'||cur==='pgb'||cur==='vappr'||cur==='samei'||cur==='ecount'||cur==='podocs'||cur==='asmpo'||cur==='links'||!canMenu(menuOf(cur),'r')){sumEl.replaceChildren();return;}   /* v115 담당자 관리도 */   /* v102 재고 조회는 대기·완료 문서가 없다 */
   var t={'대기':0,'진행중':0,'완료':0,'오류':0,'수정대기':0};
   var pg=(BYKEY[cur]||{}).page||'';   /* v75 맨 위 요약 = 지금 페이지 것만(1~11단계에 수입을 섞지 않음) */
   STEPS.filter(function(s){return (s.page||'')===pg;}).forEach(function(s){var c=counts(s.key);if(c)STATUS.forEach(function(k){t[k]+=c[k];});});
@@ -6704,6 +6708,15 @@ function stkSave(V,toDrive,say){
     else say('「'+name+'」');
   },function(){say(XLSX_FAIL,true);});
 }
+/* v615 이카운트 연동 — 입력폼 완료 문서는 읽기만, 쓰는 곳은 erp_ecount 하나 */
+var ECO=null,ECO_ERR='';
+function renderEcount(){
+  erpClear();staffDraw=null;var ks=NEED.ecount;
+  mainEl.replaceChildren(h('section',{class:'card'},window.이카운트연동.판({h:h,hbar:hbarFor,xlsx:loadXlsx,저장:saveFile,err:errText,gone:ylwGone,키:ks,db:function(){return db;},
+    자료:function(){return gapless(function(){var o={};ks.forEach(function(k){o[k]=data[k];});return o;});},
+    이카:function(){return ECO;},못읽음:function(){return ks.filter(function(k){return WERR[k];}).map(function(k){return BYKEY[k].title;}).concat(ECO_ERR||[]).join(' · ');},
+    쓸:function(){return canMenu('ecount','w');},누구:pdmWho})));
+}
 function renderStock(){
   bulk=null;listBox=null;listBox2=null;sheetDraw=null;ifRefresh=null;
   var s=STOCK,imp=impBox(s);
@@ -7146,6 +7159,7 @@ function renderStep(){
   if(!canMenu(menuOf(cur),'r')){renderNoPerm();return;}
   if(cur==='vappr'){renderVappr();return;}   /* v266 */
   if(cur==='samei'){erpClear();staffDraw=null;mainEl.replaceChildren(h('section',{class:'card'},window.동일품.판({db:db,누가:pdmWho,품목:sameiItems,거래처품목:stmtItemCodes})));return;}   /* v506 */
+  if(cur==='ecount'){renderEcount();return;}   /* v615 */
   if(cur==='stocks'){renderStock();return;}   /* v102 */
   if(cur==='vpnames'){renderVpNames();return;}   /* v263 */
   if(cur==='bdreg'){renderBdReg();return;}   /* v281 구매자재 일괄등록 */
@@ -9034,6 +9048,7 @@ function isAdmKey(k){return k==='staff'||k==='vperm'||k==='ids';}
    생산외주 발주서 박스 틀(흑백 정사각 .asmtile) · 누른 박스만 보임 · 맨 위 한 줄 경로로 돌아감. 저장·링크 없음. */
 BYKEY.pdm={key:'pdm',n:'',title:'생산/구매발주납품관리'};
 BYKEY.vappr={key:'vappr',n:'',title:'구매/발주 품의'};   /* v266 */
+BYKEY.ecount={key:'ecount',n:'',title:'이카운트 연동'};   /* v615 */
 BYKEY.samei={key:'samei',n:'',title:'동일품'};   /* v506 */
 BYKEY.pgb={key:'pgb',n:'',title:'제품별'};   /* v382 */
 /* v322 사장님 11-21 「입력폼 구매발주납품관리에 나타나는 T거래처 모두 삭제해주고, 지금 영림원에 등록완료되어 입력폼에 등록완료로 된 T거래처 제외 외주가공·해외매입·국내매입 거래처 모두 나타나게 해줘」
@@ -11168,6 +11183,7 @@ function erpMenus(){
   out.push({k:'vappr',t:'구매/발주 품의',cols:['erp_vreqs','erp_purchases']});   /* v266 품의 확인 = 요청 문서 + 한 번에 입력 저장 */
   out.push({k:'pdm',t:'생산/구매발주납품관리',cols:['erp_asmlink','erp_purflow','erp_purship','erp_vreqs','erp_pdmfav']});   /* v323 자주 쓰는 업체(erp_pdmfav) */   /* v255 구매발주요청(erp_vreqs) */   /* v237 발주확인·입고확인 기록(erp_purflow) */
   //   /* v230 거래처 박스만 · v236 조립처 발주링크 열쇠 문서(erp_asmlink) 쓰기 */
+  out.push({k:'ecount',t:'이카운트 연동',cols:['erp_ecount']});   /* v615 */
   out.push({k:'stocks',t:'물류 · [물류] 재고현황',cols:['erp_stocks']});
   STEPS.filter(function(s){return !s.hidden&&!s.page;}).forEach(function(s){
     out.push({k:s.key,t:s.n+'. '+s.title,cols:['erp_'+s.key].concat(STEPS.filter(function(x){return x.shownIn===s.key&&!x.page;}).map(function(x){return 'erp_'+x.key;}))});});
@@ -11175,7 +11191,7 @@ function erpMenus(){
   return out;
 }
 var MENUS=erpMenus();
-function menuOf(k){if(k==='vpnames')return 'p:물류';if(k==='pgb')return 'items';if(k==='bdreg'||k==='bdmix')return 'materials';if(k==='stocks'||isAdmKey(k)||k==='pdm'||k==='vappr')return k;if(k==='samei')return 'pdm';var s=BYKEY[k];if(!s)return k;if(s.page)return PERM_SPLIT[s.page]?k:'p:'+s.page;return s.shownIn||k;}
+function menuOf(k){if(k==='vpnames')return 'p:물류';if(k==='pgb')return 'items';if(k==='bdreg'||k==='bdmix')return 'materials';if(k==='stocks'||isAdmKey(k)||k==='pdm'||k==='vappr'||k==='ecount')return k;if(k==='samei')return 'pdm';var s=BYKEY[k];if(!s)return k;if(s.page)return PERM_SPLIT[s.page]?k:'p:'+s.page;return s.shownIn||k;}
 function canMenu(k,op){if(!ME)return false;if(ME.admin===true)return true;
   var p=permOf(ME.perms,k);return !!(p&&p[op]);}
 /* 컬렉션 권한 = 그 컬렉션을 가진 메뉴 중 하나라도. erp_imports(불러오기 요청)는 어느 메뉴든 · v167 erp_rates(영림원 환율정보)는 수입·구매 메뉴 보기·저장 */
@@ -11327,7 +11343,7 @@ if(!머리없음)window.addEventListener('popstate',function(e){if(e.state&&e.st
   if(k===cur)return;
   if(k&&(NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn)))go(k,'back');
   else if(!k&&NARROW()){cur='';navOpen='';renderNav();renderSum();renderStep();window.scrollTo(0,0);}});
-function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리없음 = 목록은 셈 직전에 한 번(rlFlush) — 문서 알림마다 수천 줄 목록을 다시 만들던 것 뺌 */   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();quietly(podModSync);}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
+function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리없음 = 목록은 셈 직전에 한 번(rlFlush) — 문서 알림마다 수천 줄 목록을 다시 만들던 것 뺌 */   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();if(cur==='ecount'&&window.이카운트연동)window.이카운트연동.다시();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();quietly(podModSync);}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
 
 /* ---------- boot ---------- */
 
