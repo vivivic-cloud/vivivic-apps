@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<!-- 발주역입력 / 영림원상품연결 — 많이 나간 상품부터, 상품마다 영림원에 이을 단품과 수량을 골라 저장한다(PC·폰 같은 화면). 영림원에는 넣지 않는다.
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.0
+     v1.0.0(12-30): 사장님 「저 연결작업목록 페이지에서 직접 연결 할 수 있도록 영림원 상품연결 페이지로 만들어줘 모바일에서도  할 수 있게 모바일최적화도 해주고」
+       읽기 = `벤더피아연동_주문상품`(상품·수량, 정상 주문만) · `납품내역_상품목록`(처음 보이는 단품 = 벤더피아 연결) · `발주역입력_업체별단품교체/_역입력연결`(품번이 바뀐 단품) · `발주역입력_입력폼업데이트/상품연결`(품번별 등록·폐기).
+       저장 = `발주역입력_영림원상품연결/연결` {링크:{상품코드(trim+소문자): {상품명, 상품코드, 단품:[{코드, 수}], 때, 영림원?}}}
+         단품 코드 = 벤더피아 단품코드 그대로(영림원 품번은 넣을 때 _역입력연결 로 바꿈) · `영림원` = 영림원에 넣은 때, 넣은 작업자가 적는다(구성을 다시 저장하면 지워짐). 금액·고객 정보 없음. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>영림원 상품연결 — 발주역입력</title>
+<script src="../shared/쓰기지킴.js?v=11-28"></script>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, query, where, doc, onSnapshot, getDocsFromServer, runTransaction, serverTimestamp, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    const 설정 = {
+        apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
+        authDomain: "vivivic-4b7ef.firebaseapp.com",
+        projectId: "vivivic-4b7ef",
+        storageBucket: "vivivic-4b7ef.firebasestorage.app",
+        messagingSenderId: "830175660542",
+        appId: "1:830175660542:web:9054030480c8280af8d8af"
+    };
+    const app = initializeApp(설정), auth = getAuth(app), 폼auth = getAuth(initializeApp(설정, 'erp-input'));
+    window.db = getFirestore(app);
+    window.fbRead = { collection, getDocs, query, where, doc, onSnapshot, getDocsFromServer, runTransaction, serverTimestamp, setDoc, deleteField };
+    window.폼db = getFirestore(폼auth.app);
+    onAuthStateChanged(auth, (u) => {
+        if (!u) { signInAnonymously(auth).catch(e => window.못읽음('창고에 들어가지 못했습니다', e)); return; }
+        window.읽기();
+    });
+    onAuthStateChanged(폼auth, u => { window.폼로그인 = !!(u && !u.isAnonymous); document.getElementById('폼길').hidden = window.폼로그인; });   /* 입력폼 로그인을 같이 씀 */
+</script>
+<style>
+:root{--vg-bg:#fff; --vg-ink:#111110; --vg-body:#1A1A19; --vg-muted:#9C9C98; --vg-edge:#E2E2DF; --vg-fill:#F4F4F2; --vg-red:#FF3B30}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{background:var(--vg-bg);color:var(--vg-body);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 60px}
+header{padding:16px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:13px;color:var(--vg-muted)}.logo b{font-size:15px;font-weight:800;letter-spacing:3.2px;color:var(--vg-ink);margin-right:4px}
+.badge{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--vg-ink);border:1px solid var(--vg-ink);border-radius:999px;padding:3px 9px}
+h1{font-size:26px;line-height:1.3;letter-spacing:-1px;font-weight:700;color:var(--vg-ink);padding:6px 0}
+.길{display:flex;gap:6px}
+.길 a,button.b{font:inherit;font-size:14px;font-weight:700;color:var(--vg-body);background:#fff;text-decoration:none;border:1px solid var(--vg-edge);border-radius:999px;padding:0 14px;min-height:36px;display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap}
+button.b:hover,.길 a:hover{background:var(--vg-fill)}
+button.b.주{background:var(--vg-ink);border-color:var(--vg-ink);color:#fff}button.b:disabled{opacity:.4;cursor:default}
+.도구{position:sticky;top:0;z-index:5;background:#fff;padding:8px 0;border-bottom:1px solid var(--vg-edge)}
+input[type=search]{width:100%;height:40px;padding:0 12px;font:inherit;font-size:16px;border:1px solid #C7C7C3;border-radius:8px;background:#fff;color:inherit}
+.거름{display:flex;gap:6px;overflow-x:auto;padding-top:8px;scrollbar-width:none}.거름::-webkit-scrollbar{display:none}
+.거름 button.b{font-size:13px;padding:0 12px;flex:none}
+.줄{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.5fr) 176px;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--vg-edge);align-items:start}
+.순{color:var(--vg-muted);font-weight:700;font-variant-numeric:tabular-nums}
+.명{font-weight:700;color:var(--vg-ink);overflow-wrap:anywhere}.명 small{display:block;font-size:12px;font-weight:400;color:var(--vg-muted)}
+.단{display:flex;align-items:center;gap:8px;padding:2px 0}.단>:first-child{flex:1 1 auto;min-width:0}
+.단 .vp-goods-list{min-width:0}.단 .vp-goods-list button{white-space:normal!important;max-width:100%;text-align:left;overflow-wrap:anywhere}
+.단 .수{font-weight:800;flex:none}.단 .상{flex:none;max-width:40%;font-size:12px;color:var(--vg-muted);overflow-wrap:anywhere}.단 .상.빨{background:#FDE8E6;color:var(--vg-body);padding:1px 6px;border-radius:4px}
+.단 .이름{overflow-wrap:anywhere;font-size:14px}.단 .이름 small{color:var(--vg-muted);margin-left:5px}
+.할{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}.할 .됨{width:100%;text-align:right;font-size:12px;font-weight:700}.할 .됨 small{display:block;font-size:12px;font-weight:400;color:var(--vg-muted)}
+.칸수{display:flex;align-items:center;flex:none}.칸수 button,.뺌{width:36px;height:36px;font:inherit;font-size:18px;border:1px solid var(--vg-edge);background:#fff;border-radius:8px;cursor:pointer;color:inherit;flex:none}.칸수 output{min-width:28px;text-align:center;font-weight:800}
+.칸수 button:disabled{opacity:.35}
+.찾{padding-top:6px}.후보{max-height:264px;overflow-y:auto;border:1px solid var(--vg-edge);border-radius:8px;margin-top:4px}.후보:empty{display:none}
+.후보 button{display:flex;gap:8px;width:100%;min-height:44px;align-items:center;text-align:left;font:inherit;padding:4px 10px;border:0;border-bottom:1px solid var(--vg-edge);background:#fff;color:inherit;cursor:pointer}.후보 button:hover{background:var(--vg-fill)}
+.더{display:flex;justify-content:center;padding:16px 0}
+.state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px;font-size:14px;font-weight:600}.state small{display:block;color:var(--vg-red);font-weight:400}
+@media (max-width:700px){
+  .wrap{padding:0 12px 60px}
+  h1{font-size:22px}
+  .단 .vp-goods-list button{font-size:14px!important;min-height:36px}
+  .줄{grid-template-columns:30px minmax(0,1fr)}
+  .줄>.단들,.줄>.할{grid-column:1/-1}
+  .할 .됨{width:auto;margin-right:auto;text-align:left}
+  .할 button.b,.거름 button.b,.길 a,.더 button.b{min-height:44px}.할 button.b{padding:0 18px}
+  .칸수 button,.뺌{width:44px;height:44px}
+  .편 .단{flex-wrap:wrap;justify-content:flex-end;padding:6px 0;border-bottom:1px solid var(--vg-fill)}.편 .단>:first-child{flex-basis:100%}.편 .단 .상{margin-right:auto;max-width:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.0.0</div></header>
+<nav class="길"><a href="영림원품목등록.html">← 뒤로</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
+<h1>영림원 상품연결</h1>
+<div class="도구"><input type="search" id="찾기" placeholder="상품명 · 단품명 · 코드" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
+<div class="state" id="상태글">읽는 중</div>
+<main id="속"></main>
+<div class="더" id="더"></div>
+</div>
+<script src="../shared/viggle.js"></script>
+<script src="../shared/벤더피아단품단추.js?v=12-28"></script>
+<script src="../shared/입력폼업데이트.js?v=2"></script>
+<script src="단품검색.js?v=1"></script>
+<script>
+const 창고 = ['artifacts','vivivic-4b7ef','public','data'], $ = id => document.getElementById(id);
+const 기간 = ['2026-11', '2026-12'];   /* shortcut: 최근 2개월을 고정 — 주문 요약이 저절로 안 늘어남, 새 달을 올리면 여기도 바꿀 것 */
+const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const 키 = v => String(v ?? '').trim().toLowerCase();
+let 상품들 = [], 단품 = new Map(), 링크 = null, 역 = {}, 등록 = null, 폐기 = new Set(), 거름 = '전체', 보임 = 100, 편 = null, 저장중 = '';
+
+/* 셈(시험 = tools/영림원상품연결시험.mjs) */
+function 상품묶기(문서들, 목록줄){   /* 주문 요약 → [{키, 명, 코드, 코드들, 량, 기본:[{코드, 수}]}] 많은 순. 주문의 량 = 상품 수 × 든 수라 단품끼리 더하지 않고 달마다 가장 큰 것 */
+  const 키 = v => String(v ?? '').trim().toLowerCase(), 목 = new Map(), 명들 = new Map();
+  for(const s of 목록줄){ const [코 = '', , , 단 = ''] = s.split('\t'); if(!키(코) || 목.has(키(코))) continue;
+    const 수 = new Map(); for(const c of 단.split(',').map(x => x.trim()).filter(Boolean)){ const z = 수.get(키(c)) || { 코드:c, 수:0 }; z.수++; 수.set(키(c), z); } 목.set(키(코), { 코드:코.trim(), 단:[...수.values()] }); }
+  for(const d of 문서들) for(const r of d.줄 || []) for(const x of r.상 || []){ if(!키(x.코) || /^부자재$|^배송비|쇼룸/.test(x.명)) continue;
+    if(!명들.has(x.명)) 명들.set(x.명, new Map()); const 코들 = 명들.get(x.명), k = 키(x.코);
+    if(!코들.has(k)) 코들.set(k, { 코드:x.코, 달:{} }); const 달 = 코들.get(k).달[d.월] ||= {}; 달[키(r.번)] = (달[키(r.번)] || 0) + (+x.량 || 0); }
+  return [...명들].map(([명, 코들]) => {
+    const 셈 = [...코들].map(([k, { 코드, 달 }]) => { const 단 = (목.get(k) || { 단:[] }).단, 든 = Object.fromEntries(단.map(z => [키(z.코드), z.수]));
+      return { k, 코드:(목.get(k) || { 코드 }).코드, 단, 량:Object.values(달).reduce((a, m) => a + Math.max(...Object.entries(m).map(([c, n]) => Math.round(n / (든[c] || 1)))), 0) }; }).sort((a, b) => b.량 - a.량);
+    return { 키:셈[0].k, 명, 코드:셈[0].코드, 코드들:셈.map(z => z.코드), 키들:셈.map(z => z.k), 량:셈.reduce((a, z) => a + z.량, 0), 기본:셈[0].단 };
+  }).filter(x => x.량 > 0).sort((a, b) => b.량 - a.량);
+}
+function 단품상태(코드, 등록, 폐기, 역){   /* → {말, 됨}. 역 = _역입력연결(품번이 바뀐 단품 → 등록완료 품번) */
+  const 키 = v => String(v ?? '').trim().toLowerCase(), k = 키(코드), 이은 = 역[k] && 역[k].품번;
+  if(!등록) return { 말:'', 됨:null };
+  if(등록.has(k)) return { 말:'등록됨', 됨:true };
+  if(이은 && 등록.has(키(이은))) return { 말:'등록됨 ' + 이은, 됨:true };
+  return { 말:폐기.has(k) ? '폐기' : '등록 필요', 됨:false };
+}
+/* 셈 끝 */
+
+const 상태 = 코드 => 단품상태(코드, 등록, 폐기, 역), 이름 = 코드 => (단품.get(키(코드)) || {}).이름 || 코드;
+const 이은것 = x => { const k = x.키들.find(k => 링크[k]); return k ? { k, ...링크[k] } : null; };
+const 지금단 = x => (이은것(x) || {}).단품 || x.기본;
+const 덜등록 = x => 지금단(x).some(d => 상태(d.코드).됨 === false);
+const 거름들 = { '전체':() => true, '연결 전':x => !이은것(x), '단품 등록 필요':덜등록, '저장됨':x => !!이은것(x) };
+window.못읽음 = (말, e) => { $('상태글').hidden = false; $('상태글').innerHTML = 글(말) + `<small>${글((e && (e.code || e.message)) || '')}</small>`; };
+
+let 읽음 = false;
+window.읽기 = async function(){
+  if(읽음) return; 읽음 = true;
+  const F = window.fbRead, 칸 = (...길) => F.doc(window.db, ...창고, ...길), 모음 = n => F.collection(window.db, ...창고, n);
+  try{
+    const [주문, 목록] = await Promise.all([F.getDocs(F.query(모음('벤더피아연동_주문상품'), F.where('월', 'in', 기간))), F.getDocs(모음('납품내역_상품목록')), VP단품단추.읽기({ db:window.db, collection:F.collection, getDocs:F.getDocs })]);
+    상품들 = 상품묶기(주문.docs.map(d => d.data()), 목록.docs.flatMap(d => d.data().줄 || []));
+    상품들.forEach((x, i) => { x.순 = i + 1; });
+    단품 = new Map(VP단품단추.단품목록().map(d => [키(d.코드), d]));
+    if(!상품들.length || !단품.size) throw new Error('자료가 비어 있습니다');
+  }catch(e){ 못읽음('창고를 읽지 못했습니다', e); return; }
+  const 못 = e => 못읽음('창고를 읽지 못했습니다', e);
+  /* 서버에 닿은 것만 저장됨으로 보임 */
+  F.onSnapshot(칸('발주역입력_영림원상품연결', '연결'), { includeMetadataChanges:true }, s => { if(s.metadata.hasPendingWrites || s.metadata.fromCache) return; 링크 = (s.data() || {}).링크 || {}; $('상태글').hidden = true; 그리기(); }, 못);
+  F.onSnapshot(칸('발주역입력_업체별단품교체', '_역입력연결'), s => { 역 = (s.data() || {}).링크 || {}; 그리기(); }, 못);
+  폼업데이트.달기(document.querySelector('h1'), { F, 보는:window.db, 폼:() => window.폼로그인 ? window.폼db : null, 이름:'상품연결', 표들:['erp_items'],
+    셈:({ erp_items }) => { const 뽑 = f => [...new Set(erp_items.filter(f).map(d => 키(d.code)))].filter(Boolean).join('\n'); return { 등록:뽑(d => d.status === '완료' && d.state === '사용' && !d.ylwGone), 폐기:뽑(d => d.state === '폐기') }; },
+    바뀜:v => { 등록 = v && new Set(v.등록.split('\n')); 폐기 = new Set(v ? v.폐기.split('\n') : []); 그리기(); } });
+};
+
+function 맞음(x, 낱){ if(!낱.length) return true;
+  const t = [x.명, ...x.코드들, ...지금단(x).flatMap(d => [d.코드, 이름(d.코드)])].join(' ').normalize('NFC').toLowerCase(); return 낱.every(w => t.includes(w)); }
+function 그리기(){
+  if(!링크) return;
+  if(편 && document.activeElement && document.activeElement.closest('.편')){ 편.밀림 = true; return; }   /* 고치는 중 글자칸을 안 갈아 끼움 */
+  const 낱 = $('찾기').value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean), 찾은 = 상품들.filter(x => 맞음(x, 낱));
+  $('거름').innerHTML = Object.entries(거름들).map(([n, f]) => `<button type="button" class="b${n === 거름 ? ' 주' : ''}" aria-pressed="${n === 거름}" data-거름="${n}">${n} ${찾은.filter(f).length.toLocaleString()}</button>`).join('');
+  const 들 = 상품들.filter(x => (편 && 편.키 === x.키) || (거름들[거름](x) && 맞음(x, 낱)));
+  $('속').innerHTML = 들.slice(0, 보임).map(x => `<article class="줄${편 && 편.키 === x.키 ? ' 편' : ''}" data-k="${글(x.키)}">${줄속(x)}</article>`).join('');
+  $('더').innerHTML = 들.length > 보임 ? `<button type="button" class="b" data-더>더 보기 ${보임} / ${들.length.toLocaleString()}</button>` : '';
+  VP단품단추.칠하기($('속'));
+}
+const 상글 = 코드 => { const s = 상태(코드); return `<span class="상${s.됨 === false ? ' 빨' : ''}">${글(s.말)}</span>`; };
+function 줄속(x){
+  const 고침 = 편 && 편.키 === x.키, 이 = 이은것(x), 단 = 고침 ? 편.단 : 지금단(x), 막 = 저장중 === x.키 ? ' disabled' : '';
+  const 머리 = `<div class="순">${x.순}</div><div class="명">${글(x.명)}<small>${글(x.코드들.join(', '))}</small><small>2개월 ${x.량.toLocaleString()}개</small></div>`;
+  if(!고침) return 머리 + `<div class="단들">${단.map(d => `<div class="단">${VP단품단추.단추글(d.코드, 이름(d.코드))}${d.수 > 1 ? `<span class="수">× ${d.수}</span>` : ''}${상글(d.코드)}</div>`).join('') || '<span class="상">단품 없음</span>'}</div>
+<div class="할">${이 ? `<span class="됨">저장됨<small>영림원 입력 ${이.영림원 ? '완료' : '전'}</small></span><button type="button" class="b" data-일="해제"${막}>연결 해제</button>` : ''}<button type="button" class="b" data-일="고치기"${막}>고치기</button>${이 ? '' : `<button type="button" class="b 주" data-일="저장"${막 || (단.length ? '' : ' disabled')}>연결 저장</button>`}</div>`;
+  return 머리 + `<div class="단들">${단.map((d, i) => `<div class="단" data-i="${i}"><span class="이름">${글(이름(d.코드))}<small>${글(d.코드)}</small></span>${상글(d.코드)}<span class="칸수"><button type="button" data-수="-1" aria-label="수량 줄이기"${d.수 < 2 ? ' disabled' : ''}>−</button><output>${d.수}</output><button type="button" data-수="1" aria-label="수량 늘리기">+</button></span><button type="button" class="뺌" aria-label="${글(이름(d.코드))} 빼기">×</button></div>`).join('')}
+<div class="찾"><input type="search" placeholder="단품 추가" aria-label="단품 추가" autocomplete="off"><div class="후보"></div></div></div>
+<div class="할"><button type="button" class="b" data-일="취소"${막}>취소</button><button type="button" class="b 주" data-일="저장"${막 || (단.length ? '' : ' disabled')}>연결 저장</button></div>`;
+}
+function 한줄(x){ const el = [...$('속').children].find(e => e.dataset.k === x.키); if(!el) return; el.className = '줄' + (편 && 편.키 === x.키 ? ' 편' : ''); el.innerHTML = 줄속(x); VP단품단추.칠하기($('속')); }
+const 바뀐 = () => 편 && JSON.stringify(편.단) !== 편.처음;
+const 버려도 = () => !바뀐() || confirm('저장하지 않은 연결이 있습니다. 버릴까요?');
+
+async function 저장(x, 단){
+  const F = window.fbRead, 이 = 이은것(x), k = 이 ? 이.k : x.키, 자리 = F.doc(window.db, ...창고, '발주역입력_영림원상품연결', '연결');
+  저장중 = x.키; 한줄(x);
+  try{
+    await F.setDoc(자리, { 링크:{ [k]:단 ? { 상품명:x.명, 상품코드:x.코드, 단품:단.map(d => ({ 코드:d.코드, 수:d.수 })), 때:new Date().toISOString(), 영림원:F.deleteField() } : F.deleteField() } }, { merge:true });
+    if(편 && 편.키 === x.키) 편 = null;
+  }catch(e){ alert('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')); }
+  저장중 = ''; 그리기();
+}
+$('속').addEventListener('click', e => {
+  const b = e.target.closest('button'), 줄 = b && b.closest('.줄'); if(!줄) return;
+  const x = 상품들.find(z => z.키 === 줄.dataset.k), 일 = b.dataset.일;
+  if(일 === '고치기'){ if(!버려도()) return; const 앞 = 편 && 상품들.find(z => z.키 === 편.키), 단 = 지금단(x).map(d => ({ 코드:d.코드, 수:d.수 })); 편 = { 키:x.키, 단, 처음:JSON.stringify(단) }; if(앞) 한줄(앞); 한줄(x); }
+  else if(일 === '취소'){ if(!버려도()) return; 편 = null; b.blur(); 그리기(); }
+  else if(일 === '저장'){ b.blur(); 저장(x, 편 && 편.키 === x.키 ? 편.단 : 지금단(x)); }
+  else if(일 === '해제'){ if(confirm('연결을 해제하겠습니까?')) 저장(x, null); }
+  else if(편 && 편.키 === x.키){
+    const i = +(b.closest('.단') || { dataset:{} }).dataset.i;
+    if(b.dataset.수) 편.단[i].수 = Math.max(1, 편.단[i].수 + +b.dataset.수);
+    else if(b.className === '뺌') 편.단.splice(i, 1);
+    else if(b.dataset.더할){ const 있 = 편.단.find(d => 키(d.코드) === 키(b.dataset.더할)); if(있) 있.수++; else 편.단.push({ 코드:b.dataset.더할, 수:1 }); }
+    else return;
+    한줄(x);
+  }
+});
+$('속').addEventListener('input', e => { const 칸 = e.target.closest('.찾 input'); if(!칸) return;
+  const 들 = 칸.value.trim() ? 단품검색.찾기([...단품.values()].filter(d => d.상태 !== '중지'), 칸.value).slice(0, 50) : [];
+  칸.nextElementSibling.innerHTML = 들.map(d => `<button type="button" data-더할="${글(d.코드)}"><span class="단" style="flex:1;min-width:0"><span class="이름">${글(d.이름)}<small>${글(d.코드)}</small></span>${상글(d.코드)}</span></button>`).join(''); });
+$('속').addEventListener('focusout', () => setTimeout(() => { if(편 && 편.밀림 && !(document.activeElement && document.activeElement.closest('.편'))){ 편.밀림 = false; 그리기(); } }));
+$('거름').addEventListener('click', e => { const b = e.target.closest('[data-거름]'); if(!b) return; 거름 = b.dataset.거름; 보임 = 100; 그리기(); });
+$('더').addEventListener('click', e => { if(e.target.closest('[data-더]')){ 보임 += 100; 그리기(); } });
+$('찾기').addEventListener('input', () => { 보임 = 100; 그리기(); });
+addEventListener('beforeunload', e => { if(바뀐() || 저장중) e.preventDefault(); });
+</script>
+</body>
+</html>
