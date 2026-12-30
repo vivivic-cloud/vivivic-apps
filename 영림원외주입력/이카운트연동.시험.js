@@ -25,4 +25,19 @@ var B=E.목록읽기(T.bom,[['생산품목코드','생산수량','소모품목�
 var B2=E.목록읽기(T.bom,[['생산품목코드','생산수량','소모품목코드','소모수량'],['P1-a_c','24','W','2']],M.bom).ent;B2['c:P1-a_c'].m='1';A.deepEqual(st('bom',B2),['고칠 것']);
 A.ok(E.목록읽기(T.item,[['아무','표']],M.item).err);
 A.deepEqual(E.풀기(E.묶기('item',L.ent,'2026','x').map(function(x){return x.doc;}),'item').E,L.ent);
+/* 줄인 품번 ↔ 영림원 품번 */
+[['BA-800_O_aw-doL_wt_ed','BA-800_O_aw-doLwt_ed'],['A1-SU412_wth-doR_wt_br','A1-SU412_wthdoRwt_br'],['DA-4190O_wth-siL_wth_ed','DA-4190OwthsiLwth_ed'],['kf/al/bkts-ab12-gd_wt_c','kf/al/bktsab12gdwt_c'],['sh-유백A 친환경(시트)-017-wt','sh-유백A 친환경(시트)-017wt'],['P1-a_c','P1-a_c']].forEach(function(x){A.equal(E.줄임(x[0]),x[1]);});
+var 긴='BA-800_O_aw-doL_wt_ed',짧='BA-800_O_aw-doLwt_ed',재=function(c){return ok({code:c,name:'문',asset:'재공품',unit:'EA',small:''});};
+var D3={materials:[재(긴),재('W')],boms:[ok({pcode:긴,pname:'문',proc:'엣지',rows:[{ccode:'W',qn:'1',qd:'1'}]}),ok({pcode:'W',pname:'x',proc:'',rows:[{ccode:긴,qn:'1',qd:'1'}]})]},M3=E.만들기(D3);
+A.deepEqual([M3.item[0].c,M3.item[0].k,M3.item[0].막,M3.item[0].rows[0]['영림원 품번'],M3.item[1].rows[0]['영림원 품번']],[짧,'c:'+긴,'',긴,'']);
+A.deepEqual([M3.bom[0].rows[0]['생산품목코드'],M3.bom[1].rows[0]['소모품목코드'],M3.bom[1].막],[짧,짧,'']);A.deepEqual(M3.새짝,[[긴,짧,'문']]);
+A.ok(E.목록읽기(T.item,[['품목코드','품목명'],[짧,'문']],M3.item).ent['c:'+긴]);
+var LB=E.목록읽기(T.bom,[['생산품목코드','생산수량','소모품목코드','소모수량'],[짧,'1','W','1'],['W','1',짧,'1']],M3.bom).ent;LB['c:'+긴].m=LB['c:W'].m='1';A.deepEqual(M3.bom.map(function(z){return E.견줌(T.bom,z,LB).s;}),['완료','완료']);
+/* 남긴 짝은 나중 품목이 겹쳐도 그대로, 나중 것이 막힘 · 안 남긴 채 겹치면 긴 것이 막힘 */
+var j=E.이음더('',M3.새짝),I=E.이음([{t:'link',j:j}]).m;D3.materials.push(재(짧));
+var M4=E.만들기(D3,null,I);A.equal(M4.item[0].c,짧);A.ok(M4.item[2].막);A.equal(M4.새짝.length,0);
+var M5=E.만들기(D3);A.ok(M5.item[0].막&&!M5.item[2].막);A.equal(M5.item[0].c,긴);A.ok(M5.bom[0].막&&M5.bom[1].막);
+var M6=E.만들기({materials:[재('BA-800_O_aw-do-Lwt_ed'),재(긴)]});A.ok(M6.item[0].막&&M6.item[1].막);A.equal(M6.새짝.length,0);
+A.ok(E.만들기({materials:[재('가나다라마바사아자차카타파하가나다라마바사')]}).item[0].막);
+A.equal(E.이음더(j,[[긴,'다른것','문'],['또다른',짧,'문']]),null);
 console.log('통과');

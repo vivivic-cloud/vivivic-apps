@@ -2,6 +2,7 @@
    입력폼.js 가 판() 으로 부름. 셈은 화면 없이도 돌아감(시험 = 이카운트연동.시험.js).
    쓰는 곳 = erp_ecount/<탭>~<0~15> {t,b,j,at,by} 만. j = JSON [[열쇠,{c:코드,v:{칸:값},s:'목록'|'표시',m:작업자가 넣은 때,at,by}]…]. 입력폼 등록 문서는 읽기만.
    12-30 사장님 「기존 자료는 거래처 외에 사용하지 않을예정」 → 거래처 = 이카운트에 있으면 그대로 완료(값을 견주지 않음) · 그 밖 = 작업자 표시(m) 없이 목록에만 있으면 옛 자료로 보고 완료로 안 침.
+   12-30 사장님 「이카운트의 11111품번은 영림원~~~ 과 연결되어 동일품임을 인지 해야 합니다. -같은 품번은 무관」 → 20자 넘는 품번은 줄임() 으로 줄이고 짝을 erp_ecount/link {t:'link',j:JSON [[영림원 품번,이카운트 품번,품명]…]} 에 남김. 한 번 남은 짝은 안 바뀜(덧붙이기만). 줄 열쇠(k)는 늘 영림원 품번.
    shortcut: 거래처는 입력폼에서 나중에 고친 값이 「고칠 것」으로 안 나옴 — 새로 넣은 거래처도 고쳐 맞춰야 하면 m 있는 것만 견주게
    입력 방법 = ../이카운트등록/입력매뉴얼.md */
 (function(root){
@@ -16,7 +17,7 @@ var TABS=[
  {id:'proc',이름:'공정등록',코드:'공정코드',칸:[{k:'공정코드',al:['생산공정코드'],코:1},{k:'공정명',al:['생산공정명'],명:1}]},
  {id:'wh',이름:'창고등록',코드:'창고코드',칸:[{k:'창고코드',코:1},{k:'창고명',명:1},{k:'구분',al:['창고구분']},{k:'외주거래처',al:['외주거래처명']},{k:'외주거래처코드',no:1},{k:'생산공정',no:1}]},
  {id:'grp',이름:'품목그룹등록',코드:'그룹코드',칸:[{k:'품목그룹',명:1},{k:'그룹코드',al:['품목그룹코드'],코:1},{k:'그룹명',al:['품목그룹명'],명:1}]},
- {id:'item',이름:'품목등록',코드:'품목코드',칸:[{k:'품목코드',코:1},{k:'품목명',명:1},{k:'규격',al:['규격정보','규격명']},{k:'단위'},{k:'품목구분'},{k:'생산공정',al:['생산공정명']},{k:'품목그룹1',al:['품목그룹1명']},{k:'품목그룹2',al:['품목그룹2명']},{k:'품목그룹3',al:['품목그룹3명']},{k:'구매처',al:['구매처명']},{k:'구매처코드',no:1},{k:'입고단가',수:'n'},{k:'외주비단가',수:'n'},{k:'외주비단가 부가세포함',no:1}]},
+ {id:'item',이름:'품목등록',코드:'품목코드',칸:[{k:'품목코드',코:1},{k:'품목명',명:1},{k:'규격',al:['규격정보','규격명']},{k:'단위'},{k:'품목구분'},{k:'생산공정',al:['생산공정명']},{k:'품목그룹1',al:['품목그룹1명']},{k:'품목그룹2',al:['품목그룹2명']},{k:'품목그룹3',al:['품목그룹3명']},{k:'구매처',al:['구매처명']},{k:'구매처코드',no:1},{k:'입고단가',수:'n'},{k:'외주비단가',수:'n'},{k:'외주비단가 부가세포함',no:1},{k:'영림원 품번',no:1}]},
  {id:'bom',이름:'BOM등록',코드:'생산품목코드',칸:[{k:'생산품목코드',코:1},{k:'생산품목명',명:1},{k:'생산품BOM버전',al:['BOM버전'],no:1},{k:'기본BOM여부',al:['기본BOM'],no:1},{k:'생산수량',no:1},{k:'소모품목코드',no:1},{k:'소모품목명',no:1},{k:'소모수량',no:1}]}];
 var BY={};TABS.forEach(function(x){BY[x.id]=x;});
 var KIND={'제품':'제품','반제품':'반제품','상품':'상품','세트품':'제품','재공품':'반제품','원자재':'원재료','부자재':'부재료','저장품':'부재료','소모품':'부재료'};
@@ -29,8 +30,23 @@ function bomScale(rows){
   for(var i=0;i<rows.length;i++){var d=num(rows[i].qd);if(!(d>0)||d!==Math.floor(d))return 1;m=m/gcd(m,d)*d;if(m>10000)return 1;}
   return m;
 }
+/* 20자 넘는 품번 = 끝의 공정 표시(_c·_ed·_br)는 두고 그 앞의 맨 뒤 _ 나 - 를 하나씩 뺌. ⚠ 이전 자료(엑셀)와 같은 규칙이라 고치면 안 됨 */
+function 줄임(c){var e=(c.match(/_(c|ed|br)$/)||[''])[0],b=c.slice(0,c.length-e.length),i;
+  while(b.length+e.length>20){i=Math.max(b.lastIndexOf('_'),b.lastIndexOf('-'));if(i<0)break;b=b.slice(0,i)+b.slice(i+1);}
+  return b+e;}
+/* 이름 = {영림원 품번:품명} · 잇 = 남겨 둔 짝 {영림원 품번:이카운트 품번} → {짝, 막:{품번:까닭}, 새:[새로 남길 짝]} · 겹치면 짓지 않고 막음 */
+function 짝짓기(이름,잇){
+  var 짝={},막={},새=[],쓴={},후={},lo=function(x){return x.toLowerCase();},own=function(o,k){return Object.prototype.hasOwnProperty.call(o,k);};
+  Object.keys(잇).forEach(function(c){짝[c]=잇[c];쓴[lo(잇[c])]=c;});
+  var cs=Object.keys(이름),긴=cs.filter(function(c){return c.length>20&&!own(잇,c);});
+  cs.forEach(function(c){if(c.length>20)return;var l=lo(c);if(own(쓴,l)&&own(잇,쓴[l]))막[c]='이카운트 품번 겹침: '+쓴[l];else 쓴[l]=c;});
+  긴.forEach(function(c){var l=lo(줄임(c));(후[l]=후[l]||[]).push(c);});
+  긴.forEach(function(c){var x=줄임(c),l=lo(x),남=own(쓴,l)?쓴[l]:후[l].filter(function(y){return y!==c;})[0];
+    if(x.length>20)막[c]='품목코드 '+c.length+'자(20자까지)';else if(남)막[c]='줄인 품번 '+x+' 겹침: '+남;else{짝[c]=x;새.push([c,x,이름[c]]);}});
+  return {짝:짝,막:막,새:새};
+}
 /* D = 입력폼 자료(배열들) · gone = 「영림원에 없음」 거름 · 줄 = {k:열쇠, c:코드, n:이름, rows:[{칸:값}], 막:'까닭', l:BOM 구성} */
-function 만들기(D,gone){
+function 만들기(D,gone,잇){
   var ok=function(k){return (D[k]||[]).filter(function(r){return r.status==='완료'&&!(gone&&gone(r));});},out={};
   var vend={};
   out.cust=ok('vendors').map(function(r){var c=t(r.bizno).replace(/\D/g,''),n=t(r.name)||t(r.sangho);vend[n]=1;
@@ -49,19 +65,21 @@ function 만들기(D,gone){
   out.grp=Object.keys(g).sort(function(a,b){return a.localeCompare(b,'ko',{numeric:true});}).map(function(k){return {c:'',n:g[k][1],k:'n:'+k,rows:[{'품목그룹':'품목그룹'+g[k][0],'그룹코드':'','그룹명':g[k][1]}]};});
   var boms=ok('boms'),pr={},pp={};boms.forEach(function(b){pr[t(b.pcode)]=t(b.proc);});
   ok('purprices').forEach(function(p){var c=t(p.code);(pp[c]=pp[c]||[]).push(p);});
-  var long={};
+  var 이름={};boms.forEach(function(b){이름[t(b.pcode)]=t(b.pname);(b.rows||[]).forEach(function(x){if(x&&t(x.ccode))이름[t(x.ccode)]=t(x.cname);});});items.forEach(function(r){이름[t(r.code)]=t(r.name);});
+  var J=짝짓기(이름,잇||{}),ec=function(c){return J.짝[c]||c;};
   out.item=items.map(function(r){var c=t(r.code),G=cut(r),P=pp[c]||[],O=Object.keys(op[c]||{}).map(function(k){return op[c][k];}),막=[];
-    if(c.length>20){막.push('품목코드 '+c.length+'자(20자까지)');long[c]=1;}
+    if(J.막[c])막.push(J.막[c]);
     if(!KIND[r.asset])막.push('품목구분 없음: '+t(r.asset));
     if(P.length>1)막.push('구매단가 여러 개');if(P.length===1&&t(P[0].cur)!=='KRW')막.push('구매단가 통화 '+t(P[0].cur));
     if(O.length>1)막.push('외주단가 여러 개');if(O.length===1&&t(O[0].cur)!=='KRW')막.push('외주단가 통화 '+t(O[0].cur));
-    return {c:c,n:t(r.name),막:막.join(' · '),rows:[{'품목코드':c,'품목명':t(r.name),'규격':t(r.spec),'단위':t(r.unit),'품목구분':KIND[r.asset]||'','생산공정':pr[c]||'','품목그룹1':G[0],'품목그룹2':G[1],'품목그룹3':G[2],
-      '구매처':P.length===1?t(P[0].vendor):t(r.buyVendor),'입고단가':P.length===1&&t(P[0].cur)==='KRW'?num(P[0].price):'','외주비단가':O.length===1&&t(O[0].cur)==='KRW'?num(O[0].price):'','외주비단가 부가세포함':O.length===1?(O[0].vat?'Y':'N'):''}]};});
+    return {k:'c:'+c,c:ec(c),n:t(r.name),막:막.join(' · '),rows:[{'품목코드':ec(c),'품목명':t(r.name),'규격':t(r.spec),'단위':t(r.unit),'품목구분':KIND[r.asset]||'','생산공정':pr[c]||'','품목그룹1':G[0],'품목그룹2':G[1],'품목그룹3':G[2],
+      '구매처':P.length===1?t(P[0].vendor):t(r.buyVendor),'입고단가':P.length===1&&t(P[0].cur)==='KRW'?num(P[0].price):'','외주비단가':O.length===1&&t(O[0].cur)==='KRW'?num(O[0].price):'','외주비단가 부가세포함':O.length===1?(O[0].vat?'Y':'N'):'','영림원 품번':ec(c)===c?'':c}]};});
   out.bom=boms.map(function(b){var c=t(b.pcode),rs=(b.rows||[]).filter(Boolean),m=bomScale(rs),막=[];
-    var l=rs.map(function(x){var q=num(x.qn),d=num(x.qd)||1;if(!(q>0))막.push('소요량 없음: '+t(x.ccode));if(long[t(x.ccode)])막.push('품목코드 20자 넘음: '+t(x.ccode));return [t(x.ccode),(q||0)/d];});
-    if(long[c])막.unshift('품목코드 20자 넘음: '+c);if(!rs.length)막.push('하위 품목 없음');
-    return {c:c,n:t(b.pname),l:l,막:막.join(' · '),rows:rs.map(function(x,i){return {'생산품목코드':c,'생산품목명':t(b.pname),'생산품BOM버전':'','기본BOM여부':'Y','생산수량':m,'소모품목코드':t(x.ccode),'소모품목명':t(x.cname),'소모수량':r6(l[i][1]*m)};})};});
+    var l=rs.map(function(x){var q=num(x.qn),d=num(x.qd)||1;if(!(q>0))막.push('소요량 없음: '+t(x.ccode));if(J.막[t(x.ccode)])막.push(t(x.ccode)+' '+J.막[t(x.ccode)]);return [ec(t(x.ccode)),(q||0)/d];});
+    if(J.막[c])막.unshift(J.막[c]);if(!rs.length)막.push('하위 품목 없음');
+    return {k:'c:'+c,c:ec(c),n:t(b.pname),l:l,막:막.join(' · '),rows:rs.map(function(x,i){return {'생산품목코드':ec(c),'생산품목명':t(b.pname),'생산품BOM버전':'','기본BOM여부':'Y','생산수량':m,'소모품목코드':l[i][0],'소모품목명':t(x.cname),'소모수량':r6(l[i][1]*m)};})};});
   Object.keys(out).forEach(function(k){out[k].forEach(function(x){if(!x.k)x.k=x.c?'c:'+x.c:'n:'+x.n;});});
+  out.새짝=J.새;
   return out;
 }
 function same(c,a,b){
@@ -103,7 +121,7 @@ function 목록읽기(tab,A,줄들){
   }
   if(!cols)return {err:'머리줄을 찾지 못했습니다. '+tab.이름+' 목록이 맞는지 확인해 주세요.'};
   var ent={},cmp=tab.칸.filter(function(c){return !c.no&&cols[c.k]!=null;}),아는={};
-  줄들.forEach(function(z){아는[z.k]=1;});
+  줄들.forEach(function(z){아는[z.k]=아는[z.k]||z.k;if(z.c&&'c:'+z.c!==z.k)아는['c:'+z.c]=z.k;});   /* 줄인 품번 → 영림원 품번 줄 */
   var g=function(r,k){return cols[k]==null?'':t(r[cols[k]]);};
   if(tab.id==='bom'){
     var by={},p='',ver='',기='',pq='';
@@ -111,16 +129,19 @@ function 목록읽기(tab,A,줄들){
       if(!p||!ch)return;var B=by[p]=by[p]||{},o=B[ver]=B[ver]||{l:[],기:/^(Y|예|1|기본|사용)$/i.test(기),n:g(r,'생산품목명')};
       o.l.push([ch,(num(g(r,'소모수량'))||0)/(num(pq)||1)]);});
     Object.keys(by).forEach(function(c){var vs=Object.keys(by[c]).sort(),o=by[c][vs.filter(function(v){return by[c][v].기;})[0]]||by[c][vs[vs.length-1]];
-      ent['c:'+c]={c:c,v:cols['생산품목명']!=null?{'생산품목코드':c,'생산품목명':o.n}:{'생산품목코드':c},l:o.l,s:'목록'};});
+      ent[아는['c:'+c]||'c:'+c]={c:c,v:cols['생산품목명']!=null?{'생산품목코드':c,'생산품목명':o.n}:{'생산품목코드':c},l:o.l,s:'목록'};});
   }else A.slice(hi+1).forEach(function(r){r=r||[];
     var c=g(r,tab.코드),n=tab.id==='grp'?g(r,'그룹명'):g(r,tab.칸.filter(function(x){return x.명;})[0].k);if(!n)return;
     var kc='c:'+(tab.id==='cust'?c.replace(/^(\d{3})-(\d{2})-(\d{5})$/,'$1$2$3'):c),kn='n:'+(tab.id==='grp'?g(r,'품목그룹')+'|':'')+n,v={};
     cmp.forEach(function(x){v[x.k]=g(r,x.k);});
-    ent[아는[kc]?kc:아는[kn]?kn:c?kc:kn]={c:c,v:v,s:'목록'};});
+    ent[아는[kc]||아는[kn]||(c?kc:kn)]={c:c,v:v,s:'목록'};});
   if(!Object.keys(ent).length)return {err:'목록에 줄이 없습니다.'};
   return {ent:ent,칸:Object.keys(cols)};
 }
 function bk(k){var h=0;for(var i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return h%N;}
+function 이음(docs){var m={},j='[]';(docs||[]).forEach(function(d){if(d.t==='link')j=d.j||j;});JSON.parse(j).forEach(function(x){m[x[0]]=x[1];});return {m:m,j:j};}
+/* 있던 짝은 그대로 두고 없는 것만 덧붙임 */
+function 이음더(j,새){var A=JSON.parse(j||'[]'),a={},b={},n=A.length;A.forEach(function(x){a[x[0]]=1;b[x[1].toLowerCase()]=1;});새.forEach(function(x){var l=x[1].toLowerCase();if(a[x[0]]||b[l])return;a[x[0]]=1;b[l]=1;A.push(x);});return A.length>n?JSON.stringify(A):null;}
 function 풀기(docs,id){var E={},at='';(docs||[]).forEach(function(d){if(d.t!==id)return;if(t(d.목록at)>at)at=d.목록at;JSON.parse(d.j||'[]').forEach(function(x){E[x[0]]=x[1];});});return {E:E,at:at};}
 function 묶기(id,ent,at,by){var b=[];for(var i=0;i<N;i++)b.push([]);Object.keys(ent).forEach(function(k){b[bk(k)].push([k,ent[k]]);});
   return b.map(function(a,i){return {id:id+'~'+i,doc:{t:id,b:i,j:JSON.stringify(a),목록at:at,at:at,by:by}};});}
@@ -132,14 +153,18 @@ function 판(o){
   var say=function(x,bad){msg.textContent=x;msg.className='msg'+(bad?' bad':'');};
   var tabs=h('div',{class:'wcpicks stktabs',role:'tablist','aria-label':'이카운트 화면'}),sts=h('div',{class:'wcpicks stktabs',role:'group','aria-label':'상태'}),info=h('div',{class:'lsinfo'}),tw=h('div',{class:'tw'}),more=h('div',{});
   var hb=o.hbar(tw),inp=h('input',{type:'search',value:S.q,placeholder:'찾기','aria-label':'찾기',on:{input:function(){S.q=inp.value;S.max=200;draw();}}});
-  var M=null,sig=null,V=[];
-  function calc(){var D=o.자료();if(!D)return null;var s=o.키.map(function(k){return D[k];});if(!M||s.some(function(x,i){return x!==sig[i];})){sig=s;M=만들기(D,o.gone);}return M;}
+  var M=null,sig=null,V=[],한=null;
+  function calc(){var D=o.자료();if(!D)return null;var I=이음(o.이카()),s=o.키.map(function(k){return D[k];}).concat(I.j);if(!M||s.some(function(x,i){return x!==sig[i];})){sig=s;M=만들기(D,o.gone,I.m);}return M;}
   var btn=function(이름,f,주){return h('button',{type:'button',class:'btn small'+(주?' primary':''),on:{click:f}},이름);};
   var 고른=function(){return V.filter(function(x){return S.고[S.탭+x.줄.k];});};
   function 쓰기(만,끝){
     if(바쁨)return;if(!o.쓸()){say('이카운트 연동 저장 권한이 없습니다. 담당자 관리에서 권한을 받아야 합니다.',true);return;}
     바쁨=true;say('저장하는 중');var id=S.탭,L=[];for(var i=0;i<N;i++)L.push({c:'erp_ecount',id:id+'~'+i});
     o.db().updateAll(L,function(ds){return 만(ds,id);}).then(function(){바쁨=false;S.고={};say(끝);draw();},function(e){바쁨=false;say('저장하지 못했습니다. '+o.err(e),true);});
+  }
+  function 이음저장(새){   /* 새로 줄인 품번의 짝을 바로 남김 · 같은 묶음은 한 번만 */
+    var k=JSON.stringify(새);if(!새.length||k===한||!o.쓸())return;한=k;
+    o.db().updateAll([{c:'erp_ecount',id:'link'}],function(ds){var j=이음더(ds[0]&&ds[0].j,새);return [j?{$set:{t:'link',j:j,at:new Date().toISOString(),by:o.누구()}}:null];}).then(null,function(e){say('품번 연결을 저장하지 못했습니다. '+o.err(e),true);});
   }
   function 표시(켬){var L=고른();if(!L.length){say('줄을 골라 주세요.',true);return;}var now=new Date().toISOString(),누=o.누구();
     쓰기(function(ds,id){return ds.map(function(d,i){var E={},ch=false;JSON.parse(d&&d.j||'[]').forEach(function(x){E[x[0]]=x[1];});
@@ -170,11 +195,12 @@ function 판(o){
     var tab=BY[S.탭],m=calc(),X=o.이카(),bad=o.못읽음();
     tabs.replaceChildren.apply(tabs,TABS.map(function(x,i){var on=x.id===S.탭;return h('button',{type:'button',role:'tab',class:'btn small wcpick'+(on?' primary':''),'aria-selected':on?'true':'false',on:{click:function(){if(바쁨)return;S.탭=x.id;S.고={};S.max=200;say('');draw();}}},(i+1)+'. '+x.이름);}));
     if(bad||!m||X==null){V=[];sts.replaceChildren();more.replaceChildren();tw.replaceChildren();info.replaceChildren(h('span',{},bad?'읽지 못한 자료: '+bad:'불러오는 중'));return;}
+    이음저장(m.새짝);
     거래처맞춤(m,풀기(X,'cust').E);
     var P=풀기(X,tab.id),cnt={},all=m[tab.id].map(function(z){var r=견줌(tab,z,P.E);cnt[r.s]=(cnt[r.s]||0)+1;return {줄:z,s:r.s,d:r.d,e:r.e,옛:r.옛};});
     sts.replaceChildren.apply(sts,ST.map(function(x){var on=x===S.상;return h('button',{type:'button',class:'btn small wcpick'+(on?' primary':''),'aria-pressed':on?'true':'false',on:{click:function(){S.상=x;S.고={};S.max=200;draw();}}},x+' '+(cnt[x]||0));}));
     var qw=S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    V=all.filter(function(x){if(x.s!==S.상)return false;if(!qw.length)return true;var a=JSON.stringify(x.줄.rows).toLowerCase();return qw.every(function(w){return a.indexOf(w)>=0;});});
+    V=all.filter(function(x){if(x.s!==S.상)return false;if(!qw.length)return true;var a=(x.줄.k+JSON.stringify(x.줄.rows)).toLowerCase();return qw.every(function(w){return a.indexOf(w)>=0;});});
     info.replaceChildren(h('span',{},'입력폼 등록완료 '+all.length+'건'),h('span',{},'이카운트 목록 '+(P.at?new Date(P.at).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'}):'없음')));
     var see=V.slice(0,S.max),더=S.상==='고칠 것'||S.상==='확인 필요';
     var allc=h('input',{type:'checkbox','aria-label':'모두 고르기',checked:!!V.length&&V.every(function(x){return S.고[S.탭+x.줄.k];}),on:{change:function(){V.forEach(function(x){S.고[S.탭+x.줄.k]=allc.checked;});draw();}}});
@@ -192,6 +218,6 @@ function 판(o){
   box.prepend(document.createComment(' 입력 작업자 매뉴얼 = https://github.com/vivivic-cloud/vivivic-apps/blob/main/이카운트등록/입력매뉴얼.md '));
   draw();return box;
 }
-var 밖={판:판,다시:function(){if(그)그();},TABS:TABS,만들기:만들기,견줌:견줌,거래처맞춤:거래처맞춤,표시잇기:표시잇기,목록읽기:목록읽기,묶기:묶기,풀기:풀기};
+var 밖={판:판,다시:function(){if(그)그();},TABS:TABS,만들기:만들기,줄임:줄임,이음:이음,이음더:이음더,견줌:견줌,거래처맞춤:거래처맞춤,표시잇기:표시잇기,목록읽기:목록읽기,묶기:묶기,풀기:풀기};
 if(typeof module!=='undefined'&&module.exports)module.exports=밖;else root.이카운트연동=밖;
 })(typeof window!=='undefined'?window:this);
