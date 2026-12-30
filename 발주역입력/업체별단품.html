@@ -2,7 +2,9 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.30.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.0
+     v1.31.0(12-30): 사장님 「동일품인데 코드가 다른것을 연결 해놓으면 출고시 둘중 하나의 코드일때 등록된 부자재등이 소요되게 하면 되잖아」 — 단품 상세 「역입력 품번」 = 이 단품의 출고를 역입력할 등록완료 품번(사람이 고름 · 흐름에서 저절로 안 이음). 단품명 옆 「역입력 품번」. 자료 = 교체 창고 문서 `_역입력연결`. 고르기는 입력폼 로그인 때만 · 공유 주소엔 안 보임.
+       사장님 「연결된 건 바로 목록에서 둘을 하나로 칸을 묶어서 동일품임을 알게해주고 영림원에 등록된것이 첫번째로 나오게」 — 이은 단품들 = 등록 품번 줄 바로 아래로 모아 한 칸처럼(사이 줄 없음 · 정렬해도 한 덩이). 「새로 채운 단품」 표와 나뉘면 기존 표로 모음 · 등록 품번이 다른 업체 탭이면 제자리 + 「역입력 품번」 글만.
      v1.30.0(12-29): 사장님 「현재 업체별 단품명 단품명이 이흐름의 어느 위치인지 표기해 주어야 합니다. 표에 긴설명을 하지 마세요」 — 단품명 옆에 옛·중간·지금 + 앞뒤 단품코드·바뀐 날(단품 상세에도). 자료 = 교체 창고 문서 `_단품흐름` {줄:[{전, 후, 날, 종}]} — 업체를 넘나들어 한 문서. 공유 주소엔 안 보임.
      v1.29.0(12-29): 사장님 「조혼생산제품정보 의 단품들 업체별단품명 조혼으로 옮기고 중복없이 상태 연결해줘」 — 조혼생산제품정보에서 체크한 제품(`_보내기` 제품 줄)의 단품명 옆에 그쪽과 같은 상태 칩(대기·진행중·완료·오류).
        값은 따로 저장 안 함 = 두 쪽 모두 입력폼 품목(erp_items)을 바로 읽음 · 짝 = 단품코드. 고르는 차례 = shared/폼결과.js `옛`(오류 아닌 것 먼저 → 늦게 만든 것 먼저)과 같게 둘 것. 단품 30개는 이미 모두 조혼가구 줄에 있어 새 줄 없음.
@@ -217,6 +219,8 @@ html,body{height:100%;overflow:hidden}
 .등칩{display:inline-block;margin-left:6px;padding:0 5px;border-radius:8px;font-size:10px;font-weight:700;line-height:15px;border:1px solid transparent;cursor:default}   /* v1.29.0 조혼생산제품정보 칩과 같은 색 */
 .등칩[data-등상="대기"]{background:#FFF7C2;color:#8a6d00;border-color:#E5B800}.등칩[data-등상="진행중"]{background:#E8F1FB;color:#1b5fa8;border-color:#2383e2}.등칩[data-등상="완료"]{background:#E6F4EA;color:#2e7d32;border-color:#2e7d32}.등칩[data-등상="오류"]{background:#FDE2E1;color:#b91c1c;border-color:#b91c1c}
 .흐름{margin-left:6px;font-size:10px;color:var(--vg-ink);white-space:nowrap}.흐름 b{font-weight:700}   /* v1.30.0 */
+.dpr-t td.묶잇{border-bottom-color:transparent}.dpr-t tr[data-묶음] td.묶{background-image:none}   /* v1.31.0 같은 제품 = 한 칸 */
+.dpr-t tr.등록 + tr[data-딸림] td.묶,.dpr-t tr.등록 + tr[data-딸림] + tr[data-딸림] td.묶,.dpr-t tr.등록 + tr[data-딸림] + tr[data-딸림] + tr[data-딸림] td.묶{background:#E8F1FD}
 .명바뀜{color:#e53935;font-size:9px;font-weight:700;margin-left:3px}   /* v1.17.0 단품명 변경 표시 */
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px}
 .state .big{font-size:14px;font-weight:600;color:var(--vg-ink);padding-bottom:6px}
@@ -256,7 +260,7 @@ html.공유단품 .찾줄 .vk{display:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.30.0</div>
+  <div class="badge">v1.31.0</div>
 </header>
 <nav class="쪽길"><a href="재단.html" class="명세" role="button" aria-expanded="false" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공 on">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명</h1>
@@ -504,16 +508,18 @@ function 그리기(d){
     속.innerHTML = `<div class="state"><div class="big">${새 ? '아직 단품이 없습니다' : '줄 없음'}</div>${새 ? '<div class="sub">위 「+ 벤더피아 단품 추가」 에서 단품을 찾아 넣으세요</div><div style="margin-top:12px"><button type="button" class="업뺌">업체 빼기</button></div>' : ''}</div>`;
     return; }
   const ci = 칸.indexOf('단품코드'), ni = 칸.indexOf('단품명');
-  const 바뀜 = 교체[고른] || {}, 옆줄 = 줄.filter(채운줄), 옆칸 = new Set(['no','매입처','단품코드','단품명']);
+  const 바뀜 = 교체[고른] || {}, 옆칸 = new Set(['no','매입처','단품코드','단품명']), 묶칸 = new Set([...옆칸, '품목등록']);
+  const 줄코드 = r => { const c = ci>=0 ? String(r.v[ci]??'').trim() : '', x = c && 바뀜[VP단품단추.키(c)]; return x ? x.새코드 : c; };
+  const [본줄, 옆줄] = 묶음나눔(줄, 줄코드, window.단품공유 ? {} : 역연결, 채운줄);   /* v1.31.0 */
   const 표글 = (들, 옆) => {
   let h = '<table class="dpr-t"><thead><tr>' +
     칸.map((k,i) => 옆 && !옆칸.has(k) ? '' : `<th class="${i===0?'dpr-k':''}">${글(k)}</th>`).join('') + (옆 ? '<th>근거</th>' : 단가머리()) + '</tr></thead><tbody>';
-  for(const r of 들){
+  for(const {r, 묶, 딸, 끝} of 들){
     const 옛코드 = ci>=0 ? String(r.v[ci]??'').trim() : '', 옛이름 = ni>=0 ? String(r.v[ni]??'').trim() : '';
     const x = 옛코드 && 바뀜[VP단품단추.키(옛코드)];   /* v1.4.0 교체된 단품 — 새 코드·이름, 옛 것은 죽은 글씨 */
-    h += (ci>=0 ? `<tr data-행="${글(r.행)}" data-code="${글(x ? x.새코드 : 옛코드)}" data-nm="${글(x ? x.새이름 : 별명(옛이름))}" data-wc="${글(옛코드)}" data-wn="${글(옛이름)}">` : `<tr data-행="${글(r.행)}">`) + 칸.map((k,i) => {
+    h += (ci>=0 ? `<tr${묶 ? ' data-묶음' : ''}${딸 ? ' data-딸림' : ''} data-행="${글(r.행)}" data-code="${글(x ? x.새코드 : 옛코드)}" data-nm="${글(x ? x.새이름 : 별명(옛이름))}" data-wc="${글(옛코드)}" data-wn="${글(옛이름)}">` : `<tr data-행="${글(r.행)}">`) + 칸.map((k,i) => {
       if(옆 && !옆칸.has(k)) return '';
-      const cls = (i===0?'dpr-k':'') + (숫자칸.has(k)?' num':'');
+      const cls = (i===0?'dpr-k':'') + (숫자칸.has(k)?' num':'') + (묶 && 묶칸.has(k) ? ' 묶' + (끝 ? '' : ' 묶잇') : '');
       /* v1.3.0 단품명 칸 = 벤더피아연동 단품 단추(단품코드가 있는 줄만) */
       let 값 = i===ni && 옛코드 && 옛이름 ? VP단품단추.단추글(x ? x.새코드 : 옛코드, x ? x.새이름 : 별명(옛이름)) : 글(별명(r.v[i]));
       if(i===ni && 옛코드 && 옛이름 && !x) 값 = 바뀜표(값, 옛코드);   /* v1.17.0 */
@@ -521,15 +527,15 @@ function 그리기(d){
       if(x && i===ci) 값 = `${글(x.새코드)}<div class="죽음"${되}>${글(옛코드)}</div>`;
       if(x && i===ni) 값 += `<div class="죽음"${되}>${글(별명(옛이름))}</div>`;
       if(i===ni && r.새 && 옛코드 && 옛이름 && !window.단품공유) 값 = 값.replace('</button></div>', `</button><button type="button" class="덧빼기 새빼기" data-c="${글(옛코드)}" title="화면에서 추가한 단품 — 삭제">삭제</button></div>`);   /* v1.24.0 */
-      if(i===ni && 옛코드 && 옛이름) 값 = 추가칸(값, 옛코드).replace('</button>', '</button>' + 흐름글(x ? x.새코드 : 옛코드));   /* v1.9.0 · v1.30.0 */
+      if(i===ni && 옛코드 && 옛이름) 값 = 추가칸(값, 옛코드).replace('</button>', '</button>' + 흐름글(x ? x.새코드 : 옛코드) + 역연결글(x ? x.새코드 : 옛코드));   /* v1.9.0 · v1.30.0 · v1.31.0 */
       const 표 = i===ni && 옛코드 ? ` data-ok="${글(옛코드)}" data-on="${글(옛이름)}"` : i===ci && 옛코드 ? ' data-단코="1"' : '';   /* v1.7.1 단품코드 칸 표시 */
       return `<td${cls.trim()?` class="${cls.trim()}"`:''}${표}${i===ni || i===ci ? ` data-정렬="${글(i===ni ? (x ? x.새이름 : 별명(옛이름)) : (x ? x.새코드 : 옛코드))}"` : ''}>${값}</td>`;
     }).join('') + (옆 ? `<td>${글(별명(r.새.근거 || ''))}</td>` : 단가칸(옛코드)) + '</tr>';
   }
   return h + '</tbody></table>'; };
   const 옛자리 = [...속.querySelectorAll('.표통')].map(x => x.dataset.u===고른 ? [x.scrollLeft, x.scrollTop] : null), 옛나 = 속.querySelector('.나란'), 옛밀 = 옛나 ? 옛나.scrollLeft : 0;
-  속.innerHTML = 옆줄.length ? `<div class="나란"><div class="본"><div class="표말">기존 단품 ${줄.length - 옆줄.length}</div><div class="표통">${표글(줄.filter(r => !채운줄(r)), false)}</div></div><div class="옆"><div class="표말">새로 채운 단품 ${옆줄.length}</div><div class="표통">${표글(옆줄, true)}</div></div></div>`
-    : '<div class="표통">' + 표글(줄, false) + '</div>';
+  속.innerHTML = 옆줄.length ? `<div class="나란"><div class="본"><div class="표말">기존 단품 ${본줄.length}</div><div class="표통">${표글(본줄, false)}</div></div><div class="옆"><div class="표말">새로 채운 단품 ${옆줄.length}</div><div class="표통">${표글(옆줄, true)}</div></div></div>`
+    : '<div class="표통">' + 표글(본줄, false) + '</div>';
   속.querySelectorAll('.표통').forEach((통, i) => { 통.dataset.u = 고른; if(옛자리[i]){ [통.scrollLeft, 통.scrollTop] = 옛자리[i]; } });
   if(옛자리[0] && 옛밀 && 옆줄.length) 속.querySelector('.나란').scrollLeft = 옛밀;
   색칠();
@@ -618,8 +624,50 @@ function 흐름글(코드){
   const 끝 = (목, 표, 쪽) => { const z = 목[목.length - 1]; return z ? ` ${표} ${글(z[쪽])} ${흐름날(z)}` : ''; };
   return `<span class="흐름"><b>${자.위}</b>${끝(자.앞, '←', '전')}${자.위 === '지금' ? '' : 끝(자.뒤, '→', '후')}</span>`;
 }
+/* ════ v1.31.0 역입력 연결 = 이 단품코드의 출고를 어느 등록완료 품번으로 역입력하는지 ════
+   교체 창고 문서 `_역입력연결` {링크:{단품코드(trim+소문자): {코드, 품번, 때}}} — 값이 없는 단품은 제 코드 그대로. 같은 제품인지는 사람이 정한다. */
+let 역연결 = {};
+function 역품번(코드, 링크, 완료){   /* 이을 수 있는 등록완료 품번 | null — 저 자신·이미 등록된 단품은 안 됨 */
+  const 키 = c => String(c ?? '').trim().toLowerCase(), 찾 = c => [...완료.keys()].find(p => 키(p) === 키(c)) || null;
+  return !키(코드) || 찾(코드) ? null : 찾(링크);
+}
+function 묶음나눔(줄들, 코드, 링크, 옆인지){   /* → [본 표, 옆 표] 각 [{r, 묶, 딸, 끝}] — 이은 단품 = 등록 품번 줄 자리로 모음(등록 품번이 없으면 맨 앞 것 자리) · 한 줄이라도 본 표면 본 표로 */
+  const 키 = c => String(c ?? '').trim().toLowerCase(), 방 = new Map(), 답 = [[], []];
+  const 방키 = r => { const k = 키(코드(r)); return k && 링크[k] ? 키(링크[k].품번) : k; };
+  for(const r of 줄들){ const b = 방키(r); if(b) 방.set(b, [...(방.get(b) || []), r]); }
+  for(const r of 줄들){
+    const b = 방키(r), 벗 = 방.get(b) || [];
+    if(벗.length < 2 || !벗.some(z => 링크[키(코드(z))])){ 답[옆인지(r) ? 1 : 0].push({ r }); continue; }
+    const 순 = [...벗.filter(z => 키(코드(z)) === b), ...벗.filter(z => 키(코드(z)) !== b)];
+    if(r === 순[0]) 순.forEach((z, i) => 답[벗.every(옆인지) ? 1 : 0].push({ r:z, 묶:true, 딸:i > 0, 끝:i === 순.length - 1 }));
+  }
+  return 답;
+}
+function 역연결글(코드){
+  const z = window.단품공유 ? null : 역연결[VP단품단추.키(코드)];
+  return z ? `<span class="흐름">역입력 <b>${글(z.품번)}</b></span>` : '';
+}
+function 역연결칸(코드){
+  const k = VP단품단추.키(코드), z = 역연결[k], 통 = document.createElement('div');
+  const 들 = Object.values(역연결).filter(x => VP단품단추.키(x.품번) === k).map(x => x.코드);
+  if(들.length) 통.appendChild(document.createElement('div')).textContent = '← ' + 들.join(' · ');
+  const 등록됨 = 폼품목 && [...폼품목.keys()].some(p => VP단품단추.키(p) === k);
+  if(!폼품목 || 등록됨){ if(z) 통.appendChild(document.createElement('div')).textContent = z.품번; return 통.childNodes.length ? 통 : null; }
+  const { doc, setDoc, deleteField } = window.fbRead;
+  const 저장 = 값 => setDoc(doc(window.db, ...교체자리, '_역입력연결'), { 링크:{ [k]:값 } }, { merge:true }).catch(e => alert('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')));
+  통.classList.add('vk');
+  통.insertAdjacentHTML('beforeend', `<input type="search" list="역품번목" placeholder="등록완료 품번" autocomplete="off" aria-label="역입력 품번" value="${글(z ? z.품번 : '')}"><datalist id="역품번목">${[...폼품목.values()].map(x => `<option value="${글(x.품번)}">${글(x.품명)}</option>`).join('')}</datalist>`);
+  const 칸 = 통.querySelector('input');
+  칸.addEventListener('change', () => {
+    const 앞 = 역연결[k], 새 = 칸.value.trim() ? 역품번(코드, 칸.value, 폼품목) : '';
+    if(새 === null || (새 === '' && !앞) || (앞 && 앞.품번 === 새) || (새 === '' && !confirm('역입력 연결을 삭제하겠습니까?'))){ 칸.value = 앞 ? 앞.품번 : ''; return; }
+    칸.value = 새; 저장(새 ? { 코드:String(코드).trim(), 품번:새, 때:new Date().toISOString() } : deleteField());
+  });
+  return 통;
+}
 VP단품단추.상세덧 = (코드, b) => {
   const 덧 = [];
+  { const 칸 = window.단품공유 ? null : 역연결칸(코드); if(칸) 덧.push(['역입력 품번', 칸]); }   /* v1.31.0 */
   { const 자 = window.단품공유 ? null : 흐름자리(코드, 흐름줄);
     if(자){ const 통 = document.createElement('div');
       for(const z of [...자.앞, ...자.뒤]) 통.appendChild(document.createElement('div')).textContent = [z.날, z.전 + ' → ' + z.후, z.종].filter(Boolean).join(' · ');
@@ -677,7 +725,7 @@ let 교체 = {}, 추가 = {}, 명이력 = {}, 다시그릴것 = false;   /* v1.1
 function 교체구독(){
   const { collection, onSnapshot } = window.fbRead;
   onSnapshot(collection(window.db, ...교체자리), s => {
-    교체 = {}; 추가 = {}; 명이력 = {}; 흐름줄 = []; s.forEach(d => { const x = d.data() || {}; if(d.id === '_단품흐름') 흐름줄 = x.줄 || []; if(x.업체){ 교체[x.업체] = x.교체 || {}; 추가[x.업체] = x.추가 || {}; 명이력[x.업체] = x.명이력 || {}; } });
+    교체 = {}; 추가 = {}; 명이력 = {}; 흐름줄 = []; 역연결 = {}; s.forEach(d => { const x = d.data() || {}; if(d.id === '_단품흐름') 흐름줄 = x.줄 || []; if(d.id === '_역입력연결') 역연결 = x.링크 || {}; if(x.업체){ 교체[x.업체] = x.교체 || {}; 추가[x.업체] = x.추가 || {}; 명이력[x.업체] = x.명이력 || {}; } });
     if(후보칸){ 다시그릴것 = true; return; }      /* 검색 중엔 표를 안 갈아 끼움 — 닫을 때 */
     if(받은[고른]) 그리기(받은[고른]);
   }, () => {});
@@ -796,7 +844,7 @@ function 추가칸(값, 옛코드){
   const 목 = 추가목록(옛코드), k = VP단품단추.키(옛코드);
   let h = 값;
   for(const d of 목){ const 공 = d.출처 === '공유', 뺌 = !window.단품공유 || 공;   /* v1.11.0 공유 주소 = 공유 추가분만 빼기 */
-    h += `<div class="덧${공 && !window.단품공유 ? ' 공유덧' : ''}"${공 && !window.단품공유 ? ' title="공유 주소에서 추가"' : ''}>${단추끝(VP단품단추.단추글(d.코드, d.이름), 뺌 ? `<button type="button" class="덧빼기" data-k="${글(k)}" data-c="${글(d.코드)}" title="이 칸에 추가한 단품 — 삭제">삭제</button>` : '').replace('</button>', '</button>' + 흐름글(d.코드))}</div>`; }
+    h += `<div class="덧${공 && !window.단품공유 ? ' 공유덧' : ''}"${공 && !window.단품공유 ? ' title="공유 주소에서 추가"' : ''}>${단추끝(VP단품단추.단추글(d.코드, d.이름), 뺌 ? `<button type="button" class="덧빼기" data-k="${글(k)}" data-c="${글(d.코드)}" title="이 칸에 추가한 단품 — 삭제">삭제</button>` : '').replace('</button>', '</button>' + 흐름글(d.코드) + 역연결글(d.코드))}</div>`; }
   const 추 = `<button type="button" class="단추가" data-k="${글(k)}">단품 추가</button>`;
   return 목.length ? 단추끝(h, 추) : h.replace('</button></div>', '</button>' + 추 + '</div>');
 }
@@ -1070,6 +1118,6 @@ document.addEventListener('scroll', () => { if(후보 && 후보칸) 후보자리
 <script src="칸말.js?v=3"></script>   <!-- 12-12 표 칸 마우스 글 = 바로 뜨는 말풍선 · 폰 길게 누름(사장님 「마우스올려도 -자동 이런 표기 안나타나」) -->
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_업체별단품_칸넓이' });</script>
 <script src="../shared/자리주소.js?v=2"></script><script>자리주소.달기(['#고름 .chip']);</script><script src="../shared/질문.js?v=11"></script><script>if(!window.단품공유) 질문.스스로('발주역입력/업체별단품','발주역입력 › 업체별 단품명');</script>   <!-- 질문(입력폼 v369, 11-28) -->
-<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=3"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_업체별단품_표기능', 표:'table.dpr-t', 찾기뺌:() => true, 입력뺌:true });</script>
+<script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=3"></script><script>window.표기능.달기(document.getElementById('속'), { 열쇠:'발주역입력_업체별단품_표기능', 표:'table.dpr-t', 찾기뺌:() => true, 입력뺌:true, 딸림:tr => tr.dataset.딸림 != null });</script>
 </body>
 </html>
