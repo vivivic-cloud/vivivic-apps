@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.1
+     v1.31.1(12-30): 빨간 단품도 상세로 갈 수 있게 — 이은 단품은 누르면 바로 상세, 그 밖은 교체 검색칸 옆 「상세」(역입력 품번을 고르거나 풀 자리).
      v1.31.0(12-30): 사장님 「동일품인데 코드가 다른것을 연결 해놓으면 출고시 둘중 하나의 코드일때 등록된 부자재등이 소요되게 하면 되잖아」 — 단품 상세 「역입력 품번」 = 이 단품의 출고를 역입력할 등록완료 품번(사람이 고름 · 흐름에서 저절로 안 이음). 단품명 옆 「역입력 품번」. 자료 = 교체 창고 문서 `_역입력연결`. 고르기는 입력폼 로그인 때만 · 공유 주소엔 안 보임.
        사장님 「연결된 건 바로 목록에서 둘을 하나로 칸을 묶어서 동일품임을 알게해주고 영림원에 등록된것이 첫번째로 나오게」 — 이은 단품들 = 등록 품번 줄 바로 아래로 모아 한 칸처럼(사이 줄 없음 · 정렬해도 한 덩이). 「새로 채운 단품」 표와 나뉘면 기존 표로 모음 · 등록 품번이 다른 업체 탭이면 제자리 + 「역입력 품번」 글만.
      v1.30.0(12-29): 사장님 「현재 업체별 단품명 단품명이 이흐름의 어느 위치인지 표기해 주어야 합니다. 표에 긴설명을 하지 마세요」 — 단품명 옆에 옛·중간·지금 + 앞뒤 단품코드·바뀐 날(단품 상세에도). 자료 = 교체 창고 문서 `_단품흐름` {줄:[{전, 후, 날, 종}]} — 업체를 넘나들어 한 문서. 공유 주소엔 안 보임.
@@ -231,6 +232,8 @@ html,body{height:100%;overflow:hidden}
 .vk input{display:block;width:100%;min-width:180px;height:20px;padding:1px 5px;font:inherit;font-size:11.5px;line-height:16px;
   border:1px solid var(--vg-ink);border-radius:4px;background:var(--vg-bg);color:var(--vg-body);outline:none}
 .vk input::placeholder{color:var(--vg-muted)}
+.상세길{margin-top:3px;padding:0;border:0;background:none;color:#337ea9;font:inherit;font-size:11px;cursor:pointer;text-decoration:underline}
+.역칸 input{width:100%;box-sizing:border-box;height:28px;padding:0 8px;font:inherit;font-size:12.5px;border:1px solid #D6D6D3;border-radius:6px;background:#fff;color:inherit}@media (pointer:coarse){.역칸 input{font-size:16px;min-height:44px}}
 .찾줄{display:flex;flex-wrap:wrap;gap:6px}.찾줄 .vk{width:260px;max-width:100%}
 .찾줄 .vk input{width:100%;min-width:0;height:28px;padding:0 10px;font-size:12.5px;line-height:normal;border:1px dashed var(--vg-ink);border-radius:999px}   /* v1.22.0 새 단품 추가 */
 html.공유단품 .찾줄 .vk{display:none}
@@ -260,7 +263,7 @@ html.공유단품 .찾줄 .vk{display:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.31.0</div>
+  <div class="badge">v1.31.1</div>
 </header>
 <nav class="쪽길"><a href="재단.html" class="명세" role="button" aria-expanded="false" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공 on">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명</h1>
@@ -655,7 +658,7 @@ function 역연결칸(코드){
   if(!폼품목 || 등록됨){ if(z) 통.appendChild(document.createElement('div')).textContent = z.품번; return 통.childNodes.length ? 통 : null; }
   const { doc, setDoc, deleteField } = window.fbRead;
   const 저장 = 값 => setDoc(doc(window.db, ...교체자리, '_역입력연결'), { 링크:{ [k]:값 } }, { merge:true }).catch(e => alert('저장하지 못했습니다 ' + ((e && (e.code || e.message)) || '')));
-  통.classList.add('vk');
+  통.className = '역칸';   /* .vk 아님 — 단품 검색 동작이 안 붙게 */
   통.insertAdjacentHTML('beforeend', `<input type="search" list="역품번목" placeholder="등록완료 품번" autocomplete="off" aria-label="역입력 품번" value="${글(z ? z.품번 : '')}"><datalist id="역품번목">${[...폼품목.values()].map(x => `<option value="${글(x.품번)}">${글(x.품명)}</option>`).join('')}</datalist>`);
   const 칸 = 통.querySelector('input');
   칸.addEventListener('change', () => {
@@ -1085,16 +1088,19 @@ document.addEventListener('click', e => {   /* v1.6.7 교체 되돌리기 = 교�
 }, true);
 /* 교체할 수 있는 단품 단추인가 — 추가 단품·전달완료 단품·공유 주소는 안 됨 */
 function 바꿀칸(b){ const td = b.closest('td'); return !!td && !!td.dataset.ok && !b.closest('.덧') && !td.classList.contains('전달') && !window.단품공유; }
+const 상세열기 = b => setTimeout(() => { const f = VP단품단추.빨강누름; VP단품단추.빨강누름 = null; try{ b.click(); } finally { VP단품단추.빨강누름 = f; } }, 0);   /* 같은 누름 안에서 click() 은 브라우저가 무시 */
 VP단품단추.빨강누름 = (b) => {
-  if(b.closest('.덧') || b.closest('td.전달') || window.단품공유){ setTimeout(() => { const f = VP단품단추.빨강누름; VP단품단추.빨강누름 = null; try{ b.click(); } finally { VP단품단추.빨강누름 = f; } }, 0); return; }   /* 같은 누름 안에서 click() 은 브라우저가 안 받음 — 다음 차례에 */   /* v1.9.0 추가 단품 = 교체 아님, 상세 · v1.16.0 전달완료 단품도 상세(교체는 막음) */
+  if(b.closest('.덧') || b.closest('td.전달') || window.단품공유 || 역연결[VP단품단추.키(b.dataset.vpc)]){ 상세열기(b); return; }
   교체검색(b);
 };
 function 교체검색(b){
   if(!바꿀칸(b)) return;   /* v1.7.1 전달완료 단품 = 교체 막음 */
   const td = b.closest('td');
   /* v1.4.1 사장님 「단품관리페이지가 나오라는게 아니라 … 검색창이 작게 나와서 검색후 드롭선택」 — 벤더피아 단품관리 탭을 열지 않는다(VP실시간.열기 안 부름). 이미 이어진 탭이 있을 때만 실시간을 덧씀 */
-  td.innerHTML = '<div class="vk"><input type="search" placeholder="단품 검색" autocomplete="off" enterkeyhint="search"></div>';
-  const input = td.querySelector('input');
+  td.innerHTML = '<div class="vk"><input type="search" placeholder="단품 검색" autocomplete="off" enterkeyhint="search"><button type="button" class="상세길">상세</button></div>';
+  const input = td.querySelector('input'), 상 = td.querySelector('button'), 코드 = b.dataset.vpc;
+  상.addEventListener('pointerdown', e => e.preventDefault());
+  상.addEventListener('click', () => { 후보칸 = null; 후보닫기(); const 새 = 표코드칸(VP단품단추.키(코드)); if(새) 상세열기(새); });
   input.value = String(b.dataset.vpn || '').replace(/\s+/g,' ').trim();
   input.focus(); input.select();
   후보그리기(input);
