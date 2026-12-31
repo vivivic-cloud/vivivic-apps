@@ -3,6 +3,7 @@
 // 쓰는 법: Home.OpenPageSeq(501868) → 화면 「조회」(겹침 확인) → await ylw.pp.fill(목록) → 모두맞음 확인 → 「저장」 → 「조회」 → ylw.pp.verify(목록).
 // 시트: SS. 칸마다 한 번씩 붙여넣는다(구매거래처 → 품번 순서. 품명·규격·단위·통화 KRW 는 품번을 넣으면 저절로).
 // 저장은 알림 없이 조용히 끝난다 → 줄 머리 A 가 번호로 바뀌고 적용종료일 99991231 이 차면 저장된 것.
+// 통화가 KRW 가 아니면(CNY·USD) 단가 앞에 통화를 넣는다(12-31 더함, 실제 저장은 아직 안 해 봄 — 첫 줄 저장 뒤 통화·단가 소수 자리 대조).
 // 확인: 2026-11-06 실제 2건 저장(서로 다른 품번·거래처 각 1줄씩, 한 번에 한 줄).
 (function () {
   const Y = window.ylw;
@@ -29,7 +30,7 @@
         if (find(v)) throw new Error('겹침: ' + v.vendor + ' ' + v.code + ' ' + v.from);
         const put = (col, val, w) => (val === '' || val == null ? null : Y.paste(s, seen, col, [val], w));
         await put('CustName', v.vendor, 1500); await put('ItemNo', v.code, 2000);
-        await put('ImpTypeName', v.io, 1000); await put('Price', v.price, 1000);
+        await put('ImpTypeName', v.io, 1000); if (v.cur && v.cur !== 'KRW') await put('CurrName', v.cur, 1500); await put('Price', v.price, 1000);
         await put('MinQty', v.minqty, 1000); await put('StepQty', v.stepqty, 1000);
         await put('StartDate', v.from, 1000); await put('Remark', v.memo, 1000);
         await put('MakerName', v.maker, 1000); await put('LeadTime', v.days, 1000);
