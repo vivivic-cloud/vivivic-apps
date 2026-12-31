@@ -21,6 +21,7 @@ import re, sys, os, json, time, hashlib, unicodedata, collections
     'YIJIAYI': ['E공장1-YIJIAYI'],
     'E공장1-AMT (수입)': ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'],
     'Sung-E': ['OK-E공장Sung'], 'Tongda': ['E공장3-Tongda'], 'Greenbell': ['E공장3-Greenbell'],
+    '사이공': ['E공장3 -saigon', 'E공장3 -q-origins'], '쏜까오': ['E공장3-Songao'], 'Weihong': ['본사-사입1(철제다리)'], 'SUNBO': ['본사-사입1(철제다리)'], 'Green Bell': ['E공장3-Greenbell'],
     '청아(Hong-S)': ['OK-모리Hong-S'], '청아(RH)': ['E공장3-CHB'], '청아(S-Hong)': ['E공장3-CHB'],
     'CASO': ['E공장3-CASO'], 'DP': ['E공장3 -DP'], 'DELUX': ['E공장3-DELUX'], 'ERGOTEK': ['E공장3-ERGOTEK'], 'HAPPYCO': ['E공장2 -HPO', 'OK-그로브HPO'], 'HAIBAOTE': ['E공장1 -HBT'],
     **{k: ['E공장3 -saigon', 'E공장3 -q-origins', 'E공장3-Songao'] for k in ('사이공(PTP_1)', '사이공(PTP_2)', '사이공(Songao)')},
@@ -319,9 +320,79 @@ def 세라믹이름(t):
     return [f'39tas{크}{색.upper()}'] if re.search(r'r ?100', t) and 크 in ('14', '16', '18') and 색 else None
 
 
-def 이름짝(거, 차, 글):
+def 사이공이름(거, 차, t, 서류):
+    """사이공·쏜까오 — 제품군 + 부위 + 크기 + 색. 발주서는 프레임과 다리를 따로 적고 CI 는 프레임 한 줄 = 프레임 + 다리(2026년 입고 42건과 수량 견줌, 12-31).
+    같은 제품이라도 쏜까오 것은 「(S)…」 단품, 사이공은 26-044 부터 몬드·세라믹 원형이 「N…」, 26-065 부터 원형 내추럴이 새 코드"""
+    쏜, 번 = 거 == '쏜까오', 차[:6]
+    if 'cushion' in t: return None
+    if 번 == '26-088': return 첫(t, [('goat', ['SM_R0025']), (r'\(pw\)', ['SM_R0026']), (r'\(pvc\)', ['SM_R0027']), ('frame round', ['SM_R0024']), ('round', ['SM_R0023'])])
+    색 = 첫(t, [('toffee|토피|\\btbr\\b', 'T'), ('black|블랙', 'B'), ('cream|크림', 'C'), ('plain ?woo+d|플레인', 'P'), (r'nat|내추럴|\bna\b', 'N')])
+    크 = re.search(r'(?<!\d)(1[01245680]|20)00(?!\d)|rt-(1[02])0', t); 크 = 크 and (크[1] or 크[2])
+    군들 = ((r'day ?bed|baby bed|원목 ?침대', '침대'), (r'book ?shelf|rooky shelf|회전 ?책장', '책장'), ('ondam|온담|낮은|sg-41|accessory', '온담'), ('kino|키노', '키노'), ('denev|데네브', '데네브'), (r'\bre(v|ve)\b|레브', '레브'),
+            ('goat|고트', '고트'), ('mond|몬드', '몬드'), ('eden|이던', '이던'), ('noah|노아', '노아'), ('raon|라온', '라온'), ('round|원형', '원형'), ('albero|알베로', '알베로'))
+    군 = 첫(t, 군들) or 첫(차.split('(', 1)[-1], 군들[1:2] + 군들[2:3] + 군들[9:])   # 25년 발주서 「식탁(1400)」 은 제품군이 차수 이름에만 있음
+    if not 색 or not 군: return None
+    if 군 == '침대':
+        c = {'C': 'c', 'P': 'n'}.get(색)
+        부 = 첫(t, [(r'\(풋\)|foot \(a/s\)', 'rooAS{}_f'), (r'\(헤드\)|head \(a/s\)', 'rooAS{}_h'), ('헤드/풋|head ?& ?foot', 'noSS{}_h'), ('깔판|base', 'noSS{}_b'), ('협세트|- side', 'noSS{}_st'), ('big door|안전가드 중', 'noSS{}_sm'),
+                    ('small door|안전가드 소', 'noSS{}_ss'), ('stair|계단', 'noSS{}_s'), ('drawer|서랍', 'noSS{}_d')])
+        return c and ([부.format(c)] if 부 else [f'noSS{c}_{x}' for x in ('h', 'b', 'st')] if 서류 == 'CI' else None)
+    if 군 == '책장':
+        단 = re.search(r'([34])(?:단| floors|-tier)', t); return [f"noo_{단[1]}{ {'C': 'ci', 'P': 'n'}[색]}"] if 단 and 색 in 'CP' else None
+    if 군 == '온담':
+        if 색 != 'P': return None
+        부 = 첫(t, [('후크|가방걸이|bag hook|accessory 1', 'od_bag'), ('선반|accessory 2', 'od_rack'), ('트레이|매거진|accessory 3', 'od_mr'), ('체어|의자|chair', 'od_ch')])
+        if 부: return [부]
+        if re.search('bench|벤치', t): return [f'od_b{크}00'] if 크 in ('10', '12') else None
+        return ['od_leg'] if '다리' in t else [f'od_t{크}00'] + ['od_leg'] * (서류 == 'CI') if 크 in ('14', '16') else None
+    의, 벤, 다 = bool(re.search('chair|의자|체어', t)), bool(re.search('bench|벤치', t)), bool(re.search(r'다리(?! ?:)|table leg', t)); 우 = bool(re.search(r'\bpw\b|우드', t)); 소 = 색.lower()
+    if 쏜: 표 = {('레브', 'T', True): 'SRepw_tb'}
+    else: 표 = {('레브', 'N', False): 'Repvc_na', ('레브', 'N', True): 'Revc_na', ('레브', 'T', False): 'Repvc_tb', ('레브', 'T', True): 'Repw_tb', ('레브', 'B', False): 'Repvc_bl'}
+    if 군 == '레브': return [표[군, 색, 우]] if (군, 색, 우) in 표 and (우 or 색 == 'B' or 'pvc' in t) else None
+    if 색 not in 'NTBP': return None
+    if 군 == '고트': return ['Sgoat_' + 색 if 쏜 else 'goat_' + 소] if 색 in 'NT' else None
+    if 쏜 and 군 != '원형': return None
+    if 군 == '몬드': return [('NMond_N' if 색 == 'N' and 번 >= '26-044' else f'Mond_{색}')] if 색 in 'NT' else None
+    if 군 == '이던' or 군 == '노아' and 의: return [f'edc{색}'] if 색 in 'NT' else None
+    if 군 == '라온' and 의: return [f'raon_{소}']
+    if 군 == '키노' and 의: return [f'kino_ch{소}']
+    if 군 == '알베로' and 의: return [f"alc{색}_{'pw' if 우 else 'pvc'}"] if 우 or 'pvc' in t else None
+    나 = {'N': 'na', 'T': 'tb'}.get(색, '-')
+    if 벤: return {'라온': [f'raob{크}_{소}'], '키노': [f'ki_{크}bc{소}'], '데네브': [f'DEb{크}_{나}'], '알베로': [f'alb{색}_{크}']}.get(군) if 크 else None
+    if 군 == '원형':
+        세 = 색 == 'B' or bool(re.search('세라믹|ceramic|table frame', t)); 새 = 'N' if 세 and 색 == 'N' and (쏜 or 번 >= '26-044') else ''
+        if 세: 판, 발 = f'{"Sace" if 쏜 else 새 + "alce"}{크}{소}', f'{("SNac" if 새 else "Saoc") if 쏜 else "Nalc" if 새 else "aloc"}_lg{"b" if 쏜 and 색 == "B" else 색}'
+        elif 색 == 'N' and (쏜 or 번 >= '26-065'): 판, 발 = f'{"Sa" if 쏜 else "al"}{크}_ON', f'{"Sa" if 쏜 else "al"}_legON'
+        else: 판, 발 = f'{"Sa" if 쏜 else "al"}C{크}_{색}', f'{"SaOT" if 쏜 else "alO" + 색}_leg'
+    else: 판, 발 = {'라온': (f'raon{크}_{소}', f'ratlg_{나}'), '노아': (f'not{색}_{크}', f'not{색}_leg'), '키노': (f'kino_{크}{소}', f'kino_lg{소}'), '데네브': (f'Det{크}_{나}', f'Detlg_{나}'), '알베로': (f'alt{색}_{크}', f'alt{색}_leg')}[군]
+    if 다: return None if 군 == '원형' and 서류 == 'PO' and '식탁다리' in t and 번 != '26-076' else [발]   # 원형 발주서의 「식탁다리」 한 줄 = 여러 색을 더한 수량
+    return [판] + [발] * (서류 == 'CI') if 크 else None
+
+
+def 통다이름(차, t):
+    """Tongda 토리 바구니 — 크기(BL·L·M·S·Mini) + 색. 26-003 CI 는 색이 없음(발주서에서 수량 있는 색이 하나뿐 · 2026-02-19 입고와 같음)"""
+    if '북엔드' in t: return ['pbe_iv']
+    if re.search('밴드|^band', t): return None if '옐로우' in t else ['mori_Dl']   # 26-160 발주서 밑의 옛 바구니 색 줄
+    if not re.search('바구니|basket', t): return None
+    크 = 첫(t, [('mini', 'Mi'), (r'\b(bl|xl)\b|400x280', '4'), (r'350x240x270|\bl\b|basket-l', '32'), (r'350x240x180|\bm\b|basket-m', '31'), (r'180\*130|\bs\b|basket-s', 'S')])
+    색 = 첫(t, [('米|베이지', 'B'), ('黄|옐로우', 'Y'), ('绿|그린', 'G'), ('褐|브라운', 'A'), ('桔|오렌지', 'O'), ('玫|마젠타', 'M')]) or ({'31': 'A'}.get(크, 'B') if 크 and 차.startswith('26-003') else '')
+    if 색 == 'A' and 크 in ('S', 'Mi'): 색 = 'R'
+    return [f'bo_to{크}{색}'] if 크 and 색 else None
+
+
+def 낱개이름(거, t):
+    """다리·손잡이·매트 — 낱개 단품이 하나뿐인 것만. 마틴 다리·뮤트 손잡이는 벤더피아에 4개·5개 묶음만 있어 안 정함"""
+    if 거 == 'Weihong': return None if '마틴' in t else 첫(t, [('리안 다리.*골드', ['L1-bag16']), ('리안 다리.*실버', ['L1-bas16']), ('zinc handle', ['N97-lu1p'])])
+    if 거 == 'SUNBO': return ['mori_Dh'] if 'wooden ball' in t else None
+    return ['toto_mat'] if t.startswith('mat') else None
+
+
+def 이름짝(거, 차, 글, 서류=''):
     """서류 글 → 단품코드들(같은 코드가 둘 = 1줄에 2개) 또는 None"""
     t = ' '.join(unicodedata.normalize('NFKC', 엔(글)).lower().split())
+    if 거 in ('사이공', '쏜까오'): return 사이공이름(거, 차, t, 서류)
+    if 거 == 'Tongda': return 통다이름(차, t)
+    if 거 in ('Weihong', 'SUNBO', 'Green Bell'): return 낱개이름(거, t)
     if 거 == '청아(Hong-S)': return 모리이름(차, t)
     if 거 == 'Sung-E': return 세라믹이름(t)
     if 거 == 'CASO': return 첫(t, [(r'(sliver|silver) cover', ['Caso-AS']), (r'\bode\b', ['ods_l2', 'ods_r2']), (r'sofa ?\(r(ight)?\)', ['eira_r']), ('chair', ['eira_arm']), ('ottoman|stool', ['eira_stl']), ('sofa', ['eira_l', 'eira_r'])])
@@ -437,7 +508,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
         if 상세 and all(k in 단품 for k in 상세): 코 = list(상세)
         다 = 그로브다리(F['차수'], 코) if 거 == 'HAPPYCO' else ''
         if 다 in 단품: 코 = [*코, 다]
-        이름 = 이름짝(거, F['차수'], ' '.join([글, 덧, *(엔(v[k]) for k in v if 거 == '청아(Hong-S)' and k.startswith('(이름 없는 칸'))]))
+        이름 = 이름짝(거, F['차수'], ' '.join([글, 덧, *(엔(v[k]) for k in v if 거 == '청아(Hong-S)' and k.startswith('(이름 없는 칸'))]), F['서류'])
         번 = re.sub(r'^[lI1]N', 'IN', 엔(v.get('N.O'))) if 거 == 'HAIBAOTE' else ''
         if 바코드.get(번) in 단품 and 'leg' not in 글.lower(): 이름 = [바코드[번]]
         같음.add(i) if 코 and 이름 and set(이름) == set(코) else 0
@@ -615,6 +686,12 @@ def 붙이기(거, 값, 자료):
 
 
 def 시험():
+    이 = lambda *a: 이름짝(*a)
+    assert 이('사이공', '26-043-x', 'ALBERO DINING TABLE FRAME 1400 NATURAL', 'CI') == ['altN_14', 'altN_leg'] and 이('사이공', '26-043-x', 'Albero dining table-1400 식탁(1400) 내추럴', 'PO') == ['altN_14']
+    assert 이('사이공', '25-142-x (노아 15차)', '의자 토피브라운', 'PO') == ['edcT'] and 이('사이공', '26-044-x', 'MOND CHAIR NATURAL', 'CI') == ['NMond_N'] and 이('사이공', '25-139-x', 'MOND CHAIR NATURAL', 'CI') == ['Mond_N']
+    assert 이('사이공', '26-068-x', 'ROOKY DAYBED CREAM IVORY', 'CI') == ['noSSc_h', 'noSSc_b', 'noSSc_st'] and 이('사이공', '26-068-x', 'ROOKY DAYBED - SMALL DOOR- PLAIN WOOD', 'CI') == ['noSSn_ss']
+    assert 이('사이공', '26-076-x', '식탁다리 ALBERO ROUND DINING TABLE-1000 BLACK', 'PO') == ['aloc_lgB'] and 이('쏜까오', '26-127-x', 'table leg 알베로 원형(세라믹) 식탁 프레임 1200_내추럴 Natural', 'PO') == ['SNac_lgN']
+    assert 이('Tongda', '26-037-x', '펠트바구니 (M) 사이즈 : M/350x240x180 014 桔红 (오렌지)', 'PO') == ['bo_to31O'] and 이('Tongda', '26-003-x', 'STORAGE BASKET-S', 'CI') == ['bo_toSB'] and not 이('Weihong', '', '마틴 다리 (사선 골드)', 'PO')
     단품 = {k: (k, n) for k, n in [('aa_1w', '가나책장 600 프레임 (화이트)'), ('aa_2w', '가나책장 600 선반 (화이트)'), ('bb_S', '다라행거 (실버)'), ('cc_Q1', '마바침대 QK (1/2)'), ('cc_Q2', '마바침대 QK (2/2)')]}
     발주 = {'26-900-가짜-01': [('aa_1w', 10), ('aa_2w', 10), ('bb_S', 7), ('cc_Q1', 5), ('cc_Q2', 5)]}
     파 = lambda 서, 열: {'차수': '26-900-가짜-01', '서류': 서, '파일': 서, '시트': 'S', '열': 열}

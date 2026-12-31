@@ -26,7 +26,7 @@ import 수입서류단품 as 단품도구
 갈래들 = ('PO', 'CI')
 엔 = lambda s: unicodedata.normalize('NFC', s)
 코드꼴 = re.compile(r'(?<!\d)(2\d-\d{3})[-_ ]+([A-Za-z]+)[-_]+(\d+)', re.I)
-가격말 = re.compile(r'운송비|运费|price|fob|amount|단가|금액|가격|매입가|원가|환율|운임|单价|金额|总价|价格|货值|usd|cny|rmb|currency|value|cost|[¥￥$€£]|마진|판매가|单\s*价|p\W*r\W*i\W*c\W*e', re.I)
+가격말 = re.compile(r'운송비|运费|price|fob|am+ount|링크|단가|금액|가격|매입가|원가|환율|운임|单价|金额|总价|价格|货值|usd|cny|rmb|currency|value|cost|[¥￥$€£]|마진|판매가|单\s*价|p\W*r\W*i\W*c\W*e', re.I)
 수량말 = re.compile(r'qty|quantity|수량|数量|pcs', re.I)
 합계칸말 = re.compile(r'^(sub)?total$|^합계$|^총계$|^합$|^合计$|^总计$')
 돈표 = re.compile(r'[¥￥$€£]|&yen;|(?:^|[^a-z])(?:cny|usd|rmb)(?:$|[^a-z])', re.I)
@@ -55,8 +55,8 @@ def 날짜(s):
     return ''
 
 
-PO제목 = re.compile(r'^\W*(purchase order|order preparation)', re.I)
-CI제목 = re.compile(r'^\W*(comm?ercial|cermercial)\s*invoice\W*$|^\W*(ING[\d\-]+次)?\s*invoice\W*$', re.I)
+PO제목 = re.compile(r'^\W*(purchase order|order preparation|PO NO\.\s*$)', re.I)   # 키노 발주서는 제목 없이 「PO NO.」 만
+CI제목 = re.compile(r'^\W*(comm*ercial|cermercial)\s*invoice\W*(\(인보이스\))?$|^\W*(ING[\d\-]+次)?\s*invoice\W*$', re.I)
 딴제목 = re.compile(r'^\W*(pro|per)forma\s*invoice|^\W*order form|^\W*sales contract|packing list', re.I)
 뺀이름 = re.compile(r'(^|/)OLD(/|$)|确认用|확인용|검수필요', re.I)   # 옛 초안 · 확인하려고 적은 사본
 이름없음 = '(이름 없는 칸)'
@@ -98,12 +98,14 @@ def 셈수(v):
 
 def 합계줄인가(줄, r):
     """「TOTAL」 글 없이 숫자만 적힌 합계 줄 — 글자가 없고 위 줄들을 더한 값과 같은 칸이 있음, 또는 글은 「*Remark …」 안내뿐이고 숫자가 있음"""
-    글들 = [v for v in r if v and re.search(r'[A-Za-z가-힣一-龥]', v)]
-    if len(줄) < 2 or any(not v.startswith('*') for v in 글들): return False
+    글들 = [v for v in r if v and re.search(r'[A-Za-z가-힣一-龥]', v) and not re.match(r'색상표시|ING FURNITURE', v)]   # 사이공 발주서 합계 줄 옆의 컨테이너 안내
+    if len(줄) < 2 or any(v[0] not in '*※' for v in 글들): return False
     if 글들 and any(셈수(v) for v in r): return True
     for c, v in enumerate(r):
-        n = 셈수(v); 위 = [셈수(x[c]) for x in 줄 if c < len(x)]; 위 = [x for x in 위 if x]
-        if n and len(위) > 1 and abs(sum(위) - n) <= (sum(위) * .1 if len(위) > 4 else .01): return True   # 고친 발주서는 합계가 안 맞기도 함(26-26차 648 ↔ 668)
+        n = 셈수(v)
+        for 들 in (줄, [x for x in 줄 if not isinstance(x, 숨은줄)]):   # 숨긴 줄이 옛 수량이면 보이는 줄만 더한 값(토리 바구니 3차 700)
+            위 = [셈수(x[c]) for x in 들 if c < len(x)]; 위 = [x for x in 위 if x]
+            if n and len(위) > 1 and abs(sum(위) - n) <= (sum(위) * .1 if len(위) > 4 else .01): return True   # 고친 발주서는 합계가 안 맞기도 함(26-26차 648 ↔ 668)
     return False
 
 
@@ -130,8 +132,10 @@ def 합치기(rows, 범위들, 숨은=()):
 def 시트들(경로):
     """엑셀 → [(시트 이름, rows 글 2차원)] · 보이는 시트만"""
     확 = 경로.rsplit('.', 1)[-1].lower()
+    with open(경로, 'rb') as f:
+        if 확 == 'xls' and f.read(2) == b'PK': 확 = 'xlsx'   # 이름만 .xls 인 새 엑셀(알베로 원형 11차 CI)
     if 확 in ('xlsx', 'xlsm'):
-        wb = openpyxl.load_workbook(경로, data_only=True)
+        with open(경로, 'rb') as f: wb = openpyxl.load_workbook(f, data_only=True)
         return [(ws.title, 합치기([[글(v) for v in r] for r in ws.iter_rows(min_row=1, min_col=1, values_only=True)], [(m.min_row - 1, m.max_row, m.min_col - 1, m.max_col) for m in ws.merged_cells.ranges], {i - 1 for i, d in ws.row_dimensions.items() if d.hidden}))
                 for ws in wb.worksheets if ws.sheet_state == 'visible']
     if 확 == 'xls':
@@ -161,7 +165,7 @@ def 머리찾기(rows, 부터=0, 까지=None):
         if h + 2 < len(rows) and len(글만(rows[h + 1])) < 3 and (글만(rows[h + 1]) or not any(rows[h + 1])) and all(가격말.search(v) for v in 글만(rows[h + 1])) and sum(1 for v in 글만(rows[h + 2]) if 머리말.search(v) or 합계말.search(v)) >= 3:   # 세 줄 머리(모리 발주서)
             머리 = [' '.join(x for x in (a, b) if x) if b else a for a, b in zip(머리, rows[h + 1] + [''] * len(머리))]; h += 1
         n = rows[h + 1] if h + 1 < len(rows) else []
-        if sum(1 for v in n if v) >= 3 and not any(re.search(r'\d', v) for v in n if v):
+        if sum(1 for v in n if v) >= 3 and not any(re.search(r'\d', v) for v in n if v and not re.fullmatch(r'[24]0(GP|HQ)|\d+월', v)):
             위머 = ''
             for c, a in enumerate(머리):   # 옆으로 합친 윗머리는 아랫머리마다 붙음(「SIZE」 밑 W·D·H)
                 위머 = 위머 if a is 옆합 else a
@@ -221,7 +225,7 @@ def 수량합칸(머리, 줄):
 
 
 def 담기(뜻, 머리, 줄, 모음):
-    끝 = next((c for c, m in enumerate(머리) if m and re.search(r'^\d+ ?기준$|마진|판매가', m)), None)   # 표 오른쪽에 붙여 둔 환율·마진 셈은 이름까지 안 실음
+    끝 = next((c for c, m in enumerate(머리) if m and re.search(r'^\d+ ?기준$|마진|판매가|^사이즈별 수량', m)), None)   # 표 오른쪽에 붙여 둔 환율·마진 셈은 이름까지 안 실음
     폭 = 끝 if 끝 is not None else max(map(len, [머리, *줄]))
     숫 = lambda v: re.fullmatch(r'[\d.,\s+\-*/×=()%]+', v)
     머리 = [m if m is 옆합 or not 숫(m or '-') else '' for m in (머리 + [''] * 폭)[:폭]]; 숫칸 = set(); 머합 = []; 몇 = {}
@@ -331,7 +335,26 @@ def 스티커(시트):
     return 나
 
 
-def 읽기(차수들):
+겹침업체 = {'사이공', '쏜까오', 'Tongda', 'Weihong', 'SUNBO', 'Green Bell', 'Craft&Gifts'}
+
+
+def 겹침빼기(모음):
+    """같은 제품을 두 번 적은 시트는 앞의 것만 — CI 는 세관용·송금용 두 벌(한 차수에서 수량 합이 같음), 발주서는 한 파일의 둘째 시트가 고치기 전 것(12-31)"""
+    합 = collections.Counter()
+    for r in 모음['줄']:
+        글 = ' '.join(map(str, r['값'].values())); 수 = next((셈수(v) for h, v in r['값'].items() if 수량말.search(h) and not re.search('carton|ctn', h, re.I) and 셈수(v)), 0)
+        if not re.search(r'fee|charge', 글, re.I): 합[r['f']] += 수 or 0
+    본, 뺄 = set(), set()
+    for i, F in enumerate(모음['파일들']):
+        키들 = [(F['차수'], F['서류'], 합[i])] + ([(F['차수'], F['파일'])] if F['서류'] == 'PO' else [])
+        if not 합[i] or any(k in 본 for k in 키들): 뺄.add(i)
+        본.update(키들 if 합[i] else ())
+    뺄 = {i for i in 뺄 if any(j not in 뺄 and F['차수'] == 모음['파일들'][i]['차수'] and F['서류'] == 모음['파일들'][i]['서류'] for j, F in enumerate(모음['파일들']))}
+    새 = {i: n for n, i in enumerate(i for i in range(len(모음['파일들'])) if i not in 뺄)}
+    모음['줄'] = [{**r, 'f': 새[r['f']]} for r in 모음['줄'] if r['f'] in 새]; 모음['파일들'] = [모음['파일들'][i] for i in 새]
+
+
+def 읽기(차수들, 거=''):
     """한 거래처 → (모음, 목록 [{차수, PO:[], CI:[]}], 못 가린 시트들)"""
     모음 = {'파일들': [], '줄': [], '스티커': {}}; 목 = [{'차수': c['차수'], 'PO': [], 'CI': []} for c in 차수들]; 못 = []; 본 = set()
     for c, 자 in zip(차수들, 목):
@@ -355,6 +378,7 @@ def 읽기(차수들):
                     본.add((c2['차수'], 이름, 시트, 꼬, tuple(map(str, 머리)), len(줄)))
                     담기({'차수': c2['차수'], '서류': g, '날짜': 날 or 날짜(이), '날짜출처': '서류' if 날 else '파일이름', '파일': 이름, '시트': 시트.strip()}, 머리, 줄, 모음)
                     if not any(x['이름'] == 이름 for x in c2[g]): c2[g].append({'이름': 이름, '드라이브': 드번호(길)})
+    if 거 in 겹침업체: 겹침빼기(모음)
     return 모음, [c for c in 목 if c['PO'] or c['CI']], 못
 
 
@@ -409,6 +433,8 @@ def 시험():
     assert 위날짜([['Order Date', '2026..09.04', '', '   2025-11-28']]) == '2026-09-04'   # HAPPYCO 26-25차 = 점 두 개, 옆은 인쇄 밖 옛 메모
     assert 위날짜([['CI', '2026.05.05']]) == '2026-05-05' and not 위날짜([['2026.05.05', '2026.05.26']])
     assert 스티커칸([['상품명', 옆합], ['포니엘 침대 SS (협)', ''], ['', '41-94-27']]) == '포니엘 침대 SS (협)\t41-94-27' and not 스티커칸([['상품명', '하우저']])
+    겹 = {'파일들': [{'차수': 'a', '서류': g, '파일': x} for g, x in (('CI', '1'), ('CI', '1'), ('CI', '2'), ('PO', '3'), ('PO', '3'))], '줄': [{'f': f, '값': {'Quantity': q}} for f, q in ((0, '5'), (1, '5'), (2, '6'), (3, '7'), (4, '9'))]}
+    겹침빼기(겹); assert [(r['f'], r['값']['Quantity']) for r in 겹['줄']] == [(0, '5'), (1, '6'), (2, '7')]
     머 = ['품명', 'code', 'Qty', 'Color', 'Price', '', '']
     t = [머, ['가나', 'a_1', '3', '흑', '9', '메모', '5'], [위합, 'a_2', '0', '백', '9', '', ''], ['다라', 'a_3', '', '백', '9', '', '7'], ['TOTAL', '', '3', '', '27', '', ''], ['라마', 'a_4', '0', '적', '', '', ''], ['AS', '', '2', '', '4', '', ''], ['Inspection Fee', '', '', '', '140', '', '']]
     [(_, 머리, 줄, _위)] = 뽑기(t); assert [r[1] for r in 줄] == ['a_1', 'a_2', 'a_3', 'a_4', ''], 줄   # 수량 0·빈칸 줄도, 합계 밑의 0 줄·보상 줄도 · 검수비는 뺌
@@ -440,7 +466,7 @@ def main():
     if len(sys.argv) < 2 or 씀 and not 백업: print(__doc__); sys.exit(1)
     설정 = json.load(open(os.path.expanduser(sys.argv[1]), encoding='utf-8')); 거래처 = 걷기(설정); 다 = {}
     for 거, 차수들 in [*거래처.items(), ('베이지아', None)]:
-        다[거] = 모음, 목, 못 = 읽기(차수들) if 차수들 else 베이지아(설정['비빅폴더']['뿌리'].split('/관리프로그램')[0] + '/중국')
+        다[거] = 모음, 목, 못 = 읽기(차수들, 거) if 차수들 else 베이지아(설정['비빅폴더']['뿌리'].split('/관리프로그램')[0] + '/중국')
         차수들 = 차수들 or 목
         셈 = collections.Counter(모음['파일들'][r['f']]['서류'] for r in 모음['줄'])
         print(f'{거}: 차수 {len(목)} · 발주서 {sum(len(c["PO"]) for c in 목)}개 {셈["PO"]}줄 · CI {sum(len(c["CI"]) for c in 목)}개 {셈["CI"]}줄')
