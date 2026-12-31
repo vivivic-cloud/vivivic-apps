@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 코티 출고내역 — 코티퍼 월 정산 엑셀(나스 「비빅/거래처정산」)의 거래처원장을 날짜별 줄로 본다. 겉꼴 = 에이엠티가공.html(월 버튼·찾기·합계·단가막·계산확인).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.1
+     v1.2.1(12-31): 사장님 「코티 출고명세에 등록 점검 페이지 만들어」 — 제목 옆 「등록 점검」 = 코티등록점검.html.
      v1.2.0(12-29): 사장님 「코티출고내역 누계에서 여기서 연결되면 모든 명세원레 적용 벤더피아 코티 제품명으로 연결할 수 있게 만들어」 — 누계의 제품명 칸에서 벤더피아 단품을 고름(에이엠티가공.html 단품 칸과 같은 모양·조작). 누계 한 줄(제품명·규격) = 연결 하나 → 그 제품의 모든 달 줄에 보임(달 표에서는 보기만), 찾기에도 걸림. 창고 = 발주역입력_코티출고_단품.
        고르는 목록 = 코티 단품만(아래 `코티단품`, 벤더피아 구매입고목록의 구매사 「코티가구」·「E공장1 -코티가구」).
      v1.1.0(12-27): 사장님 「모든 명세서에 입력폼등록완료 관련 상황을 이와같이 간단하게 정리해서 넣어줘」 · 「커서 머무르면 살짝 나타나게 해줘」 — 줄에 커서를 0.5초 머무르면 입력폼 등록 상황(명세등록.js). 표 칸·저장 그대로.
@@ -67,6 +68,7 @@ header{padding:16px 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wra
 .쪽길 a.폼길{margin-left:auto;align-self:center;color:#fff;background:var(--vg-ink);border-radius:4px;padding:3px 10px;margin-bottom:3px;border-bottom:0}.쪽길 a.폼길:hover{color:#fff;opacity:.85}
 .쪽길+h1{padding-top:14px}
 h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:var(--vg-ink);padding:4px 0 12px}
+.점검길{display:inline-flex;align-items:center;min-height:32px;margin-left:8px;padding:0 14px;vertical-align:middle;font-size:13px;font-weight:700;letter-spacing:0;color:var(--vg-body);text-decoration:none;border:1px solid var(--vg-edge);border-radius:999px}.점검길:hover{background:var(--vg-fill)}
 .months{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.45;padding:5px 12px;background:#fff;
   border:1px solid var(--vg-edge);color:var(--vg-body);cursor:pointer;font-variant-numeric:tabular-nums;transition:all .12s;position:relative}
@@ -137,10 +139,10 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.2.0</div>
+  <div class="badge">v1.2.1</div>
 </header>
 <nav class="쪽길 열림"><a href="재단.html" class="명세 on" role="button" aria-expanded="true" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html" class="on">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
-<h1>코티 출고내역</h1>
+<h1>코티 출고내역 <a class="점검길" href="코티등록점검.html">등록 점검</a></h1>
 <div class="months" id="고름"></div>
 <input id="찾기" type="search" placeholder="찾기" aria-label="찾기" autocomplete="off" hidden>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
