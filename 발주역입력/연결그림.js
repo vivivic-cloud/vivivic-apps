@@ -1,4 +1,4 @@
-/* 연결그림.js — 상품 · 단품 · 명세서 제품명 세 줄 그림의 자리와 움직임 (코티등록점검 · 수입관리 단품매칭). 시험 = node tools/연결그림시험.mjs
+/* 연결그림.js — 상품 · 단품 · 명세서 제품명 세 줄 그림의 자리와 움직임 (코티등록점검 · 수입관리 단품매칭). 표움직임.js 를 쓰는 화면은 `.그림` 에 id 와 data-움직임="없음" 을 줄 것(안 그러면 칸 자리를 지움). 시험 = node tools/연결그림시험.mjs
    사장님 1-1 「이 관계선이 최대한 짧아지도록 속성들이 이동하게 해줘 이런이동에 사용하는 부드러운 움직임 요소좀 넣고」
    자리 = 이어진 것끼리 한 덩어리로 두고, 줄마다 이웃 가운데로 가장 가깝게(안 겹치게) 놓기를 되풀이해 선 길이 합이 가장 짧은 것. 고르면 이어진 것이 고른 칸 옆으로 옴 */
 (() => {
@@ -57,6 +57,7 @@
     const 새 = 자리([...재.values()], 자료.선, 자료.고른, 자료.이은 || new Set()), 높 = Math.max(0, ...[...재.values()].map(c => 새.get(c.id) + c.h));
     const svg = 판.querySelector('svg'); let 스 = null, 부터 = 0, 까지 = 0; 판.style.height = 높 + 'px';
     if(눈 !== null && 눈 !== undefined){ 스 = 스통(판); 까지 = Math.max(0, Math.min(스.scrollHeight - 스.clientHeight, (스.scrollTop = 옛위, 스.scrollTop) + 판.getBoundingClientRect().top + 새.get(자료.잡이) - 눈)); 부터 = 옛위; }
+    else if(옛위){ 스 = 스통(판); 부터 = 까지 = 옛위; }   /* 자료가 새로 와 다시 그려도 보던 자리 */
     const 첫 = new Map([...새].map(([id, y]) => [id, 움직임 && 옛.has(id) ? 옛.get(id) : y]));
     const 칠 = t => {
       const y = new Map([...새].map(([id, b]) => [id, 첫.get(id) + (b - 첫.get(id)) * t])); 앞.y = y; let 진 = '', 흐 = '';
@@ -68,7 +69,8 @@
       svg.innerHTML = `<path class="흐" d="${흐}"/><path d="${진}"/>`;
     };
     if(!움직임){ 칠(1); if(스) 스.scrollTop = 까지; return; }
-    판.style.height = Math.max(높, ...[...첫].map(([id, y]) => y + 재.get(id).h)) + 'px'; if(스) 스.scrollTop = 부터; 칠(0); 손 = false; let 시 = 0;
+    판.style.height = Math.max(높, ...[...첫].map(([id, y]) => y + 재.get(id).h)) + 'px'; if(스){ 스.scrollTop = 부터; const 모 = 스.scrollTop - 부터; if(모){ 부터 += 모; for(const [id, y] of 첫) if(옛.has(id)) 첫.set(id, y + 모); } }   /* 그림이 짧아져 덜 내려가면 그만큼 칸을 옮겨 시작 */
+    칠(0); 손 = false; let 시 = 0;
     const 돌림 = 이제 => { 시 = 시 || 이제; const t = Math.min(1, (이제 - 시) / 때), k = 부드(t); 칠(k); if(스 && !손) 스.scrollTop = 부터 + (까지 - 부터) * k; if(t < 1) 돌 = requestAnimationFrame(돌림); else 판.style.height = 높 + 'px'; };
     돌 = requestAnimationFrame(돌림);
   }
