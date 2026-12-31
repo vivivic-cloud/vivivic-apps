@@ -1,7 +1,7 @@
 /* 코티등록점검 셈 · node 발주역입력/tools/코티등록점검시험.mjs · 지어낸 값 */
 import assert from 'node:assert/strict'; import fs from 'node:fs';
 await import('../수입상품등록.js'); await import('../코티등록점검.js');
-const { 점검, 이름다름, 열쇠 } = globalThis.코티등록점검;
+const { 점검, 이름다름, 열쇠, 비율 } = globalThis.코티등록점검;
 const 출고 = fs.readFileSync(new URL('../코티단품연결.js', import.meta.url), 'utf8'), 저열 = new Function(출고.match(/const 숫 = [^\n]*/)[0] + ';return 열쇠')();
 for(const t of ['앞상판,뒤상판, 뒤판', '1박스=3,500개', '798*359*18', '가드(1개)', '[교환]침대 4-1']) assert.equal(열쇠(t), 저열(t));   // 코티출고 와 같은 열쇠
 const 칸 = ['구분', '제품명', '규격', '수량', '단가'], 줄 = (...v) => ({ v });
@@ -28,4 +28,9 @@ assert.deepEqual(이.세트.map(g => [g.줄.map(x => x.이음).join(), g.구성.
 assert.equal(이름다름('침대 SS 좌형 (가드1개)', ['전측판 (좌형)', '가드 일반형_크림버치']), null);
 const 밖 = 점검({ ...자, 품목:null, 등록:new Set(['b2']), 폐기:new Set(['m']), 온:false });   // 로그인 전 = 금액 없음, 등록은 마지막 업데이트
 assert.deepEqual(밖.단품.map(z => [z.상태, z.단가]), [['등록됨', ''], ['등록 전', '']]); assert.equal(밖.세트[0].줄[0].판매가, null);
+assert.deepEqual([비율([['87,000', 1], ['40000', 1], ['16000', 1], ['6000', 1], ['0', 1]]), 비율([['1', 1], ['1', 2]]), 비율([['', 1], ['0', 1]])], [[58, 27, 11, 4, 0], [33, 67], null]);   // 합 100 · 0원은 0 · 단가 없으면 null
+assert.deepEqual([r.세트[0].비율, r.세트[1].비율, 밖.세트[0].비율], [[100, 0], null, null]);   // 금액 못 읽음·코티 것 아닌 단품이 들면 셈 안 함
+const 중 = 점검({ ...자, 상품줄:[...자.상품줄, 'S7\t침대 구름형\t중지\tB1,P', 'S8\t안팔림\t중지\tB1,P'], 주문:[...자.주문, { 월:'2026-03', 줄:[{ 번:'B1', 상:[{ 코:'S7', 량:4 }] }, { 번:'OLD', 상:[{ 코:'S4', 량:1 }] }] }] });
+assert.deepEqual(중.세트.map(g => [g.줄.map(x => x.코드).join(), g.중지, g.옛.map(z => z.코드).join()]), [['S1,s2', false, ''], ['S4', false, 'old'], ['S3', false, ''], ['S7', true, '']]);   // 중지는 올해 팔린 것만, 맨 뒤 · 지금 구성에 없는 단품이 나감
+assert.deepEqual(중.다른.map(z => z.코드 + z.세트수).sort(), ['M1', 'P1', 'W1', 'old1']);
 console.log('코티등록점검 맞음');
