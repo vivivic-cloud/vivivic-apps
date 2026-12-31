@@ -394,7 +394,7 @@ def 읽기(차수들, 거=''):
             if 뺀이름.search(이): 못.append((c['차수'], 이, '뺀 이름')); continue
             for 시트, rows in 시트들(길):
                 g = 시트갈래(rows); 파 = 이.split('/')[-1]
-                if g == 'CI' and re.search(r'(^|[^A-Z])PI([^A-Z]|$)', 파) and not re.search(r'(^|[^A-Z])CI([^A-Z]|$)', 파): g = ''   # PI 파일에 든 INVOICE 시트
+                if g == 'CI' and re.search(r'(^|[^A-Z])PI([^A-Z]|$)', 파) and not re.search(r'(^|[^A-Z])CI([^A-Z]|$)|^INV\b', 파): g = ''   # PI 파일에 든 INVOICE 시트(「INV - PACK … PI 01-GOAT」 는 CI)
                 if 거 == 'LEADING' and 'CI,PL' in 파 and any('PROFORMA' in v for r in rows[:14] for v in r if v): g = 'CI'   # 토브소파 1차 CI 는 견적서 양식 그대로
                 if not g:
                     if any(any(r) for r in rows): 못.append((c['차수'], 이, 시트))
