@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 코티등록점검 — 코티 명세 이름 → 단품 → 세트품(판매 상품) → 매출처가 이어지는지, 영림원 등록에 필요한 칸이 찼는지 본다(PC·폰 같은 화면). 쓰는 것 = 명세 상품명 ↔ 단품 연결 하나, 영림원에는 쓰지 않는다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.4.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.4.1
+     v1.4.1(12-31): 코티와 다른 업체가 함께 대는 단품(와이드형 라이트핑크)은 코티 줄에도 다른 업체 명세를 보임. 기사방문 AS 는 제품이 아니라 뺌.
      v1.4.0(12-31): 사장님 「여기 자꾸 엑셀로 주지말고 코티 페이지에 연결해」 — 세트품 = 단품 모두 등록 · 단품 먼저 등록 · 판매중지지만 올해 판매. 단품이 다 등록된 세트품은 영림원 입력값(품번·분류·수량·단가 비율, 정하시지 않은 값은 「임시」)을 함께 보임(셈으로 만듦, 저장 안 함).
        단품 탭 아래 = 코티 것이 아닌 단품(매트리스·가드)과 업체 명세. 업체·단가 = 담당자 전용 `erp_prices/코티등록점검_업체명세`(화면은 읽기만, 없으면 「확인 안 됨」). 세트품 ↔ 단품은 코드를 눌러 오간다.
      v1.3.0(12-31): 사장님 「이거 납품은 무조건 여기야」 — 입고 창고 = 「E공장1 -코티가구」 고정. 분류는 입력폼 로그인 전이면 「입력폼 로그인 필요」(빈칸과 구분).
@@ -73,7 +74,7 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.4.0</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.4.1</div></header>
 <nav class="길"><a href="코티출고.html">← 코티 출고내역</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>코티 등록 점검</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="단품명 · 상품명 · 코드 · 매출처" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
@@ -83,7 +84,7 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-28"></script>
 <script src="수입상품등록.js?v=3"></script>
-<script src="코티등록점검.js?v=4"></script>
+<script src="코티등록점검.js?v=5"></script>
 <script src="단품검색.js?v=1"></script>
 <script src="코티단품연결.js?v=1"></script>
 <script>
@@ -129,13 +130,14 @@ const 갈래글 = 들 => ['연결 전', '연결됨', 'AS', '단품 아님'].map(
 window.연결바뀜 = k => { if(!셈하기 || !결) return; 결 = 셈하기({}); 단추그리기(거르기()); if(탭 !== '명세 상품명'){ 그리기(); return; }
   const y = 결.명세.find(y => y.k === k), el = y && [...document.querySelectorAll('[data-명]')].find(e => e.dataset.명 === k); if(el) el.innerHTML = 상품글(y); };
 const 단품글 = z => `<article class="줄"><div class="명">${글(z.이름)}<small>${글(z.코드)} · <button type="button" class="세" data-단="${글(z.코드)}">세트품 ${z.세트수}개</button></small></div>
-<div class="잔">${z.명세.map(m => `<div>${글(m.명)}${m.규 ? `<i>${글(m.규)}</i>` : ''}</div>`).join('')}</div>
-<dl><dt>영림원</dt><dd>${상글(z.상태)}</dd><dt>분류</dt><dd>${분류글(z.분류)}</dd><dt>구매처</dt><dd>${글(z.구매처)}</dd><dt>입고 창고</dt><dd>${글(납품창고)}</dd><dt>매입 단가</dt><dd>${!로그 ? 폼만 : z.단가 === '' ? 빈('') : 돈(z.단가) + ` <small>${+z.단가때.slice(5)}월 명세</small>`}</dd></dl></article>`;
+<div class="잔">${z.명세.map(m => `<div>${글(m.명)}${m.규 ? `<i>${글(m.규)}</i>` : ''}</div>`).join('')}${업체[키(z.코드)] ? 업체글(업체[키(z.코드)]) : ''}</div>
+<dl><dt>영림원</dt><dd>${상글(z.상태)}</dd><dt>분류</dt><dd>${분류글(z.분류)}</dd><dt>구매처</dt><dd>${글(z.구매처)}</dd><dt>입고 창고</dt><dd>${글(납품창고)}</dd><dt>매입 단가</dt><dd>${!로그 ? 폼만 : z.단가 === '' ? 빈('') : 돈(z.단가) + ` <small>${+z.단가때.slice(5)}월 명세</small>`}</dd>${업체[키(z.코드)] ? `<dt>${글(업체[키(z.코드)].업체)}</dt><dd></dd>${업체값(업체[키(z.코드)])}` : ''}</dl></article>`;
 const 세트분류 = '키즈룸_침대_크림버치', 임시 = '<i>임시</i>';   /* 세트품 분류·단가 비율은 정해 주신 값이 아님 */
-/* 코티 것이 아닌 단품 = 업체 명세에서 확인한 것만 */
+/* 코티 말고 다른 업체 = 업체 명세에서 확인한 것만 */
+const 업체글 = u => `<div><b>${글(u.업체)}</b><i>벤더피아 ${글(u.매입처)}</i></div>${u.명세명 ? `<div>${글(u.명세명)}<i>${글(u.규격)}</i></div><small>${글(u.파일)}</small>` : '<span class="빨">명세 못 찾음</span>'}`, 업체값 = u => `<dt>최근 단가</dt><dd>${!로그 ? 폼만 : u && u.단가 ? `${돈(u.단가)} ${글(u.통화)} <small>${글(u.부가세)}</small>` : 빈('')}</dd><dt>명세 날짜</dt><dd>${!로그 ? 폼만 : 빈(u && u.최근)}</dd>`;
 const 다른글 = z => { const u = 업체[키(z.코드)]; return `<article class="줄"><div class="명">${글(z.이름)}<small>${글(z.코드)} · <button type="button" class="세" data-단="${글(z.코드)}">세트품 ${z.세트수}개</button></small></div>
-<div class="잔">${!로그 ? 폼만 : !u ? '<span class="빨">업체 확인 안 됨</span>' : `<div><b>${글(u.업체)}</b><i>벤더피아 ${글(u.매입처)}</i></div>${u.명세명 ? `<div>${글(u.명세명)}<i>${글(u.규격)}</i></div><small>${글(u.파일)}</small>` : '<span class="빨">명세 못 찾음</span>'}`}</div>
-<dl><dt>영림원</dt><dd>${상글(z.상태)}</dd><dt>최근 단가</dt><dd>${!로그 ? 폼만 : u && u.단가 ? `${돈(u.단가)} ${글(u.통화)} <small>${글(u.부가세)}</small>` : 빈('')}</dd><dt>명세 날짜</dt><dd>${!로그 ? 폼만 : 빈(u && u.최근)}</dd></dl></article>`; };
+<div class="잔">${!로그 ? 폼만 : u ? 업체글(u) : '<span class="빨">업체 확인 안 됨</span>'}</div>
+<dl><dt>영림원</dt><dd>${상글(z.상태)}</dd>${업체값(u)}</dl></article>`; };
 const 단품속 = ({ 단, 다 }) => [['코티', 단, 단품글], ['다른 업체', 다, 다른글]].filter(([, r]) => r.length).map(([n, r, f]) => `<h2>${n} ${r.length}</h2>${r.map(f).join('')}`);
 const 세트갈래 = g => g.중지 ? '판매중지 · 올해 판매' : g.준비 ? '판매중 · 단품 모두 등록' : '판매중 · 단품 먼저 등록';
 const 세트속 = 들 => ['판매중 · 단품 모두 등록', '판매중 · 단품 먼저 등록', '판매중지 · 올해 판매'].map(n => [n, 들.filter(g => 세트갈래(g) === n)]).filter(([, r]) => r.length).map(([n, r]) => `<h2>${n} ${r.length} <small>상품코드 ${r.reduce((a, g) => a + g.줄.length, 0)}개</small></h2>${r.map(세트글).join('')}`);

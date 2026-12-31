@@ -1,4 +1,4 @@
-/* 코티등록점검.js v4 (12-31) — 코티등록점검.html 의 셈만(화면·창고 없음). 시험 = node 발주역입력/tools/코티등록점검시험.mjs
+/* 코티등록점검.js v5 (12-31) — 코티등록점검.html 의 셈만(화면·창고 없음). 시험 = node 발주역입력/tools/코티등록점검시험.mjs
    상품·매출처·판매가 셈 = 수입상품등록.js 것을 그대로 씀(상품읽기 · 코드몰 · 판매값). 짐작한 값은 넣지 않고 빈칸으로 둔다. */
 (function(뿌리){
   const S = 뿌리.수입상품등록, 키 = S.키, 숫 = c => /\p{N}/u.test(c || '');
@@ -7,7 +7,7 @@
   const 열 = (명, 규) => 열쇠(명) + '\t' + 열쇠(규);
   const 덤 = 명 => /^as|^\[교환\]/i.test(명);   /* 수리·교환 줄 = 낱개 값이라 단가로 안 봄 */
   const 아님 = (명, 구분) => 구분 === '매입 공제' || /택배|보상|운임|배송|부가세/.test(명);   /* 단품이 아닌 명세 줄 */
-  const 수리 = 'kt-as';   /* 벤더피아 「코티가구-AS」 = 제품 아님 */
+  const 수리 = 'kt-as', 방문 = 'ec-as00';   /* 벤더피아 「코티가구-AS」·「기사방문 AS」 = 제품 아님 */
   const 갈래 = [['일반형', '와이드형', '구름형', '하우스형'], ['좌형', '우형'], ['크림버치', '라이트핑크', '스카이블루']];
   /* 상품명에 적힌 꼴이 든 단품에는 없고 다른 꼴이 들어 있음 → 그 두 낱말 */
   function 이름다름(명, 단품명들){ const n = s => s.replace(/\s+/g, '');
@@ -36,11 +36,11 @@
           const z = 단.get(k) || { 코드:x.단품코드, 이름:이름(x.단품코드) || x.단품명, 명세:new Map(), 단가:'', 단가때:'' };
           z.명세.set(열(명, 규), { 명, 규 }); const p = v[i['단가']]; if(온 && String(p ?? '').trim() !== ''){ z.단가 = p; z.단가때 = d.달; } 단.set(k, z); } } }
 
-    const 팔 = new Map();   /* 상품코드 → 달 → 단품 → 량. 량 = 상품 수 × 든 수라 달마다 가장 큰 것 */
-    for(const d of 주문) for(const r of d.줄 || []) for(const x of r.상 || []){ const k = 키(x.코), m = 팔.get(k) || {}, 달 = m[d.월] = m[d.월] || {}; 달[키(r.번)] = (달[키(r.번)] || 0) + (+x.량 || 0); 팔.set(k, m); }
+    const 팔 = new Map(), 원 = new Map();   /* 상품코드 → 달 → 단품 → 량. 량 = 상품 수 × 든 수라 달마다 가장 큰 것 */
+    for(const d of 주문) for(const r of d.줄 || []) for(const x of r.상 || []){ 원.set(키(r.번), r.번); const k = 키(x.코), m = 팔.get(k) || {}, 달 = m[d.월] = m[d.월] || {}; 달[키(r.번)] = (달[키(r.번)] || 0) + (+x.량 || 0); 팔.set(k, m); }
     const 팔린 = p => { const 든 = Object.fromEntries(p.구성.map(z => [키(z.코드), z.수])); return Object.values(팔.get(키(p.코드)) || {}).reduce((a, 달) => a + Math.max(0, ...Object.entries(달).map(([c, n]) => Math.round(n / (든[c] || 1)))), 0); };
 
-    const 나간 = p => [...new Set(Object.values(팔.get(키(p.코드)) || {}).flatMap(달 => Object.keys(달)))].filter(c => !p.구성.some(z => 키(z.코드) === c));   /* 올해 이 상품으로 나갔는데 지금 구성에는 없는 단품 */
+    const 나간 = p => [...new Set(Object.values(팔.get(키(p.코드)) || {}).flatMap(달 => Object.keys(달)))].filter(c => c !== 수리 && c !== 방문 && !p.구성.some(z => 키(z.코드) === c)).map(c => 원.get(c));   /* 올해 이 상품으로 나갔는데 지금 구성에는 없는 단품 */
 
     const 묶 = new Map();
     for(const p of S.상품읽기(상품줄, new Set(팔.keys()))){ if(!p.구성.some(z => 단.has(키(z.코드)))) continue;
@@ -58,7 +58,7 @@
     const 단품 = [...단.values()].map(z => ({ ...z, 명세:[...z.명세.values()], 상태:상태(z.코드), 분류:칸(z.코드, 'small'), 구매처:칸(z.코드, 'buyVendor') || '코티퍼', 세트수:세트.filter(g => g.구성.some(c => 키(c.코드) === 키(z.코드))).length }))
       .sort((a, b) => a.이름.localeCompare(b.이름, 'ko', { numeric:true }));
 
-    const 밖 = new Map(); for(const g of 세트) for(const z of [...g.밖, ...g.옛]){ if(단.has(키(z.코드)) || 키(z.코드) === 수리) continue; const v = 밖.get(키(z.코드)) || { 코드:z.코드, 이름:z.이름, 상태:z.상태, 세트수:0 }; v.세트수++; 밖.set(키(z.코드), v); }
+    const 밖 = new Map(); for(const g of 세트) for(const z of [...g.밖, ...g.옛]){ if(단.has(키(z.코드))) continue; const v = 밖.get(키(z.코드)) || { 코드:z.코드, 이름:z.이름, 상태:z.상태, 세트수:0 }; v.세트수++; 밖.set(키(z.코드), v); }
     const 줄들 = 세트.flatMap(g => g.줄);
     return { 명세:[...명세들.values()].sort((a, b) => b.수 - a.수), 단품, 다른:[...밖.values()].sort((a, b) => a.이름.localeCompare(b.이름, 'ko', { numeric:true })), 세트, 문제:[
       { 말:'이름과 다른 단품이 연결됨', 줄:줄들.filter(r => r.다름).map(r => ({ 명:r.명, 코드:r.코드, 값:`상품명 ${r.다름[0]} · 단품 ${r.다름[1]}` })) },
