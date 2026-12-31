@@ -38,11 +38,15 @@
 #vp-root .vp-md검색판 button { display: block; width: auto; margin: 0; padding: 4px 16px; font: 12px/18px "Microsoft Sans Serif", 돋움, sans-serif; color: #000; background: #fff; border: 0; border-radius: 3px; cursor: pointer; }
 #vp-root .vp-md검색판 button:hover { background: #2383e2; color: #fff; }
 #vp-root .vp-md사방넷[hidden], #vp-root .vp-md사방넷줄[hidden] { display: none !important; }
-#vp-root .vp-md사방넷줄 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 2px 0 8px; font: 12px/24px "Microsoft Sans Serif", 돋움, sans-serif; color: #37352f; }
+#vp-root .vp-md몰줄[hidden] { display: none !important; }
+#vp-root .vp-md사방넷줄, #vp-root .vp-md몰줄 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 2px 0 8px; font: 12px/24px "Microsoft Sans Serif", 돋움, sans-serif; color: #37352f; }
 #vp-root .vp-md사방넷됨 { color: #086788; font-weight: 700; }
 #vp-root .vp-md사방넷안됨 { color: #DD1C1A; font-weight: 700; }
 #vp-root .vp-md사방넷단추 { width: auto; margin: 0; padding: 3px 12px; font: 700 12px/18px 'Inter', -apple-system, sans-serif; color: #fff; background: #37352f; border: 0; border-radius: 4px; cursor: pointer; }
 #vp-root .vp-md사방넷단추:disabled { opacity: .5; cursor: default; }
+#vp-root .vp-md몰찾기 { width: 280px; max-width: 100%; box-sizing: border-box; margin: 0; padding: 4px 8px; font-size: 12px; line-height: 18px; border: 1px solid #c0c0c0; border-radius: 4px; background: #fff; }
+#vp-root table.vp-md몰표 tr.vp-md몰첫 > td { border-top: 1px solid #8a8984; }
+#vp-root table.vp-md몰표 td.vp-md확인필요 { color: #DD1C1A; }
 #vp-root table.vp-촘촘.vp-md표 td .vp-md링크옛 { color: #DD1C1A !important; }
 #vp-root table.vp-촘촘.vp-md표 td .vp-md링크사방넷 { margin-left: 8px; }
 #vp-root table.vp-촘촘.vp-md표 td .vp-md후보 { display: inline-flex; align-items: center; gap: 3px; margin-right: 10px; color: #9b9a97; white-space: nowrap; cursor: pointer; }
@@ -680,7 +684,113 @@
     }
   }
   window.VP_MD사방넷 = () => ({ 상태: 사방넷.상태, 셈: 사방넷.셈, 받은때: 사방넷.받은때, 탈: 사방넷.탈 || "", 다리: !!window.VP사방넷 });
+  /* ── 「상품명별 매출처」 탭 (12-31 사장님 「여기 엠디팀에 상품명별 매출처 까지 정리해놔」) ──
+     상품명 → 그 상품명의 상품코드마다 한 줄: 벤더피아 매출처(상품관리) · 몰(확인된 것) · 근거 셋(주문 「몰」 / 사방넷 옵션 연결 / 사방넷 상품만 연결).
+     몰 = 주문관리 「몰」 + 사방넷 단품코드매핑(옵션까지 연결) 뿐. 상품만 연결은 그 코드가 팔리는지 모르므로 몰에 안 넣고, 둘 다 없으면 「확인 필요」(짐작 안 함).
+     자료 = 창고 `mdteam_inghome_mall` — `info`{n,at,기준} + `c1…cn`{j} = {매출처:[],몰:[],줄:[[상품명,[[상품코드,판매중 1/0,[매출처],[주문 몰]],…]],…]} (고객·금액·수량 없음)
+       · `sabang`{j} = {몰:[], 코드:{소문자 상품코드:[[옵션 연결 몰],[상품만 연결 몰]]}}. 누를 때 한 번만 읽는다(처음 여는 데 안 끼어듦). 만드는 법 = CLAUDE.md. */
+  const 몰 = { 탭: null, 통: null, 줄칸: null, 자료: null, 받는중: false, 탈: "", 보일: [], 그린: 0 };
+  const 몰머리 = ["상품명", "상품코드", "판매상태", "벤더피아 매출처", "몰", "근거: 주문 「몰」", "근거: 사방넷 연결", "사방넷 상품만 연결"];
+  const 몰이름 = (t) => ({ "Cafe24(신) 유튜브쇼핑": "카페24", "신세계몰(신)": "신세계몰", "29cm": "29CM", "포천_쇼룸": "포천-쇼룸" })[t] || t;      // 같은 몰을 달리 적은 것만
+  async function 몰자료받기() {
+    const tok = await 표받기();
+    const 답 = await 밖에(창고 + "_mall?pageSize=300", { headers: { Authorization: "Bearer " + tok } });
+    if (!답.ok) throw new Error("창고 " + 답.status);
+    const 문서 = new Map();
+    for (const d of (JSON.parse(답.글 || "{}").documents || [])) 문서.set(String(d.name || "").split("/").pop(), d.fields || {});
+    const 글 = (이름, 칸) => { const f = 문서.get(이름); return (f && f[칸] && f[칸].stringValue) || ""; };
+    const n = Number(((문서.get("info") || {}).n || {}).integerValue || 0);
+    let j = "";
+    for (let i = 1; i <= n; i++) { const 조각 = 글("c" + i, "j"); if (!조각) throw new Error("조각 " + i + " 없음"); j += 조각; }
+    if (!j) throw new Error("자료 없음");
+    const 벤 = JSON.parse(j), 사글 = 글("sabang", "j");
+    if (!사글) throw new Error("사방넷 연결 자료 없음");
+    const 사 = JSON.parse(사글);
+    const 이름들 = (번호, 표) => [...new Set((번호 || []).map((i) => 몰이름(표[i])))];
+    const 묶음 = 벤.줄.map(([상품명, 코드들]) => ({ 상품명, 줄: 코드들.map(([코드, 판매중, 매출처, 주문]) => {
+      const [연결, 상품만] = 사.코드[String(코드).trim().toLowerCase()] || [[], []];
+      const 주문몰 = 이름들(주문, 벤.몰), 연결몰 = 이름들(연결, 사.몰), 상품만몰 = 이름들(상품만, 사.몰);
+      const 확인 = [...new Set([...주문몰, ...연결몰])];
+      return [상품명, 코드, 판매중 ? "판매중" : "중지", (매출처 || []).map((i) => 벤.매출처[i]).join(", ") || "확인 필요", 확인.join(", ") || "확인 필요", 주문몰.join(", "), 연결몰.join(", "), 상품만몰.join(", ")];
+    }) }));
+    return { 묶음, 기준: 글("info", "기준") };
+  }
+  /* 찾기 = 빈칸으로 나눈 낱말이 다 들어간 것. 상품명에 다 있으면 그 상품명의 코드를 모두, 아니면 맞는 코드 줄만. */
+  function 몰거르기(글) {
+    const 낱말 = String(글 || "").toLowerCase().split(/\s+/).filter(Boolean), 답 = [];
+    for (const g of 몰.자료.묶음) {
+      const 다있나 = (t) => 낱말.every((q) => t.includes(q));
+      const 줄 = 다있나(g.상품명.toLowerCase()) ? g.줄 : g.줄.filter((v) => 다있나(v.join(" ").toLowerCase()));
+      줄.forEach((v, i) => 답.push([v, !i]));
+    }
+    return 답;
+  }
+  function 몰더그리기() {
+    const tb = 몰.통.querySelector("tbody");
+    for (const [v, 첫] of 몰.보일.slice(몰.그린, 몰.그린 + 300)) {
+      const tr = tb.insertRow();
+      if (첫) tr.className = "vp-md몰첫";
+      v.forEach((x, i) => {
+        const td = tr.insertCell();
+        if (!i) td.className = "vp-first";
+        if (i || 첫) td.textContent = x;                 // 같은 상품명은 첫 줄에만
+        if (x === "확인 필요") td.classList.add("vp-md확인필요");
+        td.title = x;
+      });
+    }
+    몰.그린 = Math.min(몰.그린 + 300, 몰.보일.length);
+  }
+  function 몰표그리기() {
+    몰.보일 = 몰거르기(몰.찾기.value);
+    몰.그린 = 0;
+    몰.셈칸.textContent = "상품명 " + 몰.보일.filter((x) => x[1]).length.toLocaleString() + " · 상품코드 " + 몰.보일.length.toLocaleString();
+    const t = document.createElement("table");
+    t.className = "vp-촘촘 vp-md표 vp-md몰표";
+    const hr = t.createTHead().insertRow();
+    몰머리.forEach((h, i) => { const th = hr.appendChild(document.createElement("th")); th.textContent = h; if (!i) th.className = "vp-first"; });
+    t.createTBody();
+    몰.통.replaceChildren(t);
+    몰.통.scrollTop = 0;
+    몰더그리기();
+    const 판 = window.VP표 && window.VP표.넓이틀(t, 몰머리, "vp열넓이:MD팀:상품명별 매출처");
+    if (판) 판.맞춤(몰.보일.slice(0, 300).map((x) => x[0]), (i) => (i === 0 || i > 2 ? { 끝: 280 } : {}));
+  }
+  async function 몰탭고르기() {
+    시트표.forEach((x) => { x.탭.setAttribute("aria-selected", "false"); x.통.hidden = true; });
+    if (사방넷.탭) { 사방넷.탭.setAttribute("aria-selected", "false"); 사방넷.통.hidden = true; 사방넷.줄칸.hidden = true; }
+    몰.탭.setAttribute("aria-selected", "true");
+    몰.통.hidden = false; 몰.줄칸.hidden = false;
+    메모칸.replaceChildren();
+    거름판닫기();
+    if (몰.자료 || 몰.받는중) return;
+    몰.받는중 = true; 몰.셈칸.textContent = "불러오는 중…"; 몰.셈칸.className = "";
+    try { 몰.자료 = await 몰자료받기(); 몰.기준칸.textContent = 몰.자료.기준; 몰표그리기(); 말("상품명별매출처 " + 몰.자료.묶음.length); }
+    catch (e) { 몰.셈칸.textContent = "못 받음 — " + (e && e.message ? e.message : e); 몰.셈칸.className = "vp-md사방넷안됨"; }
+    몰.받는중 = false;
+  }
+  function 몰숨김() { if (몰.탭) { 몰.탭.setAttribute("aria-selected", "false"); 몰.통.hidden = true; 몰.줄칸.hidden = true; } }
+  function 몰시작() {
+    몰.탭 = 탭칸.appendChild(document.createElement("button"));
+    몰.탭.type = "button";
+    몰.탭.setAttribute("role", "tab");
+    몰.탭.textContent = "상품명별 매출처";
+    몰.탭.addEventListener("click", 몰탭고르기);
+    몰.줄칸 = 쪽.appendChild(document.createElement("div"));
+    몰.줄칸.className = "vp-md몰줄";
+    몰.줄칸.hidden = true;
+    몰.찾기 = 몰.줄칸.appendChild(document.createElement("input"));
+    몰.찾기.type = "search"; 몰.찾기.className = "vp-md몰찾기"; 몰.찾기.placeholder = "상품명 · 상품코드 · 몰";
+    let 뒤 = 0;
+    몰.찾기.addEventListener("input", () => { clearTimeout(뒤); 뒤 = setTimeout(() => { if (몰.자료) 몰표그리기(); }, 200); });
+    몰.셈칸 = 몰.줄칸.appendChild(document.createElement("span"));
+    몰.기준칸 = 몰.줄칸.appendChild(document.createElement("span"));
+    몰.통 = 쪽.appendChild(document.createElement("div"));
+    몰.통.className = "vp-table vp-md몰";
+    몰.통.hidden = true;
+    몰.통.addEventListener("scroll", () => { if (몰.그린 < 몰.보일.length && 몰.통.scrollTop + 몰.통.clientHeight > 몰.통.scrollHeight - 600) 몰더그리기(); });
+  }
   function 사방넷탭고르기() {
+    몰숨김();
     시트표.forEach((x) => { x.탭.setAttribute("aria-selected", "false"); x.통.hidden = true; });
     사방넷.탭.setAttribute("aria-selected", "true");
     사방넷.통.hidden = false;
@@ -713,6 +823,7 @@
       x.통.hidden = i !== k;
     });
     if (사방넷.탭) { 사방넷.탭.setAttribute("aria-selected", "false"); 사방넷.통.hidden = true; 사방넷.줄칸.hidden = true; }
+    몰숨김();
     const x = 시트표[k];
     메모칸.replaceChildren(...(x.s.메모 || []).map(([글, 꼴]) => { const sp = document.createElement("span"); sp.textContent = 글; 꼴입히기(sp, 꼴 ? 꼴표[꼴 - 1] : null); return sp; }));
     거름판닫기();
@@ -740,6 +851,7 @@
     });
     if (!시트표.length) { 알림.hidden = false; 알림.textContent = "MD팀 자료에 시트가 없습니다."; return; }
     탭고르기(0);
+    몰시작();
     사방넷시작();
     /* 나머지 시트도 한가할 때 미리 그린다 — 이름 단추 찾기를 한 번에(시트끼리 같은 이름은 한 번만) */
     for (let i = 1; i < 시트표.length; i++) { await new Promise((풀) => setTimeout(풀, 30)); if (!시트표[i].그림) 표그리기(시트표[i]); }
