@@ -71,7 +71,7 @@
   const 색인들 = new WeakMap(), 색인 = (것, 만듦) => { if(!색인들.has(것)) 색인들.set(것, 만듦()); return 색인들.get(것); };
   const 주문몰 = 몰자료 => 색인(몰자료, () => { const m = new Map(); for(const [, 들] of 몰자료.줄 || []) for(const [코, , , 주] of 들) m.set(키(코), [...(m.get(키(코)) || []), ...(주 || [])]); return m; });
   const 든상품 = 상품들 => 색인(상품들, () => { const m = new Map(); for(const p of 상품들) for(const z of p.구성){ const k = 키(z.코드); if(!m.has(k)) m.set(k, []); m.get(k).push(p); } return m; });
-  /* 이력 = {'소문자 상품코드|매출처': [첫 주문일, 정상 주문 수, '사방넷'|'벤더피아', [[시작, 판매가, 낮은, 높은, 주문 수], …]]} 또는 '취소·반품만' — 2026년 정상 주문이 한 번이라도 있으면 다 들어 있음(사장님 「2026년에 한번이라도 주문있으면 넣어야해」) */
+  /* 이력 = {'소문자 상품코드|매출처': [첫 주문일, 정상 주문 수, '사방넷'|'벤더피아', [[시작, 판매가, 낮은, 높은, 주문 수], …], [다른 매출처 값, 매출처, 주문 수]]} (주문에 상품별 가격이 없으면 줄이 비고 마지막은 제안) 또는 '취소·반품만' — 2026년 정상 주문이 한 번이라도 있으면 다 들어 있음(사장님 「2026년에 한번이라도 주문있으면 넣어야해」) */
   const 이력몰 = 이력 => 색인(이력, () => { const m = new Map(); for(const k of Object.keys(이력)){ const i = k.indexOf('|'), c = k.slice(0, i); if(!m.has(c)) m.set(c, []); m.get(c).push(k.slice(i + 1)); } return m; });
   function 코드몰(몰자료, 코드, 이력 = null){
     const 결 = new Map(), 더 = (원, 주문) => { const 몰 = 몰이름(원); if(판매아님.has(몰)) return; const z = 결.get(몰) || { 몰, 원래:[], 주문:false }; if(!z.원래.includes(원)) z.원래.push(원); z.주문 = z.주문 || 주문; 결.set(몰, z); };
@@ -82,6 +82,7 @@
   }
   /* 실제 주문 판매가 — 표 {'상품코드|몰': [가장 많은 판매가, 그 값 첫 주문일, 낮은, 높은, 주문 수, 그 값 비율%]}. 사방넷 → 벤더피아(오프라인 지점 따위) 차례. 절반이 안 되면 확실하지 않음(제안만) */
   function 판매값(자료, 코드, 몰){
+    const 이 = (자료.이력 || {})[키(코드) + '|' + 몰]; if(Array.isArray(이) && !이[3].length) return 이[4] ? { 값:트(이[4][0]), 시작:이[0], 확실:false, 근거:`${이[4][1]} 주문 ${이[4][2].toLocaleString()}건` } : null;
     for(const [표, 곳, m] of [[자료.판매가표, '사방넷', 몰], [자료.판매가표, '사방넷 ' + 사방넷몰[몰], 사방넷몰[몰]], [자료.지점값, '벤더피아', 몰]]){ const v = 표 && m && 표[키(코드) + '|' + m]; if(!v || !(v[0] > 0)) continue;
       return { 값:트(v[0]), 시작:v[1] || '', 확실:v[5] >= 50, 근거:`${곳} 주문 ${v[4].toLocaleString()}건${v[2] !== v[3] ? ` (${v[2].toLocaleString()}~${v[3].toLocaleString()})` : ''}` }; }
     return null;
@@ -126,6 +127,7 @@
     const 이력 = 자료.이력 || null;
     return 코드몰(자료.몰자료, p.코드, 이력).flatMap(z => { const k = 키(p.코드) + '|' + z.몰, 이 = (이력 || {})[k], 본 = { 상품:p.코드, 몰:z.몰, 원래:z.원래, 넣음:z.주문, 까닭:z.주문 ? '' : typeof 이 === 'string' ? 이 : '2026년 주문 없음' };
       if(Array.isArray(이) && 이[3].length) return 이[3].map(([시작, 값, 낮, 높, 수], i) => { const r = { ...본, 판매가:트(값), 시작, ...(i ? { 줄:i } : {}) }; 온['판매가|' + 판키(r)] = `${이[2]} 주문 ${수.toLocaleString()}건${낮 !== 높 ? ` (${낮.toLocaleString()}~${높.toLocaleString()})` : ''}`; 온['시작|' + 판키(r)] = i ? '이 판매가 첫 주문일' : '첫 주문일'; return r; });
+      if(Array.isArray(이)){ 온['판매가|' + k] = '주문에 이 상품만의 가격 없음'; 온['시작|' + k] = '첫 주문일'; return [{ ...본, 판매가:'', 시작:이[0] }]; }
       const 가 = 판매값(자료, p.코드, z.몰), 확 = 가 && 가.확실; if(확){ 온['판매가|' + k] = 가.근거; if(가.시작) 온['시작|' + k] = '이 판매가 첫 주문일'; }
       return [{ ...본, 판매가:확 ? 가.값 : '', 시작:확 ? 가.시작 : '' }]; });
   }
@@ -163,7 +165,9 @@
     const 주문수 = c => (든.get(키(c)) || []).reduce((a, p) => a + (/아울렛/.test(p.상품명) ? 0 : 주문[키(p.코드)] || 0), 0);
     for(const [업체, 들] of Object.entries(서류들)) for(const z of 들){ if(z.부 || (!z.코드들.length && !z.보일)) continue; if(!z.코드들.length){ 못.push({ id:'', 업체, 품:z, 명:z.명, 모델:z.모델, 코드들:[], 이름:'', 주문:0, 건:null, 상:z.상 }); continue; } const 건 = 만들기({ ...z, 서류곳:업체 + ' 서류', 업체 }, 자료), 대 = 건.구성.find(r => r.대표); if(!대) continue; const k = 키(대.코드), 앞 = 대표별.get(k), 큰 = 건.구성.length - (앞 ? 앞.건.구성.length : 0);
       if(!앞 || 큰 > 0 || (!큰 && z.모델 && !앞.모델)) 대표별.set(k, { 업체, 품:z, 명:z.명, 모델:z.모델, 건 }); }
-    let 결 = [...대표별.entries()].map(([k, v]) => ({ k, ...v })); 결 = 결.filter(z => (단가[z.k] && z.건.상품.some(p => p.넣음)) || !결.some(y => y !== z && y.건.구성.length > z.건.구성.length && z.건.구성.every(r => y.건.구성.some(q => 키(q.코드) === 키(r.코드)))));
+    let 결 = [...대표별.entries()].map(([k, v]) => ({ k, ...v })); const 온결 = 결; 결 = 결.filter(z => (단가[z.k] && z.건.상품.some(p => p.넣음)) || !결.some(y => y !== z && y.건.구성.length > z.건.구성.length && z.건.구성.every(r => y.건.구성.some(q => 키(q.코드) === 키(r.코드)))));
+    /* 큰 묶음에 들어 빠졌지만 그 단품만 파는 상품이 있으면 남김 */
+    const 켠상 = new Set(결.flatMap(z => z.건.상품.filter(p => p.넣음).map(p => 키(p.코드)))); for(const z of 온결) if(!결.includes(z) && z.건.상품.some(p => p.넣음 && 주문[키(p.코드)] && !켠상.has(키(p.코드)))){ 결.push(z); z.건.상품.forEach(p => p.넣음 && 켠상.add(키(p.코드))); }
     const 쓴 = 켬(결.flatMap(z => z.건.구성.map(r => r.코드))), 남 = new Map();
     for(const [k, r] of 자료.해외){ if(쓴.has(k) || !r.거래처 || /국내/.test(r.거래처) || !자료.단품.has(k) || !주문수(k)) continue; const 열 = 든.get(k).map(p => 키(p.코드)).sort().join(); if(!남.has(열)) 남.set(열, []); 남.get(열).push(자료.단품.get(k).코드); }
     for(const 코드들 of 남.values()) 결.push({ 업체:'', 품:null, 명:'', 모델:'', 건:만들기({ 명:'', 모델:'', 코드들, 서류곳:'' }, 자료) });
