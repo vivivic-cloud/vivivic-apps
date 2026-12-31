@@ -10,6 +10,10 @@ const EXE = process.env.VP_EXE || '/opt/pw-browsers/chromium-1243/chrome-linux64
 const 깃 = 'https://vivivic-cloud.github.io/vivivic-apps/%EB%B2%A4%EB%8D%94%ED%94%BC%EC%95%84%EC%97%B0%EB%8F%99/';
 const 자료 = JSON.parse(fs.readFileSync(path.join(__dirname, '본보기', 'MD팀-흉내.json'), 'utf8'));
 const 자료글 = JSON.stringify(자료);
+/* 12-31 상품명별 매출처 — 지어낸 값. AA1 = 대문자 코드(사방넷 쪽은 소문자) */
+const 몰글 = JSON.stringify({ 매출처: ['가매출처', '나매출처'], 몰: ['카페24', '다몰'], 줄: [
+  ['지어낸 책상', [['AA1', 1, [0, 1], [1, 0]], ['AA2', 1, [0], []]]], ['지어낸 의자', [['AA3', 0, [], []]]],
+  ...Array.from({ length: 400 }, (_, i) => ['많은 상품 ' + i, [['Z' + i, 1, [0], [1]]]])] });
 const 가짜goods = `(() => {
   /* 11-27 [새 지시 MD팀코드연결] 이름표 = 상품코드 → 벤더피아 상품명. 이름으로는 안 맞춤(진짜 표에서찾기("", 코드) 와 같음) */
   const 표 = new Map([["code0", "맞는 상품 하나"], ["code1", "벤더피아 이름 둘"]]);
@@ -66,6 +70,10 @@ const 가짜goods = `(() => {
         if (창고없음) return r.fulfill({ status: 200, headers: 열림, contentType: 'application/json', body: '{}' });
         /* 11-27 [새 지시 MD팀스마트스토어칸] 사방넷 링크·화면 입력 창고 흉내 (값은 지어냄) */
         const 길 = decodeURIComponent(u.pathname);
+        if (/mdteam_inghome_mall$/.test(길)) return r.fulfill({ status: 200, headers: 열림, contentType: 'application/json', body: JSON.stringify({ documents: [
+          { name: 길 + '/info', fields: { n: { integerValue: '2' }, 기준: { stringValue: '지어낸 기준' } } },
+          { name: 길 + '/c1', fields: { j: { stringValue: 몰글.slice(0, 40) } } }, { name: 길 + '/c2', fields: { j: { stringValue: 몰글.slice(40) } } },
+          { name: 길 + '/sabang', fields: { j: { stringValue: JSON.stringify({ 몰: ['Cafe24(신) 유튜브쇼핑', '지어낸몰'], 코드: { aa1: [[0], [1]], aa3: [[], [1]] } }) } } }] }) });
         if (/mdteam_inghome_cand\/links$/.test(길)) return r.fulfill({ status: 200, headers: 열림, contentType: 'application/json', body: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(
           { code3: [['8001', '타입선택: 지어낸 옵션 A'], ['8002', '타입선택: 지어낸 옵션 B']], code1: [['8003', '채워진 줄엔 안 보임']] }) } } }) });   // 11-27 [새 지시 MD팀후보체크]
         if (/mdteam_inghome_ss\/links$/.test(길)) return r.fulfill({ status: 200, headers: 열림, contentType: 'application/json', body: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(
@@ -119,7 +127,7 @@ const 가짜goods = `(() => {
         시트셈: window.VP_MD셈 && window.VP_MD셈(), 설명: document.querySelector('#vp-root .vp-note').hidden };
     });
     재(판.h1 === 'MD팀', '제목 「MD팀」');
-    재(JSON.stringify(판.탭.map((x) => x[0])) === JSON.stringify(['제품리스트', '사은품리스트', '외부복사용', '중지단종', '사방넷']) && 판.탭[0][1] === 'true', '탭 = 시트 이름 그대로 넷 + 사방넷, 처음 제품리스트: ' + 판.탭.map((x) => x.join(':')));
+    재(JSON.stringify(판.탭.map((x) => x[0])) === JSON.stringify(['제품리스트', '사은품리스트', '외부복사용', '중지단종', '상품명별 매출처', '사방넷']) && 판.탭[0][1] === 'true', '탭 = 시트 이름 그대로 넷 + 사방넷, 처음 제품리스트: ' + 판.탭.map((x) => x.join(':')));
     const 아래 = 판.머리 && 판.머리[0].map((x) => x[0]);
     재(판.머리 && 판.머리.length === 1 && JSON.stringify(아래) === JSON.stringify(['구분', '시리즈', '카테고리구분', '스마트스토어 url', '상품코드', '제품명', '옵션', '주의및 참고사항', '소비자가', '판매가', '할인율', '서울/경기', '경기외곽', '지방', '조립형태', '배송형태', '배송사', '합포장']),
       '칸 = 엑셀 차례 그대로 18칸(숨은 열 B 「순서」 뺌): ' + 아래);
@@ -135,6 +143,24 @@ const 가짜goods = `(() => {
     재(!판.쪽가로, '쪽 전체 가로 스크롤 없음');
     재(/auto|scroll/.test(판.통밀대) && (너비 > 1000 || 판.표통), '넓은 표는 표 통 안에서 가로로 밀림(밀대 auto): ' + 판.통밀대);
     재(판.설명, '설명 글 없음(알림 칸 숨김)');
+    /* 12-31 「상품명별 매출처」 탭 */
+    재(!창고요청.some((x) => /_mall/.test(x)), '상품명별 매출처 자료는 누르기 전에는 안 읽음');
+    await p.click('#vp-root .vp-md탭 button:has-text("상품명별 매출처")');
+    await p.waitForSelector('#vp-root table.vp-md몰표 tbody tr');
+    const 몰읽기 = () => p.evaluate(() => { const 통 = document.querySelector('#vp-root .vp-md몰'), t = 통.querySelector('table');
+      return { 줄: [...t.tBodies[0].rows].map((tr) => [...tr.cells].map((c) => c.textContent)), 글: document.querySelector('#vp-root .vp-md몰줄').innerText, 다른숨음: [...document.querySelectorAll('#vp-root .vp-table')].every((x) => x === 통 || x.hidden),
+        빨강: t.querySelectorAll('td.vp-md확인필요').length, 쪽가로: document.documentElement.scrollWidth > innerWidth + 1, 안넘침: 통.getBoundingClientRect().bottom <= innerHeight + 1 }; });
+    let 몰 = await 몰읽기();
+    재(JSON.stringify(몰.줄.slice(0, 3)) === JSON.stringify([['지어낸 책상', 'AA1', '판매중', '가매출처, 나매출처', '다몰, 카페24', '다몰, 카페24', '카페24', '지어낸몰'], ['', 'AA2', '판매중', '가매출처', '확인 필요', '', '', ''], ['지어낸 의자', 'AA3', '중지', '확인 필요', '확인 필요', '', '', '지어낸몰']]),
+      '상품명 아래 상품코드마다 한 줄 · 카페24 이름 하나로 · 상품만 연결은 몰에 안 넣음 · 없으면 확인 필요: ' + JSON.stringify(몰.줄.slice(0, 3)));
+    재(몰.줄.length === 300 && 몰.빨강 === 3 && 몰.다른숨음 && !몰.쪽가로 && 몰.안넘침 && /상품명 402 · 상품코드 403/.test(몰.글) && /지어낸 기준/.test(몰.글), '처음 300줄 · 셈 · 기준 · 통 안에서만 밀림: ' + [몰.줄.length, 몰.빨강, 몰.글]);
+    await p.evaluate(() => { const t = document.querySelector('#vp-root .vp-md몰'); t.scrollTop = t.scrollHeight; });
+    await p.waitForTimeout(150);
+    재((await 몰읽기()).줄.length === 403, '끝까지 밀면 나머지도 그림');
+    const 찾아 = async (글) => { await p.fill('#vp-root .vp-md몰찾기', 글); await p.waitForTimeout(300); return (await 몰읽기()).줄.map((x) => x[1]).join(','); };
+    재(await 찾아('지어낸 책상') === 'AA1,AA2' && await 찾아('aa2') === 'AA2' && await 찾아('카페24') === 'AA1' && await 찾아('지어낸 확인 필요') === 'AA2,AA3', '찾기 = 상품명(코드 모두)·코드·몰·확인 필요');
+    await p.click('#vp-root .vp-md탭 button:has-text("제품리스트")');
+    재(await p.evaluate(() => document.querySelector('#vp-root .vp-md몰').hidden && document.querySelector('#vp-root .vp-md몰줄').hidden), '시트 탭으로 돌아가면 상품명별 매출처 숨음');
     /* 값·꼴·까닭·링크 */
     const 칸 = await p.evaluate(() => {
       const t = [...document.querySelectorAll('#vp-root .vp-table')].find((x) => !x.hidden).querySelector('table');
@@ -206,7 +232,7 @@ const 가짜goods = `(() => {
     재(!쪽오류.length, '쪽 오류 없음 ' + 쪽오류.join(' | '));
     재(!밖.length, '밖으로 나간 요청 없음 ' + 밖.join(','));
     재(벤더.every((x) => /^GET /.test(x)), '벤더피아에 쓰기 없음(흉내 goods 라 조회 0): ' + 벤더.join(','));
-    재(창고요청.length === 5 && 창고요청.every((x) => /^GET mdteam_inghome/.test(x)) && 창고요청.some((x) => /mdteam_inghome_ss\/links/.test(x)) && !창고쓰기.length, '창고 = 열 때 GET 다섯(자료·사방넷 링크·화면 입력·스마트스토어 파일·후보, 쓰기 0): ' + 창고요청);
+    재(창고요청.filter((x) => !/_mall/.test(x)).length === 5 && 창고요청.every((x) => /^GET mdteam_inghome/.test(x)) && 창고요청.some((x) => /mdteam_inghome_ss\/links/.test(x)) && !창고쓰기.length, '창고 = 열 때 GET 다섯(자료·사방넷 링크·화면 입력·스마트스토어 파일·후보, 쓰기 0): ' + 창고요청);
 
     /* ── 11-27 [새 지시 MD팀스마트스토어칸] 「스마트스토어 url」 칸 ── */
     await p.click('#vp-root .vp-md탭 button:has-text("제품리스트")');
