@@ -1,5 +1,5 @@
 /* 코티단품연결.js v1 (12-31) — 코티 명세 제품명·규격 ↔ 벤더피아 코티 단품. 코티출고.html 「누계」 와 코티등록점검.html 「명세 상품명」 이 같이 씀(모양·조작 = 에이엠티가공.html, 꾸밈 = 코티단품연결.css).
-   읽고 쓰는 자리 = 발주역입력_코티출고_단품 하나. 쪽에 있어야 할 것 = window.db · fbRead{collection, doc, setDoc, onSnapshot} · 글() · #속 · #띠. 쪽이 받는 것 = 연결처음() 첫 읽기 뒤 · 연결바뀜(열쇠) 바뀔 때마다. */
+   읽고 쓰는 자리 = 발주역입력_코티출고_단품 하나. 쪽에 있어야 할 것 = 단품검색.js · window.db · fbRead{collection, doc, setDoc, onSnapshot} · 글() · #속 · #띠. 쪽이 받는 것 = 연결처음() 첫 읽기 뒤 · 연결바뀜(열쇠) 바뀔 때마다. */
 let 연결 = {}, 연결읽음 = false, 후보 = null, 후보칸 = null, 후보들 = [];   /* 연결 = { 제품명·규격 열쇠: [{코드, 이름}] } */
 /* 이름 규칙 = 조혼출고.html 열쇠 + 숫자 사이 쉼표도 무시(1박스=3,500개) */
 const 숫 = c => /\p{N}/u.test(c || ''), 열쇠 = p => String(p ?? '').normalize('NFKC').toLowerCase().replace(/\s+|,/g, '').replace(/[^\p{L}\p{N}]+/gu, (m, i, t) => 숫(t[i - 1]) && 숫(t[i + m.length]) ? m : '');

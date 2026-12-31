@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 코티등록점검 — 코티 명세 이름 → 단품 → 세트품(판매 상품) → 매출처가 이어지는지, 영림원 등록에 필요한 칸이 찼는지 본다(PC·폰 같은 화면). 쓰는 것 = 명세 상품명 ↔ 단품 연결 하나, 영림원에는 쓰지 않는다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.1
+     v1.2.1(12-31): 단품을 글자로 찾을 때 멈추던 것 고침(단품검색.js 를 안 불렀음).
      v1.2.0(12-31): 사장님 「코티상품명 연결도 할 수 있잖아」 — 「명세 상품명」 = 코티 명세 제품명·규격 → 단품(여기서 고르고 뺌) → 벤더피아 상품명. 연결 전 · 연결됨 · AS · 단품 아님(택배비·현금보상·매입 공제) 차례.
        저장 = `발주역입력_코티출고_단품` 하나(코티단품연결.js — 코티출고.html 누계와 같은 자리·같은 칸). 그 밖은 읽기만.
      v1.1.0(12-31): 사장님 「벤더피아상품명 연결해야 해야지」 — 세트품에 「상품 연결」(저장됨 / 연결 전), 저장된 구성을 보임. 읽기 = `발주역입력_영림원상품연결/연결`(고치는 곳 = 영림원상품연결.html). 단품의 「세트품 N개」 = 그 단품이 든 세트품만 보기.
@@ -69,7 +70,7 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.2.0</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.2.1</div></header>
 <nav class="길"><a href="코티출고.html">← 코티 출고내역</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>코티 등록 점검</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="단품명 · 상품명 · 코드 · 매출처" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
@@ -80,6 +81,7 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}
 <script src="../shared/벤더피아단품단추.js?v=12-28"></script>
 <script src="수입상품등록.js?v=3"></script>
 <script src="코티등록점검.js?v=3"></script>
+<script src="단품검색.js?v=1"></script>
 <script src="코티단품연결.js?v=1"></script>
 <script>
 const 창고 = ['artifacts','vivivic-4b7ef','public','data'], $ = id => document.getElementById(id), 키 = 수입상품등록.키;
