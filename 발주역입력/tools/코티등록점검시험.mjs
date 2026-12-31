@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import fs from 'node:fs';
 await import('../수입상품등록.js'); await import('../코티등록점검.js');
 const { 점검, 이름다름, 열쇠 } = globalThis.코티등록점검;
-const 출고 = fs.readFileSync(new URL('../코티출고.html', import.meta.url), 'utf8'), 저열 = new Function(출고.match(/const 숫 = [^\n]*/)[0] + ';return 열쇠')();
+const 출고 = fs.readFileSync(new URL('../코티단품연결.js', import.meta.url), 'utf8'), 저열 = new Function(출고.match(/const 숫 = [^\n]*/)[0] + ';return 열쇠')();
 for(const t of ['앞상판,뒤상판, 뒤판', '1박스=3,500개', '798*359*18', '가드(1개)', '[교환]침대 4-1']) assert.equal(열쇠(t), 저열(t));   // 코티출고 와 같은 열쇠
 const 칸 = ['구분', '제품명', '규격', '수량', '단가'], 줄 = (...v) => ({ v });
 const 자 = {
@@ -19,7 +19,10 @@ assert.deepEqual(r.단품.map(z => [z.코드, z.이름, z.단가, z.단가때, z
 assert.deepEqual(r.세트.map(g => [g.줄.map(x => x.코드).join(), g.량, g.밖.map(z => z.코드).join()]), [['S1,s2', 7, ''], ['S3', 0, 'W'], ['S4', 0, 'M']]);   // 구성 같은 코드는 한 세트 · 2개씩 든 단품은 나눠 셈 · 중지 뺌
 assert.deepEqual(r.세트[0].줄.map(x => x.몰.map(m => m.몰)), [['스마트스토어', '롯데백화점 수원'], ['카페24']]);   // 협찬은 매출처 아님
 assert.deepEqual(r.세트[0].줄[0].판매가.map(p => p.값), ['1000', '']);
-assert.deepEqual(r.문제.map(g => [g.말, g.줄.map(x => x.코드 || x.명).join()]), [['이름과 다른 단품이 연결됨', 'S3'], ['영림원에 없는 다른 단품이 든 세트품', 'W,M'], ['매출처 확인 안 됨', 'S3,S4'], ['단품에 연결 안 된 명세 이름', '택배비']]);
+assert.deepEqual(r.문제.map(g => [g.말, g.줄.map(x => x.코드 || x.명).join()]), [['이름과 다른 단품이 연결됨', 'S3'], ['영림원에 없는 다른 단품이 든 세트품', 'W,M'], ['매출처 확인 안 됨', 'S3,S4']]);
+assert.deepEqual(r.명세.map(y => [y.명, y.줄, y.수, y.갈래, y.코드들.join()]), [['침대-1', 2, 6, '연결됨', 'B1'], ['침대-2', 1, 3, '연결됨', 'b2'], ['택배비', 1, 1, '단품 아님', ''], ['보호캡', 1, 1, '단품 아님', ''], ['as침대', 1, 1, 'AS', 'kt-as'], ['[교환]침대-1', 1, 1, '연결됨', 'B1']]);
+const 안 = 점검({ ...자, 연결:자.연결.slice(1) });   // 연결을 빼면 연결 전으로
+assert.deepEqual([안.명세[0].갈래, 안.문제.at(-1).말, 안.문제.at(-1).줄.map(x => x.명).join()], ['연결 전', '단품에 연결 안 된 명세 이름', '침대-1']);
 const 이 = 점검({ ...자, 링크:{ s2:{ 상품명:'침대', 단품:[{ 코드:'B1', 수:1 }, { 코드:'b2', 수:3 }] } } });   // 상품명째 하나만 저장 → 같은 이름·구성 코드도 이어짐, 저장된 구성을 보임
 assert.deepEqual(이.세트.map(g => [g.줄.map(x => x.이음).join(), g.구성.map(z => z.코드 + z.수).join()]), [['true,true', 'B11,b23'], ['false', 'B11,W1'], ['false', 'B11,b21,M1']]);
 assert.equal(이름다름('침대 SS 좌형 (가드1개)', ['전측판 (좌형)', '가드 일반형_크림버치']), null);
