@@ -20,6 +20,7 @@ import re, sys, os, json, time, hashlib, unicodedata, collections
 발주처 = {
     'YIJIAYI': ['E공장1-YIJIAYI'],
     'E공장1-AMT (수입)': ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'],
+    '제헤우드': ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'],
     'Sung-E': ['OK-E공장Sung'], 'Tongda': ['E공장3-Tongda'], 'Greenbell': ['E공장3-Greenbell'],
     '사이공': ['E공장3 -saigon', 'E공장3 -q-origins'], '쏜까오': ['E공장3-Songao'], 'Weihong': ['본사-사입1(철제다리)'], 'SUNBO': ['본사-사입1(철제다리)'], 'Green Bell': ['E공장3-Greenbell'],
     'KnJ': ['E공장3 -t-KnJ'], 'TSL': ['E공장3 -TSL'], 'SHENGGE': ['E공장3-SHENGGE'], 'SASUN': ['E공장3-SASUN'], 'LEADING': ['E공장3-LD'], 'MAXF': ['E공장3-MAXF'], 'XDC': ['E공장3-XDC'], 'Junan': ['E공장3 -Junan'], 'U-LIKE': ['E공장3-U-LIKE'], 'FY': ['E공장3-FY'], '천진세라믹': ['OK-E공장AMT'],
@@ -376,6 +377,7 @@ def 통다이름(차, t):
     if '북엔드' in t: return ['pbe_iv']
     if re.search('밴드|^band', t): return None if '옐로우' in t else ['mori_Dl']   # 26-160 발주서 밑의 옛 바구니 색 줄
     if re.search('oz plastic chair|플라스틱 의자', t): return ['ozu_C_IV'] if re.search('ivory|아이보리', t) else None
+    if t.startswith('chair') and 차.startswith('25-145'): return ['ozu_C_IV']   # 같은 차수 발주서의 의자가 오즈 아이보리 하나(2025-12-16 입고)
     if re.search('^pencil holder(?! parts)|회전 ?연필꽂이', t): return ['pod_W']
     if not re.search('바구니|basket', t): return None
     크 = 첫(t, [('mini', 'Mi'), (r'\b(bl|xl)\b|400x280', '4'), (r'350x240x270|\bl\b|basket-l', '32'), (r'350x240x180|\bm\b|basket-m', '31'), (r'180\*130|\bs\b|basket-s', 'S')])
@@ -438,6 +440,10 @@ def 이름짝(거, 차, 글, 서류=''):
     t = ' '.join(unicodedata.normalize('NFKC', 엔(글)).lower().split())
     if 거 in ('사이공', '쏜까오'): return 사이공이름(거, 차, t, 서류)
     if 거 == 'Tongda': return 통다이름(차, t)
+    if 거 == '제헤우드':   # 25년 CI 의 옛 코드 — 3단 오픈과 더블 오픈이 같은 코드(W03)라 이름으로. 2025-12-19 · 2026-01-12 · 2026-02-11 입고와 품목·수량 같음
+        색 = 첫(t, [('w03c', 'C'), ('w03b', 'B')])
+        if 색 and re.search('op(en|ne) 3s', t): return [f"myB_{'DO' if re.search('d-op(en|ne)', t) else 'O'}3{색}"]
+        return 첫(t, [('kids book cart', ['toto_bc']), ('kids toy cart', ['toto_tc']), ('bookshelf 3s.c type.*black|gro3c.b', ['groC_B']), ('bookshelf 3s.c type.*white|gro3c.w', ['groC_W'])])
     if 거 in ('KnJ', 'TSL', 'SHENGGE', 'SASUN', 'LEADING', 'MAXF', 'XDC', 'Junan', 'U-LIKE', 'FY', '천진세라믹'): return 의자이름(거, 차, t, 서류)
     if 거 in ('Weihong', 'SUNBO', 'Green Bell'): return 낱개이름(거, t)
     if 거 == '청아(Hong-S)': return 모리이름(차, t)
@@ -816,6 +822,7 @@ def 시험():
     assert 플[0]['나눔'] == {f'flw{a}_{c}': 30 for a in ('B10', 'F10', 'L') for c in 'BW'} and 플[0]['양'] == 60 and '나눔' not in 플[1]
     for 거, 차, 글, 서, 답 in [('KnJ', '25-145-K&J-09', 'KJC4398 CH20905B012 BELFAST 023', 'CI', ['Bia_W_IV']), ('KnJ', '25-145-K&J-09', 'KJC4398-1 CH20905B012', 'CI', ['Bia_C_IV']), ('KnJ', '25-170-K&J-10', 'KJC4398-1 white Chrome iron leg', 'CI', ['Bia_W_IV']), ('KnJ', '', 'KJC4398/Chrome_Ivory_BELFAST 023', 'PO', ['Bia_C_IV']),
                               ('KnJ', '', 'KJC205 pu covered seat. Cream K-2TP', 'CI', ['94_stayC']), ('KnJ', '', 'KJCT5235 glass table top，chrome', 'CI', ['arcq_11h', 'ar_11leg']), ('KnJ', '', '/ Only Frame', 'CI', None), ('KnJ', '', 'KJC4456-1/Ivory NO.1', 'PO', None), ('TSL', '', 'SC58-1 SHANGHAI0973.0132(Ivory)', 'CI', ['lua_iv']),
+                              ('제헤우드', '', 'myB_W03C Tori mybook opne 3s', 'CI', ['myB_O3C']), ('제헤우드', '', 'myB_W03B Tori mybook D-opne 3s', 'CI', ['myB_DO3B']), ('제헤우드', '', 'gro3C_W Growingfit bookshelf 3s_C Type', 'CI', ['groC_W']), ('제헤우드', '', 'Growingfit end unit 3s', 'CI', None),
                               ('SHENGGE', '', 'Connie TABLE TOP R1', 'CI', None), ('SHENGGE', '', 'LEISURE CHAIR Snug(F-2337) Camel', 'CI', ['snugch_m', 'snugst_m']), ('MAXF', '', 'BAMBOO DIVIDER 240X180 White', 'CI', ['mare18i']), ('LEADING', '', 'Smart sofa (TOV) 黑色迪拉皮', 'CI', ['tovL_ob', 'tovR_ob']), ('Junan', '', '3P WHITE 布', 'CI', ['Am3_le', 'Am3_ri', 'Am3_ba', 'Am3_leg'])]:
         assert 이름짝(거, 차, 글, 서) == 답, (거, 글, 이름짝(거, 차, 글, 서))
     for 거, 차, 글, 답 in [('Sung-E', '', '스퀘어 1800 상판 1800*800*11 R250 * 4 웜그레이 #601', ['Cth18_g']), ('Sung-E', '', '스톤엘 타원형 1400 상판 (+12T MDF) 웜그레이', ['sttwg_14']), ('Sung-E', '', '테디 식탁 무늬목 원형 상판 900*900', None),

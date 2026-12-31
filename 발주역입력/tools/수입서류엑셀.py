@@ -149,7 +149,7 @@ def 시트들(경로):
     raise ValueError(확)
 
 
-PDF업체 = {'KnJ': r'PO_', 'U-LIKE': r'CI,PL', '천진세라믹': r'PO|CIPL'}   # 엑셀 없이 PDF 만 있는 발주서 · CI(파일 이름 꼴)
+PDF업체 = {'KnJ': r'PO_', 'U-LIKE': r'CI,PL', '천진세라믹': r'PO|CIPL', '제헤우드': r'Ordersheet'}   # 엑셀 없이 PDF 만 있는 발주서 · CI(파일 이름 꼴)
 
 
 def PDF시트(경로):
@@ -329,7 +329,11 @@ def 걷기(설정):
             앞 = max((k for k in s['거래처'] if r.startswith(k)), key=len, default=None)
             if not 앞: 모름.add(r.split('/')[0]); continue
             거 = s['거래처'][앞]; 칸 = r.split('/')[1 + 앞.count('/'):]
-            if len(칸) == 1 or 거 == 'HAIBAOTE': 칸 = ['', *칸]
+            if 거 == 'HAIBAOTE':   # 차수가 한 폴더에 섞임 → 파일 이름의 「25-24次」 로 나눔. 차수가 안 적힌 PDF·그림은 안 읽는 것
+                번 = re.search(r'(2\d-\d+)[次차]', 칸[-1])
+                if not 번 and not f.lower().endswith(('.xls', '.xlsx', '.xlsm')): continue
+                칸 = [번[1] if 번 else '', *칸]
+            elif len(칸) == 1: 칸 = ['', *칸]
             하 = re.match(r'(\d+)차', 칸[1]) or re.search(r'Delux-(\d+)', 칸[-1], re.I) if re.search(r'\d+차-\d+차|\d+,\d+차', 칸[0]) else None   # 여러 차수가 한 폴더(11차-19차 · 35,36차)
             모[거, 칸[0], 하[1] if 하 else ''].append(('/'.join(칸[1:]), q))
     if 모름: print('⚠ 연결.json 에 없는 폴더', sorted(모름))
