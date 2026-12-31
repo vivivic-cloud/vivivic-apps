@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 코티등록점검 — 코티 명세 이름 → 단품 → 세트품(판매 상품) → 매출처가 이어지는지, 영림원 등록에 필요한 칸이 찼는지 본다(PC·폰 같은 화면). 쓰는 것 = 명세 상품명 ↔ 단품 연결 하나, 영림원에는 쓰지 않는다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.3.0
+     v1.3.0(12-31): 사장님 「이거 납품은 무조건 여기야」 — 입고 창고 = 「E공장1 -코티가구」 고정. 분류는 입력폼 로그인 전이면 「입력폼 로그인 필요」(빈칸과 구분).
      v1.2.1(12-31): 단품을 글자로 찾을 때 멈추던 것 고침(단품검색.js 를 안 불렀음).
      v1.2.0(12-31): 사장님 「코티상품명 연결도 할 수 있잖아」 — 「명세 상품명」 = 코티 명세 제품명·규격 → 단품(여기서 고르고 뺌) → 벤더피아 상품명. 연결 전 · 연결됨 · AS · 단품 아님(택배비·현금보상·매입 공제) 차례.
        저장 = `발주역입력_코티출고_단품` 하나(코티단품연결.js — 코티출고.html 누계와 같은 자리·같은 칸). 그 밖은 읽기만.
@@ -8,7 +9,7 @@
      v1.0.0(12-31): 사장님 「코티 출고명세에 등록 점검 페이지 만들어」
        읽기 = `발주역입력_코티출고`(금액 = `erp_prices/코티출고_{달}`, 입력폼 로그인) · 연결 `발주역입력_코티출고_단품`(고치는 곳 = 코티출고.html 누계) · `납품내역_상품목록` · `벤더피아연동_주문상품`(올해 판매) · `mdteam_inghome_mall`(매출처, 저절로 안 바뀜 — 벤더피아연동/CLAUDE.md)
          · 판매가 `erp_prices/수입상품등록__판매가` · 등록 상태 `erp_items`(로그인 전 = `발주역입력_입력폼업데이트/상품연결` 마지막 상태). 셈 = 코티등록점검.js + 수입상품등록.js.
-       구매처 = 입력폼에 등록된 값, 없으면 명세를 낸 코티퍼. 입고 창고는 아직 정해진 자리가 없어 늘 빈칸. -->
+       구매처 = 입력폼에 등록된 값, 없으면 명세를 낸 코티퍼. 입고 창고 = 납품창고(고정). -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -70,7 +71,7 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.2.1</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.3.0</div></header>
 <nav class="길"><a href="코티출고.html">← 코티 출고내역</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>코티 등록 점검</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="단품명 · 상품명 · 코드 · 매출처" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
@@ -113,7 +114,8 @@ window.읽기 = async function(){
   $('상태글').hidden = true; 그리기();
 };
 
-const 빈 = v => v ? 글(v) : '<span class="빨">빈칸</span>', 상글 = s => s === '등록됨' || !s ? 글(s) : `<span class="빨">${글(s)}</span>`;
+const 납품창고 = 'E공장1 -코티가구';   /* 12-31 사장님: 코티 단품 납품은 무조건 이 창고 */
+const 빈 = v => v ? 글(v) : '<span class="빨">빈칸</span>', 폼만 = '<i>입력폼 로그인 필요</i>', 분류글 = v => 로그 ? 빈(v) : 폼만, 상글 = s => s === '등록됨' || !s ? 글(s) : `<span class="빨">${글(s)}</span>`;
 const 돈 = v => { const n = Number(String(v).replace(/,/g, '')); return `<span class="단가막">${글(Number.isFinite(n) ? n.toLocaleString() : v)}</span>`; };
 /* 이 명세가 이어진 단품 → 그 단품이 든 벤더피아 상품명(연결 저장된 것) */
 const 상품글 = y => { const 든 = 결.세트.filter(g => g.구성.some(z => y.코드들.some(c => 키(c) === 키(z.코드)))), 이은 = 든.filter(g => g.저장), 코 = y.코드들.filter(c => 결.단품.some(z => 키(z.코드) === 키(c)));
@@ -126,12 +128,12 @@ window.연결바뀜 = k => { if(!셈하기 || !결) return; 결 = 셈하기({});
   const y = 결.명세.find(y => y.k === k), el = y && [...document.querySelectorAll('[data-명]')].find(e => e.dataset.명 === k); if(el) el.innerHTML = 상품글(y); };
 const 단품글 = z => `<article class="줄"><div class="명">${글(z.이름)}<small>${글(z.코드)} · <button type="button" class="세" data-단="${글(z.코드)}">세트품 ${z.세트수}개</button></small></div>
 <div class="잔">${z.명세.map(m => `<div>${글(m.명)}${m.규 ? `<i>${글(m.규)}</i>` : ''}</div>`).join('')}</div>
-<dl><dt>영림원</dt><dd>${상글(z.상태)}</dd><dt>분류</dt><dd>${빈(z.분류)}</dd><dt>구매처</dt><dd>${글(z.구매처)}</dd><dt>입고 창고</dt><dd>${빈('')}</dd><dt>매입 단가</dt><dd>${!로그 ? '<i>입력폼 로그인 필요</i>' : z.단가 === '' ? 빈('') : 돈(z.단가) + ` <small>${+z.단가때.slice(5)}월 명세</small>`}</dd></dl></article>`;
+<dl><dt>영림원</dt><dd>${상글(z.상태)}</dd><dt>분류</dt><dd>${분류글(z.분류)}</dd><dt>구매처</dt><dd>${글(z.구매처)}</dd><dt>입고 창고</dt><dd>${글(납품창고)}</dd><dt>매입 단가</dt><dd>${!로그 ? 폼만 : z.단가 === '' ? 빈('') : 돈(z.단가) + ` <small>${+z.단가때.slice(5)}월 명세</small>`}</dd></dl></article>`;
 const 세트글 = g => { const 판 = g.줄.flatMap(r => r.판매가 || []), 찬 = 판.filter(p => p.값).length;
   return `<article class="줄"><div class="명">${글(g.명)}<small>올해 판매 ${g.량.toLocaleString()}개</small></div>
 <div class="잔">${g.구성.map(z => `<div>${글(z.이름)}${z.수 > 1 ? ` × ${z.수}` : ''}<i>${글(z.코드)}</i>${z.밖 && z.상태 !== '등록됨' ? ' ' + 상글(z.상태) : ''}</div>`).join('')}</div>
 <div class="잔">${g.줄.map(r => `<div><b>${글(r.코드)}</b>${r.다름 ? ' <span class="빨">이름과 다름</span>' : ''}<small>${r.몰.length ? 글(r.몰.map(m => m.몰).join(', ')) : '<span class="빨">매출처 확인 안 됨</span>'}</small></div>`).join('')}
-<dl><dt>상품 연결</dt><dd>${g.줄.every(r => r.이음 || r.다름) ? '저장됨' : '<span class="빨">연결 전</span>'}</dd><dt>영림원</dt><dd>${상글(g.상태)}</dd><dt>분류</dt><dd>${빈(g.분류)}</dd><dt>판매가</dt><dd>${!로그 ? '<i>입력폼 로그인 필요</i>' : 판.length && 찬 === 판.length ? `매출처 ${찬}곳` : `<span class="빨">${판.length ? `매출처 ${판.length}곳 중 ${판.length - 찬}곳 빈칸` : '빈칸'}</span>`}</dd></dl></div></article>`; };
+<dl><dt>상품 연결</dt><dd>${g.줄.every(r => r.이음 || r.다름) ? '저장됨' : '<span class="빨">연결 전</span>'}</dd><dt>영림원</dt><dd>${상글(g.상태)}</dd><dt>분류</dt><dd>${분류글(g.분류)}</dd><dt>판매가</dt><dd>${!로그 ? 폼만 : 판.length && 찬 === 판.length ? `매출처 ${찬}곳` : `<span class="빨">${판.length ? `매출처 ${판.length}곳 중 ${판.length - 찬}곳 빈칸` : '빈칸'}</span>`}</dd></dl></div></article>`; };
 const 문글 = g => `<h2>${글(g.말)} ${g.줄.length}</h2>${g.줄.map(r => `<div class="문"><div>${글(r.명)}<small>${글(r.코드)}</small></div><span>${글(r.값)}</span></div>`).join('')}`;
 
 function 거르기(){
