@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict'; import { createRequire } from 'node:module';
+const { 짓기, 줄들 } = createRequire(import.meta.url)('../상품매출처.js');
+const 벤 = JSON.stringify({ 매출처: ['사방넷', '쿠팡로켓', '오프라인'], 몰: ['스마트스토어', '카페24', '신세계몰(신)'], 줄: [['책상', [['A1', 1, [0, 2], [0, 1, 2]], ['a2', 1, [1], []]]]] });
+const 매 = 짓기({ info: { n: 2 }, c1: { j: 벤.slice(0, 40) }, c2: { j: 벤.slice(40) }, sabang: { j: JSON.stringify({ 몰: ['스마트스토어', 'Cafe24(신) 유튜브쇼핑', '쿠팡'], 코드: { a1: [[0], [1, 2]] } }) } });
+assert.deepEqual(매('A1 '), { 몰: ['스마트스토어', '카페24'], 벤: ['신세계몰', '오프라인'], 전: ['쿠팡'] });
+assert.deepEqual(매('A2'), { 몰: [], 벤: ['쿠팡로켓'], 전: [] });
+assert.deepEqual(매('없음'), { 몰: [], 벤: [], 전: [] });
+const 상 = { x: [{ 코드: 'A1', 이름: '책상', 상태: '판매중' }, { 코드: 'z', 이름: '옛 책상', 상태: '중지' }, { 코드: 's', 이름: '세트', 상태: '판매중' }, { 코드: 'q', 이름: '박*님 개인결제', 상태: '판매중' }], y: [{ 코드: 'a2', 이름: '책상 ', 상태: '판매중' }] };
+const 줄 = 줄들(['x', 'y'], c => 상[c] || [], 매);
+assert.deepEqual(줄.map(r => r.이름), ['책상', '세트']); assert.deepEqual(줄[0].코드들, ['A1', 'a2']);
+assert.deepEqual(줄[0].벤, ['신세계몰', '오프라인', '쿠팡로켓']); assert.deepEqual(줄들(['x'], c => 상[c], null)[0].몰, []);
+console.log('상품매출처 시험 통과');
