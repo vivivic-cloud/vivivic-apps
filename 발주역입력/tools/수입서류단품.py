@@ -22,6 +22,7 @@ import re, sys, os, json, time, hashlib, unicodedata, collections
     'E공장1-AMT (수입)': ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'],
     'Sung-E': ['OK-E공장Sung'], 'Tongda': ['E공장3-Tongda'], 'Greenbell': ['E공장3-Greenbell'],
     '사이공': ['E공장3 -saigon', 'E공장3 -q-origins'], '쏜까오': ['E공장3-Songao'], 'Weihong': ['본사-사입1(철제다리)'], 'SUNBO': ['본사-사입1(철제다리)'], 'Green Bell': ['E공장3-Greenbell'],
+    'KnJ': ['E공장3 -t-KnJ'], 'TSL': ['E공장3 -TSL'], 'SHENGGE': ['E공장3-SHENGGE'], 'SASUN': ['E공장3-SASUN'], 'LEADING': ['E공장3-LD'], 'MAXF': ['E공장3-MAXF'], 'XDC': ['E공장3-XDC'], 'Junan': ['E공장3 -Junan'], 'U-LIKE': ['E공장3-U-LIKE'], 'FY': ['E공장3-FY'],
     '청아(Hong-S)': ['OK-모리Hong-S'], '청아(RH)': ['E공장3-CHB'], '청아(S-Hong)': ['E공장3-CHB'],
     'CASO': ['E공장3-CASO'], 'DP': ['E공장3 -DP'], 'DELUX': ['E공장3-DELUX'], 'ERGOTEK': ['E공장3-ERGOTEK'], 'HAPPYCO': ['E공장2 -HPO', 'OK-그로브HPO'], 'HAIBAOTE': ['E공장1 -HBT'],
     **{k: ['E공장3 -saigon', 'E공장3 -q-origins', 'E공장3-Songao'] for k in ('사이공(PTP_1)', '사이공(PTP_2)', '사이공(Songao)')},
@@ -93,6 +94,7 @@ def 이름붙이기(파일들, 줄들, 정, 결, 단품, 거=''):
         갈 = {'이름': [], '크기': [], '색': [], '코드': []}
         for h in 글칸:
             t = ' '.join((엔(v.get(h)) or 덧.get(h, '')).split())
+            if 거 == 'KnJ': t = re.sub(r'\s*\b(?:CH|TA)2\d{4}[A-Z]\d{3}\b', '', t)   # 제조번호는 이름이 아님 — 같은 의자가 차수마다 다른 줄이 되지 않게
             if not t or re.fullmatch(r'n/?m', t, re.I) or re.fullmatch(r'zh#', h, re.I): continue
             k = '색' if h == '(이름 없는 칸)' else '코드' if re.search(r'code|벤더코드', h, re.I) else '색' if re.search(r'colou?r|色|컬러', h, re.I) else '크기' if re.search(r'size|사이즈|尺寸|dimension', h, re.I) else '이름'
             if t not in 갈[k]: 갈[k].append(t)
@@ -373,6 +375,8 @@ def 통다이름(차, t):
     """Tongda 토리 바구니 — 크기(BL·L·M·S·Mini) + 색. 26-003 CI 는 색이 없음(발주서에서 수량 있는 색이 하나뿐 · 2026-02-19 입고와 같음)"""
     if '북엔드' in t: return ['pbe_iv']
     if re.search('밴드|^band', t): return None if '옐로우' in t else ['mori_Dl']   # 26-160 발주서 밑의 옛 바구니 색 줄
+    if re.search('oz plastic chair|플라스틱 의자', t): return ['ozu_C_IV'] if re.search('ivory|아이보리', t) else None
+    if re.search('^pencil holder(?! parts)|회전 ?연필꽂이', t): return ['pod_W']
     if not re.search('바구니|basket', t): return None
     크 = 첫(t, [('mini', 'Mi'), (r'\b(bl|xl)\b|400x280', '4'), (r'350x240x270|\bl\b|basket-l', '32'), (r'350x240x180|\bm\b|basket-m', '31'), (r'180\*130|\bs\b|basket-s', 'S')])
     색 = 첫(t, [('米|베이지', 'B'), ('黄|옐로우', 'Y'), ('绿|그린', 'G'), ('褐|브라운', 'A'), ('桔|오렌지', 'O'), ('玫|마젠타', 'M')]) or ({'31': 'A'}.get(크, 'B') if 크 and 차.startswith('26-003') else '')
@@ -387,11 +391,48 @@ def 낱개이름(거, t):
     return ['toto_mat'] if t.startswith('mat') else None
 
 
+def 의자이름(거, 차, t, 서류):
+    """나스 비빅 「26년(수입)」 의 의자·소파·파티션 업체(12-31) — 공장 품번 + 색. 품번 뜻은 발주서 한글 이름, 상판·다리처럼 나뉜 단품은 2026년 입고로 확인"""
+    if 거 not in ('SASUN', 'XDC') and re.search(r'spare|sample|only frame|a/s parts|cushion|table top r\d|\bcover\b|hardware|carton|swatch|mold|connector', t): return None
+    if 거 == 'KnJ':
+        품 = re.search(r'\b(?:kjct?|pp)(\d{3,4})(-1)?', t)
+        if not 품: return None
+        n, 하 = 품[1], bool(품[2]); 색 = 첫(t, [('walnut|월넛', 'w'), ('mostaza|mustard', 'my'), ('yellow|옐로우', 'ye'), ('gr[ae]y|그레이', 'gr'), ('black|블랙', 'bl'), ('natural|wood color|내추럴|네추럴', 'n'), ('ivory|아이보리|beige', 'iv')])
+        if n == '205': return 첫(t, [('k-2tp', ['94_stayC']), ('a-?4tp', ['94_stayB'])])
+        if n == '4398':   # 발주서는 -1 이 화이트 다리인데 CI 는 09-A 만 거꾸로(발주 120·50 = 입고 화이트 120·실버 50)
+            return ['Bia_C_IV' if ('chrome_' in t if 서류 == 'PO' else 하 and '-09' in 차) else 'Bia_W_IV']
+        if n == '4455': return {'iv': ['kech_gr' if 'ch20906c004' in t else 'kech_iv'], 'gr': ['kech_gr'], 'ye': ['kech_ye']}.get(색)   # 제조번호 …C004 는 26-040 발주서에서 그레이(입고도 그레이), CI 글만 아이보리
+        if n == '5248': return [f"bruno_{'w' if 하 or 색 == 'w' else 'n'}"]
+        if n == '5249': return [f"brunoA_{'w' if 하 or 색 == 'w' else 'n'}"]
+        if n == '4457': return {'w': ['elC_WN'], 'bl': ['elC_BL'], 'n': ['elC_NA']}.get(색)
+        if n == '6816': return ['moch_my'] if 색 == 'my' else ['moch_cb'] if 색 == 'iv' else None
+        return None if 하 else {'659': ['94_stchC'] if 'k-2tp' in t else None, '503': ['94velNWB'] if '72575' in t else None, '4456': ['kebe_iv'], '6945': ['cuch_cb'], '100': ['ozu_C_IV'],
+                               '5233': ['arc_8h', 'ar_8leg'], '5234': ['arcq_8h', 'arq_8leg'], '5235': ['arcq_11h', 'ar_11leg']}.get(n)
+    if 거 == 'TSL':
+        if 'black backrest' in t: return None
+        return 첫(t, [('sc53.*(023|ivory)', ['94_moIV']), ('sc53.*044', ['94_moY']), ('sc53.*037', ['94_moDG']), ('sc53.*035', ['94_moNA']), ('sc58-1.*ivory', ['lua_iv']), ('sc58.*ivory', ['luc_iv']), ('sc58.*0583.*루카', ['luc_lg']), ('sc81.*walnut', None), ('sc81', ['neo_gb'])])
+    if 거 == 'SHENGGE':
+        색 = 첫(t, [('cream', 'c'), ('camel', 'm')]); 의 = 첫(t, [('snug', 'snug'), ('karren', 'kar')])
+        if 의: return [f'{의}ch_{색}', f'{의}st_{색}'] if 색 else None   # 의자 한 줄 = 의자 + 발받침(footrest 줄이 밑에)
+        return 첫(t, [(r'connie.*\br1\b', ['con_6SC', 'con_6leg', 'coni_600']), (r'connie.*\br2\b', ['con_8SC', 'con_8leg', 'coni_800'])])
+    if 거 == 'SASUN': return 첫(t, [('900247', ['benu_c']), ('xm2303-c', ['rodinn_c']), ('swivel armchair.*(navy|blue)', ['roa_dn']), ('swivel armchair', ['roa_c'])])
+    if 거 == 'LEADING': 색 = 첫(t, [('onyx|black|黑色', 'ob'), ('minimal|brown|浅棕', 'mb'), ('amber|graphite|石墨', 'as')]); return [f'tovL_{색}', f'tovR_{색}'] if 색 and 'smart sofa' in t else None
+    if 거 == 'MAXF':
+        크, 색 = 첫(t, [('240 ?x ?200', '20'), ('240 ?x ?180', '18'), ('200 ?x ?150', '15')]), 첫(t, [('wooden', 'n'), ('black', 'b'), ('white', 'i'), ('taupe', 't')]); return [f'mare{크}{색}'] if 크 and 색 else None
+    if 거 == 'XDC': return 첫(t, [('seat: ?black|black version', ['core_bl']), ('seat: ?beige', ['core_be']), (r'\bblack\b', ['core_bl']), (r'\bwhite\b', ['core_be'])])   # CI 의 white = 발주서 흰 틀 + 베이지 좌판
+    if 거 == 'Junan':   # CI 의 5P·4P·3P = 발주서의 6인·4인·3인(26-112 · 입고 19·5·2세트)
+        if 'right armrest' in t: return ['Am6_ri']
+        벌 = 첫(t, [(r'\b5p\b', ('6', 'le ri mi co ba leg')), (r'\b4p\b', ('4', 'le ri mi ba leg')), (r'\b3p\b', ('3', 'le ri ba leg'))]); return [f'Am{벌[0]}_{x}' for x in 벌[1].split()] if 벌 else None
+    if 거 == 'U-LIKE': return 첫(t, [('w-09', ['ric_hbr', 'ri_legbr']), ('w-07', ['ric_hbk', 'ri_legbk']), ('mc-01', ['riP_hw', 'riP_legw'])])   # 2026-02-04 입고 56·30·56
+    return ['momo_bag'] if 'momo' in t else None
+
+
 def 이름짝(거, 차, 글, 서류=''):
     """서류 글 → 단품코드들(같은 코드가 둘 = 1줄에 2개) 또는 None"""
     t = ' '.join(unicodedata.normalize('NFKC', 엔(글)).lower().split())
     if 거 in ('사이공', '쏜까오'): return 사이공이름(거, 차, t, 서류)
     if 거 == 'Tongda': return 통다이름(차, t)
+    if 거 in ('KnJ', 'TSL', 'SHENGGE', 'SASUN', 'LEADING', 'MAXF', 'XDC', 'Junan', 'U-LIKE', 'FY'): return 의자이름(거, 차, t, 서류)
     if 거 in ('Weihong', 'SUNBO', 'Green Bell'): return 낱개이름(거, t)
     if 거 == '청아(Hong-S)': return 모리이름(차, t)
     if 거 == 'Sung-E': return 세라믹이름(t)
@@ -485,6 +526,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
                 if v.get(h): 이은[h] = 엔(v[h])
                 elif 이은.get(h) and (양 is not None and F.get('시트') != '표 PDF' and not 색표 or h in r.get('합', ()) and (양 is not None or 거 == 'Sung-E')): 덧 += ' ' + 이은[h]; 덧칸[h] = 이은[h]
         if 거 == 'HAIBAOTE' and v.get('N.O') and 번쌍[r['f'], 줄이름(v)] > 1: 글칸 = [*글칸, 'N.O']   # 이름·크기가 같은 두 제품 = 품번으로 가름(IN063 ↔ IN067)
+        if 거 == 'LEADING': 글칸 = [*글칸, *칸(열, 'material')]; 글 = ' '.join(엔(v[h]) for h in 글칸 if v.get(h))   # 토브소파 색은 재질 칸에만 있음
         모 = 모리짝(v) if 거 == '청아(Hong-S)' and F['서류'] == 'CI' else None
         if 거 == '청아(Hong-S)' and F['서류'] == 'CI' and 엔(v.get('(이름 없는 칸)')).lower() in ('oat beige', 'soft mustard'): 글칸 = [*글칸, '(이름 없는 칸)']
         코 = []
@@ -766,6 +808,10 @@ def 시험():
     플단 = {k: (k, k) for x in 플로우세트.values() for k in x}
     플 = 잇기([{'차수': '해피코 25-17차', '서류': 'CI', '파일': 'a', '열': ['Description of goods', 'ITEM NO', 'QUANTITY']}, {'차수': '해피코 26-1차', '서류': 'CI', '파일': 'b', '열': ['Description of goods']}], [{'f': 0, '값': {'Description of goods': 'Flow Desk 1000', 'ITEM NO': 'flw10', 'QUANTITY': q}} for q in ('60', '50')] + [{'f': 1, '값': {'Description of goods': 'Daiko bed'}}], 플단, {}, 거='HAPPYCO')
     assert 플[0]['나눔'] == {f'flw{a}_{c}': 30 for a in ('B10', 'F10', 'L') for c in 'BW'} and 플[0]['양'] == 60 and '나눔' not in 플[1]
+    for 거, 차, 글, 서, 답 in [('KnJ', '25-145-K&J-09', 'KJC4398 CH20905B012 BELFAST 023', 'CI', ['Bia_W_IV']), ('KnJ', '25-145-K&J-09', 'KJC4398-1 CH20905B012', 'CI', ['Bia_C_IV']), ('KnJ', '25-170-K&J-10', 'KJC4398-1 white Chrome iron leg', 'CI', ['Bia_W_IV']), ('KnJ', '', 'KJC4398/Chrome_Ivory_BELFAST 023', 'PO', ['Bia_C_IV']),
+                              ('KnJ', '', 'KJC205 pu covered seat. Cream K-2TP', 'CI', ['94_stayC']), ('KnJ', '', 'KJCT5235 glass table top，chrome', 'CI', ['arcq_11h', 'ar_11leg']), ('KnJ', '', '/ Only Frame', 'CI', None), ('KnJ', '', 'KJC4456-1/Ivory NO.1', 'PO', None), ('TSL', '', 'SC58-1 SHANGHAI0973.0132(Ivory)', 'CI', ['lua_iv']),
+                              ('SHENGGE', '', 'Connie TABLE TOP R1', 'CI', None), ('SHENGGE', '', 'LEISURE CHAIR Snug(F-2337) Camel', 'CI', ['snugch_m', 'snugst_m']), ('MAXF', '', 'BAMBOO DIVIDER 240X180 White', 'CI', ['mare18i']), ('LEADING', '', 'Smart sofa (TOV) 黑色迪拉皮', 'CI', ['tovL_ob', 'tovR_ob']), ('Junan', '', '3P WHITE 布', 'CI', ['Am3_le', 'Am3_ri', 'Am3_ba', 'Am3_leg'])]:
+        assert 이름짝(거, 차, 글, 서) == 답, (거, 글, 이름짝(거, 차, 글, 서))
     for 거, 차, 글, 답 in [('Sung-E', '', '스퀘어 1800 상판 1800*800*11 R250 * 4 웜그레이 #601', ['Cth18_g']), ('Sung-E', '', '스톤엘 타원형 1400 상판 (+12T MDF) 웜그레이', ['sttwg_14']), ('Sung-E', '', '테디 식탁 무늬목 원형 상판 900*900', None),
                           ('청아(Hong-S)', '모리침대 1차', 'SS 헤드+풋(2P) Oat beige', ['moSS_6b', 'moSS_6b']), ('청아(Hong-S)', '모리침대 10차', 'Medium pocket guard & door (Left) - 735 Oat beige', ['moSS_LD7bg']), ('청아(Hong-S)', '모리침대 7차', 'ㄱ자 브라켓(꺽쇠) / 8控', ['mori_a1']),
                           ('청아(RH)', '플로라 26-3차', 'SOFA (Left) 4인', ['NFlo_le']), ('청아(RH)', '플로라 19차', 'STOOL', ['Flora_st']), ('청아(RH)', '플로라 26-3차', 'SOFA 1P', ['Flora_1s']), ('DP', '', 'MGM16 1600*2000*160', ['cool16K']), ('DP', '', 'COVER FOR MGM16 1600*2000*160', None),

@@ -32,7 +32,7 @@ import 수입서류단품 as 단품도구
 돈표 = re.compile(r'[¥￥$€£]|&yen;|(?:^|[^a-z])(?:cny|usd|rmb)(?:$|[^a-z])', re.I)
 연락말 = re.compile(r'\btel\b|\bfax\b|phone|mobile|e-?mail|@|attn|contact|담당|联系人|电话|手机|先生|小姐', re.I)
 계좌말 = re.compile(r'^\s*(?:bene|bank|swift|account|a/c|开户|收款|银行)', re.I)   # 송금 계좌 글 — 여기부터 표 끝(창고에 안 씀)
-합계말 = re.compile(r'total|合计|總計|总计|小计|합계', re.I)
+합계말 = re.compile(r'total(?!\s*height)|合计|總計|总计|小计|합계', re.I)
 머리말 = re.compile(r'goods|marks|c/t|meas|cbm|n\.w|g\.w|unit|price|amount|fob|qty|quantity|수량|数量|pcs|product|desc|제품명|품명|品名|code|color|컬러|size|사이즈|尺寸|model|item', re.I)
 날짜꼴 = [(re.compile(r'(?<!\d)(20\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)'), lambda m: (m[1], m[2], m[3])),
          (re.compile(r'(20\d\d)[.\-/]+(\d{1,2})[.\-/]+(\d{1,2})'), lambda m: (m[1], m[2], m[3])),
@@ -56,7 +56,7 @@ def 날짜(s):
 
 
 PO제목 = re.compile(r'^\W*(purchase order|order preparation|PO NO\.\s*$)', re.I)   # 키노 발주서는 제목 없이 「PO NO.」 만
-CI제목 = re.compile(r'^\W*(comm*ercial|cermercial)\s*invoice\W*(\(인보이스\))?$|^\W*(ING[\d\-]+次)?\s*invoice\W*$', re.I)
+CI제목 = re.compile(r'^\W*(comm*ercial|cermercial)\s*invoice\W*(\(인보이스\))?$|^\W*(ING[\d\-]+次)?\s*invoice\W*$|^\W*commercial\s+invoice\s*(\n|& packing list$)', re.I)   # TSL 은 제목 칸 둘째 줄에 날짜, 모모 가방은 포장 목록과 한 장
 딴제목 = re.compile(r'^\W*(pro|per)forma\s*invoice|^\W*order form|^\W*sales contract|packing list', re.I)
 뺀이름 = re.compile(r'(^|/)OLD(/|$)|确认用|확인용|검수필요', re.I)   # 옛 초안 · 확인하려고 적은 사본
 이름없음 = '(이름 없는 칸)'
@@ -145,7 +145,21 @@ def 시트들(경로):
             if c.ctype == xlrd.XL_CELL_DATE: return xlrd.xldate_as_datetime(c.value, wb.datemode).strftime('%Y-%m-%d')
             return 글(c.value)
         return [(ws.name, 합치기([[칸(c) for c in ws.row(i)] for i in range(ws.nrows)], ws.merged_cells, {i for i, d in ws.rowinfo_map.items() if d.hidden})) for ws in wb.sheets() if ws.visibility == 0]
+    if 확 == 'pdf': return PDF시트(경로)
     raise ValueError(확)
+
+
+PDF업체 = {'KnJ': r'PO_', 'U-LIKE': r'CI,PL'}   # 엑셀 없이 PDF 만 있는 발주서 · CI(파일 이름 꼴)
+
+
+def PDF시트(경로):
+    """PDF 첫 장 → 엑셀 시트와 같은 꼴. 표 줄이 없으면(U-LIKE 인보이스) 「품번 … 수량 상자 $」 글에서"""
+    import pdfplumber
+    with pdfplumber.open(경로) as d: 글자 = d.pages[0].extract_text(); 표들 = [t for t in d.pages[0].extract_tables() if len(t[0]) > 3]
+    위 = [[x] for x in 글자.split('\n')[:14]]
+    if 표들: return [('PDF', 위 + [[re.sub(r'^(?:#|\d{1,2})(?=(?:KJ|PP|OC)[A-Z]*\d)|^o\. (?=Item)', '', c or '') for c in r] for r in 표들[0]])]   # KnJ 는 번호 칸이 품번 칸에 붙어 읽힘
+    줄 = [[m[1], 'TABLE', s[1], n[1]] for m in re.finditer(r'(UCT\d{5})(.*?)(?=UCT\d{5}|Total PCS)', 글자, re.S) if (n := re.search(r'(\d+) \d+ \$', m[2])) and (s := re.search(r'\b((?:W|MC)-\d\d)\b', re.sub(r'(W|MC)-\s.*?\n(\d\d)\n', r'\1-\2 ', m[2], flags=re.S)))]
+    return [('PDF', 위 + [['Item No.', 'DESCRIPTION', 'COLOR', 'QUANTITY(PCS)'], *줄])]
 
 
 비용말 = re.compile(r'inspection|검수비|deduct|reduce|blance|balance|deposit|compensation|claim|defect', re.I)   # 합계 밑 돈 셈 줄
@@ -196,6 +210,7 @@ def 뽑기(rows):
                 if 줄 and 빈 >= 2 and not 합계뒤 and not any(합(q, 줄) for q in rows[i:끝]): break   # 합계 줄이 없는 표 = 빈 줄 둘이 끝
                 continue
             빈 = 0
+            if any(v.strip() == 'SUB' for v in r if v): continue   # 마레 디바이더 발주서의 크기별 소계
             if 소계(r): 소계칸 = next(c for c, v in enumerate(r) if '구성별 합계' in (v or '')); continue
             if 소계칸 is not None and r[소계칸] is 위합: continue
             소계칸 = None
@@ -313,7 +328,7 @@ def 걷기(설정):
     if 모름: print('⚠ 연결.json 에 없는 폴더', sorted(모름))
     거래처 = collections.defaultdict(list)
     for (거, 폴, 하), 들 in sorted(모.items()):
-        거래처[거].append({'차수': 차수이름(거, 폴, 하, [x for x, _ in 들]), '엑셀': [(x, q) for x, q in sorted(들) if x.lower().endswith(('.xls', '.xlsx', '.xlsm'))]})
+        거래처[거].append({'차수': 차수이름(거, 폴, 하, [x for x, _ in 들]), '엑셀': [(x, q) for x, q in sorted(들) if x.lower().endswith(('.xls', '.xlsx', '.xlsm')) or 거 in PDF업체 and x.lower().endswith('.pdf') and re.search(PDF업체[거], x)]})
     for 거, 줄 in 거래처.items():
         assert len({c['차수'] for c in 줄}) == len(줄), ('같은 차수 이름', 거, [c['차수'] for c in 줄])
         줄.sort(key=lambda c: [int(n) for n in re.findall(r'\d+', c['차수'])][:3])
@@ -335,7 +350,7 @@ def 스티커(시트):
     return 나
 
 
-겹침업체 = {'사이공', '쏜까오', 'Tongda', 'Weihong', 'SUNBO', 'Green Bell', 'Craft&Gifts'}
+겹침업체 = {'사이공', '쏜까오', 'Tongda', 'Weihong', 'SUNBO', 'Green Bell', 'Craft&Gifts', 'SHENGGE', 'LEADING', 'XDC'}
 
 
 def 겹침빼기(모음):
@@ -358,7 +373,8 @@ def 읽기(차수들, 거=''):
     """한 거래처 → (모음, 목록 [{차수, PO:[], CI:[]}], 못 가린 시트들)"""
     모음 = {'파일들': [], '줄': [], '스티커': {}}; 목 = [{'차수': c['차수'], 'PO': [], 'CI': []} for c in 차수들]; 못 = []; 본 = set()
     for c, 자 in zip(차수들, 목):
-        for 이, 길 in c['엑셀']:
+        for 이, 길 in sorted(c['엑셀'], key=lambda x: x[0].lower().endswith('.pdf')):
+            if 이.lower().endswith('.pdf') and 자['PO' if 거 == 'KnJ' else 'CI'] and any(not x['이름'].lower().endswith('.pdf') for x in 자['PO' if 거 == 'KnJ' else 'CI']): continue   # 엑셀이 있으면 엑셀만
             if re.search(r'外箱|标签|QR', 이, re.I):
                 for x in 스티커(시트들(길)):
                     if x not in 모음['스티커'].setdefault(c['차수'], []): 모음['스티커'][c['차수']].append(x)
@@ -367,6 +383,7 @@ def 읽기(차수들, 거=''):
             for 시트, rows in 시트들(길):
                 g = 시트갈래(rows); 파 = 이.split('/')[-1]
                 if g == 'CI' and re.search(r'(^|[^A-Z])PI([^A-Z]|$)', 파) and not re.search(r'(^|[^A-Z])CI([^A-Z]|$)', 파): g = ''   # PI 파일에 든 INVOICE 시트
+                if 거 == 'LEADING' and 'CI,PL' in 파 and any('PROFORMA' in v for r in rows[:14] for v in r if v): g = 'CI'   # 토브소파 1차 CI 는 견적서 양식 그대로
                 if not g:
                     if any(any(r) for r in rows): 못.append((c['차수'], 이, 시트))
                     continue
@@ -447,6 +464,7 @@ def 시험():
     assert [r[0] for r in 소[0][2]] == ['가', 'Hardware'], 소
     둘 = 뽑기([['HPC 26-13'], 머[:4], ['가', 'a', '1', ''], ['TOTAL', '', '1', ''], ['HPC 26-14 (59cbm)'], 머[:4], ['나', 'b', '2', ''], ['', '', '2', '']])
     assert [(x[0], len(x[2])) for x in 둘] == [('26-13', 1), ('26-14', 2)] or [(x[0], len(x[2])) for x in 둘] == [('26-13', 1), ('26-14', 1)], 둘
+    assert 시트갈래([['COMMERCIAL  INVOICE\n   Date:2026-01-26']]) == 시트갈래([['COMMERCIAL INVOICE & PACKING LIST']]) == 'CI' and not 합계말.search('total height: 600') and 합계말.search('TOTAL')
     assert 시트갈래([['PURCHASE ORDER']]) == 'PO' and 시트갈래([['COMMERCIAL INVOICE']]) == 'CI' and not 시트갈래([['PROFORMA INVOICE']]) and not 시트갈래([['PACKING LIST']])
     삼 = 머리찾기([['product name', 'type', 'order quantity', 'price', 'Amount'], ['', '', '', '单价(FOB)', ''], ['제품명', '구성별', '발주수량', '단가(FOB)', '합계(금액)'], ['가', 'SS', '10', '19', '190']])
     assert 삼[1] == 3 and 삼[2][2] == 'order quantity 발주수량' and 가격칸(삼[2]) == {3, 4}
