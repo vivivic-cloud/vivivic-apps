@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 수입상품등록 — 업체 품목명 → 구성품 → 상품명 → 매출처들을 한 건으로 모아, 모든 칸이 차면 등록저장. AI 작업자는 등록저장된 것만 보고 영림원에 넣는다(이 쪽은 영림원·입력폼 등록대기로 아무것도 안 보냄).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.3
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.4
+     v1.2.4(12-31): 상품 소분류 = 그 상품에 든 단품들(함께 든 다른 단품까지)의 소분류가 모두 같을 때만 저절로. 갈리면 「구성품과 같게」 단추(부속·철물은 다른 것이 없을 때만). 이름으로 고르는 제안에 낱말 더함
      v1.2.3(12-31): 사장님 「일단 등록에 신경써」 — 공통표의 빈 거래처에 「제안」(`_근거`.거래처제안: 이미 있음 · 새로 등록 · 모자란 정보), 하나씩 또는 「제안 모두 넣기」. 넣어도 저장을 눌러야 남고, 새로 등록할 곳은 영림원에 생길 때까지 빈칸
      v1.2.2(12-31): 사장님 「그럼 수수료율 넣을 필요 없잖아」 — 수수료율·시작일·기준은 넣는 칸이 아니라 「참고(예상)」 글로만, 빈칸·등록저장·확인 필요·영림원 입력 단계에서 뺌(수수료는 매달 정산서 금액으로 따로)
      v1.2.1(12-31): 사장님 「카페24는 (자사몰) 이라고 추가해줘」 — 보이는 이름만(`몰보임`), 저장·주문과 잇는 값은 「카페24」 그대로 · 「자사몰을 수수료없어」 — 0% 뿐인 매출처는 시작일 없이도 됨, 영림원 수수료 단계에서 빠짐
@@ -95,7 +96,7 @@ button.제안{border-style:dashed;color:var(--vg-muted);white-space:normal;text-
 </head>
 <body>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.2.3</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.2.4</div></header>
 <nav class="길"><a href="수입관리.html" id="뒤">← 뒤로</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1 id="제목">수입상품등록</h1>
 <div class="state" id="상태글">읽는 중</div>
@@ -110,7 +111,7 @@ button.제안{border-style:dashed;color:var(--vg-muted);white-space:normal;text-
 <script src="수입단서.js?v=8"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=8"></script>
-<script src="수입상품등록.js?v=6"></script>
+<script src="수입상품등록.js?v=7"></script>
 <script>
 const S = 수입상품등록, 창고 = ['artifacts','vivivic-4b7ef','public','data'], $ = id => document.getElementById(id), 앞말 = '수입상품등록_', 키 = S.키;
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -265,7 +266,7 @@ function 그리기(){
   $('속').innerHTML = `<div class="길">${상태표(지금.상태)}</div>
 <h2>1. 업체 품목명 ${지금.품 ? 이음표(지금.품.상) + (잠김() ? '' : '<button type="button" class="b" id="건잇">단품 연결</button>') : 이음표('서류 없음')}</h2><div class="판"><div class="격">${입('수입업체 거래처', '업체.거래처', 건.업체.거래처, '거래처', { 목록:'거래처들', 넓:1 })}${입('상호 (서류 업체명)', '업체.상호', 건.업체.상호, '상호', { 넓:1 })}${입('업체 품목명', '품목명', 건.품목명, '품목명', { 넓:1 })}${입('모델', '모델', 건.모델, '모델')}</div></div>
 <h2 data-칸="구성">2. 구성품</h2>${건.구성.map((r, i) => `<div class="판"><div class="머"><b>${글(r.코드)}${r.수 > 1 ? ' × ' + r.수 : ''}</b><label><input type="radio" name="대표" data-대표="${i}"${r.대표 ? ' checked' : ''}${막}>대표</label>${있.등록.has(키(r.코드)) ? '<span class="표 됨">영림원 등록됨</span>' : ''}<small>상품 · EA · 외자</small></div><div class="격">${입('품명', `구성.${i}.품명`, r.품명, '품명|' + 키(r.코드), { 넓:1 })}${입('품목소분류', `구성.${i}.소분류`, r.소분류, '소분류|' + 키(r.코드), { 목록:'소분류들', 넓:1 })}</div>${(v => v ? `<div class="머" style="padding:8px 0 0"><button type="button" class="b 제안" data-구소="${i}" data-값="${글(v)}">제안 ${글(v)}</button></div>` : '')(!r.소분류 && !잠김() && S.소분류제안(r.품명, 자.소분류들))}${r.대표 ? r.단가.map((v, j) => `<div class="판매 단">${입('수입 단가', `구성.${i}.단가.${j}.단가`, v.단가, '단가|' + 키(r.코드), { 수:1, 글:단가출처(r, v) })}${입('통화', `구성.${i}.단가.${j}.통화`, v.통화, '', { 고름:S.통화들 })}${입('적용시작일', `구성.${i}.단가.${j}.시작`, v.시작, '', { 형:'date' })}</div>`).join('') + (잠김() ? '' : `<div class="머" style="padding:10px 0 0"><button type="button" class="b" data-단가더="${i}">단가 추가</button>${r.단가.length > 1 ? `<button type="button" class="b" data-단가뺌="${i}">마지막 단가 빼기</button>` : ''}</div>`) : `<div class="머" style="padding:10px 0 0"><small>수입 단가 0 · 구매단가등록 안 함</small></div>`}</div>`).join('')}
-<h2 data-칸="상품">3. 상품명</h2>${건.상품.map((p, i) => `<div class="판${p.넣음 ? '' : ' 뺀'}" data-칸="상품.${i}.넣음"><div class="머"><label><input type="checkbox" data-켬="상품.${i}"${p.넣음 ? ' checked' : ''}${막}>${글(p.코드)}</label>${있.등록.has(키(p.코드)) ? '<span class="표 됨">영림원 등록됨</span>' : ''}<small>${글(p.구성.map(z => `${이름(z.코드)} × ${z.수}`).join(', '))}${p.까닭 ? ' · ' + 글(p.까닭) : ''}</small></div>${p.넣음 ? `<div class="격">${입('상품명 (세트품)', `상품.${i}.상품명`, p.상품명, '상품|' + 키(p.코드), { 넓:1 })}${입('품목소분류', `상품.${i}.소분류`, p.소분류, '소분류|상품|' + 키(p.코드), { 목록:'소분류들', 넓:1 })}</div>${!p.소분류 && !잠김() ? S.소분류후보(건, 자.소분류들).map(v => `<div class="머" style="padding:8px 0 0"><button type="button" class="b" data-소="${i}" data-값="${글(v)}">구성품과 같게 ${글(v)}</button></div>`).join('') : ''}` : ''}</div>`).join('') || '<div class="state">이 구성품이 든 판매중 상품 없음</div>'}
+<h2 data-칸="상품">3. 상품명</h2>${건.상품.map((p, i) => `<div class="판${p.넣음 ? '' : ' 뺀'}" data-칸="상품.${i}.넣음"><div class="머"><label><input type="checkbox" data-켬="상품.${i}"${p.넣음 ? ' checked' : ''}${막}>${글(p.코드)}</label>${있.등록.has(키(p.코드)) ? '<span class="표 됨">영림원 등록됨</span>' : ''}<small>${글(p.구성.map(z => `${이름(z.코드)} × ${z.수}`).join(', '))}${p.까닭 ? ' · ' + 글(p.까닭) : ''}</small></div>${p.넣음 ? `<div class="격">${입('상품명 (세트품)', `상품.${i}.상품명`, p.상품명, '상품|' + 키(p.코드), { 넓:1 })}${입('품목소분류', `상품.${i}.소분류`, p.소분류, '소분류|상품|' + 키(p.코드), { 목록:'소분류들', 넓:1 })}</div>${!p.소분류 && !잠김() ? S.소분류후보(건, p, 자).map(v => `<div class="머" style="padding:8px 0 0"><button type="button" class="b" data-소="${i}" data-값="${글(v)}">구성품과 같게 ${글(v)}</button></div>`).join('') : ''}` : ''}</div>`).join('') || '<div class="state">이 구성품이 든 판매중 상품 없음</div>'}
 <h2>4. 매출처 ${켠.length}${잠김() ? '' : '<span class="한"><input type="date" id="한날" aria-label="적용시작일"><button type="button" class="b" id="한넣">빈 시작일에 넣기</button></span>'}</h2>${uid ? '<div class="길" style="padding-bottom:10px"><a href="#매출처">매출처 공통표</a></div>' : ''}${켠.map(몰판).join('')}${끈.length ? `<details data-이="끈"${열린.has('끈') ? ' open' : ''}><summary>넣지 않는 매출처 ${끈.length}</summary>${끈.map(몰판).join('')}</details>` : ''}
 <h2>5. 영림원 입력</h2><div id="입력표"></div><div class="머" style="padding:10px 0 0"><small>수수료 · 매달 정산서 금액으로 따로 처리</small></div>`;
   표시();
