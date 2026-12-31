@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 영림원상품연결 — 많이 나간 상품부터, 상품마다 영림원에 이을 단품과 수량을 골라 저장한다(PC·폰 같은 화면). 영림원에는 넣지 않는다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
+     v1.1.0(12-31): 사장님 「상품코드가 다르다는거 매출처가 다르다는건데?」 — 같은 상품명이라도 단품 구성이 다르면 줄을 나눔 · 주문이 없는 판매중 코드도 보임(예 쿠팡로켓 코드).
+       한 코드에 구성이 둘인 상품(매출처마다 다름)만 링크 열쇠 = 「상품코드키 탭 구성」, 나머지는 상품코드키 그대로.
      v1.0.0(12-30): 사장님 「저 연결작업목록 페이지에서 직접 연결 할 수 있도록 영림원 상품연결 페이지로 만들어줘 모바일에서도  할 수 있게 모바일최적화도 해주고」
        읽기 = `벤더피아연동_주문상품`(상품·수량, 정상 주문만) · `납품내역_상품목록`(처음 보이는 단품 = 벤더피아 연결) · `발주역입력_업체별단품교체/_역입력연결`(품번이 바뀐 단품) · `발주역입력_입력폼업데이트/상품연결`(품번별 등록·폐기).
        저장 = `발주역입력_영림원상품연결/연결` {링크:{상품코드(trim+소문자): {상품명, 상품코드, 단품:[{코드, 수}], 때, 영림원?}}}
@@ -80,7 +82,7 @@ input[type=search]{width:100%;height:40px;padding:0 12px;font:inherit;font-size:
 </head>
 <body>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.0.0</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.1.0</div></header>
 <nav class="길"><a href="영림원품목등록.html">← 뒤로</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>영림원 상품연결</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="상품명 · 단품명 · 코드" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
@@ -100,18 +102,29 @@ const 키 = v => String(v ?? '').trim().toLowerCase();
 let 상품들 = [], 단품 = new Map(), 링크 = null, 역 = {}, 등록 = null, 폐기 = new Set(), 거름 = '전체', 보임 = 100, 편 = null, 저장중 = '';
 
 /* 셈(시험 = tools/영림원상품연결시험.mjs) */
-function 상품묶기(문서들, 목록줄){   /* 주문 요약 → [{키, 명, 코드, 코드들, 량, 기본:[{코드, 수}]}] 많은 순. 주문의 량 = 상품 수 × 든 수라 단품끼리 더하지 않고 달마다 가장 큰 것 */
-  const 키 = v => String(v ?? '').trim().toLowerCase(), 목 = new Map(), 명들 = new Map();
-  for(const s of 목록줄){ const [코 = '', , , 단 = ''] = s.split('\t'); if(!키(코) || 목.has(키(코))) continue;
-    const 수 = new Map(); for(const c of 단.split(',').map(x => x.trim()).filter(Boolean)){ const z = 수.get(키(c)) || { 코드:c, 수:0 }; z.수++; 수.set(키(c), z); } 목.set(키(코), { 코드:코.trim(), 단:[...수.values()] }); }
-  for(const d of 문서들) for(const r of d.줄 || []) for(const x of r.상 || []){ if(!키(x.코) || /^부자재$|^배송비|쇼룸/.test(x.명)) continue;
-    if(!명들.has(x.명)) 명들.set(x.명, new Map()); const 코들 = 명들.get(x.명), k = 키(x.코);
-    if(!코들.has(k)) 코들.set(k, { 코드:x.코, 달:{} }); const 달 = 코들.get(k).달[d.월] ||= {}; 달[키(r.번)] = (달[키(r.번)] || 0) + (+x.량 || 0); }
-  return [...명들].map(([명, 코들]) => {
-    const 셈 = [...코들].map(([k, { 코드, 달 }]) => { const 단 = (목.get(k) || { 단:[] }).단, 든 = Object.fromEntries(단.map(z => [키(z.코드), z.수]));
-      return { k, 코드:(목.get(k) || { 코드 }).코드, 단, 량:Object.values(달).reduce((a, m) => a + Math.max(...Object.entries(m).map(([c, n]) => Math.round(n / (든[c] || 1)))), 0) }; }).sort((a, b) => b.량 - a.량);
-    return { 키:셈[0].k, 명, 코드:셈[0].코드, 코드들:셈.map(z => z.코드), 키들:셈.map(z => z.k), 량:셈.reduce((a, z) => a + z.량, 0), 기본:셈[0].단 };
-  }).filter(x => x.량 > 0).sort((a, b) => b.량 - a.량);
+function 상품묶기(문서들, 목록줄){   /* 주문 요약 → [{키, 명, 코드, 코드들, 키들, 량, 기본:[{코드, 수}], 순}] 상품명째 많은 순. 같은 상품명이라도 단품 구성이 다르면 줄을 나눔(순 같음) */
+  const 키 = v => String(v ?? '').trim().toLowerCase(), 목 = new Map(), 주문 = new Map(), 명들 = new Map();
+  for(const s of 목록줄){ const [코 = '', 명 = '', 상 = '', 단 = ''] = s.split('\t'), k = 키(코); if(!k) continue;
+    const 수 = new Map(); for(const c of 단.split(',').map(x => x.trim()).filter(Boolean)){ const z = 수.get(키(c)) || { 코드:c, 수:0 }; z.수++; 수.set(키(c), z); }
+    const 꼴 = [...수].map(([c, z]) => c + '*' + z.수).sort().join('+'), 중지 = 상 === '중지';
+    let m = 목.get(k); if(!m || (m.중지 && !중지)) 목.set(k, m = { 코드:코.trim(), 명:명.trim(), 중지, 구성:new Map() }); else if(중지) continue;
+    if(!m.구성.has(꼴)) m.구성.set(꼴, [...수.values()]); }
+  for(const d of 문서들) for(const r of d.줄 || []) for(const x of r.상 || []){ const k = 키(x.코); if(!k) continue;
+    if(!주문.has(k)) 주문.set(k, { 코드:x.코, 명:x.명, 달:{} }); const 달 = 주문.get(k).달[d.월] ||= {}; 달[키(r.번)] = (달[키(r.번)] || 0) + (+x.량 || 0); }
+  /* 주문이 없는 판매중 코드도 같은 상품명이면 같이 보임(매출처마다 코드가 다름) */
+  for(const [k, o] of [...주문, ...[...목].filter(([k, m]) => !주문.has(k) && !m.중지)]){ const m = 목.get(k) || { ...o, 구성:new Map([['', []]]) };
+    if([m.명, o.명].some(n => /^부자재$|^배송비|쇼룸/.test(n))) continue;
+    /* 주문의 량 = 상품 수 × 든 수라 단품끼리 더하지 않고 달마다 가장 큰 것 */
+    const 셈 = (단, 볼) => { const 든 = Object.fromEntries(단.map(z => [키(z.코드), z.수])); return Object.values((주문.get(k) || { 달:{} }).달).reduce((a, x) => a + Math.max(0, ...Object.entries(x).filter(([c]) => !볼 || 볼(c)).map(([c, n]) => Math.round(n / (든[c] || 1)))), 0); };
+    const 들 = [...m.구성], 온 = 셈(들[0][1]);
+    const 줄 = 들.map(([꼴, 단], i) => { const 만 = 단.map(z => 키(z.코드)).filter(c => 들.every(([, 딴], j) => j === i || !딴.some(z => 키(z.코드) === c)));   /* 한 코드에 구성이 둘 = 그 구성에만 있는 단품으로 셈 */
+      return { k:들.length > 1 ? k + '\t' + 꼴 : k, 코드:m.코드, 꼴, 단, 만:만.length, 량:들.length < 2 ? 온 : 만.length ? 셈(단, c => 만.includes(c)) : 0 }; });
+    if(들.length > 1){ const 남 = 온 - 줄.reduce((a, z) => a + z.량, 0); if(남 > 0) (줄.find(z => !z.만) || 줄.reduce((a, z) => z.량 > a.량 ? z : a)).량 += 남; }
+    if(!명들.has(m.명)) 명들.set(m.명, new Map()); const 꼴들 = 명들.get(m.명);
+    for(const z of 줄){ if(!꼴들.has(z.꼴)) 꼴들.set(z.꼴, []); 꼴들.get(z.꼴).push(z); } }
+  const 합 = 들 => 들.reduce((a, z) => a + z.량, 0);
+  return [...명들].map(([명, 꼴들]) => [...꼴들.values()].map(들 => { 들.sort((a, b) => b.량 - a.량); return { 키:들[0].k, 명, 코드:들[0].코드, 코드들:[...new Set(들.map(z => z.코드))], 키들:들.map(z => z.k), 량:합(들), 기본:들[0].단 }; }).sort((a, b) => b.량 - a.량))
+    .filter(들 => 합(들) > 0).sort((a, b) => 합(b) - 합(a)).flatMap((들, i) => 들.map(x => ({ ...x, 순:i + 1 })));
 }
 function 단품상태(코드, 등록, 폐기, 역){   /* → {말, 됨}. 역 = _역입력연결(품번이 바뀐 단품 → 등록완료 품번) */
   const 키 = v => String(v ?? '').trim().toLowerCase(), k = 키(코드), 이은 = 역[k] && 역[k].품번;
@@ -136,7 +149,6 @@ window.읽기 = async function(){
   try{
     const [주문, 목록] = await Promise.all([F.getDocs(F.query(모음('벤더피아연동_주문상품'), F.where('월', 'in', 기간))), F.getDocs(모음('납품내역_상품목록')), VP단품단추.읽기({ db:window.db, collection:F.collection, getDocs:F.getDocs })]);
     상품들 = 상품묶기(주문.docs.map(d => d.data()), 목록.docs.flatMap(d => d.data().줄 || []));
-    상품들.forEach((x, i) => { x.순 = i + 1; });
     단품 = new Map(VP단품단추.단품목록().map(d => [키(d.코드), d]));
     if(!상품들.length || !단품.size) throw new Error('자료가 비어 있습니다');
   }catch(e){ 못읽음('창고를 읽지 못했습니다', e); return; }
