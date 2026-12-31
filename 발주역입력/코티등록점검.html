@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 코티등록점검 — 코티 명세 이름 → 단품 → 세트품(판매 상품) → 매출처가 이어지는지, 영림원 등록에 필요한 칸이 찼는지 본다(PC·폰 같은 화면). 쓰는 것 = 명세 상품명 ↔ 단품 연결 하나, 영림원에는 쓰지 않는다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.8.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.8.1
+     v1.8.1(1-1): 사장님 「폰트사이즈를 좀 줄이고 도형여백도 많이 줄여도 되겠는데?」 — 연결 그림의 글자·칸 안 여백·칸 사이·덩어리 사이를 줄임.
      v1.8.0(1-1): 사장님 「이 연결그림 상품연결상태 좀 연결된 그룹이 가까이 모이게 해봐」 — 연결 그림을 서로 이어진 상품·단품·명세 한 덩어리씩 나란히. 모든 상품에 드는 단품(가드철물·침대 상자)은 맨 위 「공통」, 공통으로 가는 선은 고른 상품 것만. 「단품명 저게 단품명 풀네임이야?」 — 단품은 줄이지 않은 전체 이름.
      v1.7.1(1-1): 해가 바뀌어 화면의 「올해」를 「2026년」으로(자료는 2026년 주문만).
      v1.7.0(12-31): 사장님 「코드가 두개고 출고기록이 있으면 둘로 나ㅣ눠야지」 — 세트품·상품명·매출처·연결 그림·상품 연결을 상품코드마다 하나씩(전에는 단품이 같으면 묶음). 상품명이 같은 것은 코드로 구분.
@@ -76,12 +77,12 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 .그묶{display:flex;flex-wrap:wrap;gap:6px;padding:12px 0 4px}.그묶 button.b{font-size:13px;padding:0 12px}
 .덩,.그림머{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);column-gap:clamp(22px,9vw,110px)}
 .그림머{position:relative;padding:12px 0 8px;font-size:13px;color:var(--vg-ink)}.그림머 b:nth-of-type(1){grid-area:1/1}.그림머 b:nth-of-type(2){grid-area:1/2}.그림머 b:nth-of-type(3){grid-area:1/3}.그림머 span{grid-row:2;color:var(--vg-red);font-weight:700}.그림머 span:nth-of-type(1){grid-column:1;text-align:right}.그림머 span:nth-of-type(2){grid-column:2;text-align:right}
-.그림{position:relative}.덩{align-items:center;padding-bottom:34px}.덩:has(.공){padding-top:22px}.공{position:absolute;left:0;right:0;bottom:100%;padding-bottom:4px;font-size:12px;color:var(--vg-muted);text-align:center}.명기>i{font-style:normal;font-size:12px;color:var(--vg-muted);padding-left:5px}.그림 svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.그림 path{fill:none;stroke:var(--vg-ink);stroke-width:2}.그림 path.흐{stroke:#BDBDB8;stroke-width:1.5}
-.기{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1;min-width:0}
-.원,.명세{font:inherit;font-size:13px;line-height:1.3;color:var(--vg-ink);background:#fff;cursor:pointer;overflow-wrap:anywhere;word-break:keep-all;min-height:44px;width:100%}
-.원{border:1.5px solid var(--vg-ink);border-radius:26px;padding:7px 10px;text-align:center;font-weight:600}.원.없{border-color:var(--vg-red)}.원 small,.명세 small{display:block;font-size:12px;font-weight:400;color:var(--vg-muted)}
-.명세{border:0;text-align:left;padding:4px 0 4px 5px}.원.흐,.명세.흐,.상묶.흐 ul{color:#C4C4C0;border-color:#E2E2DF}.흐 small{color:#D2D2CE}.원[aria-pressed=true]{background:var(--vg-ink);color:#fff}.원[aria-pressed=true] small{color:#D8D8D4}.명세[aria-pressed=true]{font-weight:700}
-.상묶 ul{list-style:none;padding:4px 0 4px 26px;font-size:13px}.상묶 li{padding:2px 0;line-height:1.35}.상묶 li.없{color:#C9281F}.상묶 .세{min-height:28px}
+.그림{position:relative}.덩{align-items:center;padding-bottom:16px}.덩:has(.공){padding-top:16px}.공{position:absolute;left:0;right:0;bottom:100%;padding-bottom:1px;font-size:11px;color:var(--vg-muted);text-align:center}.명기>i{font-style:normal;font-size:12px;color:var(--vg-muted);padding-left:5px}.그림 svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.그림 path{fill:none;stroke:var(--vg-ink);stroke-width:2}.그림 path.흐{stroke:#BDBDB8;stroke-width:1.5}
+.기{display:flex;flex-direction:column;gap:4px;position:relative;z-index:1;min-width:0}
+.원,.명세{font:inherit;font-size:12px;line-height:1.25;color:var(--vg-ink);background:#fff;cursor:pointer;overflow-wrap:anywhere;word-break:keep-all;min-height:0;width:100%}
+.원{border:1.5px solid var(--vg-ink);border-radius:14px;padding:3px 8px;text-align:center;font-weight:600}.원.없{border-color:var(--vg-red)}.원 small,.명세 small{display:block;font-size:11px;font-weight:400;color:var(--vg-muted)}
+.명세{border:0;text-align:left;padding:1px 0 1px 5px}.원.흐,.명세.흐,.상묶.흐 ul{color:#C4C4C0;border-color:#E2E2DF}.흐 small{color:#D2D2CE}.원[aria-pressed=true]{background:var(--vg-ink);color:#fff}.원[aria-pressed=true] small{color:#D8D8D4}.명세[aria-pressed=true]{font-weight:700}
+.상묶 ul{list-style:none;padding:2px 0 2px 26px;font-size:12px}.상묶 li{padding:0;line-height:1.35}.상묶 li.없{color:#C9281F}.상묶 .세{min-height:0}
 .그림끝{display:flex;align-items:center;gap:6px;padding:14px 0;font-size:12px;color:var(--vg-muted)}.없글{color:#C9281F;margin-left:8px}.없점{width:16px;height:12px;border:1.5px solid var(--vg-red);border-radius:6px}
 .매묶{padding:14px 0 10px;border-bottom:1px solid var(--vg-edge)}.매단{padding:4px 0 8px}.매단 i,.매 i{font-style:normal;color:var(--vg-muted);font-size:12px;margin-left:5px}
 .매{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1.6fr);gap:2px 16px;padding:6px 0;border-top:1px solid var(--vg-fill);font-size:14px;overflow-wrap:anywhere}.매 small{display:block;font-size:12px;color:var(--vg-muted)}.매 b{color:var(--vg-ink)}.매머{font-size:12px;color:var(--vg-muted);border-top:0}
@@ -89,14 +90,14 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px;font-size:14px;font-weight:600}.state small{display:block;color:var(--vg-red);font-weight:400}
 #속 .vk button,#속 .vk input{height:auto;min-height:32px;min-width:0;font-size:14px;line-height:1.35;padding:4px 10px;border-radius:8px;white-space:normal}#속 .vk .cd{font-size:12px}#속 .vk .dx{flex-basis:32px;width:32px;padding:0;text-align:center}
 #속 .vk input{font-size:16px}
-@media (max-width:700px){.wrap{padding:0 12px 60px}h1{font-size:22px}.줄{grid-template-columns:minmax(0,1fr)}.매{grid-template-columns:minmax(0,1fr) auto}.매머{display:none}.매>:nth-child(even){text-align:right}.거름 button.b,.길 a{min-height:44px}.세{min-height:44px}.그림 .세{min-height:36px}#속 .vk button,#속 .vk input{min-height:44px}#속 .vk .dx{flex-basis:44px;width:44px}.vpd div{padding:11px 12px;font-size:14px;white-space:normal}}
+@media (max-width:700px){.wrap{padding:0 12px 60px}h1{font-size:22px}.줄{grid-template-columns:minmax(0,1fr)}.매{grid-template-columns:minmax(0,1fr) auto}.매머{display:none}.매>:nth-child(even){text-align:right}.거름 button.b,.길 a{min-height:44px}.세{min-height:44px}.그림 .세{min-height:28px}#속 .vk button,#속 .vk input{min-height:44px}#속 .vk .dx{flex-basis:44px;width:44px}.vpd div{padding:11px 12px;font-size:14px;white-space:normal}}
 </style>
 <script src="단가막.js?v=2"></script>
 </head>
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.8.0</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.8.1</div></header>
 <nav class="길"><a href="코티출고.html">← 코티 출고내역</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>코티 등록 점검</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="단품명 · 상품명 · 코드 · 매출처" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
