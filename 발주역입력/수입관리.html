@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.78.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.79.0
+     v1.79.0(12-31): 사장님 「풀어」 — 수입Order 보내기에서 단가 0원도 받음(세트 단가를 대표 단품에만). 빈칸은 그대로 막음
      v1.78.0(12-31): 천진세라믹(블랑쉬 식탁) 박스 · KnJ 한 발주가 배 둘로 온 것(09·10차)은 A·B 차수로 나눔
      v1.77.0(12-31): 사장님 「knj 없어?」 「빨리해」 — 나스 비빅 > 26년(수입) 에서 빠뜨린 KnJ·TSL·SHENGGE·SASUN·LEADING·MAXF·XDC·Junan·U-LIKE·FY 박스(`구매사덧`)
      v1.76.0(12-31): 사장님 「다 확인하고 현재 수입관리의 다른 업체처럼 연결할꺼 다 연결해」 — 사이공·쏜까오·Weihong·Tongda·SUNBO·Green Bell·Craft&Gifts 박스(`구매사덧`에 구매사). 사이공 구매사로 적힌 해피코 입고는 해피코 것
@@ -358,7 +359,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.78.0</div>
+  <div class="badge">v1.79.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -375,7 +376,7 @@ a.chip{text-decoration:none}
 <script src="입고차수.js?v=6"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=8"></script>
-<script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=2"></script><script src="발주서틀.js?v=2"></script><script src="라트엑셀.js?v=1"></script>
+<script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=3"></script><script src="발주서틀.js?v=2"></script><script src="라트엑셀.js?v=1"></script>
 <script src="칸넓이.js?v=7"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
 <script>
@@ -1289,7 +1290,7 @@ async function 환적기(v){   /* null = 직접 적은 것을 지우고 지금 �
 let 단판 = null, 보냄말 = {}, 보냄중 = false;
 function 보냄칸(k, i){
   const 차 = 볼차(k), 판 = i === 1 && 단판 && 단판.k === k && 단판.차 === 차 && 벤로 ? 단판 : null;
-  return `${판 ? `<div class="표통"><table class="dpr-t 발표"><thead><tr><th>벤더피아 단품</th><th>수량</th><th>단가(${글(판.통화)})</th><th>서류제품명</th><th>발주서 단가</th></tr></thead><tbody>${판.줄.map((r, n) => `<tr data-key="${n}"><td>${글(r.품명)}</td><td class="num">${r.수량}</td><td class="num"><input type="text" inputmode="decimal" autocomplete="off" data-단가칸="${n}" value="${r.단가 || ''}" aria-label="${글(r.품명)} 단가"></td><td>${글(r.제품)}</td><td class="num">${r.제품단가 || '없음'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  return `${판 ? `<div class="표통"><table class="dpr-t 발표"><thead><tr><th>벤더피아 단품</th><th>수량</th><th>단가(${글(판.통화)})</th><th>서류제품명</th><th>발주서 단가</th></tr></thead><tbody>${판.줄.map((r, n) => `<tr data-key="${n}"><td>${글(r.품명)}</td><td class="num">${r.수량}</td><td class="num"><input type="text" inputmode="decimal" autocomplete="off" data-단가칸="${n}" value="${r.단가}" aria-label="${글(r.품명)} 단가"></td><td>${글(r.제품)}</td><td class="num">${r.제품단가 || '없음'}</td></tr>`).join('')}</tbody></table></div>` : ''}
 <div class="발끝"><button type="button" data-입보="${i === 0 ? '품목' : 판 ? 'Order' : '단가'}"${보냄중 ? ' disabled' : ''}>입력폼 등록대기로 보내기</button><span id="보냄말" role="status">${글(보냄말[차 + i] || '')}</span></div>`;
 }
 const 보냄적 = (차, i, t) => { 보냄말[차 + i] = t; const a = document.getElementById('보냄말'), b = document.querySelector('#속 [data-입보]'); if(a && b && 업 && 볼차(업) === 차 && (b.dataset.입보 === '품목') === (i === 0)) a.textContent = t; };
@@ -1326,10 +1327,10 @@ async function 입력폼보내기(k, 일){
     if(일 === '단가'){
       const s = await 창.F.getDoc(창.F.doc(창.fs, 'erp_prices', `${발주틀[k].앞}발주서_${확.틀 || 발주틀[k].새}`)).catch(() => null); if(!s || !s.exists()) throw new Error('발주서 단가를 읽지 못했습니다. 입력폼에서 승인된 계정인지 확인해 주세요');
       const 값 = new Map(s.data().줄.map(r => [발주서틀.열쇠(r.코드, r.이름), Number(r.단가) || 0]));
-      단판 = { k, 차, 통화: 칸값('통화'), 줄: 확.제품.flatMap(p => p.코드들.map(c => ({ 품번: c, 품명: 코드명.get(c) || c, 수량: p.양, 제품: p.명, 키: p.키, 제품단가: 값.get(p.키) || 0, 단가: p.코드들.length === 1 ? 값.get(p.키) || 0 : 0 }))) };
-      보냄중 = false; 말(단판.줄.some(r => !r.단가) ? '빈 단가를 넣고 다시 눌러 주세요' : '단가를 확인하고 다시 눌러 주세요'); return 그리기();
+      단판 = { k, 차, 통화: 칸값('통화'), 줄: 확.제품.flatMap(p => p.코드들.map(c => ({ 품번: c, 품명: 코드명.get(c) || c, 수량: p.양, 제품: p.명, 키: p.키, 제품단가: 값.get(p.키) || 0, 단가: (p.코드들.length === 1 && 값.get(p.키)) || '' }))) };
+      보냄중 = false; 말(단판.줄.some(r => r.단가 === '') ? '빈 단가를 넣고 다시 눌러 주세요' : '단가를 확인하고 다시 눌러 주세요'); return 그리기();
     }
-    const 판 = 단판, 빈 = 판.줄.filter(r => !(r.단가 > 0)); if(빈.length) throw new Error(`단가가 빈 단품: ${빈.map(r => r.품번).join(', ')}`);
+    const 판 = 단판, 빈 = 판.줄.filter(r => r.단가 === '' || !(r.단가 >= 0)); if(빈.length) throw new Error(`단가가 빈 단품: ${빈.map(r => r.품번).join(', ')}`);
     const 틀림 = [...new Set(판.줄.filter(r => r.제품단가 && Math.abs(판.줄.filter(a => a.키 === r.키).reduce((a, x) => a + x.단가, 0) - r.제품단가) > 0.001).map(r => r.제품))]; if(틀림.length) throw new Error(`단품 단가의 합이 발주서 단가와 다릅니다: ${틀림.join(', ')}`);
     const 환 = 환율of(k, 판.통화); if(!환) throw new Error('환율이 비어 있습니다');
     await 수입등록대기.주문보내기(창, 차, { 환율: 환.값, 발주일: 확.발주일, 번호: 칸값('P/O No.'), 수입처: 처(칸값('수입처')), 조건: 칸값('가격조건'), 통화: 칸값('통화'), 줄: 판.줄.map(r => ({ 품번: r.품번, 품명: r.품명, 규격: (품입력[r.품번] || {}).규격, 단가: r.단가, 수량: r.수량, 선적: 확.상차일 })) });
@@ -1365,7 +1366,7 @@ document.getElementById('속').addEventListener('input', e => {
   발주적기(업);
 });
 document.getElementById('속').addEventListener('click', e => { if(e.target.id === '번호말' || e.target.dataset.발 === '차수' && !e.target.value) 차수받기(업); });
-document.getElementById('속').addEventListener('change', e => { if(e.target.dataset.볼차 !== undefined){ 볼차들[업] = e.target.value; e.target.blur(); return 그리기(); } if(e.target.dataset.환율 !== undefined) return 환적기(e.target.value); if(e.target.dataset.단가칸 !== undefined){ 단판.줄[e.target.dataset.단가칸].단가 = Number(e.target.value.replace(/,/g, '')) || 0; return; } if(e.target.dataset.확칸){ 확판[e.target.dataset.확칸] = e.target.value.trim(); return; } if(e.target.dataset.발양 !== undefined) 시작차수(업); if(e.target.dataset.부적) 부피적기(e.target); else if(e.target.dataset.품칸) 품적기(e.target); });
+document.getElementById('속').addEventListener('change', e => { if(e.target.dataset.볼차 !== undefined){ 볼차들[업] = e.target.value; e.target.blur(); return 그리기(); } if(e.target.dataset.환율 !== undefined) return 환적기(e.target.value); if(e.target.dataset.단가칸 !== undefined){ 단판.줄[e.target.dataset.단가칸].단가 = (t => t !== '' && Number(t) >= 0 ? Number(t) : '')(e.target.value.replace(/,/g, '').trim()); return; } if(e.target.dataset.확칸){ 확판[e.target.dataset.확칸] = e.target.value.trim(); return; } if(e.target.dataset.발양 !== undefined) 시작차수(업); if(e.target.dataset.부적) 부피적기(e.target); else if(e.target.dataset.품칸) 품적기(e.target); });
 document.getElementById('속').addEventListener('click', async e => {
   const b = e.target.closest('[data-발시작],[data-발뺌],[data-발만들기],[data-발추천],[data-발부피칸],[data-보냄],[data-확정],[data-확닫],[data-확등록],[data-확다시],[data-확취소],[data-확볼],[data-라트],[data-라트엑셀],[data-입보],[data-환조]'); if(!b) return;
   if(b.dataset.환조 !== undefined) return 환적기(null);

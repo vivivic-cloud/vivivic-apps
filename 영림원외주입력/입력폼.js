@@ -861,7 +861,7 @@ var STEPS=[
   F('ccode','품번','combo',{req:1,mono:1,dl:'dl-films',listOnly:1,valid:impFilmErr}),
   F('cspec','규격','text',{auto:1}),
   F('unit','단위','text',{auto:1}),
-  F('price','단가','number',{req:1,step:'any',valid:impPosErr('단가')}),
+  F('price','단가','number',{req:1,step:'any',valid:impPriceErr}),
   F('qty','수량','number',{req:1,step:'any',valid:impPosErr('수량')}),
   F('maker','제조사','text',{}),
   F('shipdue','선적예정일','date',{}),
@@ -926,7 +926,7 @@ var STEPS=[
   F('ccode','품번','combo',{req:1,mono:1,dl:'dl-films',listOnly:1,valid:impFilmErr}),
   F('cspec','규격','text',{auto:1}),
   F('unit','단위','text',{auto:1}),
-  F('price','단가','number',{req:1,step:'any',valid:impPosErr('단가')}),
+  F('price','단가','number',{req:1,step:'any',valid:impPriceErr}),
   F('qty','수량','number',{req:1,step:'any',valid:impPosErr('수량')})
  ],
  nameK:'blno',dupKey:function(r){return String(r.blno||'').trim();},saveCheck:impblSaveCheck,check:impblCheck,checkLab:'필름 확인',fillDoc:impblDoc,
@@ -3716,6 +3716,9 @@ var RATE_SYNC=[];
 function rateSyncAll(){RATE_SYNC.forEach(function(f){if(document.body.contains(f.el))f();});}
 function impNum(v){var t=String(v==null?'':v).trim();return /^\d+(\.\d+)?$/.test(t)&&Number(t)>0;}
 function impPosErr(label){return function(v){return isEmpty(v)||impNum(v)?'':label+'은(는) 0보다 큰 숫자입니다.';};}
+/* v619 사장님 12-31 「풀어」 — 수입Order·수입BL 단가는 0원도 됨(세트 단가를 대표 단품에만 넣고 나머지는 0). 빈칸은 0으로 안 넘어가게 따로 막음 */
+function impPriceErr(v){return isEmpty(v)||/^\d+(\.\d+)?$/.test(String(v).trim())?'':'단가은(는) 0 이상 숫자입니다.';}
+function impRowPriceErr(v){return isEmpty(v)||String(v).trim()===''?'단가가 비어 있습니다. 0원이면 0을 넣으세요.':impPriceErr(v);}
 function impVendorErr(v){return '';}   /* v117 */
 /* v122 사장님 「현재 수입비엘 목록에 나타나는 엣지필름은 국산엣지 인데 분명 수입엣지 두가지가 등록되어 있을텐데 왜 이게 나왔는지 확인해 주세요」
    수입 화면(수입Order·수입BL 등) 필름 = 자재소분류 중분류 T엣지필름 · 완료 · 영림원에 없음 아님(v105~v108 드롭다운 기준). 영림원에서 불러온 자재도 나온다.
@@ -3734,7 +3737,7 @@ function impFilmLab(code){var m=impFilm(code);return m?[m.name,code,m.unit].filt
 function impFilmErr(v){return '';}   /* v117 목록 밖 품번도 받는다(「미등록」) */
 function impblRows(v){return (v.rows||[]).filter(function(o){return !isEmpty(o.ccode)||!isEmpty(o.qty)||!isEmpty(o.price);});}
 function impblCheck(v){   /* 일괄 목록 「모두 저장」은 입력 칸 검사를 안 거친다 */
-  return rateErr(v.bldate,v.cur)||impblRows(v).map(function(o){return impFilmErr(o.ccode)||impPosErr('단가')(o.price)||impPosErr('수량')(o.qty);}).filter(Boolean)[0]||'';
+  return rateErr(v.bldate,v.cur)||impblRows(v).map(function(o){return impFilmErr(o.ccode)||impRowPriceErr(o.price)||impPosErr('수량')(o.qty);}).filter(Boolean)[0]||'';
 }
 function impblSaveCheck(v){
   var no=String(v.blno||'').trim();
@@ -3861,7 +3864,7 @@ function impblDoc(d){
 }
 /* v93 수입Order. 칸·검사는 수입BL 과 같은 꼴. 금액·원화금액은 영림원이 계산해 문서에 없다. 수입BL 과 잇지 않는다(임시 — 수입Payment 없음) */
 function impordRows(v){return (v.rows||[]).filter(function(o){return ['ccode','qty','price','maker','shipdue','memo'].some(function(k){return !isEmpty(o[k]);});});}
-function impordCheck(v){return rateErr(v.podate,v.cur)||impordRows(v).map(function(o){return impFilmErr(o.ccode)||impPosErr('단가')(o.price)||impPosErr('수량')(o.qty);}).filter(Boolean)[0]||'';}
+function impordCheck(v){return rateErr(v.podate,v.cur)||impordRows(v).map(function(o){return impFilmErr(o.ccode)||impRowPriceErr(o.price)||impPosErr('수량')(o.qty);}).filter(Boolean)[0]||'';}
 function impordSaveCheck(v){
   var no=String(v.pono||'').trim(),re=rateErr(v.podate,v.cur);if(re)return re;   /* v167 */
   return (data.imporders||[]).some(function(r){return r.status!=='오류'&&String(r.pono||'').trim()===no;})?'P/O No. 「'+no+'」 이(가) 이미 있습니다 — 저장하지 않았습니다.':'';

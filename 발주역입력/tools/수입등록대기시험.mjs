@@ -15,8 +15,9 @@ const 주문 = { 환율: 201.86, 발주일: '2026-12-28', 번호: 'HPC 26-34', �
 await assert.rejects(주문보내기(창, '26-34', 주문), /품목등록이 끝나지 않은/);
 for(const [k, v] of 창고) if(v.code === 'b.2') 창고.set(k, { ...v, status: '완료' });
 await assert.rejects(주문보내기(창, '26-34', { ...주문, 환율: 0 }), /환율이 비어/);
-await assert.rejects(주문보내기(창, '26-34', { ...주문, 줄: [{ ...주문.줄[0], 단가: 0 }] }), /단가나 수량/); assert.equal(수('erp_imporders'), 0);
+for(const 단가 of ['', null, undefined, NaN, -1]) await assert.rejects(주문보내기(창, '26-34', { ...주문, 줄: [{ ...주문.줄[0], 단가 }] }), /단가나 수량/); assert.equal(수('erp_imporders'), 0);
 await 주문보내기(창, '26-34', 주문); await assert.rejects(주문보내기(창, '26-34', 주문), /이미 입력폼에/); assert.equal(수('erp_imporders'), 1);
 const 문 = [...창고].find(([k]) => k.startsWith('erp_imporders/'))[1]; assert.equal(문.rate, 201.86); assert.equal(문.vendor, 'E공장9 -A'); await assert.rejects(주문보내기(창, '26-34', { ...주문, 번호: 'x', 수입처: '없는곳' }), /없는 업체/); assert.deepEqual(문.rows, [{ cname: 'b', ccode: 'b.2', cspec: '', unit: 'EA', price: 3, qty: 2, shipdue: '2027-01-27' }]);
+await 주문보내기(창, '26-34', { ...주문, 번호: '영원', 줄: [주문.줄[0], { ...주문.줄[0], 단가: 0 }] }); assert.deepEqual([...창고.values()].find(v => v.pono === '영원').rows.map(r => r.price), [3, 0]);   // 0원 단품은 됨
 창고.set('erp_staff/u', { regBlock: true }); await assert.rejects(품목보내기(창, '26-34', 품들), /막혀/);
 console.log('됨');

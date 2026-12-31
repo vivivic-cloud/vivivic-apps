@@ -55,7 +55,8 @@
   /* 주문 = {환율, 발주일, 번호, 수입처, 조건, 통화, 줄: [{품번, 품명, 규격, 단가, 수량, 선적}]} · 환율 = 수입관리 화면에 보이는 값(하나은행 송금 보낼 때 또는 직접 입력) */
   async function 주문보내기(창, 차수, 주문){
     await 막힘(창); if(!(주문.환율 > 0)) throw new Error('환율이 비어 있습니다');
-    if(주문.줄.some(r => !(r.단가 > 0) || !(r.수량 > 0))) throw new Error('단가나 수량이 빈 단품이 있습니다');
+    /* 0원 단품은 됨(사장님 12-31 「풀어」), 빈칸은 안 됨 */
+    if(주문.줄.some(r => typeof r.단가 !== 'number' || !(r.단가 >= 0) || !(r.수량 > 0))) throw new Error('단가나 수량이 빈 단품이 있습니다');
     const 앞 = await 주문찾기(창, 주문.번호); if(앞) throw new Error(`P/O No. ${주문.번호}는 이미 입력폼에 있습니다 (${앞.status})`);
     const 있 = await 품목상태(창, 주문.줄.map(r => r.품번)), 못 = [...new Set(주문.줄.map(r => r.품번))].filter(c => !쓸수있음(있.get(c.toLowerCase())));
     if(못.length) throw new Error(`영림원 품목등록이 끝나지 않은 단품이 ${못.length}개 있습니다: ${못.join(', ')}`);
