@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 수입상품등록 — 업체 품목명 → 구성품 → 상품명 → 매출처들을 한 건으로 모아, 모든 칸이 차면 등록저장. AI 작업자는 등록저장된 것만 보고 영림원에 넣는다(이 쪽은 영림원·입력폼 등록대기로 아무것도 안 보냄).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.1
+     v1.5.1(12-31): 영림원에 바로 등록한 거래처(`_근거`.등록거래처 — 자사몰)를 등록된 것으로 · 거래처종류 「자체판매거래처」도 판매거래처
      v1.5.0(12-31): 사장님 「사업자 없어도 되잖아?」 — 거래처 이름만 있으면 칸이 찬 것으로, 영림원에 없으면 「새로 등록」 표시
      v1.4.0(12-31): 사장님 「오프라인은 일단 빼고하자」 — 오프라인 매출처 8곳을 등록 대상·빈칸·영림원 입력에서만 뺌(적힌 값은 그대로, 수입상품등록.js 오프라인뺌) · 「풀어」 — 입력폼이 달러 단가를 받아 구매단가 「보류」 없앰
      v1.3.1(12-31): 수입 서류에 단가가 있는데 해외 거래처 목록에 없는(사용안함) 단품도 올해 주문이 있으면 전체에 넣음
@@ -100,7 +101,7 @@ button.제안{border-style:dashed;color:var(--vg-muted);white-space:normal;text-
 </head>
 <body>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.5.0</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.5.1</div></header>
 <nav class="길"><a href="수입관리.html" id="뒤">← 뒤로</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1 id="제목">수입상품등록</h1>
 <div class="state" id="상태글">읽는 중</div>
@@ -115,7 +116,7 @@ button.제안{border-style:dashed;color:var(--vg-muted);white-space:normal;text-
 <script src="수입단서.js?v=8"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=8"></script>
-<script src="수입상품등록.js?v=11"></script>
+<script src="수입상품등록.js?v=12"></script>
 <script>
 const S = 수입상품등록, 창고 = ['artifacts','vivivic-4b7ef','public','data'], $ = id => document.getElementById(id), 앞말 = '수입상품등록_', 키 = S.키;
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -154,7 +155,7 @@ async function 폼읽기(){
   }catch(e){}
   끊기 = F.onSnapshot(F.query(F.collection(window.폼db, 'erp_prices'), F.where(F.documentId(), '>=', 앞말), F.where(F.documentId(), '<', 앞말 + '\uf8ff')), { includeMetadataChanges:true }, q => {
     if(q.metadata.fromCache || q.metadata.hasPendingWrites) return;
-    const 들 = new Map(q.docs.map(d => [d.id.slice(앞말.length), d.data()])); 자.근거 = 들.get('_근거') || {}; 자.몰표 = (들.get('_몰연결') || {}).몰 || {}; 자.몰때 = (들.get('_몰연결') || {}).때 || ''; 자.상품율 = JSON.parse((들.get('_수수료율') || {}).율 || '{}'); const 판 = 들.get('_판매가') || {}; 자.판매가표 = JSON.parse(판.값 || '{}'); 자.지점값 = JSON.parse(판.지점값 || '{}'); 자.이력 = JSON.parse(판.이력 || '{}'); 자.따로 = JSON.parse(판.따로 || '{}'); 자.상품들 = S.상품읽기(자.상품줄, new Set(Object.keys(자.이력).filter(k => Array.isArray(자.이력[k])).map(k => k.slice(0, k.indexOf('|'))))); for(const [k, v] of Object.entries(자.이력)){ const m = k.slice(k.indexOf('|') + 1); if(Array.isArray(v) && !자.매출처.some(z => z.몰 === m)) 자.매출처.push({ 몰:m, 원래:[], 주문:1 }); } for(const k of [...들.keys()]) if(k.startsWith('_')) 들.delete(k); 문서들 = 들;
+    const 들 = new Map(q.docs.map(d => [d.id.slice(앞말.length), d.data()])); 자.근거 = 들.get('_근거') || {}; 자.거래처들 = S.거래처더함(자.거래처들, 자.근거); 거래처칸(); 자.몰표 = (들.get('_몰연결') || {}).몰 || {}; 자.몰때 = (들.get('_몰연결') || {}).때 || ''; 자.상품율 = JSON.parse((들.get('_수수료율') || {}).율 || '{}'); const 판 = 들.get('_판매가') || {}; 자.판매가표 = JSON.parse(판.값 || '{}'); 자.지점값 = JSON.parse(판.지점값 || '{}'); 자.이력 = JSON.parse(판.이력 || '{}'); 자.따로 = JSON.parse(판.따로 || '{}'); 자.상품들 = S.상품읽기(자.상품줄, new Set(Object.keys(자.이력).filter(k => Array.isArray(자.이력[k])).map(k => k.slice(0, k.indexOf('|'))))); for(const [k, v] of Object.entries(자.이력)){ const m = k.slice(k.indexOf('|') + 1); if(Array.isArray(v) && !자.매출처.some(z => z.몰 === m)) 자.매출처.push({ 몰:m, 원래:[], 주문:1 }); } for(const k of [...들.keys()]) if(k.startsWith('_')) 들.delete(k); 문서들 = 들;
     if(지금 && !지금.새 && !저장중){ const d = 들.get(지금.id); if(d && d.때 !== 지금.때 && 바뀜) return; if(d && d.때 === 지금.때 && 바뀜){ 지금.결과 = d.결과 || {}; 지금.상태 = d.상태; return; } }
     if(!바뀜 && !저장중) 화면();
   }, e => 못읽음('저장된 등록을 읽지 못했습니다', e));
@@ -265,7 +266,7 @@ function 그리기(){
   const 이름 = c => (건.구성.find(r => 키(r.코드) === 키(c)) || {}).품명 || (자.단품.get(키(c)) || {}).이름 || c;
   const 몰들 = [...new Set(건.판매.filter(r => 건.상품.some(p => p.넣음 && p.코드 === r.상품)).map(r => r.몰))], 켠 = 몰들.filter(m => 건.판매.some(r => r.몰 === m && r.넣음)), 끈 = 몰들.filter(m => !켠.includes(m));
   const 몰판 = m => { const v = 몰표[m], 거 = 자.거래처들.find(r => r.거래처 === v.거래처), 원 = [...new Set(건.판매.filter(r => r.몰 === m).flatMap(r => r.원래))].filter(x => x !== m), 켬 = 켠.includes(m);
-    return `<div class="판${켬 ? '' : ' 뺀'}" data-칸="몰.${글(m)}"><div class="머" style="padding-bottom:0"><b>${글(S.몰보임(m))}</b>${원.length ? `<small>${글(원.join(', '))}</small>` : ''}${켬 ? `<small>${글([v.거래처 && `거래처 ${v.거래처}${!거 ? ' (새로 등록)' : ''}${거 && !(거.거래처종류 || []).includes('국내매출거래처') ? ' (판매거래처 체크 필요)' : ''}`].filter(Boolean).join(' · '))}</small>` : ''}${지금.다름.has(m) ? `<span class="주글">지금 공통표: ${글(지금.다름.get(m))}</span>` : ''}</div>`
+    return `<div class="판${켬 ? '' : ' 뺀'}" data-칸="몰.${글(m)}"><div class="머" style="padding-bottom:0"><b>${글(S.몰보임(m))}</b>${원.length ? `<small>${글(원.join(', '))}</small>` : ''}${켬 ? `<small>${글([v.거래처 && `거래처 ${v.거래처}${!거 ? ' (새로 등록)' : ''}${거 && !S.판매처(거) ? ' (판매거래처 체크 필요)' : ''}`].filter(Boolean).join(' · '))}</small>` : ''}${지금.다름.has(m) ? `<span class="주글">지금 공통표: ${글(지금.다름.get(m))}</span>` : ''}</div>`
       + 건.판매.map((r, i) => [r, i]).filter(([r]) => r.몰 === m && 건.상품.some(p => p.넣음 && p.코드 === r.상품)).map(([r, i]) => { const q = S.요금(r, 몰표, 지금.상품율, 오늘());
         return `<div class="판매"><label><input type="checkbox" data-켬="판매.${i}"${r.넣음 ? ' checked' : ''}${r.오프 ? ' disabled' : 막}>${글(r.상품)}</label>${r.넣음 ? 입('판매가 (부가세 포함)', `판매.${i}.판매가`, r.판매가, '판매가|' + S.판키(r), { 수:1 }) + 입('판매가 적용시작일', `판매.${i}.시작`, r.시작, '시작|' + S.판키(r), { 형:'date' }) + 참고율(q.율, 요금글(q)) + (v => v ? `<button type="button" class="b 제안" data-판제="${i}">제안 ${글(Number(v.값).toLocaleString())}원 · ${글(v.근거)}</button>` : '')(!r.판매가 && !잠김() && S.판매값(자, r.상품, m)) : `<small>${글(r.까닭)}</small>`}</div>`; }).join('') + '</div>'; };
   const 열린 = new Set([...document.querySelectorAll('#속 details[open]')].map(d => d.dataset.이));
@@ -336,7 +337,7 @@ function 판그리기(){
   $('제목').textContent = '매출처 공통표'; $('뒤').href = 판뒤;
   const 줄 = z => { const m = z.몰, v = 표[m], 원 = z.원래.filter(x => x !== m), 거 = 자.거래처들.find(r => r.거래처 === v.거래처);
     return `<div class="몰줄" data-몰="${글(m)}"><input type="checkbox" data-고="1" aria-label="${글(S.몰보임(m))} 고르기"${판.고름.has(m) ? ' checked' : ''}><div class="몰이름"><b>${글(S.몰보임(m))}</b>${원.length ? `<small>${글(원.join(', '))}</small>` : ''}<div data-알="1"></div></div>
-<label class="칸" data-못="거래처"><span>영림원 거래처</span><input data-몰칸="거래처" list="거래처들" autocomplete="off" value="${글(v.거래처)}"><small>${글([v.온.거래처, 거 && !(거.거래처종류 || []).includes('국내매출거래처') ? '판매거래처 체크 필요' : ''].filter(Boolean).join(' · '))}</small>${(z => z ? `<button type="button" class="b 제안" data-거제="1">제안 ${글(z.거래처)} · ${글(S.제안글(z))}</button>` : '')(제안(m, v))}</label>
+<label class="칸" data-못="거래처"><span>영림원 거래처</span><input data-몰칸="거래처" list="거래처들" autocomplete="off" value="${글(v.거래처)}"><small>${글([v.온.거래처, 거 && !S.판매처(거) ? '판매거래처 체크 필요' : ''].filter(Boolean).join(' · '))}</small>${(z => z ? `<button type="button" class="b 제안" data-거제="1">제안 ${글(z.거래처)} · ${글(S.제안글(z))}</button>` : '')(제안(m, v))}</label>
 ${(q => 참고율(q ? q.율 : '', [v.온.율, v.기준 && v.기준 + ' 기준'].filter(Boolean).join(' · ')))(S.지금율(v, 오늘()))}</div>`; };
   const 열 = document.querySelector('#속 details[data-이="덜"][open]'), 오열 = document.querySelector('#속 details[data-이="오프"][open]');
   $('속').innerHTML = `<div class="도구"><label><input type="checkbox" id="모두고"${판.위.length && 판.위.every(m => 판.고름.has(m)) ? ' checked' : ''}>모두 고르기</label><button type="button" class="b" data-일="빈고">빈 곳만 고르기</button>${(n => n ? `<button type="button" class="b 제안" data-일="제안">제안 모두 넣기 ${n}</button>` : '')(판.들.filter(z => 제안(z.몰, 표[z.몰])).length)}<button type="button" class="b" data-일="붙">엑셀 붙여넣기</button><button type="button" class="b" data-일="복">표 복사</button></div>${위.map(줄).join('')}${아래.length ? `<details data-이="덜"${열 ? ' open' : ''}><summary>올해 주문 없는 매출처 ${아래.length}</summary>${아래.map(줄).join('')}</details>` : ''}${오프.length ? `<details data-이="오프"${오열 ? ' open' : ''}><summary>오프라인 제외 ${오프.length}</summary>${오프.map(줄).join('')}</details>` : ''}`;
