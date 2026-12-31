@@ -523,7 +523,7 @@ var STEPS=[
   F('tel','전화번호','text'),
   F('biztype','업태','text'),
   F('bizitem','종목','text'),
-  F('kinds','거래처종류','multi',{req:1,wide:1,valid:function(v){return '';},badLab:'거래처종류 확인',opts:['국내매출거래처','수출매출거래처','국내매입거래처','해외매입거래처','외주가공거래처'],def:['외주가공거래처'],hint:'ERP 화면의 거래처종류 목록입니다. 외주처는 외주가공거래처에 체크합니다. 목록 아래쪽 항목은 화면에서 확인하지 못했습니다.'})
+  F('kinds','거래처종류','multi',{req:1,wide:1,valid:function(v){return '';},badLab:'거래처종류 확인',opts:['국내매출거래처','수출매출거래처','자체판매거래처','국내매입거래처','해외매입거래처','외주가공거래처'],def:['외주가공거래처'],hint:'ERP 화면의 거래처종류 목록입니다. 외주처는 외주가공거래처에 체크합니다. 목록 아래쪽 항목은 화면에서 확인하지 못했습니다.'})
  ],
  recTitle:function(r){return r.name||r.sangho;},
  subt:function(r){return [r.region,(r.kinds||[]).join(', ')].filter(Boolean).join(' · ');}},
