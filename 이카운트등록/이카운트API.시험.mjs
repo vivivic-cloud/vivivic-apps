@@ -1,6 +1,6 @@
 /* node 이카운트API.시험.mjs — 지어낸 자료로 보낼 것만 확인(통신 없음) */
 import A from 'node:assert';
-import {보낼것} from './이카운트API.mjs';
+import {보낼것,고르기,됐나} from './이카운트API.mjs';
 const ok=o=>({status:'완료',...o}),긴='BA-800_O_aw-doL_wt_ed';
 const D={vendors:[ok({name:'가나',bizno:'123-45-67890'}),ok({name:'새곳',bizno:'111-11-11111',rep:'홍'}),ok({name:'해외'})],processes:[ok({name:'엣지'})],
  items:[],materials:[ok({code:긴,name:'문',asset:'재공품',unit:'EA',small:'재공품'}),ok({code:'W',name:'판',asset:'원자재',unit:'EA가나다라마',small:''})],
@@ -12,4 +12,7 @@ o=보낼것(D,[문('cust',[['c:1234567890',{c:'123-45-67890',v:{'거래처명':'
 A.deepEqual(o.거래처.map(x=>[x.k,x.막.length]),[['c:1111111111',0],['n:해외',1]]);A.deepEqual(o.거래처[0].몸,{BUSINESS_NO:'1111111111',CUST_NAME:'새곳',BOSS_NAME:'홍'});
 A.deepEqual(o.품목[0],{k:'c:'+긴,몸:{PROD_CD:'BA-800_O_aw-doLwt_ed',PROD_DES:'문',UNIT:'EA',PROD_TYPE:'2',WH_CD:'02',CLASS_CD3:'G3'},막:[]});
 A.equal(o.품목[1].몸.CUST,'123-45-67890');A.equal(o.품목[1].몸.IN_PRICE,'1000');A.deepEqual(o.품목[1].막,['UNIT 6자 넘음']);
+A.equal(고르기(o.거래처,'BUSINESS_NO','1111111111').CUST_NAME,'새곳');A.throws(()=>고르기(o.품목,'PROD_CD','W'),/못 보냄/);A.throws(()=>고르기(o.거래처,'BUSINESS_NO','없음'),/0건/);
+A.ok(됐나({Status:'200',Error:null,Data:{SuccessCnt:1,FailCnt:0}}));A.ok(!됐나({Status:'200',Data:{SuccessCnt:0,FailCnt:1}}));A.ok(!됐나({Status:'500',Data:null}));
+o=보낼것(D,[문('cust',[['c:999',{c:'999',v:{'거래처명':'(주) 새곳'},s:'목록'}]])]);A.deepEqual(o.거래처.find(x=>x.몸.CUST_NAME==='새곳').막,['이름 같은 거래처가 다른 코드로 있음']);
 console.log('통과');
