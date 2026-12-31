@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.80.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.81.0
+     v1.81.0(12-31): 사장님 「단품매칭에 상품연결해 상품마다 그리고 연결된 매출처도 찾아야해」 · 「엠디팀 박스에 사방넷 상황을 볼 수 있어 이곳이 더 정확해」 — 단품매칭 오른쪽에 「판매 상품」·「매출처」(상품매출처.js). 줄 수 = 단품 줄 수까지, 나머지는 「+N」 을 누르면 다. 좁은 화면은 제품명 옆 「상품 N」 을 누르면 아래로. 검정 = 사방넷 · 회색 = 벤더피아에만 · 노랑 = 사방넷에 상품만 연결
      v1.80.0(12-31): 사장님 「입고기록으로 먼저 기준을 정하고 찾아봐」 — 입고는 있는데 서류가 없던 차수를 넣음(사이공 25-115·117·118·121, 해보트 25-23·24차, 제헤우드 25-1~4차 `제폴`, Tongda 25-145, 플로라 17·18차). 차수 숫자만 같은 이름이 여럿이면 온 이름으로 고름(`서류차수`)
      v1.79.0(12-31): 사장님 「풀어」 — 수입Order 보내기에서 단가 0원도 받음(세트 단가를 대표 단품에만). 빈칸은 그대로 막음
      v1.78.0(12-31): 천진세라믹(블랑쉬 식탁) 박스 · KnJ 한 발주가 배 둘로 온 것(09·10차)은 A·B 차수로 나눔
@@ -292,6 +293,12 @@ html,body{height:100%;overflow:hidden}
 .묶 .vp-goods-list,.묶 .vp-goods-list button{min-width:0;max-width:100%}.묶 .vp-goods-list button{white-space:normal;text-align:left;overflow-wrap:anywhere}
 .묶 .체밑 input[type=search]{flex:1 1 150px;width:auto;margin:0}
 .묶.맞음 .체들{border-left-color:var(--vg-ink)}.묶.단서 .체들{border-left-color:#E0B93A}.묶.없음 .체들{border-left-color:var(--vg-red)}
+.상좁{display:none;border:0;background:none;padding:0 2px;font:inherit;font-size:12.5px;font-weight:700;color:#1F6FA8;cursor:pointer;white-space:nowrap}
+.상품칸{min-width:0}.상품줄{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px;column-gap:10px;padding:3px 0;font-size:11.5px;line-height:15px;color:var(--vg-ink)}
+.상품줄>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.상품칸.폄 .상품줄>span{white-space:normal;overflow-wrap:anywhere}.상품줄 i{font-style:normal;color:var(--vg-muted)}.상품줄 i.전{color:#7A5B00}
+.상더{align-self:start;border:0;background:none;padding:0;font:inherit;font-weight:700;color:#1F6FA8;text-align:right;cursor:pointer;white-space:nowrap}
+@media (min-width:1300px){.wrap:has(.상머리){max-width:1640px}.묶:has(>.상품칸),.묶머리:has(.상머리){grid-template-columns:minmax(0,4fr) minmax(0,2fr) minmax(0,5fr) minmax(0,6fr)}.묶.사진:has(>.상품칸),.묶머리.사진:has(.상머리){grid-template-columns:56px minmax(0,4fr) minmax(0,2fr) minmax(0,5fr) minmax(0,6fr)}.상머리{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px;column-gap:10px}}
+@media (max-width:1299.9px){.상머리,.상품칸:not(.폄){display:none}.상좁{display:inline}.상품칸{grid-column:1/-1;padding:4px 0 2px}}
 @media (max-width:600px){.묶 .vp-goods-list .vp-수들{display:flex;flex-wrap:wrap}.묶 .체밑 input[type=search]{min-width:0;width:100%;flex:1 1 100%}.묶,.묶머리{column-gap:8px;grid-template-columns:minmax(0,4fr) minmax(0,3fr) minmax(0,5fr)}.묶 .체줄{flex-wrap:wrap}.묶 .체줄 .vp-goods-list{flex:1}.묶 .체줄>small{flex:1 0 100%;max-width:none;margin:0;padding:0 0 4px 28px}.묶.사진{grid-template-columns:44px minmax(0,4fr) minmax(0,3fr) minmax(0,5fr);column-gap:8px}.묶 .작은사진{width:44px;height:44px}}
 @media (pointer:coarse){.체들,.체줄{min-height:30px}.체들{padding-right:34px}.체밑 .상{line-height:30px}.체줄 label{height:30px;padding:0 9px 0 4px}.체줄 .vp-goods-list button{padding:7px 0}.체줄>small{padding:8px 0}.체줄 input{width:15px;height:15px}.더단품{width:30px;height:30px}.체밑 summary,.글단추{padding:7px 2px}}
 .거르기{flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-bottom:8px}
@@ -360,7 +367,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.80.0</div>
+  <div class="badge">v1.81.0</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -370,12 +377,12 @@ a.chip{text-decoration:none}
 </div>
 
 <script src="../shared/viggle.js"></script>
-<script src="../shared/벤더피아단품단추.js?v=12-28b"></script><script>VP단품단추.입고전표시 = true; VP단품단추.입고전뺌 = (사, 제목, 이름) => 박스묶음().some(g => 내줄(g.이름, { 사, 제목, 이름 }) && 받은차수(g.이름, 제목차수(제목)));</script>
+<script src="../shared/벤더피아단품단추.js?v=12-31"></script><script>VP단품단추.입고전표시 = true; VP단품단추.입고전뺌 = (사, 제목, 이름) => 박스묶음().some(g => 내줄(g.이름, { 사, 제목, 이름 }) && 받은차수(g.이름, 제목차수(제목)));</script>
 <script src="단품검색.js?v=1"></script><link rel="stylesheet" href="../shared/tom-select/tom-select.min.css"><script src="../shared/tom-select/tom-select.base.min.js"></script>
 <script src="벤더피아실시간.js?v=12-28c"></script><script src="발주추천.js?v=1"></script><script src="../shared/벤더피아업데이트.js?v=3"></script>
 <script src="수입단서.js?v=8"></script>
 <script src="입고차수.js?v=6"></script>
-<script src="수입묶음.js?v=3"></script>
+<script src="수입묶음.js?v=3"></script><script src="상품매출처.js?v=1"></script>
 <script src="제헤우드서류.js?v=8"></script>
 <script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=3"></script><script src="발주서틀.js?v=2"></script><script src="라트엑셀.js?v=1"></script>
 <script src="칸넓이.js?v=7"></script>
@@ -763,22 +770,41 @@ function 사진읽기(k){
   const { doc, getDoc } = window.fbRead;
   getDoc(doc(window.db, ...창고자리, '_제품사진_' + k)).then(d => { if(d.exists()){ 제품사진[k] = d.data(); if(업 === k) 그리기(); } }, () => { delete 제품사진[k]; 벤상태('제품 사진을 읽지 못했습니다', true); });
 }
+/* v1.81.0 단품 → 판매 상품 → 매출처(상품매출처.js). 엠디팀 자료는 단품매칭을 처음 열 때 한 번 읽음 */
+let 매출처 = null, 매출처중 = false; const 펼상 = new Set();
+async function 매출처읽기(){
+  if(매출처 || 매출처중 || !window.fbRead) return; 매출처중 = true;
+  try{
+    const { collection, getDocs } = window.fbRead, 문서 = {};
+    (await getDocs(collection(window.db, ...창고자리.slice(0, 4), 'mdteam_inghome_mall'))).forEach(d => { 문서[d.id] = d.data(); });
+    매출처 = 상품매출처.짓기(문서); if(업) 그리기();
+  }catch(e){ 벤상태('매출처를 읽지 못했습니다 ' + ((e && (e.code || e.message)) || ''), true); }
+}
+const 판매상품 = n => n.체크.length && VP단품단추.정보() ? 상품매출처.줄들(n.체크, VP단품단추.상품들, 매출처) : [];
+const 상좁 = (n, 들) => 들.length ? ` <button type="button" class="상좁" data-상품="${글(n.키)}" aria-expanded="${펼상.has(n.키)}">상품 ${들.length}</button>` : '';
+function 상품칸(n, 들){
+  const 폄 = 펼상.has(n.키), 보 = 폄 ? 들 : 들.slice(0, Math.max(1, n.체크.length)), 남 = 들.length - 보.length;
+  const 몰글 = r => r.몰.length || r.벤.length ? [r.몰.map(글).join(', '), r.벤.length ? `<i>${r.벤.map(글).join(', ')}</i>` : ''].filter(Boolean).join(', ') : r.전.length ? `<i class="전">확인 전 ${r.전.map(글).join(', ')}</i>` : 매출처 ? '<i class="전">확인 필요</i>' : '';
+  const 몰말 = r => [r.몰.length ? '사방넷: ' + r.몰.join(', ') : '', r.벤.length ? '벤더피아: ' + r.벤.join(', ') : '', r.전.length ? '사방넷 상품만 연결: ' + r.전.join(', ') : ''].filter(Boolean).join('\n');
+  return `<div class="상품칸${폄 ? ' 폄' : ''}">` + 보.map((r, i) => `<div class="상품줄"><span title="${글(r.이름 + '\n' + r.코드들.join(', '))}">${글(r.이름)}</span><span title="${글(몰말(r))}">${몰글(r)}</span>${남 && i === 보.length - 1 || 폄 && !i ? `<button type="button" class="상더" data-상품="${글(n.키)}" aria-expanded="${폄}">${폄 ? '접기' : '+' + 남}</button>` : ''}</div>`).join('')
+    + (!들.length && n.체크.length && VP단품단추.정보() ? '<div class="상품줄"><i>판매중 상품 없음</i></div>' : '') + '</div>';
+}
 function 매칭쪽(k, 쪽){
   const 부 = 쪽 === '부자재';
-  if(내용) 사진읽기(k);
+  if(내용) 사진읽기(k); if(!부) 매출처읽기();
   const { 사진 = {}, 명: 사진명 = {} } = 제품사진[k] || {};
   const 들 = 내용 ? 보일매칭(k).filter(n => n.부 === 부) : [];
   const 없 = !부 && 내용 && 발주틀[k] ? 부피없음(k) : [], 부단추 = 없.length ? `<button type="button" class="chip${부피칸 ? ' on' : ''}" data-발부피칸 aria-expanded="${부피칸}">CBM 없음 ${없.filter(r => !적은부피(r.적)).length}</button>` : '';
   const 칩 = 확인칩(들.filter(n => 확인필요(n.상)).length, 부단추); if(부단추 && 부피칸) return 칩 + 부피칸들(k);
   let h = 칩 + `<div class="거르기"><button type="button" class="chip" data-입고="1"${입고중 ? ' disabled' : ''}>${입고 ? '구매입고 다시 받기' : '구매입고로 후보 찾기'}</button><span class="표자리" style="padding:0">${글(입고말)}</span></div>`
-    + `<div class="표통">${들.length ? `<div class="묶머리${사진업체.includes(k) ? ' 묶 사진' : ''}">${사진업체.includes(k) ? '<span></span>' : ''}<span>서류상 제품명</span><span>서류 단서</span><span>벤더피아 단품명</span></div>` : ''}`;
+    + `<div class="표통">${들.length ? `<div class="묶머리${사진업체.includes(k) ? ' 묶 사진' : ''}">${사진업체.includes(k) ? '<span></span>' : ''}<span>서류상 제품명</span><span>서류 단서</span><span>벤더피아 단품명</span>${부 ? '' : '<span class="상머리"><span>판매 상품</span><span>매출처</span></span>'}</div>` : ''}`;
   const 짧은 = new Map(들.map(n => [n, 수입단서.짧은이름(수입단서.단서가름(n.명, n.적단).명)])), 짧수 = new Map(); for(const s of 짧은.values()){ const t = s.코드 + '|' + s.이름; 짧수.set(t, (짧수.get(t) || 0) + 1); }
   for(const n of 단필 ? [...들].sort((a, b) => b.수량 - a.수량) : 들){
     if(!보일묶(n, 단필)) continue;
     const 짧 = 짧은.get(n), 이름만 = 짧수.get(짧.코드 + '|' + 짧.이름) === 1;   /* 줄이면 다른 줄과 같아지는 것은 온 이름 */
     const 딴 = [...n.명들].filter(m => m !== n.명), 가 = 수입단서.단서가름(n.명, n.적단), 단글 = 들 => 들.map(s => `<div>${글(s)}</div>`).join('');
-    const 그림 = 사진[사진명[n.키들.find(a => 사진명[a])]];
-    h += `<section class="묶 ${n.상}${사진업체.includes(k) ? ' 사진' : ''}">${그림 ? `<img class="작은사진" src="${글(그림)}" alt="제품 사진">` : 사진업체.includes(k) ? '<span></span>' : ''}<h3 title="${글(n.명 + (딴.length ? '\n\n서류에 다르게 적힌 꼴\n' + 딴.join('\n') : ''))}">${이름만 ? `${짧.코드.map(c => `<b>${글(c)}</b> `).join('')}<span>${글(짧.이름)}</span>` : 글(가.명)}${수량글(n)}<button type="button" class="글단추" data-부옮="${글(n.키)}">${부 ? '단품매칭으로' : '부자재로'}</button></h3><div class="서단">${단글(가.단서.slice(0, 4))}${가.단서.length > 4 ? `<details><summary>${가.단서.length - 4}개 더</summary>${단글(가.단서.slice(4))}</details>` : ''}</div>${체들(n, 5)}</section>`;
+    const 그림 = 사진[사진명[n.키들.find(a => 사진명[a])]], 상 = 부 ? [] : 판매상품(n);
+    h += `<section class="묶 ${n.상}${사진업체.includes(k) ? ' 사진' : ''}">${그림 ? `<img class="작은사진" src="${글(그림)}" alt="제품 사진">` : 사진업체.includes(k) ? '<span></span>' : ''}<h3 title="${글(n.명 + (딴.length ? '\n\n서류에 다르게 적힌 꼴\n' + 딴.join('\n') : ''))}">${이름만 ? `${짧.코드.map(c => `<b>${글(c)}</b> `).join('')}<span>${글(짧.이름)}</span>` : 글(가.명)}${수량글(n)}${상좁(n, 상)}<button type="button" class="글단추" data-부옮="${글(n.키)}">${부 ? '단품매칭으로' : '부자재로'}</button></h3><div class="서단">${단글(가.단서.slice(0, 4))}${가.단서.length > 4 ? `<details><summary>${가.단서.length - 4}개 더</summary>${단글(가.단서.slice(4))}</details>` : ''}</div>${체들(n, 5)}${부 ? '' : 상품칸(n, 상)}</section>`;
   }
   return h + (내용 ? (들.length ? '' : `<div class="state"><div class="big">${부 ? '부자재 없음' : '글로 옮긴 서류가 없는 업체입니다'}</div></div>`) : '<div class="state"><div class="big">서류 내용을 읽는 중입니다…</div></div>') + '</div>';
 }
@@ -811,7 +837,8 @@ async function 입고받기(){
   else 입고말 = 답.로그인 === false ? '벤더피아 로그인이 필요합니다. 열린 벤더피아 탭에서 로그인한 뒤 다시 눌러 주세요.' : `구매입고를 받지 못했습니다: ${답.까닭 || '답 없음'}. 벤더피아연동이 깔린 컴퓨터의 크롬에서 됩니다.`;
   그리기();
 }
-document.getElementById('속').addEventListener('click', e => { if(e.target.closest('[data-입고]')) 입고받기(); const 수 = e.target.closest('[data-제수]'); if(수){ const 키 = 수.dataset.제수; 펼수.delete(키) || 펼수.add(키); 그리기(); [...document.querySelectorAll('#속 [data-제수]')].find(b => b.dataset.제수 === 키)?.focus({ preventScroll: true }); } });
+document.getElementById('속').addEventListener('click', e => { if(e.target.closest('[data-입고]')) 입고받기(); const 수 = e.target.closest('[data-제수]'); if(수){ const 키 = 수.dataset.제수; 펼수.delete(키) || 펼수.add(키); 그리기(); [...document.querySelectorAll('#속 [data-제수]')].find(b => b.dataset.제수 === 키)?.focus({ preventScroll: true }); }
+  const 상 = e.target.closest('[data-상품]'); if(상){ const 키 = 상.dataset.상품, 갈 = 상.className, 통 = document.querySelector('#속 .표통'), 위 = 통 ? 통.scrollTop : 0; 펼상.delete(키) || 펼상.add(키); 그리기(); const 새 = document.querySelector('#속 .표통'); if(새) 새.scrollTop = 위; [...document.querySelectorAll('#속 [data-상품]')].find(b => b.dataset.상품 === 키 && b.className === 갈)?.focus({ preventScroll: true }); } });
 /* v1.19.0 업체 박스 순서 — 오늘부터 거꾸로 1년 건수. 단가는 넣지 않음 */
 async function 입고순적기(){
   const 한해 = new Date(); 한해.setFullYear(한해.getFullYear() - 1); const 부터 = 한해.toLocaleDateString('sv-SE'), 업체 = {};
