@@ -169,7 +169,7 @@
     /* 큰 묶음에 들어 빠졌지만 그 단품만 파는 상품이 있으면 남김 */
     const 켠상 = new Set(결.flatMap(z => z.건.상품.filter(p => p.넣음).map(p => 키(p.코드)))); for(const z of 온결) if(!결.includes(z) && z.건.상품.some(p => p.넣음 && 주문[키(p.코드)] && !켠상.has(키(p.코드)))){ 결.push(z); z.건.상품.forEach(p => p.넣음 && 켠상.add(키(p.코드))); }
     const 쓴 = 켬(결.flatMap(z => z.건.구성.map(r => r.코드))), 남 = new Map();
-    for(const [k, r] of 자료.해외){ if(쓴.has(k) || !r.거래처 || /국내/.test(r.거래처) || !자료.단품.has(k) || !주문수(k)) continue; const 열 = 든.get(k).map(p => 키(p.코드)).sort().join(); if(!남.has(열)) 남.set(열, []); 남.get(열).push(자료.단품.get(k).코드); }
+    for(const [k, r] of [...자료.해외, ...Object.keys(단가).filter(k => !자료.해외.has(k)).map(k => [k, { 거래처:'서류' }])]){ if(쓴.has(k) || !r.거래처 || /국내/.test(r.거래처) || !자료.단품.has(k) || !주문수(k)) continue; const 열 = 든.get(k).map(p => 키(p.코드)).sort().join(); if(!남.has(열)) 남.set(열, []); 남.get(열).push(자료.단품.get(k).코드); }
     for(const 코드들 of 남.values()) 결.push({ 업체:'', 품:null, 명:'', 모델:'', 건:만들기({ 명:'', 모델:'', 코드들, 서류곳:'' }, 자료) });
     const 저 = new Map((저장 || []).map(([id, d]) => [키((d.건.구성.find(r => r.대표) || {}).코드), id]));
     return 결.map(z => { const 대 = z.건.구성.find(r => r.대표); return { id:저.get(키(대.코드)) || '', 업체:z.업체, 품:z.품, 상:z.품 ? z.품.상 : '서류 없음', 명:z.명, 모델:z.모델, 코드들:z.건.구성.map(r => r.코드), 이름:대.품명, 주문:주문수(대.코드), 건:z.건 }; }).filter(z => z.주문).sort((a, b) => b.주문 - a.주문).concat(못);

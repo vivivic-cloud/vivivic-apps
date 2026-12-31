@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 수입상품등록 — 업체 품목명 → 구성품 → 상품명 → 매출처들을 한 건으로 모아, 모든 칸이 차면 등록저장. AI 작업자는 등록저장된 것만 보고 영림원에 넣는다(이 쪽은 영림원·입력폼 등록대기로 아무것도 안 보냄).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.3.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.3.1
+     v1.3.1(12-31): 수입 서류에 단가가 있는데 해외 거래처 목록에 없는(사용안함) 단품도 올해 주문이 있으면 전체에 넣음
      v1.3.0(12-31): 사장님 「2026년에 한번이라도 주문있으면 넣어야해」 — 올해 정상 주문이 1건이라도 있는 상품×매출처를 모두 켬(판매중지 코드 포함). 판매가 = 그때 주문 가격, 값이 바뀐 날마다 한 줄, 첫 시작일 = 첫 주문일. 판매 아닌 출고·취소만 = 표시만
      v1.2.4(12-31): 상품 소분류 = 그 상품에 든 단품들(함께 든 다른 단품까지)의 소분류가 모두 같을 때만 저절로. 갈리면 「구성품과 같게」 단추(부속·철물은 다른 것이 없을 때만). 이름으로 고르는 제안에 낱말 더함
      v1.2.3(12-31): 사장님 「일단 등록에 신경써」 — 공통표의 빈 거래처에 「제안」(`_근거`.거래처제안: 이미 있음 · 새로 등록 · 모자란 정보), 하나씩 또는 「제안 모두 넣기」. 넣어도 저장을 눌러야 남고, 새로 등록할 곳은 영림원에 생길 때까지 빈칸
@@ -97,7 +98,7 @@ button.제안{border-style:dashed;color:var(--vg-muted);white-space:normal;text-
 </head>
 <body>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.3.0</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.3.1</div></header>
 <nav class="길"><a href="수입관리.html" id="뒤">← 뒤로</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1 id="제목">수입상품등록</h1>
 <div class="state" id="상태글">읽는 중</div>
@@ -112,7 +113,7 @@ button.제안{border-style:dashed;color:var(--vg-muted);white-space:normal;text-
 <script src="수입단서.js?v=8"></script>
 <script src="수입묶음.js?v=3"></script>
 <script src="제헤우드서류.js?v=8"></script>
-<script src="수입상품등록.js?v=8"></script>
+<script src="수입상품등록.js?v=9"></script>
 <script>
 const S = 수입상품등록, 창고 = ['artifacts','vivivic-4b7ef','public','data'], $ = id => document.getElementById(id), 앞말 = '수입상품등록_', 키 = S.키;
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
