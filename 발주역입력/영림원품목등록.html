@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 영림원품목등록 — 「품목등록test서버용」 엑셀의 시트 셋(품목등록업로드 · BOM등록업로드 · 원부자재) 목록.
      시트 단추(업체별단품.html 의 업체 단추와 같은 꼴) → 그 시트 표(머리 줄 칸 그대로, 모든 줄).
      사장님 11-18: 「이 파일 시트 모두 표기해야겠다. 영림원품목등록 이라는 메뉴를 만들어서 세 가지 시트가 모두 나오는 페이지로 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.426.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v2.426.1
+     v2.426.1(2027-01-01): 「이것도 고쳐줘」 — 여기서 고친 공정흐름을 같은 품번 값이 든 문서 모두에 저장(전: 한 곳만 고쳐 다시 읽을 때 옛 값이 다시 보임)
      v2.426.0(2027-01-01): 이 창이 입력폼 상태를 읽지 못하면 다시 이어 읽고, 그동안 등록저장을 막고 까닭을 보임 · 조혼 색상 자동 저장은 등록 완료·입력 중 줄을 다 읽은 뒤에만
      v2.425.6(12-29): 조혼생산제품정보 제품과 품번이 같은 시트 제품이 등록저장 자료에 섞이던 것 고침(비르케 분류 빈칸 · BOM 옛 부속)
      v2.425.5(12-29): 조혼 백판넬 공정흐름 「재단-홀가공」이 「재단」으로 보이던 것 고침(조혼생산제품정보 값을 읽음)
@@ -697,7 +698,7 @@
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="메뉴접기" onclick="document.body.classList.toggle('메뉴펼침');메뉴글()">메뉴 ▾</button> <a class="chip" id="폼메뉴" hidden style="margin-top:6px;text-decoration:none"></a> <button class="chip" id="엑셀내려" style="margin-top:6px">엑셀 내려받기</button> <button class="chip" id="엑셀올려" style="margin-top:6px">엑셀 올리기</button> <button class="chip" id="구글시트" style="margin-top:6px">구글 시트</button></div>   <!-- v2.359.0 엑셀 = 품목엑셀.js · v2.348.0 위 메뉴 접기·펼치기(모든 폭) -->
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v2.426.0</div>
+  <div class="badge">v2.426.1</div>
   <a id="질문표링크" href="질문표.html?표=기존품목등록" target="_blank" rel="noopener" style="font-size:12px;color:#2383e2">질문표</a>
 </header>
 <nav class="쪽길"><a href="재단.html" class="명세" role="button" aria-expanded="false" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
@@ -718,7 +719,7 @@
 <script src="색상두께자재.js?v=9"></script>   <!-- v2.218.0 색상 목록(색상두께자재.목록셈) -->
 <script src="업체단품고름.js?v=13"></script>   <!-- v2.262.0 새 업체별단품 줄 부속명·합판코드 → 품번(품목등록test서버용과 같이 씀) -->
 <script src="출고줄.js?v=6"></script><script src="부속따름.js?v=4"></script>
-<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.426.0"></script><script src="이름맞음.js?v=2"></script><script src="명세흐름.js?v=3"></script><script src="선택추천.js?v=6"></script>   <!-- 셈·화면(두 쪽 같이) -->
+<script src="../shared/담당자자료.js?v=1"></script><script src="단품서로.js?v=1"></script><script src="통일표.js?v=3"></script><script src="영림원품목등록.js?v=2.426.1"></script><script src="이름맞음.js?v=2"></script><script src="명세흐름.js?v=3"></script><script src="선택추천.js?v=6"></script>   <!-- 셈·화면(두 쪽 같이) -->
 <script src="단가막.js?v=2"></script>   <!-- v2.346.1 규격 팝업 틀 금액 칸 흐림 풀기 = 이 창 벤더피아 로그인 -->
 <script src="품목엑셀.js?v=5"></script>   <!-- v2.359.0 엑셀 내려받기 · 올리기 -->
 <script src="규격찾기.js?v=39"></script>   <!-- v2.325.0 규격 칸 ▾ → 로앤·이룸 누계 사이즈 팝업 -->
