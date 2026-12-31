@@ -14,12 +14,12 @@ for(let n = 0; n < 500; n++){ const a = Array.from({ length:12 }, () => Math.ran
 
 /* 2. 결과 견줌 — 칸 차례 무관, 값이 다르면 다름 · 등록저장 = 저장한 문서의 줄만 */
 const c = vm.createContext({ console });
-vm.runInContext(사이(폼, 'function resSame(', 'function bdResOf(') + 사이(폼, 'function yinResSync(){', 'var yinDraw=') + `
-  var db={pubSet:1},YIN_ST={},WERR={},씀=[],data={items:[]},YIN=[{id:'품목',key:'items'}],D={'결과':{}};
+vm.runInContext(사이(폼, 'function bdMineMap(', 'function yinFlowRows(') + 사이(폼, 'function resSame(', 'function bdResOf(') + 사이(폼, 'function yinResSync(){', 'var yinDraw=') + `
+  var db={pubSet:1},YIN_ST={},WERR={},씀=[],data={items:[]},YIN_SRC='영림원품목등록',YIN=[{id:'품목',key:'items'}],D={'결과':{}};
   function yinDoc(){return D;}function mixRows(){return data.items.map(function(d){return {'열쇠':d.k};});}
-  function yinMine(c,k){return data.items.filter(function(d){return d.k===k;})[0];}
+  function bdOld(){return 0;}
   function bdResOf(d){return {'상태':d.s,'이유':'','때':d.t};}function nwPub(id,D,p){씀=씀.concat(p);return Promise.resolve();}`, c);
-const 돌 = (옛, 줄, 만) => { c.옛 = 옛; c.줄 = 줄; c.만 = 만; return vm.runInContext(`씀=[];YIN_ST={};D={'결과':옛};data.items=줄;RES_ONLY=만;yinResSync();RES_ONLY=null;씀.map(function(x){return x[0][1];}).join()`, c); };
+const 돌 = (옛, 줄, 만) => { c.옛 = 옛; c.줄 = 줄; c.만 = 만; return vm.runInContext(`씀=[];YIN_ST={};D={'결과':옛};data.items=줄.map(function(d){return Object.assign({bd:{'출처':YIN_SRC,'열쇠':d.k}},d);});RES_ONLY=만;yinResSync();RES_ONLY=null;씀.map(function(x){return x[0][1];}).join()`, c); };
 const 줄 = [{ id:'1', k:'가', s:'완료', t:'t1' }, { id:'2', k:'나', s:'대기', t:'t2' }], 가 = { 때:'t1', 이유:'', 상태:'완료' };
 assert.equal(돌({ 가 }, 줄, null), '나', '칸 차례만 다름 = 안 씀');
 assert.equal(돌({ 가:{ ...가, 때:'t0' } }, 줄, null), '가,나'); assert.equal(돌({ 가:{ ...가, 때:'t0' } }, 줄, { 2:1 }), '나', '방금 저장한 줄만');

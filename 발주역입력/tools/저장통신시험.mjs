@@ -43,11 +43,12 @@ const 목 = () => [{ c:'erp_items', id:'n', nw:true, doc:{ status:'대기', v:9 
 
 /* 3. 손 값을 못 읽으면 등록저장 막음 → 다시 읽히면 풀림 */
 const 품 = 읽('발주역입력/영림원품목등록.js');
-{ const 듣 = []; let 끊음 = 0; const c = vm.createContext({ console, 조혼입력:{}, setTimeout:f => { c.다시 = f; return 1; }, clearTimeout(){}, 폼상태(t){ c.글 = t; }, 입력모음(){}, window:{ fbRead:{ collection(){}, onSnapshot:(q, 넘, 못) => { 듣.push({ 넘, 못 }); return () => 끊음++; } } }, 받음끝:true, 공정쓸만:() => true, 보내기준비:() => true, 다시칠틀:0, 흐름틀:0 });
+{ const 듣 = []; let 끊음 = 0; const c = vm.createContext({ console, 조혼입력:{}, setTimeout:f => { c.다시 = f; return 1; }, clearTimeout(){}, 폼상태(t){ c.글 = t; }, 입력모음(){}, window:{ fbRead:{ collection(){}, onSnapshot:(q, 넘, 못) => { 듣.push({ 넘, 못 }); return () => 끊음++; } } }, 받음끝:true, 공정쓸만:() => true, 폼상태쓸만:() => c.폼읽음 !== false, 보내기준비:() => true, 다시칠틀:0, 흐름틀:0 });
   vm.runInContext(사이(품, "let 입력못 = ''", 'function 입력지도(){').replace(/^const 입력자리.*$/m, '') + ';var 입력자리=[];' + 사이(품, 'function 입력나눔구독(){', 'function 입력옮기기(){') + 사이(품, 'window.등록계산끝 =', '\n\n') .split('\n').slice(0, 2).join('\n') + ';globalThis.구독=입력나눔구독;', c);
   const 끝 = () => c.window.등록계산끝(), 답 = { docs:[], docChanges:() => [] };
   c.구독(); assert.equal(끝(), false, '손 값 오기 전 = 막힘'); assert.match(c.window.등록못읽음(), /손으로 고친 값/); 듣[0].넘(답); assert.equal(끝(), true); 듣[0].못({ code:'unavailable' }); assert.equal(끝(), false, '끊기면 막힘'); assert.match(c.글, /읽지 못했습니다/);
-  c.다시(); assert.equal(끊음, 1, '옛 듣기는 끊음'); 듣[1].넘(답); assert.equal(끝(), true, '다시 읽으면 풀림'); assert.equal(c.글, ''); }
+  c.다시(); assert.equal(끊음, 1, '옛 듣기는 끊음'); 듣[1].넘(답); assert.equal(끝(), true, '다시 읽으면 풀림'); assert.equal(c.글, '');
+  c.폼읽음 = false; assert.equal(끝(), false, '입력폼 상태를 못 읽으면 막힘'); assert.match(c.window.등록못읽음(), /입력폼 상태/); c.폼읽음 = true; assert.equal(끝(), true); }
 assert(사이(품, 'async function 보내기다쓰기(', '보내기허락 = true').includes("if(!입력쓸만()) return ['손으로 고친 값 못 읽음']"));
 
 /* 4. 조혼 칸 저장 실패 = 빨강 · 띠 · 닫기 경고 셈 */
