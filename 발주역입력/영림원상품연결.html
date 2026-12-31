@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 영림원상품연결 — 많이 나간 상품부터, 상품마다 영림원에 이을 단품과 수량을 골라 저장한다(PC·폰 같은 화면). 영림원에는 넣지 않는다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.0
+     v1.2.0(12-31): 사장님 「네 매출처 표기 가필요합니다. 모든 상품에 매출처 표기가 필요합니다」 — 상품코드마다 매출처 이름. 못 찾은 코드 = 「매출처 확인 안 됨」.
+       읽기 = `발주역입력_영림원상품연결/매출처` {글:"상품코드키 탭 구성(한 코드에 구성이 둘일 때만) 탭 매출처,매출처" 줄들, 때}. 벤더피아 상품관리(판매중) + 2026 정상 주문의 매출처 이름만, 금액·수량·고객 없음.
+       shortcut: 매출처 이름은 12-31 에 한 번 올린 것, 새 상품코드가 생기면 다시 올려야 함.
      v1.1.0(12-31): 사장님 「상품코드가 다르다는거 매출처가 다르다는건데?」 — 같은 상품명이라도 단품 구성이 다르면 줄을 나눔 · 주문이 없는 판매중 코드도 보임(예 쿠팡로켓 코드).
        한 코드에 구성이 둘인 상품(매출처마다 다름)만 링크 열쇠 = 「상품코드키 탭 구성」, 나머지는 상품코드키 그대로.
      v1.0.0(12-30): 사장님 「저 연결작업목록 페이지에서 직접 연결 할 수 있도록 영림원 상품연결 페이지로 만들어줘 모바일에서도  할 수 있게 모바일최적화도 해주고」
@@ -55,7 +58,7 @@ input[type=search]{width:100%;height:40px;padding:0 12px;font:inherit;font-size:
 .거름 button.b{font-size:13px;padding:0 12px;flex:none}
 .줄{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.5fr) 176px;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--vg-edge);align-items:start}
 .순{color:var(--vg-muted);font-weight:700;font-variant-numeric:tabular-nums}
-.명{font-weight:700;color:var(--vg-ink);overflow-wrap:anywhere}.명 small{display:block;font-size:12px;font-weight:400;color:var(--vg-muted)}
+.명{font-weight:700;color:var(--vg-ink);overflow-wrap:anywhere}.명 small{display:block;font-size:12px;font-weight:400;color:var(--vg-muted)}.명 small b{color:var(--vg-body);word-break:keep-all}.명 .빨{background:#FDE8E6;color:var(--vg-body);padding:1px 6px;border-radius:4px}
 .단{display:flex;align-items:center;gap:8px;padding:2px 0}.단>:first-child{flex:1 1 auto;min-width:0}
 .단 .vp-goods-list{min-width:0}.단 .vp-goods-list button{white-space:normal!important;max-width:100%;text-align:left;overflow-wrap:anywhere}
 .단 .수{font-weight:800;flex:none}.단 .상{flex:none;max-width:40%;font-size:12px;color:var(--vg-muted);overflow-wrap:anywhere}.단 .상.빨{background:#FDE8E6;color:var(--vg-body);padding:1px 6px;border-radius:4px}
@@ -82,7 +85,7 @@ input[type=search]{width:100%;height:40px;padding:0 12px;font:inherit;font-size:
 </head>
 <body>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.1.1</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.2.0</div></header>
 <nav class="길"><a href="영림원품목등록.html">← 뒤로</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>영림원 상품연결</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="상품명 · 단품명 · 코드" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
@@ -99,7 +102,7 @@ const 창고 = ['artifacts','vivivic-4b7ef','public','data'], $ = id => document
 const 기간 = ['2026-11', '2026-12'];   /* shortcut: 최근 2개월을 고정 — 주문 요약이 저절로 안 늘어남, 새 달을 올리면 여기도 바꿀 것 */
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const 키 = v => String(v ?? '').trim().toLowerCase();
-let 상품들 = [], 단품 = new Map(), 링크 = null, 역 = {}, 등록 = null, 폐기 = new Set(), 거름 = '전체', 보임 = 100, 편 = null, 저장중 = '';
+let 상품들 = [], 단품 = new Map(), 링크 = null, 역 = {}, 등록 = null, 매출처 = null, 폐기 = new Set(), 거름 = '전체', 보임 = 100, 편 = null, 저장중 = '';
 
 /* 셈(시험 = tools/영림원상품연결시험.mjs) */
 function 상품묶기(문서들, 목록줄){   /* 주문 요약 → [{키, 명, 코드, 코드들, 키들, 량, 기본:[{코드, 수}], 순}] 상품명째 많은 순. 같은 상품명이라도 단품 구성이 다르면 줄을 나눔(순 같음) */
@@ -134,6 +137,14 @@ function 단품상태(코드, 등록, 폐기, 역){   /* → {말, 됨}. 역 = _
   if(이은 && 등록.has(키(이은))) return { 말:'등록됨 ' + 이은, 됨:true };
   return { 말:폐기.has(k) ? '폐기' : '등록 필요', 됨:false };
 }
+function 매출처읽기(글){   /* 줄들 → Map(상품묶기의 키 → [매출처]) */
+  return new Map(글.split('\n').filter(Boolean).map(s => { const [코, 꼴, 매] = s.split('\t'); return [꼴 ? 코 + '\t' + 꼴 : 코, 매.split(',').filter(Boolean)]; }));
+}
+function 코드매출처(x, 매출처){   /* 매출처가 같은 코드끼리 → [{코드들, 매출처들}] */
+  const 묶 = new Map();
+  x.키들.forEach((k, i) => { const 들 = 매출처.get(k) || [], z = 들.join(); if(!묶.has(z)) 묶.set(z, { 코드들:[], 매출처들:들 }); 묶.get(z).코드들.push(x.코드들[i]); });
+  return [...묶.values()];
+}
 /* 셈 끝 */
 
 const 상태 = 코드 => 단품상태(코드, 등록, 폐기, 역), 이름 = 코드 => (단품.get(키(코드)) || {}).이름 || 코드;
@@ -157,6 +168,7 @@ window.읽기 = async function(){
   /* 서버에 닿은 것만 저장됨으로 보임 */
   F.onSnapshot(칸('발주역입력_영림원상품연결', '연결'), { includeMetadataChanges:true }, s => { if(s.metadata.hasPendingWrites || s.metadata.fromCache) return; 링크 = (s.data() || {}).링크 || {}; $('상태글').hidden = true; 그리기(); }, 못);
   F.onSnapshot(칸('발주역입력_업체별단품교체', '_역입력연결'), s => { 역 = (s.data() || {}).링크 || {}; 그리기(); }, 못);
+  F.onSnapshot(칸('발주역입력_영림원상품연결', '매출처'), s => { const v = s.data(); 매출처 = v ? 매출처읽기(v.글) : null; 그리기(); }, 못);
   폼업데이트.달기(document.querySelector('h1'), { F, 보는:window.db, 폼:() => window.폼로그인 ? window.폼db : null, 이름:'상품연결', 표들:['erp_items'],
     셈:({ erp_items }) => { const 뽑 = f => [...new Set(erp_items.filter(f).map(d => 키(d.code)))].filter(Boolean).join('\n'); return { 등록:뽑(d => d.status === '완료' && d.state === '사용' && !d.ylwGone), 폐기:뽑(d => d.state === '폐기') }; },
     바뀜:v => { 등록 = v && new Set(v.등록.split('\n')); 폐기 = new Set(v ? v.폐기.split('\n') : []); 그리기(); } });
@@ -175,9 +187,10 @@ function 그리기(){
   VP단품단추.칠하기($('속'));
 }
 const 상글 = 코드 => { const s = 상태(코드); return `<span class="상${s.됨 === false ? ' 빨' : ''}">${글(s.말)}</span>`; };
+const 코드글 = x => (매출처 ? 코드매출처(x, 매출처) : [{ 코드들:x.코드들 }]).map(z => `<small>${글(z.코드들.join(', '))}${!z.매출처들 ? '' : z.매출처들.length ? ` <b>${글(z.매출처들.join(', '))}</b>` : ' <span class="빨">매출처 확인 안 됨</span>'}</small>`).join('');
 function 줄속(x){
   const 고침 = 편 && 편.키 === x.키, 이 = 이은것(x), 단 = 고침 ? 편.단 : 지금단(x), 막 = 저장중 === x.키 ? ' disabled' : '';
-  const 머리 = `<div class="순">${x.순}</div><div class="명">${글(x.명)}<small>${글(x.코드들.join(', '))}</small><small>2개월 ${x.량.toLocaleString()}개</small></div>`;
+  const 머리 = `<div class="순">${x.순}</div><div class="명">${글(x.명)}${코드글(x)}<small>2개월 ${x.량.toLocaleString()}개</small></div>`;
   if(!고침) return 머리 + `<div class="단들">${단.map(d => `<div class="단">${VP단품단추.단추글(d.코드, 이름(d.코드))}${d.수 > 1 ? `<span class="수">× ${d.수}</span>` : ''}${상글(d.코드)}</div>`).join('') || '<span class="상">단품 없음</span>'}</div>
 <div class="할">${이 ? `<span class="됨">저장됨<small>영림원 입력 ${이.영림원 ? '완료' : '전'}</small></span><button type="button" class="b" data-일="해제"${막}>연결 해제</button>` : ''}<button type="button" class="b" data-일="고치기"${막}>고치기</button>${이 ? '' : `<button type="button" class="b 주" data-일="저장"${막 || (단.length ? '' : ' disabled')}>연결 저장</button>`}</div>`;
   return 머리 + `<div class="단들">${단.map((d, i) => `<div class="단" data-i="${i}"><span class="이름">${글(이름(d.코드))}<small>${글(d.코드)}</small></span>${상글(d.코드)}<span class="칸수"><button type="button" data-수="-1" aria-label="수량 줄이기"${d.수 < 2 ? ' disabled' : ''}>−</button><output>${d.수}</output><button type="button" data-수="1" aria-label="수량 늘리기">+</button></span><button type="button" class="뺌" aria-label="${글(이름(d.코드))} 빼기">×</button></div>`).join('')}
