@@ -1,0 +1,22 @@
+/* 제품명 칸 벤더피아 단품 검색 — 에이엠티가공.html 과 같은 값 */
+.dpr-t td.pc .vk{margin:2px 0 1px}
+.vk input,.vk button{display:block;width:100%;min-width:150px;height:20px;padding:1px 5px;font:inherit;font-size:11.5px;line-height:16px;
+  color:var(--vg-body);border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-fill);outline:none;text-align:left;-webkit-appearance:none}
+.vk input:focus{border-color:var(--vg-ink);background:var(--vg-bg)}
+.vk input::placeholder{color:var(--vg-muted)}
+.vk button{background:var(--vg-bg);border-color:#C7C7C3;font-weight:700;color:var(--vg-ink);cursor:pointer;overflow:hidden;text-overflow:ellipsis}
+.vk .cd,.vpd .cd{font-size:10.5px;font-weight:500;color:var(--vg-muted);margin-left:5px}
+.vpd{position:fixed;z-index:50;background:var(--vg-bg);border:1px solid #C7C7C3;border-radius:6px;
+  box-shadow:0 4px 14px rgba(0,0,0,.12);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.vpd div{padding:4px 8px;font-size:11.5px;line-height:1.3;border-bottom:1px solid #EDEDEA;cursor:pointer;white-space:nowrap}
+.vpd div:hover,.vpd div.on{background:var(--vg-fill)}
+.vpd div.msg{color:var(--vg-muted);cursor:default}
+.vk .dp{display:flex;align-items:center;gap:8px;margin-top:2px}
+.vk .dp .dn{flex:1 1 auto;width:auto;cursor:default}
+.vk .dp .dx{flex:0 0 20px;width:20px;min-width:0;padding:0;text-align:center;color:var(--vg-muted);border-color:var(--vg-edge)}
+.vk .dp .dx:hover{color:var(--vg-red);border-color:var(--vg-red)}
+.vk .더{margin-top:2px}
+.vk .추가{font-weight:600;color:var(--vg-muted);background:var(--vg-fill);border-color:var(--vg-edge)}
+.vpd div.got{color:var(--vg-muted)}
+.띠{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--vg-red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 16px;text-align:center}
+@media (max-width:600px){.vk input{font-size:16px;height:26px} .긴 .vk input,.긴 .vk button{min-width:0} .긴 .vk .dn{height:auto;white-space:normal}}   /* 폰 = 150px 제품명 칸 안에, 단품명은 줄을 바꿔 다 보이게 */

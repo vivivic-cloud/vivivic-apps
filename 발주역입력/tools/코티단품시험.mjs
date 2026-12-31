@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';
 const PW = process.env.PLAYWRIGHT || '/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules/playwright', CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 if(!fs.existsSync(PW) || !fs.existsSync(CHROME)){ console.log('안 돌림 — Playwright 나 크롬이 이 기계에 없음'); process.exit(0); }
-const { chromium } = createRequire(import.meta.url)(PW), R = fileURLToPath(new URL('../../', import.meta.url)), T = { '.html':'text/html', '.js':'text/javascript' };
+const { chromium } = createRequire(import.meta.url)(PW), R = fileURLToPath(new URL('../../', import.meta.url)), T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css' };
 const 바꿈 = (s, a, b) => { assert(s.includes(a), a); return s.replace(a, b); };
 let FB = fs.readFileSync(new URL('./칸속도시험.mjs', import.meta.url), 'utf8').match(/const FB=`([\s\S]*?)`;\nconst T/)[1];
 FB = 바꿈(FB, "currentUser:{uid:'t',isAnonymous:false}", "authStateReady:async()=>{},currentUser:{uid:'t',isAnonymous:false}"); FB = 바꿈(FB, 'query=c=>c', 'query=(c,...w)=>({...c,w})'); FB = 바꿈(FB, 'where=()=>0', 'where=(f,o,v)=>[o,v]');

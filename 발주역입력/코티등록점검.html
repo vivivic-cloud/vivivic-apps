@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<!-- 발주역입력 / 코티등록점검 — 코티 명세 이름 → 단품 → 세트품(판매 상품) → 매출처가 이어지는지, 영림원 등록에 필요한 칸이 찼는지 본다(PC·폰 같은 화면). 읽기만 — 창고에도 영림원에도 쓰지 않는다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
+<!-- 발주역입력 / 코티등록점검 — 코티 명세 이름 → 단품 → 세트품(판매 상품) → 매출처가 이어지는지, 영림원 등록에 필요한 칸이 찼는지 본다(PC·폰 같은 화면). 쓰는 것 = 명세 상품명 ↔ 단품 연결 하나, 영림원에는 쓰지 않는다.
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.2.0
+     v1.2.0(12-31): 사장님 「코티상품명 연결도 할 수 있잖아」 — 「명세 상품명」 = 코티 명세 제품명·규격 → 단품(여기서 고르고 뺌) → 벤더피아 상품명. 연결 전 · 연결됨 · AS · 단품 아님(택배비·현금보상·매입 공제) 차례.
+       저장 = `발주역입력_코티출고_단품` 하나(코티단품연결.js — 코티출고.html 누계와 같은 자리·같은 칸). 그 밖은 읽기만.
      v1.1.0(12-31): 사장님 「벤더피아상품명 연결해야 해야지」 — 세트품에 「상품 연결」(저장됨 / 연결 전), 저장된 구성을 보임. 읽기 = `발주역입력_영림원상품연결/연결`(고치는 곳 = 영림원상품연결.html). 단품의 「세트품 N개」 = 그 단품이 든 세트품만 보기.
      v1.0.0(12-31): 사장님 「코티 출고명세에 등록 점검 페이지 만들어」
        읽기 = `발주역입력_코티출고`(금액 = `erp_prices/코티출고_{달}`, 입력폼 로그인) · 연결 `발주역입력_코티출고_단품`(고치는 곳 = 코티출고.html 누계) · `납품내역_상품목록` · `벤더피아연동_주문상품`(올해 판매) · `mdteam_inghome_mall`(매출처, 저절로 안 바뀜 — 벤더피아연동/CLAUDE.md)
@@ -16,7 +18,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -26,9 +28,10 @@
         appId: "1:830175660542:web:9054030480c8280af8d8af"
     };
     const app = initializeApp(설정), auth = getAuth(app);
-    window.db = getFirestore(app); window.fbRead = { collection, getDocs, doc, getDoc };
+    window.db = getFirestore(app); window.fbRead = { collection, getDocs, doc, getDoc, setDoc, onSnapshot };
     onAuthStateChanged(auth, u => { if (!u) { signInAnonymously(auth).catch(e => window.못읽음('창고에 들어가지 못했습니다', e)); return; } window.읽기(); });
 </script>
+<link rel="stylesheet" href="코티단품연결.css?v=1">
 <style>
 :root{--vg-bg:#fff; --vg-ink:#111110; --vg-body:#1A1A19; --vg-muted:#9C9C98; --vg-edge:#E2E2DF; --vg-fill:#F4F4F2; --vg-red:#FF3B30}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -57,13 +60,16 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:
 h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}
 .문{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--vg-edge);font-size:14px;overflow-wrap:anywhere}.문 small{color:var(--vg-muted);font-size:12px;margin-left:6px}.문 span{color:var(--vg-muted);text-align:right}
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px;font-size:14px;font-weight:600}.state small{display:block;color:var(--vg-red);font-weight:400}
-@media (max-width:700px){.wrap{padding:0 12px 60px}h1{font-size:22px}.줄{grid-template-columns:minmax(0,1fr)}.거름 button.b,.길 a{min-height:44px}.세{min-height:44px}}
+#속 .vk button,#속 .vk input{height:auto;min-height:32px;min-width:0;font-size:14px;line-height:1.35;padding:4px 10px;border-radius:8px;white-space:normal}#속 .vk .cd{font-size:12px}#속 .vk .dx{flex-basis:32px;width:32px;padding:0;text-align:center}
+#속 .vk input{font-size:16px}
+@media (max-width:700px){.wrap{padding:0 12px 60px}h1{font-size:22px}.줄{grid-template-columns:minmax(0,1fr)}.거름 button.b,.길 a{min-height:44px}.세{min-height:44px}#속 .vk button,#속 .vk input{min-height:44px}#속 .vk .dx{flex-basis:44px;width:44px}.vpd div{padding:11px 12px;font-size:14px;white-space:normal}}
 </style>
 <script src="단가막.js?v=2"></script>
 </head>
 <body>
+<div class="띠" id="띠" hidden></div>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.1.0</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.2.0</div></header>
 <nav class="길"><a href="코티출고.html">← 코티 출고내역</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>코티 등록 점검</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="단품명 · 상품명 · 코드 · 매출처" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
@@ -73,11 +79,12 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-28"></script>
 <script src="수입상품등록.js?v=3"></script>
-<script src="코티등록점검.js?v=2"></script>
+<script src="코티등록점검.js?v=3"></script>
+<script src="코티단품연결.js?v=1"></script>
 <script>
 const 창고 = ['artifacts','vivivic-4b7ef','public','data'], $ = id => document.getElementById(id), 키 = 수입상품등록.키;
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-let 결 = null, 로그 = false, 탭 = '단품';
+let 결 = null, 로그 = false, 탭 = '명세 상품명', 셈하기 = null;
 window.못읽음 = (말, e) => { $('상태글').hidden = false; $('상태글').innerHTML = 글(말) + `<small>${글((e && (e.code || e.message)) || '')}</small>`; };
 
 let 읽음 = false;
@@ -86,24 +93,35 @@ window.읽기 = async function(){
   const F = window.fbRead, 모 = async n => { const q = await F.getDocs(F.collection(window.db, ...창고, n)); if(q.empty) throw new Error(n + ' 비어 있음'); return q.docs; };
   try{
     const 폼 = await 담당자자료.창고(); $('폼길').hidden = !!폼;
-    const [명, 금, 연, 목, 주, 몰, 끝, 잇] = await Promise.all([모('발주역입력_코티출고'), 담당자자료.모음('코티출고'), 모('발주역입력_코티출고_단품'), 모('납품내역_상품목록'), 모('벤더피아연동_주문상품'), 모('mdteam_inghome_mall'),
+    const [명, 금, , 목, 주, 몰, 끝, 잇] = await Promise.all([모('발주역입력_코티출고'), 담당자자료.모음('코티출고'), new Promise(끝 => { window.연결처음 = 끝; 연결듣기(); }), 모('납품내역_상품목록'), 모('벤더피아연동_주문상품'), 모('mdteam_inghome_mall'),
       F.getDoc(F.doc(window.db, ...창고, '발주역입력_입력폼업데이트', '상품연결')), F.getDoc(F.doc(window.db, ...창고, '발주역입력_영림원상품연결', '연결')), VP단품단추.읽기({ db:window.db, collection:F.collection, getDocs:F.getDocs })]);
     const 몰문 = new Map(몰.map(d => [d.id, d.data()])), 몰자료 = JSON.parse(Array.from({ length:몰문.get('info').n }, (_, i) => 몰문.get('c' + (i + 1)).j).join('')); 몰자료.사 = JSON.parse(몰문.get('sabang').j);
     const 이름표 = new Map(VP단품단추.단품목록().map(d => [키(d.코드), d.이름])), 값 = (끝.data() || {}).값, 셋 = v => new Set(String(v || '').split('\n'));
-    const 온 = 금.size > 0, 자 = { 명세:명.filter(d => !d.id.startsWith('_')).map(d => 금.get(d.id) || d.data()), 연결:연.map(d => d.data()), 상품줄:목.flatMap(d => d.data().줄 || []), 몰자료, 주문:주.map(d => d.data()).filter(d => String(d.월).startsWith('2026')),
+    const 온 = 금.size > 0, 자 = { 명세:명.filter(d => !d.id.startsWith('_')).map(d => 금.get(d.id) || d.data()), 상품줄:목.flatMap(d => d.data().줄 || []), 몰자료, 주문:주.map(d => d.data()).filter(d => String(d.월).startsWith('2026')),
       품목:null, 등록:값 ? 셋(값.등록) : null, 폐기:셋(값 && 값.폐기), 이름:c => 이름표.get(키(c)), 판매:{}, 온, 링크:(잇.data() || {}).링크 || {} };
-    결 = 코티등록점검.점검(자);
+    /* 연결 = 코티단품연결.js 가 듣는 지금 값(열쇠는 다시 열쇠로 만들어도 그대로) */
+    셈하기 = 더 => 코티등록점검.점검({ ...자, ...더, 연결:Object.entries(연결).map(([k, v]) => ({ 제품명:k.split('\t')[0], 규격:k.split('\t')[1], 단품들:v.map(d => ({ 단품코드:d.코드, 단품명:d.이름 })) })) });
+    결 = 셈하기({});
     if(폼){ const { F:P, fs } = 폼, 코 = [...new Set([...결.단품.map(z => z.코드), ...결.세트.flatMap(g => [...g.줄, ...g.구성].map(z => z.코드))])], 품 = new Map();
       const 조각 = Array.from({ length:Math.ceil(코.length / 30) }, (_, i) => P.getDocs(P.query(P.collection(fs, 'erp_items'), P.where('code', 'in', 코.slice(i * 30, i * 30 + 30)))));
       const [판, ...들] = await Promise.all([P.getDoc(P.doc(fs, 'erp_prices', '수입상품등록__판매가')), ...조각]);
       for(const q of 들) for(const d of q.docs){ const v = d.data(), k = 키(v.code), 앞 = 품.get(k); if(!앞 || (앞.status !== '완료' && v.status === '완료')) 품.set(k, v); }
-      const v = 판.data() || {}; 로그 = 온; 결 = 코티등록점검.점검({ ...자, 품목:품, 판매:{ 판매가표:JSON.parse(v.값 || '{}'), 지점값:JSON.parse(v.지점값 || '{}') } }); }
+      const v = 판.data() || {}; 로그 = 온; const 더 = { 품목:품, 판매:{ 판매가표:JSON.parse(v.값 || '{}'), 지점값:JSON.parse(v.지점값 || '{}') } }, 셈 = 셈하기; 셈하기 = () => 셈(더); 결 = 셈하기(); }
   }catch(e){ 결 = null; 못읽음('창고를 읽지 못했습니다', e); return; }
   $('상태글').hidden = true; 그리기();
 };
 
 const 빈 = v => v ? 글(v) : '<span class="빨">빈칸</span>', 상글 = s => s === '등록됨' || !s ? 글(s) : `<span class="빨">${글(s)}</span>`;
 const 돈 = v => { const n = Number(String(v).replace(/,/g, '')); return `<span class="단가막">${글(Number.isFinite(n) ? n.toLocaleString() : v)}</span>`; };
+/* 이 명세가 이어진 단품 → 그 단품이 든 벤더피아 상품명(연결 저장된 것) */
+const 상품글 = y => { const 든 = 결.세트.filter(g => g.구성.some(z => y.코드들.some(c => 키(c) === 키(z.코드)))), 이은 = 든.filter(g => g.저장), 코 = y.코드들.filter(c => 결.단품.some(z => 키(z.코드) === 키(c)));
+  return 이은.map(g => `<div>${글(g.명)}<i>${글(g.줄.filter(r => r.이음).map(r => r.코드).join(', '))}</i></div>`).join('') + (든.length > 이은.length ? 코.map(c => `<button type="button" class="세" data-단="${글(c)}">세트품 ${든.length}개 모두</button>`).join(' ') : ''); };
+const 명세글 = y => `<article class="줄"><div class="명">${글(y.명)}<small>${y.규 ? 글(y.규) + ' · ' : ''}올해 ${y.수.toLocaleString()}개</small></div>
+<div>${y.갈래 === '단품 아님' ? '' : 단품칸({ 제품명:y.명, 규격:y.규 }, true)}</div><div class="잔" data-명="${글(y.k)}">${상품글(y)}</div></article>`;
+const 갈래글 = 들 => ['연결 전', '연결됨', 'AS', '단품 아님'].map(n => [n, 들.filter(y => y.갈래 === n)]).filter(([, r]) => r.length).map(([n, r]) => `<h2>${n} ${r.length}</h2>${r.map(명세글).join('')}`);
+/* 연결을 고치면 그 줄과 숫자만 다시 — 고르는 중인 칸을 갈아 끼우지 않음 */
+window.연결바뀜 = k => { if(!셈하기 || !결) return; 결 = 셈하기({}); 단추그리기(거르기()); if(탭 !== '명세 상품명'){ 그리기(); return; }
+  const y = 결.명세.find(y => y.k === k), el = y && [...document.querySelectorAll('[data-명]')].find(e => e.dataset.명 === k); if(el) el.innerHTML = 상품글(y); };
 const 단품글 = z => `<article class="줄"><div class="명">${글(z.이름)}<small>${글(z.코드)} · <button type="button" class="세" data-단="${글(z.코드)}">세트품 ${z.세트수}개</button></small></div>
 <div class="잔">${z.명세.map(m => `<div>${글(m.명)}${m.규 ? `<i>${글(m.규)}</i>` : ''}</div>`).join('')}</div>
 <dl><dt>영림원</dt><dd>${상글(z.상태)}</dd><dt>분류</dt><dd>${빈(z.분류)}</dd><dt>구매처</dt><dd>${글(z.구매처)}</dd><dt>입고 창고</dt><dd>${빈('')}</dd><dt>매입 단가</dt><dd>${!로그 ? '<i>입력폼 로그인 필요</i>' : z.단가 === '' ? 빈('') : 돈(z.단가) + ` <small>${+z.단가때.slice(5)}월 명세</small>`}</dd></dl></article>`;
@@ -114,13 +132,20 @@ const 세트글 = g => { const 판 = g.줄.flatMap(r => r.판매가 || []), 찬 
 <dl><dt>상품 연결</dt><dd>${g.줄.every(r => r.이음 || r.다름) ? '저장됨' : '<span class="빨">연결 전</span>'}</dd><dt>영림원</dt><dd>${상글(g.상태)}</dd><dt>분류</dt><dd>${빈(g.분류)}</dd><dt>판매가</dt><dd>${!로그 ? '<i>입력폼 로그인 필요</i>' : 판.length && 찬 === 판.length ? `매출처 ${찬}곳` : `<span class="빨">${판.length ? `매출처 ${판.length}곳 중 ${판.length - 찬}곳 빈칸` : '빈칸'}</span>`}</dd></dl></div></article>`; };
 const 문글 = g => `<h2>${글(g.말)} ${g.줄.length}</h2>${g.줄.map(r => `<div class="문"><div>${글(r.명)}<small>${글(r.코드)}</small></div><span>${글(r.값)}</span></div>`).join('')}`;
 
+function 거르기(){
+  const 낱 = $('찾기').value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean), 맞 = (...t) => { const s = t.flat(9).join(' ').toLowerCase(); return 낱.every(w => s.includes(w)); };
+  const 명 = 결.명세.filter(y => 맞(y.명, y.규, y.코드들, y.코드들.map(c => 결.단품.filter(z => 키(z.코드) === 키(c)).map(z => z.이름)))), 단 = 결.단품.filter(z => 맞(z.이름, z.코드, z.명세.map(m => m.명 + ' ' + m.규))), 세 = 결.세트.filter(g => 맞(g.명, g.구성.map(z => [z.이름, z.코드]), g.줄.map(r => [r.명, r.코드, r.몰.map(m => m.몰)])));
+  const 문 = 결.문제.map(g => ({ ...g, 줄:g.줄.filter(r => 맞(r.명, r.코드, g.말)) })).filter(g => g.줄.length);
+  return { 명, 단, 세, 문 };
+}
+function 단추그리기({ 명, 단, 세, 문 }){
+  const 수 = { '명세 상품명':명.length, 단품:단.length, 세트품:세.length, '확인할 것':문.reduce((a, g) => a + g.줄.length, 0) };
+  $('거름').innerHTML = Object.entries(수).map(([n, c]) => `<button type="button" class="b${n === 탭 ? ' 주' : ''}" aria-pressed="${n === 탭}" data-탭="${n}">${n} ${c}</button>`).join('');
+}
 function 그리기(){
   if(!결) return;
-  const 낱 = $('찾기').value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean), 맞 = (...t) => { const s = t.flat(9).join(' ').toLowerCase(); return 낱.every(w => s.includes(w)); };
-  const 단 = 결.단품.filter(z => 맞(z.이름, z.코드, z.명세.map(m => m.명 + ' ' + m.규))), 세 = 결.세트.filter(g => 맞(g.명, g.구성.map(z => [z.이름, z.코드]), g.줄.map(r => [r.명, r.코드, r.몰.map(m => m.몰)])));
-  const 문 = 결.문제.map(g => ({ ...g, 줄:g.줄.filter(r => 맞(r.명, r.코드, g.말)) })).filter(g => g.줄.length), 수 = { 단품:단.length, 세트품:세.length, '확인할 것':문.reduce((a, g) => a + g.줄.length, 0) };
-  $('거름').innerHTML = Object.entries(수).map(([n, c]) => `<button type="button" class="b${n === 탭 ? ' 주' : ''}" aria-pressed="${n === 탭}" data-탭="${n}">${n} ${c}</button>`).join('');
-  $('속').innerHTML = (탭 === '단품' ? 단.map(단품글) : 탭 === '세트품' ? 세.map(세트글) : 문.map(문글)).join('') || '<div class="state">맞는 줄 없음</div>';
+  const 들 = 거르기(), { 명, 단, 세, 문 } = 들; 단추그리기(들); 후보닫기();
+  $('속').innerHTML = (탭 === '명세 상품명' ? 갈래글(명) : 탭 === '단품' ? 단.map(단품글) : 탭 === '세트품' ? 세.map(세트글) : 문.map(문글)).join('') || '<div class="state">맞는 줄 없음</div>';
 }
 $('거름').addEventListener('click', e => { const b = e.target.closest('[data-탭]'); if(b){ 탭 = b.dataset.탭; 그리기(); scrollTo(0, 0); } });
 $('속').addEventListener('click', e => { const b = e.target.closest('[data-단]'); if(b){ 탭 = '세트품'; $('찾기').value = b.dataset.단; 그리기(); scrollTo(0, 0); } });
