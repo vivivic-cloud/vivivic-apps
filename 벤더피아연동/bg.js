@@ -345,3 +345,98 @@ chrome.runtime.onMessage.addListener((m, 보낸이, 답) => {
   return true;
 });
 chrome.windows.onRemoved.addListener((id) => { if (id === 사방넷창) 사방넷창 = null; });
+
+/* ── 크리마 다리 (12-31 [새 지시 리뷰관리]) ──
+   사장님: 「자료 저장하지 말고 여기서 불러오게」 — 로그인된 크리마(admin.cre.ma) 리뷰를 읽어 화면(리뷰관리.js)에 건네기만 한다. 아무 데도 안 적는다.
+   · 할일 여섯뿐: 상태 · 로그인창 · 창닫기 · 볼것 · 찾기 · 확인. 주소는 여기서만 만든다(화면이 준 주소로는 안 간다).
+   · 쓰기는 「확인」 하나 — 크리마 「관리 완료」 표시(check_status). 답글·숨김·삭제·적립금 길은 없다.
+   · 아이디·비밀번호는 크리마 로그인 창에 사람이 직접 넣는다. 고객 이름·아이디·전화·주문 칸은 여기서 버리고 안 넘긴다. */
+const 크리마집 = "https://admin.cre.ma";
+const 크리마날 = (전) => new Date(Date.now() + 9 * 3600000 - 전 * 86400000).toISOString().slice(0, 10);
+let 크리마창 = null;
+async function 크리마읽기(길, 물음) {
+  const r = await fetch(크리마집 + "/api/review/" + 길 + "?" + new URLSearchParams(물음), { credentials: "include", cache: "no-store", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(60000) });
+  if (r.status === 401 || r.status === 403) throw Object.assign(new Error("로그인"), { 로그인: false });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const x = (await r.json()).reviews;
+  if (!x || !Array.isArray(x.items)) throw new Error("크리마 자료 모양이 바뀜");
+  return { 모두: Number(x.total_count) || 0, 줄: x.items.map((v) => ({
+    id: Number(v.id), 날: String(v.created_at || "").slice(0, 10), 별점: Number(v.score) || 0, 내용: String(v.message || ""), 상품: String(v.product?.name || ""),
+    사진: (v.images?.length || 0) + (v.videos?.length || 0), 네이버: !!v.third_party_id, 감정: Number(v.sentiment_type) || 0, 확인: Number(v.check_status) || 0,
+  })) };
+}
+async function 크리마볼것(일수) {
+  const 모음 = new Map();
+  const 담기 = (줄, 까닭) => { for (const x of 줄) { const 있 = 모음.get(x.id) || 모음.set(x.id, { ...x, 까닭: [] }).get(x.id); 있.까닭.push(까닭); } };
+  const 끝까지 = async (까닭, 길, 물음, 거르기) => {
+    for (let page = 1, 받은 = 0; page <= 20; page++) {          // shortcut: 갈래마다 2,000건까지. 넘으면 기간을 줄인다
+      const 답 = await 크리마읽기(길, { per: 100, page, date_type: "review_created_at", ...물음 });
+      const 줄 = 답.줄.filter(거르기);
+      담기(줄, 까닭);
+      받은 += 답.줄.length;
+      if (!답.줄.length || 줄.length < 답.줄.length || 받은 >= 답.모두) return;
+    }
+  };
+  const 문제 = (tab) => ({ recent_days: 일수, tab, search_type: "product_name", sort: "created_at_desc" });
+  await Promise.all([
+    끝까지("부정", "caution_reviews", 문제("negative_reviews"), () => true),
+    끝까지("신고", "caution_reviews", 문제("reported_reviews"), () => true),
+    끝까지("욕설", "caution_reviews", 문제("moderation_reviews"), () => true),
+    끝까지("낮은 별점", "reviews", { start_date: 크리마날(일수), end_date: 크리마날(0), sort: "score_asc" }, (x) => x.별점 <= 3),
+  ]);
+  return { 로그인: true, 모두: 모음.size, 줄: [...모음.values()].sort((a, z) => (z.날 > a.날 ? 1 : z.날 < a.날 ? -1 : z.id - a.id)) };
+}
+/* 쓰기는 크리마 쪽 탭 안에서 보낸다 — 확장에서 바로 보내면 보낸 곳(Origin)이 달라 막힐 수 있다. 열린 크리마 탭이 없으면 뒤에서 잠깐 열고 닫는다. */
+async function 크리마확인(id, 비트들) {
+  let 내탭 = null, [탭] = await chrome.tabs.query({ url: 크리마집 + "/*", status: "complete" });
+  try {
+    if (!탭) {
+      탭 = 내탭 = await chrome.tabs.create({ url: 크리마집 + "/robots.txt", active: false });
+      for (let i = 0; i < 50 && (await chrome.tabs.get(탭.id)).status !== "complete"; i++) await new Promise((풀) => setTimeout(풀, 200));
+    }
+    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: 탭.id }, args: [id, 비트들], func: async (id, 비트들) => {
+      try {
+        const s = await fetch("/api/session", { headers: { Accept: "application/json" }, cache: "no-store" });
+        if (!s.ok) return s.status;
+        const 표 = (await s.json()).csrf_token;
+        for (const n of 비트들) {
+          const r = await fetch("/api/review/reviews/" + id, { method: "PATCH", headers: { Accept: "application/json", "Content-Type": "application/json", "X-CSRF-Token": 표 }, body: JSON.stringify({ review: { check_status_to_set: n } }) });
+          if (!r.ok) return r.status;
+        }
+        return 200;
+      } catch (e) { return 0; }
+    } });
+    if (result === 401 || result === 403) return { 로그인: false };
+    if (result !== 200) return { 탈: "HTTP " + result };
+  } finally { if (내탭) chrome.tabs.remove(내탭.id).catch(() => {}); }
+  const x = (await 크리마읽기("reviews", { per: 1, search_type: "review_id", search_query: id })).줄.find((v) => v.id === id);   // 정말 표시됐는지 다시 읽는다
+  return x ? { 로그인: true, 확인: x.확인 } : { 탈: "다시 읽지 못함" };
+}
+chrome.runtime.onMessage.addListener((m, 보낸이, 답) => {
+  if (!m || m.__vp !== "크리마" || 보낸이.id !== chrome.runtime.id || !보낸이.tab) return;
+  if (!/^https:\/\/(www\.)?vendorpia\.com\//.test(String(보낸이.url || ""))) return;
+  const 값 = m.값 || {}, 일수 = [7, 30, 90, 365].includes(값.일수) ? 값.일수 : 7;
+  (async () => {
+    if (m.할일 === "상태") { await 크리마읽기("reviews", { per: 1 }); return { 로그인: true }; }
+    if (m.할일 === "로그인창") {
+      try { if (크리마창 != null) await chrome.windows.update(크리마창, { focused: true }); else throw 0; }
+      catch (e) { const w = await chrome.windows.create({ url: 크리마집 + "/v2/login", type: "popup", width: 560, height: 760, focused: true }); 크리마창 = w.id; }
+      return true;
+    }
+    if (m.할일 === "창닫기") { if (크리마창 != null) { try { await chrome.windows.remove(크리마창); } catch (e) {} 크리마창 = null; } return true; }
+    if (m.할일 === "볼것") return await 크리마볼것(일수);
+    if (m.할일 === "찾기") {
+      const 말 = String(값.말 || "").slice(0, 200);
+      return { 로그인: true, ...await 크리마읽기("reviews", { per: 100, page: Math.max(1, Number(값.쪽) || 1), date_type: "review_created_at", start_date: 크리마날(일수), end_date: 크리마날(0), sort: "created_at_desc",
+        ...(말 ? { search_type: 값.종류 === "내용" ? "review_message" : "product_name", search_query: 말 } : {}) }) };
+    }
+    if (m.할일 === "확인") {
+      const 비트들 = Array.isArray(값.비트) ? 값.비트.filter((n) => [1, 2, 8].includes(n)) : [];
+      if (!Number.isSafeInteger(값.id) || 값.id <= 0 || !비트들.length) return { 탈: "잘못된 부탁" };
+      return await 크리마확인(값.id, 비트들);
+    }
+    return null;
+  })().then(답, (e) => 답(e && e.로그인 === false ? { 로그인: false } : { 탈: String(e && e.message || e).slice(0, 60) }));
+  return true;
+});
+chrome.windows.onRemoved.addListener((id) => { if (id === 크리마창) 크리마창 = null; });

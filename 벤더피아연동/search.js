@@ -284,6 +284,15 @@
     상품단추불러오기();
     return;
   }
+  /* 12-31 [새 지시 리뷰관리] 메인 메뉴 「리뷰관리」 = `orderMst.aspx#vgRev` — 형제 `리뷰관리.js`. 자료는 크리마에서 바로(확장 bg.js 「크리마」). */
+  if (CS전용 && /(^|[#&])vgRev\b/i.test(location.hash || "")) {
+    const sc = document.createElement("script");
+    sc.src = 형제("리뷰관리.js");
+    sc.async = false;
+    sc.addEventListener("error", () => window.VP말?.("리뷰관리:글 못 받음"));
+    document.head.appendChild(sc);
+    return;
+  }
   /* 12-22 [새 지시 라트관리] 메인 메뉴 「라트관리」 = `orderMst.aspx#vgLot` — 형제 `라트관리.js` 가 벤더피아 진짜 Lot 화면과 매입처별 재고를 박스로 세운다. */
   if (CS전용 && /(^|[#&])vgLot\b/i.test(location.hash || "")) {
     const 꼴 = document.createElement("link");

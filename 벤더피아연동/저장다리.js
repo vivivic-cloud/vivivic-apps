@@ -57,4 +57,19 @@
     window.postMessage({ __vp: "사방넷", 표: 내표, 할일 }, location.origin);
     setTimeout(() => { if (기다리는것3.delete(내표)) 풀(null); }, 150000);   // 자료(단품 1만여 줄)는 오래 걸릴 수 있다
   });
+
+  /* ── ⑩ 크리마 다리 (12-31 [새 지시 리뷰관리]) — 할일: 상태 · 로그인창 · 창닫기 · 볼것 · 찾기 · 확인. 확장 쪽(불러오기.js → bg.js)이 받는다. */
+  let 표4 = 0;
+  const 기다리는것4 = new Map();
+  addEventListener("message", (e) => {
+    if (e.source !== window || !e.data || e.data.__vp !== "크리마답") return;
+    const 풀 = 기다리는것4.get(e.data.표);
+    if (풀) { 기다리는것4.delete(e.data.표); 풀(e.data.답); }
+  });
+  window.VP크리마 = (할일, 값) => new Promise((풀) => {
+    const 내표 = ++표4;
+    기다리는것4.set(내표, 풀);
+    window.postMessage({ __vp: "크리마", 표: 내표, 할일, 값 }, location.origin);
+    setTimeout(() => { if (기다리는것4.delete(내표)) 풀(null); }, 150000);
+  });
 })();
