@@ -149,7 +149,7 @@ def 시트들(경로):
     raise ValueError(확)
 
 
-PDF업체 = {'KnJ': r'PO_', 'U-LIKE': r'CI,PL'}   # 엑셀 없이 PDF 만 있는 발주서 · CI(파일 이름 꼴)
+PDF업체 = {'KnJ': r'PO_', 'U-LIKE': r'CI,PL', '천진세라믹': r'PO|CIPL'}   # 엑셀 없이 PDF 만 있는 발주서 · CI(파일 이름 꼴)
 
 
 def PDF시트(경로):
@@ -157,7 +157,8 @@ def PDF시트(경로):
     import pdfplumber
     with pdfplumber.open(경로) as d: 글자 = d.pages[0].extract_text(); 표들 = [t for t in d.pages[0].extract_tables() if len(t[0]) > 3]
     위 = [[x] for x in 글자.split('\n')[:14]]
-    if 표들: return [('PDF', 위 + [[re.sub(r'^(?:#|\d{1,2})(?=(?:KJ|PP|OC)[A-Z]*\d)|^o\. (?=Item)', '', c or '') for c in r] for r in 표들[0]])]   # KnJ 는 번호 칸이 품번 칸에 붙어 읽힘
+    for t in 표들: t[0:] = [['Item' if c == 'Picture' and 'FOB' in r else c for c in r] for r in t if any(r)]   # 천진세라믹 CI 는 제품 이름이 「Picture」 칸에
+    if 표들: return [('PDF', 위 + [[re.sub(r'^(?:#|\d{1,2})(?=(?:KJ|PP|OC)[A-Z]*\d)|^o\. (?=Item)', '', c or '') for c in r] for r in max(표들, key=len)])]   # KnJ 는 번호 칸이 품번 칸에 붙어 읽힘
     줄 = [[m[1], 'TABLE', s[1], n[1]] for m in re.finditer(r'(UCT\d{5})(.*?)(?=UCT\d{5}|Total PCS)', 글자, re.S) if (n := re.search(r'(\d+) \d+ \$', m[2])) and (s := re.search(r'\b((?:W|MC)-\d\d)\b', re.sub(r'(W|MC)-\s.*?\n(\d\d)\n', r'\1-\2 ', m[2], flags=re.S)))]
     return [('PDF', 위 + [['Item No.', 'DESCRIPTION', 'COLOR', 'QUANTITY(PCS)'], *줄])]
 
@@ -309,6 +310,12 @@ _표 = functools.lru_cache(1)(lambda 때: 토큰())
 def 표(): return _표(time.time() // 1800)   # 익명 로그인을 거래처마다 새로 하면 「TOO_MANY_ATTEMPTS」 로 막힘 — 30분마다 하나
 
 
+def 배나눔(c):
+    """한 발주가 배 둘로 나뉜 것(KnJ 「…-09-A_CI」·「…-09-B_CI」)은 입고도 따로 → 차수 둘. 글자 없는 서류(발주서)는 A 에"""
+    배 = lambda x: (re.search(r'-([AB])_CI', x[0]) or ['', 'A'])[1]
+    return [{'차수': f"{c['차수']}-{b}", '엑셀': [x for x in c['엑셀'] if 배(x) == b]} for b in 'AB'] if {'A', 'B'} <= {m[1] for x, _ in c['엑셀'] if (m := re.search(r'-([AB])_CI', x))} else [c]
+
+
 def 걷기(설정):
     """폴더 → {거래처: [{차수, 엑셀:[(차수 폴더 아래 이름, 맥 경로)]}]}"""
     s = 설정['비빅폴더']; 뿌 = next((os.path.join(s['뿌리'], x) for x in os.listdir(s['뿌리']) if 엔(x).startswith(s['이름'])), None) if os.path.isdir(s['뿌리']) else None
@@ -329,6 +336,7 @@ def 걷기(설정):
     거래처 = collections.defaultdict(list)
     for (거, 폴, 하), 들 in sorted(모.items()):
         거래처[거].append({'차수': 차수이름(거, 폴, 하, [x for x, _ in 들]), '엑셀': [(x, q) for x, q in sorted(들) if x.lower().endswith(('.xls', '.xlsx', '.xlsm')) or 거 in PDF업체 and x.lower().endswith('.pdf') and re.search(PDF업체[거], x)]})
+    거래처['KnJ'] = [d for c in 거래처['KnJ'] for d in 배나눔(c)]
     for 거, 줄 in 거래처.items():
         assert len({c['차수'] for c in 줄}) == len(줄), ('같은 차수 이름', 거, [c['차수'] for c in 줄])
         줄.sort(key=lambda c: [int(n) for n in re.findall(r'\d+', c['차수'])][:3])
@@ -374,7 +382,7 @@ def 읽기(차수들, 거=''):
     모음 = {'파일들': [], '줄': [], '스티커': {}}; 목 = [{'차수': c['차수'], 'PO': [], 'CI': []} for c in 차수들]; 못 = []; 본 = set()
     for c, 자 in zip(차수들, 목):
         for 이, 길 in sorted(c['엑셀'], key=lambda x: x[0].lower().endswith('.pdf')):
-            if 이.lower().endswith('.pdf') and 자['PO' if 거 == 'KnJ' else 'CI'] and any(not x['이름'].lower().endswith('.pdf') for x in 자['PO' if 거 == 'KnJ' else 'CI']): continue   # 엑셀이 있으면 엑셀만
+            if 이.lower().endswith('.pdf') and 거 == 'KnJ' and 자['PO'] and any(not x['이름'].lower().endswith('.pdf') for x in 자['PO']): continue   # 엑셀이 있으면 엑셀만
             if re.search(r'外箱|标签|QR', 이, re.I):
                 for x in 스티커(시트들(길)):
                     if x not in 모음['스티커'].setdefault(c['차수'], []): 모음['스티커'][c['차수']].append(x)
@@ -448,6 +456,7 @@ def 스티커칸(rows):   # 베이지아 QR = 왼쪽 「상품명」 옆이 비�
 def 시험():
     assert [날짜(x) for x in ('1st,Jun,2026', '30  Oct , 2025', '23th,Dec,2025', 'Apr 20.2026')] == ['2026-06-01', '2025-10-30', '2025-12-23', '2026-04-20']
     assert 위날짜([['Order Date', '2026..09.04', '', '   2025-11-28']]) == '2026-09-04'   # HAPPYCO 26-25차 = 점 두 개, 옆은 인쇄 밖 옛 메모
+    assert [len(d['엑셀']) for d in 배나눔({'차수': 'x', '엑셀': [('x-A_CI.xls', 1), ('x-B_CI.xls', 1), ('x_PO.pdf', 1)]})] == [2, 1] and len(배나눔({'차수': 'x', '엑셀': [('x-B_PO.pdf', 1)]})) == 1
     assert 위날짜([['CI', '2026.05.05']]) == '2026-05-05' and not 위날짜([['2026.05.05', '2026.05.26']])
     assert 스티커칸([['상품명', 옆합], ['포니엘 침대 SS (협)', ''], ['', '41-94-27']]) == '포니엘 침대 SS (협)\t41-94-27' and not 스티커칸([['상품명', '하우저']])
     겹 = {'파일들': [{'차수': 'a', '서류': g, '파일': x} for g, x in (('CI', '1'), ('CI', '1'), ('CI', '2'), ('PO', '3'), ('PO', '3'))], '줄': [{'f': f, '값': {'Quantity': q}} for f, q in ((0, '5'), (1, '5'), (2, '6'), (3, '7'), (4, '9'))]}

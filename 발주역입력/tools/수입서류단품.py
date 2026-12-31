@@ -22,7 +22,7 @@ import re, sys, os, json, time, hashlib, unicodedata, collections
     'E공장1-AMT (수입)': ['E공장1-AMT (수입)', 'OK-비요크(18T)', 'OK-그로브ZW'],
     'Sung-E': ['OK-E공장Sung'], 'Tongda': ['E공장3-Tongda'], 'Greenbell': ['E공장3-Greenbell'],
     '사이공': ['E공장3 -saigon', 'E공장3 -q-origins'], '쏜까오': ['E공장3-Songao'], 'Weihong': ['본사-사입1(철제다리)'], 'SUNBO': ['본사-사입1(철제다리)'], 'Green Bell': ['E공장3-Greenbell'],
-    'KnJ': ['E공장3 -t-KnJ'], 'TSL': ['E공장3 -TSL'], 'SHENGGE': ['E공장3-SHENGGE'], 'SASUN': ['E공장3-SASUN'], 'LEADING': ['E공장3-LD'], 'MAXF': ['E공장3-MAXF'], 'XDC': ['E공장3-XDC'], 'Junan': ['E공장3 -Junan'], 'U-LIKE': ['E공장3-U-LIKE'], 'FY': ['E공장3-FY'],
+    'KnJ': ['E공장3 -t-KnJ'], 'TSL': ['E공장3 -TSL'], 'SHENGGE': ['E공장3-SHENGGE'], 'SASUN': ['E공장3-SASUN'], 'LEADING': ['E공장3-LD'], 'MAXF': ['E공장3-MAXF'], 'XDC': ['E공장3-XDC'], 'Junan': ['E공장3 -Junan'], 'U-LIKE': ['E공장3-U-LIKE'], 'FY': ['E공장3-FY'], '천진세라믹': ['OK-E공장AMT'],
     '청아(Hong-S)': ['OK-모리Hong-S'], '청아(RH)': ['E공장3-CHB'], '청아(S-Hong)': ['E공장3-CHB'],
     'CASO': ['E공장3-CASO'], 'DP': ['E공장3 -DP'], 'DELUX': ['E공장3-DELUX'], 'ERGOTEK': ['E공장3-ERGOTEK'], 'HAPPYCO': ['E공장2 -HPO', 'OK-그로브HPO'], 'HAIBAOTE': ['E공장1 -HBT'],
     **{k: ['E공장3 -saigon', 'E공장3 -q-origins', 'E공장3-Songao'] for k in ('사이공(PTP_1)', '사이공(PTP_2)', '사이공(Songao)')},
@@ -424,6 +424,12 @@ def 의자이름(거, 차, t, 서류):
         if 'right armrest' in t: return ['Am6_ri']
         벌 = 첫(t, [(r'\b5p\b', ('6', 'le ri mi co ba leg')), (r'\b4p\b', ('4', 'le ri mi ba leg')), (r'\b3p\b', ('3', 'le ri ba leg'))]); return [f'Am{벌[0]}_{x}' for x in 벌[1].split()] if 벌 else None
     if 거 == 'U-LIKE': return 첫(t, [('w-09', ['ric_hbr', 'ri_legbr']), ('w-07', ['ric_hbk', 'ri_legbk']), ('mc-01', ['riP_hw', 'riP_legw'])])   # 2026-02-04 입고 56·30·56
+    if 거 == '천진세라믹':   # CI 는 상판 + 프레임 한 줄, 발주서는 따로(26-025 · 입고 2026-05-13 과 수량 모두 같음)
+        크 = 첫(t, [(r'circular ?900|\b900', '9'), (r'circular ?1200|\b1200', '12'), (r'\b1400', '14'), (r'\b1600', '16')]); 틀, 스 = '프레임' in t, bool(re.search('square|스퀘어', t))
+        if not 크: return None
+        if 스: return [f'cts{크}_bA']
+        판, 발 = 'ctc9_whA' if 크 == '9' else f'cth{크}_wA', 'cf9wAM' if 크 == '9' else f'cf{크}wA'
+        return [발] if 틀 else [판] if '상판' in t else [판, 발]
     return ['momo_bag'] if 'momo' in t else None
 
 
@@ -432,7 +438,7 @@ def 이름짝(거, 차, 글, 서류=''):
     t = ' '.join(unicodedata.normalize('NFKC', 엔(글)).lower().split())
     if 거 in ('사이공', '쏜까오'): return 사이공이름(거, 차, t, 서류)
     if 거 == 'Tongda': return 통다이름(차, t)
-    if 거 in ('KnJ', 'TSL', 'SHENGGE', 'SASUN', 'LEADING', 'MAXF', 'XDC', 'Junan', 'U-LIKE', 'FY'): return 의자이름(거, 차, t, 서류)
+    if 거 in ('KnJ', 'TSL', 'SHENGGE', 'SASUN', 'LEADING', 'MAXF', 'XDC', 'Junan', 'U-LIKE', 'FY', '천진세라믹'): return 의자이름(거, 차, t, 서류)
     if 거 in ('Weihong', 'SUNBO', 'Green Bell'): return 낱개이름(거, t)
     if 거 == '청아(Hong-S)': return 모리이름(차, t)
     if 거 == 'Sung-E': return 세라믹이름(t)
