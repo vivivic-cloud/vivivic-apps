@@ -880,6 +880,10 @@ const 입고칩 = 말 => `<div class="거르기"><button type="button" class="ch
 function 차수맵(k){
   const 차맵 = 차수맞춤(k); for(const r of 내입고(k)){ const c = 차맵.get(r.po); if(c && c.상 !== '수량') continue;   /* 수량만 같은 것은 발주 제목에 딴 차수가 적혀 있으면 제목 */
     const 차수 = 제목차수(r.제목), 서 = c && 차수 && 서류차수(k, { 차수 }); if(차수 && (!c || (서 && 서 !== c.차수))) 차맵.set(r.po, { 차수, 상: '제목' }); }
+  /* 색끼리 몇 개씩 바뀌어 온 것 — 아직 안 이어진 CI 하나와 단품 종류가 모두 같고 합계도 같을 때만(고트 의자 CI 324·134 = 입고 326·132) */
+  const 쓴 = new Set([...차맵.values()].map(c => 서류차수(k, c))), 벌 = 들 => [[...new Set(들.map(x => x[0]))].sort().join(), 들.reduce((a, x) => a + x[1], 0)].join('|');
+  const 남 = [...차수서류(k).values()].filter(c => !쓴.has(c.차수)).map(c => ({ 차수: c.차수, 벌들: c.서류들.filter(d => d.갈 === 'CI' && d.줄들.every(l => l.코드들.length === 1)).map(d => 벌(d.줄들.map(l => [l.코드들[0], l.양]))) }));
+  for(const po of new Set(내입고(k).map(r => r.po).filter(p => !차맵.has(p)))){ const 줄 = 내입고(k).filter(r => r.po === po), 내벌 = 벌(줄.map(r => [r.코드, 수로(r.입고) || 0])), 맞 = 남.filter(c => c.벌들.includes(내벌)); if(맞.length === 1) 차맵.set(po, { 차수: 맞[0].차수, 상: '일부', 같은: 0, 모두: new Set(줄.map(r => r.코드)).size }); }
   return 차맵;
 }
 /* 발주 제목에 적힌 차수가 이미 받은 차수인가 */
