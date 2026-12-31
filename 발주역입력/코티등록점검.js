@@ -95,15 +95,7 @@
       for(const z of r.구성){ const k = 키(z.코드); if(묶.단품.has(k)) continue; const u = 업체[k];
         묶.단품.set(k, { 열쇠:k, 명:z.이름, 상태:z.상태 });
         for(const m of [...(명세.get(k) || []), ...(u && u.명세명 ? [{ 명:u.명세명, 규:u.업체 }] : [])]){ const n = m.명 + '\t' + (m.규 || ''); if(!묶.명세.has(n)) 묶.명세.set(n, { 열쇠:n, 명:m.명, 규:m.규 || '', 단:[] }); 묶.명세.get(n).단.push(k); } } }
-    return 답.filter(g => g.상품.size).map(g => ({ 이름:g.이름, 상품:[...g.상품.values()].sort((a, b) => a.중지 - b.중지 || a.다름 - b.다름 || b.팔 - a.팔), 단품:[...g.단품.values()], 명세:[...g.명세.values()] })).map(g => ({ ...g, 덩이:덩이(g) }));
-  }
-  /* 서로 이어진 것끼리 한 덩어리 → [{공통, 상품, 단품, 명세}]. 모든 상품에 드는 단품은 어느 덩어리도 아니라 맨 앞 「공통」(그것만 든 상품도 여기) */
-  function 덩이({ 상품, 단품, 명세 }){
-    const 공 = new Set(단품.map(z => z.열쇠).filter(k => 상품.every(p => p.단.includes(k)))), 짝 = new Map(), 끝 = k => { while(짝.has(k)) k = 짝.get(k); return k; };
-    for(const 들 of [...상품, ...명세].map(x => x.단.filter(k => !공.has(k)))) for(const k of 들.slice(1)){ const a = 끝(들[0]), b = 끝(k); if(a !== b) 짝.set(b, a); }
-    const 답 = new Map([['', { 공통:true, 상품:[], 단품:[], 명세:[] }]]), 넣 = (단, 칸, x) => { const k = 단.find(k => !공.has(k)), 열 = k ? 끝(k) : ''; if(!답.has(열)) 답.set(열, { 공통:false, 상품:[], 단품:[], 명세:[] }); 답.get(열)[칸].push(x); };
-    상품.forEach(p => 넣(p.단, '상품', p)); 단품.forEach(z => 넣([z.열쇠], '단품', z)); 명세.forEach(m => 넣(m.단, '명세', m));
-    return [...답.values()].filter(d => d.단품.length);
+    return 답.filter(g => g.상품.size).map(g => ({ 이름:g.이름, 상품:[...g.상품.values()].sort((a, b) => a.중지 - b.중지 || a.다름 - b.다름 || b.팔 - a.팔), 단품:[...g.단품.values()], 명세:[...g.명세.values()] }));
   }
   /* 누른 것 하나 → 이어진 것의 열쇠 {상, 단, 명}. 상품 = 든 단품과 그 명세 · 단품 = 쓰는 상품과 명세 · 명세 = 그 단품과 쓰는 상품 */
   function 이어짐(g, 종류, 열쇠){

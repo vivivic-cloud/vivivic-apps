@@ -1,0 +1,9 @@
+/* 연결그림.js 의 꼴 — 코티등록점검 · 수입관리 단품매칭이 같이 씀 */
+.그림,.그림머{--사:clamp(22px,9vw,110px);--폭:calc((100% - 2*var(--사))/3.25)}
+.그림머{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);column-gap:var(--사);padding:12px 0 8px;font-size:13px;color:var(--vg-ink)}.그림머 b:nth-of-type(1){grid-area:1/1}.그림머 b:nth-of-type(2){grid-area:1/2}.그림머 b:nth-of-type(3){grid-area:1/3}.그림머 span{grid-row:2;color:var(--vg-red);font-weight:700}.그림머 span:nth-of-type(1){grid-column:1;text-align:right}.그림머 span:nth-of-type(2){grid-column:2;text-align:right}
+.그림{position:relative}.그림 svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.그림 path{fill:none;stroke:var(--vg-ink);stroke-width:2}.그림 path.흐{stroke:#BDBDB8;stroke-width:1.5}
+.칸{position:absolute;top:0;left:0;width:calc(var(--폭)*1.25);will-change:transform}.칸[data-줄=단]{left:calc(var(--폭)*1.25 + var(--사));width:var(--폭)}.칸[data-줄=명]{left:calc(var(--폭)*2.25 + 2*var(--사));width:var(--폭)}
+.그림 .원,.그림 .명세{font:inherit;font-size:12px;line-height:1.25;color:var(--vg-ink);background:#fff;cursor:pointer;overflow-wrap:anywhere;word-break:keep-all;min-height:0;width:100%;transition:color .3s,border-color .3s,background-color .3s}
+.그림 .원{display:block;border:1.5px solid var(--vg-ink);border-radius:14px;padding:3px 8px;text-align:center;font-weight:600}.그림 .원.없{border-color:var(--vg-red)}.그림 .원 small,.그림 .명세 small{display:block;font-size:11px;font-weight:400;color:var(--vg-muted)}
+.그림 .명세{display:block;border:0;text-align:left;padding:1px 0 1px 5px}.그림 .원.흐,.그림 .명세.흐{color:#C4C4C0;border-color:#E2E2DF}.그림 .흐 small{color:#D2D2CE}.그림 .원[aria-pressed=true]{background:var(--vg-ink);color:#fff}.그림 .원[aria-pressed=true] small{color:#D8D8D4}.그림 .명세[aria-pressed=true]{font-weight:700}
+.칸 ul{list-style:none;padding:2px 0 2px 26px;font-size:12px}.칸 li{line-height:1.35;overflow-wrap:anywhere}.공{padding-bottom:1px;font-size:11px;color:var(--vg-muted);text-align:center}
