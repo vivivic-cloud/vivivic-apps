@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 코티등록점검 — 코티 명세 이름 → 단품 → 세트품(판매 상품) → 매출처가 이어지는지, 영림원 등록에 필요한 칸이 찼는지 본다(PC·폰 같은 화면). 쓰는 것 = 명세 상품명 ↔ 단품 연결 하나, 영림원에는 쓰지 않는다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.4.2
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.0
+     v1.5.0(12-31): 사장님 「자 코티 등록단품을 이제 상품명-매출처 기준으로 정리해놔」 — 「상품명·매출처」 탭 = 벤더피아 상품명 × 매출처 한 줄(상품명별 / 매출처별로 묶음). 코티 단품만 든 상품 먼저, 다른 업체 단품이 든 상품은 그다음.
+       매출처 = 엠디팀 「상품명별 매출처」 자료(주문 「몰」 + 사방넷 옵션 연결) + 올해 주문에 있는 곳. 「사방넷」은 매출처로 안 씀. 올해 판매 = 담당자 전용 `erp_prices/코티등록점검_매출처판매` {기준, 수:{'소문자 상품코드|몰': 수량}} — 벤더피아 주문관리 2026년 CS 빈 정상 주문을 셈(12-31 한 번, 저절로 안 바뀜).
+       판매가·영림원 거래처 = 수입상품등록 `__판매가`·`__몰연결` 을 읽기만. 거래처가 있나 = 입력폼 거래처 + `__근거`.등록거래처.
      v1.4.2(12-31): 사장님 「구매처는 실제 구매처명으로 해야지」 — 다른 업체 단품의 구매처 = 실제 업체 이름, 벤더피아의 「E공장…」·「OK-매트」는 벤더피아 창고로 보임.
      v1.4.1(12-31): 코티와 다른 업체가 함께 대는 단품(와이드형 라이트핑크)은 코티 줄에도 다른 업체 명세를 보임. 기사방문 AS 는 제품이 아니라 뺌.
      v1.4.0(12-31): 사장님 「여기 자꾸 엑셀로 주지말고 코티 페이지에 연결해」 — 세트품 = 단품 모두 등록 · 단품 먼저 등록 · 판매중지지만 올해 판매. 단품이 다 등록된 세트품은 영림원 입력값(품번·분류·수량·단가 비율, 정하시지 않은 값은 「임시」)을 함께 보임(셈으로 만듦, 저장 안 함).
@@ -64,18 +67,20 @@ dd i{font-style:normal;font-weight:400;color:var(--vg-muted)}dd small{font-size:
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:14px}dt{color:var(--vg-muted);white-space:nowrap}dd{overflow-wrap:anywhere;font-weight:600}
 .빨{background:#FDE8E6;color:var(--vg-body);padding:1px 6px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap}
 h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 small{font-size:12px;font-weight:400;color:var(--vg-muted)}
+.매묶{padding:14px 0 10px;border-bottom:1px solid var(--vg-edge)}.매단{padding:4px 0 8px}.매단 i,.매 i{font-style:normal;color:var(--vg-muted);font-size:12px;margin-left:5px}
+.매{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1.6fr);gap:2px 16px;padding:6px 0;border-top:1px solid var(--vg-fill);font-size:14px;overflow-wrap:anywhere}.매 small{display:block;font-size:12px;color:var(--vg-muted)}.매 b{color:var(--vg-ink)}.매머{font-size:12px;color:var(--vg-muted);border-top:0}
 .문{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--vg-edge);font-size:14px;overflow-wrap:anywhere}.문 small{color:var(--vg-muted);font-size:12px;margin-left:6px}.문 span{color:var(--vg-muted);text-align:right}
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center;margin-top:12px;font-size:14px;font-weight:600}.state small{display:block;color:var(--vg-red);font-weight:400}
 #속 .vk button,#속 .vk input{height:auto;min-height:32px;min-width:0;font-size:14px;line-height:1.35;padding:4px 10px;border-radius:8px;white-space:normal}#속 .vk .cd{font-size:12px}#속 .vk .dx{flex-basis:32px;width:32px;padding:0;text-align:center}
 #속 .vk input{font-size:16px}
-@media (max-width:700px){.wrap{padding:0 12px 60px}h1{font-size:22px}.줄{grid-template-columns:minmax(0,1fr)}.거름 button.b,.길 a{min-height:44px}.세{min-height:44px}#속 .vk button,#속 .vk input{min-height:44px}#속 .vk .dx{flex-basis:44px;width:44px}.vpd div{padding:11px 12px;font-size:14px;white-space:normal}}
+@media (max-width:700px){.wrap{padding:0 12px 60px}h1{font-size:22px}.줄{grid-template-columns:minmax(0,1fr)}.매{grid-template-columns:minmax(0,1fr) auto}.매머{display:none}.매>:nth-child(even){text-align:right}.거름 button.b,.길 a{min-height:44px}.세{min-height:44px}#속 .vk button,#속 .vk input{min-height:44px}#속 .vk .dx{flex-basis:44px;width:44px}.vpd div{padding:11px 12px;font-size:14px;white-space:normal}}
 </style>
 <script src="단가막.js?v=2"></script>
 </head>
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.4.2</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.5.0</div></header>
 <nav class="길"><a href="코티출고.html">← 코티 출고내역</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>코티 등록 점검</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="단품명 · 상품명 · 코드 · 매출처" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
@@ -85,13 +90,13 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-28"></script>
 <script src="수입상품등록.js?v=3"></script>
-<script src="코티등록점검.js?v=5"></script>
+<script src="코티등록점검.js?v=6"></script>
 <script src="단품검색.js?v=1"></script>
 <script src="코티단품연결.js?v=1"></script>
 <script>
 const 창고 = ['artifacts','vivivic-4b7ef','public','data'], $ = id => document.getElementById(id), 키 = 수입상품등록.키;
 const 글 = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-let 결 = null, 업체 = {}, 로그 = false, 탭 = '명세 상품명', 셈하기 = null;
+let 결 = null, 업체 = {}, 매출자 = {}, 매출묶음 = '명', 로그 = false, 탭 = '명세 상품명', 셈하기 = null;
 window.못읽음 = (말, e) => { $('상태글').hidden = false; $('상태글').innerHTML = 글(말) + `<small>${글((e && (e.code || e.message)) || '')}</small>`; };
 
 let 읽음 = false;
@@ -111,9 +116,10 @@ window.읽기 = async function(){
     결 = 셈하기({});
     if(폼){ const { F:P, fs } = 폼, 코 = [...new Set([...결.단품.map(z => z.코드), ...결.세트.flatMap(g => [...g.줄, ...g.구성, ...g.옛].map(z => z.코드))])], 품 = new Map();
       const 조각 = Array.from({ length:Math.ceil(코.length / 30) }, (_, i) => P.getDocs(P.query(P.collection(fs, 'erp_items'), P.where('code', 'in', 코.slice(i * 30, i * 30 + 30)))));
-      const [판, 업, ...들] = await Promise.all([P.getDoc(P.doc(fs, 'erp_prices', '수입상품등록__판매가')), P.getDoc(P.doc(fs, 'erp_prices', '코티등록점검_업체명세')), ...조각]);
+      const [판, 업, 팔, 몰연, 근, 거, ...들] = await Promise.all([P.getDoc(P.doc(fs, 'erp_prices', '수입상품등록__판매가')), P.getDoc(P.doc(fs, 'erp_prices', '코티등록점검_업체명세')), P.getDoc(P.doc(fs, 'erp_prices', '코티등록점검_매출처판매')), P.getDoc(P.doc(fs, 'erp_prices', '수입상품등록__몰연결')), P.getDoc(P.doc(fs, 'erp_prices', '수입상품등록__근거')), P.getDocs(P.collection(fs, 'erp_vendors')), ...조각]);
       for(const q of 들) for(const d of q.docs){ const v = d.data(), k = 키(v.code), 앞 = 품.get(k); if(!앞 || (앞.status !== '완료' && v.status === '완료')) 품.set(k, v); }
-      const v = 판.data() || {}; 로그 = 온; 업체 = (업.data() || {}).단품 || {}; const 더 = { 품목:품, 판매:{ 판매가표:JSON.parse(v.값 || '{}'), 지점값:JSON.parse(v.지점값 || '{}') } }, 셈 = 셈하기; 셈하기 = () => 셈(더); 결 = 셈하기(); }
+      const v = 판.data() || {}; 로그 = 온; 업체 = (업.data() || {}).단품 || {}; const 더 = { 품목:품, 판매:{ 판매가표:JSON.parse(v.값 || '{}'), 지점값:JSON.parse(v.지점값 || '{}') } }, 셈 = 셈하기; 셈하기 = () => 셈(더);
+      매출자 = { 판매수:(팔.data() || {}).수 || {}, 몰표:(몰연.data() || {}).몰 || {}, 판매:더.판매, 다른업체:new Set(Object.keys(업체)), 거래처:new Set([...거.docs.map(d => d.data()).filter(v => v.status === '완료').map(v => v.name), ...((근.data() || {}).등록거래처 || []).map(v => v.거래처)]) }; 결 = 셈하기(); }
   }catch(e){ 결 = null; 못읽음('창고를 읽지 못했습니다', e); return; }
   $('상태글').hidden = true; 그리기();
 };
@@ -147,25 +153,33 @@ const 세트글 = g => { const 판 = g.줄.flatMap(r => r.판매가 || []), 찬 
 <div class="잔">${g.구성.map((z, i) => `<div>${글(z.이름)}${z.수 > 1 || g.준비 ? ` × ${z.수}` : ''} <button type="button" class="세" data-코="${글(z.코드)}">${글(z.코드)}</button>${z.상태 !== '등록됨' ? ' ' + 상글(z.상태) : g.준비 && g.비율 ? `<i>비율 ${g.비율[i]}</i>${임시}` : ''}</div>`).join('')}${g.옛.length ? `<small>올해 나간 다른 단품</small>${g.옛.map(z => `<div>${글(z.이름)} <button type="button" class="세" data-코="${글(z.코드)}">${글(z.코드)}</button> ${상글(z.상태)}</div>`).join('')}` : ''}</div>
 <div class="잔">${g.줄.map(r => `<div><b>${글(r.코드)}</b>${r.다름 ? ' <span class="빨">이름과 다름</span>' : ''}<small>${r.몰.length ? 글(r.몰.map(m => m.몰).join(', ')) : '<span class="빨">매출처 확인 안 됨</span>'}</small></div>`).join('')}
 <dl><dt>상품 연결</dt><dd>${g.줄.every(r => r.이음 || r.다름) ? '저장됨' : '<span class="빨">연결 전</span>'}</dd><dt>영림원</dt><dd>${상글(g.상태)}</dd>${g.준비 ? `<dt>영림원 품번</dt><dd>${글(g.줄.find(r => !r.다름).코드)}</dd>` : ''}<dt>분류</dt><dd>${g.준비 && 로그 && !g.분류 ? 세트분류 + 임시 : 분류글(g.분류)}</dd><dt>판매가</dt><dd>${!로그 ? 폼만 : 판.length && 찬 === 판.length ? `매출처 ${찬}곳` : `<span class="빨">${판.length ? `매출처 ${판.length}곳 중 ${판.length - 찬}곳 빈칸` : '빈칸'}</span>`}</dd></dl></div></article>`; };
+/* 상품명 × 매출처 한 줄 */
+const 매단품 = r => `<div class="잔 매단">${r.구성.map(z => `<div>${글(z.이름)} × ${z.수} <button type="button" class="세" data-코="${글(z.코드)}">${글(z.코드)}</button>${z.상태 === '등록됨' ? '' : ' ' + 상글(z.상태)}</div>`).join('')}<div>${r.준비 ? '단품 모두 등록됨' : '<span class="빨">단품 먼저 등록</span>'}${r.중지 ? '<i>판매중지</i>' : ''}${r.다름 ? ' <span class="빨">이름과 다름</span>' : ''}</div></div>`;
+const 매줄 = (r, 첫) => `<div class="매"><div>${첫}<small>${글(r.코드.map(c => c.코드).join(', '))}</small></div><div>${!로그 ? '' : r.량 ? `<b>${r.량.toLocaleString()}개</b>` : r.몰 ? '<i>연결만</i>' : ''}</div><div>${!로그 ? '' : r.값.length ? r.값.map(돈).join(' / ') + (r.확실 ? '' : ' <i>확인 필요</i>') : ''}</div><div>${!로그 ? '' : r.거래처 ? 글(r.거래처) + (r.거래처있음 ? '' : ' <span class="빨">영림원에 없음</span>') : ''}</div></div>`;
+const 매머리 = 말 => `<div class="매 매머"><div>${말} · 상품코드</div><div>올해 판매</div><div>판매가</div><div>영림원 거래처</div></div>`, 몰글 = m => m ? 글(수입상품등록.몰보임(m)) : '<span class="빨">매출처 확인 안 됨</span>';
+const 매출속 = 들 => { const 묶 = 매출묶음 === '명', 단추 = `<div class="거름">${[['명', '상품명별'], ['몰', '매출처별']].map(([k, n]) => `<button type="button" class="b${k === 매출묶음 ? ' 주' : ''}" aria-pressed="${k === 매출묶음}" data-묶="${k}">${n}</button>`).join('')}</div>`;
+  return [단추, ...(로그 ? [] : [`<div class="state">${폼만}</div>`]), ...[['코티 단품만 든 상품', 들.filter(r => !r.남단)], ['매트리스·다른 업체 가드가 든 상품', 들.filter(r => r.남단)]].filter(([, r]) => r.length).map(([말, 줄들]) => { const 묶음 = 코티등록점검.묶어(줄들, 묶 ? '명' : '몰');
+    return `<h2>${말} <small>${묶 ? '상품명' : '매출처'} ${묶음.length} · 줄 ${줄들.length}</small></h2>` + 묶음.map(([n, r, 합]) => `<section class="매묶"><div class="명">${묶 ? 글(n) : 몰글(n)}${로그 ? `<small>올해 ${합.toLocaleString()}개</small>` : ''}</div>${묶 ? 매단품(r[0]) : ''}${매머리(묶 ? '매출처' : '상품명')}${r.map(x => 매줄(x, 묶 ? 몰글(x.몰) : 글(x.명) + (x.준비 ? '' : ' <span class="빨">단품 먼저 등록</span>') + (x.중지 ? ' <i>판매중지</i>' : ''))).join('')}</section>`).join(''); })]; };
 const 문글 = g => `<h2>${글(g.말)} ${g.줄.length}</h2>${g.줄.map(r => `<div class="문"><div>${글(r.명)}<small>${글(r.코드)}</small></div><span>${글(r.값)}</span></div>`).join('')}`;
 
 function 거르기(){
   const 낱 = $('찾기').value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean), 맞 = (...t) => { const s = t.flat(9).join(' ').toLowerCase(); return 낱.every(w => s.includes(w)); };
   const 명 = 결.명세.filter(y => 맞(y.명, y.규, y.코드들, y.코드들.map(c => 결.단품.filter(z => 키(z.코드) === 키(c)).map(z => z.이름)))), 단 = 결.단품.filter(z => 맞(z.이름, z.코드, z.명세.map(m => m.명 + ' ' + m.규))), 다 = 결.다른.filter(z => 맞(z.이름, z.코드, Object.values(업체[키(z.코드)] || {}))), 세 = 결.세트.filter(g => 맞(g.명, [...g.구성, ...g.옛].map(z => [z.이름, z.코드]), g.줄.map(r => [r.명, r.코드, r.몰.map(m => m.몰)])));
+  const 매 = 코티등록점검.매출줄(결.세트, 매출자).filter(r => 맞(r.명, r.몰, 수입상품등록.몰보임(r.몰), r.코드.map(c => c.코드), r.거래처, r.구성.map(z => [z.이름, z.코드])));
   const 문 = 결.문제.map(g => ({ ...g, 줄:g.줄.filter(r => 맞(r.명, r.코드, g.말)) })).filter(g => g.줄.length);
-  return { 명, 단, 다, 세, 문 };
+  return { 명, 단, 다, 세, 매, 문 };
 }
-function 단추그리기({ 명, 단, 다, 세, 문 }){
-  const 수 = { '명세 상품명':명.length, 단품:단.length + 다.length, 세트품:세.length, '확인할 것':문.reduce((a, g) => a + g.줄.length, 0) };
+function 단추그리기({ 명, 단, 다, 세, 매, 문 }){
+  const 수 = { '명세 상품명':명.length, 단품:단.length + 다.length, 세트품:세.length, '상품명·매출처':매.length, '확인할 것':문.reduce((a, g) => a + g.줄.length, 0) };
   $('거름').innerHTML = Object.entries(수).map(([n, c]) => `<button type="button" class="b${n === 탭 ? ' 주' : ''}" aria-pressed="${n === 탭}" data-탭="${n}">${n} ${c}</button>`).join('');
 }
 function 그리기(){
   if(!결) return;
-  const 들 = 거르기(), { 명, 세, 문 } = 들; 단추그리기(들); 후보닫기();
-  $('속').innerHTML = (탭 === '명세 상품명' ? 갈래글(명) : 탭 === '단품' ? 단품속(들) : 탭 === '세트품' ? 세트속(세) : 문.map(문글)).join('') || '<div class="state">맞는 줄 없음</div>';
+  const 들 = 거르기(), { 명, 세, 매, 문 } = 들; 단추그리기(들); 후보닫기();
+  $('속').innerHTML = (탭 === '명세 상품명' ? 갈래글(명) : 탭 === '단품' ? 단품속(들) : 탭 === '세트품' ? 세트속(세) : 탭 === '상품명·매출처' ? (매.length ? 매출속(매) : []) : 문.map(문글)).join('') || '<div class="state">맞는 줄 없음</div>';
 }
 $('거름').addEventListener('click', e => { const b = e.target.closest('[data-탭]'); if(b){ 탭 = b.dataset.탭; 그리기(); scrollTo(0, 0); } });
-$('속').addEventListener('click', e => { const b = e.target.closest('[data-단],[data-코]'); if(b){ const 단 = b.dataset.단; 탭 = 단 ? '세트품' : '단품'; $('찾기').value = 단 || b.dataset.코; 그리기(); scrollTo(0, 0); } });
+$('속').addEventListener('click', e => { const m = e.target.closest('[data-묶]'); if(m){ 매출묶음 = m.dataset.묶; 그리기(); return; } const b = e.target.closest('[data-단],[data-코]'); if(b){ const 단 = b.dataset.단; 탭 = 단 ? '세트품' : '단품'; $('찾기').value = 단 || b.dataset.코; 그리기(); scrollTo(0, 0); } });
 $('찾기').addEventListener('input', 그리기);
 </script>
 </body>

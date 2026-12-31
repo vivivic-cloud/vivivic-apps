@@ -1,4 +1,4 @@
-/* 코티등록점검.js v5 (12-31) — 코티등록점검.html 의 셈만(화면·창고 없음). 시험 = node 발주역입력/tools/코티등록점검시험.mjs
+/* 코티등록점검.js v6 (12-31) — 코티등록점검.html 의 셈만(화면·창고 없음). 시험 = node 발주역입력/tools/코티등록점검시험.mjs
    상품·매출처·판매가 셈 = 수입상품등록.js 것을 그대로 씀(상품읽기 · 코드몰 · 판매값). 짐작한 값은 넣지 않고 빈칸으로 둔다. */
 (function(뿌리){
   const S = 뿌리.수입상품등록, 키 = S.키, 숫 = c => /\p{N}/u.test(c || '');
@@ -68,5 +68,21 @@
       { 말:'단품에 연결 안 된 명세 이름', 줄:[...명세들.values()].filter(y => y.갈래 === '연결 전').map(r => ({ 명:r.명, 코드:r.규 || '', 값:`${r.줄}줄` })) },
     ].filter(g => g.줄.length) };
   }
-  뿌리.코티등록점검 = { 점검, 이름다름, 열쇠, 비율 };
+  /* 벤더피아 상품명 × 매출처 한 줄씩. 판매수 = {'소문자 상품코드|몰': 올해 정상 주문 수량} · 몰표 = 매출처 공통표(수입상품등록 `_몰연결`.몰) · 다른업체 = 코티가 아닌 업체 단품의 소문자 코드.
+     매출처 = 코드몰(주문 「몰」·사방넷 옵션 연결) + 판매수에 있는 곳. 「사방넷」은 매출처 이름이 아니라 안 씀 → 다른 곳이 없으면 몰 '' 한 줄 */
+  function 매출줄(세트, { 판매수 = {}, 몰표 = {}, 거래처 = new Set(), 판매 = {}, 다른업체 = new Set() } = {}){
+    const 답 = [], 맨 = s => String(s).replace(/\s+/g, ''), 판몰 = new Map(); for(const [k, n] of Object.entries(판매수)){ const i = k.indexOf('|'), c = k.slice(0, i); if(!판몰.has(c)) 판몰.set(c, []); 판몰.get(c).push([k.slice(i + 1), n]); }
+    for(const g of 세트){ const 이름들 = new Map(); for(const r of g.줄){ if(!이름들.has(맨(r.명))) 이름들.set(맨(r.명), []); 이름들.get(맨(r.명)).push(r); }
+      const 남단 = g.구성.some(z => z.밖 || 다른업체.has(키(z.코드)));
+      for(const 줄 of 이름들.values()){ const 몰들 = new Map(), 넣 = (몰, r, 량) => { if(몰 === '사방넷') return; const z = 몰들.get(몰) || new Map(); z.set(r.코드, (z.get(r.코드) || 0) + 량); 몰들.set(몰, z); };
+        for(const r of 줄){ for(const m of r.몰) 넣(m.몰, r, 0); for(const [몰, n] of 판몰.get(키(r.코드)) || []) 넣(몰, r, n); }
+        if(!몰들.size) 몰들.set('', new Map(줄.map(r => [r.코드, 0])));
+        for(const [몰, 코] of 몰들){ const 표 = 몰표[몰] || {}, 값 = [...코.keys()].map(c => 몰 && S.판매값(판매, c, 몰)).filter(Boolean), 거 = String(표.거래처 || '').trim();
+          답.push({ 명:줄[0].명, 몰, 코드:[...코].map(([코드, 량]) => ({ 코드, 량 })).sort((a, b) => b.량 - a.량), 량:[...코.values()].reduce((a, b) => a + b, 0), 값:[...new Set(값.map(v => v.값))], 확실:값.every(v => v.확실), 거래처:거, 거래처있음:거래처.has(거), 구성:g.구성, 준비:g.준비, 중지:줄.every(r => r.중지), 다름:줄.some(r => r.다름), 남단 }); } } }
+    return 답;
+  }
+  /* 줄들 → [[묶음 이름, 줄들]] 많이 팔린 묶음 먼저, 매출처 없는 묶음은 맨 뒤 */
+  function 묶어(줄들, 칸){ const m = new Map(); for(const r of 줄들){ if(!m.has(r[칸])) m.set(r[칸], []); m.get(r[칸]).push(r); } const 합 = 들 => 들.reduce((a, r) => a + r.량, 0);
+    return [...m].map(([n, 들]) => [n, 들.sort((a, b) => b.량 - a.량), 합(들)]).sort((a, b) => !a[0] - !b[0] || b[2] - a[2]); }
+  뿌리.코티등록점검 = { 점검, 이름다름, 열쇠, 비율, 매출줄, 묶어 };
 })(typeof window === 'undefined' ? globalThis : window);
