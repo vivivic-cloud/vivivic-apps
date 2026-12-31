@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 코티등록점검 — 코티 명세 이름 → 단품 → 세트품(판매 상품) → 매출처가 이어지는지, 영림원 등록에 필요한 칸이 찼는지 본다(PC·폰 같은 화면). 쓰는 것 = 명세 상품명 ↔ 단품 연결 하나, 영림원에는 쓰지 않는다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.6.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.6.1
+     v1.6.1(12-31): 빨간 판매처 = 영림원 거래처 없음·미정(단품·상품의 빨강과 뜻이 달라 따로 적음).
      v1.6.0(12-31): 사장님 「이걸 뭐 어덯게 봐」 · 손그림 「이거 이해 하겠냐」 — 처음 화면 = 「연결 그림」: 왼쪽 판매처·상품 ← 가운데 단품 ← 오른쪽 명세서 제품명을 선으로 이음. 단품을 같이 쓰는 묶음 하나씩, 누르면 이어진 것만 진하게. 빨간 것 = 영림원에 아직 없음. 표 탭은 뒤에 그대로. 새 자료 없음.
      v1.5.1(12-31): 임시 분류·단가 비율은 코티 단품만 든 세트품에만(매트리스·라이트핑크가 든 세트품은 아직 정하지 않음).
      v1.5.0(12-31): 사장님 「자 코티 등록단품을 이제 상품명-매출처 기준으로 정리해놔」 — 「상품명·매출처」 탭 = 벤더피아 상품명 × 매출처 한 줄(상품명별 / 매출처별로 묶음). 코티 단품만 든 상품 먼저, 다른 업체 단품이 든 상품은 그다음.
@@ -78,7 +79,7 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 .원{border:1.5px solid var(--vg-ink);border-radius:26px;padding:7px 10px;text-align:center;font-weight:600}.원.없{border-color:var(--vg-red)}.원 small,.명세 small{display:block;font-size:12px;font-weight:400;color:var(--vg-muted)}
 .명세{border:0;text-align:left;padding:4px 0 4px 5px}.원.흐,.명세.흐,.상묶.흐 ul{color:#C4C4C0;border-color:#E2E2DF}.흐 small{color:#D2D2CE}.원[aria-pressed=true]{background:var(--vg-ink);color:#fff}.원[aria-pressed=true] small{color:#D8D8D4}.명세[aria-pressed=true]{font-weight:700}
 .상묶 ul{list-style:none;padding:4px 0 4px 26px;font-size:13px}.상묶 li{padding:2px 0;line-height:1.35}.상묶 li.없{color:#C9281F}.상묶 .세{min-height:28px}
-.그림끝{display:flex;align-items:center;gap:6px;padding:14px 0;font-size:12px;color:var(--vg-muted)}.없점{width:16px;height:12px;border:1.5px solid var(--vg-red);border-radius:6px}
+.그림끝{display:flex;align-items:center;gap:6px;padding:14px 0;font-size:12px;color:var(--vg-muted)}.없글{color:#C9281F;margin-left:8px}.없점{width:16px;height:12px;border:1.5px solid var(--vg-red);border-radius:6px}
 .매묶{padding:14px 0 10px;border-bottom:1px solid var(--vg-edge)}.매단{padding:4px 0 8px}.매단 i,.매 i{font-style:normal;color:var(--vg-muted);font-size:12px;margin-left:5px}
 .매{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1.6fr);gap:2px 16px;padding:6px 0;border-top:1px solid var(--vg-fill);font-size:14px;overflow-wrap:anywhere}.매 small{display:block;font-size:12px;color:var(--vg-muted)}.매 b{color:var(--vg-ink)}.매머{font-size:12px;color:var(--vg-muted);border-top:0}
 .문{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--vg-edge);font-size:14px;overflow-wrap:anywhere}.문 small{color:var(--vg-muted);font-size:12px;margin-left:6px}.문 span{color:var(--vg-muted);text-align:right}
@@ -92,7 +93,7 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.6.0</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.6.1</div></header>
 <nav class="길"><a href="코티출고.html">← 코티 출고내역</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>코티 등록 점검</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="단품명 · 상품명 · 코드 · 매출처" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
@@ -185,7 +186,7 @@ function 그림그리기(매){
   $('속').innerHTML = `<div class="그묶">${들.map(x => `<button type="button" class="b${x === g ? ' 주' : ''}" aria-pressed="${x === g}" data-그="${글(x.이름)}">${글(x.이름)}</button>`).join('')}</div>
 <div class="그림머"><b>판매처 · 상품</b><span>← 출고</span><b>단품</b><span>← 입고</span><b>명세서 제품명</b></div>
 <div class="그림" id="그림"><svg aria-hidden="true"></svg><div class="기 상기">${g.상품.map(상글2).join('')}</div><div class="기">${g.단품.map(z => 단추('단', z, 글(z.짧))).join('')}</div><div class="기 명기">${g.명세.map(m => `<button type="button" class="명세${꼴('명', m.열쇠)}" data-종="명" data-열="${글(m.열쇠)}">${글(m.명).replace(/(\d)-(\d)/g, '<wbr>$1\u2011$2')}${m.규 ? `<small>${글(m.규)}</small>` : ''}</button>`).join('')}${로그 ? '' : 폼만}</div></div>
-<div class="그림끝"><span class="없점"></span>영림원에 아직 없음</div>`;
+<div class="그림끝"><span class="없점"></span>영림원에 아직 없음${로그 ? ' <span class="없글">빨간 판매처</span> 영림원 거래처 없음·미정' : ''}</div>`;
   선긋기(g, 이); 눈.disconnect(); 눈.observe($('그림'));
   function 선긋기(){ const 판 = $('그림'); if(!판) return; const 터 = 판.getBoundingClientRect(), 자 = e => { const r = e.getBoundingClientRect(); return { 왼:r.left - 터.left, 오:r.right - 터.left, 위:r.top - 터.top, 가:(r.top + r.bottom) / 2 - 터.top }; };
     const 이선 = 이 || 코티등록점검.이어짐(g, '상', 연), 표 = {}; 판.querySelectorAll('[data-종]').forEach(e => { 표[e.dataset.종 + e.dataset.열] = 자(e); });
