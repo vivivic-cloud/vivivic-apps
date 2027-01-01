@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 수입상품등록 — 업체 품목명 → 구성품 → 상품명 → 매출처들을 한 건으로 모아, 모든 칸이 차면 등록저장. AI 작업자는 등록저장된 것만 보고 영림원에 넣는다(이 쪽은 영림원·입력폼 등록대기로 아무것도 안 보냄).
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.5.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.6.0
+     v1.6.0(2027-01-01): 사장님 「입력칸들이 저렇게 크고 여백이 맣을 필요가 있나 도무지 한눈에 들어오지가 않는다」 — 배치만 바꿈: 컴퓨터는 낮은 칸 · 매출처는 한 줄에 하나인 표, 넓은 화면(1200px 위)은 왼쪽 1·2·3 오른쪽 4·5. 폰은 칸 높이·글씨 그대로, 여백만 줄임. 값 · 저장은 그대로
      v1.5.1(12-31): 영림원에 바로 등록한 거래처(`_근거`.등록거래처 — 자사몰)를 등록된 것으로 · 거래처종류 「자체판매거래처」도 판매거래처
      v1.5.0(12-31): 사장님 「사업자 없어도 되잖아?」 — 거래처 이름만 있으면 칸이 찬 것으로, 영림원에 없으면 「새로 등록」 표시
      v1.4.0(12-31): 사장님 「오프라인은 일단 빼고하자」 — 오프라인 매출처 8곳을 등록 대상·빈칸·영림원 입력에서만 뺌(적힌 값은 그대로, 수입상품등록.js 오프라인뺌) · 「풀어」 — 입력폼이 달러 단가를 받아 구매단가 「보류」 없앰
@@ -97,13 +98,50 @@ details{border-top:1px solid var(--vg-edge)}details>summary{padding:12px 0;curso
 .잇줄{display:flex;gap:8px;align-items:center;border-top:1px solid var(--vg-edge);padding:8px 0}.잇줄>b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.잇줄>b small{display:block;font-weight:400;color:var(--vg-muted)}.잇줄 input[type=number]{width:58px;height:44px;font-size:16px;text-align:center}.잇줄 label{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-size:13px}.잇줄 .b{min-height:44px;flex:none}
 #잇창 h3{font-size:13px;padding:14px 0 6px;color:var(--vg-muted)}#잇창 input[type=search]{width:100%;height:44px;font-size:16px}#잇창 .도구{position:sticky;bottom:-18px;background:#fff;margin-bottom:-18px}
 button.제안{border-style:dashed;color:var(--vg-muted);white-space:normal;text-align:left}.판매 .제안{grid-column:1/-1}
+/* ── 촘촘하게(v1.6.0) ── */
+.머리{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:8px 0 4px}.머리 header{padding:0}.머리 h1{padding:0;font-size:19px;letter-spacing:-.4px;flex:1 1 260px;min-width:0}
+h2{padding:14px 0 6px;font-size:15px;justify-content:flex-start}
+.판{padding:8px 10px;margin-bottom:6px;border-radius:8px}.머{padding-bottom:6px}
+.줄{display:grid;grid-template-columns:128px minmax(0,1fr) minmax(0,1fr);gap:4px 10px;align-items:start}.줄+.줄{margin-top:6px}.줄밑{display:block;font-size:12px;color:var(--vg-muted);overflow-wrap:anywhere;padding-top:3px}
+.줄.단{grid-template-columns:128px minmax(0,1.4fr) minmax(0,.7fr) minmax(0,1fr)}
+.줄머{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0}.줄머 b,.줄머 label{color:var(--vg-ink);font-weight:700;overflow-wrap:anywhere}.줄머 label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.줄머 small{font-size:12px;color:var(--vg-muted);overflow-wrap:anywhere;flex-basis:100%}
+.매머,.몰묶{display:grid;grid-template-columns:minmax(130px,26%) minmax(0,1fr);gap:0 10px;padding:0 8px}
+.몰묶{border-top:1px solid var(--vg-edge)}.몰묶.뺀{background:var(--vg-fill)}.매표{border:1px solid var(--vg-edge);border-radius:8px;overflow:hidden}.매표>.몰묶:first-child{border-top:0}
+.몰묶>.빨글{grid-column:1/-1;padding-bottom:4px}.몰앞{padding:5px 0;min-width:0;line-height:1.3}.몰앞 b{color:var(--vg-ink);overflow-wrap:anywhere}.몰앞 small{display:block;font-size:12px;color:var(--vg-muted);overflow-wrap:anywhere}
+.판매,.매머>div{display:grid;grid-template-columns:90px minmax(0,1.1fr) minmax(0,178px) minmax(0,1fr);gap:2px 10px;align-items:center;border:0;padding:2px 0;margin:0}
+.판매+.판매{border-top:1px solid var(--vg-fill)}.판매>label:not(.칸){min-height:0;margin:0;gap:6px}.판매>small{grid-column:2/-1;color:var(--vg-muted);font-size:12px}
+.매머{background:var(--vg-fill);font-size:12px;font-weight:700;color:var(--vg-muted)}
+.몰줄{padding:5px 0;align-items:center}.몰줄>input{margin:0}.도구{padding:6px 0}.목{padding:6px 2px}
+@media (min-width:701px){
+  html,body{font-size:14px;line-height:1.4}.wrap{max-width:1760px;padding-bottom:64px}
+  input:not([type=checkbox]):not([type=radio]),select{height:28px;padding:0 7px;font-size:14px;border-radius:5px}
+  input[type=checkbox],input[type=radio]{width:16px;height:16px}
+  .길 a,button.b,.바 button.b,.잇줄 .b{min-height:28px;padding:0 11px;font-size:13px}
+  .칸>span{padding-bottom:1px}.칸>small{padding-top:0;line-height:1.35}.격{gap:6px 10px}
+  .격>.칸,.줄:not(.접)>.칸{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:baseline}.격>.칸>input,.줄:not(.접)>.칸>input,.줄:not(.접)>.칸>select{grid-column:1/-1}.격>.칸>small,.줄:not(.접)>.칸>small{grid-column:2;grid-row:1;font-size:11px}
+  .접>.칸>span,.판매>.칸>span,.몰줄>.칸>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .판매>.칸{display:flex;align-items:center;gap:7px;position:relative}.판매>.칸>input{flex:0 0 78px;width:78px;text-align:right}.판매>.칸>input[type=date]{flex-basis:118px;width:118px;text-align:left;padding:0 4px}.판매>.칸>small{line-height:1.2;min-width:0;font-size:11px;word-break:keep-all}
+  .폰만{display:none}.접,.몰줄{position:relative}.몰줄{grid-template-columns:20px minmax(0,1.3fr) minmax(0,1.6fr) minmax(0,1.4fr)}.몰줄>.칸{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}.몰줄>.칸>input{flex:0 1 210px;width:210px}
+  .몰이름 b,.몰이름 small,.몰이름>div,.몰이름 .줄단{display:inline;padding:0}.몰이름 small{margin-left:6px}.몰이름 .줄단 .b{margin-left:6px}
+  .목{min-height:0}.목 small{display:inline;margin-left:8px}.잇줄{padding:4px 0}.잇줄 input[type=number],#잇창 input[type=search]{height:30px;font-size:14px}.잇줄 label,.도구 label{min-height:30px}
+  details>summary{padding:5px 0}.바{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}.바>div{max-width:1728px}.바 .말 button{min-height:28px}.한 input{height:28px}th,td{padding:3px 7px}
+}
+@media (min-width:1200px){
+  .두칸{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:0 18px;align-items:start}.두칸 .격{grid-template-columns:repeat(2,minmax(0,1fr))}.두칸 .격>.넓{grid-column:auto}.두칸>section{min-width:0}
+}
+@media (max-width:700px){
+  .판{padding:8px}.줄{grid-template-columns:minmax(0,1fr)}.줄.단{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) minmax(0,1.45fr)}.줄머{grid-column:1/-1}.줄머 label{min-height:36px}
+  .매머{display:none}.몰묶{grid-template-columns:minmax(0,1fr)}.몰앞{padding-bottom:0}.몰앞 small{display:inline;margin-left:6px}
+  .판매{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);padding:6px 0;align-items:start}.판매>label:not(.칸){min-height:36px;grid-column:1/-1}.판매>small{grid-column:1/-1}.판매>.참고{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 6px;align-items:center;font-size:12px}.판매>.참고>span,.판매>.참고>small{padding:0}
+  .몰이름{padding-top:0}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.5.1</div></header>
+<div class="머리"><header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.6.0</div></header>
 <nav class="길"><a href="수입관리.html" id="뒤">← 뒤로</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
-<h1 id="제목">수입상품등록</h1>
+<h1 id="제목">수입상품등록</h1></div>
 <div class="state" id="상태글">읽는 중</div>
 <main id="속"></main>
 </div>
@@ -266,16 +304,17 @@ function 그리기(){
   const 이름 = c => (건.구성.find(r => 키(r.코드) === 키(c)) || {}).품명 || (자.단품.get(키(c)) || {}).이름 || c;
   const 몰들 = [...new Set(건.판매.filter(r => 건.상품.some(p => p.넣음 && p.코드 === r.상품)).map(r => r.몰))], 켠 = 몰들.filter(m => 건.판매.some(r => r.몰 === m && r.넣음)), 끈 = 몰들.filter(m => !켠.includes(m));
   const 몰판 = m => { const v = 몰표[m], 거 = 자.거래처들.find(r => r.거래처 === v.거래처), 원 = [...new Set(건.판매.filter(r => r.몰 === m).flatMap(r => r.원래))].filter(x => x !== m), 켬 = 켠.includes(m);
-    return `<div class="판${켬 ? '' : ' 뺀'}" data-칸="몰.${글(m)}"><div class="머" style="padding-bottom:0"><b>${글(S.몰보임(m))}</b>${원.length ? `<small>${글(원.join(', '))}</small>` : ''}${켬 ? `<small>${글([v.거래처 && `거래처 ${v.거래처}${!거 ? ' (새로 등록)' : ''}${거 && !S.판매처(거) ? ' (판매거래처 체크 필요)' : ''}`].filter(Boolean).join(' · '))}</small>` : ''}${지금.다름.has(m) ? `<span class="주글">지금 공통표: ${글(지금.다름.get(m))}</span>` : ''}</div>`
+    return `<div class="몰묶${켬 ? '' : ' 뺀'}" data-칸="몰.${글(m)}"><div class="몰앞"><b>${글(S.몰보임(m))}</b>${켬 && v.거래처 ? `<small><span class="폰만">거래처 </span>${글(`${v.거래처}${!거 ? ' (새로 등록)' : ''}${거 && !S.판매처(거) ? ' (판매거래처 체크 필요)' : ''}`)}</small>` : ''}${원.length ? `<small>${글(원.join(', '))}</small>` : ''}${지금.다름.has(m) ? `<span class="주글">지금 공통표: ${글(지금.다름.get(m))}</span>` : ''}</div><div>`
       + 건.판매.map((r, i) => [r, i]).filter(([r]) => r.몰 === m && 건.상품.some(p => p.넣음 && p.코드 === r.상품)).map(([r, i]) => { const q = S.요금(r, 몰표, 지금.상품율, 오늘());
-        return `<div class="판매"><label><input type="checkbox" data-켬="판매.${i}"${r.넣음 ? ' checked' : ''}${r.오프 ? ' disabled' : 막}>${글(r.상품)}</label>${r.넣음 ? 입('판매가 (부가세 포함)', `판매.${i}.판매가`, r.판매가, '판매가|' + S.판키(r), { 수:1 }) + 입('판매가 적용시작일', `판매.${i}.시작`, r.시작, '시작|' + S.판키(r), { 형:'date' }) + 참고율(q.율, 요금글(q)) + (v => v ? `<button type="button" class="b 제안" data-판제="${i}">제안 ${글(Number(v.값).toLocaleString())}원 · ${글(v.근거)}</button>` : '')(!r.판매가 && !잠김() && S.판매값(자, r.상품, m)) : `<small>${글(r.까닭)}</small>`}</div>`; }).join('') + '</div>'; };
+        return `<div class="판매"><label><input type="checkbox" data-켬="판매.${i}"${r.넣음 ? ' checked' : ''}${r.오프 ? ' disabled' : 막}>${글(r.상품)}</label>${r.넣음 ? 입('판매가 (부가세 포함)', `판매.${i}.판매가`, r.판매가, '판매가|' + S.판키(r), { 수:1 }) + 입('판매가 적용시작일', `판매.${i}.시작`, r.시작, '시작|' + S.판키(r), { 형:'date' }) + 참고율(q.율, 요금글(q)) + (v => v ? `<button type="button" class="b 제안" data-판제="${i}">제안 ${글(Number(v.값).toLocaleString())}원 · ${글(v.근거)}</button>` : '')(!r.판매가 && !잠김() && S.판매값(자, r.상품, m)) : `<small>${글(r.까닭)}</small>`}</div>`; }).join('') + '</div></div>'; }, 매출표 = 들 => `<div class="매표"><div class="매머"><div style="display:block">매출처 · 영림원 거래처</div><div><span>상품</span><span>판매가 (부가세 포함)</span><span>적용시작일</span><span>수수료율 참고(예상)</span></div></div>${들.map(몰판).join('')}</div>`, 첫상품 = 건.상품.findIndex(p => p.넣음);
   const 열린 = new Set([...document.querySelectorAll('#속 details[open]')].map(d => d.dataset.이));
-  $('속').innerHTML = `<div class="길">${상태표(지금.상태)}</div>
+  $('속').innerHTML = `<div class="두칸"><section>
 <h2>1. 업체 품목명 ${지금.품 ? 이음표(지금.품.상) + (잠김() ? '' : '<button type="button" class="b" id="건잇">단품 연결</button>') : 이음표('서류 없음')}</h2><div class="판"><div class="격">${입('수입업체 거래처', '업체.거래처', 건.업체.거래처, '거래처', { 목록:'거래처들', 넓:1 })}${입('상호 (서류 업체명)', '업체.상호', 건.업체.상호, '상호', { 넓:1 })}${입('업체 품목명', '품목명', 건.품목명, '품목명', { 넓:1 })}${입('모델', '모델', 건.모델, '모델')}</div></div>
-<h2 data-칸="구성">2. 구성품</h2>${건.구성.map((r, i) => `<div class="판"><div class="머"><b>${글(r.코드)}${r.수 > 1 ? ' × ' + r.수 : ''}</b><label><input type="radio" name="대표" data-대표="${i}"${r.대표 ? ' checked' : ''}${막}>대표</label>${있.등록.has(키(r.코드)) ? '<span class="표 됨">영림원 등록됨</span>' : ''}<small>상품 · EA · 외자</small></div><div class="격">${입('품명', `구성.${i}.품명`, r.품명, '품명|' + 키(r.코드), { 넓:1 })}${입('품목소분류', `구성.${i}.소분류`, r.소분류, '소분류|' + 키(r.코드), { 목록:'소분류들', 넓:1 })}</div>${(v => v ? `<div class="머" style="padding:8px 0 0"><button type="button" class="b 제안" data-구소="${i}" data-값="${글(v)}">제안 ${글(v)}</button></div>` : '')(!r.소분류 && !잠김() && S.소분류제안(r.품명, 자.소분류들))}${r.대표 ? r.단가.map((v, j) => `<div class="판매 단">${입('수입 단가', `구성.${i}.단가.${j}.단가`, v.단가, '단가|' + 키(r.코드), { 수:1, 글:단가출처(r, v) })}${입('통화', `구성.${i}.단가.${j}.통화`, v.통화, '', { 고름:S.통화들 })}${입('적용시작일', `구성.${i}.단가.${j}.시작`, v.시작, '', { 형:'date' })}</div>`).join('') + (잠김() ? '' : `<div class="머" style="padding:10px 0 0"><button type="button" class="b" data-단가더="${i}">단가 추가</button>${r.단가.length > 1 ? `<button type="button" class="b" data-단가뺌="${i}">마지막 단가 빼기</button>` : ''}</div>`) : `<div class="머" style="padding:10px 0 0"><small>수입 단가 0 · 구매단가등록 안 함</small></div>`}</div>`).join('')}
-<h2 data-칸="상품">3. 상품명</h2>${건.상품.map((p, i) => `<div class="판${p.넣음 ? '' : ' 뺀'}" data-칸="상품.${i}.넣음"><div class="머"><label><input type="checkbox" data-켬="상품.${i}"${p.넣음 ? ' checked' : ''}${p.오프 ? ' disabled' : 막}>${글(p.코드)}</label>${있.등록.has(키(p.코드)) ? '<span class="표 됨">영림원 등록됨</span>' : ''}<small>${글(p.구성.map(z => `${이름(z.코드)} × ${z.수}`).join(', '))}${p.까닭 ? ' · ' + 글(p.까닭) : ''}</small></div>${p.넣음 ? `<div class="격">${입('상품명 (세트품)', `상품.${i}.상품명`, p.상품명, '상품|' + 키(p.코드), { 넓:1 })}${입('품목소분류', `상품.${i}.소분류`, p.소분류, '소분류|상품|' + 키(p.코드), { 목록:'소분류들', 넓:1 })}</div>${!p.소분류 && !잠김() ? S.소분류후보(건, p, 자).map(v => `<div class="머" style="padding:8px 0 0"><button type="button" class="b" data-소="${i}" data-값="${글(v)}">구성품과 같게 ${글(v)}</button></div>`).join('') : ''}` : ''}</div>`).join('') || '<div class="state">이 구성품이 든 상품 없음</div>'}
-<h2>4. 매출처 ${켠.length}${잠김() ? '' : '<span class="한"><input type="date" id="한날" aria-label="적용시작일"><button type="button" class="b" id="한넣">빈 시작일에 넣기</button></span>'}</h2>${uid ? '<div class="길" style="padding-bottom:10px"><a href="#매출처">매출처 공통표</a></div>' : ''}${켠.map(몰판).join('')}${끈.length ? `<details data-이="끈"${열린.has('끈') ? ' open' : ''}><summary>넣지 않는 매출처 ${끈.length}</summary>${끈.map(몰판).join('')}</details>` : ''}
-<h2>5. 영림원 입력</h2><div id="입력표"></div><div class="머" style="padding:10px 0 0"><small>수수료 · 매달 정산서 금액으로 따로 처리</small></div>`;
+<h2 data-칸="구성">2. 구성품</h2>${건.구성.map((r, i) => `<div class="판"><div class="줄${i ? ' 접' : ''}"><div class="줄머"><b>${글(r.코드)}${r.수 > 1 ? ' × ' + r.수 : ''}</b><label><input type="radio" name="대표" data-대표="${i}"${r.대표 ? ' checked' : ''}${막}>대표</label>${있.등록.has(키(r.코드)) ? '<span class="표 됨">영림원 등록됨</span>' : ''}<small>상품 · EA · 외자${r.대표 ? '' : ' · 수입 단가 0 · 구매단가등록 안 함'}</small></div>${입('품명', `구성.${i}.품명`, r.품명, '품명|' + 키(r.코드))}${입('품목소분류', `구성.${i}.소분류`, r.소분류, '소분류|' + 키(r.코드), { 목록:'소분류들' })}</div>${(v => v ? `<div class="머" style="padding:8px 0 0"><button type="button" class="b 제안" data-구소="${i}" data-값="${글(v)}">제안 ${글(v)}</button></div>` : '')(!r.소분류 && !잠김() && S.소분류제안(r.품명, 자.소분류들))}${r.대표 ? r.단가.map((v, j) => `<div class="줄 단${j ? ' 접' : ''}"><div class="줄머">${j || 잠김() ? '' : `<button type="button" class="b" data-단가더="${i}">단가 추가</button>${r.단가.length > 1 ? `<button type="button" class="b" data-단가뺌="${i}">마지막 단가 빼기</button>` : ''}`}</div>${입('수입 단가', `구성.${i}.단가.${j}.단가`, v.단가, '단가|' + 키(r.코드), { 수:1, 글:단가출처(r, v) })}${입('통화', `구성.${i}.단가.${j}.통화`, v.통화, '', { 고름:S.통화들 })}${입('적용시작일', `구성.${i}.단가.${j}.시작`, v.시작, '', { 형:'date' })}</div>`).join('') : ''}</div>`).join('')}
+<h2 data-칸="상품">3. 상품명</h2>${건.상품.map((p, i) => `<div class="판${p.넣음 ? '' : ' 뺀'}" data-칸="상품.${i}.넣음"><div class="줄${i === 첫상품 ? '' : ' 접'}"><div class="줄머"${p.넣음 ? '' : ' style="grid-column:1/-1"'}><label><input type="checkbox" data-켬="상품.${i}"${p.넣음 ? ' checked' : ''}${p.오프 ? ' disabled' : 막}>${글(p.코드)}</label>${있.등록.has(키(p.코드)) ? '<span class="표 됨">영림원 등록됨</span>' : ''}</div>${p.넣음 ? `${입('상품명 (세트품)', `상품.${i}.상품명`, p.상품명, '상품|' + 키(p.코드))}${입('품목소분류', `상품.${i}.소분류`, p.소분류, '소분류|상품|' + 키(p.코드), { 목록:'소분류들' })}` : ''}</div><small class="줄밑">${글(p.구성.map(z => `${이름(z.코드)} × ${z.수}`).join(', '))}${p.까닭 ? ' · ' + 글(p.까닭) : ''}</small>${p.넣음 ? `${!p.소분류 && !잠김() ? S.소분류후보(건, p, 자).map(v => `<div class="머" style="padding:8px 0 0"><button type="button" class="b" data-소="${i}" data-값="${글(v)}">구성품과 같게 ${글(v)}</button></div>`).join('') : ''}` : ''}</div>`).join('') || '<div class="state">이 구성품이 든 상품 없음</div>'}
+</section><section>
+<h2>4. 매출처 ${켠.length}${잠김() ? '' : '<span class="한"><input type="date" id="한날" aria-label="적용시작일"><button type="button" class="b" id="한넣">빈 시작일에 넣기</button></span>'}${uid ? '<span class="길"><a href="#매출처">매출처 공통표</a></span>' : ''}</h2>${켠.length ? 매출표(켠) : ''}${끈.length ? `<details data-이="끈"${열린.has('끈') ? ' open' : ''}><summary>넣지 않는 매출처 ${끈.length}</summary>${매출표(끈)}</details>` : ''}
+<h2>5. 영림원 입력</h2><div id="입력표"></div><div class="머" style="padding:4px 0 0"><small>수수료 · 매달 정산서 금액으로 따로 처리</small></div></section></div>`;
   표시();
 }
 let 못 = [];
@@ -289,7 +328,7 @@ function 표시(){
 function 바그리기(){
   const 바 = $('바'), 속 = 바.firstElementChild, 막 = 저장중 ? ' disabled' : ''; 바.hidden = false;
   속.innerHTML = 잠김() ? `<span class="말">${글(지금.상태)}</span>${uid && ['등록저장', '막힘'].includes(지금.상태) ? `<button type="button" class="b" data-일="고치기"${막}>고치기</button>` : ''}`
-    : `<span class="말">${못.length ? `<button type="button" data-일="빈칸">${[못.some(x => !x.공통) && `빈칸 ${못.filter(x => !x.공통).length}`, 못.some(x => x.공통) && `매출처 공통 빈칸 ${못.filter(x => x.공통).length}`].filter(Boolean).join(' · ')}</button>` : '빈칸 없음'}${uid ? '' : ' 로그인 전'}</span><button type="button" class="b" data-일="임시"${막 || (uid ? '' : ' disabled')}>임시저장</button><button type="button" class="b 주" data-일="등록"${막 || (uid && !못.length ? '' : ' disabled')}>등록저장</button>`;
+    : `<span class="말">${상태표(지금.상태)} ${못.length ? `<button type="button" data-일="빈칸">${[못.some(x => !x.공통) && `빈칸 ${못.filter(x => !x.공통).length}`, 못.some(x => x.공통) && `매출처 공통 빈칸 ${못.filter(x => x.공통).length}`].filter(Boolean).join(' · ')}</button>` : '빈칸 없음'}${uid ? '' : ' 로그인 전'}</span><button type="button" class="b" data-일="임시"${막 || (uid ? '' : ' disabled')}>임시저장</button><button type="button" class="b 주" data-일="등록"${막 || (uid && !못.length ? '' : ' disabled')}>등록저장</button>`;
 }
 /* ── 고침 ── */
 function 넣기(길, v){ const a = 길.split('.'), 끝 = a.pop(); a.reduce((o, k) => o[k], 지금.건)[끝] = v; 바뀜 = true; }
