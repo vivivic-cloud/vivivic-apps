@@ -67,7 +67,7 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.9.1</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.9.2</div></header>
 <nav class="길"><a href="코티출고.html">← 코티 출고내역</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>코티 등록 점검</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="단품명 · 상품명 · 코드 · 매출처" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
@@ -76,8 +76,8 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 </div>
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-28"></script>
-<script src="수입상품등록.js?v=3"></script>
-<script src="코티등록점검.js?v=12"></script><script src="연결그림.js?v=2"></script>
+<script src="수입상품등록.js?v=14"></script>
+<script src="코티등록점검.js?v=13"></script><script src="연결그림.js?v=2"></script>
 <script src="단품검색.js?v=1"></script>
 <script src="코티단품연결.js?v=1"></script>
 <script>
@@ -101,7 +101,7 @@ window.읽기 = async function(){
     /* 연결 = 코티단품연결.js 가 듣는 지금 값(열쇠는 다시 열쇠로 만들어도 그대로) */
     셈하기 = 더 => 코티등록점검.점검({ ...자, ...더, 연결:Object.entries(연결).map(([k, v]) => ({ 제품명:k.split('\t')[0], 규격:k.split('\t')[1], 단품들:v.map(d => ({ 단품코드:d.코드, 단품명:d.이름 })) })) });
     결 = 셈하기({});
-    if(폼){ const { F:P, fs } = 폼, 코 = [...new Set([...결.단품.map(z => z.코드), ...결.세트.flatMap(g => [...g.줄, ...g.구성, ...g.옛].map(z => z.코드))])], 품 = new Map();
+    if(폼){ const { F:P, fs } = 폼, 코 = [...new Set([...결.단품.map(z => z.코드), ...결.세트.flatMap(g => [...g.줄.map(r => 수입상품등록.세트품번(r.코드)), ...[...g.구성, ...g.옛].map(z => z.코드)])])], 품 = new Map();
       const 조각 = Array.from({ length:Math.ceil(코.length / 30) }, (_, i) => P.getDocs(P.query(P.collection(fs, 'erp_items'), P.where('code', 'in', 코.slice(i * 30, i * 30 + 30)))));
       const [판, 업, 팔, 몰연, 근, 거, ...들] = await Promise.all([P.getDoc(P.doc(fs, 'erp_prices', '수입상품등록__판매가')), P.getDoc(P.doc(fs, 'erp_prices', '코티등록점검_업체명세')), P.getDoc(P.doc(fs, 'erp_prices', '코티등록점검_매출처판매')), P.getDoc(P.doc(fs, 'erp_prices', '수입상품등록__몰연결')), P.getDoc(P.doc(fs, 'erp_prices', '수입상품등록__근거')), P.getDocs(P.collection(fs, 'erp_vendors')), ...조각]);
       for(const q of 들) for(const d of q.docs){ const v = d.data(), k = 키(v.code), 앞 = 품.get(k); if(!앞 || (앞.status !== '완료' && v.status === '완료')) 품.set(k, v); }
@@ -139,7 +139,7 @@ const 세트글 = g => { const 코티만 = g.준비 && !g.구성.some(z => z.밖
   return `<article class="줄"><div class="명">${글(g.명)}<small>2026년 판매 ${g.량.toLocaleString()}개</small></div>
 <div class="잔">${g.구성.map((z, i) => `<div>${글(z.이름)}${z.수 > 1 || g.준비 ? ` × ${z.수}` : ''} <button type="button" class="세" data-코="${글(z.코드)}">${글(z.코드)}</button>${z.상태 !== '등록됨' ? ' ' + 상글(z.상태) : 코티만 && g.비율 ? `<i>비율 ${g.비율[i]}</i>${임시}` : ''}</div>`).join('')}${g.옛.length ? `<small>2026년 나간 다른 단품</small>${g.옛.map(z => `<div>${글(z.이름)} <button type="button" class="세" data-코="${글(z.코드)}">${글(z.코드)}</button> ${상글(z.상태)}</div>`).join('')}` : ''}</div>
 <div class="잔">${g.줄.map(r => `<div><b>${글(r.코드)}</b>${r.다름 ? ' <span class="빨">이름과 다름</span>' : ''}<small>${r.몰.length ? 글(r.몰.map(m => m.몰).join(', ')) : '<span class="빨">매출처 확인 안 됨</span>'}</small></div>`).join('')}
-<dl><dt>상품 연결</dt><dd>${g.줄.every(r => r.이음 || r.다름) ? '저장됨' : '<span class="빨">연결 전</span>'}</dd><dt>영림원</dt><dd>${상글(g.상태)}</dd>${g.준비 ? `<dt>영림원 품번</dt><dd>${글(g.줄[0].코드)}</dd>` : ''}<dt>분류</dt><dd>${코티만 && 로그 && !g.분류 ? 세트분류 + 임시 : 분류글(g.분류)}</dd><dt>판매가</dt><dd>${!로그 ? 폼만 : 판.length && 찬 === 판.length ? `매출처 ${찬}곳` : `<span class="빨">${판.length ? `매출처 ${판.length}곳 중 ${판.length - 찬}곳 빈칸` : '빈칸'}</span>`}</dd></dl></div></article>`; };
+<dl><dt>상품 연결</dt><dd>${g.줄.every(r => r.이음 || r.다름) ? '저장됨' : '<span class="빨">연결 전</span>'}</dd><dt>영림원</dt><dd>${상글(g.상태)}</dd>${g.준비 ? `<dt>영림원 품번</dt><dd>${글(수입상품등록.세트품번(g.줄[0].코드))}</dd>` : ''}<dt>분류</dt><dd>${코티만 && 로그 && !g.분류 ? 세트분류 + 임시 : 분류글(g.분류)}</dd><dt>판매가</dt><dd>${!로그 ? 폼만 : 판.length && 찬 === 판.length ? `매출처 ${찬}곳` : `<span class="빨">${판.length ? `매출처 ${판.length}곳 중 ${판.length - 찬}곳 빈칸` : '빈칸'}</span>`}</dd></dl></div></article>`; };
 /* 상품명 × 매출처 한 줄 */
 const 매단품 = r => `<div class="잔 매단">${r.구성.map(z => `<div>${글(z.이름)} × ${z.수} <button type="button" class="세" data-코="${글(z.코드)}">${글(z.코드)}</button>${z.상태 === '등록됨' ? '' : ' ' + 상글(z.상태)}</div>`).join('')}<div>${r.준비 ? '단품 모두 등록됨' : '<span class="빨">단품 먼저 등록</span>'}${r.중지 ? '<i>판매중지</i>' : ''}${r.다름 ? ' <span class="빨">이름과 다름</span>' : ''}</div></div>`;
 const 매줄 = (r, 첫) => `<div class="매"><div>${첫}<small>${글(r.코드.map(c => c.코드).join(', '))}</small></div><div>${!로그 ? '' : r.량 ? `<b>${r.량.toLocaleString()}개</b>` : r.몰 ? '<i>연결만</i>' : ''}</div><div>${!로그 ? '' : r.값.length ? r.값.map(돈).join(' / ') + (r.확실 ? '' : ' <i>확인 필요</i>') : ''}</div><div>${!로그 ? '' : r.거래처 ? 글(r.거래처) + (r.거래처있음 ? '' : ' <span class="빨">영림원에 없음</span>') : ''}</div></div>`;

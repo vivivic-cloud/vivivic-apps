@@ -1250,7 +1250,7 @@ var STEPS=[
 
 /* v235 세트구성품등록(502184, 물류 › [물류] 기본정보) — 판매 묶음(온라인 1개 = 제품 A+B). 칸 이름 = 보관/화면별-요령/세트품목-화면.md(11-14 화면) 글자 그대로.
    세트구성품번 = 벤더피아 단품코드. 「벤더피아에서 불러오기」 = 납품내역_상품목록(단품 2개 이상) → 세트품명·세트품번·구성 단품·수량.
-   ⚠ 임시(SET_TEMP): 세트품번 = 벤더피아 상품코드 · 단가 비율 처음 값 = 구성품수량 · 구성품단위 처음 값 EA · 세트품의 품목등록(품목자산분류 세트품) 연결 없음 */
+   세트품번 = P + 벤더피아 상품코드(setCode). ⚠ 임시(SET_TEMP): 단가 비율 처음 값 = 구성품수량 · 구성품단위 처음 값 EA · 세트품의 품목등록(품목자산분류 세트품) 연결 없음 */
 {key:'setitems',n:'물류1',page:'물류',title:'세트구성품등록',screen:'세트구성품등록',
  path:['물류','[물류] 기본정보','세트구성품등록'],needs:[],
  note:'',
@@ -1358,9 +1358,9 @@ var ROUTES={
  impins:{method:'B/L 조회에서 넘겨 화면 입력',note:'폼 v74. 한 문서 = B/L 하나의 입고 한 번. blId = erp_impbls 문서 id. rows.blqty 는 폼 대조용이라 영림원 칸이 아닙니다. 수입처·가격조건·통화·환율·품번·단위·단가·담당자·부서는 B/L 에서 넘어옵니다(11-06 시험). 입고창고 wh 는 표 칸이라 모든 줄에 넣습니다.',
   how:['⛔ (폼 v167 환율 · 입력작업자/AGENTS.md 3-8 「환율 먼저」) 문서 rate = 폼이 넣은 값: 수입Order·따로 넣는 수입BL = 영림원 환율정보(환율정보등록·환율정보조회) 그 날짜·통화 매매기준율, 수입Payment·수입Invoice·Invoice 에서 이은 수입BL·수입입고 = 앞 문서 rate 그대로(Order~입고 같은 환율). 화면 환율 칸에 rate 를 넣고 「환율선택」 창에서 매매기준율 체크 → 「선택」(다른 날 값이면 창 환율일을 바꿔 조회). 창이 0.00 이면 그날 환율이 없는 것 — 오늘 일자면 「환율받기」 뒤 다시, 아니면 저장 안 함. 화면 환율이 문서 rate 와 다르면 저장하지 말고 멈춰 오류 + agentNote(화면 환율 · 문서 rate · 날짜 · 통화). BL 환율은 입고 전에 맞춘다(입고 뒤엔 영림원이 수정을 막음). 문서에 rate 가 없으면(v167 전 문서) 3-8 「환율 먼저」 대로 하고 저장 뒤 화면 환율을 그 문서 rate 에 적는다(폼이 B/L 과 다르면 「환율 다름」 표시).','blId 의 erp_impbls 문서가 완료여야 합니다. 대기·진행중이면 건너뛰고, 없거나 오류면 오류로 두고 agentNote에 적습니다.','수입BL조회를 엽니다(Home.OpenPageSeq(501068)). blno 를 조회해 줄을 선택하고 「수입입고」를 누릅니다. 입고 화면(501071)에는 신규 단추가 없습니다.','수입입고입력에서 입고일 indate 를 넣고, 표 줄마다 수량 qty 와 입고창고 wh 를 넣습니다. 입고창고는 기본 본사로 넘어오므로 반드시 바꿉니다.','저장 전에 모든 줄의 모든 칸을 문서 값과 대조하고, 저장 뒤 조회로 다시 대조합니다.','창고별 재고조회(501179)에서 재고기준 실재고·자산재고의 wh 창고 수량을 확인합니다. 끝나면 status 완료·agentNote 에 수입입고번호.'],
   unverified:['입고 수량을 B/L 수량과 다르게 저장(시험은 같은 수량)','B/L 하나를 나눠 입고','입고창고 코드도움 전체 목록','표 두 줄 이상 저장(시험은 1줄)','수입비용이 원가·전표에 필요한지 — 입고·재고에는 불필요']},
- setitems:{method:'화면 입력(왼쪽 세트품목정보 줄 더블클릭 → 오른쪽 세트구성품정보 줄)',note:'폼 v235. 화면은 1~13단계와 분리된 「물류 · [물류] 기본정보」 입구입니다. 한 문서 = 세트품 하나 + 구성품 rows. ccode(세트구성품번) = 벤더피아 단품코드 = 영림원 품번(11-14 사장님 결정, 앞뒤 빈칸 지우고 소문자로 같게 봄). ⚠ 임시: pcode 세트품번 = 벤더피아 상품코드(「벤더피아에서 불러오기」가 채움) · ratio 단가 비율 처음 값 = 구성품수량 · cunit 처음 값 EA · 세트품의 품목등록(품목자산분류 세트품)은 이 문서가 만들지 않습니다.',
+ setitems:{method:'화면 입력(왼쪽 세트품목정보 줄 더블클릭 → 오른쪽 세트구성품정보 줄)',note:'폼 v235. 화면은 1~13단계와 분리된 「물류 · [물류] 기본정보」 입구입니다. 한 문서 = 세트품 하나 + 구성품 rows. ccode(세트구성품번) = 벤더피아 단품코드 = 영림원 품번(11-14 사장님 결정, 앞뒤 빈칸 지우고 소문자로 같게 봄). pcode 세트품번 = P + 벤더피아 상품코드(「벤더피아에서 불러오기」가 채움). ⚠ 임시: ratio 단가 비율 처음 값 = 구성품수량 · cunit 처음 값 EA · 세트품의 품목등록(품목자산분류 세트품)은 이 문서가 만들지 않습니다.',
   how:['pcode 세트품이 영림원 품목등록(500215)에 품목자산분류 「세트품」으로 있어야 합니다(저장하면 세트품목 ☑ 저절로). 없으면 넣지 말고 오류 + agentNote(「세트품 품목등록 먼저」).','rows 의 ccode 구성품이 영림원 품목에 있어야 합니다. 없으면 오류 + agentNote(없는 품번).','세트구성품등록(502184)을 엽니다 → 조회 → 왼쪽 세트품목정보에서 세트품 줄을 더블클릭 → 오른쪽 머리에 세트품명이 들어옵니다.','오른쪽 세트구성품정보에 rows 한 줄씩: 세트구성품명(코드도움 — 품명으로 찾음, 품번 칸에 넣으면 안 잡힘) · 구성품단위 · 구성품수량 · 단가 비율 · 기본창고(빈칸이면 비움) → 저장.','autoin 이 true 면 왼쪽 줄 「판매출고시세트자동입고」 체크칸을 진짜로 클릭(스크립트 SetText 로는 저장 안 됨) → 저장 → 조회로 ☑ 확인.','저장 전에 모든 줄·칸을 문서 값과 대조하고, 저장 뒤 조회로 다시 대조합니다. 절차 = 입력작업자/판매-품목연결-절차.md 경우 1.'],
-  unverified:['세트구성품업로드 화면으로 여러 세트를 한 번에 넣는 길 — 화면을 안 봄','기본창고를 넣으면 투입 창고가 그쪽으로 가는지','이미 구성이 있는 세트품에 줄을 더하거나 고치는 길','세트품번 규칙(벤더피아 상품코드를 쓸지) — 사장님 미정']},
+  unverified:['세트구성품업로드 화면으로 여러 세트를 한 번에 넣는 길 — 화면을 안 봄','기본창고를 넣으면 투입 창고가 그쪽으로 가는지','이미 구성이 있는 세트품에 줄을 더하거나 고치는 길']},
  purprices:{method:'화면 입력(그리드 행)',note:'폼 v78, 통화 v79. 화면은 1~13단계와 분리된 「구매/수입 · [구매] 구매·입고」 입구입니다(order 끝). 한 문서 = 구매단가등록 표 한 줄. 같은 원장을 매입처마다 문서 하나씩 넣습니다. 폼은 같은 구매거래처·품번·적용시작일을 막습니다(오류 건 뺌). code 는 화면 별표가 없지만 폼에서는 골라야 품명·규격·단위가 채워집니다. name·spec·unit 은 저장 때 7 자재등록 값입니다. io·cur 처음 값은 내수·KRW 입니다. 화면의 내외자구분 처음 값은 빈칸이므로 꼭 io 를 고릅니다. 적용종료일은 잠긴 칸이라 넣지 않습니다(저장 때 저절로). 단가 변경은 기존 줄을 고치지 않고 새 적용시작일 문서로 들어옵니다. 원장 판단 = 자재소분류 대분류에 보드가 든 자재(엣지필름 뺌). 숫자 칸 price·minqty·stepqty·days 는 숫자로 저장하고, 빈 선택 칸은 빈 글자입니다.',
   how:['vendor 가 영림원 거래처에(국내매입거래처 또는 해외매입거래처), code 가 자재등록에 있어야 합니다. 없으면 오류로 두고 agentNote에 적습니다.','(폼 v309) 해외매입거래처 줄 = 내외자구분 직수입 · 통화 외화(CNY·USD) · 단가 소수일 수 있음 — 첫 줄 저장 뒤 조회로 통화·단가 소수 자리가 문서 값과 같은지(잘리지 않았는지) 대조합니다. 다르면 다음 줄을 넣지 않고 오류 + agentNote.','구매단가등록을 엽니다(Home.OpenPageSeq(501868)). 구매거래처·품번으로 조회해 같은 구매거래처·품번·적용시작일이 있는지 먼저 봅니다. 있으면 새로 만들지 않고 오류 + agentNote.','표 빈 줄에 구매거래처·품번(code)을 코드도움으로 넣습니다. 품명·규격·단위는 저절로 나오니 문서 값과 같은지 봅니다. 내외자구분·통화·단가·구매최소수량·구매간격수량·적용시작일·특이사항·제조사·조달일수를 넣습니다.','저장 전에 모든 줄의 모든 칸을 문서 값과 대조합니다. 문서에 없는 칸에 값이 있으면 저장하지 않습니다.','저장 뒤 조회로 다시 대조합니다. 끝나면 status 완료·agentNote.'],
   unverified:['501868 저장 — 화면 조사만 했고 저장 시험은 안 했습니다','통화 — 폼은 KRW·CNY·USD 를 받습니다(v618). 501868 코드도움 = KRW·USD·JPY·EUR·GBP·CAD·CNY(11-20 화면)','같은 품번 두 거래처 저장 — 시험 전','같은 거래처·품목·시작일 겹침 처리','단가 0','소수 자리 — 표시는 소수 2','품의 기본단가가져오기 결과','대표단가여부(숨은 칸) · 우선 구매처','메뉴 경로 중간 단계 — OpenPageSeq 로 엽니다']},
@@ -3930,7 +3930,7 @@ function purKey(r){return [r.vendor,r.code,r.from].map(function(x){return String
    벤더피아 자료(벤더피아연동 goods.js 가 올림, 읽기만) = artifacts/vivivic-4b7ef/public/data/
      납품내역_단품목록 문서 단품_N 줄 「단품코드\t단품명\t판매상태\t양품수」 · 납품내역_상품목록 문서 상품_N 줄 「상품코드\t상품명\t판매상태\t단품코드,단품코드,…」(같은 단품 2개면 코드 두 번 = 수량).
    이 메뉴를 열 때 한 번 읽는다(VP). 세트구성품번 = 단품코드 = 영림원 품번.
-   ⚠ 임시(SET_TEMP): 세트품번 = 벤더피아 상품코드 · 단가 비율 처음 값 = 구성품수량 · 구성품단위 EA · 세트품 품목등록(품목자산분류 세트품) 연결 없음. */
+   세트품번 = P + 벤더피아 상품코드(setCode). ⚠ 임시(SET_TEMP): 단가 비율 처음 값 = 구성품수량 · 구성품단위 EA · 세트품 품목등록(품목자산분류 세트품) 연결 없음. */
 var VP_PATH='artifacts/vivivic-4b7ef/public/data/',VP={goods:null,sets:null,busy:null,err:'',byCode:{},byName:{}};
 function vpKey(c){return String(c==null?'':c).trim().toLowerCase();}
 function vpLines(ds,pre){
@@ -5408,9 +5408,10 @@ function setRowHook(r){   /* 줄 칸: 단품코드 ⇄ 단품명 드롭다운(�
   ic.addEventListener('input',mark);r.vpMark=mark;
   tmpChip(by('ratio'));
 }
+function setCode(c){return 'P'+String(c==null?'':c).trim();}
 function vpVals(p){   /* 벤더피아 상품 하나 → 세트구성품등록 한 건 */
   var n={},order=[];p.codes.forEach(function(c){var k=vpKey(c);if(!n[k]){n[k]={c:c,q:0};order.push(k);}n[k].q++;});
-  return {pname:p.name,pcode:p.code,pspec:'',unit:'EA',autoin:false,
+  return {pname:p.name,pcode:setCode(p.code),pspec:'',unit:'EA',autoin:false,
     rows:order.map(function(k){var g=VP.byCode[k],q=String(n[k].q);return {cname:g?g.name:'',ccode:n[k].c,cspec:'',cunit:'EA',qty:q,ratio:q,wh:''};})};
 }
 function vpBoxFn(s,say){   /* 「벤더피아에서 불러오기」 — 묶음 상품 찾기 · 고르기 → 폼(1건) 또는 일괄 목록(여러 건) */
@@ -5429,7 +5430,7 @@ function vpBoxFn(s,say){   /* 「벤더피아에서 불러오기」 — 묶음 �
     info.replaceChildren(h('span',{},'묶음 상품 '+VP.sets.length.toLocaleString()),h('span',{},'찾음 '+hit.length.toLocaleString()),h('span',{},'고름 '+np));
     goBtn.disabled=!np;goBtn.textContent=np>1?'채우기 '+np+'건':'채우기';
     list.replaceChildren.apply(list,hit.slice(0,MAX).map(function(p){
-      var k=vpKey(p.code),saved=!!hv[k],cb=h('input',{type:'checkbox',checked:!!pick[k],disabled:saved});
+      var k=vpKey(p.code),saved=!!hv[vpKey(setCode(p.code))],cb=h('input',{type:'checkbox',checked:!!pick[k],disabled:saved});
       cb.addEventListener('change',function(){if(cb.checked)pick[k]=p;else delete pick[k];draw();});
       var uq={};p.codes.forEach(function(c){uq[vpKey(c)]=1;});
       return h('label',{class:'vpitem'},cb,h('span',{class:'vpt'},h('code',{},p.code),h('span',{},p.name),

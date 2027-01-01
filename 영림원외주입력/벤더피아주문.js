@@ -9,7 +9,7 @@
    ⚠ 세트 입고가 모두 완료된 뒤 판매 출고. 세트는 자동입고가 꺼져 있어야 함(켜져 있으면 두 번 입고됨). 재고 모자람은 여기서 안 봄 — 저장 전에 영림원에서 확인. */
 (function(root){
 "use strict";
-var t=function(v){return String(v==null?'':v).trim();},lo=function(v){return t(v).toLowerCase();};
+var t=function(v){return String(v==null?'':v).trim();},lo=function(v){return t(v).toLowerCase();},세트품번=function(v){return 'P'+t(v);};   /* 세트품번 = P + 벤더피아 상품코드 */
 /* 회사가 같은 것만. 같은 표 = 발주역입력/수입상품등록.js 아는거래처 */
 var 아는몰={'스마트스토어':'네이버','카페24':'자사몰','오늘의집':'버킷플레이스','CJ온스타일':'씨제이이엔엠','SSG.COM':'에스에스지닷컴','GS shop':'지에스리테일홈쇼핑'};
 /* 벤더피아 매입처 이름 → 영림원 창고 이름 */
@@ -36,7 +36,7 @@ function 계획(주문,M,몰,결과){
     var a=uq(L.filter(function(x){return !M.품목[lo(x[0])];}).map(function(x){return x[0];}));if(a.length)why.push('영림원에 없는 단품: '+a.join(', '));
     a=uq(L.filter(function(x){return !M.창고[x[3]];}).map(function(x){return x[3]||'매입처 없음';}));if(a.length)why.push('영림원에 없는 창고: '+a.join(', '));
     L.forEach(function(x){나[lo(x[0])]=(나[lo(x[0])]||0)+x[2];});
-    if(묶&&c){var S=M.세트[c];
+    if(묶&&c){var S=M.세트[lo(세트품번(o[3]))];
       if(!S)why.push('영림원에 없는 세트');
       else{var 할={};Object.keys(S.c).forEach(function(k){할[k]=S.c[k]*q;});
         if(!같음(나,할))why.push('세트 구성과 나간 단품이 다름');else if(Object.keys(나).length!==L.length)why.push('같은 단품이 여러 줄');
@@ -44,10 +44,10 @@ function 계획(주문,M,몰,결과){
     var v=거래(o[2]);if(!v)why.push('거래처 없는 몰: '+(o[2]||'빈칸'));
     if(why.length&&!(R['판매|'+n]&&R['판매|'+n].s==='완료')){보.push({o:o,why:why});return;}
     var r=R['판매|'+n]||{};
-    판.push({k:'판매|'+n,n:n,거:v,몰:o[2],c:묶?o[3]:L[0][0],name:묶?o[4]:L[0][1],q:묶?q:L[0][2],amt:o[7],wh:묶?'본사':L[0][3],s:r.s||'대기',no:r.no||'',까닭:r.까닭||''});
+    판.push({k:'판매|'+n,n:n,거:v,몰:o[2],c:묶?세트품번(o[3]):L[0][0],name:묶?o[4]:L[0][1],q:묶?q:L[0][2],amt:o[7],wh:묶?'본사':L[0][3],s:r.s||'대기',no:r.no||'',까닭:r.까닭||''});
     if(!묶||why.length)return;
-    var k='입고|'+c+'|'+L.map(function(x){return lo(x[0])+'@'+x[3];}).sort().join(','),m=모[k];
-    if(!m){전[c]=(전[c]||0)+1;m=모[k]={k:k,전:전[c],c:o[3],name:o[4],q:0,l:L.map(function(x){return {c:x[0],name:x[1],one:x[2]/q,wh:x[3]};})};세.push(m);}   /* 같은 세트가 한 전표에 두 번이면 영림원이 막음 → 창고가 다르면 다음 전표 */
+    var k='입고|'+lo(세트품번(o[3]))+'|'+L.map(function(x){return lo(x[0])+'@'+x[3];}).sort().join(','),m=모[k];
+    if(!m){전[c]=(전[c]||0)+1;m=모[k]={k:k,전:전[c],c:세트품번(o[3]),name:o[4],q:0,l:L.map(function(x){return {c:x[0],name:x[1],one:x[2]/q,wh:x[3]};})};세.push(m);}   /* 같은 세트가 한 전표에 두 번이면 영림원이 막음 → 창고가 다르면 다음 전표 */
     m.q+=q;
   });
   var 세줄=[];
@@ -59,10 +59,10 @@ function 계획(주문,M,몰,결과){
   return {세트:세줄,판매:판,보류:보};
 }
 
-/* 확인 필요 중 영림원에 없는 단품·세트 품번과 그 매입처(CS 주문은 나간 단품이 상품 구성과 다를 수 있어 단품만) */
+/* 확인 필요 중 영림원에 없는 단품·세트의 벤더피아 코드와 그 매입처(CS 주문은 나간 단품이 상품 구성과 다를 수 있어 단품만) */
 function 미등록(보,M){
   var 코={},처={};
-  보.forEach(function(x){var L=x.o[6]||[],c=lo(x.o[3]),없=L.filter(function(y){return y[0]&&!M.품목[lo(y[0])];}),세=!x.o[1]&&c&&L.length>1&&!M.세트[c];
+  보.forEach(function(x){var L=x.o[6]||[],c=lo(x.o[3]),없=L.filter(function(y){return y[0]&&!M.품목[lo(y[0])];}),세=!x.o[1]&&c&&L.length>1&&!M.세트[lo(세트품번(x.o[3]))];
     없.forEach(function(y){코[y[0]]=1;if(y[3])처[y[3]]=1;});if(세){코[x.o[3]]=1;L.forEach(function(y){if(y[3])처[y[3]]=1;});}});
   return {코드:Object.keys(코),처:Object.keys(처).sort()};
 }
