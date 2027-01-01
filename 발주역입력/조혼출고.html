@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 조혼가구 출고내역 — 조혼가구 거래명세서(스캔 PDF, 날마다)를 한 목록으로 본다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.10.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.10.1
+     v1.10.1(01-01): 이름으로 「가공」 을 정하는 셈을 명세단품연결.js 로 옮김 — 주문관리 매입처와 같은 것을 씀. 화면·저장 그대로.
      v1.10.0(12-27): 사장님 「일단 품목등록업로드에 필요한 명세를 읽고 출고내역에 기록하세요」 — 2025년 가공 명세를 더하면서, 가장 최근 해가 아닌 달은 달 단추·출고일·누계 단가에 「25년」 을 붙임(창고 값은 그대로).
      v1.9.0(12-27): 사장님 「모든 명세서에 입력폼등록완료 관련 상황을 이와같이 간단하게 정리해서 넣어줘」 · 「커서 머무르면 살짝 나타나게 해줘」 — 줄에 커서를 0.5초 머무르면 입력폼 등록 상황(명세등록.js). 표 칸·저장 그대로.
      v1.8.1(12-27): 사장님 12-27 「모든 표모양 버튼 삭제하고 표는 중간, 줄무늬 있음으로 선택해놔」 — 「표 모양」 단추 없앰, 줄 높이 보통·줄무늬 켬으로 고정(표기능.js v3).
@@ -36,7 +37,7 @@
 <script src="공유.js?v=2"></script>
 <script src="../shared/쓰기지킴.js?v=11-23b"></script>   <!-- 쓰기 안전장치 — 모듈보다 먼저 -->
 <script src="../shared/담당자자료.js?v=2"></script>
-<script src="단품검색.js?v=1"></script><script src="업체단품고름.js?v=13"></script><script src="업체단품목록.js?v=12-23"></script>   <!-- v1.1.0 부속 목록 · v1.2.0 조혼 단품 목록 -->
+<script src="단품검색.js?v=1"></script><script src="명세단품연결.js?v=1"></script><script src="업체단품고름.js?v=13"></script><script src="업체단품목록.js?v=12-23"></script>   <!-- v1.1.0 부속 목록 · v1.2.0 조혼 단품 목록 -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
@@ -159,7 +160,7 @@ table.칸고정 .짝칸 .고른들{max-width:none}   /* 칸을 넓히면 고른 
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.10.0</div>
+  <div class="badge">v1.10.1</div>
 </header>
 <nav class="쪽길 열림"><a href="재단.html" class="명세 on" role="button" aria-expanded="true" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html" class="on">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>조혼가구 출고내역</h1>
@@ -247,7 +248,7 @@ const 종류 = { 단품:{ 필:'단품들', 말:'단품명', 키:d => d.코드, �
   부속:{ 필:'부속들', 말:'부속', 키:d => typeof d === 'string' ? d : d.품번 || d.이름, 값:d => d.부속 ? { 이름:d.이름, 부속:d.부속, 품번:d.품번, 규격:d.규격, 제품:d.제품 } : d.이름,   /* d.부속 = 크기맞음 줄 */
     목록:() => 부속목록() } };
 const 고른것 = (종, k) => ((구분값 || {})[k] || {})[종류[종].필] || [];
-const 구분of = k => (구분값[k] || {}).구분 ?? (/가공|타공|보링|재단|개별재고|개별자재/.test(k) ? '가공' : '');   /* 고른 적 없으면 이름으로 */
+const 구분of = k => (구분값[k] || {}).구분 ?? 명세단품연결.조혼구분(k);   /* 고른 적 없으면 이름으로 */
 function 짝속(종, k){ if(!구분값) return ''; const 구 = 구분of(k), 가 = 종 === '부속';
   return (가 ? ['가공','조립'].map(v => `<button type="button" data-구="${v}" aria-pressed="${구 === v}">${v}</button>`).join('') : '')
     + (!가 || 구 === '가공' ? '<div class="고른들">' + 고른것(종, k).map((v, i) => `<button type="button" data-뺌="${i}" title="${가 ? (v.품번 ? 글(v.품번) + ' — ' : '') : 글(v.코드) + ' — '}누르면 뺌">${글(가 ? v.이름 ?? v : 단품이름.get(v.코드) || v.이름)} ×</button>`).join('') + `<button type="button" class="더고름">${종류[종].말} 선택</button></div>` : ''); }

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 발주준비 — 벤더피아 구매발주를 발주처(구매사) 박스 → 월 박스로 나눠, 영림원에 발주를 넣기 전에 등록이 필요한 단품·자재를 본다. 읽기만.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.7.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.8.0
+     v1.8.0(01-01): 사용자 「업체별로 7곳에 겹친 단품 연결 … 고쳐」 — 주문관리의 명세서 매입처를 공용 부품 명세단품연결.js 로 읽음: 코티(코티퍼)가 더해지고, 조혼은 조혼출고 화면에서 「가공」 으로 보이는 제품명을 뺌(전에는 구분을 안 고른 것이 들어감). 수입관리는 모음 통째 대신 연결 문서 한 장만 읽음. 발주준비 화면은 그대로.
      v1.7.0(12-28): 사장님 「발주준비 각 박스 나머지 월별로 정리해줘」 · 「하는김에 2025년 10월부터 해줘」 · 「모두 과거 자료이니 한번 저장된 파일로 나타나도록 해줘」
        — 발주준비도 주문관리처럼 입력폼 등록 상태를 저장된 마지막 결과(창고 `발주역입력_입력폼업데이트/주문관리`, 두 화면이 같이 씀)로 봄. 달이 늘어 품번이 600개를 넘으면 열 때마다 입력폼 표를 통째로 읽게 되기 때문.
          새로 읽기 = 제목 옆 「입력폼 업데이트」. 월 자료는 달마다 저장된 문서 하나(열 때 벤더피아를 안 읽음).
@@ -36,7 +37,7 @@
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, query, where, doc, onSnapshot, getDocsFromServer, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, getDoc, query, where, doc, onSnapshot, getDocsFromServer, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
     const 설정 = {
         apiKey: "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs",
         authDomain: "vivivic-4b7ef.firebaseapp.com",
@@ -47,7 +48,7 @@
     };
     const app = initializeApp(설정), auth = getAuth(app), 폼auth = getAuth(initializeApp(설정, 'erp-input')), 폼db = getFirestore(폼auth.app);
     window.db = getFirestore(app);
-    window.fbRead = { collection, getDocs, query, where, doc, onSnapshot, getDocsFromServer, runTransaction, serverTimestamp };
+    window.fbRead = { collection, getDocs, getDoc, query, where, doc, onSnapshot, getDocsFromServer, runTransaction, serverTimestamp };
     window.폼db = 폼db;
     onAuthStateChanged(auth, (u) => {
         if (!u) { signInAnonymously(auth).catch(e => window.목록못읽음('창고에 들어가지 못했습니다', (e&&(e.code||e.message))||'')); return; }
@@ -146,7 +147,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.7.0</div>
+  <div class="badge">v1.8.0</div>
 </header>
 <nav class="쪽길"><a href="재단.html" class="명세" role="button" aria-expanded="false" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html" class="on">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a></nav>
 <div class="제목줄"><h1>발주준비</h1></div>
@@ -158,7 +159,7 @@ html,body{height:100%;overflow:hidden}
 <script src="../shared/벤더피아단품단추.js?v=12-28"></script>
 <script src="벤더피아실시간.js?v=12-28c"></script><script src="../shared/벤더피아업데이트.js?v=3"></script><script src="../shared/입력폼업데이트.js?v=2"></script>
 <script src="../shared/담당자자료.js?v=1"></script>
-<script src="칸넓이.js?v=7"></script>
+<script src="칸넓이.js?v=7"></script><script src="명세단품연결.js?v=1"></script>
 <script>칸넓이.달기(document.getElementById('속'), { 열쇠:'발주역입력_발주준비_칸넓이' + location.search, 묶음: () => '발주준비' });</script>
 <script>
 const 주문 = new URLSearchParams(location.search).has('주문'), 연결없음 = '단품 연결 없음', 전체 = '전체';
@@ -215,10 +216,9 @@ window.명세읽기 = async function(){
   if(!주문 || !달들 || 명세로그인 === !!window.폼로그인) return; 명세로그인 = !!window.폼로그인;
   try{
     const { collection, getDocs } = window.fbRead, 읽 = async n => (await getDocs(collection(window.db, ...창고, n))).docs.map(d => [d.id, d.data()]);
-    const [조, 수, 단, ...온] = await Promise.all([읽('발주역입력_조혼출고_구분'), 읽('발주역입력_수입관리'), 읽('납품내역_단품목록'), ...(명세로그인 ? Object.keys(완제품명세).map(k => 담당자자료.모음('명세서_' + k)) : [])]);
+    const [이은, 단, ...온] = await Promise.all([명세단품연결.읽기(window.db, window.fbRead, ['조혼', '코티', '수입']), 읽('납품내역_단품목록'), ...(명세로그인 ? Object.keys(완제품명세).map(k => 담당자자료.모음('명세서_' + k)) : [])]);
     명세.clear();
-    for(const [, d] of 조) if(d.구분 !== '가공') for(const p of d.단품들 || []) 명세더함(p.코드, '조혼가구', true);
-    for(const x of Object.values((Object.fromEntries(수)._단품연결 || {}).명칭 || {})) for(const c of x.코드들 || []) 명세더함(c, x.거래처, false, !!x.단서);
+    for(const r of 이은) if(!r.가공) for(const p of r.단품들) 명세더함(p.코드, r.거래처, r.국내, r.전);   /* v1.8.0 코티 더함 · 조혼 가공 = 화면과 같은 셈 */
     const 붙 = v => 키(트(v).replace(/^\[제품\]/, '')).replace(/\s/g, ''), 이름 = new Map();
     for(const s of 단.flatMap(([, d]) => d.줄 || [])){ const [c, n] = s.split('\t'), k = 붙(n); if(!이름.has(k)) 이름.set(k, []); 이름.get(k).push(c); }
     온.forEach((m, i) => { for(const d of m.values()) for(const 줄 of (d.서류 || []).flatMap(s => s.줄 || [])){ const 코 = 이름.get(붙(줄.품목)) || []; if(코.length === 1) 명세더함(코[0], Object.values(완제품명세)[i], true); } });

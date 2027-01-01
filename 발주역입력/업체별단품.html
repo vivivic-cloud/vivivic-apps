@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.32.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.33.0
+     v1.33.0(01-01): 사용자 「업체별로 7곳에 겹친 단품 연결 … 고쳐」 — 삭제 알림이 조혼·코티·수입 연결도 봄(전에는 빠짐). 7곳 읽기 = 명세단품연결.js. 제목 옆 「명세 연결 점검」 = 명세단품점검.html(읽기만).
      v1.32.0(01-01): 사용자 「구매납품입력과 보드매입현황 등은 아직 열기만 해도 저장될 수 있습니다. 고쳐」 — 열 때 저절로 저장하지 않음, 다르면 제목 밑 「눌러서 저장」(../shared/맞춤단추.js). 셈·화면 그대로.
      v1.31.1(12-30): 빨간 단품도 상세로 갈 수 있게 — 이은 단품은 누르면 바로 상세, 그 밖은 교체 검색칸 옆 「상세」(역입력 품번을 고르거나 풀 자리).
      v1.31.0(12-30): 사장님 「동일품인데 코드가 다른것을 연결 해놓으면 출고시 둘중 하나의 코드일때 등록된 부자재등이 소요되게 하면 되잖아」 — 단품 상세 「역입력 품번」 = 이 단품의 출고를 역입력할 등록완료 품번(사람이 고름 · 흐름에서 저절로 안 이음). 단품명 옆 「역입력 품번」. 자료 = 교체 창고 문서 `_역입력연결`. 고르기는 입력폼 로그인 때만 · 공유 주소엔 안 보임.
@@ -252,6 +253,7 @@ html.공유단품 .찾줄 .vk{display:none}
 .vp-goods-list{white-space:nowrap}
 .단추가,.덧빼기{font:inherit;font-size:10.5px;line-height:16px;height:18px;padding:0 6px;margin-left:6px;border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-fill);color:var(--vg-muted);cursor:pointer;vertical-align:middle}
 .덧빼기{padding:0 4px}
+.점검길{display:inline-flex;align-items:center;min-height:32px;margin-left:8px;padding:0 14px;vertical-align:middle;font-size:13px;font-weight:700;letter-spacing:0;color:var(--vg-body);text-decoration:none;border:1px solid var(--vg-edge);border-radius:999px}.점검길:hover{background:var(--vg-fill)}html.공유단품 .점검길{display:none}   /* v1.33.0 */
 /* v1.13.0 제목 옆 새로고침 */
 .vpd div.got{color:var(--vg-muted)}
 .덧.공유덧{background:#FFF1E0;border-radius:4px}   /* v1.11.0 공유 주소에서 추가한 단품(사장님 화면) */
@@ -264,10 +266,10 @@ html.공유단품 .찾줄 .vk{display:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.32.0</div>
+  <div class="badge">v1.33.0</div>
 </header>
 <nav class="쪽길"><a href="재단.html" class="명세" role="button" aria-expanded="false" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공 on">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
-<h1>업체별 단품명</h1>
+<h1>업체별 단품명 <a class="점검길" href="명세단품점검.html">명세 연결 점검</a></h1>
 <div class="months" id="고름"></div>
 <div class="찾줄"><input type="search" id="찾칸" placeholder="단품 찾기" autocomplete="off" enterkeyhint="search"><span class="vk"><input type="search" id="새칸" data-새줄="1" placeholder="+ 벤더피아 단품 추가" autocomplete="off" enterkeyhint="search"></span></div>
 <div class="state" id="목상태"><div class="big">창고를 읽는 중입니다…</div></div>
@@ -277,7 +279,7 @@ html.공유단품 .찾줄 .vk{display:none}
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-28"></script>
-<script src="../shared/맞춤단추.js?v=1"></script><script src="벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=3"></script><script src="단품검색.js?v=1"></script>
+<script src="../shared/맞춤단추.js?v=1"></script><script src="벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=3"></script><script src="단품검색.js?v=1"></script><script src="명세단품연결.js?v=1"></script>
 
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_업체별단품'];
@@ -1014,10 +1016,10 @@ document.addEventListener('scroll', 업자리, true);
    같은 코드가 다른 업체에도 있으면 그쪽 값으로 이어짐. */
 async function 이어진곳(코드들){
   const { doc, getDoc, collection, getDocs } = window.fbRead, 키 = VP단품단추.키, 앞 = 창고자리.slice(0, 4), 있 = c => 코드들.has(키(c)), 곳 = [];
-  const 고름있 = x => (x.단품들 || []).some(d => d && 있(d.단품코드 ?? d.코드)) || 있(x.단품코드) || (!!x.자동단품 && 있(x.자동단품.단품코드) && !(x.뺀단품들 || []).some(있));
-  await Promise.all([['재단 세부내역','발주역입력_단품연결'], ['로앤 출고내역','발주역입력_로앤_단품'], ['이룸산업 출고내역','발주역입력_이룸_단품'], ['에이엠티 그외가공','발주역입력_에이엠티가공_단품'], ['보링파일','boring_bpp_pick']].map(async ([이름, 창]) => {
-    let n = 0; (await getDocs(collection(window.db, ...앞, 창))).forEach(d => { const x = d.data() || {}; if(창 === 'boring_bpp_pick' ? (x.단품 || []).some(z => z && z.업체 === 고른 && 있(z.코드)) : 고름있(x)) n++; });
-    if(n) 곳.push(`${이름} ${n}곳`); }));
+  const [줄들, 보링] = await Promise.all([명세단품연결.읽기(window.db, window.fbRead), getDocs(collection(window.db, ...앞, 'boring_bpp_pick'))]), 셈 = new Map();   /* v1.33.0 명세 7곳 = 공용 부품 */
+  for(const r of 줄들) if(명세단품연결.모든(r).some(d => 있(d.코드))){ if(!셈.has(r.화면)) 셈.set(r.화면, new Set()); 셈.get(r.화면).add(r.제품명 + '\t' + r.규격); }
+  보링.forEach(d => { if(((d.data() || {}).단품 || []).some(z => z && z.업체 === 고른 && 있(z.코드))){ if(!셈.has('보링파일')) 셈.set('보링파일', new Set()); 셈.get('보링파일').add(d.id); } });
+  for(const [이름, 들] of 셈) 곳.push(`${이름} ${들.size}곳`);
   const 남 = [];
   for(const w of 업체들){ if(w === 고른) continue; const s = await getDoc(doc(window.db, ...창고자리, 문서이름(w))), x = s.exists() ? s.data() : {}, i = (x.칸 || []).indexOf('단품코드');
     if(i >= 0 && (x.줄 || []).some(r => 있((r.v || [])[i]))) 남.push(별명(w)); }
