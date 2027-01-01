@@ -12,6 +12,8 @@
 var t=function(v){return String(v==null?'':v).trim();},lo=function(v){return t(v).toLowerCase();};
 /* 회사가 같은 것만. 같은 표 = 발주역입력/수입상품등록.js 아는거래처 */
 var 아는몰={'스마트스토어':'네이버','카페24':'자사몰','오늘의집':'버킷플레이스','CJ온스타일':'씨제이이엔엠','SSG.COM':'에스에스지닷컴','GS shop':'지에스리테일홈쇼핑'};
+/* 벤더피아 매입처 이름 → 영림원 창고 이름 */
+var 아는창고={'코티가구':'E공장1 -코티가구'};
 function 자료(D,gone){
   var ok=function(k){return (D[k]||[]).filter(function(r){return r.status==='완료'&&!(gone&&gone(r));});},o={품목:{},세트:{},창고:{},거래처:[]};
   ok('items').concat(ok('materials')).forEach(function(r){if(r.state!=='폐기')o.품목[lo(r.code)]=1;});
@@ -26,7 +28,7 @@ function 계획(주문,M,몰,결과){
   var R=결과||{},세=[],판=[],보=[],모={},전={},있={};
   var 거래=function(m){var v=Object.prototype.hasOwnProperty.call(몰||{},m)?몰[m]:아는몰[m];return v&&M.거래처.indexOf(v)>=0?v:'';};
   주문.forEach(function(o){
-    var n=t(o[0]),L=o[6]||[],q=o[5],c=lo(o[3]),why=[],uq=function(a){return a.filter(function(v,i){return a.indexOf(v)===i;});},묶=L.length>1,나={};
+    var n=t(o[0]),L=(o[6]||[]).map(function(x){return 아는창고[x[3]]?[x[0],x[1],x[2],아는창고[x[3]]]:x;}),q=o[5],c=lo(o[3]),why=[],uq=function(a){return a.filter(function(v,i){return a.indexOf(v)===i;});},묶=L.length>1,나={};
     있['판매|'+n]=1;
     if(o[1])why.push(o[1]+' 주문');
     if(!c)why.push('주문관리에서 못 찾음');

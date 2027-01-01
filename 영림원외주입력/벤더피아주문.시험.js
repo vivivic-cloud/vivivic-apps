@@ -17,4 +17,8 @@ var Q=V.계획(O,M,{},R);A.deepEqual(Q.세트.map(function(x){return [x.q,x.s];}
 A.deepEqual(V.미등록(P.보류,M),{코드:['x','WAIT'],처:['W1','W3']});
 /* 판매금액 — 벤더피아 주문 금액 그대로, 없으면 없음 */
 var 금=O[0].concat([129000]);A.equal(V.계획([금],M,{},{}).판매[0].amt,129000);A.equal(P.판매[0].amt,undefined);
+/* 매입처 「코티가구」 = 창고 「E공장1 -코티가구」 · 다른 이름은 그대로 */
+var 코=V.자료(Object.assign({},D,{warehouses:D.warehouses.concat([ok({name:'E공장1 -코티가구'})])})),Z=V.계획([주('20','SET',1,[l('A','코티가구'),l('B','W2')]),주('21','c',1,[l('c','코티가구')]),주('22','c',1,[l('c','유한가구')])],코,{},{});
+A.deepEqual(Z.세트[0].l.map(function(x){return x.wh;}),['E공장1 -코티가구','W2']);A.deepEqual(Z.판매.map(function(x){return [x.n,x.wh];}),[['20','본사'],['21','E공장1 -코티가구']]);
+A.deepEqual(Z.보류.map(function(x){return x.why;}),[['영림원에 없는 창고: 유한가구']]);
 console.log('통과');
