@@ -1466,7 +1466,7 @@
       알림.textContent = "남기는 중…";
       let 남김 = false;
       try {
-        const 온것 = await 상담쓰기(열쇠, 주문, { 글, 종류, 상태, 앞것: 쌓인것, 앞접수: 지금접수 });
+        const 온것 = await 상담쓰기(열쇠, 주문, { 글, 종류, 상태 });
         쌓인것 = 온것.log;
         지금접수 = 온것.req;
         상담셈.set(열쇠, { 수: 쌓인것.length, 열림: 온것.open, 종류: (온것.req && 온것.req.k) || "" });
@@ -1524,11 +1524,39 @@
   /* 한 줄 쌓기 — **앞 글을 그대로 두고 뒤에 더한다.** 지우지 않는다.
      ⚠ 쓰기는 **화면 쪽에서 바로** 보낸다. 확장 다리는 읽기만 지나가게 막혀 있고
        그 막음을 넓히지 않는다(10-15). */
-  async function 상담쓰기(열쇠, 주문, { 글, 종류, 상태, 앞것, 앞접수 }) {
+  /* ⚠⚠ 2027-01-01 사용자 「상담 글도 고쳐줘」 — 두 사람이 같은 주문에 적으면 먼저 쓴 글이 지워지던 것.
+       까닭: 판을 열 때 읽어 둔 글(`앞것`)에 새 줄을 붙여 통째로 썼다 → 그사이 남이 쌓은 줄이 사라졌다.
+       → **쓰기 직전에 창고를 다시 읽어** 그 글 뒤에 붙이고, 읽은 뒤 또 바뀌었으면 창고가 거절하게(`currentDocument`) 보낸다.
+         거절이면 다시 읽어 붙인다(다섯 번). 다시 읽지 못하면 쓰지 않는다 — 판의 글을 믿고 덮지 않는다.
+       같은 글을 다시 누른 것(앞 저장이 됐는데 답을 못 받음)은 `못쓴` 의 때로 알아보고 두 줄로 쌓지 않는다.
+       주소 뒤 조건은 다리가 막지 않는다(다리는 길 이름만 본다) — 확장 덮어쓰기 없음. */
+  const 못쓴 = new Map();                              // 열쇠 → { 글, 종류, 상태, 때 } 결과를 모르는 저장
+  const 상담지금 = async (열쇠) => {
+    const 답 = await 상담읽기(상담뿌리() + "/" + encodeURIComponent(열쇠));
+    if (답.status === 404) return { log: [], req: null, 판: null };
+    if (!답.ok) throw new Error("창고 다시 읽기 " + 답.status);
+    const d = JSON.parse(답.글), f = d.fields || {};
+    if (!d.updateTime) throw new Error("창고 다시 읽기 판 없음");
+    return { log: (풀기(f.log) || []).filter(Boolean), req: 풀기(f.req) || null, 판: d.updateTime };
+  };
+  async function 상담쓰기(열쇠, 주문, { 글, 종류, 상태 }) {
+    const 앞 = 못쓴.get(열쇠), 같은글 = !!앞 && 앞.글 === 글 && 앞.종류 === (종류 || "") && 앞.상태 === (상태 || "");
+    const 이제 = 같은글 ? 앞.때 : Math.floor(Date.now() / 1000);
+    못쓴.set(열쇠, { 글, 종류: 종류 || "", 상태: 상태 || "", 때: 이제 });
+    for (let 번 = 0; 번 < 5; 번++) {
+      const 온 = await 상담쓰기한번(열쇠, 주문, { 글, 종류, 상태, 이제, 확인: 같은글 || 번 > 0, 지금: await 상담지금(열쇠) });
+      if (온) { 못쓴.delete(열쇠); return 온; }
+      await new Promise((풀) => setTimeout(풀, 150 + Math.random() * 350));
+    }
+    throw new Error("다른 사람이 계속 적는 중입니다. 다시 눌러 주세요");
+  }
+  /* 한 번 쓰기 — 그사이 바뀌어 창고가 거절했으면 null(다시 읽어 붙임), 못 쓰면 던진다. */
+  async function 상담쓰기한번(열쇠, 주문, { 글, 종류, 상태, 이제, 확인, 지금: { log: 앞것, req: 앞접수, 판 } }) {
     const tok = await 상담표받기();
-    const 이제 = Math.floor(Date.now() / 1000);
     const 적은 = 적은이();
-    const 쌓기 = (앞것 || []).concat([{ s: 글, at: 이제, by: 적은, k: 종류 || "" }]);
+    if (확인 && 앞것.some((x) => x.s === 글 && x.at === 이제 && (x.by || "") === 적은))
+      return { log: 앞것, req: 앞접수, open: !!(앞접수 && 앞접수.k && 앞접수.st !== "끝") };
+    const 쌓기 = 앞것.concat([{ s: 글, at: 이제, by: 적은, k: 종류 || "" }]);
     /* 접수 — 종류를 고르셨으면 새로 열고, 상태만 바뀌면 그 접수의 상태를 고친다.
        ⚠ 앞 줄은 **그대로 둔다.** 취소는 「끝」 으로 바꾸고 그 사실이 **새 줄로** 남는다. */
     let 접수 = 앞접수 || null;
@@ -1539,7 +1567,8 @@
     const 주소 = 상담뿌리() + "/" + encodeURIComponent(열쇠)
       + "?updateMask.fieldPaths=ord&updateMask.fieldPaths=cnt&updateMask.fieldPaths=at"
       + "&updateMask.fieldPaths=log&updateMask.fieldPaths=req"
-      + "&updateMask.fieldPaths=open&updateMask.fieldPaths=kind";
+      + "&updateMask.fieldPaths=open&updateMask.fieldPaths=kind"
+      + (판 ? "&currentDocument.updateTime=" + encodeURIComponent(판) : "&currentDocument.exists=false");
     const 몸 = JSON.stringify({ fields: {
       ord: 싸기(String(주문)), cnt: 싸기(쌓기.length), at: 싸기(이제), log: 싸기(쌓기),
       req: 접수 ? 싸기(접수) : { nullValue: null },
@@ -1552,15 +1581,16 @@
          `:commit`·`:batchWrite`·`DELETE`·딴 칸은 **계속 막혀 있다**(`불러오기.js`). */
     const 옵션 = { method: "PATCH",
       headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: 몸 };
-    let 길 = "바로", ok = false, 번호 = 0, 탈 = "";
+    let 길 = "바로", ok = false, 번호 = 0, 탈 = "", 까닭글 = "";
     if (window.VP밖에) {
       const 답 = await window.VP밖에(주소, 옵션);
-      if (답 && 답.다리) { 길 = "다리"; ok = !!답.ok; 번호 = 답.status; 탈 = 답.탈 || ""; }
+      if (답 && 답.다리) { 길 = "다리"; ok = !!답.ok; 번호 = 답.status; 탈 = 답.탈 || ""; 까닭글 = String(답.글 || ""); }
     }
     if (길 === "바로") {
       const r = await fetch(주소, Object.assign({ credentials: "omit" }, 옵션));
-      ok = r.ok; 번호 = r.status;
+      ok = r.ok; 번호 = r.status; if (!ok) 까닭글 = await r.text().catch(() => "");
     }
+    if (!ok && /FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED|NOT_FOUND/.test(까닭글)) return null;   // 읽은 뒤 남이 먼저 썼다
     if (!ok) throw new Error("창고 " + 번호 + (탈 ? "/" + 탈 : "") + " (" + 길 + ")");
     window.VP말?.("상담:남김 " + 쌓기.length + "줄/" + 길
       + (열림 ? " · " + 접수.k + " " + 접수.st : ""));

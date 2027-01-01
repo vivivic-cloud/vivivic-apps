@@ -113,7 +113,7 @@ const CS본다 = () => {
             ({ name: '…/vpcs_note/' + id, fields: 싸기(f) })) }) });
       if (/vpcs_note\/[^/]+$/.test(u.pathname))
         return r.fulfill({ status: 200, contentType: 'application/json',
-          body: JSON.stringify({ fields: { log: { arrayValue: { values: 쌓인것.length
+          body: JSON.stringify({ updateTime: '2027-01-01T00:00:00.000001Z', fields: { log: { arrayValue: { values: 쌓인것.length
             ? 쌓인것.map((f) => ({ mapValue: { fields: f } }))
             : [{ mapValue: { fields: { s: { stringValue: '앞서 남긴 글' },
                 at: { integerValue: '1760000000' }, by: { stringValue: '7' } } } }] } } } }) });

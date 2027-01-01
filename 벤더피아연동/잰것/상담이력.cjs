@@ -122,7 +122,7 @@ const 본다 = () => {
                         kind: { stringValue: '반품' } } }] }) });
       if (/vpcs_note\/[^/]+$/.test(u.pathname))        // 한 줄 읽기
         return r.fulfill({ status: 200, contentType: 'application/json',
-          body: JSON.stringify({ fields: { log: { arrayValue: { values: 쌓인것.length ? 쌓인것.map(f => ({ mapValue: { fields: f } }))
+          body: JSON.stringify({ updateTime: '2027-01-01T00:00:00.000001Z', fields: { log: { arrayValue: { values: 쌓인것.length ? 쌓인것.map(f => ({ mapValue: { fields: f } }))
             : [{ mapValue: { fields: { s: { stringValue: '앞서 남긴 글' },
               at: { integerValue: '1760000000' }, by: { stringValue: '7' } } } }] } } } }) });
       return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
