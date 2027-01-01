@@ -1259,7 +1259,7 @@ var STEPS=[
   F('pcode','세트품번','text',{req:1,mono:1}),
   F('pspec','세트품규격','text'),
   F('unit','기준단위','text',{def:'EA',alias:['판매단위']}),
-  F('autoin','판매출고시세트자동입고','check',{def:true})
+  F('autoin','판매출고시세트자동입고','check',{def:false})
  ],
  rowTitle:'세트구성품정보',
  rowFields:[
@@ -5408,7 +5408,7 @@ function setRowHook(r){   /* 줄 칸: 단품코드 ⇄ 단품명 드롭다운(�
 }
 function vpVals(p){   /* 벤더피아 상품 하나 → 세트구성품등록 한 건 */
   var n={},order=[];p.codes.forEach(function(c){var k=vpKey(c);if(!n[k]){n[k]={c:c,q:0};order.push(k);}n[k].q++;});
-  return {pname:p.name,pcode:p.code,pspec:'',unit:'EA',autoin:true,
+  return {pname:p.name,pcode:p.code,pspec:'',unit:'EA',autoin:false,
     rows:order.map(function(k){var g=VP.byCode[k],q=String(n[k].q);return {cname:g?g.name:'',ccode:n[k].c,cspec:'',cunit:'EA',qty:q,ratio:q,wh:''};})};
 }
 function vpBoxFn(s,say){   /* 「벤더피아에서 불러오기」 — 묶음 상품 찾기 · 고르기 → 폼(1건) 또는 일괄 목록(여러 건) */
@@ -7707,7 +7707,7 @@ function takeSheet(X,s,aoa,say){
     if(BYKEY[cur]!==s)return;
     if(bomSplit&&grps.length>1){   /* v43: 모품목이 여럿이면 BOM 마다 한 건(전에는 첫 줄 모품목 하나로 합쳐졌다) */
       if(s.key==='boms')grps.forEach(function(g){g.vals.rows.forEach(function(o){bomAutoQty(g.vals.pcode,o);});});
-      if(s.key==='setitems')grps.forEach(function(g){var v=g.vals;if(!('autoin' in v))v.autoin=true;if(isEmpty(v.unit))v.unit='EA';v.rows.forEach(function(o){if(isEmpty(o.cunit))o.cunit='EA';});});   /* v235 빈칸 = 처음 값 */
+      if(s.key==='setitems')grps.forEach(function(g){var v=g.vals;if(!('autoin' in v))v.autoin=false;if(isEmpty(v.unit))v.unit='EA';v.rows.forEach(function(o){if(isEmpty(o.cunit))o.cunit='EA';});});   /* v235 빈칸 = 처음 값 */
       if(s.key==='purchases')grps.forEach(function(g){g.vals.rows.forEach(function(o){var p=purPriceOf(o.vendor,o.ccode,g.vals.reqdate);if(!p)return;if(isEmpty(o.price))o.price=String(p.price);['io','cur'].forEach(function(k){if(isEmpty(o[k])&&!isEmpty(p[k]))o[k]=purTrim(p[k]);});});});   /* v89 「모두 저장」은 입력 칸을 안 거친다 · v119 내외자구분·통화도 */
       if(s.key==='imporders'||s.key==='impbls')grps.forEach(function(g){g.vals.rows.forEach(function(o){if(isEmpty(o.price)){var p=purPriceOf(g.vals.vendor,o.ccode,s.key==='impbls'?g.vals.bldate:g.vals.podate,g.vals.cur);if(p)o.price=String(p.price);}});});   /* v119 */
       showBulk(s,grps,say);return;}

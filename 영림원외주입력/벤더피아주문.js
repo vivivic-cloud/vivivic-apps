@@ -2,10 +2,10 @@
    그날(배송출발일) 나간 주문을 벤더피아에서 받아 ① 세트품목입고입력 ② 거래명세서입력 으로 나눔. 영림원에는 저장하지 않음.
    입력폼.js 가 판() 으로 부름. 셈 = 계획()(시험 = node 벤더피아주문.시험.js).
    쓰는 곳 = erp_vporders 만.
-     문서 d<날짜8> {기준월,날짜,출처,status,j,결과,at,by} · j = JSON [[주문번호,CS,몰,상품코드,상품명,수량,[[단품코드,단품명,수량,매입처]…]]…] · 하루 = 문서 하나라 다시 불러와도 안 겹침(j 만 갈고 결과는 그대로).
+     문서 d<날짜8> {기준월,날짜,출처,status,j,결과,at,by} · j = JSON [[주문번호,CS,몰,상품코드,상품명,수량,[[단품코드,단품명,수량,매입처]…],판매금액]…](판매금액 = 벤더피아 주문관리, 못 찾은 주문·예전에 불러온 것은 없음) · 하루 = 문서 하나라 다시 불러와도 안 겹침(j 만 갈고 결과는 그대로).
        결과 = JSON {열쇠:{s:'완료'|'실패',수량,no:전표번호,까닭}} — 영림원 입력 작업자가 적음. 열쇠 = 줄의 k(입고|세트품번|단품 창고 · 판매|주문번호).
      문서 mall {j:JSON {몰:영림원 거래처}}.
-   ⚠ 고객 이름·전화·주소·몰 주문번호·금액은 받지도 남기지도 않음(vp-data.js 출고주문받기).
+   ⚠ 고객 이름·전화·주소·몰 주문번호는 받지도 남기지도 않음(vp-data.js 출고주문받기).
    ⚠ 세트 입고가 모두 완료된 뒤 판매 출고. 세트는 자동입고가 꺼져 있어야 함(켜져 있으면 두 번 입고됨). 재고 모자람은 여기서 안 봄 — 저장 전에 영림원에서 확인. */
 (function(root){
 "use strict";
@@ -42,7 +42,7 @@ function 계획(주문,M,몰,결과){
     var v=거래(o[2]);if(!v)why.push('거래처 없는 몰: '+(o[2]||'빈칸'));
     if(why.length&&!(R['판매|'+n]&&R['판매|'+n].s==='완료')){보.push({o:o,why:why});return;}
     var r=R['판매|'+n]||{};
-    판.push({k:'판매|'+n,n:n,거:v,몰:o[2],c:묶?o[3]:L[0][0],name:묶?o[4]:L[0][1],q:묶?q:L[0][2],wh:묶?'본사':L[0][3],s:r.s||'대기',no:r.no||'',까닭:r.까닭||''});
+    판.push({k:'판매|'+n,n:n,거:v,몰:o[2],c:묶?o[3]:L[0][0],name:묶?o[4]:L[0][1],q:묶?q:L[0][2],amt:o[7],wh:묶?'본사':L[0][3],s:r.s||'대기',no:r.no||'',까닭:r.까닭||''});
     if(!묶||why.length)return;
     var k='입고|'+c+'|'+L.map(function(x){return lo(x[0])+'@'+x[3];}).sort().join(','),m=모[k];
     if(!m){전[c]=(전[c]||0)+1;m=모[k]={k:k,전:전[c],c:o[3],name:o[4],q:0,l:L.map(function(x){return {c:x[0],name:x[1],one:x[2]/q,wh:x[3]};})};세.push(m);}   /* 같은 세트가 한 전표에 두 번이면 영림원이 막음 → 창고가 다르면 다음 전표 */
@@ -68,6 +68,7 @@ function 미등록(보,M){
 /* ---------- 화면 ---------- */
 var 탭들=[['주문','주문'],['세트','1. 세트 입고'],['판매','2. 판매 출고'],['보류','확인 필요'],['몰','몰 거래처']];
 var S={날:'',탭:'주문',q:'',max:300,까:''},그=null,늦=0,바쁨=false;
+function 원(v){return v==null?'':Number(v).toLocaleString('ko-KR');}
 function 오늘(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function 판(o){
   var h=o.h,box=h('div',{class:'lsheet'}),msg=h('span',{class:'msg','aria-live':'polite'}),T=null,몰=null,읽은='',err='';
@@ -105,12 +106,12 @@ function 판(o){
     tabs.replaceChildren.apply(tabs,탭들.map(function(x){var on=x[0]===S.탭;return h('button',{type:'button',role:'tab',class:'btn small wcpick'+(on?' primary':''),'aria-selected':on?'true':'false',on:{click:function(){S.탭=x[0];S.까='';S.max=300;draw();}}},x[1]+' '+수[x[0]]);}));
     info.replaceChildren(h('span',{},'불러온 때 '+new Date(T.at).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})));
     var 머리,줄,단=function(L){return L.map(function(x){return h('div',{},x);});};
-    if(S.탭==='주문'){머리=['주문번호','CS','몰','상품코드','상품명','수량','나간 단품','수량','매입처'];
-      줄=주문.map(function(x){return [x[0],x[1],x[2],x[3],x[4],x[5],단(x[6].map(function(y){return y[0];})),단(x[6].map(function(y){return y[2];})),단(x[6].map(function(y){return y[3];}))];});}
+    if(S.탭==='주문'){머리=['주문번호','CS','몰','상품코드','상품명','수량','판매금액','나간 단품','수량','매입처'];
+      줄=주문.map(function(x){return [x[0],x[1],x[2],x[3],x[4],x[5],원(x[7]),단(x[6].map(function(y){return y[0];})),단(x[6].map(function(y){return y[2];})),단(x[6].map(function(y){return y[3];}))];});}
     else if(S.탭==='세트'){머리=['상태','전표','세트품번','세트품명','수량','구성품번','소요수량','기본창고','전표번호','까닭'];
       줄=P.세트.map(function(x){return [x.s,x.전,x.c,x.name,x.q,단(x.l.map(function(y){return y.c;})),단(x.l.map(function(y){return y.one*x.q;})),단(x.l.map(function(y){return y.wh;})),x.no,x.까닭];});}
-    else if(S.탭==='판매'){머리=['상태','거래처','몰','주문번호','품번','품명','수량','창고','전표번호','까닭'];
-      줄=P.판매.map(function(x){return [x.s,x.거,x.몰,x.n,x.c,x.name,x.q,x.wh,x.no,x.까닭];});}
+    else if(S.탭==='판매'){머리=['상태','거래처','몰','주문번호','품번','품명','수량','판매금액','창고','전표번호','까닭'];
+      줄=P.판매.map(function(x){return [x.s,x.거,x.몰,x.n,x.c,x.name,x.q,원(x.amt),x.wh,x.no,x.까닭];});}
     else if(S.탭==='보류'){머리=['까닭','주문번호','몰','상품코드','상품명','수량','나간 단품'];
       줄=P.보류.filter(function(x){return !S.까||x.why.some(function(w){return w.split(':')[0]===S.까;});}).map(function(x){return [단(x.why),x.o[0],x.o[2],x.o[3],x.o[4],x.o[5]||'',단(x.o[6].map(function(y){return y[0]+(y[2]>1?' × '+y[2]:'');}))];});}
     else{머리=['몰','주문','영림원 거래처'];
