@@ -1,4 +1,4 @@
-/* 기사공유 링크 v6(12-08 묶음 바코드 하나 = 묶음 열쇠) · v5(12-08 묶음 · 폼 v504) · v4(12-08 납품처 팝업과 같은 글 차례) · v3(12-08 납품처 확인수량 · 기사 「확인」) · v1 (2026-12-07, 폼 v479) — 사장님 「생산처의 납품대기 상태의 발주서에는 기사공유 버튼이 나타나 해당발주의 납품준비가 시작됩니다. 기사공유 페이지는 해당 발주내용과 이가 포함된 고유 큐알과 바코드가 나타나야 합니다. 해당 페이지는 해당 발주건에 한해 제한적으로 사용되는것입니다」
+/* 기사공유 링크 v6(12-08 묶음 바코드 하나 = 묶음 열쇠) · v5(12-08 묶음 · 폼 v504) · v4(12-08 납품처 팝업과 같은 글 차례) · v3(12-08 납품처 확인수량 · 기사 「확인」) · v1 (2026-12-07, 폼 v479)
    배송기사.js(v239) 방식 그대로: 주소 = 기사공유.html#<열쇠 32자> → erp_purship/<열쇠> 한 장만 get(규칙: 열쇠를 아는 사람만 그 한 장 · 목록·다른 컬렉션 없음 · 로그인 없음).
    문서 = {pono, vendor, wh, items:[{ccode,cname,cspec,unit,poqty}], at, by, kind:'vb', src, due, due0} — 폼 발주관리 발주서 「기사공유」가 만든 그 발주 사본.
    화면: 구매거래처 → 납품창고 · 발주번호 · 납기요청일(늦어졌으면 원래 → 바뀐) · QR('VVSHIP:'+열쇠, 배송기사와 같은 꼴) · 바코드(Code128 = 영림원 발주번호) · 품목·발주수량+단위. 읽기만(쓰기 없음). */
@@ -53,7 +53,7 @@ function rowsOf(S){var rv=S.recv&&Array.isArray(S.recv.items)?S.recv.items:null;
     return h('div',{class:'vbpsrow vbrcvrow'},h('div',{class:'vbpsnm'},h('b',{},t(x.cname)||'—')),
       h('div',{class:'vbrcvq'},h('i',{},'발주수량'),h('b',{},q(x.poqty,x.unit))),
       r?h('div',{class:'vbrcvq'},h('i',{},'납품처 수량'),h('b',{class:Number(r.qty)!==Number(x.poqty)?'dif':null},q(r.qty,x.unit))):null);});}
-/* v5 (12-08, 폼 v504) 사장님 「납품처가 같다면 … 한번에 배송 … 여러개 선택하여 납품할 수 있는 링크와 큐알 … 묶인 납품의 수량확인을 한번에」
+/* v5 (12-08, 폼 v504)
    묶음 문서 {kind:'vb', bundle:[발주 열쇠…], pono, vendor, wh} → 발주 열쇠마다 erp_purship 한 장씩 get(규칙 그대로) · QR 하나(묶음 열쇠) · 발주마다 바코드(영림원 발주번호)+품목 줄
    「확인」 = recv 있고 doneAt 없는 발주 문서마다 doneAt 한 칸(규칙 그대로). */
 var MB={},MREF={};
@@ -62,9 +62,9 @@ function drawB(S){var ks=S.bundle,ms=ks.map(function(k){return MB[k];}).filter(f
   var ok=any?h('button',{type:'button',class:'btn primary',disabled:!todo.length||!FS},'확인'):null;
   if(ok&&todo.length&&FS)ok.addEventListener('click',function(){ok.disabled=true;var at=new Date().toISOString();
     Promise.all(todo.map(function(k){return FS.F.updateDoc(MREF[k],{doneAt:at});})).catch(function(e){console.warn(e);ok.disabled=false;});});
-  app.replaceChildren(h('h1',{},t(S.vendor)+(t(S.wh)?' → '+t(S.wh):'')),h('section',{class:'card'},codes(KEY),   /* v6 사장님 「바코드도 하나로 묶여야 합니다」 — 바코드 하나 = 묶음 열쇠(폼 QR스캔이 바코드로도 읽어 묶인 발주 전체) · 발주마다 = 발주번호 글 + 품목 줄(폼 묶음 팝업과 같음) */
+  app.replaceChildren(h('h1',{},t(S.vendor)+(t(S.wh)?' → '+t(S.wh):'')),h('section',{class:'card'},codes(KEY),   /* v6 바코드 하나 = 묶음 열쇠(폼 QR스캔이 바코드로도 읽어 묶인 발주 전체) · 발주마다 = 발주번호 글 + 품목 줄(폼 묶음 팝업과 같음) */
     ms.map(function(m){return h('div',{},t(m.pono)?h('div',{class:'sub'},t(m.pono)):null,h('div',{class:'vbpsrows'},rowsOf(m)));}),ok?h('div',{class:'actions'},ok):null));}
-function draw(S){   /* v4 사장님 12-08 「배송기사 링크 페이지의 내용도 납품처 의 표기와 동일한 텍스트 구성으로」 — 폼 QR스캔 팝업(qrsShow·vbRcvBody)과 같은 글 차례: 제목 「구매거래처 → 납품창고」 · 줄 = 품명 / 발주수량 / 납품처 수량(다르면 빨강) · 「확인」. 머리 칸(구매거래처·납품창고·발주번호·납기요청일 줄)·품번·규격 뺌 · 기사에게 꼭 필요한 QR·바코드(발주번호)는 그대로 */
+function draw(S){   /* v4 폼 QR스캔 팝업(qrsShow·vbRcvBody)과 같은 글 차례: 제목 「구매거래처 → 납품창고」 · 줄 = 품명 / 발주수량 / 납품처 수량(다르면 빨강) · 「확인」. 머리 칸(구매거래처·납품창고·발주번호·납기요청일 줄)·품번·규격 뺌 · 기사에게 꼭 필요한 QR·바코드(발주번호)는 그대로 */
   var rv=S.recv&&Array.isArray(S.recv.items)?S.recv.items:null;   /* v3 폼이 적은 recv(납품처 확인수량) · 「확인」 = doneAt(규칙: recv 뒤 doneAt 없을 때 한 칸만) */
   var q=function(n,u){return num(n)+(t(u)?' '+t(u):'');};
   var rows=(S.items||[]).map(function(x,i){var r=rv?(rv[i]&&t(rv[i].ccode)===t(x.ccode)?rv[i]:rv.filter(function(y){return t(y.ccode)===t(x.ccode);})[0]):null;

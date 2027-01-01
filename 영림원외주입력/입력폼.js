@@ -1,5 +1,5 @@
 /* 입력폼 코드 한 벌(v552) — 입력폼 화면(영림원외주입력.html)과 영림원품목등록 등록저장(머리없음: window.입력폼머리없음)이 같이 부름.
-   사장님(12-09) 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 → 받기 상자 규칙·문서 모양 = 이 파일 하나.
+   받기 상자 규칙·문서 모양 = 이 파일 하나.
    머리없음 = 화면·메뉴·결과 다시 그림 없음 · 로그인 화면 안 띄움(로그아웃 안 함) · 자료는 등록대기셈.준비() 때 받기 상자 자료만 지켜봄 · 끝() = 지켜보기 끔. */
 (function(){var 머리없음=!!window.입력폼머리없음,머리켬=false,머리쉼=false,머리연결끝=false,머리없음오류='';
 
@@ -19,14 +19,14 @@ function erpKey(id,pw){var E=new TextEncoder();
     return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:E.encode(ERP_ID.salt+erpIdNorm(id)),iterations:ERP_ID.iter},k,256);
   }).then(function(b){var t='',u=new Uint8Array(b);for(var i=0;i<u.length;i++)t+=String.fromCharCode(u[i]);return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');});}
 function erpLoginErr(e){var c=e&&e.code||'';
-  if(/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c))return '아이디 또는 비밀번호가 맞지 않습니다. 벤더피아연동에서 한 번 이상 로그인한 아이디만 쓸 수 있습니다.';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c))return '아이디 또는 비밀번호가 맞지 않습니다. 벤더피아연동에 먼저 한 번 로그인해야 합니다.';
   if(/too-many-requests/.test(c))return '여러 번 틀려 잠시 막혔습니다. 잠시 뒤 다시 하세요.';
   if(/network/.test(c))return '인터넷 연결을 확인하세요.';
   return '로그인하지 못했습니다. ('+(c||'알 수 없음')+')';}
-/* v259 구글 계정 로그인 + 승인 명단(2026-11-15 사장님 「구글 계정으로 로그인 · 승인된 구글 계정만」).
+/* v259 구글 계정 로그인 + 승인 명단.
    승인 명단 = 파이어스토어 erp_gok/<구글 이메일 소문자> {on, name, at, by}. 관리자 › 아이디관리 「구글 계정 승인 명단」 에서 추가·사용중지.
    확인은 서버(저장소 규칙 gOk) — 명단에 없거나 사용중지면 이 폼의 erp_ 자료를 읽지도 쓰지도 못한다. 이 화면의 막음은 안내일 뿐.
-   첫 관리자(사장님) 이메일은 규칙에만 있다(배포 때 넣음, 저장소에 안 씀) — 그 계정은 처음 로그인 때 제 명단 줄을 만들고 관리자가 된다.
+   첫 관리자 이메일은 규칙에만 있다(배포 때 넣음, 저장소에 안 씀) — 그 계정은 처음 로그인 때 제 명단 줄을 만들고 관리자가 된다.
    ERP_GOOGLE_ONLY=false 인 동안(전환 기간: 파이어베이스 구글 로그인 켜기 전) 옛 「벤더피아 아이디로 로그인」 도 접어 둔다. 켜면 true 로 + 규칙 전환본 배포(CLAUDE.md). */
 var ERP_GOOGLE_ONLY=false;
 var ERP_G_SVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
@@ -84,7 +84,7 @@ function erpSignIn(A,auth,F,fs){return new Promise(function(res){var done=false,
 /* 화면 쪽 권한 막음 — 저장소 규칙이 배포되기 전에도 폼 안에서는 막힌다. ERP_CAN 은 아래 화면 코드가 채운다. */
 function erpPermErr(){var e=new Error('권한이 없습니다.');e.code='erp-perm';return e;}
 function erpGuard(name,op){if(window.ERP_CAN&&!window.ERP_CAN(name,op))return Promise.reject(erpPermErr());if(window.ERP_손)window.ERP_손(name);return null;}   /* v621 ERP_손 = 이 창에서 저장함(아래 화면 코드가 채움) */
-/* v344 사장님 11-26 「지금 등록량이 전체의 10%에도 못 미칩니다 — 장기적인 해결방안을 결정하여 지금부터 실행합시다」 — 1MB 한도 나눔(영림원품목등록 v2.105.0 보내기와 같은 꼴).
+/* v344 1MB 한도 나눔(영림원품목등록 v2.105.0 보내기와 같은 꼴).
    SPL 컬렉션 = 등록 한 건(영림원 화면 1건)은 머리 문서 그대로, 줄 배열(rows)만 같은 컬렉션 조각 문서 {__part:1, head, key, rows, i(원래 줄 차례)} 로 나눔 · 문서 id = 머리id~c{n}.
    조각 = 제품번호(pcode) 차례대로 40제품씩(한 트랜잭션 500쓰기 한도 안 — 제품 2만개까지) · 머리 = 다른 칸 + __parts(조각 열쇠) + __n(줄 수). 같은 컬렉션이라 저장소 규칙 그대로.
    읽기(onSnapshot·watch·get·트랜잭션) = 조각을 모아 예전 꼴(rows 하나, __parts·__n 뺌)로 넘김 · 쓰기(add·update·create·updateIf·updateAll·delete·deleteIf) = rows 가 있으면 나눠 씀(지난 조각 지움, 한 묶음/트랜잭션).
@@ -285,7 +285,7 @@ function clsErr(kind,dl){return function(v){if(isEmpty(v))return '';if((LISTS[dl
 var CLS_SEP=' > ';
 function clsPath(r){return [r.big,r.mid,r.name].map(function(v){return String(v==null?'':v).trim();}).join(CLS_SEP);}
 function clsOf(kind,path){path=String(path==null?'':path).trim();return (data.classes||[]).filter(function(r){return r.kind===kind&&r.status!=='오류'&&clsPath(r)===path;})[0]||null;}
-/* v42 대·중·소 세 칸(이어지는 드롭다운) — 사장님 11-03 「자재 입력양식에 대 중 소 분류를 각각 드롭다운으로 입력하면 영림원양식변경되게…」.
+/* v42 대·중·소 세 칸(이어지는 드롭다운)
    고르는 이름 = 짧은 이름: 위 분류 이름 + 「_」 를 뗀 것(영림원에서 불러온 이어 붙인 꼴 md > md_27 > md_27_bk → md · 27 · bk). 떼고 숫자만 남으면 그대로 둔다(엑셀이 0427 → 427 로 바꿈).
    경로는 늘 저장된 이름 그대로(clsPath) — 폼 화면·엑셀 양식·올리기가 이 표 하나를 쓴다. */
 function clsShort(v,up){v=String(v==null?'':v).trim();up=String(up==null?'':up).trim();var t=up&&v.indexOf(up+'_')===0?v.slice(up.length+1):v;return t&&!/^[\d.\-\s]+$/.test(t)?t:v;}
@@ -297,7 +297,7 @@ function cls3Rows(kind){
   var c=function(x,y){return x.localeCompare(y,'ko');};
   return out.sort(function(x,y){return c(x.b,y.b)||c(x.m,y.m)||c(x.s,y.s);});   /* 같은 대·중분류끼리 붙어 있어야 엑셀 수식(MATCH + 개수)이 맞다 */
 }
-/* v42 관리 방 정정(사장님 「영림원 소분류가 소분류 이름만 있는게 아니잖아」): 자재소분류 칸 = 영림원 소분류 이름 그대로 하나(md_27_bk · 이어 붙지 않은 것은 T201양면).
+/* v42 관리 방 정정: 자재소분류 칸 = 영림원 소분류 이름 그대로 하나(md_27_bk · 이어 붙지 않은 것은 T201양면).
    받는 값: 영림원 소분류 이름 · 짧은 이름 · 「대 > 중 > 소」 경로 — 딱 한 경로면 그 경로로. 같은 이름이 여러 경로에 있으면 그대로 두어 clsErr 가 대·중을 고르라고 알린다.
    저장 문서 small 은 전처럼 경로(입력 작업자·v40 분류 수정·clsErr 가 경로를 쓴다). 화면·양식에 보이는 것만 소분류 이름. */
 /* 영림원 소분류 이름 = 위 이름을 「_」 로 이어 붙인 꼴(관리 방 11-03 「T보드_T엘피엠_T201양면」). 영림원에서 불러온 기록은 이미 이어 붙어 있고(md > md_27 > md_27_bk),
@@ -315,12 +315,12 @@ function clsFind(kind,v){v=String(v==null?'':v).trim();if(!v)return [];
 function clsResolve(kind,v){var m=clsFind(kind,v);return m.length===1?m[0].path:(/>/.test(String(v||''))?String(v).trim().replace(/\s*>\s*/g,CLS_SEP):String(v==null?'':v).trim());}
 /* 세 칸 값 → 경로. 없으면 「대 > 중 > 소」 글자 그대로(올리기에서 「소분류 미등록」으로 잡힘) */
 function cls3Path(kind,v){var r=cls3Rows(kind).filter(function(x){return x.b===v[0]&&x.m===v[1]&&x.s===v[2];})[0];return r?r.path:v.filter(Boolean).join(CLS_SEP);}
-/* v295 사장님 11-19 「모든 영림원보내기 등 대중소분류를 입력하는 칸에 이미 등록완료된 목록이 드롭다운으로 보여 해당 대중소를 기존 등록된 것으로 입력할 수 있게 해주세요」
+/* v295
    등록완료 = erp_classes status 완료(ylwGone 뺌). 칸 값(대 / 대>중 / 대>중>소)이 등록완료에 없으면 칸 묶음(wrap)에 clsun(주황) + title 까닭. 막지 않음. */
 function clsDoneRows(kind,done){return (data.classes||[]).filter(function(r){return r.kind===kind&&r.status!=='오류'&&(done?r.status==='완료'&&!ylwGone(r):r.status!=='완료');});}
 function clsHas(kind,v,done){var tr=function(x){return String(x==null?'':x).trim();};
   return clsDoneRows(kind,done).some(function(r){var a=[tr(r.big),tr(r.mid),tr(r.name)];return v.every(function(x,i){return a[i]===x;});});}
-/* v301 사장님 11-20 「입력폼에 완료된 대중소분류에 따라 중복 등으로 등록이 안 되는 건 빨간색-오류, 신규등록으로 작성된 건 이 오류 가능성을 분석하고 가능하면 노란색-신규 이렇게 구분되게 해줘」 · 「보드뿐만 아니라 모든 대중소분류 선택하는 곳」
+/* v301
    자재 분류만(규칙 = 입력작업자/전달-보드매입현황-기준정보폼.md 8절, 같은 소분류 이름 거절은 자재에서만 확인됨): 빨강 clserr 「오류 — 까닭」 = 숫자 사이 쉼표 · 앞뒤 빈칸 · 소분류 이름이 완료 분류에 다른 대>중으로 있음 /
    노랑 clsnew 「신규 — …」 = 완료 분류에 없고 규칙 통과. 제상품은 규칙 확인 못 해 v295 주황 그대로. whole = 경로 칸(자재소분류) — 대·중·소 셋을 못 가르면 주황 그대로. */
 function clsUnMark(el,kind,v,whole){var raw=v.map(function(x){return String(x==null?'':x);});v=raw.map(function(x){return x.trim();});
@@ -338,7 +338,7 @@ function clsUnMark(el,kind,v,whole){var raw=v.map(function(x){return String(x==n
     if(o.length)err='이름을 바꾸십시오(입력폼 완료 분류에 '+o.map(function(r){return tr(r.big)+' > '+tr(r.mid)+' > '+tr(r.name);}).join(' / ')+' 있음 — 영림원은 소분류 이름 하나뿐)';}
   el.classList.add(err?'clserr':'clsnew');
   el.title=err?'오류 — '+err:'신규 — 입력폼 완료 분류에 없음 · 분류 규칙(8절) 통과'+(wait?' · 입력폼 등록 대기':'');}
-/* v366 사장님(11-28) 「모든 대중소 입력칸 _중_소 규칙으로 입력되게 바꾸세요. 입력폼이 받을 때도 이게 아니면 못 받게 하세요」
+/* v366
    꼴 = 중분류 「대_…」 · 소분류 「대_중_…」(중분류 이름 + _ 로 시작). 예외 = 같은 품목구분에 그 경로가 이미 완료(영림원에 있음, ylwGone 뺌)인 옛 분류 — 고르기만 됨(새로 안 만듦).
    clsFormBad = 꼴만 · clsFormErr = 예외 뺀 막음 글. 받는 곳 모두(5 분류 저장·일괄 업로드 · 6·7 소분류 · 구매자재 일괄등록 · 구매+가공품목 · 영림원품목등록 품목 받기) 이 글로 막음. */
 function clsFormBad(b,m,x){var tr=function(v){return String(v==null?'':v).trim();};b=tr(b);m=tr(m);x=tr(x);if(!b||!m||!x)return '';
@@ -349,7 +349,7 @@ function clsFormErr(kind,b,m,x){var w=clsFormBad(b,m,x);if(!w)return '';
   var tr=function(v){return String(v==null?'':v).trim();};
   return (data.classes||[]).some(function(r){return (!kind||r.kind===kind)&&r.status==='완료'&&!ylwGone(r)&&tr(r.big)===tr(b)&&tr(r.mid)===tr(m)&&tr(r.name)===tr(x);})?'':w;}
 function clsFormErrP(kind,path){var a=String(path==null?'':path).split(CLS_SEP);return a.length===3?clsFormErr(kind,a[0],a[1],a[2]):'';}
-/* v296 사장님 11-19 「하위 부류가 상위 부류를 포함하고 저장해야 수많은 중소 분류 중복을 막을 수 있어 이제 입력을 이렇게 자동으로 되도록 세팅해줘」(영림원 ed > ed_001-18 > ed_001-18_wt)
+/* v296
    중분류 = 대_중 · 소분류 = 대_중_소 로 바꿈(칸을 떠날 때 change). 이미 붙었거나 등록 분류(오류 뺌)에 그 경로가 그대로 있으면 그대로. 저장된 값은 안 건드림. */
 function clsJoinName(b,m,x,lv,L){b=String(b||'').trim();m=String(m||'').trim();x=String(x||'').trim();if(!x||!b)return x;
   if(lv===1)return x.indexOf(b+'_')===0||(L||[]).some(function(r){return r[0]===b&&r[1]===x;})?x:b+'_'+x;
@@ -358,7 +358,7 @@ function clsJoinName(b,m,x,lv,L){b=String(b||'').trim();m=String(m||'').trim();x
   if(x.indexOf(m+'_')===0)return x;
   if(sm&&m!==sm&&x.indexOf(sm+'_')===0)return m+x.slice(sm.length);
   return m+'_'+x;}
-/* v297 사장님 11-19 「작성할때 안보이조 저장 될대만 보이니까 해깔려」 — 중·소분류 칸을 쓰는 동안 앞에 붙을 상위 이름(clsJoinName 과 같은 규칙)을 칸 안 앞쪽에 회색으로 보임.
+/* v297 중·소분류 칸을 쓰는 동안 앞에 붙을 상위 이름(clsJoinName 과 같은 규칙)을 칸 안 앞쪽에 회색으로 보임.
    칸 값은 안 바꿈(text-indent 만) · 칸을 떠나면 사라짐 · 이미 붙었거나 등록 경로 그대로면 안 보임. */
 var CLS_GH=null,CLS_GH_EL=null,CLS_GH_PRE='',CLS_GH_X='\u0001';
 function clsGhPre(full,x){x=String(x||'').trim();return full.length>x.length&&full.slice(full.length-x.length)===x?full.slice(0,full.length-x.length):'';}
@@ -373,7 +373,7 @@ function clsGhost(el,pre){
   g.textContent=pre;g.style.display='block';
   g.style.left=(r.left+(parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.paddingLeft)||0))+'px';g.style.top=r.top+'px';g.style.height=r.height+'px';g.style.lineHeight=r.height+'px';
   g.style.maxWidth=Math.max(0,r.width-12)+'px';el.style.textIndent=g.offsetWidth+'px';}
-/* v298 사장님 11-19 「드롭다운 목록 너무 입력부에 붙어있어서 드레그가 힘들다」 — 분류 칸 목록: 누름(고르기)으로는 안 열림 · 두 번 누름·Enter/F2/↓·글 치기·칸 오른쪽 ▾(16px) 로 열림 · 칸 옆(오른쪽, 자리 없으면 왼쪽)에 띄움 → 칸 아래 끌기 자리를 안 가림 */
+/* v298 분류 칸 목록: 누름(고르기)으로는 안 열림 · 두 번 누름·Enter/F2/↓·글 치기·칸 오른쪽 ▾(16px) 로 열림 · 칸 옆(오른쪽, 자리 없으면 왼쪽)에 띄움 → 칸 아래 끌기 자리를 안 가림 */
 var CLS_POP=null,CLS_POP_EL=null;
 function clsPopClose(){if(CLS_POP)CLS_POP.style.display='none';CLS_POP_EL=null;}
 function clsPopOpen(el,opts,filt){
@@ -422,7 +422,7 @@ var FLOW_N=10;   /* 엑셀 양식의 공정 열 수(공정1~공정10) — 한 �
 function ifCodeErr(v){return '';}   /* v117 목록 밖 품번도 받는다(「미등록」) */
 /* v328 영림원 입력 방식 맞춤(5~11, 근거 = 입력작업자/화면별-요령.md 「폼 5~11 입력방식 조사」) */
 var IF_ASSETS=['제품','반제품'],IW_TUNITS=['초','분','시','일'];
-/* v395 사장님(12-01) 「시간단위	표준 작업시간  분,1 로 모든상황 통일」 — 11 제품별공정별워크센터 · 10 소요자재 공정 표 = 늘 분 · 1 */
+/* v395 11 제품별공정별워크센터 · 10 소요자재 공정 표 = 늘 분 · 1 */
 var IW_TU='분',IW_TM='1';function iwTuFix(){return IW_TU;}function iwTmFix(){return IW_TM;}
 function iwTimeFix(o){if(o){o.tunit=IW_TU;o.time=IW_TM;}return o;}
 var BOM_PROC_MSG='같은 모품목에 서로 다른 공정을(를) 등록 할 수 없습니다.';   /* 500302 저장 오류 글 그대로(11-22 시험) */
@@ -438,16 +438,16 @@ function flowGap(r){
 }
 function flowDocs(name){name=String(name==null?'':name).trim();return (data.flows||[]).filter(function(r){return r.status!=='오류'&&String(r.name||'').trim()===name;});}
 function flowGapName(name){var a=flowDocs(name);return !a.length||a.some(function(r){return !flowGap(r);})?'':flowGap(a[0]);}
-function flowGapSay(name,g){return g==='공정 없음'?'「'+name+'」 흐름 안에 공정이 없습니다(영림원이 저장을 거부합니다) — 8 공정등록·공정흐름유형등록에서 공정을 채우세요':'「'+name+'」 흐름의 공정을 모릅니다 — 8 공정등록·공정흐름유형등록에서 영림원 불러오기를 다시 하세요';}
+function flowGapSay(name,g){return g==='공정 없음'?'「'+name+'」 흐름에 공정이 없습니다 — 8 공정등록·공정흐름유형등록에서 채우세요':'「'+name+'」 흐름의 공정을 모릅니다 — 8 공정등록·공정흐름유형등록에서 영림원 불러오기를 다시 하세요';}
 function ifFlowErr(v){if(isEmpty(v))return '';var t=String(v).trim();if((LISTS['dl-flows']||[]).indexOf(t)<0)return '';   /* v117 목록 밖 흐름은 막지 않음(「미등록」) · 공정 없는 흐름은 그대로 막음 */var g=flowGapName(t);return g?flowGapSay(t,g)+'.':'';}
 function ifFlowLab(v){return flowGapName(v)||'흐름 미등록';}
 function ifKey(r){return String(r.code==null?'':r.code).trim()+'|'+String(r.flow==null?'':r.flow).trim();}
 function ifDup(v,id){return (data.itemflows||[]).some(function(r){return r.id!==id&&ifKey(r)===ifKey(v);})?'같은 품번에 같은 공정흐름이 이미 저장되어 있습니다(영림원이 막습니다). 저장하지 않았습니다.':'';}
 /* v55 10 제품별공정별워크센터(v57 에서 9 → 10). 열쇠 = 품번|공정차수|공정순서|공정|워크센터 — 한 공정에 업체 여러 개 = 문서 여러 개.
-   공정별 업체 = 사장님 규칙(입력작업자/사장님-규칙.md). 규칙이 없는 공정(곡면엣지·포장 등)은 등록된 워크센터 모두. 이름은 실제 업체명 ↔ T 워크센터 이름 */
-var WC_GROUP=[['AMT','T에이엠티'],['경기산업','경기재단','T경기'],['조혼가구','T조혼'],['이룸산업','T이룸'],['로앤디자인','T로앤'],['아인가구','T아인'],['진아산업','T진아'],['럭스디자인','T럭스'],['본사-B공장']];   /* v557 사장님(12-12) 「서랍재 엣지는 본사 워크센터 중에 B 창고 있지 거기로」(영림원품목등록 v2.290.0) → 엣지 = 본사-B공장 더함 */
-/* v396 사장님 12-01 「이 규칙 지워」 — 조립 규칙(AMT·조혼가구·아인가구·진아산업·럭스디자인) 지움 → 조립 = 등록된 워크센터 모두(본사 포함) */
-/* v571 사장님(12-14) 「이 규정 없애 주세요」 — 공정별 업체 규칙(재단·엣지·보링·NC) 지움 → 모든 공정 = 등록된 워크센터 모두 · 「공정을 하는 업체가 아닙니다」 검사 없앰 */
+   공정별 업체 = 사용자 규칙(입력작업자/업무-규칙.md). 규칙이 없는 공정(곡면엣지·포장 등)은 등록된 워크센터 모두. 이름은 실제 업체명 ↔ T 워크센터 이름 */
+var WC_GROUP=[['AMT','T에이엠티'],['경기산업','경기재단','T경기'],['조혼가구','T조혼'],['이룸산업','T이룸'],['로앤디자인','T로앤'],['아인가구','T아인'],['진아산업','T진아'],['럭스디자인','T럭스'],['본사-B공장']];   /* v557 엣지 = 본사-B공장 더함 */
+/* v396 조립 규칙(AMT·조혼가구·아인가구·진아산업·럭스디자인) 지움 → 조립 = 등록된 워크센터 모두(본사 포함) */
+/* v571 공정별 업체 규칙(재단·엣지·보링·NC) 지움 → 모든 공정 = 등록된 워크센터 모두 · 「공정을 하는 업체가 아닙니다」 검사 없앰 */
 var WC_RULE={};
 function wcGroup(n){return WC_GROUP.filter(function(g){return g.indexOf(n)>=0;})[0]||null;}
 function iwOptions(proc){
@@ -473,17 +473,17 @@ var IMP_TERMS=['EXW','FCA','FAS','FOB','CFR','CIF','CPT','CIP','DDP','DAT','DAP'
 /* v78 구매단가 선택지: 내외자구분 = 501868 화면 값(11-06 조사). v79 통화 = 501868 에서 본 값만(KRW). 코드도움 목록은 못 읽었다 — 다른 통화가 필요하면 화면을 보고 더한다 */
 var PUR_HINT='6 품목등록·7 자재등록에 등록이 끝난 상품·원자재·부자재·저장품·소모자재·수탁자재입니다.';   /* v112 구매 품번 칸 hint(엑셀 머리 메모) */
 var PUR_IOS=['내수','Local1(후LC)','Local2(선LC)','직수입'],PUR_CURS=['KRW'];
-var PURP_CURS=['KRW','CNY','USD'];   /* v618 사장님 12-31 「풀어」(달러 단가) — USD 더함(글자는 아래 11-20 화면 기록) · v308 사장님 11-20 해피코(직수입) 「네, 고쳐줘」 — 구매단가등록 통화만 CNY 더함(501868 통화 코드도움 = KRW·USD·JPY·EUR·GBP·CAD·CNY, 11-20 화면). 다른 구매 단계 PUR_CURS 그대로 */
-/* v80 원장 구매 창고 = 재단 업체 창고(사장님 11-06 「원장은 각 재단업체에 입고」). 11-06 저장 시험에서 본 테스트 창고 셋. 실제 운영 때 실제 창고 이름으로 바꾼다 */
+var PURP_CURS=['KRW','CNY','USD'];   /* v618 USD 더함(글자는 아래 11-20 화면 기록) · v308 구매단가등록 통화만 CNY 더함(501868 통화 코드도움 = KRW·USD·JPY·EUR·GBP·CAD·CNY, 11-20 화면). 다른 구매 단계 PUR_CURS 그대로 */
+/* v80 원장 구매 창고 = 재단 업체 창고. 11-06 저장 시험에서 본 테스트 창고 셋. 실제 운영 때 실제 창고 이름으로 바꾼다 */
 var CALC_EVIDS=['전자세금계산서(일반과세)'],CALC_PAYS=['예금지급'],CALC_KINDS=['세금계산서(일반)'];   /* v229 구매 정산 증빙·지급방법·세금계산서종류 — 11-13 시험에 쓴 값만(영림원 목록 전체는 확인 못 함, 임시, 목록 밖 글자도 받음) */
 var SHIP_WHS=['T에이엠티','T경기','T조혼','T본사'];   /* v325 배송기사 입고처 링크 파일(배송기사-<입고처>.html)이 있는 입고처 — 고정(배송기사-입고처파일만들기.py 가 읽음). 옛 PUR_WHS 목록 그대로 */
-var PUR_WHS=[],PUR_FILM_WH='T본사';   /* v325 사장님 「창고등록 넣어줘」 — 구매 창고 = 2 창고등록 완료 창고(refreshLists 가 이 배열을 그 자리에서 채움 · opts 로 같은 배열을 씀). 옛 고정 4곳(T에이엠티·T경기·T조혼·T본사) → SHIP_WHS · v116 T본사(501583 창고 코드 37) · 엣지필름 품번 창고 처음 값 */
+var PUR_WHS=[],PUR_FILM_WH='T본사';   /* v325 구매 창고 = 2 창고등록 완료 창고(refreshLists 가 이 배열을 그 자리에서 채움 · opts 로 같은 배열을 씀). 옛 고정 4곳(T에이엠티·T경기·T조혼·T본사) → SHIP_WHS · v116 T본사(501583 창고 코드 37) · 엣지필름 품번 창고 처음 값 */
 var WH_TYPES=['기타관리창고','현장창고','위탁창고','생산외주창고','담당자창고'];   /* v325 창고등록 501081 창고구분(11-22 화면 조회조건 목록) */
 var DEPT_LEVELS=['1. 전사','2. 본부','3.부','4.과','5.팀'],DEPT_TYPES=['실부서','가상부서'],DEPT_TAXES=['사업자번호명','영림유통'],DEPT_UNITS=['본사'];   /* v333 부서등록 2720412 드롭다운 목록(11-24 화면 빈 줄에서 펼쳐 봄, 글자 그대로) */
 /* v333 부서 목록 = 1 부서등록 완료 · 영림원에 없음 아님 (창고 현장부서 dl-depts) */
 function deptDone(){var out=[];(data.depts||[]).forEach(function(r){var n=String(r.name||'').trim();if(n&&r.status==='완료'&&!ylwGone(r)&&out.indexOf(n)<0)out.push(n);});return out;}
 var STEPS=[
-{key:'depts',n:1,title:'부서등록',screen:'부서등록',   /* v333 사장님 「그럼 부서등록을 입력폼 기본입력 흐름에 넣어 주세요」(1번 — 영림원 도입 STEP1 조직초기설정). 영림원 2720412(11-24 화면: 표 칸 부서명*·부서약명·영문부서명·영문부서약명·시작일*·종료일·코스트센터(회색)·부서레벨·부서구분·부서전화번호·부서팩스번호·사업자번호명*·사업단위*·지방세사업장·이메일·비고·순서·현재사용여부(회색)). 회색 칸은 영림원이 채움(폼 칸 없음) */
+{key:'depts',n:1,title:'부서등록',screen:'부서등록',   /* v333 영림원 2720412(11-24 화면: 표 칸 부서명*·부서약명·영문부서명·영문부서약명·시작일*·종료일·코스트센터(회색)·부서레벨·부서구분·부서전화번호·부서팩스번호·사업자번호명*·사업단위*·지방세사업장·이메일·비고·순서·현재사용여부(회색)). 회색 칸은 영림원이 채움(폼 칸 없음) */
  path:['기본','[기본] 사업정보 및 조직화','부서등록'],needs:[],
  note:'',
  fields:[
@@ -518,17 +518,17 @@ var STEPS=[
   F('credit','신용등급','combo',{req:1,opts:['A'],def:'A'}),
   F('corp','법인/개인','select',{req:1,opts:['법인','개인'],def:'법인',valid:optsErr('법인/개인',['법인','개인']),badLab:'법인/개인 확인'}),
   F('bizno','사업자번호','text',{ph:'000-00-00000',reqIf:function(v){return (v.kinds||[]).some(function(k){return BIZ_KINDS.indexOf(k)>=0;});},
-    noTplStar:1,valid:bizErr,norm:bizNorm,warn:bizWarn,hint:'숫자 10자리(하이픈은 넣어도 빼도 됩니다). 거래처종류가 외주가공·국내매입·국내매출이면 필수입니다.'}),
+    noTplStar:1,valid:bizErr,norm:bizNorm,warn:bizWarn,hint:'숫자 10자리. 외주가공·국내매입·국내매출이면 필수'}),
   F('rep','대표자성명','text'),
   F('tel','전화번호','text'),
   F('biztype','업태','text'),
   F('bizitem','종목','text'),
-  F('kinds','거래처종류','multi',{req:1,wide:1,valid:function(v){return '';},badLab:'거래처종류 확인',opts:['국내매출거래처','수출매출거래처','자체판매거래처','국내매입거래처','해외매입거래처','외주가공거래처'],def:['외주가공거래처'],hint:'ERP 화면의 거래처종류 목록입니다. 외주처는 외주가공거래처에 체크합니다. 목록 아래쪽 항목은 화면에서 확인하지 못했습니다.'})
+  F('kinds','거래처종류','multi',{req:1,wide:1,valid:function(v){return '';},badLab:'거래처종류 확인',opts:['국내매출거래처','수출매출거래처','자체판매거래처','국내매입거래처','해외매입거래처','외주가공거래처'],def:['외주가공거래처'],hint:'외주처는 외주가공거래처에 체크'})
  ],
  recTitle:function(r){return r.name||r.sangho;},
  subt:function(r){return [r.region,(r.kinds||[]).join(', ')].filter(Boolean).join(' · ');}},
 
-{key:'warehouses',n:3,title:'창고등록',screen:'창고등록',   /* v325 사장님 「창고등록 넣어줘」 — 영림원 501081(11-22 화면: 표 칸 창고명*·창고그룹·현장부서·외주거래처·위탁거래처·담당자·창고구분*·사용안함·최종작업일시·최종작업자, 사업단위 = 조회조건 본사). 최종작업일시·최종작업자는 영림원이 채움(폼 칸 없음) */
+{key:'warehouses',n:3,title:'창고등록',screen:'창고등록',   /* v325 영림원 501081(11-22 화면: 표 칸 창고명*·창고그룹·현장부서·외주거래처·위탁거래처·담당자·창고구분*·사용안함·최종작업일시·최종작업자, 사업단위 = 조회조건 본사). 최종작업일시·최종작업자는 영림원이 채움(폼 칸 없음) */
  path:['물류','[물류] 기본정보','창고','창고'],needs:['depts','vendors'],
  note:'',
  fields:[
@@ -553,14 +553,14 @@ var STEPS=[
   F('name','워크센터','text',{req:1}),
   F('dept','생산부서','combo',{req:1,opts:['기획'],def:'기획'}),
   F('kind','워크센터구분','select',{req:1,opts:['사외외주','자체생산'],valid:optsErr('워크센터구분',['사외외주','자체생산']),badLab:'워크센터구분 확인',def:'사외외주'}),
-  F('vendor','외주거래처','combo',{dl:'dl-vendors',listOnly:1,valid:vendorErr,badLab:'외주거래처 미등록',reqIf:function(v){return v.kind==='사외외주';},hint:'사외외주일 때 필수입니다. 2단계 거래처등록 중 영림원 등록이 끝난(완료) 외주가공 거래처만 목록에 나옵니다.'}),
+  F('vendor','외주거래처','combo',{dl:'dl-vendors',listOnly:1,valid:vendorErr,badLab:'외주거래처 미등록',reqIf:function(v){return v.kind==='사외외주';},hint:'사외외주일 때 필수. 등록 완료된 외주가공 거래처만 나옴'}),
   F('capa','Capa산정구분','combo',{req:1,opts:['작업시간'],def:'작업시간'}),
-  F('start','시작일','date',{req:1,def:'2026-01-01',hint:'입력 예시: 2026-01-01 (연-월-일). 영림원의 기존 워크센터 시작일은 모두 2026-01-01 입니다.'}),   /* v17: 사장님 「시작일 입력에 예시를 보여줘야…」 — 날짜 칸이라 placeholder 가 안 보여 칸 아래 안내 문구로 */
+  F('start','시작일','date',{req:1,def:'2026-01-01',hint:'예: 2026-01-01'}),   /* v17: 날짜 칸이라 placeholder 가 안 보여 칸 아래 안내 문구로 */
   F('end','종료일','text',{def:'9999-12-31'}),
   F('whMat','자재출고창고','combo',{dl:'dl-whs'}),
   F('whProd','제상품출고창고','combo',{dl:'dl-whs'}),
   F('whDeliv','납품창고','combo',{dl:'dl-whs'}),
-  F('whSite','현장창고','combo',{dl:'dl-whs',hint:'서버에 있는 워크센터는 창고 이름이 워크센터 이름과 같게 잡혀 있습니다.'}),
+  F('whSite','현장창고','combo',{dl:'dl-whs',hint:'보통 워크센터 이름과 같음'}),
   F('whIn','생산입고창고','combo',{dl:'dl-whs'}),
   F('whSemi','생산입고창고(반제품)','combo',{dl:'dl-whs',alias:['반제품입고창고']})   /* v16: 영림원 화면 글자 그대로. alias = v15 양식 열 이름(올리기에서 계속 받음). 원가센터 칸은 화면에 없어 뺐다 */
  ],
@@ -575,7 +575,7 @@ var STEPS=[
   F('big','대분류','combo',{req:1,dl:'dl-cls-big',newLab:'새 대분류 추가',newPh:'새 대분류 이름',hint:'제품 예: T리빙룸 · 자재 예: T보드'}),
   F('mid','중분류','combo',{req:1,dl:'dl-cls-mid',newLab:'새 중분류 추가',newPh:'새 중분류 이름',hint:'제품 예: T수납장 · 자재(대분류 보드) = 그 자재의 마감, 예: T엘피엠'}),
   F('name','소분류','text',{req:1,hint:'제품: 상품색상. 예: T올화이트 · 자재(대분류 보드) = 그 마감 자재 거래처가 쓰는 제품코드, 예: T201양면'}),
-  F('use','사용여부','check',{def:true,hint:'영림원은 사용여부를 켠 분류만 품목·자재등록에서 고를 수 있습니다. 이 줄에서 새로 만드는 대·중·소분류 모두에 적용됩니다.'})
+  F('use','사용여부','check',{def:true,hint:'켜야 품목·자재등록에서 고를 수 있음. 새 대·중·소분류 모두 적용'})
  ],
  /* v40 「수정」 칸: 품목구분 잠금 · 대·중분류는 이름 고치기(글 칸 — 다른 대·중분류로 옮기기가 아님) · 순서·비고는 수정에서만(영림원 칸, 새로 넣을 땐 비워 둠) */
  editLock:'kind',editLockMsg:'품목구분은 바꿀 수 없습니다(제상품·자재 분류는 영림원에서 따로입니다).',
@@ -584,8 +584,8 @@ var STEPS=[
   F('big','대분류','text',{req:1,hint:'이름을 바꾸면 이 대분류 아래 분류·품목·자재 기록이 모두 따라 바뀝니다.'}),
   F('mid','중분류','text',{req:1,hint:'이름을 바꾸면 이 중분류 아래 분류·품목·자재 기록이 모두 따라 바뀝니다.'}),
   F('name','소분류','text',{req:1}),
-  F('sort','순서','number',{hint:'소분류 줄의 순서(영림원 기본 0). 비워 두면 그대로.'}),
-  F('use','사용여부','check',{hint:'소분류 줄의 사용여부. 끄면 품목·자재등록에서 이 소분류를 못 고릅니다.'}),
+  F('sort','순서','number',{hint:'비워 두면 그대로'}),
+  F('use','사용여부','check',{hint:'끄면 품목·자재등록에서 못 고름'}),
   F('memo','비고','text',{hint:'소분류 줄의 비고.'})
  ],
  check:function(v){return clsFormErr(v.kind,v.big,v.mid,v.name);},saveCheck:function(v){return clsFormErr(v.kind,v.big,v.mid,v.name);},checkLab:'대_중_소 아님',   /* v366 */
@@ -603,10 +603,10 @@ var STEPS=[
   F('eng','영문명','text'),
   F('asset','품목자산분류','combo',{req:1,opts:['상품','제품','반제품','세트품'],listOnly:1,valid:optsErr('품목자산분류',['상품','제품','반제품','세트품']),badLab:'목록 밖 값',hint:'제품 = 완제품, 반제품 = 부속.'}),
   F('unit','기준단위','combo',{req:1,opts:UNITS,listOnly:1,valid:optsErr('기준단위',UNITS),badLab:'목록 밖 값'}),
-  F('small','품목소분류','combo',{req:1,dl:'dl-cls-item',listOnly:1,clsKind:'제상품',valid:clsErr('제상품','dl-cls-item'),badLab:'소분류 미등록',hint:'5단계 품목대중소분류정의에 저장된 제상품 분류가 「대분류 > 중분류 > 소분류」로 나옵니다.'}),
+  F('small','품목소분류','combo',{req:1,dl:'dl-cls-item',listOnly:1,clsKind:'제상품',valid:clsErr('제상품','dl-cls-item'),badLab:'소분류 미등록',hint:'5단계 품목대중소분류정의에 저장된 분류'}),
   F('state','품목상태','combo',{req:1,opts:['임시','사용','생산중지','거래중지','폐기'],def:'사용',listOnly:1,valid:optsErr('품목상태',['임시','사용','생산중지','거래중지','폐기']),badLab:'목록 밖 값'}),
   F('io','내외자구분','select',{opts:['내자','외자'],def:'내자',valid:optsErr('내외자구분',['내자','외자']),badLab:'내외자구분 확인'}),
-  F('imp','중요도','combo',{opts:['A등급','B등급','C등급'],def:'A등급',listOnly:1,valid:optsErr('중요도',['A등급','B등급','C등급']),badLab:'목록 밖 값'}),   /* v345 사장님 「영림원과 맞춰주세요」 — 칸·차례 = 품목등록업로드 500259 45칸(11-19 영림원 화면, 품목대·중분류는 소분류 칸 경로로) · 아래 33칸 = 글 칸(목록·형식은 영림원 작업자 화면 확인 대기) */
+  F('imp','중요도','combo',{opts:['A등급','B등급','C등급'],def:'A등급',listOnly:1,valid:optsErr('중요도',['A등급','B등급','C등급']),badLab:'목록 밖 값'}),   /* v345 칸·차례 = 품목등록업로드 500259 45칸(11-19 영림원 화면, 품목대·중분류는 소분류 칸 경로로) · 아래 33칸 = 글 칸(목록·형식은 영림원 작업자 화면 확인 대기) */
   F('setYn','세트품목여부','check',{ro:1}),
   F('dept','부서','combo',{dl:'dl-depts',badLab:'부서 미등록'}),
   F('emp','담당자','text'),
@@ -658,10 +658,10 @@ var STEPS=[
   F('io','내외자구분','select',{opts:['내자','외자'],def:'내자',valid:optsErr('내외자구분',['내자','외자']),badLab:'내외자구분 확인'}),
   F('imp','중요도','combo',{opts:['A등급','B등급','C등급'],def:'A등급',listOnly:1,valid:optsErr('중요도',['A등급','B등급','C등급']),badLab:'목록 밖 값'}),
   F('unit','기준단위','combo',{req:1,opts:UNITS,listOnly:1,valid:optsErr('기준단위',UNITS),badLab:'목록 밖 값'}),
-  F('small','자재소분류','combo',{req:1,dl:'dl-cls-mat',listOnly:1,clsKind:'자재',valid:clsErr('자재','dl-cls-mat'),badLab:function(v){return clsFind('자재',v).length>1?'소분류 여러 곳':'소분류 미등록';},cls3:1,hint:'영림원 소분류 이름 하나만 고릅니다(대·중분류는 저절로 붙음). 대·중·소 세 칸으로 나눠 골라도 같은 값이 됩니다. 소분류 = 거래처 제품코드(대분류 보드 — 예: T보드 > T엘피엠 > T201양면).'})
+  F('small','자재소분류','combo',{req:1,dl:'dl-cls-mat',listOnly:1,clsKind:'자재',valid:clsErr('자재','dl-cls-mat'),badLab:function(v){return clsFind('자재',v).length>1?'소분류 여러 곳':'소분류 미등록';},cls3:1,hint:'소분류만 고르면 대·중분류는 저절로 붙음. 예: T보드 > T엘피엠 > T201양면'})
  ],
  editLockIf:function(r){return r&&(r.asset==='재공품'||r.wipOf)?'code':'';},   /* v96 자재번호를 고칠 수 있다(아래 matPlan). 재공품만 잠금 — 번호가 제품번호_공정순서라 공정과 이어져 있다 */
- editLockMsg:'재공품 자재번호는 바꿀 수 없습니다(제품번호_공정순서로 공정과 이어져 있습니다).',
+ editLockMsg:'재공품 자재번호는 바꿀 수 없습니다.',
  recTitle:function(r){return r.name;},
  subt:function(r){return [r.code,r.asset,r.unit].filter(Boolean).join(' · ');}},
 
@@ -680,14 +680,14 @@ var STEPS=[
  path:['생산/외주','[생산] 기본정보','공정관리','공정흐름유형'],needs:['processes'],
  note:'',
  fields:[
-  F('name','공정흐름유형','text',{req:1,hint:'공정명을 「-」로 이어 적습니다. 예: T재단-T엣지-T보링 → 공정1 T재단 · 공정2 T엣지 · 공정3 T보링. 공정 이름에는 「-」를 쓸 수 없습니다.'}),
+  F('name','공정흐름유형','text',{req:1,hint:'공정명을 「-」로 이어 적음. 예: T재단-T엣지-T보링'}),
   F('memo','특이사항','text')
  ],
  rowTitle:'공정',flowCols:1,
  editLock:'name',editLockMsg:'흐름 이름은 바뀌지 않습니다(품목별 공정흐름이 이 이름을 씁니다). 아래 공정만 채웁니다.',editOnly:['rows'],   /* v53 공정 없는 흐름만 「공정 채우기」 */
  rowFields:[
   F('seq','공정순서','number',{req:1,auto:1}),
-  F('proc','공정','combo',{req:1,dl:'dl-procs',strictNew:1,newLab:'새 공정 추가',newPh:'새 공정 이름',newMemo:'새 공정 특이사항(선택)',hint:'이미 저장된 공정에서 고릅니다. 없으면 「새 공정 추가」 — 흐름을 저장할 때 공정으로도 대기로 쌓입니다.'}),
+  F('proc','공정','combo',{req:1,dl:'dl-procs',strictNew:1,newLab:'새 공정 추가',newPh:'새 공정 이름',newMemo:'새 공정 특이사항(선택)',hint:'없으면 「새 공정 추가」'}),
   F('next','후속공정순서','number',{req:1,auto:1}),
   F('last','최종공정여부','check',{auto:1})
  ],
@@ -769,7 +769,7 @@ var STEPS=[
 
 /* v57 제품별공정별소요자재(500299 건별 · 525162 일괄등록, 11-04 실제 화면·도움말 확인). 머리 = 사업단위*·제품명*·제품번호·공정차수*·규격·등록사유·소요자재별 개별처리, BOM차수 + 「BOM에서 가져오기」, 공정흐름유형 + 「공정흐름유형에서 공정내역 가져오기」.
    공정 표 SS1 · 소요자재 표 SS2. 일괄등록은 BOM 을 토대로 묶어 넣고 조건은 제품명·제품번호·제품규격·미등록대상검색뿐. 문서 = 품목 + 공정차수 하나, procs(공정 표)·mats(소요자재 표)는 폼이 앞 단계에서 만든다(imDoc). */
-{key:'itemmats',n:11,title:'제품별공정별소요자재등록',screen:'제품별공정별소요자재등록',   /* v345 사장님 「영림원과 맞춰주세요」 — 이름 = 영림원 등록 화면 500299(일괄등록 525162 아님) */
+{key:'itemmats',n:11,title:'제품별공정별소요자재등록',screen:'제품별공정별소요자재등록',   /* v345 이름 = 영림원 등록 화면 500299(일괄등록 525162 아님) */
  path:['생산/외주','메뉴 검색: 제품별공정별소요자재등록(500299)'],needs:['boms','itemflows'],
  note:'',
  fields:[
@@ -800,11 +800,11 @@ var STEPS=[
   F('code','제품번호','combo',{req:1,mono:1,dl:'dl-itemcodes',listOnly:1,valid:ifCodeErr,badLab:'품목 미등록',hint:'6단계 품목등록에 저장된 품번입니다(오류 건 뺌).'}),
   F('rev','공정차수','text',{req:1,def:'00',ph:'예: 00',ver:1,norm:verPad}),   /* v328 500865 조회 차례: 제품명·제품번호·공정차수·규격 → 위 표 공정순서·공정 */
   F('spec','규격','text'),
-  F('seq','공정순서','number',{req:1,hint:'공정을 고르면 저절로 채워집니다. 같은 공정이 두 번 있는 흐름은 직접 고칩니다.'}),
+  F('seq','공정순서','number',{req:1,hint:'저절로 채워짐. 같은 공정이 두 번이면 직접 고침'}),
   F('proc','공정','combo',{req:1,dl:'dl-procs',listOnly:1,hint:'그 품목의 10단계 흐름에 있는 공정만 저장됩니다.'}),
   F('wc','워크센터','combo',{req:1,dl:'dl-wcreg',listOnly:1,valid:function(v){return iwWcErr(v);},badLab:'워크센터 미등록',hint:'4단계 워크센터등록(오류 건 뺌)입니다.'}),
-  F('tunit','시간단위','text',{req:1,def:'분',lock:1,norm:iwTuFix,hint:'사장님 12-01 「분,1 로 모든상황 통일」 — 고정'}),   /* v395 사장님 12-01 분 고정(전 = 초·분·시·일 고름) */   /* v328 영림원 시간단위 목록 = 초·분·시·일(화면별-요령 「필수 칸 한눈에」 11-20) */
-  F('time','표준작업시간','number',{req:1,def:'1',step:'any',lock:1,norm:iwTmFix,hint:'사장님 12-01 「분,1 로 모든상황 통일」 — 고정'}),
+  F('tunit','시간단위','text',{req:1,def:'분',lock:1,norm:iwTuFix,hint:'고정'}),   /* v395 사용자 12-01 분 고정(전 = 초·분·시·일 고름) */   /* v328 영림원 시간단위 목록 = 초·분·시·일(화면별-요령 「필수 칸 한눈에」 11-20) */
+  F('time','표준작업시간','number',{req:1,def:'1',step:'any',lock:1,norm:iwTmFix,hint:'고정'}),
   F('rank','우선순위','number',{def:'1',hint:'한 공정에 업체가 둘 이상일 때 1이 먼저입니다.'})
  ],
  editFields:[   /* 수정 = 영림원 그 줄의 워크센터·시간·우선순위만. 품번은 잠금, 공정은 칸 없음(문서 그대로) */
@@ -843,7 +843,7 @@ var STEPS=[
  recTitle:function(r){return r.vendor;},
  subt:function(r){return ((r.rows||[]).length)+'건 · '+(r.unit||'');}},
 
-/* v74 수입 = BL·입고(사장님 11-06). v93 수입Order · v95 수입Payment·수입Invoice 를 사장님 말씀으로 더했다(Order → Payment → Invoice → BL → 입고, BL 연결은 선택). 신고필증·비용은 사장님 결정으로 일부러 뺐다. 원장 구매 단계에는 이 생략을 적용하지 않는다(말씀 「원장관련 생략 하지 않습니다」). 시험 근거 = 입력작업자/화면별-요령.md 「수입 단계 생략 저장 시험」 */
+/* v74 수입 = BL·입고. v93 수입Order · v95 수입Payment·수입Invoice 를 rder → Payment → Invoice → BL → 입고, BL 연결은 선택). 신고필증·비용은 사용자 결정으로 일부러 뺐다. 원장 구매 단계에는 이 생략을 적용하지 않는다. 시험 근거 = 입력작업자/화면별-요령.md 「수입 단계 생략 저장 시험」 */
 {key:'imporders',n:'수입0',page:'수입',title:'수입Order입력',screen:'수입Order입력',
  path:['구매/수입','[수입] 수입관리','수입Order입력'],needs:['vendors','materials'],
  note:'',
@@ -982,7 +982,7 @@ var STEPS=[
  recTitle:function(r){return [r.vendor,r.name].filter(Boolean).join(' · ');},
  subt:function(r){return [r.code,[r.cur,r.price].join(' '),r.from].filter(Boolean).join(' · ');}},
 
-/* v121 구매 단계 나눠 넣기(사장님 「요청 품의 발주 단계가 있는 폼을 각각 분리 통합 할 수 있는 형태로 해볼 수 있을가요?」).
+/* v121 구매 단계 나눠 넣기.
    구매요청입력(erp_purreqs) → 입력 작업자가 영림원 요청까지 → 구매품의입력(erp_purapprs, 완료 요청 하나를 골라 구매거래처·단가) → 품의까지 → 구매발주입력(erp_purords, 완료 품의 하나를 골라) → 발주.
    한 번에(purchases)와 컬렉션이 달라 섞이지 않는다. 앞 문서 하나에 뒤 문서 하나(수입Payment 꼴). 앞 번호는 linkReqno·linkApprno 에 — reqno·apprno 는 그 문서가 영림원에 들어간 번호(ylwNoOf)라 이름을 나눴다 */
 {key:'purreqs',n:'구매요',page:'구매',title:'구매요청입력',screen:'구매요청입력',
@@ -1064,7 +1064,7 @@ var STEPS=[
 /* v80 원장 구매(설계안/원장구매-폼.md). 구매 입력 한 번 = 요청 1건 = 품의 1건 → 매입처별 발주(저절로). 납품 입고 한 번 = 발주 하나의 납품 한 번(나눠 납품은 문서 여러 개). 범위는 입고까지 — 정산·세금계산서는 없다.
    칸 이름 = 입력작업자/화면별-요령.md 501563·501583 화면 글자. 저장 문서 = 설계안 6장. 양식 = 한 줄이 원장 줄 하나, 같은 요청일 줄은 한 건(v89). */
 {key:'purchases',n:'구매2',page:'구매',title:'구매요청입력·구매품의입력·구매발주입력',screen:'구매요청입력',
- lead:'저장 한 번으로 영림원 구매요청입력 → 구매품의입력 → 구매발주입력 세 단계가 함께 입력됩니다.',   /* v114 사장님 「네 이 세단계가 한번에 입력된다는 것을 페이지에 명시해 주세요」 */
+ lead:'구매요청 → 구매품의 → 구매발주가 함께 입력됩니다.',
  path:['구매/수입','[구매] 구매·입고','구매요청입력'],needs:['vendors','materials'],
  note:'',
  fields:[
@@ -1082,7 +1082,7 @@ var STEPS=[
   F('vendor','구매거래처','combo',{req:1,dl:'dl-purvendors',pvBy:'ccode',listOnly:1,valid:purVendorErr,hint:'2 거래처등록에서 거래처종류 국내매입거래처·해외매입거래처로 등록이 끝난 거래처입니다.'}),   /* v262 */
   F('io','내외자구분','select',{opts:PUR_IOS}),   /* v119 구매단가에서 함께 채움, 고칠 수 있음 */
   F('cur','통화','select',{opts:uniq(PUR_CURS.concat(IMP_CURS))}),
-  F('price','단가','number',{req:1,step:'any',valid:impPosErr('단가'),hint:'비워 두면 구매단가등록에 넣어 둔 단가가 들어갑니다. 적은 값은 그대로 둡니다.'})
+  F('price','단가','number',{req:1,step:'any',valid:impPosErr('단가'),hint:'비워 두면 구매단가등록 단가'})
  ],
  nameK:'reqdate',dupLab:'요청일·품번·구매거래처·수량·납기·창고·통화·단가',dupKey:purchKey,saveCheck:purchSaveCheck,check:purchCheck,checkLab:'원장 확인',fillDoc:purchDoc,recNos:purchNos,
  recTitle:function(r){var a=r.rows||[];return [r.reqdate,a.length?(a[0].cname||a[0].ccode)+(a.length>1?' 외 '+(a.length-1)+'줄':''):''].filter(Boolean).join(' · ');},
@@ -1112,8 +1112,8 @@ var STEPS=[
  recTitle:function(r){return r.pono;},
  subt:function(r){return [r.vendor,r.dlvdate,(r.rows||[]).length+'줄'].filter(Boolean).join(' · ');}},
 
-/* v157 사장님 「납품시 발주수량 보다 초과된 납품완료가 되면 해당 발주대기 박스에 발주수정 버튼을 만들어 클릭시 영림원 발주수정 흐름에 맞게 등록되도록 하는 입력폼이 자동으로 생성되어 구매납품 입력시에 두 입력이 모두 적용되게 해줘」
-   구매납품 카드(대기·오류)에서 납품수량이 남은 수량보다 많으면 「초과 N」·「발주수정」 → 이 탭이 그 발주로 채워져 열림(사장님이 확인·저장 = 대기).
+/* v157
+   구매납품 카드(대기·오류)에서 납품수량이 남은 수량보다 많으면 「초과 N」·「발주수정」 → 이 탭이 그 발주로 채워져 열림.
    입력 작업자: 같은 발주 구매납품보다 먼저 구매발주입력 501576 에서 발주수량을 rows.qty 로 고쳐 저장(품의·요청은 안 고침, 영림원도 막지 않음 — c5c7ae1). 화면 칸 = 구매발주입력 글자. curqty = 폼 대조용(영림원 칸 아님). */
 {key:'pomods',n:'구매수',page:'구매',title:'발주수정',screen:'구매발주입력',
  path:['구매/수입','[구매] 구매·입고','구매발주입력'],needs:['purchases','purords'],
@@ -1135,10 +1135,10 @@ var STEPS=[
  recTitle:function(r){return r.pono;},
  subt:function(r){return [r.vendor,(r.rows||[]).map(function(x){return show(x.ccode)+' '+show(x.curqty)+' → '+show(x.qty);}).join(', ')].filter(Boolean).join(' · ');}},
 
-/* v229 구매 정산(사장님 분배 방 「구매 정산부터」). 구매납품 완료 건을 골라 정산 대기를 만든다 — 입력 작업자가 영림원 구매입고정산처리 501596 저장 → 「전표처리」 → 매입세금계산서발행(구매) 527309.
+/* v229 구매 정산. 구매납품 완료 건을 골라 정산 대기를 만든다 — 입력 작업자가 영림원 구매입고정산처리 501596 저장 → 「전표처리」 → 매입세금계산서발행(구매) 527309.
    한 문서 = 구매납품 한 건(dlvId). 칸 이름 = 영림원 화면 글자(11-14 맥미니 Chrome 에서 조회만 하고 오른쪽 끝까지 확인):
    501596 표에서 고치는 칸 = 세금계산서일·지급예정일·증빙(코드도움)·지급방법(콤보) — 나머지(입고번호·입고단가·입고수량·창고 등)는 입고에서 저절로. 527309 표에서 고치는 칸 = 발행일·세금계산서종류.
-   처음 값(임시 — 사장님이 정하면 바꿈) = 11-13 돈 처리 시험 값: 증빙 전자세금계산서(일반과세) · 지급방법 예금지급 · 세금계산서종류 세금계산서(일반) · 발행일 = 세금계산서일 · 지급예정일 비움(영림원이 채움). 전표정보 「적요」는 넣지 않음. 전자세금계산서 전송은 하지 않는다. */
+   처음 값 = 11-13 돈 처리 시험 값: 증빙 전자세금계산서(일반과세) · 지급방법 예금지급 · 세금계산서종류 세금계산서(일반) · 발행일 = 세금계산서일 · 지급예정일 비움(영림원이 채움). 전표정보 「적요」는 넣지 않음. 전자세금계산서 전송은 하지 않는다. */
 {key:'purcalcs',n:'구매4',page:'구매',title:'구매입고정산처리·매입세금계산서발행(구매)',screen:'구매입고정산처리',noForm:1,
  xlCols:function(s){return [xlF(s,'dlvno',{type:'combo',dl:'dl-calcdlvs'}),xlF(s,'taxdate'),xlF(s,'evid',{type:'combo',opts:CALC_EVIDS}),xlF(s,'paytype',{type:'combo',opts:CALC_PAYS}),xlF(s,'paydate'),xlF(s,'billdate'),xlF(s,'billkind',{type:'combo',opts:CALC_KINDS})];},   /* 앞 문서 = 구매납품 */
  path:['구매/수입','[구매] 구매·입고','구매입고정산처리'],needs:['purdelvs'],
@@ -1171,7 +1171,7 @@ var STEPS=[
  recTitle:function(r){return r.dlvno;},
  subt:function(r){return [r.vendor,r.taxdate,r.stage?r.stage+'까지 등록':''].filter(Boolean).join(' · ');}},
 
-/* v81 생산 관리(설계안/생산외주-폼.md · 사장님 11-06 「질문은 그만, 쓰면서 고친다」). 1~11단계와 분리한 page.
+/* v81 생산 관리. 1~11단계와 분리한 page.
    새 생산 한 건 = 생산계획 ~ 전 공정 외주발주(입력 작업자가 한꺼번에). 납품 입력 한 건 = 공정 하나의 납품 한 번(나눠 납품은 문서 여러 개).
    재공품 이동(erp_prodmoves)은 발주·납품과 떼어, 재공품을 보내는 날 카드 단추로 쌓는다. 정산은 뺐다. 명세서 번호·금액은 폼 기록만 — 영림원 칸 확인 전. */
 {key:'prods',n:'생산1',page:'생산',title:'주간생산계획입력·외주발주입력',screen:'주간생산계획입력',noForm:1,
@@ -1249,7 +1249,7 @@ var STEPS=[
  subt:function(r){return [r.fromWc+' → '+r.toWc,show(r.qty)+'개'].filter(Boolean).join(' · ');}},
 
 /* v235 세트구성품등록(502184, 물류 › [물류] 기본정보) — 판매 묶음(온라인 1개 = 제품 A+B). 칸 이름 = 보관/화면별-요령/세트품목-화면.md(11-14 화면) 글자 그대로.
-   세트구성품번 = 벤더피아 단품코드(= 영림원 품번, 11-14 사장님 결정). 「벤더피아에서 불러오기」 = 납품내역_상품목록(단품 2개 이상) → 세트품명·세트품번·구성 단품·수량.
+   세트구성품번 = 벤더피아 단품코드. 「벤더피아에서 불러오기」 = 납품내역_상품목록(단품 2개 이상) → 세트품명·세트품번·구성 단품·수량.
    ⚠ 임시(SET_TEMP): 세트품번 = 벤더피아 상품코드 · 단가 비율 처음 값 = 구성품수량 · 구성품단위 처음 값 EA · 세트품의 품목등록(품목자산분류 세트품) 연결 없음 */
 {key:'setitems',n:'물류1',page:'물류',title:'세트구성품등록',screen:'세트구성품등록',
  path:['물류','[물류] 기본정보','세트구성품등록'],needs:[],
@@ -1386,7 +1386,7 @@ var ROUTES={
  prods:{method:'화면 입력(여러 화면 차례로)',note:'폼 v81. 화면은 1~13단계와 분리된 「생산/외주」 입구의 「주간생산계획입력·외주발주입력」 탭입니다. 설계안 = 설계안/생산외주-폼.md. 한 문서 = 생산 한 건. 폼이 저장 때 그 품목(제품이면 부속까지)의 앞 단계 완료를 봤으므로, 다른 품목의 대기·오류 때문에 건너뛰지 않습니다. rows = 공정마다 한 줄(제품이면 부속 줄 + 제품 줄). rows.qty 는 BOM 수량 그대로입니다(부속 재고로 줄이지 않음, 임시). wc = 사장님이 고른 업체, wcFirst = 우선순위 1 업체. (폼 v169) 양식 올리기로 생긴 문서는 fromSheet true 이고 wc = 우선순위 1 업체입니다. prodGap(배열)이 있으면 저장 때 그 품목 1~13단계가 덜 끝났던 문서이니, 영림원에서 품번·공정·외주거래처가 있는지 먼저 보고 없으면 넣지 말고 오류 + agentNote 로 둡니다. 입력 작업자가 쓰는 칸 = planNo · stage(계획·작업지시·외주발주) · rows.workNo · rows.orderNo. 폼은 stage 가 있는 문서를 못 지웁니다. 전표·정산·외주발주서출력·MAIL 은 누르지 않습니다.',
   how:['(폼 v100) dueEdit 가 있으면 사장님이 완료일을 고친 문서입니다. stage 까지 이미 영림원에 있으니 새로 만들지 말고 AGENTS.md 3-11 「완료일 고침」대로 합니다. dueEdit·dueLog·planNo·stage·rows.workNo 는 지우지 않습니다.','주간생산계획입력 500498: 사업단위 본사를 먼저 넣고 품번 itemNo · 생산계획수량 qty · 생산계획완료일 dueDate → 저장 → 일괄확정처리. stage 계획 · planNo.','kind 가 제품이면 줄 선택 + 반제품 생산계획 생성 → 저장. 나온 부속·수량을 rows 와 대조하고 다르면 멈춰 오류로 둡니다. 부속 줄을 확정합니다.','처리할 줄 선택 + 작업지시생성. 탭이 몇 분 멈출 수 있으니 다시 누르지 않습니다. rows.workNo. stage 작업지시.','외주계획 501608 → 외주발주입력 501617: rows 의 모든 공정을 한꺼번에 발주합니다(시험 전). 외주거래처가 wc 와 같은지 대조합니다. (폼 v214) 줄마다 납품창고를 rows.wh 로 바꿉니다(다음 공정 업체 창고 — 사장님 11-12·11-13). wh 가 「확인 못 함」이면 저장하지 말고 오류 + agentNote. wh 가 없는 옛 문서는 화면 기본 그대로. 저장 → 소요자재가져오기 → 저장. 다음 공정 소요자재에 재공품 줄이 있는지 봅니다. rows.orderNo. stage 외주발주. 막히면 멈추고 오류 + 화면 문구.','임시: 엣지 발주를 넣을 때 그 필름 소요수량을 자재이동 501125 외주불출로 본사 창고에서 엣지 업체 창고로 옮깁니다.','완료 + agentNote 에 번호.'],
   unverified:['전 공정 외주발주 한꺼번에 저장 — 시험 전(앞 공정 납품 전에 다음 공정 발주·소요자재가 되는지)','wc 가 wcFirst 와 다를 때 업체 바꾸는 화면 — 501634 · 502554 · 501617 시험 전. 다르면 오류로 둡니다','공정 3개 이상 · 조립 · 제품 입고 — 시험 전','같은 업체 줄이 발주서 한 장으로 묶이는지','납기일 · 생산부서 · 외주발주일 · 발주부서 · 발주담당자에 들어오는 값 — 화면 재확인','메뉴 경로 중간 단계 — OpenPageSeq 로 엽니다']},
- proddlvs:{method:'외주발주조회에서 넘겨 화면 입력(공정 차례대로) + 자재출고',note:'폼 v171. 화면은 「생산/외주」 입구의 「외주납품입력·자재출고입력」 탭입니다. 사장님 말씀 「아니다 그냥 발주된 제품만선택해서 각 단계가 남품된것으로 간주하는 입력하는 구조를 만들어줘」. 새 문서(all true): 폼 v172 부터 한 건 = 외주발주까지 등록된 생산(erp_prods, 모든 rows 에 orderNo) 하나의 공정 하나 납품(폼 v174 부터 rows = 같은 공정·같은 외주거래처 줄 모두(부속 여러 개), 머리에도 첫 줄 seq·proc·wc). 사장님 말씀 「입력폼 외주납품입력·자재출고입력 발주서를 클릭하면 저장목록이 생성되는데 이것을 각 공정별 분리 등록하게 나눠줄 수 있나요?」. 생산 하나를 고르면 남은 공정마다 한 건씩 createdAt 차례(부속 줄 다음 제품 줄)로 쌓입니다. 같은 prodId 의 앞 공정 문서가 완료된 뒤 처리합니다(임시 — 공정별 문서를 따로 넣는 것은 시험 전). v171 문서는 rows 가 여러 줄(전 공정 한 건)일 수 있고 처리는 같습니다. 공정마다 남은 발주 수량 전부를 납품한 것으로 봅니다. 사장님 값 = dlvDate 외주납품일(영림원 칸) · stmtNo·stmtAmt 명세서 번호·금액(폼 기록만, 영림원 칸 확인 전이니 넣지 않음). 머리 = prodId(erp_prods 문서 id) · planNo · kind · itemNo · itemName · qty. rows = 공정마다 한 줄(erp_prods rows 차례 = 부속 줄 다음 제품 줄): itemNo · itemName · seq · proc · wc · workNo · orderNo · dlvQty 납품수량 · last, 그리고 다음 공정 업체가 다를 때만 moveKind(재공품·완성 부속 — 폼 v214 부터는 erp_prods 줄에 납품창고 wh 가 없는 옛 생산만. wh 가 있으면 외주발주 때 납품창고가 다음 공정 업체 창고라 출고가 없습니다) · wipNo(보낼 품번) · toWc(받는 업체) · nextProc · toWorkNo(다음 공정 작업지시번호). moveKind 가 빈 줄은 출고가 없습니다(마지막 공정 또는 같은 업체). 입력 작업자가 쓰는 칸 = rows.dlvNo · rows.inNo · rows.outNo · rows.stock 과 agentNote. 원장은 구매납품 때 외주업체 창고에 들어와 있고 엣지필름은 외주발주 때 옮겼으니(사장님 11-10, 사장님-규칙.md 「원장·엣지필름 창고」) 여기서 출고하는 것은 재공품·완성 부속뿐입니다. 옛 문서(all 없음) = 공정 하나의 납품 한 번(v81~v170), 처리는 옛 how 그대로(AGENTS.md 3-11). 정산·전표는 하지 않습니다.',
+ proddlvs:{method:'외주발주조회에서 넘겨 화면 입력(공정 차례대로) + 자재출고',note:'폼 v171. 화면은 「생산/외주」 입구의 「외주납품입력·자재출고입력」 탭입니다. 사장님 말씀 「아니다 그냥 발주된 제품만선택해서 각 단계가 남품된것으로 간주하는 입력하는 구조를 만들어줘」. 새 문서(all true): 폼 v172 부터 한 건 = 외주발주까지 등록된 생산(erp_prods, 모든 rows 에 orderNo) 하나의 공정 하나 납품(폼 v174 부터 rows = 같은 공정·같은 외주거래처 줄 모두(부속 여러 개), 머리에도 첫 줄 seq·proc·wc). 사장님 말씀 「입력폼 외주납품입력·자재출고입력 발주서를 클릭하면 저장목록이 생성되는데 이것을 각 공정별 분리 등록하게 나눠줄 수 있나요?」. 생산 하나를 고르면 남은 공정마다 한 건씩 createdAt 차례(부속 줄 다음 제품 줄)로 쌓입니다. 같은 prodId 의 앞 공정 문서가 완료된 뒤 처리합니다(임시 — 공정별 문서를 따로 넣는 것은 시험 전). v171 문서는 rows 가 여러 줄(전 공정 한 건)일 수 있고 처리는 같습니다. 공정마다 남은 발주 수량 전부를 납품한 것으로 봅니다. 사장님 값 = dlvDate 외주납품일(영림원 칸) · stmtNo·stmtAmt 명세서 번호·금액(폼 기록만, 영림원 칸 확인 전이니 넣지 않음). 머리 = prodId(erp_prods 문서 id) · planNo · kind · itemNo · itemName · qty. rows = 공정마다 한 줄(erp_prods rows 차례 = 부속 줄 다음 제품 줄): itemNo · itemName · seq · proc · wc · workNo · orderNo · dlvQty 납품수량 · last, 그리고 다음 공정 업체가 다를 때만 moveKind(재공품·완성 부속 — 폼 v214 부터는 erp_prods 줄에 납품창고 wh 가 없는 옛 생산만. wh 가 있으면 외주발주 때 납품창고가 다음 공정 업체 창고라 출고가 없습니다) · wipNo(보낼 품번) · toWc(받는 업체) · nextProc · toWorkNo(다음 공정 작업지시번호). moveKind 가 빈 줄은 출고가 없습니다(마지막 공정 또는 같은 업체). 입력 작업자가 쓰는 칸 = rows.dlvNo · rows.inNo · rows.outNo · rows.stock 과 agentNote. 원장은 구매납품 때 외주업체 창고에 들어와 있고 엣지필름은 외주발주 때 옮겼으니(사장님 11-10, 업무-규칙.md 「원장·엣지필름 창고」) 여기서 출고하는 것은 재공품·완성 부속뿐입니다. 옛 문서(all 없음) = 공정 하나의 납품 한 번(v81~v170), 처리는 옛 how 그대로(AGENTS.md 3-11). 정산·전표는 하지 않습니다.',
   how:['prodId 의 erp_prods 문서가 완료(외주발주·필름 이동까지)여야 합니다. 대기·진행중이면 건너뜁니다. 문서가 없으면 오류.','rows 를 그 차례대로(품목마다 seq 순서, 부속 줄을 모두 끝낸 뒤 제품 줄) 처리합니다. dlvNo 가 이미 있는 줄은 건너뜁니다(멈췄다 다시 할 때). 줄마다 끝나면 그 줄 칸을 바로 문서에 적습니다(status 진행중 그대로).','줄마다 외주납품: 501614 로 같은 납품이 이미 있는지 봅니다 → 외주발주조회 501610 에서 orderNo 줄 선택 + 외주납품 → 501613 외주납품일 dlvDate · 납품수량 dlvQty → 모든 칸 대조 → 저장. 번호 칸으로 확인해 rows.dlvNo. 입고는 저장 때 저절로 됩니다(501614 입고완료 → rows.inNo). 시트 오류는 저장 전에 MutationObserver 로 모읍니다.','그 줄에 moveKind 가 있으면 다음 줄을 납품하기 전에 자재출고: 자재출고요청현황 500938 을 toWorkNo 로 조회 → nextProc 줄 선택 + 출고처리 → 자재출고입력 500940 · 출고유형 외주출고 · 입고창고 = toWc 대조 · wipNo 줄 출고창고 = wc · 금회출고수량 = dlvQty · 다른 자재 줄은 요청수량 그대로(0·행삭제 안 됨) → 저장 → rows.outNo. 원장·필름 줄 출고창고는 바꾸지 않습니다.','501186 재공재고 · 501179 창고별 재고로 앞 업체가 줄고 다음 업체에 생겼는지 대조해 rows.stock 에 짧게 적습니다.','「현재고가 부족하여」 등으로 막히면 그 줄에서 멈추고 오류 + agentNote 에 품번·공정·화면 문구 그대로. 다 되면 완료 + agentNote 에 번호.'],
   unverified:['한 생산의 전 공정을 이어서 납품·출고 — 공정 하나씩은 11-06 시험됨, 4제품 전체는 시험 전','완성 부속을 조립 업체로 출고(조립 작업지시로 500938 에 나오는지 · 다른 부속 줄이 함께 나올 때) — 시험 전','외주납품일이 외주발주일보다 앞일 때 막히는지 — 시험 전','명세서 번호·금액이 들어갈 영림원 칸','납품부서 · 납품담당자 · 납품구분 값']},
  prodmoves:{method:'자재출고요청현황에서 넘겨 화면 입력',note:'폼 v81, v84 완성 부속. 외주납품입력·자재출고입력 탭 카드의 [재공품 자재출고입력]·[완성 부속 자재출고입력] 한 번 = 문서 하나. kind = 재공품(옛 문서는 칸 없음) · 완성 부속. wipNo = 보낼 품번(재공품 품번 또는 부속 품번). fromWc 와 toWc 가 같으면 폼은 문서를 만들지 않습니다. 재공품을 실제로 보내는 날 사장님이 누릅니다. 외주발주·납품과 뗀 까닭 = 재공품은 다음 공정이 시작되기 전까지 현재 공정 창고에 보여야 합니다. fromWc = 앞 공정 업체 창고, toWc = 다음 공정 업체 창고, qty = 앞 공정 납품 합 - 이미 보낸 합, wipNo = 재공품 품번. 입력 작업자가 쓰는 칸 = outNo · stock. 임시: 재공품 이동은 자재출고로 합니다(자재이동 501125·이동입력 501096 에는 재공품이 안 잡힘). 폼 v171 부터 이 문서를 만드는 단추가 없습니다 — 자재출고는 erp_proddlvs 전 공정 납품 문서(all) 처리 안에서 합니다. 이 컬렉션에는 옛 문서만 있습니다.',
@@ -1547,7 +1547,7 @@ window.__erpSpec=SPEC;
 var STATUS=['대기','진행중','완료','오류','수정대기'];
 function stOf(r){return r.status==='발주대기'?'발주대기':STATUS.indexOf(r.status)>=0?r.status:'대기';}   /* v460 발주대기(본사 구매 발주 · 받은 업체 확인 전) = 목록에 그대로 */   /* v34 수정대기 = 4 품목(v40 3 분류도) 「수정」(영림원에 이미 있는 품목의 바뀐 칸만 고침) */
 var data={};
-/* v583 사장님(12-24) 「메뉴 상세메뉴 선택전까지 불필요한 정보는 불러올필요가 없어보여요」 · 「상세메뉴 선택시에도 관련 정보 아니면 그정보를 찾을때까지는 해당 정보만 도착하게」
+/* v583
    첫 화면 = 등록 자료 안 읽음. 상세메뉴를 고르면 NEED[메뉴] 를 읽기 시작하고, 그 밖의 자료는 화면·검사 코드가 data.x(·LISTS·optVals·BD.docs)를 실제로 찾는 순간 needKey 가 읽기 시작(한 번 읽은 자료는 창을 닫을 때까지 지켜봄).
    MISS = 찾았는데 아직 안 온 자료 — 있는 동안 등록 자료 쓰기(gateDb)는 「불러오는 중」 으로 막음 → 중복 검사 등이 빈 자료로 통과해 저장되지 않음.
    QUIET = 조용히 보는 자리(메뉴 줄 건수 · 목록 다시 만들기 · 결과 맞추기) — 찾아도 읽기 시작 안 함, GAPS 가 있으면 빠진 자료만 적음. ⚠ 새로 QUIET 로 감싸면 그 안에서 null 을 직접 다뤄야 함.
@@ -1563,7 +1563,7 @@ function quietly(f){QUIET++;try{return f();}finally{QUIET--;}}
 function gapless(f){var g=GAPS;GAPS={};QUIET++;try{var r=f();return Object.keys(GAPS).length?null:r;}finally{QUIET--;GAPS=g;}}   /* 빠진 자료가 하나라도 있으면 null */
 STEPS.map(function(s){return s.key;}).concat('rates').forEach(function(k){var v=null;
   Object.defineProperty(data,k,{enumerable:true,get:function(){if(v==null)needKey(k);return v;},set:function(x){v=x;if(x!=null)delete MISS[k];}});});
-/* v585 사장님(12-25) 「하나라도 못 읽으면 저장을 막고 무엇을 못 읽었는지 보여 주게」 — 읽기 실패는 빈 목록이 되어 중복 검사가 통과하던 것. WERR = 단계 · RERR = 그 밖(이름 그대로) · 읽기가 끊긴 자료라 새로고침해야 다시 읽음 */
+/* v585 읽기 실패는 빈 목록이 되어 중복 검사가 통과하던 것. WERR = 단계 · RERR = 그 밖(이름 그대로) · 읽기가 끊긴 자료라 새로고침해야 다시 읽음 */
 var RERR={};
 function readBad(){return Object.keys(WERR).map(function(k){return (BYKEY[k]||{}).title||k;}).concat(Object.keys(RERR),BD.err?['보드/엣지 매입현황']:[],Object.keys(NW.bad).map(function(n){return '영림원품목등록 보내기 '+n;}));}
 function readMsg(){var b=readBad();return b.length?'읽지 못한 자료가 있어 저장하지 않았습니다: '+b.join(' · ')+'. 새로고침한 뒤 다시 해 주세요.':'';}
@@ -1646,7 +1646,7 @@ function makeField(f,scope){
     ctl=h('select',{id:id},optVals(f).map(function(o){return h('option',{value:o},o);}));   /* v106 영림원 확인 값도 */
     wrap.append(lab(),ctl);
     getter=function(){return ctl.value;};focusEl=ctl;
-    /* v87 사장님 「드롭다운 목록에 없더라도 텍스트 입력 적용」: 양식에서 온 목록 밖 값을 지우지 않고 「(미등록)」 항목으로 보인다. 저장은 칸의 valid 가 막는다 */
+    /* v87 양식에서 온 목록 밖 값을 지우지 않고 「(미등록)」 항목으로 보인다. 저장은 칸의 valid 가 막는다 */
     ctl.addEventListener('change',function(){Array.prototype.slice.call(ctl.querySelectorAll('option[data-bad]')).forEach(function(o){if(!o.selected)o.remove();});});
     setter=function(v){
       Array.prototype.slice.call(ctl.querySelectorAll('option[data-bad]')).forEach(function(o){o.remove();});
@@ -1794,7 +1794,7 @@ function makeField(f,scope){
   return api;
 }
 function isEmpty(v){return v===''||v==null||(Array.isArray(v)&&!v.length);}
-/* v117 「미등록」 = 드롭다운 목록이 있는 칸의 값이 목록에 없음. 막지 않고 칸 아래·카드·일괄 목록에 표시만(사장님 「다른 드롭다운목록도 텍스트 입력 가능하게 해줘」).
+/* v117 「미등록」 = 드롭다운 목록이 있는 칸의 값이 목록에 없음. 막지 않고 칸 아래·카드·일괄 목록에 표시만.
    「새 공정 추가」 같은 새 이름 칸(newLab)·체크 칸은 안 봄. 목록이 아직 안 왔으면(빈 목록) 안 봄 */
 function listOfF(f){if(f.dl)return LISTS[f.dl]||[];if(f.opts&&f.type!=='multi')return optVals(f);if(f.type==='multi')return f.opts;return null;}
 function unregF(f,v,Lp){
@@ -1843,7 +1843,7 @@ function bomCalc(pcode,ccode,grain){   /* grain = 결방향 있음(참/거짓) �
   var mat=ccode?(data.materials||[]).filter(function(x){return x.code===ccode;})[0]:null;
   if(!mat||edgeIsFilm(mat))return null;   /* 원장(자재) 줄이 아님 — 아무것도 안 함(v58 엣지필름 자재는 원장 크기가 없고 소요량은 M) */
   if(!R)return {why:'계산 부품(shared/원장재단수량.js)을 불러오지 못했습니다. 새로 고침해 주세요.'};
-  var b=R.크기읽기(mat.spec)?R.원장크기('4X8'):null;   /* v357 사장님 「모든 원장은 2440*1220」 — 원장 크기 = 늘 2440×1220(규격 칸 값은 원장 자재인지 가르는 데만 — 전과 같음) */
+  var b=R.크기읽기(mat.spec)?R.원장크기('4X8'):null;   /* v357 원장 크기 = 늘 2440×1220(규격 칸 값은 원장 자재인지 가르는 데만 — 전과 같음) */
   if(!b)return {why:'자재 「'+(mat.name||ccode)+'」 규격에 원장 크기(예: 2440*1220)가 없습니다.'};
   var it=pcode?(data.items||[]).filter(function(x){return x.code===pcode;})[0]:null;
   if(!it)return {why:'모품목번호가 6단계 품목등록에 없어 부속 크기를 모릅니다.'};
@@ -1907,7 +1907,7 @@ function buildForm(step){
     psLoad().then(bomAll);}   /* 결보호는 원장 엑셀에서(발주 상품검색과 같은 원장, 읽기만) */
   var purDF=step.key==='purchases'?headFields.filter(function(x){return x.f.k==='reqdate';})[0]:null;   /* v80 요청일 → 적용되는 구매단가 */
   if(purDF)purDF.el.addEventListener('change',function(){rows.forEach(function(r){r.purRedo();});});
-  var impHF=null;   /* v119 수입Order: 수입처·통화·P/O Date → 구매단가 · v124 수입BL: B/L Date (사장님 「수입비엘 제품선택시 단가가 안나타나요.」) */
+  var impHF=null;   /* v119 수입Order: 수입처·통화·P/O Date → 구매단가 · v124 수입BL: B/L Date */
   if(step.key==='imporders'||step.key==='impbls'){var hb=function(k){return headFields.filter(function(x){return x.f.k===k;})[0];};
     impHF={vendor:hb('vendor'),cur:hb('cur'),date:hb(step.key==='impbls'?'bldate':'podate')};
     [impHF.vendor,impHF.cur,impHF.date].forEach(function(x){x.el.addEventListener('change',function(){rows.forEach(function(r){r.purRedo();});});});
@@ -1940,13 +1940,13 @@ function buildForm(step){
   headFields.forEach(function(x){if(step.key==='classes'&&!step.noPick&&x.f.k==='kind')kindF=x;if(step.key==='classes'&&!step.noPick&&x.f.k==='big')bigF=x;});   /* v40 수정 폼(noPick)은 입력 폼 드롭다운을 안 건드린다 */
   function pickSync(){var k=kindF?kindF.get():'',g=bigF?bigF.get():'';if(k===CLS_PICK.kind&&g===CLS_PICK.big)return;CLS_PICK.kind=k;CLS_PICK.big=g;refreshLists();}   /* 바뀔 때만 — 「새 대분류 추가」를 막 고른 빈 칸이 다시 「선택」으로 돌아가지 않게 */
   if(kindF){kindF.el.addEventListener('change',pickSync);bigF.el.addEventListener('change',pickSync);}
-  /* v41 자재 분류 규칙(사장님 11-03): 대분류가 보드면 중분류 = 마감 · 소분류 = 그 마감 자재 거래처의 제품코드. 안내만 — 막지 않는다 */
+  /* v41 자재 분류 규칙: 대분류가 보드면 중분류 = 마감 · 소분류 = 그 마감 자재 거래처의 제품코드. 안내만 — 막지 않는다 */
   var midF=kindF?headFields.filter(function(x){return x.f.k==='mid';})[0]:null,smallF=kindF?headFields.filter(function(x){return x.f.k==='name';})[0]:null;
   function clsHint(){
     if(!kindF)return;var k=kindF.get(),board=k==='자재'&&clsBoard(bigF.get());
     if(k==='제상품'){kindF.setHint();bigF.setHint('예: T리빙룸');midF.setHint('예: T수납장');smallF.setHint('제품: 상품색상. 예: T올화이트');return;}
     if(k!=='자재'){kindF.setHint();bigF.setHint();midF.setHint();smallF.setHint();return;}
-    kindF.setHint('자재 분류 규칙 — 대분류가 보드면 중분류 = 그 자재의 마감, 소분류 = 그 마감 자재 거래처가 쓰는 제품코드. 예: T보드 > T엘피엠 > T201양면');
+    kindF.setHint('보드: 중분류 = 마감, 소분류 = 거래처 제품코드. 예: T보드 > T엘피엠 > T201양면');
     bigF.setHint('자재 예: T보드');
     midF.setHint(board?'마감 (예: 엘피엠)':'대분류가 보드면 중분류 = 마감 (예: 엘피엠)',board?'마감 (예: 엘피엠)':'');
     smallF.setHint(board?'거래처 제품코드 (예: 201양면)':'대분류가 보드면 소분류 = 거래처 제품코드 (예: 201양면)',board?'거래처 제품코드 (예: 201양면)':'');
@@ -2058,7 +2058,7 @@ function counts(key){
   if(WIN[key]){cntAsk(key);var k=CNT[key],d=k&&k.done!=null?k.done-a.filter(ylwGone).length:null;if(d!=null&&d>c['완료']){c.total+=d-c['완료'];c['완료']=d;}}   /* v225 진행 중은 읽은 것 그대로(모두 읽음), 완료 = count()(최근 밖 포함) */
   return c;
 }
-/* ---------- v225 읽기 줄이기 (사장님 11-13 「1~3번으로 고쳐줘」 — 1 메뉴별로 읽기 · 2 진행 중 + 최근만 · 3 건수는 count()) ----------
+/* ---------- v225 읽기 줄이기 ----------
    늘 지켜봄(예외) = 담당자(erp_staff) · 기본정보(1~11단계 — 분류 빼고) · 구매단가·환율(날짜로 찾는 기준값) · 구매·생산 문서(진행 중+최근만 — 자재 합치기 MAT_REFS·환율 통화·생산 목록·발주수정 자동이 다른 메뉴에서도 씀) · 조립업체 박스(erp_asmbox, 납품창고 조립처 찾기). v227 링크 자료는 안 읽음.
    메뉴별(그 메뉴일 때만, 떠나면 끊음) = PER_MENU. 조건 = WIN 단계는 「status 대기·진행중·오류·수정대기」 + 「createdAt 최근 RECENT_DAYS 일」 두 질의를 합침, 링크 기록은 시각 칸 최근만.
    RECENT_DAYS = 90 — 발주~납품이 길어도 링크 박스에서 빠지지 않게. 그보다 오래된 완료 자료 = 목록 아래 「지난 자료 보기」(기간을 골라 그때만 한 번 읽음, 동기화에 안 섞음).
@@ -2155,31 +2155,31 @@ function oldBox(s){
   var l=(o.list||[]).filter(function(r){return !have[r.id];}).sort(function(x,y){return (y.createdAt||'')<(x.createdAt||'')?-1:1;});
   var body=o.busy?[h('div',{class:'empty'},'불러오는 중입니다.')]:o.err?[h('div',{class:'empty'},o.err)]:o.list==null?[]:
     l.length?[h('div',{class:'lsinfo'},o.from+' ~ '+o.to+' · '+l.length+'건')].concat(l.map(function(r){return recCard(s,r,{pk:function(){return null;}},{});})):[h('div',{class:'empty'},'그 기간에 지난 자료가 없습니다.')];
-  var d=h('details',{class:'oldbox'},[h('summary',{},'지난 자료 보기'),h('div',{class:'hint'},'평소에는 진행 중인 것과 최근 '+RECENT_DAYS+'일 것만 읽습니다. 기간을 고르고 「보기」를 누르면 그 기간만 읽습니다.'),
+  var d=h('details',{class:'oldbox'},[h('summary',{},'지난 자료 보기'),h('div',{class:'hint'},'진행 중인 것과 최근 '+RECENT_DAYS+'일 것만 보입니다.'),
     h('div',{class:'oldrow'},fi,h('span',{},'~'),ti,h('button',{type:'button',class:'btn small',on:{click:go1}},'보기'))].concat(body));
   d.open=o.open;d.addEventListener('toggle',function(){o.open=d.open;});
   return d;
 }
-/* v120 맨 위 메뉴 = 박스. 사장님 말씀 「현재 입력폼 12345678~11 로 연결나눠진 기본입력 들을 기본입력 박스안에 순서대로 정렬 되게 해줘 나머지 박스도 영림원 의 입력 흐름에 맞는 순서를 정해서 박스 클릭시 해당 입력의 나열이 보이도록 해줘」
+/* v120 맨 위 메뉴 = 박스.
    박스 순서 = NAV_BOXES. 박스를 누르면 목록이 펼쳐짐(한 번에 하나) · 지금 메뉴의 박스는 열림(navOpen=null) · 보이는 메뉴 없는 박스는 숨김(v115 권한) */
 var NAV_BOXES=[
   {id:'base',title:'기본입력',icon:'layers',items:function(){var a=STEPS.filter(function(s){return !s.hidden&&!s.page;}).map(function(s){return s.key;});   /* v324 「영림원 기본정보 입력」·「제품 등록 점검표」 지움 */a.splice(a.indexOf('materials')+1,0,'bdreg','bdmix');return a;}},   /* v281 구매자재 일괄등록 = 5 자재등록 다음 */
-  {id:'pgb',title:'제품별',icon:'box',items:function(){return ['pgb'];}},   /* v382 사장님 「그러지 말고 제품별 박스를 만들어 줘」 */
-  {id:'구매',title:PAGE_NAMES['구매'],icon:'sheet',items:function(){return ['purprices','purreqs','purapprs','purords','purchases','purdelvs','pomods','purcalcs'];}},   /* v126 발주서관리 */   /* v223 사장님 「발주3건은 그대로 두고 저 메뉴를 없애 달라고」 — 메뉴 목록에서만 뺌. 화면(renderPodocs)·박스 동기화(refreshAll)·#podocs/번호 주소·업체별 링크는 그대로 */
+  {id:'pgb',title:'제품별',icon:'box',items:function(){return ['pgb'];}},
+  {id:'구매',title:PAGE_NAMES['구매'],icon:'sheet',items:function(){return ['purprices','purreqs','purapprs','purords','purchases','purdelvs','pomods','purcalcs'];}},   /* v126 발주서관리 */   /* v223 메뉴 목록에서만 뺌. 화면(renderPodocs)·박스 동기화(refreshAll)·#podocs/번호 주소·업체별 링크는 그대로 */
   {id:'수입',title:PAGE_NAMES['수입'],icon:'import',items:function(){return ['imporders','imppays','impinvs','impbls','impins'];}},
   {id:'생산',title:PAGE_NAMES['생산'],icon:'layers',items:function(){return ['prods','proddlvs'];}},   /* v223 「생산/외주 발주서」 메뉴만 뺌(asmBoxSync·업체별 링크 그대로) */
-  /* v224 사장님 「업체별 링크 메뉴도 삭제」 — 메뉴 박스 뺌 · v226 업체 링크 페이지 파일 지움 · v227 화면 코드도 뺌 */
-  {id:'pdm',옮김:1,title:'생산/구매발주납품관리',icon:'box',items:function(){return ['pdm'];}},   /* v230 사장님 「구매발주납품 관리 메뉴를 만들어서 그안에 테스트에 사용된 모든 거래처 박스를 만들어줘」 */
+  /* v224 메뉴 박스 뺌 · v226 업체 링크 페이지 파일 지움 · v227 화면 코드도 뺌 */
+  {id:'pdm',옮김:1,title:'생산/구매발주납품관리',icon:'box',items:function(){return ['pdm'];}},
   {id:'vappr',title:'구매/발주 품의',icon:'sheet',items:function(){return ['vappr'];}},   /* v266 구매발주요청 품의 */
   {id:'samei',title:'동일품',icon:'sheet',items:function(){return ['samei'];}},   /* v506 명세 품명 ↔ 등록 품목 */
   {id:'물류',title:'물류',icon:'layers',items:function(){return ['vporders','vpprods','setitems','vpnames','stocks'];}},   /* v235 세트구성품등록 · v263 2. 벤더피아 상품명연결 · v588 재고현황 박스를 합침 */
-  {id:'ecount',title:'이카운트 연동',icon:'import',items:function(){return ['ecount'];}},   /* v615 사장님 12-30 「입력폼쪽에 이카운드 연동 메뉴 만들어서」 — 화면·셈 = 이카운트연동.js */
-  {id:'admin',title:'관리자',icon:'users',items:function(){return ['staff','ids'];}},   /* v255 사장님 「입력폼에 관리자메뉴를 만들어 이곳에서 현재의 담당자관리/거래처별 발주권한관리/아이디관리 를 할 수 있도록」 — 담당자 관리(#staff)를 이 박스 안으로 옮김(화면·기능 그대로) */
+  {id:'ecount',title:'이카운트 연동',icon:'import',items:function(){return ['ecount'];}},   /* v615 화면·셈 = 이카운트연동.js */
+  {id:'admin',title:'관리자',icon:'users',items:function(){return ['staff','ids'];}},   /* v255 담당자 관리(#staff)를 이 박스 안으로 옮김(화면·기능 그대로) */
   {id:'vperm',옮김:1,title:'관리자',icon:'users',items:function(){return ['vperm'];}}];   /* v588 「거래처별 발주권한관리」 메뉴만 뺌(쓰는 곳 = v422 에서 숨긴 구매발주요청 칸뿐 · 화면·#vperm 주소·자료는 그대로) */
 var NARROW=function(){return !!(window.matchMedia&&matchMedia('(max-width:820px)').matches);};   /* v164 */
 var navOpen=NARROW()?'':null;   /* null = 지금 메뉴의 박스 · '' = 모두 닫음 · 박스 id */
 function navBoxOf(k){for(var i=0;i<NAV_BOXES.length;i++)if(NAV_BOXES[i].items().indexOf(k)>=0)return NAV_BOXES[i].id;return '';}
-/* v256 사장님 「메뉴이동 / 메뉴토글이 닫아지면 현재 펼쳐진 작업페이지도 나타나지않게 해주세요.」 — 지금 메뉴의 박스를 닫거나 다른 박스를 열면 작업페이지를 지움(주소 #… 도 뺌). 입력 중이던 칸은 다른 메뉴로 갈 때처럼 남지 않음 */
+/* v256 지금 메뉴의 박스를 닫거나 다른 박스를 열면 작업페이지를 지움(주소 #… 도 뺌). 입력 중이던 칸은 다른 메뉴로 갈 때처럼 남지 않음 */
 /* v587 폰: 메뉴를 고르면 그 화면 맨 위로 · 뒤로가기 = 앞 메뉴(전에는 입력폼을 벗어남) */
 function barH(){var b=document.querySelector('.topbar');return b&&getComputedStyle(b).position==='sticky'?b.offsetHeight:0;}
 function toMain(){if(!NARROW()||!mainEl)return;window.scrollTo(0,Math.max(0,mainEl.getBoundingClientRect().top+window.pageYOffset-barH()-8));}
@@ -2208,7 +2208,7 @@ function renderNav(){
       h('span',{class:'num'},num),h('span',{},h('div',{class:'nt'},title),h('div',{class:'ns'},sub)));};
   var curBox=navBoxOf(cur),open=navOpen==null?curBox:navOpen,out=[];
   NAV_BOXES.forEach(function(b){
-    if(b.옮김)return;   /* v579 사장님 12-23 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동」 — 왼쪽 메뉴에서만 뺌 · 화면·권한·#pdm 주소·질문 자리는 그대로(들어오는 길 = 발주역입력 쪽길 · 머리 「발주역입력」 메뉴) */
+    if(b.옮김)return;   /* v579 왼쪽 메뉴에서만 뺌 · 화면·권한·#pdm 주소·질문 자리는 그대로(들어오는 길 = 발주역입력 쪽길 · 머리 「발주역입력」 메뉴) */
     var ks=b.items().filter(seeK);if(!ks.length)return;
     var isOpen=open===b.id,n=0;
     out.push(h('button',{type:'button',class:'navck navbox'+(b.id===curBox?' here':''),'aria-expanded':isOpen?'true':'false',
@@ -2319,7 +2319,7 @@ function listsMake(){
   datalist('dl-cls-mid',ck.filter(function(r){return !CLS_PICK.big||tr(r.big)===CLS_PICK.big;}).map(function(r){return tr(r.mid);}),['classes']);
   upRefresh();   /* v379 */
 }
-/* v379 분배 방 사장님 「드롭 선택 시 거래처명 필터 기능 모든 드롭 선택 칸에 적용시켜」 — 거래처가 붙는 목록 = 공용 고르기 창(../발주역입력/표입력.js v11 표입력.창: 찾기 · 업체 체크 · 줄 옆 거래처명).
+/* v379 거래처가 붙는 목록 = 공용 고르기 창(../발주역입력/표입력.js v11 표입력.창: 찾기 · 업체 체크 · 줄 옆 거래처명).
    업체: 품번·자재번호 = 구매단가등록 완료 구매거래처(발주역입력 v10 과 같은 기준) · 워크센터 = 그 외주거래처 · 문서 번호 = 그 문서(머리·줄) 거래처. 없음 = 「없음」. 체크 기억 = 이 기기(목록마다). */
 var UP_CODE={},UP_WC={},UP_DOC={},UP_CODE_DL=['dl-codes','dl-itemcodes','dl-plates','dl-films','dl-prods'],UP_WC_DL=['dl-wc','dl-wcreg'];
 function upRefresh(){
@@ -2379,8 +2379,8 @@ function pick(icon,label,choices){
 var IMPORT_BTN={depts:['depts'],vendors:['vendors'],warehouses:['warehouses'],workcenters:['workcenters'],classes:['classes'],items:['items'],materials:['materials'],flows:['processes','flows'],boms:['boms'],itemflows:['itemflows'],itemmats:['itemmats'],itemwcs:['itemwcs'],contracts:['contracts'],
   imporders:['imporders'],imppays:['imporders','imppays'],impinvs:['imporders','imppays','impinvs'],impbls:['impbls'],impins:['impbls','impins'],purprices:['purprices'],purreqs:['purreqs'],purapprs:['purreqs','purapprs'],purords:['purreqs','purapprs','purords'],purchases:['purchases'],purdelvs:['purchases','purords','purdelvs'],purcalcs:['purdelvs','purcalcs'],pomods:['purchases','purords','pomods'],prods:['prods'],proddlvs:['prods','proddlvs','prodmoves'],stocks:['stocks'],setitems:['setitems']};   /* v85 뒤 문서는 앞 문서로 이어져 앞 단계를 함께 읽는다 */
 var IMPORT_CHECK={setitems:1,imporders:1,imppays:1,impinvs:1,impbls:1,impins:1,purreqs:1,purapprs:1,purords:1,purchases:1,purdelvs:1,purcalcs:1,proddlvs:1};   /* v85 ⏳ 조회 칸이 기록에 다 없는 메뉴 */
-var IMPORT_BIG={items:'품목은 영림원에 1,500개가 넘습니다(11-01 사용 1,568개). 「건수 먼저 보기」로 센 뒤 고르세요.',
-  boms:'BOM은 영림원에 모품목이 550개가 넘고, 모품목마다 화면을 열어 읽어 「전체」는 20분 넘게 걸립니다. 「건수 먼저 보기」로 센 뒤 고르세요.'};
+var IMPORT_BIG={items:'품목이 1,500개가 넘습니다. 「건수 먼저 보기」로 센 뒤 고르세요.',
+  boms:'「전체」는 20분 넘게 걸립니다. 「건수 먼저 보기」로 센 뒤 고르세요.'};
 var IMPORTS=null,impDraw=null,IMPS={key:'imports',title:'영림원에서 불러오기 요청'};   /* v103 IMPS = 요청 지우기(delMany)용 */
 function impLast(key){
   var a=(IMPORTS||[]).filter(function(r){return r.stepKey===key;});
@@ -2407,7 +2407,7 @@ function impBox(s){
     if(busy()){msg.textContent='이 단계 요청이 이미 대기·진행중입니다. 끝난 뒤 다시 눌러 주세요.';msg.className='msg bad';return;}
     bCount.disabled=bGo.disabled=true;
     impAsk(s.key,only,mode).then(function(){
-      msg.textContent=(mode==='count'?'건수 세기':'불러오기')+' 요청을 대기로 쌓았습니다. 입력 작업자가 영림원 조회 화면에서 읽어 처리합니다.';msg.className='msg';
+      msg.textContent=(mode==='count'?'건수 세기':'불러오기')+' 요청했습니다. 입력 작업자가 처리합니다.';msg.className='msg';
     }).catch(function(e){msg.textContent='요청하지 못했습니다. '+errText(e);msg.className='msg bad';}).then(draw);
   }
   function draw(){
@@ -2426,7 +2426,7 @@ function impBox(s){
   return box;
 }
 /* ---------- 조혼가구 상품검색 자리 (v28 에서 시작, v33 부터 BOM 모품목·4 품목 품명에서만 부름) ----------
-   사장님 11-01: 조혼가구 제품 발주의 상품선택 논리와 부속 정보를 같은 루트로 쓰게.
+   사용자 11-01: 조혼가구 제품 발주의 상품선택 논리와 부속 정보를 같은 루트로 쓰게.
    원장 = 조혼가구와 같은 것(파이어스토어 excel_metadata 의 가장 늦은 원장 엑셀), 찾기·고르기·부속 = shared/발주상품검색.js
    (원본은 조혼가구.html — 그 파일 머리 주석). 원장은 읽기만 한다. */
 var PS={data:null,idx:null,file:'',loading:null,err:'',sup:'조혼가구',draw:null};
@@ -2459,7 +2459,7 @@ function psLoad(){
 function psBox(onPick){
   /* onPick = 고르면 받는 함수(bomPickFn·itemPickFn) — .title·.note·.out 을 단다.
      v30: 화면은 조혼가구 것을 그대로 — 공용 부품 shared/발주상품고르기.html(조혼가구와 같은 검색칸·부속카드·CSS) 을 iframe 으로 띄운다.
-     여기서 따로 그리지 않는다(사장님 11-01 「따로 디자인하지말고 … 조혼가구의 이부분을 갖다 쓰는 형태로」). 원장 읽기는 psLoad 한 곳. */
+     여기서 따로 그리지 않는다. 원장 읽기는 psLoad 한 곳. */
   var P=window.발주상품검색;
   var stat=h('span',{class:'msg','aria-live':'polite'});
   var sup=h('select',{'aria-label':'발주처'},(P?P.SUPPLIERS:[]).map(function(x){return h('option',{value:x[1]},x[0]);}));
@@ -2501,7 +2501,7 @@ function psBox(onPick){
     fr);
 }
 /* ---------- v32 BOM 모품목 고르기 = 조혼가구 상품검색 → 부속 줄 채우기 ----------
-   사장님 11-02: 「이 입력의 모품명 검색에 품목의 조혼가구의 상품검색방식이 동일하게 나타나게 … 모품목명이 결정되면 조혼가구 논리에 따른 해당 부속이 나타나면」
+
    고르기 = 4 품목과 같은 공용 부품(shared/발주상품고르기.html 의 고르면 알림). 부속 = 그 pick 결과의 원장 줄(부속카드와 같은 줄)·세트별소모량.
    ⚠ 원장 상품·부속과 4단계 품목을 잇는 열쇠가 아직 없다 — 아래 규칙으로 「딱 하나」일 때만 잇고, 아니면 빨간 줄(짐작으로 채우지 않음).
      제품: 원장 단품명(맨 앞 「(KRW) 」 같은 괄호 묶음 뗌) = 품목 품명(맨 앞 T 뗌), 띄어쓰기 하나로 맞춰 비교.
@@ -2555,14 +2555,14 @@ function bomPartRecs(L){
   });
 }
 /* ---------- v58 엣지필름 줄 ----------
-   사장님 11-04: 엣지 공정에서 소모되는 엣지필름 줄이 부속 BOM 에 빠져 있다. 소요량(v62 부속당) = ((재단W × W엣지면 + 재단D × D엣지면) ÷ 1000 + 0.04) × 1.02 M.
+   사용자 11-04: 엣지 공정에서 소모되는 엣지필름 줄이 부속 BOM 에 빠져 있다. 소요량(v62 부속당) = ((재단W × W엣지면 + 재단D × D엣지면) ÷ 1000 + 0.04) × 1.02 M.
    「부속마다 옵션이 다를 수 있음」 · 「테스트 자료를 입력하면서 논리를 찾을거니까 이전 작업의 논리를 참고하지마」 → 필름 종류를 정하는 규칙을 코드에 넣지 않는다.
    원장 엣지두께·엣지색상은 화면에 보여 주기만 하고, 필름은 5 자재(v60 자재소분류의 중분류 T엣지필름)에서 사람이 고른다. 하나뿐이면 처음 값. 대상 = 원장 엣지부속코드가 있는 부속만. */
 var EDGE_PROC='T엣지';
-/* v60 사장님 11-04 「자재분류에서 엣지필름인지 알 수 있잖아」 — 이름이 아니라 자재 분류(small 경로 「대 > 중 > 소」의 중분류)로 가린다 */
+/* v60 이름이 아니라 자재 분류(small 경로 「대 > 중 > 소」의 중분류)로 가린다 */
 var EDGE_MID='T엣지필름';
 function edgeIsFilm(m){return !!m&&String(m.small==null?'':m.small).split(CLS_SEP).length===3&&String(m.small).split(CLS_SEP)[1].trim()===EDGE_MID;}
-/* v59 사장님 11-04: 「기존에 등록된 엣지필름 관련 영림원의 데이터를 사용하지 않을 예정」 — T 로 시작하고 폼에서 새로 넣은 것만(영림원에서 불러온 자재는 필름 칸에 안 나옴) */
+/* v59 T 로 시작하고 폼에서 새로 넣은 것만(영림원에서 불러온 자재는 필름 칸에 안 나옴) */
 function edgeNew(r){return edgeIsFilm(r)&&/^\s*T/.test(String(r.name||''))&&r.source!=='영림원';}
 function edgeFilms(){return (data.materials||[]).filter(function(r){return r.status!=='오류'&&edgeNew(r);});}
 function edgeOf(i,n){var d=PS.data,j=d&&d[0]?d[0].indexOf(n):-1,v=j<0||!d[i]?'':d[i][j];return String(v==null?'':v).trim();}   /* 금액 칸은 읽지 않는다 */
@@ -2575,7 +2575,7 @@ function edgeInfo(g){   /* 엣지 부속이 아니면 null. why = 소요량을 �
   if(wn==null||dn==null)why='원장 엣지면 값이 숫자가 아닙니다('+(edgeOf(has[0],'W엣지면')||'빈칸')+' · '+(edgeOf(has[0],'D엣지면')||'빈칸')+') — 소요량을 직접 넣으세요';
   else if(!(g.w>0&&g.d>0))why='원장에 재단W·D 가 없습니다 — 소요량을 직접 넣으세요';
   else if(wn+dn<=0)why='원장 엣지면이 0 입니다 — 소요량을 직접 넣으세요';
-  else qty=edgeQs(((g.w*wn+g.d*dn)/1000+0.04)*1.02);   /* v62 사장님: (세팅으로 나온 값+40mm)*2% — 40mm 는 부속당 한 번, 2% 는 여유분 */
+  else qty=edgeQs(((g.w*wn+g.d*dn)/1000+0.04)*1.02);   /* v62 사용자: (세팅으로 나온 값+40mm)*2% — 40mm 는 부속당 한 번, 2% 는 여유분 */
   return {kinds:kinds,wn:wn,dn:dn,qty:qty,why:why};
 }
 function edgeRowOf(m,qty,order){return {proc:EDGE_PROC,order:String(order),cname:m.name||'',ccode:String(m.code||'').trim(),cspec:m.spec||'',cver:'',inunit:m.unit||'M',qn:String(qty),qd:'1',hasSub:false,grain:false};}
@@ -2691,7 +2691,7 @@ function edgeTable(){
   return fn;
 }
 /* ---------- v97 7 BOM 「엣지필름 바꾸기」 ----------
-   사장님 말씀: 「등록조차 되어 있지 않는 045 수입엣지를 이 비오엠 소모자재로 넣기 위한 방법을 입력폼에 적용시켜 보자는겁니다」 · 「일단 폼에서 수정이 되면 폼 수정 절차를 거치고 싶습니다」.
+
    · 완료 부속 BOM 의 T엣지 필름 줄을 다른 엣지필름으로. 소요량·투입단위·공정·표시순서는 그대로, 번호·이름·규격만 바뀐다.
    · 같은 부속 9단계 문서도 한 트랜잭션: 완료 = 수정대기, 대기(영림원에 없음) = 줄만 바로 바꿈 · editLog 「따라 바뀜」.
    · edit.swap = {gid,part,from,to,docs:[{c,id,key,arr,idx,direct}],wait} — 「수정 취소」가 docs 를 함께 되돌린다(하나라도 이미 처리됐으면 모두 안 함).
@@ -2707,7 +2707,7 @@ function fsWork(){   /* v98 입력 작업자 대기 건 */
   return {imp:impBusy('materials')?1:0,mats:fsAll().filter(function(m){return fsSt(m)==='폼 대기'||fsSt(m)==='처리 중';}).length,boms:sw(data.boms),ims:sw(data.itemmats)};
 }
 function fsProds(part){return (data.prods||[]).filter(function(d){return !prodDone(d)&&(clsT(d.itemNo)===part||(d.rows||[]).some(function(r){return clsT(r.itemNo)===part;}));}).length;}   /* v98 폼에 있는 생산만 — 영림원에만 있는 작업지시는 모른다 */
-function fsNewFill(){   /* 팝업 처음 값: 엣지필름 소분류 · M · 외자(사장님: 엣지필름은 수입품) */
+function fsNewFill(){   /* 팝업 처음 값: 엣지필름 소분류 · M · 외자 */
   var a=cls3Rows('자재').filter(function(r){return edgeIsFilm({small:r.path});}),x=a.filter(function(r){return /045/.test(r.path);})[0]||a[0];
   return {small:x?x.path:'',unit:'M',io:'외자'};
 }
@@ -2793,7 +2793,7 @@ function filmSwapBox(){
   var picked={},film='',busy=false,rows=[];
   var stepsEl=h('ol',{class:'fssteps','aria-label':'진행 단계'}),nextEl=h('p',{class:'fsnext','aria-live':'polite'}),workEl=h('p',{class:'fswork'}),countEl=h('p',{class:'fscount'}),impSt=h('pre',{class:'last',hidden:true});
   var impBtn=h('button',{type:'button',class:'btn small',on:{click:askImp}},'영림원에서 자재 불러오기');
-  var newBtn=h('button',{type:'button',class:'btn small',on:{click:function(){stepPopup('materials',{title:'새 엣지필름 자재 등록',note:'7 자재등록과 같은 칸입니다. 저장하면 폼 대기로 쌓이고 이 필름이 바로 골라집니다. 입력 작업자가 영림원에 등록합니다.',fill:fsNewFill(),check:fsNewCheck,
+  var newBtn=h('button',{type:'button',class:'btn small',on:{click:function(){stepPopup('materials',{title:'새 엣지필름 자재 등록',note:'저장하면 대기로 쌓이고 이 필름이 골라집니다.',fill:fsNewFill(),check:fsNewCheck,
     onSaved:function(d){film=clsT(d.code);rows.forEach(function(r){r.fail='';});msg.textContent='「'+(d.name||'')+'」 을(를) 폼 대기로 등록하고 골랐습니다. 이제 부속을 고르세요.';msg.className='msg fsmsg';drawFilms();drawSt();}});}}},'새 자재 등록');
   var tb=h('tbody',{}),cnt=h('span',{class:'lab'}),msg=h('span',{class:'msg fsmsg','aria-live':'polite'}),imp=h('div',{class:'editimpact',hidden:true,'aria-live':'polite'});
   var sel=h('select',{'aria-label':'바꿀 엣지필름',on:{change:function(){film=sel.value;rows.forEach(function(r){r.fail='';});msg.textContent='';drawSt();}}});
@@ -2835,7 +2835,7 @@ function filmSwapBox(){
   function drawFlow(m,nA){
     var w=fsWork(),wk=w.imp+w.mats+w.boms+w.ims,at=m?(nA?3:2):(w.boms||w.ims?4:0),L=['자재 확인','등록','부속 고르기','저장','입력 작업자 처리'];
     stepsEl.replaceChildren.apply(stepsEl,L.map(function(t,i){return h('li',{class:i===at?'on':i<at?'done':'','aria-current':i===at?'step':null},(i+1)+' '+t);}));
-    nextEl.textContent='지금: '+[w.imp?'불러오기를 기다리는 중입니다. 끝나면 아래 목록이 새로워집니다.':'찾는 필름을 고르세요. 안 보이면 불러오기로 확인하고, 그래도 없으면 새 자재로 등록하세요.','','바꿀 부속을 체크하세요.','영향을 보고 저장을 누르세요.','입력 작업자 처리를 기다립니다. 다른 필름도 바꾸려면 목록에서 고르세요.'][at];
+    nextEl.textContent='지금: '+[w.imp?'불러오기를 기다리는 중입니다. 끝나면 아래 목록이 새로워집니다.':'필름을 고르세요. 없으면 불러오기 또는 새 자재로 등록하세요.','','바꿀 부속을 체크하세요.','영향을 보고 저장을 누르세요.','입력 작업자 처리를 기다립니다. 다른 필름도 바꾸려면 목록에서 고르세요.'][at];
     workEl.textContent=wk?'입력 작업자 대기: '+[w.imp?'불러오기 '+w.imp+'건':'',w.mats?'자재 '+w.mats+'건':'',w.boms?'BOM '+w.boms+'건':'',w.ims?'소요자재 '+w.ims+'건':''].filter(Boolean).join(' · '):'입력 작업자 대기 없음';
     var c={};fsAll().forEach(function(x){var k=fsSt(x);c[k]=(c[k]||0)+1;});
     countEl.textContent='필름 '+fsAll().length+'개: '+['영림원 등록됨','폼 대기','처리 중','오류'].filter(function(k){return c[k];}).map(function(k){return k+' '+c[k];}).join(' · ');
@@ -2845,7 +2845,7 @@ function filmSwapBox(){
     if(!db){msg.textContent='저장소에 연결되지 않아 요청할 수 없습니다.';msg.className='msg fsmsg bad';return;}
     if(impBusy('materials'))return;
     impBtn.disabled=true;
-    impAsk('materials','T','import').then(function(){msg.textContent='자재 불러오기를 요청했습니다. 입력 작업자가 영림원에서 읽어 넣으면 목록이 새로워집니다.';msg.className='msg fsmsg';},function(e){msg.textContent='요청하지 못했습니다. '+errText(e);msg.className='msg fsmsg bad';}).then(drawSt);
+    impAsk('materials','T','import').then(function(){msg.textContent='자재 불러오기를 요청했습니다.';msg.className='msg fsmsg';},function(e){msg.textContent='요청하지 못했습니다. '+errText(e);msg.className='msg fsmsg bad';}).then(drawSt);
   }
   function drawFilms(){
     if(!fsFilm(film))film='';
@@ -2947,9 +2947,9 @@ function bomPickFn(){
   return fn;
 }
 /* ---------- v33 4 품목 품명 = 조혼가구 상품검색(발주상품검색) ----------
-   사장님 11-02: 「품목 입력의 품명도 발주상품검색의 기능으로 검색할 수 있게 해주고 하단의 발주상품검색은 삭제해줘」
-   고르기 = BOM 모품목과 같은 psBox(공용 부품 shared/발주상품고르기.html 의 고르면 알림). 채우는 칸 = 품명만(다른 칸은 사장님께 여쭌 뒤).
-   품명 = 「앞에 T 붙이기」(기본 켜짐) + 원장 단품명 글자 그대로(v36: 「(KRW) 」 안 뗌 — 사장님 「(KRW)를 떼면 다른 프로그램에서 검색이 안되서 그래 T는 붙이더라도 그이하 명칭은 일치해야해」). */
+
+   고르기 = BOM 모품목과 같은 psBox(공용 부품 shared/발주상품고르기.html 의 고르면 알림). 채우는 칸 = 품명만.
+   품명 = 「앞에 T 붙이기」(기본 켜짐) + 원장 단품명 글자 그대로. */
 function itemPickFn(tBox){
   var out=h('div',{class:'pslink','aria-live':'polite'}),last='';
   var fn=function(k){
@@ -2983,7 +2983,7 @@ function itemPicker(){
 var ifRefresh=null;
 function ifItem(code){code=String(code==null?'':code).trim();return (data.items||[]).filter(function(r){return r.status!=='오류'&&String(r.code||'').trim()===code;})[0]||null;}
 function ifHad(code){return (data.itemflows||[]).filter(function(r){return String(r.code||'').trim()===code;});}
-/* v49 사장님 11-04: 원장(58열) 공정 코드 열에 값이 있으면 그 공정을 한다 — 있는 공정만 이 순서로 이어 부속 줄 흐름의 처음 값을 만든다. 조립부속코드는 부속마다 있어(제품으로 조립) 제품 줄 처음 값 T조립에만 쓴다.
+/* v49 사용자 11-04: 원장(58열) 공정 코드 열에 값이 있으면 그 공정을 한다 — 있는 공정만 이 순서로 이어 부속 줄 흐름의 처음 값을 만든다. 조립부속코드는 부속마다 있어(제품으로 조립) 제품 줄 처음 값 T조립에만 쓴다.
    같은 부속(7항목)이 원장 여러 줄이고 공정이 서로 다르면 짐작하지 않고 비운다. */
 var IF_PROCS=[['재단부속코드','T재단'],['엣지부속코드','T엣지'],['보링부속코드','T보링'],['NC부속코드','TNC']];
 function ifAutoPart(idx){
@@ -2995,8 +2995,8 @@ function ifAutoProd(idx){
   var P=window.발주상품검색;
   return {auto:idx.some(function(i){return String(P.part(PS.data,i).조립부속코드||'').trim();})?'T조립':''};
 }
-/* v50 사장님 11-04 「각 부속의 원본정보에 해당 코드가 있는지 유무도 … 원본이 잘못된건지 프로그램이 잘못 인식한건지 확인하게」.
-   v51 사장님 11-04 「코드 다 보여주지 말고 그냥 재단 엣지 보링 이렇게 명칭으로만」 — 코드가 있는 공정 이름만 공정 순서대로(확인용 · 문서에 안 들어감 · 영림원으로 안 감).
+/* v50
+   v51 코드가 있는 공정 이름만 공정 순서대로(확인용 · 문서에 안 들어감 · 영림원으로 안 감).
    하나도 없으면 없음. 부속 하나가 원장 여러 줄이고 공정 이름 조합이 다를 때만 줄마다 보인다(상판·지판). 제품은 원장에 자기 줄이 없어 —. */
 function ifLedger(idx){var P=window.발주상품검색;return idx.map(function(i){return P.part(PS.data,i);});}
 function ifProcNames(p){return IF_PROCS.filter(function(x){return String(p[x[0]]==null?'':p[x[0]]).trim();}).map(function(x){return x[1].replace(/^T/,'');}).join(' ')||'없음';}
@@ -3026,7 +3026,7 @@ function ifPickFn(){
   var allBtn=h('button',{type:'button',class:'btn primary',on:{click:saveAll}});
   var seenTxt=h('span',{}),seenBtn=h('button',{type:'button',class:'btn small',on:{click:function(){showSaved=!showSaved;draw();}}});
   var addFlow=h('button',{type:'button',class:'btn small',on:{click:function(){if(kNow)guideGo({from:'itemflows',k:kNow},'flows',[]);}}},'찾는 흐름이 없으면 8 공정등록·공정흐름유형등록에서 등록');
-  /* v54 사장님 11-04 「이미 등록 저장된 건 이곳에 안 나타나는 게 맞지 않나요?」: 저장된 품번(대기·진행중·완료·수정 중, 오류 뺌)은 표에서 뺀다. vis = 지금 표에 그린 줄 — 저장 중에는 줄이 움직이지 않게 그대로 둔다. 방금 저장한 줄(r.saved)·흐름 추가 줄은 여기 해당 없음 */
+  /* v54 저장된 품번(대기·진행중·완료·수정 중, 오류 뺌)은 표에서 뺀다. vis = 지금 표에 그린 줄 — 저장 중에는 줄이 움직이지 않게 그대로 둔다. 방금 저장한 줄(r.saved)·흐름 추가 줄은 여기 해당 없음 */
   function gone(r){return !!r.code&&!r.extra&&!r.saved&&ifHad(r.code).some(function(x){return x.status!=='오류';});}
   function st(r){
     if(r.saved)return {label:'저장됨',cls:'완료'};
@@ -3095,7 +3095,7 @@ function ifPickFn(){
           rows=failed;draw();
           msg.textContent=done+'건 저장했습니다. '+failed.length+'줄은 저장하지 못했습니다 — 이유를 보고 다시 저장하세요.'+skip;msg.className='msg bad';
           var bar=document.querySelector('.topbar');window.scrollTo(0,fn.parts.getBoundingClientRect().top+window.scrollY-(bar?bar.offsetHeight:0)-12);   /* 줄이 줄어 표가 화면 밖으로 나가지 않게 */
-        }else{   /* v52 사장님 11-04 「저장이 끝나면 이전 불러온 목록 깨끗이 비우고 다음 제품 선택할 수 있게」 */
+        }else{
           clearAll();
           out.className='pslink';out.textContent=done+'건 저장했습니다. 다음 상품을 고르세요.'+skip;
           fn.again();
@@ -3148,7 +3148,7 @@ function ifPickFn(){
 /* ---------- v55 10 제품별공정별워크센터 = 조혼가구 상품검색 → 제품 + 부속 × 공정 줄 → 줄마다 워크센터 ----------
    고르기·품목 잇기 = v48 8단계와 같은 것(psBox · bomFromPick). 공정 = 8단계에 저장된 그 품목의 흐름 → 6단계 흐름의 공정(영림원도 공정차수의 공정을 보여 줄 뿐 여기서 공정을 만들지 않는다).
    저장된 공정 줄은 표에서 빠지고 건수만 알린다(v54). 저장 뒤 비우고 다음 상품(v52).
-   v56 사장님 11-04 「가능성이 있는 모든 걸 등록하는 건가?」: 줄마다 업체 단추를 여러 개 누른다. 누른 순서 = 우선순위(1 = 기본). 저장 = 업체마다 문서 하나. 저장된 공정에 더할 때는 「저장된 줄 보기」에서 누른다(다음 번호부터). */
+   v56 줄마다 업체 단추를 여러 개 누른다. 누른 순서 = 우선순위(1 = 기본). 저장 = 업체마다 문서 하나. 저장된 공정에 더할 때는 「저장된 줄 보기」에서 누른다(다음 번호부터). */
 function iwHadOf(code,seq,proc){return (data.itemwcs||[]).filter(function(x){return String(x.code||'').trim()===code&&String(x.proc||'').trim()===proc&&(isEmpty(x.seq)||String(x.seq)===String(seq));});}
 function iwSteps(code){   /* 그 품목의 공정 줄 = 8단계 흐름들의 공정(공정순서·공정이 같으면 한 줄) · gaps = 공정 없는 흐름 */
   var flows=uniq(ifHad(code).filter(function(x){return x.status!=='오류';}).map(function(x){return String(x.flow||'').trim();})).filter(Boolean);
@@ -3353,7 +3353,7 @@ function iwPickFn(){
   return fn;
 }
 /* ---------- v65 5 자재 — 중간 공정 재공품 = 조혼가구 상품검색 → 제품 + 부속의 중간 공정 줄 → 모두 저장 ----------
-   사장님 결정 「공정별 재고가 정확해야 합니다」. 11-05 T-al-p01 시험: 재공품 자재등록 → 500299 공정품 + 우선순위 1 워크센터 → 500865 나머지 업체(화면별-요령.md 「재공품 1건 시험」).
+   11-05 T-al-p01 시험: 재공품 자재등록 → 500299 공정품 + 우선순위 1 워크센터 → 500865 나머지 업체(화면별-요령.md 「재공품 1건 시험」).
    중간 공정 = 8단계 흐름에서 맨 끝 공정을 뺀 것(공정 1개 품목은 없음). 품번 = 제품번호_공정순서 · 품명 = 부속 이름_공정명 · 나머지 칸 = WIP(시험 건 값). 줄을 고치는 칸은 없다.
    wipOf·wipSeq·wipProc = 입력 작업자가 500299 공정품을 잇는 열쇠. 10단계 문서(이미 대기 85건)는 건드리지 않고, 찾는 쪽은 품번 하나(wipHad)로 — 시험 건처럼 wip 칸 없는 문서·영림원에서 불러온 문서도 잡힌다.
    공통부속은 한 상품 안에서 한 번만, 저장된 줄은 표에서 빼고 건수만(v54), 저장 뒤 비우고 다음 상품(v52). 소요자재의 앞 공정 재공품 줄은 9단계가 만든다(v77 imWipPlan). */
@@ -3498,7 +3498,7 @@ function wipPickFn(){
   return fn;
 }
 /* ---------- v67 T재단 자동 단가 = 두께별 재단비 ÷ 원장 한 장당 수량(부속 BOM 원장 줄 소요량 1/n 의 n), v70 원 단위 반올림 ----------
-   사장님 11-05: 소요된 원장 한 장당 재단비를 책정한다 · 원장 두께 18T 2200원, 2.7T 500원(부가세 별도). 두께 = BOM 원장 줄 하위품명의 「18T」 꼴.
+   사용자 11-05: 소요된 원장 한 장당 재단비를 책정한다 · 원장 두께 18T 2200원, 2.7T 500원(부가세 별도). 두께 = BOM 원장 줄 하위품명의 「18T」 꼴.
    CUT_FEE = 처음 값. 고친 금액은 새로고침 전까지만 남는다(폼에 설정 저장소가 없다 — 값이 바뀌면 여기를 고친다). 못 정하면 {why} → 빈칸 + 까닭. */
 var CUT_FEE={'18':2200,'2.7':500};
 function conThick(n){
@@ -3518,10 +3518,10 @@ function conCut(c){
   var fee=Number(CUT_FEE[t]);
   if(!(t in CUT_FEE))return {why:t+'T 재단비 칸이 없습니다'};
   if(!(fee>0))return {why:t+'T 재단비를 넣으세요'};
-  return {t:t,fee:fee,n:qd,raw:Math.round(fee/qd*100)/100,price:Math.round(Math.round(fee/qd*1e6)/1e6)};   /* v70 사장님 「그럼 반올림으로 할까요?」 = 소수 첫째 자리에서 반올림한 원 단위(v68 10원 · v69 올림은 없앰). 먼저 6자리로 맞춰 .5 의 계산 오차를 막는다 */
+  return {t:t,fee:fee,n:qd,raw:Math.round(fee/qd*100)/100,price:Math.round(Math.round(fee/qd*1e6)/1e6)};   /* v70 소수 첫째 자리에서 반올림한 원 단위(v68 10원 · v69 올림은 없앰). 먼저 6자리로 맞춰 .5 의 계산 오차를 막는다 */
 }
 /* ---------- v71 T엣지 자동 단가 = 500원/M × 그 부속 BOM 의 T엣지 필름 줄 소요량(M, 7단계에 저장된 값 그대로 — 다시 계산하지 않는다), v72 사용량 반올림 ----------
-   사장님 11-05: 「엣지 사용량(소숫점 셋째자리에서 반올림값) 곱하기 500원 /미터당」. 사용량 M 을 먼저 소수 둘째 자리까지 반올림(6자리로 맞춘 뒤 정수 계산)하고 원/M 을 곱한다. 금액은 다시 반올림하지 않는다(부동소수 찌꺼기만 없앰).
+   사용량 M 을 먼저 소수 둘째 자리까지 반올림(6자리로 맞춘 뒤 정수 계산)하고 원/M 을 곱한다. 금액은 다시 반올림하지 않는다(부동소수 찌꺼기만 없앰).
    EDGE_FEE = 처음 값. 고친 금액은 새로고침 전까지만 남는다(CUT_FEE 와 같음). 못 정하면 {why} → 빈칸 + 까닭. */
 var EDGE_FEE=500;
 function conEdge(c){
@@ -3539,7 +3539,7 @@ function conEdge(c){
   return {edge:1,n:1,fee:fee,m:(c100/100).toFixed(2),price:Math.round(fee*c100/100*1e6)/1e6};
 }
 /* ---------- v66 11 외주계약 = 업체 고르기 → 그 업체 10단계 줄 → 줄마다 외주단가 → 모두 저장 ----------
-   사장님 목표: 업체를 고르면 줄이 채워지고 단가만 넣는다. 영림원 사실 = 화면별-요령.md 「외주계약 1건 시험」.
+   사용자 목표: 업체를 고르면 줄이 채워지고 단가만 넣는다. 영림원 사실 = 화면별-요령.md 「외주계약 1건 시험」.
    줄 = erp_itemwcs(오류 뺌). 적용시작일은 표 위 한 칸, 처음 값은 오늘. 문서 = 「모두 저장」 한 번 = 업체 + 단가 넣은 줄들(rows 는 옛 꼴 그대로, seq = 공정차수 · pseq = 공정순서를 더함).
    단가 빈 줄은 안 쌓는다. 저장된 줄은 빼고 건수만(v54), 저장 뒤 비우고 다음 업체(v52). 단가는 0 보다 크고 소수 4자리까지(v67, 0 저장·소수 자리는 영림원 확인 전). */
 function conKey(c){return [c.wc,c.code,c.rev,c.seq,c.proc].join('|');}
@@ -3593,7 +3593,7 @@ function conPickFn(){
     planEl.textContent=P.length>1?'저장 대상: '+P.map(function(g){return g.wc+' '+g.items.length+'줄';}).join(' · ')+' · 문서 '+P.length+'건':'';planEl.hidden=P.length<2;
     allBtn.textContent='모두 저장 ('+n+'줄)';allBtn.disabled=!n||busy;
   }
-  /* ---------- v73 사장님 「공정별단가 입력시 같은부속에서 거래처 겹치는게 있다면 각부속 단가입력부위에 동일단가 유지되는 거래처들 선택 하게 해서 동일단가가 적용되도록 해줘」 ----------
+  /* ---------- v73 ----------
      같은 줄(품번·공정차수·공정순서·공정)을 맡는 다른 업체를 그 줄 단가 칸에서 고른다. 고른 업체는 값을 따로 안 갖고 저장 때 이 줄 단가를 받는다(바꾸면 같이 바뀜, 풀면 빠짐).
      이미 저장된 업체는 못 고른다. 받는 업체가 또 주거나 주는 업체가 또 받으면(사슬) 못 고른다. 문서는 업체마다 따로, 받는 업체 먼저 쌓는다 — 실패하면 주는 줄이 표에 남아 다시 저장된다. */
   function linkPrune(){
@@ -3709,11 +3709,11 @@ function conPickFn(){
   fn.box=h('section',{class:'ps inform conwho'},h('h3',{},'업체 고르기'),who,fn.none,out,fn.date,fn.fees,fn.efee,fn.parts);
   return fn;
 }
-/* ---------- v74 수입 = BL·입고(사장님 11-06, v93 Order 더함) ----------
+/* ---------- v74 수입 = BL·입고 ----------
    수입BL: 보통 입력 폼 + 필름 줄. 품명·규격·단위는 저장 때 5 자재에서 채운다(impblDoc). 수입처 = 완료된 해외매입거래처, 품번 = edgeFilms(자재분류 중분류 T엣지필름).
    수입입고: 입력 폼 없이 B/L 을 골라 입고일·입고창고·수량만 넣는다(impPickFn). B/L 하나에 입고 문서 하나 — 나눠 입고는 시험 전이라 만들지 않았다. */
 /* v167 환율 = 영림원 기본 › [기본] 환율정보 › 환율정보등록/환율정보조회 표(erp_rates, 입력 작업자가 읽어 넣음) 매매기준율만.
-   사장님 말씀(글자 그대로): 「정해진 환율외에 환율이 입력적용되어서는 안된다는 말이죠, 그렇다면 입력폼 에서도 영림원에 그 기준이 정해지는 곳이 있다면 관련 입력을 할때 이환율이 강제로 적용되도록 조치 해야 합니다」
+
    문서 날짜·통화로 찾는다. 그날 값만 — 없으면 막는다(⏳ 임시: 영림원 「환율선택」 창은 그 일자 등록이 없으면 0.00, 11-10 입력 작업자 기록). KRW 는 표에 없어 칸을 안 단다. */
 function rateDoc(date,cur){date=purTrim(date);cur=purTrim(cur);return (data.rates||[]).filter(function(r){return purTrim(r.date)===date&&purTrim(r.cur)===cur&&impNum(r.base);})[0]||null;}
 function rateOf(date,cur){var r=rateDoc(date,cur);return r?Number(r.base):null;}
@@ -3732,7 +3732,7 @@ function rateBtn(getDate,getCur,say){   /* 막혔을 때 「영림원 환율 불
   b.sync=function(){var d=purTrim(getDate()),c=purTrim(getCur());b.hidden=!(d&&c&&c!=='KRW'&&data.rates!=null&&rateOf(d,c)==null);};
   return b;
 }
-/* v167 추가(사장님 「조치해줘」, 입력작업자 3-8 「환율 먼저」): Order → Payment → Invoice → (잇기) BL → 입고는 같은 환율 — 앞 문서 rate 를 이어 받는다(앞 문서가 환율정보에서 받은 값).
+/* v167 추가: Order → Payment → Invoice → (잇기) BL → 입고는 같은 환율 — 앞 문서 rate 를 이어 받는다(앞 문서가 환율정보에서 받은 값).
    앞 문서 rate 가 0보다 큰 숫자가 아니면 그 문서 날짜 환율정보. */
 function rateFrom(prev,date){if(!prev)return null;return impNum(prev.rate)?Number(prev.rate):rateOf(date,prev.cur);}
 function rateFromErr(prev,date){return !prev||impNum(prev.rate)?'':rateErr(date,prev.cur);}
@@ -3754,11 +3754,11 @@ var RATE_SYNC=[];
 function rateSyncAll(){RATE_SYNC.forEach(function(f){if(document.body.contains(f.el))f();});}
 function impNum(v){var t=String(v==null?'':v).trim();return /^\d+(\.\d+)?$/.test(t)&&Number(t)>0;}
 function impPosErr(label){return function(v){return isEmpty(v)||impNum(v)?'':label+'은(는) 0보다 큰 숫자입니다.';};}
-/* v619 사장님 12-31 「풀어」 — 수입Order·수입BL 단가는 0원도 됨(세트 단가를 대표 단품에만 넣고 나머지는 0). 빈칸은 0으로 안 넘어가게 따로 막음 */
+/* v619 수입Order·수입BL 단가는 0원도 됨(세트 단가를 대표 단품에만 넣고 나머지는 0). 빈칸은 0으로 안 넘어가게 따로 막음 */
 function impPriceErr(v){return isEmpty(v)||/^\d+(\.\d+)?$/.test(String(v).trim())?'':'단가은(는) 0 이상 숫자입니다.';}
 function impRowPriceErr(v){return isEmpty(v)||String(v).trim()===''?'단가가 비어 있습니다. 0원이면 0을 넣으세요.':impPriceErr(v);}
 function impVendorErr(v){return '';}   /* v117 */
-/* v122 사장님 「현재 수입비엘 목록에 나타나는 엣지필름은 국산엣지 인데 분명 수입엣지 두가지가 등록되어 있을텐데 왜 이게 나왔는지 확인해 주세요」
+/* v122
    수입 화면(수입Order·수입BL 등) 필름 = 자재소분류 중분류 T엣지필름 · 완료 · 영림원에 없음 아님(v105~v108 드롭다운 기준). 영림원에서 불러온 자재도 나온다.
    7 BOM 쪽 edgeFilms(v59 「영림원 기존 엣지필름 자료 안 씀」)는 그대로 — 이 함수는 수입 화면만 쓴다.
    폼에서 만든 문서와 영림원에서 불러온 문서가 영림원 자재코드(ylwCode)가 같고 번호가 다르면 불러온 문서(영림원 지금 번호)만 — 옛 문서는 안 고친다. */
@@ -3767,7 +3767,7 @@ function impFilmsAll(){
   a.forEach(function(r){var c=purTrim(r.ylwCode);if(r.source==='영림원'&&c)now[c]=purTrim(r.code);});
   return a.filter(function(r){var c=purTrim(r.ylwCode);return r.source==='영림원'||!c||!now[c]||now[c]===purTrim(r.code);});
 }
-/* v123 사장님 「그리고 수빙 등록하는 곳인데 내자 제품이 외들어오지?」 · 「수입등록인데 왜 내자 제품이 드롭목록에 계속나오죠?」 — 수입 목록(dl-films·양식 목록) = 내외자구분 외자만.
+/* v123 수입 목록(dl-films·양식 목록) = 내외자구분 외자만.
    직접 적은 내자 품번은 막지 않고 「미등록」만(영림원은 내자 수입도 막지 않음, 11-06 시험). 저장 때 품명 채우기(impFilm)는 내자 필름도 찾는다(impFilmsAll). */
 function impFilms(){return impFilmsAll().filter(function(r){return purTrim(r.io)==='외자';});}
 function impFilm(code){code=String(code==null?'':code).trim();return impFilmsAll().filter(function(r){return String(r.code||'').trim()===code;})[0]||null;}
@@ -3913,7 +3913,7 @@ function impordDoc(d){
 }
 /* v78 구매단가(501868). 원장 = 완료 자재 중 자재소분류 대분류가 보드(clsBoard)이고 엣지필름이 아닌 것. 문서 하나 = 표 한 줄, 열쇠 = 구매거래처|품번|적용시작일.
    품명·규격·단위는 자재 값 — 품번을 고를 때 칸에 보이고 저장 때 purDoc 이 다시 채운다 */
-/* v112 구매 품번(사장님 「이곳 구매 입력에는 영림원 규칙에 맞다면 모든 구매 입력이 가능해야 할것 같습니다」) = 영림원 「구매 품번」 코드도움 거르기 자산(입력작업자/화면별-요령.md 687ca58)
+/* v112 구매 품번 = 영림원 「구매 품번」 코드도움 거르기 자산(입력작업자/화면별-요령.md 687ca58)
    4 품목·5 자재 문서의 품목자산분류 글자로 거른다. 반제품·제품·재공품·세트품은 안 잡힌다. 「소모품」 = 5 자재등록 화면 글자(코드도움에는 「소모자재」) — 둘 다 받는다. 함수 이름 purPlate* 는 옛 「원장만」 때 이름 그대로 둠 */
 var PUR_ASSETS=['상품','원자재','부자재','저장품','소모자재','소모품','수탁자재'];
 function purIsBuy(m){return !!m&&PUR_ASSETS.indexOf(purTrim(m.asset))>=0;}
@@ -3927,7 +3927,7 @@ function purKey(r){return [r.vendor,r.code,r.from].map(function(x){return String
 /* ---------- v235 세트구성품등록 (setitems) ----------
    벤더피아 자료(벤더피아연동 goods.js 가 올림, 읽기만) = artifacts/vivivic-4b7ef/public/data/
      납품내역_단품목록 문서 단품_N 줄 「단품코드\t단품명\t판매상태\t양품수」 · 납품내역_상품목록 문서 상품_N 줄 「상품코드\t상품명\t판매상태\t단품코드,단품코드,…」(같은 단품 2개면 코드 두 번 = 수량).
-   이 메뉴를 열 때 한 번 읽는다(VP). 세트구성품번 = 단품코드 = 영림원 품번(11-14 사장님 결정, 비교는 앞뒤 빈칸·대소문자 무시 vpKey).
+   이 메뉴를 열 때 한 번 읽는다(VP). 세트구성품번 = 단품코드 = 영림원 품번.
    ⚠ 임시(SET_TEMP): 세트품번 = 벤더피아 상품코드 · 단가 비율 처음 값 = 구성품수량 · 구성품단위 EA · 세트품 품목등록(품목자산분류 세트품) 연결 없음. */
 var VP_PATH='artifacts/vivivic-4b7ef/public/data/',VP={goods:null,sets:null,busy:null,err:'',byCode:{},byName:{}};
 function vpKey(c){return String(c==null?'':c).trim().toLowerCase();}
@@ -3975,7 +3975,7 @@ function setFillRow(o){   /* 양식·붙여넣기 줄: 세트구성품번 ⇄ �
 }
 function tmpChip(x){if(!x)return;var l=x.el.querySelector('label');if(l)l.append(' ',h('span',{class:'chip tmp'},'임시'));}
 /* ---------- v277 보드/엣지 매입현황 보내기 받기 — ⚠ v281 부터 화면은 「구매자재 일괄등록」 메뉴 하나(renderBdReg). 세 메뉴의 단추·상자는 지움. 아래 셈(bdEntries·bdState·bdPlan·bdPushOne)은 그대로 씀 ----------
-   사장님 11-17 「새로 불러온 파일에 새로운 명세가 있다면 지금과 같은 논리로 영림원 입력폼 자리에 추가되는 경우가 생길 텐데, 이를 입력폼 쪽에서 감지하여 새로운 등록이 준비되도록 해야 해.」
+
    읽는 곳(읽기만) = 공개 창고 artifacts/vivivic-4b7ef/public/data/발주역입력_영림원폼/{우리 거래처} 의 `보내기`
      {판,고친때,줄:[{열쇠,상태,지문,고친때,거래처,분류,자재등록,구매단가등록,단가이력}]} — 꼴 = 입력작업자/전달-보드매입현황-기준정보폼.md 7절. 세 메뉴를 열었을 때만 지켜본다(wDefs). 「등록안함」 줄은 뺀다.
    받은 기록 = 대기로 넘긴 폼 문서 자신의 bd 칸 {출처,거래처,열쇠,지문,판,받은때,이력?} — 대기번호 = 문서 id · 결과 = 그 문서 status·agentNote (새 컬렉션·규칙 바꿈 없음).
@@ -3986,7 +3986,7 @@ function tmpChip(x){if(!x)return;var l=x.el.querySelector('label');if(l)l.append
      단가 숫자 아님 · 날짜 꼴 · 구매거래처 미등록 · 앞 단계 없음(분류 → 자재 → 구매단가).
    ⚠ 임시(첫 등록 때 확인, 화면에 「임시」): 단가이력 여러 줄 / 마지막 단가만(처음 = 마지막 단가만) · 부가세포함여부 처음 값(구매단가등록엔 칸 없음 — 기준 = 별도) · 원화 소수 단가 · 지난 날짜 적용시작일. */
 var BD_PATH=VP_PATH+'발주역입력_영림원폼',BD_SRC='보드/엣지 매입현황';
-/* v338 사장님 11-25 「그럴경우를 지금부터 대비해야 합니다 … 이 첫등록부터 대비해야 하지 않을까요?」 — 영림원품목등록 v2.105.0 보내기 나눔 받기.
+/* v338 영림원품목등록 v2.105.0 보내기 나눔 받기.
    새 자리 = 발주역입력_영림원품목등록_보내기/{이름}(머리 {보내기:{판,고친때,나눔,제품들,(외주계약)머리}, 결과}) + /{이름}/제품/{조각}({줄,차례,(외주계약)선,결과}).
    nwAssemble = 예전 한 문서 꼴({id:'_{이름}_영림원품목등록', 보내기:{판,고친때,줄}, 결과})로 모아 BD.docs 의 옛 문서 자리에 넣음 → yinDoc·iwInDocOf·mixVendors(재공품) 그대로.
    결과 쓰기 = nwPub: 줄 열쇠가 있는 조각 문서(외주계약 = 머리 문서)로. 새 머리가 없으면 옛 문서 그대로(옮기기 전). */
@@ -4002,7 +4002,7 @@ function nwAssemble(name){
     pr.sort(function(a,c){return a[0]-c[0];});rows=pr.map(function(z){return z[1];});}
   return {id:'_'+name+'_영림원품목등록','보내기':{'판':b['판'],'고친때':b['고친때'],'줄':rows},'결과':res,'못넘김':skp,__nw:{where:where,main:NW_PATH+'/'+name}};
 }
-/* v536 사장님(12-09, 분배 방 전달) 「영림원품목등록쪽에서 등록저장 버튼을 누르기 전까지는 입력폼쪽에 안나타나도록 해주세요」 —
+/* v536
    영림원품목등록 출처(bd.출처) 등록대기 문서를 입력폼에서 지우면(delMany · delBtn) 그 줄을 공개 보내기(NW_PATH/{이름}/제품/{조각})에서도 뺀다:
    줄·차례에서 그 열쇠 줄(+ 결과·못넘김 칸) · 외주계약 = 지운 계약 문서의 거래처⇥제품번호 선 · 재공품(자재·분류·구매단가 문서, bd.거래처 영림원품목등록) = 그 열쇠 줄.
    → 「입력폼 문서 없는 줄 = 넘길 줄」로 되살아나지 않음. 다음 영림원품목등록 「등록저장」(보내기다쓰기)이 다시 셈해 쓰면 그때 다시 넘길 줄. 완료 문서·다른 줄은 안 건드림. */
@@ -4020,7 +4020,7 @@ function nwDropRows(key,rows){
       z.forEach(function(r,i){if(r&&ks[r['열쇠']])gone.push(r['열쇠']);else{nz.push(r);nc.push(c[i]);}});if(!gone.length)return;n+=gone.length;
       var pairs=[[['줄'],nz],[['차례'],nc]];gone.forEach(function(k){if((d['결과']||{})[k]!==undefined)pairs.push([['결과',k],undefined]);if((d['못넘김']||{})[k]!==undefined)pairs.push([['못넘김',k],undefined]);});
       jobs.push(db.pubSet(pth(d),pairs));});}
-  return Promise.all(jobs).then(function(){return n;},function(e){console.warn('보내기 줄 빼기 못 함 '+name,e);flash('지운 줄을 영림원품목등록 보내기에서 빼지 못했습니다 — 입력폼에 다시 넘길 줄로 보이면 분배 방에 알려 주세요. '+errText(e),true);return 0;});
+  return Promise.all(jobs).then(function(){return n;},function(e){console.warn('보내기 줄 빼기 못 함 '+name,e);flash('지운 줄을 영림원품목등록 보내기에서 빼지 못했습니다. '+errText(e),true);return 0;});
 }
 function nwMerge(){if(!BD.base){return;}var ids={},add=[];NW_NAMES.forEach(function(n){var a=nwAssemble(n);if(a){ids[a.id]=1;add.push(a);}});BD.docs=BD.base.filter(function(d){return !ids[d.id];}).concat(add);}
 var RES_BOX=null;   /* v602 등록저장 결과(rcvRes) = 고칠 조각을 모아 한꺼번에(db.pubSets) · 밖(null) = 전처럼 바로 */
@@ -4040,7 +4040,7 @@ function bdVendors(){return (BD.docs||[]).filter(function(d){return d.id.charAt(
 function bdLive(d){return d['보내기']['줄'].filter(function(r){return r&&r['상태']==='보냄';});}
 /* v544 영림원보내기 줄의 문서 = 같은 거래처·열쇠 + 출처 「보드/엣지 매입현황」(출처 없는 옛 문서 포함) — 같은 열쇠의 구매+가공품목 문서(가공 줄 열쇠)는 그 줄 것이 아님 */
 function bdOwn(r,vn,k){var b=r&&r.bd;return !!b&&b['거래처']===vn&&(!b['출처']||b['출처']===BD_SRC)&&(k===undefined||b['열쇠']===k);}
-/* v309 사장님 11-20 「그러면 거래처가 해외거래처 일때 입력폼으로 가는 방향이 달라져야 하는거 아니야?」 → 「확인해서 이 자리에서 입력폼이 어느방향으로 움직일지 정해줘야지」
+/* v309
    거래처종류 = 폼 1 거래처등록 완료 문서 kinds(영림원 화면 안 엶) · 이름 = 보내기 줄 구매단가등록 구매거래처(없으면 보내기 문서 id).
    '해외' = 해외매입거래처 → 자재 외자 · 구매단가 직수입·외화 / '국내' = 국내매입거래처 → 자재 외자·구매단가 직수입·외화 아님 / '' = 모름·둘 다(막지 않음, 예전대로).
    등록대기 문서 bd.거래처종류 에 남김 — 뒤 월별 매입: 국내 = 구매(구매요청·품의·발주·입고) / 해외 = 수입(수입Order→Payment·Invoice→B/L→수입입고). 옛 문서(칸 없음) = 국내. */
@@ -4068,7 +4068,7 @@ function bdClsErrs(c,sm){   /* [{n:분류 칸 이름, m:까닭}] */
   var fw=clsFormErr('자재',c['대분류'],c['중분류'],c['소분류']);if(fw)e.push({n:/소분류/.test(fw)&&!/중분류/.test(fw)?'소분류':'중분류',m:fw});   /* v366 */
   return e;
 }
-/* v278 사장님 「같은 소분류 이름 막지 마」 — 같은 소분류 이름이 다른 대>중 밑에 있어도 막지 않고 「임시」만. 자재소분류는 「대 > 중 > 소」 경로로 저장(v26)이라 구분됨. 영림원이 같은 이름을 받는지는 첫 등록 때 확인 */
+/* v278 같은 소분류 이름이 다른 대>중 밑에 있어도 막지 않고 「임시」만. 자재소분류는 「대 > 중 > 소」 경로로 저장(v26)이라 구분됨. 영림원이 같은 이름을 받는지는 첫 등록 때 확인 */
 function bdClsTmp(c,sm){var s=bdTr((c||{})['소분류']),ps=s&&sm[s]?Object.keys(sm[s]):[];return ps.length>1?'같은 소분류 「'+s+'」 '+ps.length+'곳('+ps.join(' · ')+')':'';}
 function bdEntries(key,d){   /* 한 거래처 → 이 메뉴에 넣을 줄. 칸 값 = 보내기 칸 이름(영림원 화면 이름) = 폼 칸 label */
   var s=BYKEY[key],out=[];
@@ -4137,7 +4137,7 @@ function bdState(key,vn,e,ctx){
   st.ok=st.t!=='have'&&!E.length&&!st.why;
   return st;
 }
-/* v299 사장님 11-19 「자그럼 입력폼에서 해당 입력이 있는지 먼저 확인하고 선입력 되어야할것부터 순차적으로 입력작업이 되도록 해줘」
+/* v299
    있음 = 폼 erp_* 에 같은 것이 있음(분류 경로 · 자재번호+자재명 완료 · 구매거래처+품번+적용시작일) → 등록에서 빠짐(영림원 조회 안 함, 폼↔영림원 1:1).
    차례 = 분류(대 → 중 → 소) → 자재등록 → 구매단가등록. 자재는 그 자재소분류 분류가 폼에 완료일 때만, 구매단가는 그 품번 자재가 완료일 때만 차례 — 아니면 대기로 남김(기다림).
    분류 문서의 단계 = 폼 완료 분류에 대분류가 없으면 대 · 대>중이 없으면 중 · 그 밖 소. 대기 표 줄 = 차례(파랑) / 기다림(흐림), 까닭은 마우스. */
@@ -4169,7 +4169,7 @@ window.ERP_손=function(name){if(window.맞춤단추&&RCV_KEYS.indexOf(String(na
 function 미룸(k,말){var M=window.맞춤단추;if(머리없음||!M)return false;if(M.됨()){M.빼기(k);return false;}M.두기(k,말,function(){bdRedraw();});return true;}
 function 안미룸(k){if(window.맞춤단추)window.맞춤단추.빼기(k);}
 function bdRedraw(){if(머리없음)return;if(bdrDraw&&cur==='bdreg')bdrDraw();if(mixDraw&&cur==='bdmix')mixDraw();if(wipDraw&&cur==='materials')wipDraw();if(iwInDraw&&cur==='itemwcs')iwInDraw();if(yinDraw&&yinCfg(cur))yinDraw();quietly(function(){mixResSync();iwResSync();yinResSync();clearTimeout(NW_SKIP_T);NW_SKIP_T=setTimeout(function(){quietly(nwSkipSync);},2000);bdCopyPub();bdResSync();bdClsPub();bdFlowPub();});}   /* v287 결과·분류 목록 올리기 · v305 어느 메뉴에서든(읽힌 단계만) */
-/* v279 사장님 「이거 하나 연결로 모두 입력되게 입력폼에 준비해 달라」 — 거래처 하나 → 분류 → 자재등록 → 구매단가등록 대기를 한 번에.
+/* v279 거래처 하나 → 분류 → 자재등록 → 구매단가등록 대기를 한 번에.
    미리 보기(bdPlan) = 앞 단계에서 넘길 줄을 「있는 것」으로 치고(ctx.virt) 뒤 단계 빨간 줄을 셈 → 앞 단계가 빠진 줄은 뒤 단계에서도 빠짐(분류 없음·자재 없음).
    넘기기(bdRunAll) = 단계마다 실제 자료로 다시 셈해 차례로 넘김(dataPut 으로 앞 단계 문서가 바로 보임). 메뉴별 단추·알림은 그대로. */
 var BD_ORDER=['classes','materials','purprices'];
@@ -4204,16 +4204,16 @@ function bdPlan(vn,real,only,bad){   /* [{key,go:[{e,st}],skip:[{e,st}],have:N}]
   });
 }
 /* ---------- v281 구매자재 일괄등록 (기본입력 박스, 5 자재등록 다음) ----------
-   사장님 11-17 「입력폼에 구매자재 일괄등록 이라는 메뉴 만들어 이 양식(보드/엣지 매입현황 영림원보내기)을 받아 등록대기 시키게 하세요. 그 외 다른 부분에 세팅된 이 양식 받아주는 부분은 모두 삭제하세요.」
+
    화면 = ① 거래처 고르기 ② 확인 결과(넘길 N · 못 넘길 N · 못 넘길 줄과 이유) ③ 「등록대기」. 미리 보기 표·새 줄/바뀐 줄 배지 없음(v277~v280 세 메뉴의 단추·상자·「한 번에」 표는 지움).
    셈 = bdPlan(같은 거래처 분류 → 자재등록 → 구매단가등록, 앞 단계에서 함께 넘길 줄은 있는 것으로 봄) · 넘기기 = bdRun(단계마다 실제 자료로 다시 셈 → bdPushOne).
    이미 대기·진행중·완료이고 바뀌지 않은 줄 = 안 넘김(받은 기록 = 문서 bd 칸) · 바뀐 줄 = 대기·오류 문서면 고쳐 다시 대기, 진행중·완료면 못 넘길 줄(이유). 구매단가 = 마지막 단가만(BD.mode 'last', 임시). */
 var BDR={vn:'',msg:'',bad:false,busy:false,fail:'',done:false};   /* v306 done = 완료 표 펼침 */
-/* v284 사장님 「등록대기는 전부 들어가거나 전부 안 들어가게」(11-17 17:04 v281 로 양지데코 자재 17건만 들어가고 분류·구매단가는 안 들어간 일) —
+/* v284 (11-17 17:04 v281 로 양지데코 자재 17건만 들어가고 분류·구매단가는 안 들어간 일) —
    넘길 줄(bdPlan 미리 셈 그대로)을 한 트랜잭션(db.updateAll)으로: 새 줄 = 새 문서($set, id 를 미리 만듦) · 바뀐 줄 = 대기·오류 문서 고침.
    하나라도 실패(권한·그 사이 상태 바뀜·저장소 오류)하면 아무것도 안 남는다. createdAt 은 분류 → 자재 → 구매단가 차례로 1ms 씩. */
 function bdNewId(){var c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',a=new Uint8Array(20),s='';(window.crypto||window.msCrypto).getRandomValues(a);for(var i=0;i<20;i++)s+=c[a[i]%62];return s;}
-/* v287 사장님 「분류 규칙을 공유하고, 결과를 돌려주고, 오류건을 다시 보낼 수 있게」 —
+/* v287
    ① 결과: 공개 창고 발주역입력_영림원폼/{거래처} 의 `결과.{열쇠}` = {분류:{상태,이유,때}, 자재:{상태,이유,때,자재번호}, 구매단가:{상태,이유,때}}
       상태 = 대기·진행중·완료·오류(수정대기 → 대기) · 이유 = 오류일 때 agentNote(300자까지) · 때 = doneAt|updatedAt|createdAt.
       줄마다 이 메뉴의 셈과 같은 문서(bdDocOf)로 · 바뀐 칸만 칸 경로로(db.pubSet) · `보내기`·다른 칸 안 건드림 · 이 메뉴를 열어 둔 동안 자료가 바뀔 때.
@@ -4225,7 +4225,7 @@ function resSame(a,b){a=a||{};b=b||{};return ['상태','이유','때','자재번
 var RES_ONLY=null,RES_KEYS=null;   /* RES_KEYS = 그 문서들의 줄 열쇠 — 다른 줄은 찾아보지도 않음 */
 function resSkip(d){return !!RES_ONLY&&!(d&&RES_ONLY[d.id]);}
 function bdResOf(dd,mat){if(!dd)return null;var o={'상태':BD_RES_ST[dd.status]||'대기','이유':dd.status==='오류'?String(dd.agentNote||'').slice(0,300):'','때':String(dd.doneAt||dd.updatedAt||dd.createdAt||'')};if(mat)o['자재번호']=bdTr(dd.code);return o;}
-/* v305 사장님 11-20 「영림원에서 영림원 등록 대기중 되면 얘도 대기중되고 영림원 입력완료되면 얘도 입력완료되고 이렇게」 —
+/* v305
    이 메뉴를 안 열어도: 보내기를 늘 지켜보고, 어느 메뉴에서든 읽힌 단계(data 있음·읽기 실패 WERR 아님)만 맞춤(안 읽힌 단계 칸은 안 건드림).
    폼 창이 없을 때 = 입력 작업자가 상태를 바꾼 뒤 입력작업자/스크립트/결과맞추기.py(이 셈과 같음 — 바꾸면 둘 다). */
 var BD_ST_KEY={'분류':'classes','자재':'materials','구매단가':'purprices'};
@@ -4238,7 +4238,7 @@ function bdResSync(){
   if(!db||!db.pubSet||!BD.docs||!Object.keys(on).length)return;
   bdVendors().forEach(function(d){
     if(BD_RES_BUSY[d.id])return;
-    /* v307 사장님 11-20 「입력폼 신호는 대기 입력을 했을때 부터 받아오는거야」「고쳐」 — 결과는 이 메뉴에서 등록대기로 넘긴 줄(그 줄 열쇠가 든 bd 문서가 있는 줄)만.
+    /* v307 결과는 이 메뉴에서 등록대기로 넘긴 줄(그 줄 열쇠가 든 bd 문서가 있는 줄)만.
        넘긴 적 없는 줄은 같은 분류·자재가 폼에 완료로 있어도 결과 없음(옛 칸 지움). 세 단계가 다 읽혔을 때만 「안 넘김」으로 가름(아니면 그 줄은 안 건드림) */
     var sent=bdSentKeys(d.id),all=Object.keys(on).length===3;
     var R={},put=function(k,st,v){if(!v||!sent[k])return;(R[k]=R[k]||{})[st]=v;};
@@ -4247,7 +4247,7 @@ function bdResSync(){
     if(on['구매단가'])bdEntries('purprices',d).forEach(function(e){put(e.key,'구매단가',bdResOf(bdDocOf('purprices',d.id,e)));});
     var old=d['결과']||{},pairs=[];
     Object.keys(R).forEach(function(k){Object.keys(R[k]).forEach(function(st){if(!resSame((old[k]||{})[st],R[k][st]))pairs.push([['결과',k,st],R[k][st]]);});});
-    /* v304 사장님 11-20 「고쳐」(양지데코 영림원·폼 문서를 지웠는데 매입현황은 등록완료 14·오류건 3 그대로) — 보낼 줄인데 그 단계 폼 문서가 없으면 옛 결과 칸을 지움(= 아직 안 넣음) */
+    /* v304 (양지데코 영림원·폼 문서를 지웠는데 매입현황은 등록완료 14·오류건 3 그대로) — 보낼 줄인데 그 단계 폼 문서가 없으면 옛 결과 칸을 지움(= 아직 안 넣음) */
     bdLive(d).forEach(function(r){var k=r['열쇠'],o=old[k];if(!o||typeof o!=='object')return;if(!sent[k]&&!all)return;   /* v307 안 넘긴 줄 = 세 단계 다 읽혔을 때 모두 지움 */
       ['분류','자재','구매단가'].forEach(function(st){if((on[st]||!sent[k])&&o[st]&&!(R[k]&&R[k][st]))pairs.push([['결과',k,st],undefined]);});});
     if(!pairs.length)return 안미룸('결과 '+d.id);if(미룸('결과 '+d.id,d.id+' 결과'))return;
@@ -4265,7 +4265,7 @@ function bdClsPub(){
   BD_CLS_SIG=sig;
   db.pubSet(BD_PATH+'/_분류',[[['영림원'],{'줄':rows,'올린때':new Date().toISOString(),'출처':'입력폼 품목대중소분류정의(자재·완료)'}]]).catch(function(e){BD_CLS_SIG='';console.warn('분류 목록 못 씀',e);});
 }
-/* v313 사장님 11-20 「입력폼에 있는지 확인하고 확인된것들 드롭선택하게 해줘 중요한건 이번 한번이 아니라 이걸 계속 유지 할 수 있는 장치를 만들어야 한다는거야 …」
+/* v313
    공개 사본 BD_PATH/_공정흐름 = {줄:[흐름 이름], 올린때, 출처} — 공정흐름(erp_flows) status 완료·ylwGone 아님, 처음 저장한 차례(createdAt).
    발주역입력/영림원품목등록.html 공정흐름 드롭이 로그인 없을 때 이것을 onSnapshot 으로 읽음. 흐름이 바뀔 때마다(어느 메뉴에서든 refreshAll → bdRedraw) 다르면 씀.
    ⚠ 입력 작업자가 흐름 status 를 바꾸면 입력작업자/스크립트/결과맞추기.py 가 같은 셈으로 맞춤 — 셈을 바꾸면 거기도. 이름만(민감정보 없음). */
@@ -4316,7 +4316,7 @@ function bdRun(V,P){   /* 돌려줌 = {n} · 실패면 reject(아무것도 안 �
   });
 }
 var bdrDraw=null;
-/* v310 사장님 11-20 「아 그러지말고 일괄등록에서 일어난 일이니까 일괄등록에서 수정 할 수 있게 해줘」(MDF3T_N!26 오타) — 등록 상태 표(대기·오류·완료) 줄 「수정」.
+/* v310 등록 상태 표(대기·오류·완료) 줄 「수정」.
    완료 = 저장한 항목 「수정」과 같은 길(editOpen → editSave: 분류 clsEditSave · 자재번호 matEditSave · 그 밖 editPatch → 수정대기 · edit · editLog) — 구매단가도 이 길(품번 잠금).
    대기·오류 = 이 메뉴 bdPushOne 의 대기·오류 문서 고침과 같은 값 고침(normVals · fillDoc · status 대기 · agentNote 비움, bd 칸 그대로) · 진행중·수정대기·수정 오류는 못 고침(까닭 = 마우스).
    열린 수정 칸 = EDITING(저장한 항목과 같은 자리) — 저장·닫기 뒤 renderList 가 이 화면을 다시 그림. */
@@ -4326,7 +4326,7 @@ function bdEdWhy(k,dd){var st=dd.status||'대기';
   if(hasEdit(dd))return st==='오류'?'수정 오류 — 저장한 항목에서 되돌리기·취소':'수정대기 — 입력 작업자 처리 전';
   if(st==='진행중')return '진행중 — 입력 작업자가 넣는 중';
   return st==='완료'||st==='대기'||st==='오류'?'':st;}
-/* v311 사장님(분배 방 전달) — 일괄등록 「수정」으로 자재번호·품번을 고치면 매입현황 원본 줄도 같이: 공개 `발주역입력_영림원폼/{bd.거래처}`
+/* v311 으로 자재번호·품번을 고치면 매입현황 원본 줄도 같이: 공개 `발주역입력_영림원폼/{bd.거래처}`
    ① `보내기.줄`(열쇠 = bd.열쇠) 자재등록.자재번호(자재만)·구매단가등록.품번 = 옛 번호면 새 번호 → 그 줄 지문(보드매입현황 지문셈과 같은 셈, 11-20 140줄 모두 같음 확인)·고친때 · 보내기 판 +1·고친때
    ② `줄`(보드매입현황 고친 칸, 품목\t규격) 값.m_code = 새 번호(자재만 — 그쪽 품번은 자재번호를 따름) — 안 하면 보드매입현황이 다음 저장 때 옛 번호로 다시 셈.
    옛 번호와 다른 값이 이미 들어 있으면 안 건드림 · 한 트랜잭션(db.pubTx) · 수정 취소 때는 되돌리지 않음. 실패해도 폼 저장은 그대로(알림만). */
@@ -4430,7 +4430,7 @@ function renderBdReg(){
     var hv=P.map(function(g){return g.rows.filter(function(x){return x.st.t==='have'&&x.st.doc&&x.st.doc.status==='완료';}).length;});hv.n=hv.reduce(function(a,b){return a+b;},0);
     var vk=bdVkind(d.id);   /* v309 거래처종류(폼 거래처등록) */
     var cnt=h('div',{class:'lsinfo bdrcnt'},vk?h('span',{},vk+'매입거래처'):'',h('span',{},'넘길 '+go),h('span',{class:skip.length?'bdbad':''},'못 넘길 '+skip.length));   /* v299 폼에 완료로 있음 = 등록에서 빠짐(대기·오류로 넘긴 줄은 아래 표) */
-    /* v282 사장님 「아니 양지데코 누르면 뭐가 등록될지는 보여줘야 될거아냐」 — 등록될 줄을 단계별로(영림원 칸 이름 그대로) · 못 넘길 줄과 이유 · 이미 넘김은 접어 둠. 표는 .tw 안 가로 스크롤 + 위 스크롤 줄(hbarFor) */
+    /* v282 등록될 줄을 단계별로(영림원 칸 이름 그대로) · 못 넘길 줄과 이유 · 이미 넘김은 접어 둠. 표는 .tw 안 가로 스크롤 + 위 스크롤 줄(hbarFor) */
     var tbl=function(heads,rows){var tw=h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},heads.map(function(x){return h('th',{},x);}))),h('tbody',{},rows)));return [hbarFor(tw),tw];};
     var F=function(k,ks){return ks.map(function(c){return (BYKEY[k].fields.filter(function(f){return f.k===c;})[0]||{}).label||c;});};
     var BDR_COLS={classes:['big','mid','name'],materials:['name','code','spec','unit','small'],purprices:['code','name','price','from']};
@@ -4442,7 +4442,7 @@ function renderBdReg(){
         return h('tr',{},ks.map(function(c,j){var hv=D0&&j<2&&j<lv;return h('td',hv?{class:'bdhave',title:BD_LV[j]+' 있음(등록완료)'}:{},bdTr(x.e.vals[c]));}));})));});
     if(skip.length){parts.push(h('h3',{class:'bdrh bdbad'},'못 넘길 줄 '+skip.length));
       parts=parts.concat(tbl(['단계','줄','이유'],skip.map(function(o){return h('tr',{},h('td',{},BYKEY[o.k].title),h('td',{},bdLab(o.k,o.x.e)),h('td',{class:'bdwhy bad'},bdWhy(o.x.st)));})));}
-    /* v285 사장님 「입력폼에 구매자재 일괄등록 등록대기 상태 시 어떤 것들이 등록대기 상태인지 보여야 함」 — v283 「이미 있음」 접힘을 이 표 하나로 합침.
+    /* v285 v283 「이미 있음」 접힘을 이 표 하나로 합침.
        그 거래처 문서 = 넘긴 기록(bd.거래처)이 있는 것 + 보내기 줄과 같은 것으로 맞춘 문서(다른 곳에서 저장한 것 포함) · 대기·진행중·완료·오류·수정대기 모두 · 단계 차례 */
     var STC={classes:['big','mid','name'],materials:['code','name','spec','unit','small'],purprices:['code','name','price','from']},sr=[],seen={};
     P.forEach(function(g){var ds=[];
@@ -4450,13 +4450,13 @@ function renderBdReg(){
       (data[g.key]||[]).forEach(function(dd){if(dd.id&&((dd.bd&&dd.bd['거래처']===d.id)||(!dd.bd&&g.key==='purprices'&&dd.status==='완료'&&bdTr(dd.vendor)===d.id))&&!seen[g.key+dd.id]){seen[g.key+dd.id]=1;ds.push(dd);}});   /* v549 손으로 넣은 완료 구매단가(bd 없음 · 구매거래처 = 이 거래처)도 완료 묶음에 */
       ds.sort(function(x,y){return String(x.createdAt||'')<String(y.createdAt||'')?-1:1;});
       ds.forEach(function(dd){sr.push({k:g.key,d:dd,st:dd.status||'대기'});});});
-    /* v286 사장님 「입력폼 구매자재 일괄등록에서 업체별로 입력완료된 건은 완료 목록으로, 오류 건은 오류로, 대기 건은 대기로 따로 관리되게 해줘」
+    /* v286
        — 위 「등록 상태」 표 하나를 status 그대로 셋으로 나눔: 대기(대기·진행중·수정대기) · 오류(이유 = agentNote) · 완료 */
-    var SG=[{n:'대기',f:function(st){return st!=='오류'&&st!=='완료';}},{n:'오류',f:function(st){return st==='오류';}},{n:'완료',f:function(st){return st==='완료';}}];   /* v349 완료 뺌 → v548(12-09) 사장님 「구매+가공품 34건: 이거 완료상태 어디서 볼 수 있는데」 · 「이게 구매자재 일괄등록 에 있어야 되는거 아니야?」 — 완료 묶음 다시(v306 처럼 처음 접힘 · 보기만, 수정 단추 없음) */
+    var SG=[{n:'대기',f:function(st){return st!=='오류'&&st!=='완료';}},{n:'오류',f:function(st){return st==='오류';}},{n:'완료',f:function(st){return st==='완료';}}];   /* v349 완료 뺌 → v548(12-09) 완료 묶음 다시(v306 처럼 처음 접힘 · 보기만, 수정 단추 없음) */
     if(sr.length){
       parts.push(h('div',{class:'lsinfo bdrcnt'},SG.map(function(G){var n=sr.filter(function(o){return G.f(o.st);}).length;return h('span',{class:G.n==='오류'&&n?'bdbad':''},G.n+' '+n);})));
       SG.forEach(function(G){var rs=sr.filter(function(o){return G.f(o.st);});if(!rs.length)return;var bad=G.n==='오류',wt=G.n==='대기';
-        /* v306 사장님 「구매자재 일괄등록   완료건은 눌렀을때 보이게 해줘 펼쳐놓지 말라고」 — 완료 표는 처음 접힘, 머리 누르면 펼침/접힘(거래처 바꿈·화면 다시 열면 접힘) */
+        /* v306 완료 표는 처음 접힘, 머리 누르면 펼침/접힘(거래처 바꿈·화면 다시 열면 접힘) */
         if(G.n==='완료'){var op=BDR.done,tg=function(){BDR.done=!BDR.done;draw();};
           parts.push(h('h3',{class:'bdrh bdfold',role:'button',tabindex:'0','aria-expanded':op?'true':'false',on:{click:tg,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg();}}}},(op?'▾ ':'▸ ')+G.n+' '+rs.length));
           if(!op)return;}
@@ -4511,7 +4511,7 @@ function renderBdReg(){
     vRow,res,h('div',{class:'row'},goBtn,msg)));
   draw();
 }
-/* v547(12-09) 사장님 「구매+가공품 34건: 이거 완료상태 어디서 볼 수 있는데」 · 「이게 구매자재 일괄등록 에 있어야 되는거 아니야?」 · 「34건뿐만 아니라 관련 기등록 자재들도 보여야지」 —
+/* v547(12-09)
    구매자재 일괄등록 거래처 화면 아래 = 그 거래처 구매+가공품목 조합(_가공품목_{거래처} 보내기 줄)마다 단계 상태(품목대중소분류정의·자재등록·구매단가등록 — mixState 그대로, 완료 포함)
    + 관련 자재(원장 · 가공품 · 같은 열쇠로 영림원보내기에서 넘긴 일반가공 자재) = 입력폼 자재등록 문서(영림원 불러옴 포함) 상태. 보기만 · 저장값·등록 흐름 안 바꿈 · 모든 거래처 같은 코드 */
 function bdMixView(vn,tbl){
@@ -4543,8 +4543,8 @@ function bdMixView(vn,tbl){
     return h('tr',{},h('td',{},x.kind),h('td',{},x.code),h('td',{},bdTr(d.name)),h('td',{},bdTr(d.spec)),h('td',{},bdTr(d.unit)),h('td',{},bdTr(d.asset)),h('td',{},chip(d.status||'')));})));
 }
 /* ---------- v314 「구매+가공품목」 (기본입력 · 구매자재 일괄등록 다음) · v315 신규 받기 · 상태 돌려줌 · 완료 사본 ----------
-   v314 사장님 11-21 「좋아 그럼 구매+가공품목이라는 등록을 각 거래처에 따로 두고, 이곳에서 출발한 발주는 그렇게 처리되도록 현재 가공품목등록의 제목을 바꾸고 페이지를 개선해봐. 입력폼에도 지금 내용을 받아줄 수 있게 해주고」.
-   v315 사장님 11-21(분배 방에서 맞춘 것): 원장·분류·공정·공정흐름 칸이 입력폼 완료가 아니면 노랑(신규) → 입력폼이 「등록해야 할 것」으로 알아서 받음 · 상태(등록대기·진행중·등록완료·오류)를 매입현황에 똑같이 · 완료 정보는 늘 실시간.
+   v314
+   v315 사용자 11-21: 원장·분류·공정·공정흐름 칸이 입력폼 완료가 아니면 노랑(신규) → 입력폼이 「등록해야 할 것」으로 알아서 받음 · 상태(등록대기·진행중·등록완료·오류)를 매입현황에 똑같이 · 완료 정보는 늘 실시간.
    구매+가공품목 = 거래처가 원장(민판 등)을 스스로 대고 가공(예: 백색코)해서 납품 · 명세서엔 원장 줄·가공 줄이 따로 · 가공품 = 재공품(11-21 영림원 시험).
    읽는 곳(읽기만) = 공개 창고 BD_PATH/_가공품목_{거래처} 의 `보내기` {판,고친때,줄:[{열쇠,상태,지문,가공{납품제품명,규격,구매거래처,단가},
      원장{자재번호,자재명,규격,기준단위,대분류,중분류,소분류,단가,구매거래처,신규},공정{공정명,신규},공정흐름{이름,신규},
@@ -4553,7 +4553,7 @@ function bdMixView(vn,tbl){
    ② 결과 = 공개 _가공품목_{거래처}.결과.{열쇠}.{원장분류|원장|공정|공정흐름|분류|자재} = {상태,이유,때} (mixResSync — 어느 메뉴에서든, 결과맞추기.py 도 같은 셈).
    ③ 완료 사본(매입현황이 로그인 없을 때 실시간으로 받음): _자재 {줄:[{자재번호,자재명,규격,기준단위,품목자산분류,대분류,중분류,소분류}]} · _공정 {줄:[공정명]} (· 이미 있는 _분류.영림원 · _공정흐름).
    ④ 「묶음 발주」 = 같은 날 이 순서: 1 원장 구매발주·구매납품(그 거래처 창고) → 2 가공 외주발주·외주납품(가공품 재공품 생김) → 3 자재이동(재단업체 창고).
-      폼 문서 = erp_purchases 대기 한 장 + `mix` 칸 — 입력 작업자가 이 문서에서 1→2→3 을 같은 날 넣음(AGENTS 3-10 · 사장님-규칙). 새 컬렉션·규칙 바꿈 없음.
+      폼 문서 = erp_purchases 대기 한 장 + `mix` 칸 — 입력 작업자가 이 문서에서 1→2→3 을 같은 날 넣음(AGENTS 3-10 · 업무-규칙). 새 컬렉션·규칙 바꿈 없음.
       ⚠ 임시: 원장 창고 = 거래처 이름(등록 방법 1단계 「같은 이름의 창고」) · 재단업체 창고 = PUR_WHS · 반제품 품번 = 손으로 · 원장·가공 수량 따로. */
 var MIX_PRE='_가공품목_',MIX_SRC='구매+가공품목';
 var MIX={vn:'',busy:false,msg:'',bad:false,fail:'',open:'',f:{}};
@@ -4563,7 +4563,7 @@ var mixDraw=null;
 var WIP_ID='_재공품_영림원품목등록',WIP_VN='영림원품목등록',WIP_SRC='영림원품목등록';
 function mixSrcOf(vn){return vn===WIP_VN?WIP_SRC:MIX_SRC;}
 function mixIdOf(vn){return vn===WIP_VN?WIP_ID:MIX_PRE+vn;}
-/* v399(12-03) 사장님 「이곳은 이제 구매품 등록하는곳이 아닌 …」 — 진아산업 단가표는 구매품 보내기가 없어짐: 옛 보내기 줄(창고에 남음)을 구매+가공품목 받기·결과·발주에서 뺌 */
+/* v399(12-03) 진아산업 단가표는 구매품 보내기가 없어짐: 옛 보내기 줄(창고에 남음)을 구매+가공품목 받기·결과·발주에서 뺌 */
 function mixVendors(all){var ok=function(d){return d['보내기']&&Array.isArray(d['보내기']['줄']);};
   var a=(BD.docs||[]).filter(function(d){return d.id.indexOf(MIX_PRE)===0&&d.id!==MIX_PRE+'진아산업'&&ok(d);}).map(function(d){return {vn:d.id.slice(MIX_PRE.length),d:d};}).sort(function(a,b){return a.vn.localeCompare(b.vn,'ko');});
   if(all)(BD.docs||[]).forEach(function(d){if(d.id===WIP_ID&&ok(d))a.push({vn:WIP_VN,d:d});});
@@ -4571,7 +4571,7 @@ function mixVendors(all){var ok=function(d){return d['보내기']&&Array.isArray
 function mixRows(d){return d['보내기']['줄'].filter(function(r){return r&&r['상태']==='보냄';});}
 function mixDoc(st,vn,k){var src=mixSrcOf(vn);return (data[MIX_KEY[st]]||[]).filter(function(x){var b=x.bd;if(!b||b['출처']!==src||b['거래처']!==vn||(b['단계']||'')!==st)return false;var y=b['열쇠'];return Array.isArray(y)?y.indexOf(k)>=0:y===k;}).sort(bdOld)[0]||null;}
 /* 단계 문서 — 이 줄이 넘긴 문서, 없으면 같은 값(분류 경로·자재번호·공정·흐름 이름)의 문서(오류 뺌 — 다른 줄·다른 곳에서 넘긴 것) */
-function mixStageDoc(st,vn,r){return mixDoc(st,vn,r['열쇠']);}   /* v316 사장님 「아까 구매+가공품 화면에서 내가 고치라고 했던 것만 고쳐」 — 결과 = 이 줄이 넘긴 문서만(같은 값 다른 문서로 채우던 것 뺌) */
+function mixStageDoc(st,vn,r){return mixDoc(st,vn,r['열쇠']);}   /* v316 결과 = 이 줄이 넘긴 문서만(같은 값 다른 문서로 채우던 것 뺌) */
 function mixPP(vn,r){var p=r['구매단가등록'];if(!p)return null;p=Object.assign({},p);if(!bdTr(p['구매거래처']))p['구매거래처']=vn;return p;}   /* v365 */
 function mixPurHand(vn,r){var pp=mixPP(vn,r),d=pp&&mixPurDone(pp);return d&&!d.bd?d:null;}   /* v391 손으로 넣은 완료 구매단가(bd 없음) = 구매거래처+품번 */
 function mixPurDone(pp){var v=bdTr(pp['구매거래처']),cd=bdTr(pp['품번']);return v&&cd?(data.purprices||[]).filter(function(x){return x.status==='완료'&&!ylwGone(x)&&bdTr(x.vendor)===v&&bdTr(x.code)===cd;})[0]||null:null;}
@@ -4589,8 +4589,8 @@ function mixPlan(vn,r){
   var clsV=function(x){return {kind:'자재',big:bdTr(x['대분류']),mid:bdTr(x['중분류']),name:bdTr(x['소분류']),use:true};};
   var matV=function(x,asset,state){var v={};BYKEY.materials.fields.forEach(function(f){v[f.k]=fieldDef(f);});
     return Object.assign(v,{name:bdTr(x['자재명']),code:bdTr(x['자재번호']),spec:bdTr(x['규격']),asset:asset,state:state,unit:bdTr(x['기준단위']),small:bdPath(x)});};
-  /* v368 사장님 「이걸 바꿔야 하는 거 아니야? 원장이 외부 원장이라고」 — 원장분류·원장은 이 길로 안 넘김(원장 = 그 업체 영림원보내기에서 등록 · 이 줄은 짝만 — 보드매입현황 v1.59.2 는 입력폼 완료 원장만 보냄) */
-  /* v365 사장님(11-28) 「한 장의 BOM 아래에 … ① 원장 한 장 … ② 가공 한 장 = 현진 명세의 가공 줄 품목」 · 「재단으로 바꾸세요」 — 구매+가공 = 원장 + 가공 자재(둘 다 원자재) · 재공품 공정·공정흐름은 더 안 넘김(영림원품목등록 재공품 받기는 원래 공정·공정흐름 없음) · 가공 자재 구매단가(보내기 구매단가등록 · 구매거래처 빈칸 = 이 거래처) */
+  /* v368 원장분류·원장은 이 길로 안 넘김(원장 = 그 업체 영림원보내기에서 등록 · 이 줄은 짝만 — 보드매입현황 v1.59.2 는 입력폼 완료 원장만 보냄) */
+  /* v365 구매+가공 = 원장 + 가공 자재(둘 다 원자재) · 재공품 공정·공정흐름은 더 안 넘김(영림원품목등록 재공품 받기는 원래 공정·공정흐름 없음) · 가공 자재 구매단가(보내기 구매단가등록 · 구매거래처 빈칸 = 이 거래처) */
   if(!mixClsHave(c)){add('분류',clsV(c));var fc=clsFormErr('자재',c['대분류'],c['중분류'],c['소분류']);if(fc)why.push('분류 '+fc);}   /* v366 */
   if(!mixMatDone(m['자재번호']))add('자재',matV(Object.assign({},m,{'대분류':c['대분류'],'중분류':c['중분류'],'소분류':c['소분류']}),bdTr(m['품목자산분류'])||'재공품',bdTr(m['자재상태'])||'사용'));
   var pp=mixPP(vn,r);if(pp&&!mixPurDone(pp)){var pv={};BYKEY.purprices.fields.forEach(function(f){pv[f.k]=bdTr(pp[f.label]);});add('구매단가',pv);}
@@ -4638,17 +4638,17 @@ function bdCopyPub(){
     db.pubPut(BD_PATH+'/'+x[1],{'줄':rows,'올린때':new Date().toISOString(),'출처':x[3]}).then(function(){},function(e){if(x[4]==='m')BD_MAT_SIG='';else BD_PROC_SIG='';console.warn(x[1]+' 사본 못 씀',e);});});
 }
 /* 묶음 발주를 누를 수 있나 — 못 누르면 까닭 */
-/* v365 사장님 「발주·입고는 현진 명세 그대로 원장 줄·가공 줄 두 줄」 · 「원장은 현진에서 또는 다른 업체에서 살 수 있어」 — 묶음 발주 = 구매발주 두 줄(원장 = 그 원장 매입처 · 가공 = 이 거래처, 수량 1:1) */
+/* v365 묶음 발주 = 구매발주 두 줄(원장 = 그 원장 매입처 · 가공 = 이 거래처, 수량 1:1) */
 function mixOrdWhy(vn,r){
   var w=[];['원장','자재','구매단가'].forEach(function(st){if(mixState(st,vn,r).t!=='완료')w.push(st+' 등록완료 아님');});
   if(!mixPurOf((r['원장']||{})['자재번호']))w.push('원장 구매단가 등록완료 아님 — 원장 매입처를 모름');
   if(!canCol('erp_purchases','w'))w.push('구매 입력 쓰기 권한 없음');
   return w;
 }
-/* v318 사장님 11-21 「그래 그 구조를 진작에 맞춰놔야하고 난 지금 이 구매+가공품목의 이 표가 맞는거냐고 묻고있잖아」 — 구매자재 일괄등록(renderBdReg)과 같은 구조:
+/* v318 구매자재 일괄등록(renderBdReg)과 같은 구조:
    거래처 → 숫자 줄(넘길 · 못 넘길 · 있음) → 영림원 화면별 등록될 줄 표(1. 품목대중소분류정의 · 2. 자재등록 · 공정등록 · 공정흐름유형등록 — 넘길 것만, 이미 입력폼에 있는 원장·공정은 안 나옴)
    → 못 넘길 줄(단계·줄·이유) → 대기·오류·완료 표(이 메뉴로 넘긴 문서, 완료 접힘) → 「등록대기 N건」. 묶음 발주는 그 아래 따로(v314 그대로). */
-var MIX_SCR=[{k:'classes',t:'품목대중소분류정의',st:['원장분류','분류'],cols:['big','mid','name']},{k:'materials',t:'자재등록',st:['원장','자재'],cols:['name','code','spec','unit','small']},{k:'processes',t:'공정등록',st:['공정'],cols:['name']},{k:'flows',t:'공정흐름유형등록',st:['공정흐름'],cols:['name']},{k:'purprices',t:'구매단가등록',st:['구매단가'],cols:['vendor','code','name','spec','unit','price']}];   /* v391 사장님 「고쳐 주세요」 — 구매단가도 넘김(분류 → 자재 → 구매단가) */
+var MIX_SCR=[{k:'classes',t:'품목대중소분류정의',st:['원장분류','분류'],cols:['big','mid','name']},{k:'materials',t:'자재등록',st:['원장','자재'],cols:['name','code','spec','unit','small']},{k:'processes',t:'공정등록',st:['공정'],cols:['name']},{k:'flows',t:'공정흐름유형등록',st:['공정흐름'],cols:['name']},{k:'purprices',t:'구매단가등록',st:['구매단가'],cols:['vendor','code','name','spec','unit','price']}];   /* v391 구매단가도 넘김(분류 → 자재 → 구매단가) */
 function mixScrT(k){return (MIX_SCR.filter(function(x){return x.k===k;})[0]||{}).t||k;}
 function renderMix(){
   bulk=null;listBox=null;listBox2=null;sheetDraw=null;ifRefresh=null;form=null;MIX.open='';MIX.done=false;
@@ -4674,7 +4674,7 @@ function renderMix(){
         if(x.x.st.t==='new'&&seen[id]){var f=seen[id].e;if(x.k==='classes')f.keys=f.keys.concat(x.x.e.keys);else f.key=[].concat(f.key,x.x.e.key);return;}seen[id]=x.x;g.go.push(x.x);});});});
       if(g.go.length)P.push(g);});
     var go=P.reduce(function(a,g){return a+g.go.length;},0);
-    /* v337 사장님 11-25 「구매 가공품목 등록완료건 - 구매+가공품에 대한 완료가 보이게 해주고 나머지 대중소 분류 공정은 해당 폼쪽으로 완료 가 나타나게 해주세요」 — 완료 = 구매+가공품 한 줄(원장+가공 = 재공품) 단위: 그 줄 단계(원장분류·원장·공정·분류·자재)가 모두 폼 완료. 단계 문서 완료는 이 메뉴에 따로 안 늘어놓음(분류·자재·공정 메뉴 쪽) */
+    /* v337 완료 = 구매+가공품 한 줄(원장+가공 = 재공품) 단위: 그 줄 단계(원장분류·원장·공정·분류·자재)가 모두 폼 완료. 단계 문서 완료는 이 메뉴에 따로 안 늘어놓음(분류·자재·공정 메뉴 쪽) */
     var MIX_DONE_ST=['원장분류','원장','공정','분류','자재'],doneRows=rows.filter(function(r){return MIX_DONE_ST.every(function(st){return mixState(st,V.vn,r).t==='완료';});});
     var have=doneRows.length;
     parts.push(h('div',{class:'lsinfo bdrcnt'},h('span',{},'넘길 '+go),h('span',{class:skip.length?'bdbad':''},'못 넘길 '+skip.length)));
@@ -4689,7 +4689,7 @@ function renderMix(){
     var STC={classes:['big','mid','name'],materials:['code','name','spec','unit','small'],processes:['name'],flows:['name'],purprices:['vendor','code','name']},sr=[];
     MIX_SCR.forEach(function(S){(data[S.k]||[]).forEach(function(dd){var b=dd.bd;if(b&&b['출처']===MIX_SRC&&b['거래처']===V.vn&&dd.status!=='완료')sr.push({k:S.k,d:dd,st:dd.status||'대기'});});});   /* v337 완료 문서는 줄 단위(아래) */
     sr.sort(function(x,y){return String(x.d.createdAt||'')<String(y.d.createdAt||'')?-1:1;});
-    var SG=[{n:'대기',f:function(st){return st!=='오류'&&st!=='완료';}},{n:'오류',f:function(st){return st==='오류';}}];   /* v349 사장님 「근데 왜 구매자재 일괄등록에 엘데코 품목대중소분류정의 완료 건이 보이냐」 — 묶음 화면 = 아직 안 끝난 것만(완료 건·「있음」 수는 그 메뉴·시트로 보기에서만) */
+    var SG=[{n:'대기',f:function(st){return st!=='오류'&&st!=='완료';}},{n:'오류',f:function(st){return st==='오류';}}];   /* v349 묶음 화면 = 아직 안 끝난 것만(완료 건·「있음」 수는 그 메뉴·시트로 보기에서만) */
     if(sr.length){
       parts.push(h('div',{class:'lsinfo bdrcnt'},SG.map(function(G){var n=G.n==='완료'?doneRows.length:sr.filter(function(o){return G.f(o.st);}).length;return h('span',{class:G.n==='오류'&&n?'bdbad':''},G.n+' '+n);})));
       SG.forEach(function(G){var rs=sr.filter(function(o){return G.f(o.st);});var bad=G.n==='오류';
@@ -4703,7 +4703,7 @@ function renderMix(){
         parts=parts.concat(tbl(bad?['단계','내용','이유']:['단계','내용','상태'],rs.map(function(o){var dd=o.d;
           return h('tr',{},h('td',{},mixScrT(o.k)),h('td',{},STC[o.k].map(function(c){return bdTr(dd[c]);}).filter(Boolean).join(' · ')),
             bad?h('td',{class:'bdwhy bad'},dd.agentNote||''):h('td',{},h('span',{class:'chip '+o.st},o.st)));})));});}
-    /* v559 사장님 12-13 「입력폼 - 구매+가공품목에 발주목록에 생성되는것들 현진박스로 옮기고 이곳에서 등록완료된 자재로 남아있게 해 꼭 등록저장해야될 목록처럼 보이잖아」 — 묶음 발주 줄·발주 칸·발주 내역 표 뺌 → 거래처 구매 박스(vbPurList: 가공 줄 구매거래처 박스, 5 자재등록 완료 자재만) */
+    /* v559 묶음 발주 줄·발주 칸·발주 내역 표 뺌 → 거래처 구매 박스(vbPurList: 가공 줄 구매거래처 박스, 5 자재등록 완료 자재만) */
     swapKeep(res,parts,V.vn);
     if(MIX.fail)res.prepend(h('div',{class:'bdrfail'},MIX.fail));
     var noPerm=P.map(function(g){return g.key;}).filter(function(k){return !canCol('erp_'+k,'w');});
@@ -4761,7 +4761,7 @@ function wipInOne(fl){
     var sr=[];['classes','materials'].forEach(function(k){(data[k]||[]).forEach(function(dd){var b=dd.bd;if(b&&b['출처']===WIP_SRC&&(k!=='materials'||nwIn(F,fl,dd.code)))sr.push({k:k,d:dd,st:dd.status||'대기'});});});
     sr.sort(function(x,y){return String(x.d.createdAt||'')<String(y.d.createdAt||'')?-1:1;});
     if(fl==='조혼'&&sr.some(function(o){return o.k==='materials'&&o.st!=='완료';}))box.hidden=false;   /* 조혼 재공품 대기·오류 표가 늘 숨던 것(v556 뒤 rows 는 화면에서 늘 빈 목록) */
-    var SG=[{n:'대기',f:function(st){return st!=='오류'&&st!=='완료';}},{n:'오류',f:function(st){return st==='오류';}}];   /* v349 사장님 「근데 왜 구매자재 일괄등록에 엘데코 품목대중소분류정의 완료 건이 보이냐」 — 묶음 화면 = 아직 안 끝난 것만(완료 건·「있음」 수는 그 메뉴·시트로 보기에서만) */
+    var SG=[{n:'대기',f:function(st){return st!=='오류'&&st!=='완료';}},{n:'오류',f:function(st){return st==='오류';}}];   /* v349 묶음 화면 = 아직 안 끝난 것만(완료 건·「있음」 수는 그 메뉴·시트로 보기에서만) */
     if(sr.length){
       parts.push(h('div',{class:'lsinfo bdrcnt'},SG.map(function(G){var n=sr.filter(function(o){return G.f(o.st);}).length;return h('span',{class:G.n==='오류'&&n?'bdbad':''},G.n+' '+n);})));
       SG.forEach(function(G){var rs=sr.filter(function(o){return G.f(o.st);});if(!rs.length)return;
@@ -4852,7 +4852,7 @@ function iwGridBox(){
         if(lk)return h('tr',{class:'yglock',title:l.status||''},h('td',{},ygT(l.wc)),h('td',{},wi.kind),h('td',{},wi.vendor),h('td',{},ygT(l.tunit)),h('td',{class:'n'},ygT(l.time)),h('td',{class:'n'},iwRank(l)),h('td',{},h('span',{class:'chip '+(l.status||'대기')},l.status||'대기')));
         var wcSel=h('select',{'aria-label':'워크센터',on:{change:function(){if(!wcSel.value){if(l.id)Y.dels[l.id]=1;else{var a=Y.adds[pk];a.splice(a.indexOf(l),1);}Y.msg='';draw();return;}set(l,'wc',wcSel.value);}}},
           [h('option',{value:''},'')].concat(uniq(opts.concat(ygT(l.wc)?[ygT(l.wc)]:[])).map(function(w){return h('option',{value:w,selected:w===ygT(l.wc)},w);})));
-        var tuSel=h('span',{title:'사장님 12-01 「분,1 로 모든상황 통일」 — 고정'},IW_TU),tm=h('span',{title:'사장님 12-01 「분,1 로 모든상황 통일」 — 고정'},IW_TM);   /* v395 고정(저장 = normVals 가 분 · 1) */
+        var tuSel=h('span',{title:'고정'},IW_TU),tm=h('span',{title:'고정'},IW_TM);   /* v395 고정(저장 = normVals 가 분 · 1) */
         var rk=h('input',{type:'number',min:1,step:1,value:ygT(l.rank),'aria-label':'우선순위',on:{input:function(){if(rk.value!==ygT(l.rank))sv.disabled=Y.busy||!canCol('erp_itemwcs','w');},change:function(){set(l,'rank',rk.value);}}});   /* input = 첫 고침 뒤 바로 누를 수 있게(칸을 나갈 때 draw 가 다시 정함) */
         return h('tr',{},c('wc',wcSel),h('td',{},wi.kind),h('td',{},wi.vendor),c('tunit',tuSel),c('time',tm),c('rank',rk),h('td',{},l.id?h('span',{class:'chip '+(l.status||'대기')},l.status||'대기'):''));});
       var nr=h('select',{'aria-label':'워크센터 더하기',on:{change:function(){if(!nr.value)return;var n=L.length+1,a=Y.adds[pk]=Y.adds[pk]||[];
@@ -4923,10 +4923,10 @@ function imGridBox(form){
    줄 = 메뉴 칸 묶음(칸 이름 = 이 메뉴 칸 글자 → 칸 키는 글자로 찾음) → 그 메뉴 대기 한 장(bdRun, bd.출처 「영림원품목등록」·열쇠·지문). 워크센터(11)는 iwInBox, 재공품(6)은 wipInBox.
    이미 넘긴 문서: 대기·오류 + 지문 다름 = 고쳐 다시 대기 · 완료·진행중 = 그대로(상태만) · 다른 길로 같은 건(같은 품번 등)이 있으면 넘기지 않고 그 상태만(완료 = 표시만).
    임시 칸(보내는 쪽이 빈칸으로 보낸 필수 칸) = 이 메뉴 칸 처음 값이 있으면 그 값 + 노랑(마우스), 없으면 필수 빠짐. 못 넘김 = 필수 빠짐 · 그 메뉴 검사(check·saveCheck) — 빨강 줄, 까닭 = 마우스. */
-/* v340 사장님 11-26 「현재 완료된 품목을 폐기 상태가 연동되도록 하고 해당 품번이 다시 입력 시도될 때 알아차릴 수 있게 해줘」.
+/* v340
    영림원은 품목상태 「폐기」 품목의 품번을 다시 못 씀(500215·500259 「중복된 품번 ○○이(가) 입력되었습니다.」, 11-26 시험) → 같은 품번 = 못 넘김·저장 막음(빨강, 까닭 = 영림원 문구). */
 function itemScrap(code,id){var c=ygT(code);if(!c)return null;return (data.items||[]).filter(function(x){return x.id!==id&&x.status==='완료'&&!ylwGone(x)&&ygT(x.state)==='폐기'&&ygT(x.code)===c;})[0]||null;}
-/* v342 사장님 「폐기가 확인된 곳에서 품번을 변경할 수 있게 해줘야지」 — 받기 상세 품번 칸 = 입력 → 영림원품목등록 손 값 _입력/_공통 #품번바꿈 {번@원래 품번: 새 품번}(영림원품목등록 v2.126.0 과 같은 자리) · 그 쪽이 그 줄과 쓰는 곳 모두 새 품번으로 다시 보냄 */
+/* v342 받기 상세 품번 칸 = 입력 → 영림원품목등록 손 값 _입력/_공통 #품번바꿈 {번@원래 품번: 새 품번}(영림원품목등록 v2.126.0 과 같은 자리) · 그 쪽이 그 줄과 쓰는 곳 모두 새 품번으로 다시 보냄 */
 var SCRAP_IN='artifacts/vivivic-4b7ef/public/data/발주역입력_영림원품목등록_입력';
 function scrapInput(code){
   var c=ygT(code),inp=h('input',{type:'text',value:c,autocomplete:'off','aria-label':'품번',class:'mono'});
@@ -4941,7 +4941,7 @@ function scrapInput(code){
   return inp;
 }
 function scrapMsg(code){return '중복된 품번 '+ygT(code)+'이(가) 입력되었습니다.';}
-/* v390 사장님 「폐기를 등록대기 후보에 못 올라가게 하라고」 — 6 품목등록 완료·품목상태 폐기 품번(과 그 품번을 쓰는 줄 = BOM 모품목·하위품번 · 소요자재 제품·자재번호 · 외주계약 제품번호 · 나머지 품번)
+/* v390 6 품목등록 완료·품목상태 폐기 품번(과 그 품번을 쓰는 줄 = BOM 모품목·하위품번 · 소요자재 제품·자재번호 · 외주계약 제품번호 · 나머지 품번)
    = 받기 후보(받은·넘길·못 넘길)에서 뺌 → out.scrap(v341 상세 표 · v342 품번 바꾸기 · 영림원품목등록 못넘김 까닭은 그대로). */
 var SCRAP_KEYS=['items','materials','boms','itemflows','itemmats','itemwcs','contracts'];
 function scrapCodes(){var m={};(data.items||[]).forEach(function(x){if(x.status==='완료'&&!ylwGone(x)&&ygT(x.state)==='폐기'){var c=ygT(x.code);if(c&&!m[c])m[c]=x;}});return m;}
@@ -4993,14 +4993,14 @@ function yinRowVals(c,r){
   if(c.rows)v.rows=(src[c.rows]||[]).map(function(x){var o=yinPut(s.rowFields,x||{},{},tmp,tl);if(c.key==='boms'&&!isEmpty(v.proc))o.proc=v.proc;return o;});
   return {v:normVals(s,v),tmp:tl,src:src};
 }
-/* v392(v393 되돌림 → v394 다시 켬, 분배 방 「추가 받기를 다시 켜 주세요」) — 13 외주계약 받기: 그 외주거래처 erp_contracts 문서(오류·영림원에 없음 뺌, 고칠 대기·오류 추가 문서 뺌)가 이미 있으면
+/* v392 — 13 외주계약 받기: 그 외주거래처 erp_contracts 문서(오류·영림원에 없음 뺌, 고칠 대기·오류 추가 문서 뺌)가 이미 있으면
    보낸 공정별계약 중 같은 제품번호+공정이 없는 줄만 = 추가 문서(같은 bd 열쇠, 새 문서 대기 · 완료 문서 안 건드림) · 같은 제품번호+공정+거래처 = 중복이라 안 넘김 · 없으면 null(전처럼 거래처 한 건).
    v394: 후보 = 보낸 줄 「추가:true」(영림원품목등록 v2.203.0)만 — 옛 RL 처럼 보내기에만 남은 줄·표시 없는 줄은 안 넘김. */
 function yinAddRows(v,cur,flag,mineDoc){var vn=bdTr(v.vendor),ed=cur&&(cur.status==='대기'||cur.status==='오류')?cur.id:null,base=null,have={};
   (data.contracts||[]).forEach(function(d){if(d.id===ed||d.status==='오류'||ylwGone(d)||bdTr(d.vendor)!==vn||(mineDoc&&!mineDoc(d)))return;base=base&&base.status==='완료'?base:d;(d.rows||[]).forEach(function(x){if(x)have[bdTr(x.pcode)+'\t'+bdTr(x.proc)]=1;});});
   if(!base)return null;
   return {base:base,rows:(v.rows||[]).filter(function(x,i){var k=bdTr(x&&x.pcode)+'\t'+bdTr(x&&x.proc);if(!x||have[k]||!(flag||[])[i])return false;have[k]=1;return true;})};}
-/* v556 사장님(12-12, 분배 방 전달) 「야 이거 해깔리니까 등록저장 안누른거 입력폼에 안나오게 해줘 이거 전에도 작업했던건 데 왜 나타는는거야」 —
+/* v556
    입력폼 화면(머리없음 아님)의 영림원품목등록 받기 상자 = 입력폼 문서가 있는 줄만(그 문서 상태) · 넘길·못 넘길·폐기 줄 안 보임 · 등록대기 단추 0.
    까닭: 등록저장이 보내기만 쓰고 멈추면(12-12 11:50Z) 문서 없는 줄이 넘길·못 넘길로 보였음(v536 은 지운 줄만 뺌).
    등록저장(window.등록대기셈 · 머리없음) = 전과 같은 셈 → 그때 바로 들어감. 못넘김 기록(nwSkipSync)은 거르지 않은 셈 그대로. */
@@ -5013,7 +5013,7 @@ function yinPlan(c,fl){
   var s=BYKEY[c.key],out={c:c,D:D,go:[],skip:[],have:0,rows:[],scrap:[]},S=scrapCodes();
   var F=fl&&c.key==='contracts'?nwFlow():null,inF=function(x){return x&&nwIn(F,fl,x.pcode);};
   var someF=F?function(d){return (d.rows||[]).some(inF);}:null,allF=F?function(d){return (d.rows||[]).length>0&&(d.rows||[]).every(inF);}:null;   /* v398 고칠 수 있는 문서 = 줄 모두 이 흐름 · 추가 판단 = 이 흐름 줄이 든 문서만 */
-  /* v578 사장님(12-23) 「등록저장시 저장 시간이 엄청오래걸린다」 — 줄마다 컬렉션 전체를 훑던 것(yinMine·same·imDup·ifDup·itemScrap)을 이 셈 한 번에 찾아 둔 표로(같은 차례·같은 조건 · 결과 같음). 셈 도중 data 는 안 바뀜(동기) */
+  /* v578 줄마다 컬렉션 전체를 훑던 것(yinMine·same·imDup·ifDup·itemScrap)을 이 셈 한 번에 찾아 둔 표로(같은 차례·같은 조건 · 결과 같음). 셈 도중 data 는 안 바뀜(동기) */
   var DL=data[c.key]||[],MI=null,SI=null,DI=null;
   var mine=function(k,ok){if(!MI){MI=new Map();DL.forEach(function(x){var b=x.bd;if(b&&b['출처']===YIN_SRC){var a=MI.get(b['열쇠']);if(!a)MI.set(b['열쇠'],a=[]);a.push(x);}});}return (MI.get(k)||[]).filter(function(x){return !ok||ok(x);}).sort(bdOld)[0]||null;};
   var sameOf=function(v){if(!c.sk)return c.same(v);if(!SI){SI=new Map();DL.forEach(function(x){if(x.status!=='오류'&&!ylwGone(x)){var k=c.sk(x);if(!SI.has(k))SI.set(k,x);}});}return SI.get(c.sk(v));};
@@ -5048,7 +5048,7 @@ function yinMatOv(P){   /* 10 소요자재: 보낸 투입공정 → 저장 때 m
   if(P.c.key!=='itemmats')return;
   P.go.forEach(function(g){var code=ygT(g.e.vals.code),ov=YG.im.ov[code]=YG.im.ov[code]||{};((g.src||{})[P.c.mats]||[]).forEach(function(m){var k=ygT(m['자재번호'])+'|'+ygT(m['표시순서']);if(ygT(m['투입공정']))ov[k]=ygT(m['투입공정']);});});
 }
-/* v376 사장님(11-28) 「등록가능으로 된 곳은 고칠 곳이 수두룩하고」(분배 방: 받기 상자 「못 넘길」 까닭을 공개 결과에 적게) — 영림원품목등록 받기(6~13 · 12 워크센터 · 7 재공품) 못 넘길 줄 까닭
+/* v376 영림원품목등록 받기(6~13 · 12 워크센터 · 7 재공품) 못 넘길 줄 까닭
    = 보내기 문서 `못넘김.{열쇠}` = 까닭 글(· 로 이음, 300자) — 결과와 같은 자리(nwPub: 그 열쇠의 조각 문서 · 외주계약 = 머리) · 바뀐 칸만 · 넘길 수 있게 되면 지움.
    → 영림원품목등록 줄 칩 「못 넘김」(까닭 마우스) · 흐름 단추 「확인필요」 수. 입력폼 창이 로그인해 열려 있는 동안(어느 메뉴든) 따라감. 셈 = 받기 상자와 같은 yinPlan · iwInPlan · mixPlan. */
 var NW_SKIP_ST={},NW_SKIP_T=0;   /* 2초 묶음(bdRedraw 마다 셈하지 않게) */
@@ -5083,7 +5083,7 @@ function yinNewDepts(P){
   P.go.forEach(function(g){var n=ygT(g.e.vals.dept);if(n&&!have[n]){have[n]=1;out.push(n);}});
   return out;
 }
-/* v361 사장님 「이 검사부터 넣자」(품목 35건 분류가 영림원·입력폼에 없었는데 아무 표시 없음) — 6 품목등록 받기: 넘길 품목의 품목소분류(「대 > 중 > 소」)가 5 품목대중소분류정의(제상품)에 없으면(완료·대기·진행중 어디에도 — 오류·영림원에서 지운 것 뺌)
+/* v361 6 품목등록 받기: 넘길 품목의 품목소분류(「대 > 중 > 소」)가 5 품목대중소분류정의(제상품)에 없으면(완료·대기·진행중 어디에도 — 오류·영림원에서 지운 것 뺌)
    그 분류 등록대기 한 장을 같이 넣는다(같은 bdRun 한 번 — 창고 → 부서 v333 과 같은 길). 분류 자료를 아직 못 읽었으면(null) 넘기지 않는다. 경로가 「>」 셋이 아니면 안 만듦. 칸 = 품목구분 제상품 · 대·중·소 · 사용여부 켬(이 메뉴 처음 값). */
 function yinNewCls(P){
   if(data.classes==null)return null;
@@ -5116,9 +5116,9 @@ function yinOne(key,fl){
     if(!P){box.hidden=true;box.dataset['셈']='';return;}
     box.hidden=fl==='조혼'&&!P.rows.length&&!P.scrap.length;box.dataset['셈']='1';
     var Y=yinGo(key,fl,P),ND=Y.ND,NC=Y.NC;   /* v333 창고 → 새 부서 · v361 품목 → 새 분류 (v550 yinGo) */
-    var 보줄=P.rows.filter(function(o){return o.st!=='완료';});   /* v349 사장님 「근데 왜 구매자재 일괄등록에 엘데코 품목대중소분류정의 완료 건이 보이냐」 — 묶음 화면 = 아직 안 끝난 것만(완료 건·「있음」 수는 그 메뉴·시트로 보기에서만) */
+    var 보줄=P.rows.filter(function(o){return o.st!=='완료';});   /* v349 묶음 화면 = 아직 안 끝난 것만(완료 건·「있음」 수는 그 메뉴·시트로 보기에서만) */
     var parts=[h('h3',{class:'bdrh'},nwTitle(YIN_SRC,fl)),h('div',{class:'lsinfo bdrcnt'},[h('span',{},'받은 '+보줄.length),h('span',{},'넘길 '+P.go.length),h('span',{class:P.skip.length?'bdbad':''},'못 넘길 '+P.skip.length)].concat(ND&&ND.length?[h('span',{class:'bdnew',title:ND.join(' · ')},'새 부서 '+ND.length)]:[]).concat(NC&&NC.length?[h('span',{class:'bdnew',title:NC.join(' · ')},'새 분류 '+NC.length)]:[]))];
-    var SC=P.scrap;   /* v341 사장님 「못 넘길 — 이런 거 말고 상세 내용을 알려야 대처하지」 — 폐기 품번에 걸린 줄 상세(받은 줄 · 영림원 폐기 품목 · 영림원 문구) */
+    var SC=P.scrap;   /* v341 폐기 품번에 걸린 줄 상세(받은 줄 · 영림원 폐기 품목 · 영림원 문구) */
     if(SC.length)parts.push(h('div',{class:'tw scrapd'},h('table',{},h('thead',{},h('tr',{},h('th',{colspan:2},YIN_SRC),h('th',{colspan:3},'영림원'),h('th',{rowspan:2},'영림원 문구')),
       h('tr',{},['품명','품번','품명','품번','품목상태'].map(function(x){return h('th',{},x);}))),
       h('tbody',{},SC.map(function(o){var d=o.scrap;return h('tr',{class:'bdbadrow'},h('td',{},ygT(o.v.name||o.v.pname||o.v.vendor)),h('td',{class:'mono'},scrapInput(o.scode)),h('td',{},ygT(d.name)),h('td',{class:'mono'},ygT(d.code)),h('td',{},ygT(d.state)),h('td',{},scrapMsg(o.scode)));})))));
@@ -5130,7 +5130,7 @@ function yinOne(key,fl){
           .concat(c.rows?[h('td',o.add?{class:'n bdnew',title:'추가'}:{class:'n'},String((o.v.rows||[]).length))]:[]).concat(c.mats?[h('td',{class:'n'},String(((o.r[c.grp]||{})[c.mats]||[]).length))]:[])
           .concat([h('td',{},STATUS.indexOf(stt)>=0?h('span',{class:'chip '+stt},stt):stt)]));}))));
     parts.push(hbarFor(tw),tw);
-    if(key==='contracts'){   /* v358 사장님 「보이게 만들어」 — 등록대기 전 공정별 계약 줄 전부(업체별 · 칸 = 이 메뉴 공정별 계약 칸 글자 그대로) */
+    if(key==='contracts'){   /* v358 등록대기 전 공정별 계약 줄 전부(업체별 · 칸 = 이 메뉴 공정별 계약 칸 글자 그대로) */
       var rf=s.rowFields,vf=s.fields.filter(function(f){return f.k==='vendor';})[0];
       var tw2=h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},[vf.label].concat(rf.map(function(f){return f.label;})).map(function(x){return h('th',{},x);}))),
         h('tbody',{},[].concat.apply([],보줄.map(function(o){var bad=o.why&&o.why.length,rs=o.v.rows||[];
@@ -5229,7 +5229,7 @@ function iwInOne(fl){
   draw();
   return {box:box,draw:draw};
 }
-/* v550 사장님(분배 방 전달) 「등록저장을 누르면 입력폼까지 가는 데 너무 오래 걸린다」 — 받기 상자 「등록대기」 단추가 하는 셈을 함수로(yinGo · iwGo · wipGo) 떼어
+/* v550 받기 상자 「등록대기」 단추가 하는 셈을 함수로(yinGo · iwGo · wipGo) 떼어
    받기 상자 단추와 영림원품목등록 「등록저장」(window.등록대기셈) 이 같은 셈 · 같은 문서(bdDocs)를 씀. 돌려줌 = {V, G(bdRun 묶음), 넘, 못(받기 상자 빨강 줄 수 — 「먼저 등록하세요」 뺌), 막(단추 막는 까닭), pre, after} */
 function rcvBad(o){return !!(o.why&&o.why.length)&&o.why.join(' · ').indexOf('먼저 등록하세요')<0;}
 function yinGo(key,fl,P){
@@ -5341,11 +5341,11 @@ window.등록대기셈={
   쓰기:rcvWrite,
   모두:rcvAll,
   결과:rcvRes,
-  끝:function(){if(!머리없음)return;rcvRes();머리쉼=true;wSync();NW.main=null;NW.parts={};NW.bad={};delete RERR['영림원품목등록 보내기'];BD.err='';BD.docs=null;BD.base=null;},   /* v585 보내기는 다음 준비 때 새로 읽으므로 실패 표시도 지움 · v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) · v577 사장님(12-21) 등록저장 느림 → 입력폼 자료 15가지는 창을 닫을 때까지 계속 지켜봄(다음 누름 = 바뀐 문서만 받음) · 보내기(BD·NW)만 끊고 다음 준비 때 새로 읽음 */
+  끝:function(){if(!머리없음)return;rcvRes();머리쉼=true;wSync();NW.main=null;NW.parts={};NW.bad={};delete RERR['영림원품목등록 보내기'];BD.err='';BD.docs=null;BD.base=null;},   /* v585 보내기는 다음 준비 때 새로 읽으므로 실패 표시도 지움 · v552 머리없음 지켜보기 끔(다음 준비 = 새로 읽음) · v577 사용자(12-21) 등록저장 느림 → 입력폼 자료 15가지는 창을 닫을 때까지 계속 지켜봄(다음 누름 = 바뀐 문서만 받음) · 보내기(BD·NW)만 끊고 다음 준비 때 새로 읽음 */
   문서:function(key,fl){rlFlush();var Y=rcvGo(key,fl);if(!Y)return null;Y.pre();var B=bdDocs(Y.V,Y.G);return B.items.map(function(it,i){return {k:it.k,id:it.id,nw:it.nw,doc:B.docs[i]};});}};   /* 문서 = 쓰지 않고 셈만(비교 확인용) */
 /* 묶음 발주 칸 — 요청일(오늘) · 원장 수량 · 가공 수량 · 반제품 품번 · 재단업체 창고 → erp_purchases 대기 한 장 + mix */
 function mixRedo(){if(MIX.redraw)MIX.redraw();else if(mixDraw)mixDraw();}   /* v319 묶음 발주 칸을 그린 화면(구매+가공품목 · 구매발주납품 관리 구매+가공) */
-/* v319 사장님 11-21 「그럼 이 묶음발주를 구매발주에 있는 현진산업 박스에 발주가능목록에 넣어줘. 그곳에서 발주할 수 있게」
+/* v319
    구매발주납품 관리 거래처 박스 = PDM_VENDORS + 구매+가공품목이 있는 거래처(가공 줄 구매거래처 = 영림원 연결 거래처 이름, 없으면 매입현황 거래처) — 「현진산업」 박스가 새로 생김.
    그 박스 「구매발주」 묶음 → 「구매발주요청」 칸 구역 넷째 「구매+가공」 = 발주권한(erp_vperms mix[] = 가공 줄 열쇠)으로 고른 구매+가공품목만 · 줄마다 「묶음 발주」(조건·까닭 = mixOrdWhy 그대로) → 같은 mixOrdForm(erp_purchases 대기 + mix). */
 function mixRowsOf(v){var out=[];mixVendors().forEach(function(V){mixRows(V.d).forEach(function(r){if((bdTr((r['가공']||{})['구매거래처'])||V.vn)===v)out.push({vn:V.vn,r:r});});});return out;}
@@ -5447,9 +5447,9 @@ function purFill(v,keep){var m=purPlate(v.code);if(!m&&keep)return;m=m||{};v.nam
 function purDoc(d){purFill(d,1);d.price=Number(d.price);['minqty','stepqty','days'].forEach(function(k){if(!isEmpty(d[k]))d[k]=Number(d[k]);});}
 /* v80 원장 구매. 구매 입력 = 보통 입력 폼 + 줄. 품번 목록 = 구매단가와 같은 purPlates. 품명·규격·단위는 저장 때 5 자재에서 채운다(purchDoc). 수량 소수 자리는 영림원 구매/자재 2자리에 맞춘다.
    같은 구매거래처·품번을 한 문서에 두 줄 두면 납품 남은 수량(발주·품번 기준)이 갈리지 않아 막는다 — 창고가 다르면 문서를 나눠 저장한다.
-   단가 저절로(사장님 결정 5번): erp_purprices 문서 값을 그대로 보여 줄 뿐이다. 영림원 501868 등록·품의 기본단가와 잇지 않았다(저장 시험 전).
+   단가 저절로: erp_purprices 문서 값을 그대로 보여 줄 뿐이다. 영림원 501868 등록·품의 기본단가와 잇지 않았다(저장 시험 전).
    고르는 값 = 오류 건 뺀, 구매거래처·품번이 같고 적용시작일이 요청일 이전인 문서 중 가장 늦은 것. 사람이 고친 값은 덮지 않는다(v31 bomRowHook 과 같은 꼴).
-   v119 사장님 「그럼 폼에서 모든 단가 자동으로 불러오게 해」 — 내외자구분과 상관없이 찾고, 찾은 문서의 내외자구분·통화도 그 줄에 채운다. 수입Order 는 통화(cur)가 같은 것만(영림원과 같게). */
+   v119 내외자구분과 상관없이 찾고, 찾은 문서의 내외자구분·통화도 그 줄에 채운다. 수입Order 는 통화(cur)가 같은 것만(영림원과 같게). */
 function purQtyErr(label){return function(v){if(isEmpty(v))return '';if(!impNum(v))return label+'은(는) 0보다 큰 숫자입니다.';return /\.\d{3,}$/.test(String(v).trim())?label+'은(는) 소수 둘째 자리까지입니다.':'';};}
 function purTrim(v){return String(v==null?'':v).trim();}
 function purPriceOf(vendor,code,date,cur){
@@ -5482,8 +5482,8 @@ function purRowHook(r,dateF,imp){   /* imp = 수입Order 머리 칸 {vendor,cur,
   r.purRedo=redo;
   return r;
 }
-function purchKey(r){var n=function(v){return isEmpty(v)?'':String(Number(v));};return [purTrim(r.reqdate)].concat((r.rows||[]).map(function(o){return [purTrim(o.vendor),purTrim(o.ccode),n(o.qty),purTrim(o.duedate),purTrim(o.wh),purTrim(o.io),purTrim(o.cur),n(o.price)].join('|');}).sort()).join('\n');}   /* v89 같은 요청을 양식으로 두 번 올린 것을 막는다 · v219 사장님 「같은발주라는건 모든 상황이 같은걸 같은 발주라고 봐야지」 — 요청일 + 줄마다 구매거래처·품번·수량·납기요청일·창고·내외자구분·통화·단가가 모두 같을 때만 같은 발주 */
-/* v244 사장님 「창고가 둘인 발주서는 만들어 지지 않게 입력폼에서 제한되게 해줘」 — 발주 한 장 = 구매거래처 하나(영림원 발주생성이 매입처마다 한 장)
+function purchKey(r){var n=function(v){return isEmpty(v)?'':String(Number(v));};return [purTrim(r.reqdate)].concat((r.rows||[]).map(function(o){return [purTrim(o.vendor),purTrim(o.ccode),n(o.qty),purTrim(o.duedate),purTrim(o.wh),purTrim(o.io),purTrim(o.cur),n(o.price)].join('|');}).sort()).join('\n');}   /* v89 같은 요청을 양식으로 두 번 올린 것을 막는다 · v219 요청일 + 줄마다 구매거래처·품번·수량·납기요청일·창고·내외자구분·통화·단가가 모두 같을 때만 같은 발주 */
+/* v244 발주 한 장 = 구매거래처 하나(영림원 발주생성이 매입처마다 한 장)
    → 같은 구매거래처 줄들의 창고가 다르면 저장하지 않는다. 구매요청·품의·발주 한 화면(입력 칸·양식 일괄 「모두 저장」·수정·복사) · 구매품의·구매발주 나눠 넣기. 이미 저장된 문서는 안 건드림. */
 function purWhErr(rows){
   var g={},ord=[];(rows||[]).forEach(function(o,i){if(!o)return;var v=purTrim(o.vendor),w=purTrim(o.wh);if(!w)return;if(!g[v]){g[v]=[];ord.push(v);}g[v].push({n:i+1,w:w});});
@@ -5495,7 +5495,7 @@ function purchCheck(v){   /* v90 일괄 목록 「모두 저장」은 입력 칸
   return purWhErr(v.rows)||rateRowsErr(v.rows,v.reqdate)||(v.rows||[]).map(function(o){return purPlateErr(o.ccode)||purQtyErr('요청수량')(o.qty)||optsErr('창고',PUR_WHS)(o.wh)||purVendorErr(o.vendor)||impPosErr('단가')(o.price);}).filter(Boolean)[0]||'';
 }
 function purchSaveCheck(v,id){
-  var seen={},dup='',k=purchKey(v),no=function(r){return (r.pos||[]).map(function(p){return p.pono;}).filter(Boolean).join(', ');},same=(data.purchases||[]).filter(function(r){return r.id!==id&&purchKey(r)===k;}).sort(function(a,b){return !!no(b)-!!no(a);})[0];   /* v191 사장님 「그럼 우리폼에서 입력완료로 되어 있는 동일한 발주가 대기로 되어 있지 못하게 하면 되잖아」 — 일괄 목록(bulkState)과 같은 기준 purchKey */
+  var seen={},dup='',k=purchKey(v),no=function(r){return (r.pos||[]).map(function(p){return p.pono;}).filter(Boolean).join(', ');},same=(data.purchases||[]).filter(function(r){return r.id!==id&&purchKey(r)===k;}).sort(function(a,b){return !!no(b)-!!no(a);})[0];   /* v191 일괄 목록(bulkState)과 같은 기준 purchKey */
   if(same)return '같은 발주가 이미 있습니다('+(no(same)||same.status||'대기')+'). 저장하지 않았습니다.';   /* 발주번호 있는 것(완료)을 먼저 보인다 */
   var we=purWhErr(v.rows);if(we)return we;   /* v244 */
   (v.rows||[]).forEach(function(o){var k=purTrim(o.vendor)+'|'+purTrim(o.ccode);if(seen[k])dup=dup||o.ccode;seen[k]=1;});
@@ -5522,7 +5522,7 @@ function dlvOver(r){
     if(over>0)out.push({x:x,base:base,over:over});});
   return out;
 }
-/* v159 사장님 「현재 수량이 적게 납품되어 발주가 남아있는경우로 납품완료된경우 납품완료 수량과 발주 수량을 비교하여 남은 발주서 삭제 버튼으로 두작업이 동시에 등록대기 되게 하는 경우도 적용해 줘야해」
+/* v159
    (바뀐 지시) 기사 납품완료로 생긴(flow) 구매납품 대기가 남은 수량보다 적으면 「남음 N」 + 「발주수정」(같은 발주번호 발주수정 kind cut 대기, 새 발주수량 = 이미 납품 + 이번 납품 → 남은 0) · 「부분납품」(이 납품만 넘기고 같은 링크로 다음 회차).
    고르기 전에는 구매납품 문서에 choose 「남음」 — 입력 작업자는 choose 가 있으면 넣지 않는다(대기 그대로). */
 function dlvUnder(r){
@@ -5548,7 +5548,7 @@ function chooseBox(r,un){   /* v159 남은 발주: 「발주수정」·「부분
   return h('div',{class:'dlvover'},h('span',{class:'podwarn'},'남음 '+un.map(function(o){return podNum(o.left);}).join(', ')+st),
     m0?(canMenu(menuOf('pomods'),'r')?b('발주수정 보기',function(){go('pomods');}):null):undec&&w?[b('발주수정',function(){cutMake(r);}),b('부분납품',function(){partialGo(r);})]:null);
 }
-/* v163 사장님 「저장된 각 납품입력 대기 박스 외부에서도 납품상황을 자세히 알 수 있게…내부까지 들여다보지 않고 발주수정·부분납품 버튼을 누를 수 있게 하고, 누른 후 처리가 완료됨 상태도 박스 외부 상태에서 알려야 합니다」
+/* v163
    접힌 카드 겉(summary)에 한 줄: 발주수량 · 납품수량(회차 합계) · 남은 수량/초과 수량 · 상태 + 같은 단추(dlvOverBox 의 단추를 옮겨 씀) */
 function dlvNums(r){var no=purTrim(r.pono),src=(data[r.purCol==='erp_purords'?'purords':'purchases']||[]).filter(function(d){return d.id===r.purId;})[0],po=0,dl=0;
   (r.rows||[]).forEach(function(x){var c=purTrim(x.ccode),sx=src&&(src.rows||[]).filter(function(y){return y&&purTrim(y.ccode)===c&&purTrim(y.vendor)===purTrim(r.vendor);})[0],
@@ -5576,7 +5576,7 @@ function dlvOverBox(s,r){   /* v158 「초과 N · 발주수정 대기」 + 「�
     m?(canMenu(menuOf('pomods'),'r')?h('button',{type:'button',class:'btn small',on:{click:function(e){e.stopPropagation();e.preventDefault();go('pomods');}}},'발주수정 보기'):null)
       :(canCol('erp_pomods','w')&&canCol('erp_purdelvs','w')?h('button',{type:'button',class:'btn small',on:{click:function(e){e.stopPropagation();e.preventDefault();var k='b:'+r.id;if(podBusy[k])return;podBusy[k]=1;setTimeout(function(){podBusy[k]=0;},4000);overMake(r,ov);}}},'발주수정'):null));
 }
-/* v161 넘치게 납품: 발주수정 대기가 없을 때(사장님이 지운 뒤 등) 「발주수정」 단추로 다시 만듦 — 새 발주수량 = 지금 발주수량 + 초과 */
+/* v161 넘치게 납품: 발주수정 대기가 없을 때 「발주수정」 단추로 다시 만듦 — 새 발주수량 = 지금 발주수량 + 초과 */
 function overMake(r,ov){
   var no=purTrim(r.pono),id='mod_'+no+'_'+r.id;if(!ov.length||!/^[A-Za-z0-9_-]+$/.test(id))return;
   var rows=ov.map(function(o){return {cname:o.x.cname||'',ccode:purTrim(o.x.ccode),cspec:o.x.cspec||'',unit:o.x.unit||'',curqty:o.base,qty:Math.round((o.base+o.over)*100)/100};});
@@ -5584,10 +5584,10 @@ function overMake(r,ov){
   db.collection('erp_pomods').doc(id).create({pono:no,vendor:r.vendor||'',rows:rows,status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(BYKEY.pomods),
     auto:true,basis:dlvSig(r),dlvId:r.id,purId:r.purId||'',purCol:r.purCol||'erp_purchases'}).then(function(){var o={modSig:dlvSig(r)};if(r.status==='오류'&&/초과/.test(String(r.agentNote||''))){o.status='대기';o.agentNote='';}return db.collection('erp_purdelvs').doc(r.id).update(o);}).then(function(){flash('발주수정을 대기로 만들었습니다.');},function(e){flash('만들지 못했습니다. '+errText(e),true);});
 }
-/* v158 사장님 「발주수정시 그냥 동일 발주서로 실제 납품완료된 발주서 수량으로 바로 수정대기 폼이 대기중으로 되게 하면 안될까?」
+/* v158
    구매납품 대기(또는 「초과」로 오류난) 문서가 남은 수량보다 많으면 같은 발주번호 발주수정(erp_pomods/mod_<발주번호>_<납품문서 id>, auto)을 대기로 저절로 만든다.
    새 발주수량 = 지금 발주수량 + 초과분. 납품수량이 바뀌면(수정요청) 따라 고치고, 초과가 없어지면 지운다 — 발주수정이 대기일 때만. 진행중·완료는 안 건드림.
-   한 발주에 대기·진행중 발주수정은 하나. 사장님이 지우면(같은 납품수량일 때) 다시 안 만든다(납품 문서 modSig). 「초과」로 오류난 납품 문서는 대기로 돌린다. */
+   한 발주에 대기·진행중 발주수정은 하나. 사용자가 지우면(같은 납품수량일 때) 다시 안 만든다(납품 문서 modSig). 「초과」로 오류난 납품 문서는 대기로 돌린다. */
 function dlvSig(r){return JSON.stringify((r.rows||[]).map(function(x){return [purTrim(x.ccode),Number(x.qty||0)];}));}
 var 내납품={};   /* v621 이 창에서 저장한 구매납품 문서 id — 발주수정을 저절로 만드는 것은 이 문서만. 그 밖(다른 창·다른 사람·지난 것)은 「초과 N」 옆 「발주수정」 단추로 */
 function 내납품적기(id){if(!id||머리없음)return;내납품[id]=1;setTimeout(function(){quietly(podModSync);},0);}
@@ -5609,7 +5609,7 @@ function podModSync(){
     if(mine){if(mine.status==='대기'&&mine.basis!==sig){podBusy[bk]=want;
         db.collection('erp_pomods').doc(id).updateIf(function(c){return c.status==='대기'?{rows:rows,basis:sig}:null;}).catch(function(){podBusy[bk]='';});}
       return;}
-    if(other||r.modSig===sig)return;   /* 같은 발주 다른 발주수정이 처리 중 · 사장님이 지운 것 */
+    if(other||r.modSig===sig)return;   /* 같은 발주 다른 발주수정이 처리 중 · 사용자가 지운 것 */
     podBusy[bk]=want;
     db.collection('erp_pomods').doc(id).create({pono:no,vendor:r.vendor||'',rows:rows,status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(BYKEY.pomods),
         auto:true,basis:sig,dlvId:r.id,purId:r.purId||'',purCol:r.purCol||'erp_purchases'})
@@ -5796,7 +5796,7 @@ function purdPickFn(){
   function rowErr(r,left){
     if(isEmpty(r.wh))return r.cname+' 창고를 넣으세요.';
     var q=purTrim(r.qty);
-    if(q===''||Number(q)===0)return r.cname+' 납품수량을 넣으세요. 이번에 안 온 줄을 빼는 것은 영림원 시험 전이라 아직 저장할 수 없습니다.';
+    if(q===''||Number(q)===0)return r.cname+' 납품수량을 넣으세요. 안 온 줄이 있으면 아직 저장할 수 없습니다.';
     var e=purQtyErr('납품수량')(q);if(e)return r.cname+' '+e;
     return Number(q)>left?r.cname+' 납품수량이 남은 수량 '+show(left)+' 보다 많습니다.':'';
   }
@@ -5939,11 +5939,11 @@ function prodWcs(code,seq,proc){
 }
 /* v100 11-07 입력 작업자 보고: 영림원이 부속 납기일을 제품 완료일 3일 앞으로 넣고, 501617 은 납기일 > 발주일(처리하는 날)을 요구한다 → 제품 완료일이 오늘 + 4일보다 빠르면 막힌다.
    계산으로 낸 기준이고 저장 시험 전이라 막지 않고 알리기만 한다. 부속만 만들 때의 일자 규칙은 기록이 없어 보지 않는다
-   v170 11-10: 영림원 환경설정 「[생산계획] 모제품 생산계획의 하위 반제품 생산계획 완료예정일 설정」을 11-08 사장님 허락으로 3 → 0 으로 바꿈.
+   v170 11-10: 영림원 환경설정 「[생산계획] 모제품 생산계획의 하위 반제품 생산계획 완료예정일 설정」을 11-08 사용자 허락으로 3 → 0 으로 바꿈.
    PROD_PART_LEAD = 그 설정값(일). 0 이면 경고·확인창 없음. 영림원 설정을 3 으로 되돌리면 여기만 3 으로 고친다 */
 var PROD_PART_LEAD=0;
 function prodDueMin(){var d=new Date();d.setDate(d.getDate()+PROD_PART_LEAD+1);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
-function prodDueWarn(kind,date){if(!PROD_PART_LEAD)return '';var m=prodDueMin();return kind==='제품'&&date&&date<m?'완료일이 이릅니다. 부속 납기일이 완료일 '+PROD_PART_LEAD+'일 앞으로 들어가 영림원 외주발주가 막힐 수 있습니다. '+m+' 이후를 권합니다(계산한 값, 저장 시험 전).':'';}
+function prodDueWarn(kind,date){if(!PROD_PART_LEAD)return '';var m=prodDueMin();return kind==='제품'&&date&&date<m?'완료일이 이릅니다. 부속 납기일이 완료일 '+PROD_PART_LEAD+'일 앞으로 들어가 영림원 외주발주가 막힐 수 있습니다. '+m+' 이후를 권합니다.':'';}
 function prodParts(code){   /* BOM 의 부속 — 같은 품번은 합친다. 소요량 = 분자/분모 */
   var b=imBom(code),seen={},out=[];
   (b&&b.rows||[]).forEach(function(x){var c=purTrim(x.ccode);if(!c||!bomIsPart(c))return;var q=Number(x.qn||0)/(Number(x.qd)||1);
@@ -5981,14 +5981,14 @@ function prodLines(code,qty){
   add(code,qty);
   return out;
 }
-/* v214 사장님 11-12 「모든 납품 상황에서 다음공정이 정해진 곳은 따로 출고이동 없는걸로 세팅해줘」 · 11-13 「입력폼에서 다음 공정 업체가 정해지면 이 출고가 다음공정창고로 가는것으로 세팅하면 되지않나요?」
+/* v214 11-13 「입력폼에서 다음 공정 업체가 정해지면 이 출고가 다음공정창고로 가는것으로 세팅하면 되지않나요?」
    외주발주(501617) 줄 납품창고 rows.wh = 다음 공정 업체 창고(재단 → 엣지 업체 · 엣지 → 보링 업체 · 부속 마지막 → 조립 줄 업체 · 공통부속 마지막 → 링크 발주 조립업체 asmVendor · 다음 공정 없음·같은 업체 = 자기 업체).
    창고 이름 = 그 업체 워크센터등록(erp_workcenters) 「납품창고」 그대로, 없으면 「확인 못 함」. 저장 때 정하고 업체를 바꾸면 따라 바뀐다.
    rows.wh 가 있는 생산은 공정 사이 자재출고(500938 → 500940)를 만들지 않는다(prodMoveNeed). wh 없는 옛 문서는 옛 그대로. */
 function prodWhOf(wc){var w=purTrim(wc);if(!w)return '확인 못 함';
   var x=(data.workcenters||[]).filter(function(r){return r&&r.status!=='오류'&&purTrim(r.name)===w;})[0];return x&&purTrim(x.whDeliv)?purTrim(x.whDeliv):'확인 못 함';}
 function prodWhTo(d,r){var nx=prodNext(d,r);if(nx)return nx.wc;if(r.last&&d.kind==='부속')return purTrim(d.asmVendor);return r.wc;}   /* v216 부속 마지막 = 조립처(asmVendor, 없으면 그 부속을 받는 조립업체 발주 링크 박스 erp_asmbox 하나) */
-/* v216 11-13 「납품창고 = 다음 공정 업체」 세팅 · 사장님 원칙 「조립업체 링크로 들어온 발주가 입력폼 모든 발주의 시작」 → 공정 발주 때 조립처는 늘 정해져 있다.
+/* v216 11-13 「납품창고 = 다음 공정 업체」 세팅 · 공정 발주 때 조립처는 늘 정해져 있다.
    asmVendor 없는 부속(직접 입력) = 그 부속이 박스 parts 에 있는 조립업체 링크 박스가 한 곳이면 그 업체, 아니면 '' → 「확인 못 함」(짓지 않음, 손으로 고침). */
 function prodWhList(){var o=[];(data.workcenters||[]).forEach(function(r){var w=r&&r.status!=='오류'?purTrim(r.whDeliv):'';if(w&&o.indexOf(w)<0)o.push(w);});return o.sort(function(a,b){return a.localeCompare(b,'ko');});}
 function prodWhDl(){var el=document.getElementById('dl-prodwh');if(!el){el=h('datalist',{id:'dl-prodwh'});document.body.append(el);}el.replaceChildren.apply(el,prodWhList().map(function(w){return h('option',{value:w});}));}   /* v216 납품창고 손으로 고치기 목록(목록 밖 글자도 받음) */
@@ -6044,7 +6044,7 @@ function prodPickFn(){
       if(doc.rows.some(function(r){return !r.wc;})){stop('업체가 없는 공정이 있습니다. 저장하지 않았습니다.');return;}
       return db.collection('erp_prods').add(doc).then(function(){
         busy=false;mine={};whMine={};fld.itemNo.set('');fld.qty.reset();fld.dueDate.reset();fld.itemNo.setError('');lines=[];parts.hidden=true;draw();msg.textContent='';sayDue();
-        out.textContent=code+' 생산을 저장했습니다. 대기로 쌓였습니다. 「외주납품입력·자재출고입력」에서 볼 수 있습니다.';
+        out.textContent=code+' 생산을 저장했습니다. 대기로 쌓였습니다.';
       },function(e){stop('저장하지 못했습니다. '+errText(e));});
     });
   }
@@ -6059,7 +6059,7 @@ function prodPickFn(){
       }};
     }));
   };
-  fn.bulk=function(recs,box,say){   /* v169 양식 올리기 = 바로 대기 저장(사장님 「일괄업로드 되면 그냥 영림원 등록 대기상태로」). 공정별 업체 = 우선순위 1. 필수 빠짐 = 저장 안 함 · 앞 단계 덜 끝남 = 「미등록」 표시하고 저장(v117) */
+  fn.bulk=function(recs,box,say){   /* v169 양식 올리기 = 바로 대기 저장. 공정별 업체 = 우선순위 1. 필수 빠짐 = 저장 안 함 · 앞 단계 덜 끝남 = 「미등록」 표시하고 저장(v117) */
     if(!db){say('저장소에 연결되지 않아 저장할 수 없습니다.',true);return;}
     if(busy)return;busy=true;draw();say('저장하는 중입니다.');
     freshCheck().then(function(old){
@@ -6104,7 +6104,7 @@ function prodPickFn(){
   fn.box=h('section',{class:'ps inform conwho'},h('h3',{},'무엇을 만듭니까'),h('div',{class:'grid prform'},fld.itemNo.el,fld.qty.el,fld.dueDate.el),dueWarn,none,gap,out,parts);
   return fn;
 }
-/* v171 사장님 「아니다 그냥 발주된 제품만선택해서 각 단계가 남품된것으로 간주하는 입력하는 구조를 만들어줘」.
+/* v171
    새 문서(all:true) = 생산 하나의 모든 공정 납품 한 번(rows = 공정마다). 옛 문서(all 없음) = 공정 하나 납품 한 번. 둘 다 줄 단위로 펴서 센다. */
 function prodDlvRows(){
   var a=[];(data.proddlvs||[]).forEach(function(x){
@@ -6131,9 +6131,9 @@ function prodDlvDoc(d,date,no,amt){   /* 남은 발주 수량 전부 = 납품. �
   return {all:true,prodId:d.id,planNo:d.planNo||'',kind:d.kind||'',itemNo:d.itemNo,itemName:d.itemName||'',qty:d.qty,dlvDate:date,stmtNo:no,stmtAmt:amt===''?'':Number(amt),
     rows:rows,status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(BYKEY.proddlvs)};
 }
-/* v172 사장님 「입력폼 외주납품입력·자재출고입력 발주서를 클릭하면 저장목록이 생성되는데 이것을 각 공정별 분리 등록하게 나눠줄 수 있나요?」
+/* v172
    생산 하나를 고르면 남은 공정마다 문서 하나(all:true, rows 한 줄). 머리에 그 줄의 seq·proc·wc 도 적는다(목록 제목용). 차례 = createdAt(부속 줄 다음 제품 줄). */
-function prodDlvDocs(d,date,no,amt){   /* v174 같은 공정·같은 외주거래처 줄을 모아 문서 하나(처음 나온 차례 = 재단·엣지·보링·조립). 사장님 「해당 발주의 재단 엣지 보링 의 납품을 모아 두라는거죠」 */
+function prodDlvDocs(d,date,no,amt){   /* v174 같은 공정·같은 외주거래처 줄을 모아 문서 하나(처음 나온 차례 = 재단·엣지·보링·조립). */
   var w=prodDlvDoc(d,date,no,amt),t=Date.now(),g=[],at={};
   w.rows.forEach(function(r){var k=r.proc+'|'+r.wc;if(!(k in at)){at[k]=g.length;g.push([]);}g[at[k]].push(r);});
   return g.map(function(rs,i){
@@ -6161,7 +6161,7 @@ function prodRunFn(){
   var s=BYKEY.proddlvs,busy=false,open=null,pending=false,kit=null,hd=h('h3',{class:'deltitle'});   /* v103 kit = 대기·오류 생산 지우기 */
   var box=h('div',{}),done=h('details',{class:'prgap',hidden:true}),gone=h('details',{class:'gonebox',hidden:true}),none=h('p',{class:'hint',hidden:true},'진행 중인 생산이 없습니다. 「주간생산계획입력·외주발주입력」에서 넣으면 여기에 보입니다.'),out=h('p',{class:'pslink','aria-live':'polite'});
   function fieldsFor(){var o={};['dlvDate','stmtNo','stmtAmt'].forEach(function(k){o[k]=makeField(s.fields.filter(function(f){return f.k===k;})[0]);});return o;}
-  /* v171 외주발주된 제품 고르기 → v174 입력부 하나 + 공정별로 모인 표(재단·엣지·보링…) + 저장 하나 = 공정마다 문서 한 건. 사장님 「이 발주의 이런 부자재들이 이런공정으로 나눠져있다 저장 하려면 해라 이런식으로 보이게」 */
+  /* v171 외주발주된 제품 고르기 → v174 입력부 하나 + 공정별로 모인 표(재단·엣지·보링…) + 저장 하나 = 공정마다 문서 한 건. */
   var sel=null,carry=null,F1=fieldsFor(),who=h('div',{class:'wcpicks',role:'group','aria-label':'외주발주입력까지 등록된 생산'});
   var msg1=h('span',{class:'msg','aria-live':'polite'}),grp=h('div',{});
   var panel=h('div',{class:'ifbox',hidden:true},h('div',{class:'grid',style:'margin-top:12px'},F1.dlvDate.el,F1.stmtNo.el,F1.stmtAmt.el),grp,
@@ -6188,7 +6188,7 @@ function prodRunFn(){
     if(d){var c=carry||{};carry=null;F1.dlvDate.reset();F1.stmtNo.reset();F1.stmtAmt.reset();F1.dlvDate.set(c.dlvDate||conToday());if(c.stmtNo)F1.stmtNo.set(c.stmtNo);if(!isEmpty(c.stmtAmt))F1.stmtAmt.set(c.stmtAmt);}
     drawWho();
   }
-  function saveGrp(k){   /* v175 공정 묶음 하나만 저장 = 문서 한 건. 입력부(외주납품일·명세서)는 그대로 두고 다음 묶음에 다시 쓴다. 사장님 「각 공정별로 묶인걸 각각 등록대기 저장 하고 싶다는 말」 */
+  function saveGrp(k){   /* v175 공정 묶음 하나만 저장 = 문서 한 건. 입력부(외주납품일·명세서)는 그대로 두고 다음 묶음에 다시 쓴다. */
     if(!db){bad(msg1,'저장소에 연결되지 않아 저장할 수 없습니다.');return;}
     var d=sel;if(!d)return;
     var date=F1.dlvDate.get(),no=purTrim(F1.stmtNo.get()),amt=purTrim(F1.stmtAmt.get()),ae=F1.stmtAmt.err()||impPosErr('명세서 금액')(amt),de=F1.dlvDate.err(1);
@@ -6239,7 +6239,7 @@ function prodRunFn(){
     });
   }
   function noteOf(a){return a.filter(function(x){return x.status==='오류'||(x.agentNote&&x.status!=='완료');}).map(function(x){return x.status==='오류'?h('div',{class:'prbad'},'오류: '+(x.agentNote||'영림원 처리 실패')):h('div',{class:'prnote'},x.agentNote);});}
-  function cardEl(d){   /* v190 사장님 「이런 생산외주 2.자재출고 페이지에 각 발주를 펼쳐서 알 수 있는 이런 내용을 미리 정신없이 나열해 놓을 필요가 있냐?」 · 「펼쳐도 안보여도되」 · 「어차피 발주번호별로 확인 되잖아」 — 반자재·공정·업체·발주·납품 줄 없음, 머리 줄만 */
+  function cardEl(d){   /* v190 반자재·공정·업체·발주·납품 줄 없음, 머리 줄만 */
     var chip={'대기':'발주 대기','진행중':'발주 중','완료':'발주 끝','오류':'오류'}[d.status]||d.status,kids=[];
     kids.push(h('div',{class:'prhead'},kit?kit.pk(d):null,h('span',{},d.itemNo),h('span',{},show(d.qty)+'개'),h('span',{class:'chip '+d.status},chip)),
       h('div',{class:'prsub'},[d.itemName,'생산계획완료일 '+d.dueDate,d.planNo?'생산계획 '+d.planNo:''].filter(Boolean).join(' · ')));
@@ -6333,7 +6333,7 @@ function prodRunFn(){
   fn.box=h('section',{class:'ps inform conwho',on:{focusout:function(){setTimeout(function(){if(pending)fn.refresh();},0);}}},hd,who,panel,none,out,box,done,gone);
   return fn;
 }
-/* v125 사장님 「현재 수입비엘 입고 화면에서 하나의 비엘을 선택하고 저장 했으나 아래 저장된 항목에는 동일한 비엘넘버로 두개의 저장된항목이 생성되었습니다.」
+/* v125
    파이어스토어는 add 가 끝나기 전에 스냅샷을 먼저 보낸다(새 문서가 이미 data 에 들어옴). 그 뒤 같은 문서를 또 push 하면 목록에 id 없는 두 번째 카드가 남았다.
    방금 저장한 문서를 data 에 넣을 때는 이 함수로 — 같은 id(없으면 같은 createdAt)가 이미 있으면 안 넣는다. */
 function dataPut(key,doc,ref){var a=data[key];if(!a)return;var id=ref&&ref.id;if(id&&!doc.id)doc.id=id;
@@ -6417,7 +6417,7 @@ function impPickFn(){
 }
 /* ---------- v57 9 제품별공정별소요자재 = 조혼가구 상품검색 → 제품 + 부속 한 줄씩 → 확인 → 모두 저장 ----------
    영림원 500299(건별)·525162(일괄등록, 11-04 화면·도움말 확인). 공정차수(00)가 여기서 생기고, 10단계 워크센터(500865)의 공정은 그 공정차수에서 나온다.
-   사장님이 입력할 칸이 없다: 공정 = 8단계 흐름 → 6단계 공정, 소요자재 = 7단계 BOM 그대로. 문서 한 건 = 품목 하나 + 공정차수 하나. 흐름이 둘 이상인 품목만 줄에서 고른다(공정차수 하나에 흐름 하나).
+   사용자가 입력할 칸이 없다: 공정 = 8단계 흐름 → 6단계 공정, 소요자재 = 7단계 BOM 그대로. 문서 한 건 = 품목 하나 + 공정차수 하나. 흐름이 둘 이상인 품목만 줄에서 고른다(공정차수 하나에 흐름 하나).
    저장된 품목은 표에서 빠지고 건수만 알린다(v54). 저장 뒤 비우고 다음 상품(v52). 저장 순서는 부속 → 제품(제품의 반제품공정차수가 부속 공정차수를 가리킴). */
 function imHad(code){return (data.itemmats||[]).filter(function(r){return String(r.code||'').trim()===code;});}
 function imBom(code){   /* 오류 건 뺀 그 품목 BOM 중 차수가 가장 낮은 것(T 모두 00) */
@@ -6825,12 +6825,12 @@ function renderStock(){
   draw();
 }
 /* ---------- v263 물류 · [물류] 기본정보 › 2. 벤더피아 상품명연결 ----------
-   사장님 11-15 「물류기본정보 메뉴에 2.벤더피아 상품명연결 메뉴를 만들어 벤더피아 상품관리에 나타나는 상품명 기준으로 연결된 단품이 보이게 해주세요 이는 영림원등록 자료로 사용 됩니다.」
+
    보기만 한다(쓰기 없음). 자료 = 벤더피아연동이 올린 납품내역_상품목록(상품코드·상품명·판매상태·단품코드 — 상품관리 화면 열 글자 그대로) + 납품내역_단품목록(단품명). vpLoad 가 같이 읽음.
-   단품코드 「a+a+b」 = 같은 단품 두 번(구성 수량) → 펼치면 한 줄씩. 영림원 품번 = 단품코드(11-14 사장님 결정) → 폼 4 품목·5 자재 기록과 견줌(vpKey).
+   단품코드 「a+a+b」 = 같은 단품 두 번(구성 수량) → 펼치면 한 줄씩. 영림원 품번 = 단품코드 → 폼 4 품목·5 자재 기록과 견줌(vpKey).
    ⚠ 저장 자료에 없는 것: 매출처명·매입처명·옵션상품유무·금액 칸(벤더피아연동이 네 칸만 올림). */
 var VPN={q:'',st:'',open:{},max:100,all:false,k:'판매량',dir:-1},vpnDraw=null;   /* k·dir = 머리 정렬(묶음째 · 안 보이는 「더 보기」 줄까지) · v613 처음 = 판매량 많은 순 */
-/* v265 사장님 「벤더피아 상품명 연결의 상품명과 연결된 단품명이 해당 표기의 앞열에 나타나도록 하며 해당 상품명과 단품명은 벤더피아 연동과 동일한 버튼형태가 되어야 합니다. 단 해당 양품수량은 불러올 필요가 없으나 모든 기능 동일하게 작동되게 해주세요.」
+/* v265
    벤더피아연동 goods.js 를 그대로 옮김: 이름 하나에 표 줄 하나(상품명으로 묶음, 단추에 상품코드 작게 · 여럿이면 모두) · 누르는 글자 + 아래 연동 점(labelButton) ·
    상품명 누름 = 다른 이름의 .on 떼고 이것에 .on + 오른쪽 상세 창(show) · 상세 단품명 칸 = 단품 단추(partChips, 같은 단품이 여럿이면 그 수만큼) ·
    단품 단추 누름 = 단품 팝업(popup) + 「단품관리로 가기」(벤더피아 goods.aspx#vp-q=단품코드, 새 탭) · 바깥 누름·× · Esc = 맨 위 것 하나 닫힘 · (사용안함) 단품은 단추 안 만듦.
@@ -7016,17 +7016,17 @@ function renderVpNames(){
     h('div',{class:'stephead'},
       h('p',{class:'path'},'벤더피아 경로',['Master','상품관리'].map(function(p){return h('code',{},p);}),h('span',{},'화면: 상품목록조회')),
       h('h2',{},'벤더피아 상품명연결')),
-    h('div',{class:'hint'},'상품명을 누르면 상세(연결된 단품 단추), 단품명을 누르면 단품 상세가 열립니다 — 벤더피아연동과 같습니다(보기만). ▸ 를 누르면 단품마다 줄이 펼쳐집니다. 영림원 품번 = 단품코드(11-14 결정) — 「영림원 품번」·「상태」는 이 폼 4 품목·5 자재 기록입니다. 판매량 = 주문관리에 올린 정상 주문 수량(취소·교환·반품·AS 뺌).'),
+    h('div',{class:'hint'},'판매량 = 취소·교환·반품·AS를 뺀 주문 수량'),
     h('div',{class:'vpn-legend'},h('span',{class:'g'},'재고조회 목록에 있음'),h('span',{class:'r'},'조혼가구와 일치'),h('span',{class:'o'},'카탈로그(inghome)와 맞음'),h('span',{class:'b'},'서류관리 연결')),
     h('div',{class:'actions'},dl,msg),
     h('div',{class:'stkbar'},h('label',{class:'vpnq'},'찾기',qIn),h('label',{},'판매상태',stSel),allBtn),
     info,hbarFor(tw),tw,more));   /* v276 표 위 가로 스크롤 줄 */
   draw();vpLoad().then(draw);vpsLoad().then(draw);vpUpdate(mainEl.querySelector('h2'),draw);
 }
-/* ---------- v227 업체 링크 코드 뺌 (사장님 「업체링크,페이지 모두삭제」 · 분배 방 11-13 「남은 링크 관련 코드를 폼에서 뺍니다」) ----------
+/* ---------- v227 업체 링크 코드 뺌 ----------
    v126~v222 의 발주서관리·발주서(조립업체 발주 링크)·업체별 링크 세 화면과, 폼이 열릴 때 링크 자료(erp_pobox·asmbox 내용·podocs·podocs_pub·pointok·poconfirm·poship·poin·podlv·prodconfirm·asmpo)를
    읽고 맞추던 코드(podSync·podBoxSync·podTokSync·podShipInSync·podFlowSync·asmConvSync·asmBoxSync·pcDlvSync·vlSync 등)를 모두 뺐다 — git 기록 v226(ea56004)에 있음. 저장 자료는 그대로.
-   v228(11-14 사장님 「납품확인된건 두고 연결된 링크폼을 다 지우라고」) — 남았던 erp_asmbox 읽기·prodAsmOf(조립처는 생산 문서 asmVendor 만)·PODOCS·POSHIP·podFinal·링크 배송(flow) 갈래도 뺌.
+   v228 — 남았던 erp_asmbox 읽기·prodAsmOf(조립처는 생산 문서 asmVendor 만)·PODOCS·POSHIP·podFinal·링크 배송(flow) 갈래도 뺌.
    남긴 것 = 구매납품 카드(「발주수정」·「부분납품」, dlvOverBox·chooseBox·dlvState)가 쓰는 podNum·podBusy·partialGo. */
 var podBusy={};   /* v228 링크 자료 변수(PODOCS·POSHIP·ASMBOX)·podFinal 뺌 */
 function podNum(v){if(isEmpty(v))return '';var n=Number(v);return isFinite(n)&&String(v).trim()!==''?n.toLocaleString('ko-KR',{maximumFractionDigits:6}):String(v);}
@@ -7036,7 +7036,7 @@ function partialGo(r){   /* v159 「부분납품」: 이 구매납품만 대기�
   db.collection('erp_purdelvs').doc(r.id).update({choose:'',partial:true}).then(function(){flash('부분납품으로 넘겼습니다. 남은 발주는 그대로 열려 있습니다.');},function(e){flash('넘기지 못했습니다. '+errText(e),true);});
 }
 /* ---------- v38 앞 단계 미등록 안내 ----------
-   사장님 11-02: 「모든 입력 조혼가구 검색으로 상품을 찾았는데 영림원 이전단계 미등록으로 입력이 안될때 해당 상품을 등록하기 위한 절차를 안내하면서 이전절차를 등록할 수 있도록 유도해줘」
+
    상품검색(psBox)으로 고른 뒤, 그 입력에 필요한데 앞 단계(폼 기록)에 없는 것을 모아 한 상자에 보인다.
    폼 기록 기준: 완료 = 영림원에 있음 · 대기·진행중·수정대기 = 「등록 중」 · 오류만 있거나 없음 = 미등록.
    「○ 단계에서 등록하기」 = 그 단계로 가서 알 수 있는 값만 칸에 채운다(여럿이면 「등록할 목록」). 저장은 사람이 누른다.
@@ -7049,7 +7049,7 @@ function guideSt(recs){   /* 같은 것의 기록들 → 상태 */
   return a.some(function(r){return r.status==='완료';})?'등록됨':'등록 중';
 }
 function guideCanReg(n){return !!n.vals&&(n.st==='미등록'||n.st==='오류'||!!n.gap);}
-function guideCls(col,ser){   /* 제품 소분류 = T + 상품색상(사장님 규칙). 영림원에서 불러온 이름은 「T리빙룸_T수납장_T올화이트」 꼴 → 이름이 같거나 「_T색상」으로 끝나는 제상품 분류.
+function guideCls(col,ser){   /* 제품 소분류 = T + 상품색상. 영림원에서 불러온 이름은 「T리빙룸_T수납장_T올화이트」 꼴 → 이름이 같거나 「_T색상」으로 끝나는 제상품 분류.
                                   ser 를 주면(부속: T + 마감색상) 이름에 「T시리즈」도 들어 있는 것만(예 T반자재_T알렉스_T화이트) */
   var nm='T'+String(col||'').trim(),sr=ser?'T'+String(ser).trim():'';
   return {name:nm,recs:col?(data.classes||[]).filter(function(r){var n=String(r.name||'').trim();
@@ -7181,16 +7181,16 @@ function guideStep(s,say,fn,ip){
   if(G.needs.some(function(n){return n.pick;}))return;   /* v57 같은 상품을 고른 채로 — 채울 칸 없음 */
   if(G.needs.some(function(n){return n.gap;})){   /* v53 공정 없는 흐름: 새로 만들지 않고 목록의 그 줄 「공정 채우기」를 연다 */
     G.needs.forEach(function(n){if(n.fix)flowFixOpen(n.fix);});
-    say(G.needs.some(function(n){return n.fix;})?'아래 목록에서 공정을 확인하고 「수정 저장」을 누르세요(자동 저장 안 함).':'위 「영림원에서 불러오기」를 다시 눌러 주세요 — 공정을 읽어야 고를 수 있습니다.');
+    say(G.needs.some(function(n){return n.fix;})?'아래 목록에서 공정을 확인하고 「수정 저장」을 누르세요.':'위 「영림원에서 불러오기」를 다시 눌러 주세요 — 공정을 읽어야 고를 수 있습니다.');
     return;
   }
   var vs=G.needs.map(function(n){return n.vals;}).filter(Boolean);
   if(vs.length>1)showBulk(s,vs.map(function(v,i){return {line:i+1,vals:v};}),say,true);
-  else if(vs.length){form.fill(vs[0],vs[0].rows||[]);say('안내로 칸을 채웠습니다. 빈 칸을 채우고 저장을 누르세요(자동 저장 안 함).');}
+  else if(vs.length){form.fill(vs[0],vs[0].rows||[]);say('칸을 채웠습니다. 빈 칸을 채우고 저장을 누르세요.');}
 }
-/* v369 사장님(11-28) 「4 페이지를 만들자」 — 질문(공용 ../shared/질문.js, 파이어스토어 erp_questions 질문 하나 = 문서 하나).
+/* v369 질문(공용 ../shared/질문.js, 파이어스토어 erp_questions 질문 하나 = 문서 하나).
    메뉴를 열면 그 메뉴 질문만 main 위(#qna) · 머리 「답 없는 질문 N」 = 모든 대기 모음(다시 누르면 닫음). 자리 = '입력폼/<메뉴 키>' · '발주역입력/<파일 이름>', 자리이름 = 메뉴 박스 › 메뉴 이름(화면 글자). */
-var qnaEl=document.getElementById('qna');   /* v553(12-12) 사장님 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 머리 「답 없는 질문」·「질문 트리」 단추·모음·나무 지움(그 자리 = 「할일관리」 링크, html) */
+var qnaEl=document.getElementById('qna');   /* v553(12-12) 머리 「답 없는 질문」·「질문 트리」 단추·모음·나무 지움(그 자리 = 「할일관리」 링크, html) */
 function qnaName(k){var s=BYKEY[k]||{},m={staff:'담당자 관리',vperm:'거래처별 발주권한관리',ids:'아이디관리',vpnames:'벤더피아 상품명연결',vappr:'구매/발주 품의',bdreg:'구매자재 일괄등록',bdmix:MIX_SRC,pdm:'생산/구매발주납품관리',stocks:'물류 · [물류] 재고현황'};
   return m[k]||((s.n&&!s.page?s.n+'. ':'')+(s.title||k));}
 function qnaTree(){var out=[];
@@ -7307,7 +7307,7 @@ function renderStep(){
         s.page?h('div',{class:'wcpicks',role:'group','aria-label':PAGE_NAMES[s.page]},STEPS.filter(function(x){return x.page===s.page&&!x.hidden&&canMenu(menuOf(x.key),'r');}).map(function(x){var on=x===s;   /* v75 페이지 안 전환 · v121 볼 수 있는 화면만 */
           return h('button',{type:'button',class:'btn small wcpick'+(on?' primary':''),'aria-pressed':on?'true':'false',on:{click:function(){if(!on)go(x.key);}}},x.title);})):'',
         h('h2',{},(s.page?'':s.n+'. ')+s.title),
-        s.lead?h('p',{class:'lead'},s.lead):'',   /* v115 사장님이 넣으라고 하신 한 줄만(v101 예외) */
+        s.lead?h('p',{class:'lead'},s.lead):'',   /* v115 사용자가 넣으라고 하신 한 줄만(v101 예외) */
         needs,h('p',{class:'needs tolist'},h('button',{type:'button',on:{click:function(){window.scrollTo(0,listBox.getBoundingClientRect().top+window.pageYOffset-barH()-8);}}},'저장한 항목 ↓')),   /* v587 폰에서만 보임 */
         YR_TAB[s.key]?h('p',{class:'needs'},h('a',{href:'../발주역입력/영림원품목등록.html#탭='+encodeURIComponent(YR_TAB[s.key])},'영림원품목등록 · '+YR_TAB[s.key]+' →')):''),   /* v587 */
       noBar?(impBar||''):xlBar,
@@ -7356,14 +7356,14 @@ function sheetCols(s){
   if(s.flowCols){
     var pf=s.rowFields.filter(function(f){return f.k==='proc';})[0],a=[];
     for(var i=1;i<=FLOW_N;i++)a.push(Object.assign({},pf,{label:'공정'+i,req:0,flowPos:i-1,dl:null,type:'text',strictNew:0,newLab:null,   /* v22: 수식 칸(이름에서 나눔) — 드롭다운·별표 없음 */
-      hint:'수식 칸 — 공정흐름유형 이름을 「-」로 나눠 저절로 채웁니다. 직접 적지 마세요(올릴 때는 이름 기준으로 읽습니다). 빨간 칸 = 저장된 공정 목록에 없는 이름 — 올리면 막힙니다. 새 공정은 입력폼의 「새 공정 추가」로 넣습니다. 공정 이름에는 「-」를 쓸 수 없습니다.'+(i===1?' 공정순서·후속공정순서·최종공정여부는 폼이 채웁니다.':'')}));   /* 목록 출처는 colNote 가 DL_SRC 로 적으니 hint 에 되풀이하지 않는다 */
+      hint:'저절로 채워지는 칸. 직접 적지 마세요. 빨간 칸 = 없는 공정(올리면 막힘)'+(i===1?' 공정순서·후속공정순서·최종공정여부는 폼이 채웁니다.':'')}));   /* 목록 출처는 colNote 가 DL_SRC 로 적으니 hint 에 되풀이하지 않는다 */
     return s.fields.concat(a);
   }
   var all=s.fields.filter(function(f){return !f.ro;}).concat((s.rowFields||[]).filter(function(f){return !f.auto;}));   /* v74 폼이 채우는 칸(수입BL 품명·규격·단위)은 양식 열 없음 */
   /* v42 자재: 맨 오른쪽에 대분류·중분류·소분류 세 열(이어지는 드롭다운, 자재소분류 칸은 수식으로 채움 — cls3Book). 올릴 때 자재소분류가 비었으면 세 열로 경로를 만든다(takeSheet) */
   all.filter(function(f){return f.cls3;}).forEach(function(f){
     ['대분류','중분류','소분류'].forEach(function(l,i){all.push({k:'_cls3',label:l,type:'text',cls3Of:f,cls3Pos:i,
-      hint:[f.label+'을(를) 대·중·소로 나눠 고르는 칸입니다. 대분류를 고르면 중분류 드롭다운에 그 아래 것만, 중분류를 고르면 소분류에 그 아래 것만 나옵니다. 셋을 고르면 '+f.label+' 칸(수식)이 영림원 경로로 저절로 채워집니다. 이름은 짧은 이름(예: T보드 / T엘피엠 / T201양면). 목록은 양식을 받을 때 5단계 품목대중소분류정의에 저장된 '+f.clsKind+' 분류(오류 건 뺌). 드롭다운·수식은 2~'+(CLS3_ROWS+1)+'행.',
+      hint:[f.label+'을(를) 대·중·소로 나눠 고르는 칸. 셋을 고르면 '+f.label+' 칸이 저절로 채워짐. 목록 = 5단계 품목대중소분류정의 '+f.clsKind+' 분류 · 2~'+(CLS3_ROWS+1)+'행.',
         '대분류를 먼저 고르면 그 아래 중분류만 나옵니다.','중분류를 먼저 고르면 그 아래 소분류만 나옵니다. 셋을 고르면 '+f.label+'이(가) 저절로 채워집니다.'][i]});});
   });
   return all;
@@ -7386,7 +7386,7 @@ function aceCols(s){
   var all=s.fields.concat(s.rowFields);
   return ACE_BOM.map(function(a){
     var f=a[2]?all.filter(function(x){return x.k===a[2];})[0]:null;
-    return {f:f||{k:'_ace',label:a[1],type:'text',aceOnly:1,hint:a[0]==='IDX_NO'?'영림원 데이터가져오기 정렬 기준 — 1부터 차례로 적습니다(비워도 폼은 받습니다).':'영림원 칸 — 폼에는 없어 올려도 읽지 않습니다. 비워 두면 영림원이 기본값을 씁니다.'},code:a[0],lab:a[1]};
+    return {f:f||{k:'_ace',label:a[1],type:'text',aceOnly:1,hint:a[0]==='IDX_NO'?'1부터 차례로 적음. 비워도 됨':'폼에서 읽지 않는 칸. 비워 두면 영림원 기본값'},code:a[0],lab:a[1]};
   });
 }
 /* v113: 양식 만들기(tplBuild)와 받기를 나눴다 — 구글시트 양식(gsMake)도 같은 파일을 쓴다 */
@@ -7509,7 +7509,7 @@ function pickList(f){
   if(f.dl)return LISTS[f.dl]||[];
   return f.opts?optVals(f):null;   /* v106 */
 }
-/* 양식 머리 칸 설명(v18) — 사장님 「업로드 양식 다운되면 각 입력부 명칭쪽에 해당 입력부가 무엇인지 설명이 나타나게…」
+/* 양식 머리 칸 설명(v18)
    칸 정의(req·reqIf·type·opts·dl·ph·hint)와 목록 출처(refreshLists)에서만 만든다. 영림원 화면에서 확인 안 된 뜻은 넣지 않는다. */
 var DL_SRC={'dl-impopenpos':'Payment 가 없는 수입Order','dl-impopenpays':'Invoice 가 없는 수입Payment','dl-prods':'1~13단계 등록이 모두 끝난 제품·부속','dl-openbls':'입고가 없는 수입BL','dl-openpos':'납품이 남은 발주','dl-calcdlvs':'정산 문서가 없는 구매납품 완료','dl-prodorders':'진행 중인 생산의 외주발주',
   'dl-purvendors':'2단계 거래처등록 중 영림원 등록이 끝난 국내매입거래처·해외매입거래처',   /* v109 목록 글 = 폼 목록 조건 그대로(v105~v108), 괄호 없음 */
@@ -7867,17 +7867,17 @@ function showBulk(s,recs,say,guide){
   var ready=b.items.filter(function(it){return bulkState(b,it).ok;}).length;
   if(guide==='parts'){var had=b.items.filter(function(it){return /^이미 저장된/.test(bulkState(b,it).why||'');}).length,chk=b.items.length-ready-had;
     say('제품 BOM 1건 + 부속 BOM '+(b.items.length-1)+'건을 목록에 담았습니다. 저장할 수 있는 것 '+ready+'건'+(had?' · 이미 저장된 것 '+had+'건(다른 제품과 같은 부속)':'')+(chk?' · 확인할 것 '+chk+'건':'')+'. 저장 전에는 아무것도 안 갑니다.',chk>0);return;}
-  if(guide){say('안내로 '+b.items.length+'건을 채웠습니다. 아래 목록에서 버튼을 눌러 빈 칸을 채우고 저장하세요(저장 전 영림원·저장소에 아무것도 안 갑니다).');return;}
+  if(guide){say('안내로 '+b.items.length+'건을 채웠습니다. 아래 목록에서 빈 칸을 채우고 저장하세요.');return;}
   say('엑셀에서 '+b.items.length+'건을 읽었습니다. 업로드 준비중 '+ready+'건'+(ready<b.items.length?', 확인할 것 '+(b.items.length-ready)+'건':'')+' — 아래 일괄 업로드 목록에서 버튼을 눌러 확인하세요.',ready<b.items.length);
 }
 /* ---------- 구글 스프레드시트 양식 받기 · 올리기 ----------
    받기(v113): 누를 때 엑셀 양식과 같은 파일(tplBuild — 폼 칸·드롭다운 목록·머리 메모 그대로)을 만들어
-     사장님 구글 계정의 Apps Script 웹앱(GS_MAKER, 코드 = 구글시트양식/양식만들기.gs)에 보내면, 웹앱이 드라이브 「영림원외주입력 양식」 폴더에
+     사용자 구글 계정의 Apps Script 웹앱(GS_MAKER, 코드 = 구글시트양식/양식만들기.gs)에 보내면, 웹앱이 드라이브 「영림원외주입력 양식」 폴더에
      구글시트로 바꿔 만들고 주소를 돌려준다 → 그 시트를 연다. 옛 고정 시트(GS_TEMPLATES, v8~v112)는 더 안 쓴다(드라이브에는 남아 있음).
    올리기(v8 그대로): 붙여 넣은 시트 링크의 /export?format=csv 를 읽어(공유 「링크가 있는 모든 사용자」 필요) 엑셀 올리기와 같은 takeSheet 로 받는다. 탭은 링크의 gid, 없으면 첫 탭. */
-var GS_MAKER='https://script.google.com/macros/s/AKfycbzxW9K--tKq_uqHnzNdecOA4YbKosK51XVG1MJVFTVTzB5Kz5o7gN1YeYuthCRI4PshOw/exec';   /* 사장님이 배포한 웹앱 주소(https://script.google.com/macros/s/…/exec). 비어 있으면 연결 전 → 엑셀 안내만 보인다 */
+var GS_MAKER='https://script.google.com/macros/s/AKfycbzxW9K--tKq_uqHnzNdecOA4YbKosK51XVG1MJVFTVTzB5Kz5o7gN1YeYuthCRI4PshOw/exec';   /* 사용자가 배포한 웹앱 주소(https://script.google.com/macros/s/…/exec). 비어 있으면 연결 전 → 엑셀 안내만 보인다 */
 var GS_NOMAKER='구글시트 양식을 만들지 못했습니다. 「양식 다운로드 → 엑셀」로 받아 주세요.';
-var GS_SHARE='시트를 읽지 못했습니다. 구글시트 오른쪽 위 「공유」 → 일반 액세스를 「링크가 있는 모든 사용자」로 바꾼 뒤 링크를 다시 붙여 넣어 주세요.';
+var GS_SHARE='시트를 읽지 못했습니다. 구글시트 「공유」를 「링크가 있는 모든 사용자」로 바꾼 뒤 다시 붙여 넣어 주세요.';
 /* 구글 변환용 정리(v8·v87): 테마·docProps·metadata 를 빼고(빼지 않으면 첫 시트가 빈 채로 바뀐 적 있음) 드롭다운은 목록 밖 입력 허용 */
 function gsClean(X,bytes){
   var zip=X.CFB.read(new Uint8Array(bytes),{type:'array'}),dec=new TextDecoder('utf-8'),enc=new TextEncoder();
@@ -7905,7 +7905,7 @@ function openGsTemplate(s,say){
       .then(function(j){
         if(!j||!j.ok||!/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]{20,}/.test(j.url||''))return Promise.reject(new Error('maker'));
         if(w&&!w.closed)w.location.href=j.url;else window.open(j.url,'_blank','noopener');
-        say('구글시트 양식을 새로 만들어 열었습니다. 입력한 뒤 그 시트 링크를 「일괄 업로드 → 구글 스프레드시트」에 붙여 넣으세요.'+(t.msg?' '+t.msg:''));
+        say('구글시트 양식을 열었습니다. 입력한 뒤 링크를 「일괄 업로드 → 구글 스프레드시트」에 붙여 넣으세요.'+(t.msg?' '+t.msg:''));
       });
   }).catch(fail);
 }
@@ -8104,7 +8104,7 @@ function ylwGone(r){return !!(r&&r.ylwGone&&r.status==='완료');}   /* v80 stag
 function ylwNoOf(r){return !!((r.all?'':r.planNo)||r.reqno||r.apprno||(r.pos&&r.pos.length)||r.dlvno||r.dlvNo||r.inNo||r.outNo||(r.rows||[]).some(function(x){return x&&(r.all?(x.dlvNo||x.inNo||x.outNo):(x.workNo||x.orderNo));}));}   /* v171 전 공정 납품 문서 줄의 workNo·orderNo 는 발주에서 옮긴 값 */
 /* v103 함께 만든 문서 묶음: 뒤 문서가 앞 문서를 가리키면 앞 문서는 못 지운다(뒤 문서 먼저) */
 var DEL_KIDS={imporders:[['imppays','poId']],imppays:[['impinvs','payId']],impinvs:[['impbls','invId']],impbls:[['impins','blId']],purreqs:[['purapprs','reqId']],purapprs:[['purords','apprId']],purords:[['purdelvs','purId']],purchases:[['purdelvs','purId']],purdelvs:[['purcalcs','dlvId']],prods:[['proddlvs','prodId'],['prodmoves','prodId']]};
-/* v216 완료 문서 지우기(사장님 11-13 「테스트 관련 모든 기록을 입력폼에서 지웁니다」): 폼 문서만 지운다 — 영림원 기록은 그대로. 뒤 문서(DEL_KIDS)가 남아 있으면 못 지운다 */
+/* v216 완료 문서 지우기: 폼 문서만 지운다 — 영림원 기록은 그대로. 뒤 문서(DEL_KIDS)가 남아 있으면 못 지운다 */
 var DONE_DEL={purchases:1,purdelvs:1,purcalcs:1,prods:1,proddlvs:1,imporders:1,imppays:1,impinvs:1,impbls:1,impins:1,purreqs:1,purapprs:1,purords:1,purprices:1};   /* v217 수입 5단계 · 구매 나머지 */
 function canDelDone(r){return !!(r&&r.status==='완료'&&!ylwGone(r));}
 function delOkDone(s,r){
@@ -8150,9 +8150,9 @@ function delMany(s,rows,mode){
   });
 }
 /* ---------- v274 거래처 분류 — 워크센터 보내기 ----------
-   사장님 11-16 「입력폼 거래처등록에 현재 불러온거래처를 분류하는 기능을 만들어줘 첫번째기능은 워크센터 보내기야 저장된 업체를 체크해서 보내기 버튼 누르면 워크센터등록의 목록이 되도록해줘」.
+
    거래처등록 저장한 항목(불러온 것 포함) 줄 체크 칸 + 「전체 선택」 + 「워크센터 보내기 N건」 → 체크한 거래처마다 erp_workcenters 대기 문서 하나(stepAdd = 보통 저장 길, 깨우미 신호 포함).
-   ⚠ 임시(11-16 erp_workcenters 17건을 보고 정함): 워크센터 = 외주거래처 = 거래처명 그대로 · 창고 6칸 = 거래처명(사장님-규칙 10-31 「창고 6칸 같은 이름」) · 워크센터구분 사외외주 · 나머지 칸 = 워크센터등록 칸 처음 값.
+   ⚠ 임시(11-16 erp_workcenters 17건을 보고 정함): 워크센터 = 외주거래처 = 거래처명 그대로 · 창고 6칸 = 거래처명(업무-규칙 10-31 「창고 6칸 같은 이름」) · 워크센터구분 사외외주 · 나머지 칸 = 워크센터등록 칸 처음 값.
    이미 있음 = 워크센터등록(오류·불러온 것 포함 모든 문서)에 워크센터 또는 외주거래처가 그 거래처명인 문서 → 만들지 않음. 같은 이름 거래처를 두 개 골라도 하나만.
    삭제 체크 칸이 있는 줄(대기·오류)은 그 칸 하나를 같이 쓴다(체크 = 삭제 선택 + 보내기 선택). 영림원에는 안 씀. */
 var vwcBusy=false;
@@ -8210,7 +8210,7 @@ function vwcSend(rows){
   });
 }
 /* ---------- v275 저장한 항목 「시트로 보기」(공용) ----------
-   사장님 11-16 「거래처등록 저장된 각거래처와 내부내용이 시트로 펼쳐져서 시트형식으로 모든 거래처 내용을 볼 수 있게 해줘」 · 「워크센터도 저장목록 시트로 보이게 해줘」.
+
    LSHEET_STEPS 에 단계 키를 넣으면 그 메뉴 저장한 항목 머리에 「시트로 보기」 단추 → 카드 대신 표(한 줄 = 문서 하나).
    열 = 체크·첫 칸 recTitle(붙박이) · 그 단계 fields 칸 이름 그대로 · 상태 · 단계별 더한 열(more). 보기만(고치기는 카드 「수정」 그대로).
    찾기 = 모든 열 글자 · 머리 누르면 정렬(오름 → 내림). 표 상자 .tw(높이 60vh 안 · 가로 스크롤은 상자 안만 · 머리 줄 붙박이). 체크 칸 = 카드와 같은 kit.pk(삭제·워크센터 보내기 같이). 영림원에 없음·지난 자료는 표 아래 그대로. */
@@ -8232,11 +8232,11 @@ function hbarFor(tw){
   return bar;
 }
 var LSHEET={};   /* 단계 키 → {on,q,k,dir,inp} */
-/* v347 사장님 「아니 모든 완료 건 시트로 보기 만들어」 — 나머지 메뉴도 완료 건 시트(보기만, 같은 표). 첫 칸 이름 = 그 메뉴 저장 목록 이름(recTitle)이 쓰는 칸 이름(lshFirst) · 많은 메뉴(WIN)는 지금 읽은 범위(이번 기간·미완료 + 「지난 자료 보기」로 고른 달)만 */
+/* v347 나머지 메뉴도 완료 건 시트(보기만, 같은 표). 첫 칸 이름 = 그 메뉴 저장 목록 이름(recTitle)이 쓰는 칸 이름(lshFirst) · 많은 메뉴(WIN)는 지금 읽은 범위(이번 기간·미완료 + 「지난 자료 보기」로 고른 달)만 */
 function LSH_DONE(r){return r.status==='완료';}
 var LSHEET_STEPS={
   materials:{only:LSH_DONE,note:'영림원 등록완료만'},
-  processes:{only:LSH_DONE,note:'영림원 등록완료만'},   /* v348 사장님 「구매자재 일괄등록에 있는 각 입력의 완료 값 입력폼의 해당 위치로 보내. 다른 메뉴도 모두 마찬가지로」 — 8 메뉴 아래 「저장한 공정」(구매+가공품목이 넣은 공정 포함)도 시트 */
+  processes:{only:LSH_DONE,note:'영림원 등록완료만'},   /* v348 8 메뉴 아래 「저장한 공정」(구매+가공품목이 넣은 공정 포함)도 시트 */
   flows:{only:LSH_DONE,note:'영림원 등록완료만'},
   boms:{only:LSH_DONE,note:'영림원 등록완료만'},
   itemflows:{only:LSH_DONE,note:'영림원 등록완료만'},
@@ -8260,10 +8260,10 @@ var LSHEET_STEPS={
   proddlvs:{only:LSH_DONE,note:'영림원 등록완료만'},
   setitems:{only:LSH_DONE,note:'영림원 등록완료만'},
   depts:{first:'부서명'},   /* v333 */
-  items:{first:'품명',only:function(r){return r.status==='완료';},note:'영림원 등록완료만'},   /* v339 사장님 11-26 「입력폼 품목등록 완료된 품목을 시트로 보기 등으로 확인할 수 있게 해」 — 분류(v302)와 같은 완료만 · 보기만 */
+  items:{first:'품명',only:function(r){return r.status==='완료';},note:'영림원 등록완료만'},   /* v339 분류(v302)와 같은 완료만 · 보기만 */
   warehouses:{first:'창고명'},   /* v325 */
   vendors:{more:[['워크센터',function(r){var w=vwcOf(r);return w?(w.status==='완료'?'있음':'보냄'):'';}]]},
-  classes:{first:'소분류',only:function(r){return r.status==='완료';},note:'영림원 등록완료만'},   /* v294 사장님 「이 완료된 대중소정의를 볼 수 있게 해주세요」 — 분류 저장한 항목을 시트로 · 보기만. v302 사장님 11-20 「실제 영림원에 등록된 실제 대중소 분류만 나오게 해줘 여기는 실제등록완료된것만 보이는 곳이거든」 → 완료만(대기·수정대기·오류 빼고, 영림원에 없음은 원래 빠짐) */
+  classes:{first:'소분류',only:function(r){return r.status==='완료';},note:'영림원 등록완료만'},   /* v294 분류 저장한 항목을 시트로 · 보기만. v302 완료만(대기·수정대기·오류 빼고, 영림원에 없음은 원래 빠짐) */
   workcenters:{more:[['보낸 거래처',function(r){if(r.sentFrom!=='거래처등록')return '';var v=(data.vendors||[]).filter(function(x){return x.id===r.vendorId;})[0];return v?(v.name||v.sangho||''):(r.vendor||'');}]]}};
 function lsheetOn(s){return !!(LSHEET_STEPS[s.key]&&LSHEET[s.key]&&LSHEET[s.key].on);}
 function lsheetBtn(s){
@@ -8290,7 +8290,7 @@ function lsheetDraw(s,listBox,head,rows,kit,tail){
   var old=listBox.querySelector('.lsheet .tw'),sx=old?old.scrollLeft:0,sy=old?old.scrollTop:0;
   if(!o.inp)o.inp=h('div',{class:'lsearch'},h('input',{type:'search',autocomplete:'off',placeholder:'찾기','aria-label':s.title+' 시트 찾기',on:{input:function(e){o.q=e.target.value;renderList();}}}));
   var q=String(o.q||'').trim().toLowerCase();
-  var qw=q.split(/\s+/).filter(Boolean);   /* v565 사장님 「이미등록된 동일한 자재가 왜 등록완료에서 검색이 안되었는지」 — 찾기 = 띄어 친 낱말이 모두 그 줄(어느 칸이든) 안에 있으면(「백색코 재단」 → 백색코/443-72 재단) */
+  var qw=q.split(/\s+/).filter(Boolean);   /* v565 찾기 = 띄어 친 낱말이 모두 그 줄(어느 칸이든) 안에 있으면(「백색코 재단」 → 백색코/443-72 재단) */
   var vis=rows.filter(function(r){if(!qw.length)return true;var all=cols.map(function(c){return String(c.v(r));}).join(' ').toLowerCase();return qw.every(function(w){return all.indexOf(w)>=0;});});
   if(o.k!=null&&cols[o.k]){var c=cols[o.k],d=o.dir<0?-1:1;
     vis=vis.slice().sort(function(x,y){var a=String(c.v(x)),b=String(c.v(y)),na=Number(a),nb=Number(b),ka=a.trim()===''?0:isFinite(na)?1:2,kb=b.trim()===''?0:isFinite(nb)?1:2;   /* 숫자 → 글자(안의 숫자는 수로) · 빈칸은 늘 아래(표기능·수정 시트와 같게) */
@@ -8316,7 +8316,7 @@ function lshPut(listBox,cls,head,pre,sr,post,tail){var box=sr.parentNode;tail=ta
 /* 표 민 자리 되돌리기 — 바로 + 칸넓이.js 가 기억한 넓이를 입힌 뒤(같은 틱) 한 번 더. L = [[상자, 가로, 세로]…] */
 function lshBack(L,hb){var go=function(){L.forEach(function(x){if(x[0].scrollLeft!==x[1])x[0].scrollLeft=x[1];if(x[0].scrollTop!==x[2])x[0].scrollTop=x[2];});if(hb)hb._sync();};
   go();queueMicrotask(function(){queueMicrotask(go);});}
-/* v303 사장님 11-20 「완료된 대중소분류가 왜 ㅈ따위 화면구성인지 모르겠다 완료된 대중소 보는 화면구성 좀 상식적으로 바꿔줘」
+/* v303
    → 분류 「시트로 보기」 = 품목구분 탭(제상품·자재, 옆 숫자 = 건수) · 찾기 칸 하나 · 표 대분류 → 중분류 → 소분류(같은 대·중분류는 한 칸으로 묶음, 이름 옆 영림원 코드, 코드 순).
    완료만(v302 only). 코드 = ylwCode 「대/중/소」, 비었으면(11-17 보드매입현황 6건) agentNote 「… 2006008 > … 2005023 > … 2004073」, 대·중 코드는 같은 이름 문서에서 빌림. */
 var CLST={kind:'제상품',q:'',inp:null};
@@ -8392,7 +8392,7 @@ function renderListIn(s,listBox,title){
   var wb=s.key==='itemmats'?imWipBar():null;   /* v78 */
   listBox.replaceChildren.apply(listBox,[head].concat(wb?[wb]:[],items,gbox?[gbox]:[],obox?[obox]:[]));back();
 }
-/* v232 사장님 11-14 「이렇게 발행된 서류를 입력폼 해당 저장항목에서도 볼 수 있게 해줘」 — 구매 정산 완료 문서의 영림원 서류.
+/* v232 구매 정산 완료 문서의 영림원 서류.
    erp_purcalcdocs/<정산 문서 id>_<calc|slip|tax> = 입력 작업자가 영림원 화면(501596 · 전표입력(자동전표) · 527278)에서 읽은 칸 값
    {groups:[{t, f:[{k,v}]}], sheets:[{t, cols, rows:[{v:[…]}]}], img(전표 = 오즈 「회계전표」 출력 그림)} — 단추를 누를 때만 한 장 읽는다. 단추는 정산 문서 docs.<종류> 가 있을 때만 */
 var CDOC_KINDS=[['calc','정산'],['slip','전표'],['tax','매입세금계산서']];
@@ -8438,7 +8438,7 @@ function recCard(s,r,kit,openIds){
         (function(){var w=s.key==='itemwcs'&&r.status!=='오류'?iwRankDup(r,r.id):'';return w?h('span',{class:'chip 오류',title:w},'우선순위 겹침'):null;})(),   /* v329 같은 공정 같은 우선순위 = 빨강 */
         h('span',{class:'chip '+st},st)),
       h('div',{class:'recbody'},
-        gap?h('div',{class:'gapnote'},gap==='공정 없음'?'안에 공정이 없어 10단계에서 고를 수 없습니다. 「공정 채우기」로 공정을 넣고 저장하면 입력 작업자가 영림원 상세를 채웁니다.':'공정을 읽지 못해 10단계에서 고를 수 없습니다. 위 「영림원에서 불러오기」를 다시 눌러 주세요.'):null,
+        gap?h('div',{class:'gapnote'},gap==='공정 없음'?'안에 공정이 없어 10단계에서 고를 수 없습니다. 「공정 채우기」로 넣으세요.':'공정을 읽지 못해 10단계에서 고를 수 없습니다. 위 「영림원에서 불러오기」를 다시 눌러 주세요.'):null,
         r.agentNote?h('div',{class:'agentnote'+(st==='완료'?' ok':'')},'에이전트 메모: '+r.agentNote):null,
         (function(){var g=rateGap(s,r);return g?h('div',{class:'ylwdiff ratediff'},'환율 다름: '+g):null;})(),
         r.ylwDiff?h('div',{class:'ylwdiff'},'영림원과 다름'+(r.ylwCheckedAt?' ('+String(r.ylwCheckedAt).slice(5,10)+' 확인)':'')+': '+r.ylwDiff):null,
@@ -8448,7 +8448,7 @@ function recCard(s,r,kit,openIds){
     return d;
 }
 /* ---------- v109 복사등록 ----------
-   사장님 말씀: 「모든 등록건 저장 완료된 목록에서 복사등록이 가능하게 해주세요. 복사등옥의 개념은 다른 품목 이지만 입력 내용의 미세한 부분을 수정후 복사등록 하는것 입니다」.
+
    입력 칸이 있는 메뉴 = 그 건의 칸 값(머리 fields · 줄 rowFields)만 위 입력 칸에 채운다 → 고친 뒤 「저장」 = 보통 저장 길(saveCheck 겹침 검사 · 대기).
    칸이 아닌 것(id·status·stage·planNo·reqno·pos·dlvno·agentNote·editLog·source·ylw*·createdAt·줄의 workNo/orderNo)은 칸에 없어 안 넘어간다.
    앞 문서를 고르는 메뉴(xlCols) = 양식 올리기와 같은 fn.take 로 채운다 — 이어 받을 앞 문서가 없으면(이미 이어짐 등) 단추를 안 보인다. 생산 = fn.copy(공정별 업체까지).
@@ -8488,7 +8488,7 @@ function copyGo(s,r){
   flash('값을 칸에 채웠습니다. 확인하고 저장을 누르세요.');
 }
 /* ---------- v37 4 품목 저장한 항목 = 검색으로만 보기 ----------
-   사장님 말씀: 「일단 품목 입력 페이지에 저장한 항목을 펼쳐놓지말고 검색으로 해당 목록만 보이게 해줘」.
+
    검색어(품명·품번·규격, 대소문자 무시)가 비면 기록은 안 그리고 안내 + 상태별 건수만. 맞는 기록 카드는 전과 같은 단추(수정·수정 취소·삭제 등).
    검색칸은 목록을 다시 그려도(onSnapshot) 같은 칸을 두어 친 글자·초점이 남는다. 열린 수정 폼이 있는 기록은 검색과 상관없이 보인다. */
 var SEARCH_STEPS={   /* 단계 키 → 검색할 칸 · 검색칸 안내 · 이름(「저장된 품목」) */
@@ -8602,7 +8602,7 @@ function editSave(s,id,fm){
     fm.submit.disabled=false;
     if(!ok){say(out.why||'저장하지 못했습니다.',!/바뀐 칸이 없어/.test(out.why||''));return;}
     if(fm.onSaved)fm.onSaved(nv);   /* v311 */
-    delete EDITING[s.key+'/'+id];renderList();flash(s.flowCols?'수정 대기로 저장했습니다. 입력 작업자가 영림원 공정흐름유형등록 상세를 채웁니다.':'수정 대기로 저장했습니다. 바뀐 칸 '+out.n+'개.');
+    delete EDITING[s.key+'/'+id];renderList();flash(s.flowCols?'수정 대기로 저장했습니다.':'수정 대기로 저장했습니다. 바뀐 칸 '+out.n+'개.');
   },function(e){fm.submit.disabled=false;say('저장하지 못했습니다. '+errText(e),true);});
 }
 function editCancel(s,r){
@@ -8621,9 +8621,9 @@ function editCancel(s,r){
     function(e){flash('취소하지 못했습니다. '+errText(e),true);});
 }
 /* ---------- v96 5 자재 자재번호 고치기 — 번호를 쓰는 문서가 따라 바뀌고, 불러온 같은 번호 문서와 합친다 ----------
-   사장님 말씀: 「일단 폼에서 수정이 되면 폼 수정 절차를 거치고 싶습니다」. 분류 나무 수정(v40 clsPlan)과 같은 꼴.
+   분류 나무 수정(v40 clsPlan)과 같은 꼴.
    · 고친 문서만 수정대기. 번호를 쓰는 문서(MAT_REFS)는 번호(이름·규격이 옛 값과 같으면 그것도)만 바로 바꾸고 editLog 「따라 바뀜」(상태 그대로).
-   · 고칠 번호에 불러온 문서(source 영림원 · 완료 · 수정 중 아님)가 있으면 합친다 = 그 문서를 지운다. 사장님이 수정 저장을 눌렀을 때만. 그 밖의 문서와 겹치면 막는다.
+   · 고칠 번호에 불러온 문서(source 영림원 · 완료 · 수정 중 아님)가 있으면 합친다 = 그 문서를 지운다. 사용자가 수정 저장을 눌렀을 때만. 그 밖의 문서와 겹치면 막는다.
    · 모두 한 트랜잭션(db.updateAll). 고친 문서 edit.ref = {docs:[{c,id,arr,idx}],n,merged:{id,doc}} — 「수정 취소」가 이것으로 되돌리고 합친 문서를 되살린다.
    · 막음: 번호를 쓰는 문서가 처리 중·수정 중 · 한 문서에 옛 번호와 새 번호가 모두 있음. 재공품은 번호를 못 고친다(editLockIf). */
 var MAT_REFS=[{key:'boms',arr:'rows',lab:'BOM',show:'BOM등록업로드'},{key:'itemmats',arr:'mats',lab:'소요자재',show:'제품별공정별소요자재등록'},{key:'purprices',lab:'구매단가',show:'구매단가등록'},{key:'purreqs',arr:'rows',lab:'구매요청',show:'구매요청입력'},{key:'purapprs',arr:'rows',lab:'구매품의',show:'구매품의입력'},{key:'purords',arr:'rows',lab:'구매발주',show:'구매발주입력'},{key:'purchases',arr:'rows',lab:'구매 입력',show:'구매요청입력·구매품의입력·구매발주입력'},{key:'purdelvs',arr:'rows',lab:'납품 입고',show:'구매납품입력'},{key:'imporders',arr:'rows',lab:'수입 Order',show:'수입Order입력'},{key:'imppays',arr:'rows',lab:'수입Payment',show:'수입Payment입력'},{key:'impinvs',arr:'rows',lab:'수입Invoice',show:'수입Invoice입력'},{key:'impbls',arr:'rows',lab:'수입BL',show:'수입BL입력'},{key:'impins',arr:'rows',lab:'수입입고',show:'수입입고입력'}];
@@ -8729,7 +8729,7 @@ function matEditCancel(s,r){
     function(e){flash('취소하지 못했습니다. '+errText(e),true);});
 }
 /* ---------- v40 3 분류 「수정」 — 분류는 나무라서 대·중분류 이름을 바꾸면 아래 기록이 따라 바뀐다 ----------
-   사장님 말씀: 「분류에는 수정 입력 없나」 → 「분류도 수정할 수 있게 합시다」. 수정 폼·editPatch·수정대기·이력·취소는 v34 품목과 같은 코드.
+   수정 폼·editPatch·수정대기·이력·취소는 v34 품목과 같은 코드.
    한 문서 = 소분류 한 줄(대 > 중 > 소). 대·중분류 이름 고침 = 영림원의 그 대·중분류 하나의 이름 고침(옮기기 아님).
    · 같은 대·중분류 찾기 = 영림원 코드(ylwCode 「대/중/소」)가 둘 다 있으면 코드로, 없으면(아직 대기인 새 분류) 품목구분 + 이름으로.
    · 고친 문서만 수정대기(입력 작업자가 영림원에서 한 번 고침). 같은 대·중분류의 다른 분류 문서는 대·중 이름만 바로 바꾸고 editLog 「따라 바뀜」(상태 그대로).
@@ -9052,7 +9052,7 @@ function stepAdd(s,v,st){   /* v98 대기 문서 쌓기 — 입력 칸 저장과
   return db.collection('erp_'+s.key).add(doc).then(function(ref){return {doc:doc,id:ref&&ref.id};});
 }
 /* ---------- v98 공용 등록 팝업 ----------
-   사장님 말씀: 「그런 모든 액션을 이 입력폼에서 할 수 있게 해보자는거야」. 앞 단계가 비어 있을 때 그 단계로 옮겨 가지 않고 그 자리에서 등록한다.
+   앞 단계가 비어 있을 때 그 단계로 옮겨 가지 않고 그 자리에서 등록한다.
    stepPopup(단계 키,{title,note,fill,check(값→막는 글자),onSaved(문서)}). 칸·검사 = 그 단계 buildForm, 저장 = stepAdd(입력 칸과 같은 길). 지금은 7 BOM 엣지필름 바꾸기만 쓴다. */
 function stepPopup(key,o){
   var s=BYKEY[key],fm=buildForm(s),dlg=h('dialog',{class:'stepdlg','aria-label':o.title||s.title});
@@ -9116,7 +9116,7 @@ BYKEY.staff={key:'staff',n:'',title:'담당자 관리'};
 BYKEY.vperm={key:'vperm',n:'',title:'거래처별 발주권한관리'};BYKEY.ids={key:'ids',n:'',title:'아이디관리'};   /* v255 관리자 메뉴 */
 function isAdmKey(k){return k==='staff'||k==='vperm'||k==='ids';}
 /* ---------- v230 구매발주납품 관리 ----------
-   사장님 11-14 「구매발주납품 관리 메뉴를 만들어서 그안에 테스트에 사용된 모든 거래처 박스를 만들어줘」.
+
    거래처 = 지금까지 테스트에 쓴 거래처 모두(폼 erp_vendors 14곳 = 영림원 T 거래처 14곳, 11-14 읽음). 박스 안은 아직 비움(다음 단계 = 조립처 발주링크, 따로 지시).
    생산외주 발주서 박스 틀(흑백 정사각 .asmtile) · 누른 박스만 보임 · 맨 위 한 줄 경로로 돌아감. 저장·링크 없음. */
 BYKEY.pdm={key:'pdm',n:'',title:'생산/구매발주납품관리'};
@@ -9125,15 +9125,15 @@ BYKEY.ecount={key:'ecount',n:'',title:'이카운트 연동'};   /* v615 */
 BYKEY.vporders={key:'vporders',n:'',title:'벤더피아 주문'};BYKEY.vpprods={key:'vpprods',n:'',title:'벤더피아 새 상품'};   /* v623 */
 BYKEY.samei={key:'samei',n:'',title:'동일품'};   /* v506 */
 BYKEY.pgb={key:'pgb',n:'',title:'제품별'};   /* v382 */
-/* v322 사장님 11-21 「입력폼 구매발주납품관리에 나타나는 T거래처 모두 삭제해주고, 지금 영림원에 등록완료되어 입력폼에 등록완료로 된 T거래처 제외 외주가공·해외매입·국내매입 거래처 모두 나타나게 해줘」
+/* v322
    거래처 박스 = 폼 1 거래처등록(erp_vendors) 완료·영림원에 있음(ylwGone 아님)·거래처종류 외주가공/해외매입/국내매입 중 하나 · 이름이 T 로 시작하면 뺌(화면만, 자료 그대로). 옛 고정 목록(T 14곳) 없앰. */
 var PDM_KINDS=['외주가공거래처','해외매입거래처','국내매입거래처'],PDM_ON='';
 function pdmVendors(){var a=[];(data.vendors||[]).forEach(function(r){var n=String(r.name||'').trim();
   if(!n||/^T/.test(n)||r.status!=='완료'||ylwGone(r)||!(r.kinds||[]).some(function(k){return PDM_KINDS.indexOf(k)>=0;}))return;if(a.indexOf(n)<0)a.push(n);});
   return a.sort(function(x,y){return x.localeCompare(y,'ko');});}
-/* v231 사장님 11-14 「일단 엘데코 현진산업과 같은 구매만 있는 업체박스안에 발주확인 /생산중 /납품완료 박스를 만들어줘」.
+/* v231
    단계 박스 셋은 아직 비움(발주 넣기·단계 넘김·링크는 따로 지시). 저장 없음.
-   v233 사장님 11-14 「그럼 이부분이 구매발주 납품박스에 자동으로 적용되게(차후 등록에 따라) 지금 해놓을 수 있나?」·「발주가 없어도 단서가 있으면 해야죠」
+   v233
    → 고정 목록(PDM_PURONLY) 없앰. 분류 = 폼에 저장된 등록 자료(pdmKind):
      공정 단서 = 제품별공정별워크센터등록(erp_itemwcs wc·proc) · 외주계약등록(erp_contracts vendor·rows.proc) — 워크센터 이름은 워크센터등록(erp_workcenters name→vendor)으로 거래처로 바꿈.
        T조립 = 조립, 다른 공정(T재단·T엣지·T보링 …) = 가공, 둘 다 = 조립·가공.
@@ -9155,7 +9155,7 @@ function pdmKind(v){
   ['purords','purchases'].forEach(function(k){(data[k]||[]).filter(ok).forEach(function(d){(d.rows||[]).concat(d.pos||[]).forEach(function(r){if(r&&t(r.vendor)===v)pur=true;});});});
   return pur?'pur':'none';
 }
-/* v234 사장님 11-14 「해당업체 공정이 다보여야함」 → 분류 옆에 맡은 공정 모두(pdmKind 와 같은 단서: itemwcs wc·proc·seq · contracts vendor·rows.proc·pseq).
+/* v234 분류 옆에 맡은 공정 모두(pdmKind 와 같은 단서: itemwcs wc·proc·seq · contracts vendor·rows.proc·pseq).
    이름 = 영림원 공정명에서 맨 앞 T 만 뺌(T재단 → 재단) · 겹치면 한 번 · 조립 먼저, 나머지는 공정순서(가장 작은 seq/pseq) 차례, 같으면 먼저 본 차례. 구매 전용·미정은 공정 없음. */
 function pdmProcs(v){
   var ok=function(d){return d&&d.status!=='오류'&&!ylwGone(d);},t=function(x){return String(x==null?'':x).trim();};
@@ -9169,30 +9169,30 @@ function pdmProcs(v){
   return out;
 }
 function pdmLab(v){var k=pdmKind(v),p=(k==='pur'||k==='none')?[]:pdmProcs(v);return [PDM_LAB[k]].concat(p).join('\u00a0· ');}   /* 줄은 「·」 뒤에서만 바뀜 */
-/* v400 사장님 12-03 「구매발주납품관리박스를 생산/구매발주납품관리 박스로 만들고 내부의 거래처박스를 생산발주와 구매발주로 나눠 관리할 수 있도록 관리 하게 해주세요」
+/* v400
    메인 거래처 박스를 두 묶음으로(화면만, 저장 자료·업체 안 화면 그대로). 나눔 근거 = 이미 있는 분류 pdmKind(v233):
      생산발주 = 공정 단서(제품별공정별워크센터등록 itemwcs · 외주계약등록 contracts) 있는 조립·가공·조립가공 업체.
      구매발주 = 구매 단서만(구매단가 purprices · 구매발주 purords/purchases) 있는 구매 전용 + 단서 없어도 구매+가공품목(v319 구매발주 묶음 mix) 거래처 · 구매 줄 창고 박스(pdmIsWh, 입고 = 구매발주 입고).
      위 단서가 없으면 1 거래처등록(erp_vendors 완료) 거래처종류: 외주가공거래처만 = 생산발주 · 해외매입/국내매입만 = 구매발주.
      그 밖(둘 다·없음) = 미정 묶음(있을 때만) — 어느 쪽인지 확인 안 됨.
-   옛 생산/외주 「발주서」 박스 자료(erp_asmbox·erp_asmpo)는 v227·v228 사장님 지시로 뺀 것이라 다시 안 보임. 자주 쓰는 업체·이벤트·모두보기는 묶음마다. */
+   옛 생산/외주 「발주서」 박스 자료(erp_asmbox·erp_asmpo)는 v227·v228 사용자 지시로 뺀 것이라 다시 안 보임. 자주 쓰는 업체·이벤트·모두보기는 묶음마다. */
 var PDM_SIDES=[['prod','생산발주','조립·가공 업체 · 외주가공거래처'],['pur','구매발주','구매 전용 · 구매+가공 · 입고 창고 · 매입거래처'],['none','미정','분류 단서 없음']];
-/* v402 사장님 12-03 「본사 구매 생산발주 박스도 필요합니다」 → 메인 맨 앞 「본사」 박스(거래처 아님 — 영림원 거래처에 본사 없음) · 안 = 구매발주 · 생산발주(화면만, 읽기만).
+/* v402 메인 맨 앞 「본사」 박스(거래처 아님 — 영림원 거래처에 본사 없음) · 안 = 구매발주 · 생산발주(화면만, 읽기만).
    본사 창고 = T본사(PUR_FILM_WH·SHIP_WHS) · 본사(사업단위창고, CLAUDE.md 11-23) · 2 창고등록 창고그룹 「본사」(11-24) → 구매발주 = 완료 구매발주(pdmPurPos all) 중 그 창고로 들어오는 줄.
-   본사 생산 = 4 워크센터등록 워크센터구분 「자체생산」(본사-A공장 등, 사장님-규칙 「자체생산은 … 조립 워크센터로 나타낸다」) → 생산발주 = 주간생산계획(erp_prods) 중 그 워크센터 줄이 있는 것. */
+   본사 생산 = 4 워크센터등록 워크센터구분 「자체생산」(본사-A공장 등, 업무-규칙 「자체생산은 … 조립 워크센터로 나타낸다」) → 생산발주 = 주간생산계획(erp_prods) 중 그 워크센터 줄이 있는 것. */
 var PDM_HQ='본사',PDM_HQ_GRPS=['구매발주','생산발주'];
 function pdmHqWhs(){var a=['T본사','본사'];(data.warehouses||[]).forEach(function(w){var n=purTrim(w&&w.name);if(n&&w.status!=='오류'&&!ylwGone(w)&&purTrim(w.group)==='본사'&&a.indexOf(n)<0)a.push(n);});return a;}
 function pdmHqPur(){var ws=pdmHqWhs();return pdmPurPos(true).map(function(p){var r=p.rows.filter(function(x){return ws.indexOf(x.wh)>=0;});return r.length?Object.assign({},p,{rows:r}):null;}).filter(Boolean).reverse();}
 function pdmSide(v){var k=pdmKind(v);if(k==='asm'||k==='proc'||k==='both')return 'prod';if(k==='pur'||mixRowsOf(v).length||pdmIsWh(v))return 'pur';
   var pk=false,bk=false;(data.vendors||[]).forEach(function(r){if(String(r.name||'').trim()!==v||r.status!=='완료'||ylwGone(r))return;(r.kinds||[]).forEach(function(x){if(x==='외주가공거래처')pk=true;else if(x==='해외매입거래처'||x==='국내매입거래처')bk=true;});});   /* 공정·구매 단서 없으면 1 거래처등록 거래처종류 */
   return pk&&!bk?'prod':bk&&!pk?'pur':'none';}
-/* v403 사장님 12-03 「이거래처 박스하나에 발주하고 발주받고 납품받고 ....등등 모든 거래처 관련 모든 상황이 나타나고 입력과 보기를 관점에 따라 제한 할 예정」 · 「(모든 박스를 같은 박스로) 그렇게 해주세요」
+/* v403
    거래처 박스 하나 = vbFace·vbTile·vbOpen(겉: 이름 + 분류 pdmLab + 관점별 내용 body) — 생산/구매발주납품관리 · 본사 › 구매발주·생산발주 · 구매/발주 품의 · 거래처별 발주권한관리가 모두 이것으로 그림.
-   거래처 목록 = vbList(관점): 메뉴마다 지금 기준 그대로(합칠 때 빼거나 넣지 않음) — pdm = pdmBoxes · vappr = pdmVendors 중 pdmIsReq · vperm = vrVendors · hqprod = 사장님 지정 4곳 · hqpur = 구매품이 있는 모든 거래처(v406 pdmPurVendors).
-   관점별 보기·입력 제한 = 각 메뉴에 있던 것 그대로(새 규칙 없음, 사장님이 뒤에 정함). */
-var PDM_HQ_PROD=['진아산업','조혼가구','경기산업','다성씨엔씨산업'],   /* 사장님 「생산발주에는 진아산업 조혼가구 경기산업 다성씨엔시 박스」 — 영림원 거래처 이름 다성씨엔씨산업 */
+   거래처 목록 = vbList(관점): 메뉴마다 지금 기준 그대로(합칠 때 빼거나 넣지 않음) — pdm = pdmBoxes · vappr = pdmVendors 중 pdmIsReq · vperm = vrVendors · hqprod = 사용자 지정 4곳 · hqpur = 구매품이 있는 모든 거래처(v406 pdmPurVendors).
+   관점별 보기·입력 제한 = 각 메뉴에 있던 것 그대로. */
+var PDM_HQ_PROD=['진아산업','조혼가구','경기산업','다성씨엔씨산업'],   /* 영림원 거래처 이름 다성씨엔씨산업 */
   PDM_ASMO='조립발주',PDM_VIA='',HQ_ITEMS=null,HQ_IU=null;
-/* v422 사장님 12-03 확정(분배 방 「네 작업해 주세요」) — 거래처 박스 뼈대:
+/* v422 사용자 12-03 확정 — 거래처 박스 뼈대:
    들어가면 거래처 종류별 박스 = 구매/외주발주처(both) 구매·생산·납품 · 구매처(pur) 구매·납품 · 외주생산처(prod) 생산·납품. 납품 = 빈 박스.
    종류(vbKind) = 거래처등록(erp_vendors 완료) 거래처종류(외주가공거래처 = 외주 · 국내매입/해외매입거래처 = 구매) + 완료 구매단가(erp_purprices vendor = 구매)
      + 완료 외주계약(erp_contracts vendor, 워크센터 이름이면 그 거래처) · 완료 워크센터(erp_workcenters vendor) = 외주. 둘 다 = both · 없음 = null(종류 박스 없음).
@@ -9213,17 +9213,17 @@ function vbAll(){var t=function(x){return String(x==null?'':x).trim();},ok=funct
   (data.contracts||[]).forEach(function(d){var n=t(d&&d.vendor);if(ok(d)&&n)c.push(wcV[n]||n);});
   c.forEach(function(n){if(n&&n!==PDM_HQ&&!/^T/.test(n)&&a.indexOf(n)<0&&vbKind(n))a.push(n);});
   return a.sort(function(x,y){return x.localeCompare(y,'ko');});}
-/* v425 사장님 「각 구매 생산 납품 박스는 기존의 정사각 형태이고 박스안으로 들어갔을때 검색 페이지가 나타나야 합니다.」
+/* v425
    → 종류별 박스 = 정사각 vbTile · 누르면 그 박스 안(PDM_GRP = '구매'·'생산'·'납품', 기록 한 단계) = 구매 vbPurPanel(v) · 생산 vbProdPanel(v) · 납품 빈 페이지. 본사도 같음. */
-var VB_KB=['구매','생산'];   /* v466 사장님 12-07 「거래처별 박스에 납품박스는 모두 없애 주세요 납품확인박스로 대체」 — 납품 종류 박스·「납품 N」 칩 없앰(본사 포함) · 받을 발주는 발주관리 › 납품확인(vbDcRows) */
+var VB_KB=['구매','생산'];   /* v466 납품 종류 박스·「납품 N」 칩 없앰(본사 포함) · 받을 발주는 발주관리 › 납품확인(vbDcRows) */
 function vbKindNames(v){var k=v===PDM_HQ?'both':vbKind(v),a=!k?[]:VB_KB.filter(function(n){return n==='구매'?k!=='prod':n==='생산'?k!=='pur':true;});return (v===PDM_HQ?a:a.concat([VB_STMT])).concat([VB_PO]).concat(v===PDM_HQ?[VB_YW]:[]);}   /* v475 본사만 「영림원등록대기」 맨 끝 */   /* v444 「발주관리」 = 본사·모든 거래처 박스 맨 끝   /* v434 거래처 박스마다 「거래명세서」(본사는 거래처 아님) */
-/* v434 사장님 12-04 「거래처명 박스 안에 거래명세서 박스를 만들어서 나스의 서류 명세서를 2026년도분으로 정리」 — 화면 = 거래명세서.js · 자료 형식 = 입력작업자/명세서-자료형식.md */
+/* v434 화면 = 거래명세서.js · 자료 형식 = 입력작업자/명세서-자료형식.md */
 var VB_STMT='거래명세서';
 /* v506 동일품 연결 대상 = 입력폼 등록완료 자재·품목 */
 function sameiItems(){if(!data.materials||!data.items)return null;var a=[],seen={};data.materials.concat(data.items).forEach(function(r){var c=String(r.code||'').trim();if(!c||seen[c]||r.status!=='완료'||ylwGone(r))return;seen[c]=1;a.push({code:c,name:String(r.name||''),spec:String(r.spec||'')});});return a;}
-/* v531 사장님 12-08 「현진 명세서 품목선택 목록에 나타나는 품목이 현진것만 나와야지」 — 그 거래처 품목 = 박스 「구매」 목록 + 「생산」 목록 */
+/* v531 그 거래처 품목 = 박스 「구매」 목록 + 「생산」 목록 */
 function stmtItemCodes(v){return vbPurList(v).concat(vbProdItems(v)).map(function(x){return x.code;});}
-/* v554(12-12) 사장님 「명세 제품명 있는 곳에 업체별 단품명 연결할 수 있으면」 — 럭스디자인 거래명세서 줄 제품명 드롭 = 업체별 단품명(창고 발주역입력_업체별단품/럭스디자인 단품명, 교체 반영·읽기만). 고르면 그 줄 줄동일(품번 없이 품명만 = 월품, 진아 NC멤브레인 연결과 같은 저장). 목록은 이 업체 것만, 빈칸이 기본. */
+/* v554(12-12) 럭스디자인 거래명세서 줄 제품명 드롭 = 업체별 단품명(창고 발주역입력_업체별단품/럭스디자인 단품명, 교체 반영·읽기만). 고르면 그 줄 줄동일(품번 없이 품명만 = 월품, 진아 NC멤브레인 연결과 같은 저장). 목록은 이 업체 것만, 빈칸이 기본. */
 var STMT_DAN={};
 function stmtDanList(v){if(v!=='럭스디자인')return null;if(STMT_DAN[v]===undefined){STMT_DAN[v]=[];if(db){var P=VP_PATH+'발주역입력_업체별단품',Q=VP_PATH+'발주역입력_업체별단품교체';
   Promise.all([db.readDoc(P+'/'+v),db.readDoc(Q+'/'+v).catch(function(){return null;})]).then(function(r){var rows=r[0]?hqRows(r[0]):[],ch=(r[1]&&r[1].교체)||{},seen={},a=[];
@@ -9231,7 +9231,7 @@ function stmtDanList(v){if(v!=='럭스디자인')return null;if(STMT_DAN[v]===un
     STMT_DAN[v]=a;try{vbStmtPanel(v);}catch(e){}}).catch(function(e){console.warn('업체별 단품명(명세 연결) 읽기',e);});}}
   return STMT_DAN[v];}
 /* v562(12-13) 낱줄(단일 부속·엣지·재단비)도 — 엣지단가 = 창고 발주역입력_명세서/_엣지단가.경기산업.단가 {엣지두께: M당 원}.
-   v560(12-13) 사장님 「경기산업 명세서 … 테스트서버용에 올라가있는 제품중에 … 사이즈의 부속이 입력되게 … 18T라는 표시는 원장의 두께니까 해당 원장중에 선택하게」 — 경기산업만: 거래명세서 묶음 연결(명세묶음.js).
+   v560(12-13) 경기산업만: 거래명세서 묶음 연결(명세묶음.js).
    제품들 = 창고 발주역입력_영림원품목등록 품목등록업로드 조각(_시트목록 조각 수, 읽기만) · 원장(두께) = 5 자재등록 완료 보드(분류 pb·md, 두께 = 분류 끝 숫자, md 27 = 2.7). */
 var STMT_BUN={P:undefined};
 function stmtBundle(v){if(v!=='경기산업'||!window.명세묶음)return null;
@@ -9262,7 +9262,7 @@ function vbKindPage(v,n){var f=n==='구매'?window.vbPurPanel:n==='생산'?windo
       bx._redo=el._redo||function(){keepAt(bx,function(){var e=f(v);if(e){el.replaceWith(e);el=e;}});};return bx;}
     if(el&&!el._redo)el._redo=function(){f(v);};   /* 명세서 = 같은 상자(명세서가 스스로 다시 그림) */
     return el;}catch(e){console.warn('거래처 박스 내용',v,e);return null;}}
-/* v444 사장님 12-05 「모든 거래처 본사포함 박스에 발주관리 박스를 만들어 주세요. 이렇게 발주된 모든 거래를 관리하는 곳 입니다.」
+/* v444
    vbPoPanel(v) = 「발주관리」 박스 안 = 입력폼 발주 문서 원장·공정 줄 목록(읽기만 · 저장·수정·삭제 없음). 근거 문서 = VB_PO_KEYS(CLAUDE.md v444).
    거래처 박스 = 그 줄의 구매거래처(vendor) · 외주거래처(erp_prods 줄 wc → 4 워크센터등록 거래처) · 창고(wh → 그 창고 이름 = v 이거나 2 창고등록 외주거래처·위탁거래처 = v) 중 하나가 v · 본사 = 전부.
    영림원에 없음(ylwGone) 뺌 · 자료 = 지켜보는 범위(대기·진행중·오류·수정대기 + 최근 RECENT_DAYS 일) · 새로 저장한 것부터. */
@@ -9270,7 +9270,7 @@ var VB_PO='발주관리',VB_PO_KEYS=['purchases','purreqs','purapprs','purords',
 function vbPoRows(v){var t=purTrim,out=[],hq=v===PDM_HQ;
   var wcV={};(data.workcenters||[]).forEach(function(w){if(w&&w.status!=='오류'&&t(w.name))wcV[t(w.name)]=t(w.vendor)||t(w.name);});
   var whV={};(data.warehouses||[]).forEach(function(w){var n=t(w&&w.name);if(!n||w.status==='오류'||ylwGone(w))return;whV[n]=[n,t(w.cust),t(w.consign)].filter(Boolean);});
-  var mine=function(o){if(hq)return true;return o.vendor===v||o.wc===v;};   /* v458 사장님 「진아산업은 납품확인만 하면 되기때문에 진아산업쪽 발주에는 표기가 필요없습니다」 — 창고(납품처)로만 걸린 줄은 발주관리에서 뺌 → 납품 박스(vbDlvRows)에만 · 모든 거래처 같음 · 본사 = 전부 그대로 */
+  var mine=function(o){if(hq)return true;return o.vendor===v||o.wc===v;};   /* v458 창고(납품처)로만 걸린 줄은 발주관리에서 뺌 → 납품 박스(vbDlvRows)에만 · 모든 거래처 같음 · 본사 = 전부 그대로 */
   var uM=null,sM=null,unitOf=function(c){if(!c)return '';if(!uM){uM={};sM={};(data.materials||[]).concat(data.items||[]).forEach(function(x){var cc=t(x&&x.code),u=t(x&&x.unit),sp=t(x&&x.spec);if(!cc||x.status==='오류'||ylwGone(x))return;if(u&&!uM[cc])uM[cc]=u;if(sp&&!sM[cc])sM[cc]=sp;});}return uM[c]||'';},specOf=function(c){if(!c)return '';unitOf(c);return sM[c]||'';};
   var poOf=function(d,vn){return (d.pos||[]).filter(function(p){return p&&t(p.vendor)===vn;}).map(function(p){return t(p.pono);}).filter(Boolean)[0]||'';};
   VB_PO_KEYS.forEach(function(k){(data[k]||[]).forEach(function(d){if(!d||ylwGone(d))return;
@@ -9281,20 +9281,20 @@ function vbPoRows(v){var t=purTrim,out=[],hq=v===PDM_HQ;
         o.no=k==='purreqs'?t(d.reqno):k==='purapprs'?t(d.apprno):poOf(d,o.vendor)||(k==='purchases'?t(d.apprno)||t(d.reqno):'');}
       if(mine(o))out.push(o);});});});
   return out.sort(function(a,b){return String(b.d.createdAt||'').localeCompare(String(a.d.createdAt||''));});}
-/* v447 사장님 「그냥 발주 내역을 간략하게 보여주는 부속카드형태가 어떨까요 상세내역은 박스안에서 확인하는」 → 「카드형으로 바꿈」
+/* v447
    발주 한 건(같은 메뉴 문서 · 같은 구매거래처 또는 외주거래처) = 카드 하나(조립발주 부속카드 꼴: 흰 카드 · 굵은 첫 줄 · 회색 작은 줄 · 오른쪽 위 파란 수량 칸).
    카드 = 구매거래처(외주거래처) → 창고 · 대표 품명 외 N줄 · 요청일/발주일 · 상태 · 수량(줄 합). 누르면 박스 안에서 그 발주만 + 상세 표(v444 칸 그대로) · 카드를 다시 누르면 카드 목록. */
-var VB_PO_SEL={v:'',key:''},VB_PO_DONE=false;   /* v451 사장님 「발주관리에 완료된 발주는 완료된발주보기 누를시 나타나게 해주세요」 — 처음 = 완료 아닌 발주만 · 단추로 켜고 끔(이 창에서 기억) */
+var VB_PO_SEL={v:'',key:''},VB_PO_DONE=false;   /* v451 처음 = 완료 아닌 발주만 · 단추로 켜고 끔(이 창에서 기억) */
 function vbPoGroups(rs){var g={},out=[];rs.forEach(function(o){var key=[o.k,o.d.id||'',o.vendor||o.wc].join('|');if(!g[key]){g[key]={key:key,k:o.k,d:o.d,st:o.st,who:o.vendor||o.wc,rows:[]};out.push(g[key]);}g[key].rows.push(o);});return out;}
-function vbPoCard(G,on,go,act){var t=purTrim,r0=G.rows[0],n=G.rows.length,qx=Number(r0.qty),qs=t(r0.qty)===''?'':isFinite(qx)?String(Math.round(qx*1e6)/1e6):t(r0.qty);   /* v459 사장님 「발주카드에 발주수량이 나타나지 않고 있어요」 — 이름 없는 오른쪽 위 파란 칸(줄 합: 다른 품목끼리 더함)을 빼고, 대표 품명 줄의 수량을 「발주수량 N」 줄로 */
+function vbPoCard(G,on,go,act){var t=purTrim,r0=G.rows[0],n=G.rows.length,qx=Number(r0.qty),qs=t(r0.qty)===''?'':isFinite(qx)?String(Math.round(qx*1e6)/1e6):t(r0.qty);   /* v459 이름 없는 오른쪽 위 파란 칸(줄 합: 다른 품목끼리 더함)을 빼고, 대표 품명 줄의 수량을 「발주수량 N」 줄로 */
   var who=uniq(G.rows.map(function(o){return o.vendor||o.wc;}).filter(Boolean)).join(' · '),wh=uniq(G.rows.map(function(o){return o.wh;}).filter(Boolean)).join(' · ');
   var dl=r0.po?['발주일',r0.po]:r0.req?['요청일',r0.req]:r0.dd?['납품일',r0.dd]:null;   /* v492 dd = 구매납품입력 납품일 */
   var ln=function(lab,val){return h('span',{class:'vbpoln'},lab?h('i',{},lab):null,val);};
   return h('div',{class:'vbpocard'+(on?' on':''),role:'button',tabindex:'0','aria-expanded':on?'true':'false',on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}}}},
     h('div',{class:'vbpotop'},h('b',{},(who||'—')+(wh?' → '+wh:''))),
     ln('',r0.name+(n>1?' 외 '+(n-1)+'줄':'')),ln(VB_YW_QL[G.k]||'발주수량',h('b',{class:'vbpoqn'},qs?qs+(r0.unit?' '+r0.unit:''):'—')),dl?ln(dl[0],dl[1]):null,vbPoLate(G)?ln('납기요청일',vbPoDueEl(G)):null,(G.d.뺀부속||[]).length?ln('뺀 부속',G.d.뺀부속.map(function(x){return t(x&&x.name);}).filter(Boolean).join(' · ')):null,
-    h('div',{class:'vbpost'},vbPoChips(G)));}   /* v464 납품가능일 = 받은 업체가 발주확인 때 달력에서 고른 날 · 상세 화면에서만 달력+발주확인 */   /* v463 사장님 「발주카드 터치후 상세내용 확인후 발주확인 버튼」 — 단추는 카드 목록엔 없고 카드를 눌러 상세 표가 나온 화면(on)에만 · 받는 업체 모두 같은 길 */
-/* v460 사장님 12-06 「발주를 받은 발주업체 발주관리에는 발주확인 납품확인 두가지 박스 … 발주확인 버튼 … 본사에 시작된 발주관리의 카드상태는 … 확인 이전까지는 발주대기 … 확인시 발주확정 … 발주확정시 납품을 받을 업체의 납품관리에 이 발주카드가 나타나는 것으로」
+    h('div',{class:'vbpost'},vbPoChips(G)));}   /* v464 납품가능일 = 받은 업체가 발주확인 때 달력에서 고른 날 · 상세 화면에서만 달력+발주확인 */   /* v463 단추는 카드 목록엔 없고 카드를 눌러 상세 표가 나온 화면(on)에만 · 받는 업체 모두 같은 길 */
+/* v460
    본사 구매 발주(vbPurOrder) 문서 = poWait:true · status 발주대기(입력 작업자는 대기만 집음 → 영림원 입력 안 됨). 받은 업체(구매거래처)가 「발주확인」 = poOk[업체] = {at,by}.
    문서 안 구매거래처가 모두 확인하면 status 대기(= 영림원 구매 입력 대기). 카드 = 발주대기(그 업체 확인 전) / 발주확정(확인 뒤 · 영림원 진행중·완료·오류면 그 칩도). poWait 없는 옛 문서 = 전처럼 상태 칩만(확정으로 봄). */
 /* v498 vbPoK = 발주확인~납품완료 흐름을 타는 발주: 구매(erp_purchases) + 본사 생산 발주(erp_prods · poWait 있는 것 — 옛 생산 문서는 전처럼 status 로만) · vbPoCol = 그 컬렉션 · 줄의 받는 업체 = 구매 vendor · 외주 wc → 워크센터 거래처 */
@@ -9303,7 +9303,7 @@ function vbPoCol(G){return 'erp_'+G.k;}
 function vbDocWho(k,r,wcV){var t=purTrim;if(!r)return '';if(k!=='prods')return t(r.vendor);var w=t(r.wc);return (wcV||vbWcV())[w]||w;}
 function vbPoPend(G){return vbPoK(G)&&!!G.d.poWait&&!((G.d.poOk||{})[G.who]);}
 function vbRowPend(o){return (o.k==='purchases'||o.k==='prods')&&!!o.d.poWait&&!((o.d.poOk||{})[o.vendor||o.wc]);}
-/* v471 사장님 12-07 「발주관리에 발주서가 나타나고 발주확인 버튼누르면 - 발주확정대기 버튼이 되고 - 영림원 입력완료시 납품대기 버튼이 되게 … 발주관리 박스안에 하나의 발주카드로 모든 상황을 변경하여 보여지도록」
+/* v471
    단계 = 발주대기(받은 업체 발주확인 전) → 발주확정대기(확인 뒤 · 영림원 입력 전 = status 완료 아님) → 납품대기(status 완료 = 영림원 입력완료) → 납품완료(그 발주번호의 구매납품입력(purdelvs) 완료 수량이 모든 줄 발주수량 이상 · 「완료된발주보기」 뒤).
    poWait 없는 옛 문서·생산 = 확인 단계 없이 status 로만(완료 = 납품대기). 오류·진행중·수정대기면 그 칩도 옆에. */
 var VB_STG=['발주대기','발주확정대기','납품대기','납품준비','납품수량확인중','납품완료대기','납품완료'];   /* v487 납품수량확인중·납품완료대기(poRecv) */   /* v479 납품준비 = 받은 업체가 납품대기 발주서에서 「기사공유」를 누른 뒤(poShip[업체]) */
@@ -9313,7 +9313,7 @@ function vbPoDelivered(G){var t=purTrim,dq={};(data.purdelvs||[]).forEach(functi
   return G.k==='purchases'&&G.rows.every(function(o){var q=Number(o.qty);return o.no&&o.po&&isFinite(q)&&(dq[o.no+'|'+o.code]||0)>=q;});}
 function vbPoStage(G){if(VB_YW_STG[G.k])return VB_YW_STG[G.k];   /* v492 영림원등록대기의 구매납품입력 카드 · v494 발주수정·외주납품·자재출고 */
   if(vbPoPend(G))return '발주대기';if(G.st!=='완료')return '발주확정대기';if(vbPoDelivered(G)||vbRcvDone(G))return '납품완료';var R=vbRcvOf(G);if(R&&R.st==='ok')return '납품완료대기';if(R&&R.st==='check')return '납품수량확인중';return vbPoShipOf(G)?'납품준비':'납품대기';}
-/* v479 사장님 12-07 「생산처의 납품대기 상태의 발주서에는 기사공유 버튼이 나타나 해당발주의 납품준비가 시작됩니다. 기사공유 페이지는 해당 발주내용과 이가 포함된 고유 큐알과 바코드가 나타나야 합니다. 해당 페이지는 해당 발주건에 한해 제한적으로 사용되는것입니다」
+/* v479
    v239 배송기사 링크 방식 그대로: erp_purship/<열쇠 32자>(pdmRid) = {pono, vendor, wh, items:[{ccode,cname,cspec,unit,poqty}], at, by, kind:'vb', src, due, due0} — 그 발주 한 건 사본.
    규칙(11-15 배포됨) = 열쇠를 아는 사람만 그 한 장 get(목록 없음 · 다른 컬렉션 못 읽음 · 로그인 없음). 페이지 = 기사공유.html#열쇠 (QR 'VVSHIP:'+열쇠 · 바코드 Code128 = 영림원 발주번호).
    구매 문서 poShip[업체] = {k, at, by} — 있으면 단계 「납품준비」, 다시 누르면 같은 열쇠로 다시 공유. 입고확인(recv)·납품완료(doneAt)는 이 발주관리 흐름에 아직 없음 → 기사 페이지에 단추 안 붙임. */
@@ -9335,7 +9335,7 @@ function vbPoShipMk(G){var t=purTrim,d=G.d,who=G.who,cur=vbPoShipOf(G);if(cur&&c
   var items=G.rows.map(function(o){return {ccode:o.code,cname:o.name,cspec:o.spec,unit:o.unit,poqty:Number(o.qty||0)};});
   return db.collection('erp_purship').doc(k).create({pono:no,vendor:who,wh:wh,items:items,at:now,by:pdmWho(),kind:'vb',src:vbPoCol(G)+'/'+d.id,due:t(G.rows[0].due),due0:L?L.due0:''})
     .then(function(){var ps=Object.assign({},d.poShip||{});ps[who]={k:k,at:now,by:pdmWho()};return db.collection(vbPoCol(G)).doc(d.id).update({poShip:ps}).then(function(){d.poShip=ps;return k;});});}
-/* v504 사장님 12-08 「여러건의 발주를 받은 생산처에서는 기사공유링크 생성된후에 납품처가 같다면 요청 납기일이 다르더라도 한번에 배송이 이뤄질 수 있습니다. 이때 납품할 발주를 여러개 선택하여 납품할 수 있는 링크와 큐알이 나타나야 합니다. 이 묶인 납품의 수량확인을 한번에 확인할 수 있는 기사공유링크를 만들 수 있게 해주세요」
+/* v504
    묶음 = 발주마다 기사공유 문서(erp_purship/<열쇠>, 지금 그대로 · 없으면 만듦)는 그대로 두고, 그 열쇠들을 담은 묶음 문서 erp_purship/<묶음 열쇠> = {kind:'vb', bundle:[열쇠…], pono(· 이음), vendor, wh, items:[], at, by} 를 하나 더.
    QR = 'VVSHIP:'+묶음 열쇠 하나 · 기사공유.html#묶음 열쇠 = 묶인 발주를 모두(v520: 바코드도 하나 = 묶음 열쇠 32자 · QR스캔이 QR·바코드 둘 다 읽음) · 수량확인·기사 확인·생산처 확인·발주수정·구매납품 대기는 발주마다 지금 흐름 그대로(poRecv·recv·doneAt 모두 발주 열쇠에).
    고르기 = 생산처(G.who = 보는 거래처) 발주관리 목록 「묶음 기사공유」 → 납품대기·납품준비 카드만 · 첫 카드를 고르면 같은 납품창고 카드만 남김(요청 납기일 달라도 됨) · 2건 이상이면 「기사공유」. 규칙 안 바꿈(열쇠 아는 사람만 한 장씩 get · 기사는 발주 문서 doneAt 한 칸). */
@@ -9356,7 +9356,7 @@ function vbPoShipBtn(G){var b=h('button',{type:'button',class:'btn small primary
   b.addEventListener('click',function(e){e.stopPropagation();vbPoShipGo(G,b);});return b;}
 function vbPoChips(G){var c=function(s,tt){return h('span',{class:'chip '+s,title:tt||null},s);},st=G.st,sg=vbPoStage(G);
   return [c(sg,sg==='발주확정대기'?((G.d.poOk||{})[G.who]||{}).at||null:null),st==='오류'||st==='진행중'||st==='수정대기'?c(st,G.d.agentNote):null];}
-/* v464 사장님 12-06 「발주확인시 납품가능일을 달력에서 선택하게 해주세요」 — 상세 화면 달력(date) · 안 고르면 단추 막힘(달력 빨간 테두리, 글자 설명 없음) · poOk[업체].dlv 에 저장.
+/* v464 상세 화면 달력(date) · 안 고르면 단추 막힘(달력 빨간 테두리, 글자 설명 없음) · poOk[업체].dlv 에 저장.
    영림원: 구매 화면 날짜 칸은 납기요청일(duedate = 본사가 요청한 날)뿐이고 납품가능일에 맞는 칸이 기록·화면에서 확인되지 않아 폼에만 저장(영림원 칸에 안 넣음). */
 function vbPoDlv(G){return ((G.d.poOk||{})[G.who]||{}).dlv||'';}
 /* v477 납기요청일 비교 — 원래(duedateReq, 본사 요청)보다 늦어졌으면 「원래(줄 긋기) → 바뀐(빨강)」, 같거나 빠르면 바뀐 날짜만 */
@@ -9369,10 +9369,10 @@ function vbPoOkRow(G){var dk=(G.d.id||'')+'|'+G.who,stop=function(e){e.stopPropa
 function vbPoOkBtn(G,inp){var b=h('button',{type:'button',class:'btn small primary vbpook',disabled:true,on:{click:function(e){e.stopPropagation();e.preventDefault();if(inp.value)vbPoConfirm(G,b,inp.value);},keydown:function(e){e.stopPropagation();}}},'발주확인');return b;}
 function vbPoConfirm(G,b,dlv){var t=purTrim,d=G.d,who=G.who;if(!db||!d.id||!who||!dlv||!vbPoPend(G))return;b.disabled=true;
   var ok=Object.assign({},d.poOk||{}),now=new Date().toISOString();ok[who]={at:now,by:pdmWho(),dlv:dlv};
-  var wcV=vbWcV(),vs=uniq((d.rows||[]).map(function(r){return vbDocWho(G.k,r,wcV);}).filter(Boolean)),u={poOk:ok,updatedAt:now};if(d.status!=='완료')u.rows=(d.rows||[]).map(function(r){if(!r||vbDocWho(G.k,r,wcV)!==who)return r;var x=Object.assign({},r);if(!t(x.duedateReq))x.duedateReq=t(x.duedate);x.duedate=dlv;return x;});   /* v477 사장님 「네 변경되게 해주세요. 단 본사발주시 요청했던 날보다 날짜가 미뤄질 때에는 해당 발주서에 변경된 납기일을 비교 표기」 — 받은 업체 줄 duedate(영림원 납기요청일 → 품의 요청납기일 → 발주 납품예정일) = 고른 납품가능일 · 본사가 처음 요청한 날 = duedateReq(한 번만, 폼 기록만) · 영림원 들어간(완료) 문서는 안 바꿈 */
+  var wcV=vbWcV(),vs=uniq((d.rows||[]).map(function(r){return vbDocWho(G.k,r,wcV);}).filter(Boolean)),u={poOk:ok,updatedAt:now};if(d.status!=='완료')u.rows=(d.rows||[]).map(function(r){if(!r||vbDocWho(G.k,r,wcV)!==who)return r;var x=Object.assign({},r);if(!t(x.duedateReq))x.duedateReq=t(x.duedate);x.duedate=dlv;return x;});   /* v477 받은 업체 줄 duedate(영림원 납기요청일 → 품의 요청납기일 → 발주 납품예정일) = 고른 납품가능일 · 본사가 처음 요청한 날 = duedateReq(한 번만, 폼 기록만) · 영림원 들어간(완료) 문서는 안 바꿈 */
   if(d.status==='발주대기'&&vs.every(function(x){return ok[x];}))u.status='대기';
   db.collection(vbPoCol(G)).doc(d.id).update(u).then(function(){Object.assign(d,u);delete VB_DLV_IN[(d.id||'')+'|'+who];flash('발주확정');if(typeof pdmDraw==='function')pdmDraw();},function(e){b.disabled=false;flash('발주확인을 저장하지 못했습니다. '+errText(e),true);});}
-/* v467 사장님 12-07 「명세서 박스의 상세표기를 박스클릭하면 하나의 발주서 페이지가 나타나도록」 — 카드를 누르면 가로 긴 표(vbPoTable) 대신 발주서 한 장(vbPoSheet).
+/* v467 카드를 누르면 가로 긴 표(vbPoTable) 대신 발주서 한 장(vbPoSheet).
    위 = 구매거래처(외주거래처)·창고·요청일·발주일·납품가능일·영림원 번호·메뉴 · 아래 = 품목 줄(품명 / 품번·규격 / 발주수량+단위, 수량은 오른쪽 한 줄 · 잘림 없음) · 맨 아래 = 상태 칩, 받는 업체 발주대기면 납품가능일 달력+발주확인.
    v466까지 표의 수량 칸 class 'num' 이 왼쪽 단계 번호 동그라미(.num 28px·50%)와 겹쳐 폰에서 「100 M」이 「10」으로 잘려 보였음 → 발주서에선 vbpsq. 머리(구매거래처 → 창고)를 다시 누르면 카드 목록. 모든 거래처·본사 같음. */
 function vbPoSheet(G,back,act){var t=purTrim,r0=G.rows[0],uq=function(a){return uniq(a.filter(Boolean)).join(' · ');},wh=uq(G.rows.map(function(o){return o.wh;})),dlv=vbPoDlv(G),no=uq(G.rows.map(function(o){return o.no;}));
@@ -9380,7 +9380,7 @@ function vbPoSheet(G,back,act){var t=purTrim,r0=G.rows[0],uq=function(a){return 
   var kv=function(k,v,c){return v?h('div',{class:'vbpskv'},h('i',{},k),h('b',{class:c||null},v)):null;},RP=vbRcvSheetParts(G,act);
   return h('div',{class:'vbpsheet'},
     h('div',{class:'vbpshd',role:'button',tabindex:'0','aria-expanded':'true',on:{click:back,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();back();}}}},h('b',{},(G.who||'—')+(wh?' → '+wh:''))),
-    h('div',{class:'vbpsgrid'},kv(G.k==='prods'||G.k==='proddlvs'||G.k==='prodmoves'?'외주거래처':'구매거래처',G.who),kv('납품창고',wh),kv('요청일',r0.req),kv('납기요청일',vbPoDueEl(G)),kv('발주일',r0.po),kv('납품일',r0.dd),kv('영림원 번호',no,'mono')),   /* v483 사장님 「요청일보다 납기일이 늦어질때만 비교」 — 발주서·카드의 납품가능일 칸 뺌(발주확인 뒤 납기요청일이 곧 납품가능일, 늦어질 때만 vbPoDueEl 비교) */   /* v469 사장님 「메뉴 … 이 정보가 발주카드에 따라다닐 필요 없습니다」 — 메뉴 줄·마우스 올림 글자 뺌 */
+    h('div',{class:'vbpsgrid'},kv(G.k==='prods'||G.k==='proddlvs'||G.k==='prodmoves'?'외주거래처':'구매거래처',G.who),kv('납품창고',wh),kv('요청일',r0.req),kv('납기요청일',vbPoDueEl(G)),kv('발주일',r0.po),kv('납품일',r0.dd),kv('영림원 번호',no,'mono')),   /* v483 발주서·카드의 납품가능일 칸 뺌(발주확인 뒤 납기요청일이 곧 납품가능일, 늦어질 때만 vbPoDueEl 비교) */   /* v469 메뉴 줄·마우스 올림 글자 뺌 */
     h('div',{class:'vbpsrows'},G.rows.map(function(o,i){var ln=RP?RP.lines[i]:[];return h('div',{class:'vbpsrow'+(ln.length?' vbrcvrow':'')},h('div',{class:'vbpsnm'},h('b',{},o.name||'—'),h('span',{class:'mono'},[o.code,o.spec].filter(Boolean).join(' · '))),h('b',{class:'vbpsq'},qOf(o)),ln);})),
     RP&&RP.mine?h('div',{class:'vbpost'},RP.btn):null,   /* v487 납품수량 확인 · v490 품목 줄 안으로 */
     act===G.who&&vbPoPend(G)?vbPoOkRow(G):h('div',{class:'vbpost'},vbPoChips(G).slice(1),act===G.who&&vbPoK(G)&&G.st==='완료'&&/^납품(대기|준비|수량확인중)$/.test(vbPoStage(G))?vbPoShipBtn(G):null,h('button',{type:'button',class:'btn small vbpstb '+vbPoStage(G),disabled:true},vbPoStage(G))));}   /* v471 act = 지금 보는 거래처 · 발주확인은 받은 업체(G.who) 화면에서만 · 나머지 단계 = 누를 수 없는 상태 단추 */
@@ -9401,23 +9401,23 @@ function vbPoView(v,rows,S,act){if(VB_PO_KEYS.some(function(k){return data[k]==n
           return vbPoCard(x,false,function(){VB_PO_SEL.key=x.key;draw();},act);})):h('div',{class:'empty'},'없음'));return;}
     box.replaceChildren(vbPoSheet(G,function(){VB_PO_SEL.key='';draw();},act));};   /* v467 고른 카드 = 발주서 한 장 */
   draw();return box;}   /* v462 완료 0건이면 replaceChildren(null) 이 「null」 글자로 찍히던 것 → '' */
-/* v456 사장님 12-06 「진아산업의 경우 현재 발주된 제품을 받을 준비를 해야하는 상황이니 현재 발주관리에 있는 발주가 납품박스에 있어야 합니다」
+/* v456
    납품 박스 안 = 발주관리와 같은 자료(vbPoRows, 본사 = 전부) 중 받는 곳이 v 인 줄 = 줄 창고(wh)의 이름 · 2 창고등록 외주거래처(cust) · 위탁거래처(consign) 중 하나가 v.
    본사 = 외주·위탁거래처 없는 창고(본사 창고)로 받는 줄. 화면 = 발주관리 카드 그대로(vbPoView) · 완료는 「완료된발주보기」 뒤 · 고른 카드·단추 상태는 발주관리와 따로(VB_DV_ST). 읽기만. */
 function vbRecvRows(v){var t=purTrim,whV={};(data.warehouses||[]).forEach(function(w){var n=t(w&&w.name);if(!n||w.status==='오류'||ylwGone(w))return;whV[n]=[t(w.cust),t(w.consign)].filter(Boolean);});
   return vbPoRows(PDM_HQ).filter(function(o){var wh=t(o.wh);if(!wh)return false;var who=whV[wh]||[];return wh===v||who.indexOf(v)>=0;});}
 /* v471 발주관리 카드 = 이 거래처가 받은 발주(구매·외주거래처 = v) + 이 거래처 창고로 납품받을 발주(창고 이름·외주거래처·위탁거래처 = v, 발주대기 포함 · v458 규칙 바꿈) — 같은 줄(rk) 한 번만. 본사 = 전부. */
 function vbPoAll(v){var rs=vbPoRows(v);if(v===PDM_HQ)return rs;var seen={};rs.forEach(function(o){seen[o.rk]=1;});return rs.concat(vbRecvRows(v).filter(function(o){return !seen[o.rk];}));}
-/* v452 사장님 「생산/구매발주납품관리 박스표면에 현재 영림원 등록 대기 이전의 발주 납품 건들이 있다면 해당 이벤트 남은 박스명 +건수 (발주관리 1) 의 표기를 해주세요」
+/* v452
    남은 건 = 발주관리 카드와 같은 기준: vbPoGroups(vbPoRows(v)) 중 상태가 완료가 아닌 것(대기·진행중·오류·수정대기 · ylwGone 뺌). 0 이면 아무것도 안 그림.
    거래처 박스 겉 = 「발주관리 N」 · 본사 박스 겉 = 박스 이름 줄의 발주관리 옆 N · 종류 박스(발주관리) 겉 = N. 구매·생산·납품 박스는 안에 건 목록이 없어 셀 것 없음(CLAUDE.md v452). */
 var VB_WAIT_C=null;
-/* v475 사장님 12-07 「본사에 영림원등록대기 박스를 만들어 이렇게 등록대기중인 모든 발주박스가 들어오게 해주세요」
+/* v475
    본사 › 「영림원등록대기」 = 발주관리와 같은 자료(vbPoRows(본사) = VB_PO_KEYS 구매·구매요청·품의·구매발주·생산, 거래처 구분 없음) 중 영림원 등록을 기다리는 발주 카드(vbPoCard → 발주서 vbPoSheet). 읽기만.
    상태 = VB_YW_ST(대기·수정대기·진행중·오류): 입력 작업자 AGENTS 2절 대기 → 진행중(처리 시작) → 완료/오류(오류 = 고쳐 다시 대기), 수정대기 = 완료 건을 고쳐 다시 등록 기다림 — 넷 다 영림원 등록이 끝나지 않은 것(품의 「영림원 입력대기」 ylwAllWait 와 같은 범위). 발주대기(받은 업체 확인 전)·완료 뺌. 진행중·오류는 카드에 그 칩. 겉 N = 카드 수 · 0 이면 칩 없음. */
 var VB_YW='영림원등록대기',VB_YW_ST=['대기','수정대기','진행중','오류'],VB_YW_S={sel:{v:'',key:''},done:false};
-/* v492 사장님 「근데 본사족에 영림원등록대기에 아무것도 안나타납니다」 — 구매납품입력(erp_purdelvs, 납품수량 확인 일치로 생긴 vbrecv_ 대기 등)의 VB_YW_ST 문서도 같은 카드로. 카드 하나 = 문서 하나(k purdelvs · who = 구매거래처) · 줄 = rows(품명·품번·규격·납품수량·단위·창고) · 번호 = 발주번호 · 날짜 = 납품일 · 단계 칩 = 납품완료대기. */
-/* v494 사장님 「영림원등록 대기 관련 모든 상황이 나타나야 합니다」·「단 품목,자재등 기본등록은 제외 입니다. 발주부터 납품완료 상황 까지 관련만 입니다.」
+/* v492 구매납품입력(erp_purdelvs, 납품수량 확인 일치로 생긴 vbrecv_ 대기 등)의 VB_YW_ST 문서도 같은 카드로. 카드 하나 = 문서 하나(k purdelvs · who = 구매거래처) · 줄 = rows(품명·품번·규격·납품수량·단위·창고) · 번호 = 발주번호 · 날짜 = 납품일 · 단계 칩 = 납품완료대기. */
+/* v494
    넣는 것 = 발주~납품완료 흐름의 입력 작업자 대기 문서: VB_PO_KEYS(구매요청 purreqs·품의 purapprs·구매발주 purords·구매 purchases·생산/외주발주 prods) + 발주수정 pomods + 구매납품입력 purdelvs + 외주납품입력 proddlvs + 자재출고입력 prodmoves(외주납품에 딸린 출고).
    뺀 것 = 기본등록(품목·자재·분류·BOM·공정·흐름·워크센터·외주계약·창고·거래처·단가 등) · 수입(imporders~impins, 발주관리 카드 흐름 밖) · 구매입고정산(purcalcs, 납품완료 뒤 정산·세금계산서). prodmoves 는 PER_MENU 라 pdm 에서도 읽게 함.
    카드 = 문서(+거래처) 하나 · 단계 칩 VB_YW_STG · 수량 이름 VB_YW_QL. */
@@ -9440,7 +9440,7 @@ function vbPoWaitN(v){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))ret
 function vbWaitNote(v){var c=[[VB_PO,vbPoWaitN(v)]].concat(v===PDM_HQ?[[VB_YW,vbYwN()]]:[]).filter(function(x){return x[1];});if(!c.length)return null;   /* v455 칩 누름 = 그 거래처 발주관리 안으로 · v456 「납품 N」 칩 = 납품 안으로 */
   return h('div',{class:'pdmtodos'},c.map(function(x){var go=function(e){e.stopPropagation();e.preventDefault();if(typeof PDM_GO==='function')PDM_GO(v,'',x[0]);};
     return h('span',{class:'vbwait',role:'button',tabindex:'0',on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' ')go(e);else e.stopPropagation();}}},x[0]+' '+x[1]);}));}
-/* v453 사장님 「본사 거래처 관리 거래처 박스 최신 이벤트가 있는 순으로 보이게 해주세요」 — 본사 › 거래처관리 안만.
+/* v453 본사 › 거래처관리 안만.
    이벤트 때 = 발주관리 카드와 같은 문서(vbPoRows(v), 완료 포함)의 doneAt·updatedAt·createdAt 중 가장 늦은 것. 때 있는 거래처 = 늦은 것부터 · 없는 거래처 = 뒤에 원래 순서(가나다) 그대로. */
 function vbEvtAt(v){var m='';vbPoAll(v).forEach(function(o){[o.d.doneAt,o.d.updatedAt,o.d.createdAt].forEach(function(x){x=String(x||'');if(x>m)m=x;});});return m;}
 function vbEvtSort(vs){if(VB_PO_KEYS.some(function(k){return data[k]==null;}))return vs;var at={};vs.forEach(function(v){at[v]=vbEvtAt(v);});
@@ -9452,7 +9452,7 @@ function vbTile(v,o){o=o||{};return h('div',{class:'asmtile asmv'+(o.cls?' '+o.c
 function vbOpen(v,o,inner){return h('div',{class:'asmtile asmv open'},vbFace(v,Object.assign({on:true},o||{})),inner==null?null:h('div',{class:'asmin'},inner));}
 function vbList(view){if(view==='vappr')return pdmVendors().filter(pdmIsReq);if(view==='vperm')return vrVendors();if(view==='hqprod')return PDM_HQ_PROD.slice();
   if(view==='hqpur')return pdmPurVendors();return VB_OLD?pdmBoxes():vbAll();}
-/* v406 사장님 12-03 「본사 구매발주에 구매품이 있는 모든 거래처박스가 나타나야 합니다」 → hqpur = 구매 단서(pdmKind 와 같은 근거: 구매단가등록 erp_purprices vendor · 구매발주 erp_purords·erp_purchases rows/pos vendor)가 있는 모든 거래처. 오류·ylwGone 문서 안 셈 · T 시험 거래처 뺌 · 가나다순. */
+/* v406 hqpur = 구매 단서(pdmKind 와 같은 근거: 구매단가등록 erp_purprices vendor · 구매발주 erp_purords·erp_purchases rows/pos vendor)가 있는 모든 거래처. 오류·ylwGone 문서 안 셈 · T 시험 거래처 뺌 · 가나다순. */
 function pdmPurVendors(){var a=[],ok=function(d){return d&&d.status!=='오류'&&!ylwGone(d);},t=function(x){return String(x==null?'':x).trim();},add=function(n){n=t(n);if(n&&!/^T/.test(n)&&a.indexOf(n)<0)a.push(n);};
   (data.purprices||[]).filter(ok).forEach(function(d){add(d.vendor);});
   ['purords','purchases'].forEach(function(k){(data[k]||[]).filter(ok).forEach(function(d){(d.rows||[]).concat(d.pos||[]).forEach(function(r){if(r)add(r.vendor);});});});
@@ -9465,13 +9465,13 @@ function hqItemWatch(redraw){hqItemStop();if(!db)return;
   HQ_IU=db.collection(VP_PATH+'발주역입력_업체별단품').onSnapshot(function(sn){var d=sn.docs.filter(function(x){return x.id===PDM_HQ;})[0];HQ_ITEMS=d?hqRows(d.data()):[];HQ_UD={};sn.docs.forEach(function(x){HQ_UD[x.id]=hqRows(x.data());});redraw();},
     function(e){console.warn('업체별 단품명 읽기',e);HQ_ITEMS=[];redraw();});}
 /* v404 상태 칩 = 그 단품코드의 입력폼 품목(erp_items) 문서 status(shared/폼결과.js 셈: 오류 아닌 것 → 늦게 만든 것 · 대기/수정대기 = 대기) · 색 = 조혼가구부속명 v1.14.0 등칩 · 문서 없음 = 칩 없음 · 까닭 = 마우스.
-   v405 사장님 「깃에배포된 조혼가구의 단품검색 형식을 참고했나요? … 그곳에는 세가지 검색방법이 있습니다.」 → v404 의 단순 검색(조혼가구부속명 것)을 빼고
+   v405 v404 의 단순 검색(조혼가구부속명 것)을 빼고
    조혼가구 제품 발주의 상품검색 세 방법(상품검색 · ING단품명 · 카테고리 4단) 공용 부품 shared/발주상품고르기.html(.js · 조혼가구모양.css)을 iframe 으로 그대로 씀(4 품목·BOM psBox 와 같은 길).
    원장 = psLoad(조혼가구와 같은 원장 엑셀) · 발주처 = 본사(조혼가구 머리 탭 「ING」 = ing발주처 본사, 발주상품검색 SUPPLIERS) — 바꾸는 칸 없음.
    고르면 pick 결과의 ing단품코드 = 업체별 단품명 본사 단품코드인 줄 하나를 보여 줌(+ 상태 칩). 처음엔 아무것도 안 늘어놓음. */
 var HQ_PICK=null,HQ_FR=null,HQ_FREADY=false,HQ_FW=null,HQ_ORD=null,HQ_CMN=null;   /* v527 HQ_CMN = 공통부속 발주대기 목록(제품 조립발주와 따로) */   /* v498 HQ_ORD = 본사 생산 발주 목록(vbPurOrder('prod')) */
 var HQ_ST={'대기':'대기','수정대기':'대기','진행중':'진행중','완료':'완료','오류':'오류'};
-/* v605 사장님 12-28 「제품 한개만 선택해도 움직임이 버벅거리는」 — 목록 한 벌을 셈하는 동안만(hqFast 안) 품번 → 문서 표를 한 번 만들어 씀. 전: 목록 줄마다 품목 전체를 훑어, 자료가 하나 바뀔 때마다 화면이 멎음. 표는 셈이 끝나면 버림(자료가 바뀌면 늘 새로) */
+/* v605 목록 한 벌을 셈하는 동안만(hqFast 안) 품번 → 문서 표를 한 번 만들어 씀. 전: 목록 줄마다 품목 전체를 훑어, 자료가 하나 바뀔 때마다 화면이 멎음. 표는 셈이 끝나면 버림(자료가 바뀌면 늘 새로) */
 var HQX=null;
 function hqFast(f){if(HQX)return f();HQX={};try{return f();}finally{HQX=null;}}
 function hqxOf(k,code){var m=HQX[k];if(!m){m=HQX[k]=new Map();(data[k]||[]).forEach(function(d){if(!d)return;var c=String(d.code==null?'':d.code).trim(),a=m.get(c);if(a)a.push(d);else m.set(c,[d]);});}return (m.get(code)||[]).slice();}
@@ -9488,8 +9488,8 @@ function hqFrame(){   /* 공용 검색칸 iframe — 한 번 만들어 다시 �
   if(HQ_FR)return HQ_FR;HQ_FREADY=false;
   var fr=h('iframe',{class:'psframe',title:'조립발주 상품검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=609'});   /* v522 부속 바 목록 · v523 폰 가로 스크롤 */   /* v420 부속카드 규격 자리 고정 */   /* v411 옛 공용 html 캐시 때문에 v409 칩 목록이 안 뜸 → 주소에 판 번호 */
   fr.addEventListener('load',function(){HQ_FREADY=true;hqPush();});HQ_FR=fr;psLoad().then(hqPush);return fr;}
-/* v603 사장님 12-28 「고른부속상품 박스 명칭을 상세설정 으로 바꾸고 이곳에서 작업업체 변경되도록」 — 생산 박스 검색칸(조립발주·거래처 공정 박스) 아래 박스 = 「상세설정」 · 고른 상품과 부속마다 공정별 작업업체 드롭.
-   v604 사장님 12-28 「해당 부속을 수정하는게 아니라 영림원에 등록된 외주계약이 없다면 외주계약을 새로 등록하는것으로」 — 부속 등록(12 제품별공정별워크센터)은 안 고침.
+/* v603 생산 박스 검색칸(조립발주·거래처 공정 박스) 아래 박스 = 「상세설정」 · 고른 상품과 부속마다 공정별 작업업체 드롭.
+   v604 부속 등록(12 제품별공정별워크센터)은 안 고침.
    처음 값 = 그 품번 · 가장 큰 공정차수의 등록 업체 · 목록 = 워크센터등록 완료(T 시험 뺌). 고른 업체 + 품번 + 공정의 외주계약(13 erp_contracts)이
      완료 = 그대로 씀(고른 상품이면 발주대기 그 줄 외주거래처도 바꿈) · 대기·진행중 = 칩 · 없음 = 등록 창(외주단가 = 사람이 넣음, 짐작 안 함 · 적용시작일 처음 값 오늘) → 새 문서 대기(직접:true).
    본사 창고 워크센터(vbOwn) = 자체생산이라 계약 안 봄. 고른 값은 이 창에서만 기억(VB_SET_PICK) — 부속은 따로 발주가 없어 저장할 곳이 없음.
@@ -9537,7 +9537,7 @@ var HQ_PS={};
 function hqPush(){var w=HQ_FR&&HQ_FR.contentWindow;if(!HQ_FREADY||!PS.data||!w||!w.발주상품고르기보기)return;var cd,il;hqFast(function(){cd=hqCatData(PS.data,PS_HQ_SUP);il=hqIngList();});HQ_PS.fw=HQ_FW;if(!vbPickNew(HQ_PS,w,cd,il)){if(w.발주상품고르기보기.부속다시)w.발주상품고르기보기.부속다시();return;}HQ_FW=w;
   w.발주상품고르기보기.고르면(function(k){HQ_PICK=k||null;if(HQ_ORD&&HQ_ORD.box.isConnected){var c0=String((k&&k.ingCode)||'').trim();if(c0)hqAdd(c0);return;}var r=document.querySelector('.hqpick');if(r)r.replaceChildren(hqPickRow()||'');});   /* v498 */
   w.발주상품고르기보기.열기(PS.data,PS_HQ_SUP,Object.assign(hqOpt(true,cd),{ing목록:il,부속:hqParts,바:true,제목:VB_SET,업체:vbSetWc(),빼기:vbCutOpt()}));}
-/* v413 사장님 「조립발주로 검색된 단품의 부속정보가 입력폼의것이 아닙니다」 — 조립발주 부속카드 자료 = 원장(psLoad) 대신 입력폼 9 BOM등록업로드(erp_boms):
+/* v413 조립발주 부속카드 자료 = 원장(psLoad) 대신 입력폼 9 BOM등록업로드(erp_boms):
    모품목번호(pcode) = 고른 단품코드(k.ingCode) 문서(오류·영림원에서 지운 것 뺌, BOM차수·공정 순) 의 하위 품목(rows) 줄마다
    하위품명(cname) · 하위품번(ccode) · 하위규격(cspec) · 공정(줄 proc, 없으면 문서 proc) · 소요량 = 분자(qn)/분모(qd). BOM 없음 = 빈 배열(원장으로 대신 안 함). 공용 html 에는 열기 opt.부속 으로만 넘김. */
 /* v603 hqParts 안에 있던 이름 떼기(v415·v417 그대로)를 꺼냄 — 발주대기 「소요자재명」도 같이 씀 */
@@ -9550,35 +9550,35 @@ function hqNmCut(c,names,ds){var t=purTrim,mine=(data.items||[]).filter(function
 function hqParts(k){var c=String((k&&k.ingCode)||'').trim(),t=function(x){return String(x==null?'':x).trim();};if(!c)return [];
   var ds=(data.boms||[]).filter(function(d){return d&&d.status!=='오류'&&!ylwGone(d)&&t(d.pcode)===c;});
   ds.sort(function(a,b){return verPad(t(a.pver))<verPad(t(b.pver))?-1:verPad(t(a.pver))>verPad(t(b.pver))?1:(t(a.proc)<t(b.proc)?-1:1);});
-  /* v414 사장님 「입력폼에 등록완료된 해당 제품의 반자제가 부속명으로 나타나야 합니다.」 — 하위 품목 중 4 품목등록(erp_items) 품목자산분류 「반제품」 · status 「완료」(영림원에서 지운 것 뺌) 인 줄만.
+  /* v414 하위 품목 중 4 품목등록(erp_items) 품목자산분류 「반제품」 · status 「완료」(영림원에서 지운 것 뺌) 인 줄만.
      부속명 = 그 품목 문서 품명(name) · 품번 = code · 사이즈 = 그 문서 규격(spec) · 소요량 = BOM 줄 qn/qd. 완료 아닌 반제품·원자재 줄은 안 보임(배포 때 해당 0줄). */
   var semi=function(cc){return (data.items||[]).filter(function(x){return x&&t(x.code)===cc&&t(x.asset)==='반제품'&&x.status==='완료'&&!ylwGone(x);})[0]||null;};
-  /* v415 사장님 「부속카드에는 해당부속의 부속명과 소요자재-원장 엣지필름 - 코드, 규격 이 나타나면 됩니다.」 · 「제품명을 중복으로 보여줄 필요없습니다.」
+  /* v415
      카드 한 장 = 완료 반자재 하나: 부속명 · 원장[{코드,규격}] · 엣지필름[{코드,규격}] (소요량·사이즈·공정 안 보임).
      소요자재 = 그 반자재의 제품별공정별소요자재(erp_itemmats, 오류·ylwGone 뺌, 공정차수 낮은 것 하나) mats 줄 중 5 자재등록(erp_materials) 「원자재」:
      공정 「재단」 줄 = 원장 · 공정 「엣지」 줄 = 엣지필름(T 시험 공정 T재단·T엣지 같음). 코드 = 줄 ccode · 규격 = 그 자재 문서 spec.
      부속명 표시 = 반자재 품명에서 앞의 제품명(그 단품 품목 품명 · BOM 모품목명 · 고른 이름 중 앞에 붙은 가장 긴 것)과 뒤 구분자(- _ · 빈칸)를 뗀 나머지 — 화면만, 문서 값 그대로. */
   var mat=function(cc){return (data.materials||[]).filter(function(x){return x&&t(x.code)===cc&&x.status!=='오류'&&!ylwGone(x);})[0]||null;};
   var nm=hqNmCut(c,[t(k.code)],ds),short=nm.short;
-  /* v417 사장님 「크림버치_상판     크림버치 이런 정보는 필요없어요」 — 부속명에서 색 이름도 뺌(화면만). 색 = 그 단품 품목(erp_items, 오류 뺌) 품목소분류(small) 소분류 칸의 마지막 「_」 뒤 낱말
+  /* v417 부속명에서 색 이름도 뺌(화면만). 색 = 그 단품 품목(erp_items, 오류 뺌) 품목소분류(small) 소분류 칸의 마지막 「_」 뒤 낱말
      (예 「리빙룸_수납장_발리오크」 → 발리오크 · 「…_색상없음」 = 색 없음). 부속명에 그 색이 있으면 마지막 색 뒤(구분자 - _ · 빈칸 뗌)만, 남는 게 없거나 색이 없으면 위 short 그대로. */
   var noCol=nm.noCol;
-  var nmOf=function(o){return {코드:o.코드};};   /* v419 사장님 「소요자재 품명이 아닌 품번이 보이게 해주세요」 */
+  var nmOf=function(o){return {코드:o.코드};};
   var cmn={};hqCommon().forEach(function(x){cmn[x.code]=1;});   /* v527 공통부속(v497 기준) = 공통:true · 품번 */
   var out=[],seen={};ds.forEach(function(d){(d.rows||[]).filter(function(r){return r&&(t(r.ccode)||t(r.cname));}).slice().sort(function(a,b){return (Number(a.order)||0)-(Number(b.order)||0);}).forEach(function(r){
-    /* v419 사장님 「각 부속의 조립 소요량이 표기 되어야 합니다.」 — 소요량 = 그 단품 BOM(erp_boms) 하위 품목 줄 소요량(분자 qn / 분모 qd, 분모 빈칸 = 1) · 같은 반자재 줄이 둘 이상이면 더함 · 못 읽으면 빈칸 */
+    /* v419 소요량 = 그 단품 BOM(erp_boms) 하위 품목 줄 소요량(분자 qn / 분모 qd, 분모 빈칸 = 1) · 같은 반자재 줄이 둘 이상이면 더함 · 못 읽으면 빈칸 */
     var qn=Number(r.qn),qd=t(r.qd)===''?1:Number(r.qd),q=(t(r.qn)!==''&&isFinite(qn)&&qd>0)?Math.round(qn/qd*1e6)/1e6:null;
     var it=semi(t(r.ccode));if(!it)return;if(seen[t(it.code)]){var o0=out[seen[t(it.code)]-1];o0.소요량=(o0.소요량==null||q==null)?null:Math.round((o0.소요량+q)*1e6)/1e6;return;}seen[t(it.code)]=out.length+1;
     var im=(data.itemmats||[]).filter(function(x){return x&&t(x.code)===t(it.code)&&x.status!=='오류'&&!ylwGone(x);}).sort(function(a,b){return verPad(t(a.rev))<verPad(t(b.rev))?-1:1;})[0],pl=[],ed=[],ps={};
     ((im&&im.mats)||[]).forEach(function(x){var cc=t(x&&x.ccode),m=mat(cc);if(!m||t(m.asset)!=='원자재')return;var pr=t(x.proc),o={코드:cc,규격:t(m.spec)};
       if(ps[pr+'|'+cc])return;ps[pr+'|'+cc]=1;if(/^T?재단$/.test(pr))pl.push(o);else if(/^T?엣지$/.test(pr))ed.push(o);});
-    /* v416 사장님 「소요자재는 최종 구매+가공품만 표기해 주면 됩니다. 소요자재의 규격은 표기할 필요없습니다. 규격은 해당 부속명의 규격만 나오면 됩니다.」
+    /* v416
        원장 줄 중 구매+가공품(자재 문서 bd.출처 「구매+가공품목」 · bd.단계 「자재」 — 구매+가공품목 받기 mixPlan 이 넘긴 가공 자재)이 있으면 그것만(그 원장 민판 줄 뺌), 없으면 원장 그대로.
        소요자재 = 코드만 · 규격 = 반자재 품목 spec(부속명 옆) */
     var mx=pl.filter(function(o){var m=mat(o.코드),b=m&&m.bd;return !!b&&b['출처']==='구매+가공품목'&&b['단계']==='자재';});if(mx.length)pl=mx;
-    out.push({부속명:noCol(t(it.name)),규격:t(it.spec),소요량:q,원장:pl.map(nmOf),엣지필름:ed.map(nmOf),품번:t(it.code),공통:!!cmn[t(it.code)]});});});   /* v419 원장·엣지필름 = 품번(코드)으로 되돌림(nmOf 이름 안 넘김) · v418 사장님 「부속명 - 부속의규격 최종원장명 엣지필름명」 · 「표기방식은 현재표기방식이면 됩니다」 — 원장·엣지필름 = 자재등록 자재명(name, 없으면 코드), 배치 그대로 */
+    out.push({부속명:noCol(t(it.name)),규격:t(it.spec),소요량:q,원장:pl.map(nmOf),엣지필름:ed.map(nmOf),품번:t(it.code),공통:!!cmn[t(it.code)]});});});   /* v419 원장·엣지필름 = 품번(코드)으로 되돌림(nmOf 이름 안 넘김) · v418 원장·엣지필름 = 자재등록 자재명(name, 없으면 코드), 배치 그대로 */
   return out;}
-/* v409 사장님 12-03 「목록에 상태를 붙이고 이곳의 목록은 업체별단품명 목록 입니다.」
+/* v409
    조립발주 「ING단품명」 선택 목록 = 업체별 단품명 본사(HQ_ITEMS, 발주역입력_업체별단품/본사) 단품 — 원장 ING 탭 목록 안 씀 · 각 단품 옆 칩 = hqSt(v404 와 같은 셈·색), 없으면 칩 없음 + 마우스 「입력폼 품목 없음」.
    고르면: 원장(psLoad) 본사 줄 중 ing단품코드 = 그 단품코드가 있으면 그 원장 ing단품명으로 예전 그대로 부속카드 · 없으면 부속카드 없이 고른 줄(hqPickRow)만.
    공용 iframe 에는 열기 opt.ing목록 으로만 넘김(안 넘기는 조혼가구·거래처 박스·발주 상품검색은 그대로). 상태가 바뀌면 hqItemTable 다시 그릴 때 목록만 새로 씀. */
@@ -9587,7 +9587,7 @@ function hqIngList(){var d=PS.data||[],hd=d[0]||[],iS=hd.indexOf('ing발주처')
   var cm=hqCommon(),cf=cm.length?{업:[]}:{},cv=cm.length?hqCommonIx():null;   /* v497 공통부속이 있으면 단품 줄 업:[] (공통부속 체크 때 숨김) */
   return (HQ_ITEMS||[]).map(function(x){var c=hqSt(x.code);return Object.assign({v:m[x.code]||'',t:x.name,code:x.code,st:c?c[0]:'',tip:c?c[1]:''},cf);})
     .concat(cm.map(function(x){var c=hqSt(x.code);return {v:'',t:x.name,code:x.code,st:c?c[0]:'',tip:c?c[1]:'',업:[HQ_COMMON],업만:true,업2:hqCommonVs(x.code,cv)};}));}
-/* v497 사장님 12-08 「본사 생산 제품검색에 공통자재로 된 부속들을 따로 필터링 하여 해당 부속만 나타나게 해주세요.」
+/* v497
    본사 생산 제품검색(조립발주 공용 검색칸) 제품목록 드롭 맨 위 = 「공통부속」 체크(v428 업줄 꼴 그대로) — 켜면 공통부속만 · 끄면 예전 단품 목록 그대로(공통부속 줄 안 보임 = 업만).
    공통부속 = 4 품목등록(erp_items) status 완료 · ylwGone 아님 · 품목소분류(small) 「대 > 중 > 소」 대분류 = 「공통부속」(영림원 502365 제상품 분류 이름 그대로 — 11-29 공통부속_알렉스 · 12-03 공통부속_킨포/비스켓, 입력작업자/작업일지). 품번마다 하나 · 품명순. */
 var HQ_COMMON='공통부속';
@@ -9605,7 +9605,7 @@ function hqCommon(){var t=purTrim,seen={},out=[];
   (data.items||[]).forEach(function(d){if(!d||d.status!=='완료'||ylwGone(d))return;var c=t(d.code);if(!c||seen[c])return;if(t(String(d.small||'').split(CLS_SEP)[0])!==HQ_COMMON)return;
     seen[c]=1;out.push({code:c,name:t(d.name)||c,spec:t(d.spec),cls:t(d.small)});});
   return out.sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.code.localeCompare(b.code);});}
-/* v501 사장님 12-08 「공통부속 선택시 외주생산 거래처별 필터링이 되어야 합니다」 — 「공통부속」 켜면 그 아래 둘째 체크 줄 = 외주생산 거래처(줄 업2).
+/* v501 「공통부속」 켜면 그 아래 둘째 체크 줄 = 외주생산 거래처(줄 업2).
    거래처 근거 = 13 외주계약등록(erp_contracts, 영림원 501605) status 완료 · ylwGone 아님 문서의 외주거래처(vendor) 중 rows 품번(pcode)이
    그 공통부속 품번 또는 그 BOM 아래 품번(9 BOM등록 erp_boms 완료 · pcode → rows.ccode, 공정별 재공품)인 것 — 등록 이름 그대로 · T 시험 거래처 뺌 · 못 찾으면 「확인 안 됨」. */
 function hqCommonIx(){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);},dn={},cv={};
@@ -9616,8 +9616,7 @@ function hqCommonVs(code,ix){var out=[],seen={},q=[purTrim(code)];
   while(q.length){var c=q.shift();if(!c||seen[c])continue;seen[c]=1;(ix.cv[c]||[]).forEach(function(v){if(out.indexOf(v)<0)out.push(v);});(ix.dn[c]||[]).forEach(function(x){q.push(x);});}
   return out.length?out.sort(function(a,b){return a.localeCompare(b,'ko');}):['확인 안 됨'];}
 var PS_HQ_SUP='본사';
-/* v408 사장님 12-03 「본사 발주검색시 ing단품명 버튼의 이름은 조립발주 검색에만 그렇게 표기하고 나머지 박스에서는 제품목록 이라는 이름으로 표기되게 해주세요.
-   카테고리검색의 명칭은 대중소분류검색으로변경하고 해당 업체 품목의 대중소분류가 나타나게 해주세요. 그리고 현재의 ing단품명 검색 방식이 기본세팅 검색방식으로 보이게 해주세요」
+/* v408
    본사 박스(조립발주 hqPush · 거래처 박스 hqvPush)만 공용 iframe 열기에 셋째 값(hqOpt)을 넘김 — 안 넘기는 다른 화면(조혼가구·입력폼 발주 상품검색)은 그대로.
    단추 = 조립발주 「ING단품명」 · 거래처 박스 「제품목록」 · 둘 다 「카테고리」→「대중소분류검색」 · 처음 방법 = ing.
    대중소분류검색 목록 = 그 품목 코드(원장 ing단품코드 · ② 입력폼 품번)의 입력폼 6 품목등록 품목소분류(없으면 7 자재등록 자재소분류) 「대 > 중 > 소」(오류·영림원에서 지운 것 뺌).
@@ -9632,7 +9631,7 @@ function hqOpt(asm,cat){return {이름:asm?{category:'대중소분류검색'}:{i
 function hqItemTable(){if(HQ_ITEMS==null)return h('p',{class:'msg'},'불러오는 중…');if(!HQ_ITEMS.length)return pdmTodoNone();
   if(HQ_FW&&HQ_FW.발주상품고르기보기&&HQ_FW.발주상품고르기보기.ing목록)try{HQ_FW.발주상품고르기보기.ing목록(hqFast(hqIngList));}catch(e){}   /* v409 */
   return h('div',{},h('div',{class:'hqpick'},hqPickRow()),PS.err?h('p',{class:'msg bad'},PS.err):null,hqFrame());}
-/* v407 사장님 12-03 「본사 각 거래처 박스에 조립발주 박스의 검색과 동일한 방식의 거래처별 품목이 나타나게 해주세요 이품목목록또한 영림원입 입력완료 상태를 보여줘야 합니다」
+/* v407
    본사 › 생산발주·구매발주에서 들어온 거래처 박스(PDM_VIA 있을 때 = 본사 관점)에만 — 같은 박스를 다른 메뉴에서 열면 안 보임.
    검색 = 조립발주(v405)와 같은 공용 shared/발주상품고르기.html iframe(상품검색 · ING단품명 · 카테고리) · 처음엔 아무것도 안 늘어놓음.
    거래처별 품목 근거(갈래 둘):
@@ -9683,7 +9682,7 @@ function hqvSection(v,side){   /* 거래처 박스 안 「품목」 — iframe �
   var fr=h('iframe',{class:'psframe',title:v+' 품목 검색',src:'../shared/'+encodeURIComponent('발주상품고르기')+'.html?v=609'});
   fr.addEventListener('load',function(){if(HQV.fr!==fr)return;HQV.ready=true;hqvPush();});HQV.fr=fr;psLoad().then(function(){if(HQV.fr===fr)hqvPush();});
   return h('div',{class:'asmin hqvsec'},h('h3',{class:'asmsub'},'품목'),h('div',{class:'hqvpick'}),fr);}
-/* v421 사장님 12-03 「구매 박스에는 해당거래처의 영림원등록 완료된 구매자재가 검색됩니다」 · 본사 「본사창고와 관련없이 모든 등록완료된 구매자재를 보여주세요」 · 「품목을 보여줄때는 현재 본사 생산품 검색 방식이 적용되어야 합니다」
+/* v421 본사 「본사창고와 관련없이 모든 등록완료된 구매자재를 보여주세요」 · 「품목을 보여줄때는 현재 본사 생산품 검색 방식이 적용되어야 합니다」
    vbPurPanel(v) = 거래처 「구매 박스」 안 내용(DOM) — 박스 뼈대(종류 판정·배치)는 따로. v = 거래처 이름 · 본사 = '본사'.
    구매자재 = 구매단가등록(erp_purprices) status 완료·영림원에 있음(ylwGone 아님) 줄의 품번 중 5 자재등록(erp_materials)도 완료·영림원에 있음인 것. 거래처 = 그 거래처 줄만 · 본사 = 모든 거래처(T 시험 거래처 뺌).
    검색 = 조립발주와 같은 공용 shared/발주상품고르기.html iframe(hqOpt: 상품검색 · 제품목록 · 대중소분류검색, 처음 ing) · 꼴 = hqvData(v407 ② 와 같음) · 제품목록 칩 = hqvSt(opt.ing목록, v409) · 처음엔 아무것도 안 늘어놓음 · 부속 카드 자리 숨김. 저장 없음. */
@@ -9691,13 +9690,13 @@ function vbPurList(v){var t=purTrim,ok=function(d){return d&&d.status==='완료'
   (data.materials||[]).filter(ok).forEach(function(m){if(t(m.code)&&!mt[t(m.code)])mt[t(m.code)]=m;});
   (data.purprices||[]).filter(ok).forEach(function(d){var c=t(d.code),m=mt[c],vn=t(d.vendor);if(!m||!vn||/^T/.test(vn)||(v!==PDM_HQ&&vn!==v))return;
     if(at[c]){if(at[c].vs.indexOf(vn)<0)at[c].vs.push(vn);return;}at[c]={code:c,name:t(m.name)||t(d.name)||c,spec:t(m.spec),vs:[vn]};out.push(at[c]);});
-  /* v496 사장님 「본사 구매에서 모두 검색되게 해주세요. 해당 거래처필터링 적용해 주세요」(앞 질문 「구매+가공품 발주 할 수 있나요?」) — 본사 = 구매+가공품목 줄(mixVendors · 보낸 줄)의 가공 자재(자재등록 자재번호, 5 자재등록 완료)도 · 구매처(업) = 가공 줄 구매거래처 · x.mix = 발주 때 원장 줄(vbPurOrder) */
+  /* v496 본사 = 구매+가공품목 줄(mixVendors · 보낸 줄)의 가공 자재(자재등록 자재번호, 5 자재등록 완료)도 · 구매처(업) = 가공 줄 구매거래처 · x.mix = 발주 때 원장 줄(vbPurOrder) */
   /* v559 거래처 박스도 = 가공 줄 구매거래처가 그 거래처인 줄만(현진산업 등, 본사·거래처 같은 박스) — 구매단가등록으로 이미 있는 줄도 x.mix(원장 줄 같이 발주) */
   mixVendors().forEach(function(V){mixRows(V.d).forEach(function(r){var c=t((r['자재등록']||{})['자재번호']),m=mt[c],gv=t((r['가공']||{})['구매거래처'])||V.vn;if(!m||/^T/.test(gv)||(v!==PDM_HQ&&gv!==v))return;
     var x=at[c];if(!x){x=at[c]={code:c,name:t(m.name)||c,spec:t(m.spec),vs:[]};out.push(x);}if(x.vs.indexOf(gv)<0)x.vs.push(gv);if(!x.mix)x.mix={vn:V.vn,r:r};});});
   out.forEach(function(x){x.src=v===PDM_HQ?x.vs.join(' · '):x.mix?MIX_SRC:'구매단가등록';});
   return out.sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.code.localeCompare(b.code);});}
-/* v430 사장님 12-04 「구매품 선택목록에 커서를 가져가면 해당품목이 사용된 제품명-부속명 들이 나타나게 해줘」
+/* v430
    vbPurUse() = 구매품 품번 → ['제품명-부속명'…] (입력폼 자료만, 완료·ylwGone 아님만 · 지어내지 않음 — 못 찾으면 빈 배열 → 아무것도 안 띄움).
    부속 = 4 품목등록(erp_items) 품목자산분류 「반제품」 · 그 구매품이 ① 11 제품별공정별소요자재(erp_itemmats) mats 줄 ccode 이거나 ② 9 BOM등록(erp_boms) 하위 줄 ccode 인 모품목.
    제품 = BOM(erp_boms) 하위 줄 ccode = 부속 인 문서의 모품목(pcode) 중 품목자산분류 「제품」 (모품목이 반제품이면 그 위로 더 올라감).
@@ -9712,12 +9711,12 @@ function vbPurUse(){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&
   Object.keys(pt).forEach(function(m){var a=[];pt[m].forEach(function(p){prods(p).forEach(function(c){var pn=it[c].name,s=pn+'-'+short(pn,it[p].name);if(a.indexOf(s)<0)a.push(s);});});
     if(a.length)out[m]=a.sort(function(x,y){return x.localeCompare(y,'ko');});});
   return out;}
-/* v437 사장님 12-05 「본사 구매 발주시 선택된 제품의 수량 납품처등을 선택할 수 있어야 합니다」 → 「작업해 주세요」
+/* v437
    vbPurOrder() = 본사 구매 박스 발주 목록. 검색칸에서 고른 품목마다 한 줄(여러 줄 쌓기 · × 줄 삭제).
    칸 = 입력폼 「구매요청입력·구매품의입력·구매발주입력」(erp_purchases) 칸 이름·순서 그대로: 요청일(머리) · 품번·품명·규격·단위·요청수량·납기요청일·창고·구매거래처·내외자구분·통화·단가.
    구매거래처 = 그 품번 구매단가등록 완료 거래처 드롭(하나면 저절로) · 창고 = 창고등록 완료 창고 전체 PUR_WHS(⏳ 임시) · 내외자구분·통화·단가 = 구매단가등록 값(purPriceOf, 고칠 수 있음).
-   「발주」 = 창고(납품처)별로 문서를 나눠 erp_purchases 대기 저장(⏳ 임시 — 사장님 「납품처가 다르면 발주는 당연히 나눠야죠」 · 한 문서 안 구매거래처별 발주는 기존 흐름). 검사 = purchCheck·purchSaveCheck 그대로. 오류 = 칸 빨강(까닭 = 마우스). */
-/* v498 사장님 「아 이곳에도 구매와 동일한 발주 납품이 이뤄지게 해야 합니다」(본사 생산 제품검색) — vbPurOrder('prod') = 같은 카드·칸·「발주하기」, 구매거래처 → 외주거래처(그 품번 12 제품별공정별워크센터·13 외주계약 완료 업체, T 뺌) · 내외자구분 없음 · 단가·통화 = 외주계약 외주단가(그 업체·품번·공정, 적용시작일 ≤ 요청일 중 늦은 것).
+   「발주」 = 창고(납품처)별로 문서를 나눠 erp_purchases 대기 저장. 검사 = purchCheck·purchSaveCheck 그대로. 오류 = 칸 빨강(까닭 = 마우스). */
+/* v498 vbPurOrder('prod') = 같은 카드·칸·「발주하기」, 구매거래처 → 외주거래처(그 품번 12 제품별공정별워크센터·13 외주계약 완료 업체, T 뺌) · 내외자구분 없음 · 단가·통화 = 외주계약 외주단가(그 업체·품번·공정, 적용시작일 ≤ 요청일 중 늦은 것).
    저장 = 품목 한 줄마다 erp_prods 한 문서(kind 본사발주 · vbDirect = 생산계획·작업지시 없이 501617 외주발주 직접 · rows 한 줄 = 그 업체 공정 · wh 납품창고 · duedate) · status 발주대기 + poWait — 뒤 흐름(발주확인~납품완료)은 구매와 같은 함수(vbPoK). */
 function vbProdOrdItem(code){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);},c=t(code);
   var it=(data.items||[]).filter(function(x){return ok(x)&&t(x.code)===c;})[0]||(data.materials||[]).filter(function(x){return ok(x)&&t(x.code)===c;})[0]||{};
@@ -9728,7 +9727,7 @@ function vbProdOrdItem(code){var t=purTrim,ok=function(d){return d&&d.status==='
 function vbProdPrice(wc,code,proc,date,wait){var t=purTrim,b=null;wc=t(wc);code=t(code);proc=t(proc);if(!wc||!code)return null;   /* wait = 완료 대신 등록 대기·진행중·수정대기 계약 */
   (data.contracts||[]).forEach(function(d){if(!d||(wait?d.status==='완료'||d.status==='오류':d.status!=='완료')||ylwGone(d)||t(d.vendor)!==wc)return;(d.rows||[]).forEach(function(r){if(!r||t(r.pcode)!==code||(proc&&t(r.proc)!==proc)||isEmpty(r.price)||(date&&String(r.from||'')>date))return;if(!b||String(r.from||'')>String(b.from||''))b=r;});});
   return b;}
-/* v610 사장님 12-28 「여기 단가 입력부 자동으로 오게 못하나?」 — 생산 발주대기 단가 차례: ① 외주계약 완료 ② 외주계약 등록 대기(진행중·수정대기 포함) ③ 조립 공정만 = 업체별 단품명 조립비+철물비(VAT포함, 담당자 전용 칸 erp_prices/조립단가 — 영림원품목등록 v2.87.0 외주계약 조립 단가와 같은 셈·같은 짝(단품코드 = 품번)).
+/* v610 생산 발주대기 단가 차례: ① 외주계약 완료 ② 외주계약 등록 대기(진행중·수정대기 포함) ③ 조립 공정만 = 업체별 단품명 조립비+철물비(VAT포함, 담당자 전용 칸 erp_prices/조립단가 — 영림원품목등록 v2.87.0 외주계약 조립 단가와 같은 셈·같은 짝(단품코드 = 품번)).
    ③ 은 그 단품이 적힌 업체(유한가구 = 진아산업)와 고른 외주거래처가 같을 때만. 본사 단품은 표에 금액이 없어 빈칸. 없으면 비움(짓지 않음). src = 단가 칸 밑 작은 글(손으로 고치면 사라짐) */
 var VB_ASMP=null,VB_ASMP_AT=0,VB_ASMP_P=null;   /* 단품코드 → 합 · 읽은 때 · 읽는 중 */
 function vbAsmPriceAsk(){if(VB_ASMP&&Date.now()-VB_ASMP_AT<600000)return null;if(VB_ASMP_P)return VB_ASMP_P;if(!db||!db.readDoc)return null;
@@ -9738,14 +9737,14 @@ function vbAsmPrice(wc,code){var t=purTrim,v=VB_ASMP&&VB_ASMP[t(code)];wc=t(wc);
   return Object.keys(HQ_UD||{}).some(function(u){return (u===wc||u===co||u===HQV_ALIAS[wc]||u===HQV_ALIAS[co])&&HQ_UD[u].some(function(x){return x.code===t(code);});})?{cur:'KRW',price:v,src:'조립비+철물비 · VAT포함'}:null;}
 function vbAutoPrice(wc,code,proc,date){var of=function(p,s){return p&&{cur:p.cur,price:p.price,src:s+(p.vat===true?' · VAT포함':'')};};
   return of(vbProdPrice(wc,code,proc,date),'외주계약')||of(vbProdPrice(wc,code,proc,date,true),'외주계약 등록 대기')||(purTrim(proc)==='조립'?vbAsmPrice(wc,code):null);}
-/* v610 사장님 12-28 「납품창고도 조립업체 창고 그대로 오고」 — 조립업체(워크센터) 창고 = 2 창고등록 완료 창고(PUR_WHS) 중 ① 이름이 워크센터·그 외주거래처와 같은 것 ② 외주거래처·위탁거래처가 그 업체인 것 하나 ③ 워크센터 현장창고. 못 정하면 빈칸.
-   워크센터 「납품창고」 칸은 안 씀 — 다른 업체 창고로 잡힌 것이 있음(AMT·경기산업, 입력작업자/사장님-규칙.md 「T워크센터 창고」) */
+/* v610 조립업체(워크센터) 창고 = 2 창고등록 완료 창고(PUR_WHS) 중 ① 이름이 워크센터·그 외주거래처와 같은 것 ② 외주거래처·위탁거래처가 그 업체인 것 하나 ③ 워크센터 현장창고. 못 정하면 빈칸.
+   워크센터 「납품창고」 칸은 안 씀 — 다른 업체 창고로 잡힌 것이 있음(AMT·경기산업, 입력작업자/업무-규칙.md 「T워크센터 창고」) */
 function vbAsmWh(wc){var t=purTrim;wc=t(wc);if(!wc)return '';var vv=[wc,vbWcV()[wc]||''].filter(Boolean),ok=function(n){return !!n&&PUR_WHS.indexOf(n)>=0;},a=vv.filter(ok)[0];if(a)return a;
   var own=uniq((data.warehouses||[]).filter(function(w){return w&&w.status==='완료'&&!ylwGone(w)&&(vv.indexOf(t(w.cust))>=0||vv.indexOf(t(w.consign))>=0);}).map(function(w){return t(w.name);}).filter(ok));
   var st=t(((data.workcenters||[]).filter(function(w){return hqvOk(w)&&t(w.name)===wc;})[0]||{}).whSite);
   return own.length===1?own[0]:ok(st)&&(!own.length||own.indexOf(st)>=0)?st:'';}
 function vbWcV(){var t=purTrim,m={};(data.workcenters||[]).forEach(function(w){if(w&&w.status!=='오류'&&t(w.name))m[t(w.name)]=t(w.vendor)||t(w.name);});return m;}
-/* v512 사장님 12-08 「발주대기 시 해당 품목의 소요자재의 생산처 재고량을 표기해줘 그러니 열의 순서는 품명이 있고 틀고정 소요자재명-현생산처 재고와 해당생산시 필요량 ....순으로 표기하여 입력할 수 있게 해줘」
+/* v512
    본사 생산 발주대기 목록(vbPurOrder('prod'))만 — 품명 뒤 세 칸: 소요자재명 · 현 생산처 재고 · 이번 생산 필요량. 한 품목 = 한 줄, 소요자재가 여럿이면 세 칸 안에 자재마다 한 줄씩(같은 높이로 나란히).
    소요자재 = 11 제품별공정별소요자재(erp_itemmats, 영림원 500299) 완료 · ylwGone 아님 · 그 품번 · 공정차수 큰 것 mats(ccode·cname·qn/qd) · 없으면 9 BOM(erp_boms 완료 pcode) rows.
    필요량 = 요청수량 × 소요량(qn/qd) — 수량·외주거래처 바꾸면 바로 다시 셈.
@@ -9760,10 +9759,10 @@ function vbStkOf(code,v,docs){var t=purTrim;v=t(v);if(!v)return null;var ds=(doc
   var vv=[v,vbWcV()[v]||''].filter(Boolean),whs=(data.warehouses||[]).filter(function(w){return w&&w.status==='완료'&&!ylwGone(w)&&[t(w.name),t(w.cust),t(w.consign)].some(function(x){return x&&vv.indexOf(x)>=0;});}).map(function(w){return t(w.name);});
   if(!whs.length)return null;var n=0;ds.forEach(function(d){(d.rows||[]).forEach(function(r){if(t(r['품번'])===code&&whs.indexOf(t(r['창고']))>=0){var q=Number(String(r[STK_Q]==null?'':r[STK_Q]).replace(/,/g,''));if(isFinite(q))n+=q;}});});
   return Math.round(n*1e6)/1e6;}
-/* v516 사장님 「재고표기시 단위까지 표기 합니다」 — 재고·필요량 뒤 = 그 자재 기준단위: 입력폼 4 품목등록·5 자재등록 완료 문서 unit → 없으면 영림원 창고별 재고조회(erp_stocks 실재고) 그 품번 줄 「단위」 · 둘 다 없으면 안 붙임(짓지 않음) */
+/* v516 재고·필요량 뒤 = 그 자재 기준단위: 입력폼 4 품목등록·5 자재등록 완료 문서 unit → 없으면 영림원 창고별 재고조회(erp_stocks 실재고) 그 품번 줄 「단위」 · 둘 다 없으면 안 붙임(짓지 않음) */
 function vbUnitOf(code){var t=purTrim,c=t(code),u='';(data.materials||[]).concat(data.items||[]).some(function(x){if(x&&x.status==='완료'&&!ylwGone(x)&&t(x.code)===c&&t(x.unit)){u=t(x.unit);return true;}return false;});
   if(!u)(VB_STK||[]).some(function(d){return (d&&d.basis==='실재고'?d.rows||[]:[]).some(function(r){if(t(r['품번'])===c&&t(r['단위'])){u=t(r['단위']);return true;}return false;});});return u;}
-/* v607 사장님 12-28 「소요자재명 여전히 제품명과 함께 나오는게 있어」 — 발주대기 「소요자재명」 글자(화면만). 까닭 = 공통부속(「킨포/미니멀-마이다L」)처럼 앞이 고른 제품명과 다른 것 · 색이 소분류 색과 다른 것(「…-크림버치_상판」).
+/* v607 발주대기 「소요자재명」 글자(화면만). 까닭 = 공통부속(「킨포/미니멀-마이다L」)처럼 앞이 고른 제품명과 다른 것 · 색이 소분류 색과 다른 것(「…-크림버치_상판」).
    반제품 = 마지막 「_」 뒤 · 「_」 없으면 제품명 떼기, 안 떼지면 첫 「-」 뒤 · 그것도 없으면 끝 「낱말 크기」(「도어L 785*397」) | 재공품 = 끝 「_공정」 을 두고 앞은 반제품과 같게(「상판_재단」) | 제품(세트)·원자재 = 앞의 제품명만 뗌(색·규격은 그대로). */
 function vbMatNm(code,n,nc){var t=purTrim,of=function(L){return t(((L||[]).filter(function(x){return x&&t(x.code)===code;})[0]||{}).asset);},as=of(data.items)||of(data.materials),
   aft=function(s,i){return s.slice(i+1).replace(/^[\s\-_·]+/,'');},
@@ -9772,11 +9771,11 @@ function vbMatNm(code,n,nc){var t=purTrim,of=function(L){return t(((L||[]).filte
   if(as==='재공품'){var j=n.lastIndexOf('_'),pr=j>=0?t(n.slice(j+1)):'';return /^(재단|엣지|보링|NC|홀가공|조립|멤브레인|우라홈)$/i.test(pr)?part(n.slice(0,j))+'_'+pr:part(n);}
   return nc.short(n);}
 function vbMatCells(r){var ms=vbMatsOf(r.code).filter(function(m){return !(r.cut&&r.cut[m.code]);}),ln=function(){return ms.map(function(){return h('div',{});});},nc=hqNmCut(purTrim(r.code),[purTrim(r.name)],(data.boms||[]).filter(function(d){return d&&d.status!=='오류'&&!ylwGone(d)&&purTrim(d.pcode)===purTrim(r.code);})),
-  a=ms.map(function(m){var n=purTrim(m.name),o=vbMatNm(m.code,n,nc);return {f:n,s:o,c:m.code};}).map(function(x,i,all){var dup=all.some(function(y,j){return j!==i&&y.s===x.s&&y.f!==x.f;});return h('div',{title:x.f+' · '+x.c},dup?nc.short(x.f):x.s);})   /* v603 사장님 12-28 「소요자재명에 본 제품의 명칭은 빼고 부속명만 나타나게」 — 화면만 · 한 품목 안에서 다른 자재가 같은 글이 되면 덜 뗀 이름 */,b=ln(),c=ln(),sq=null,sv=null;
+  a=ms.map(function(m){var n=purTrim(m.name),o=vbMatNm(m.code,n,nc);return {f:n,s:o,c:m.code};}).map(function(x,i,all){var dup=all.some(function(y,j){return j!==i&&y.s===x.s&&y.f!==x.f;});return h('div',{title:x.f+' · '+x.c},dup?nc.short(x.f):x.s);})   /* v603 화면만 · 한 품목 안에서 다른 자재가 같은 글이 되면 덜 뗀 이름 */,b=ln(),c=ln(),sq=null,sv=null;
   r.calc=function(){var q=Number(r.qty),hq=String(r.qty==null?'':r.qty).trim()!==''&&isFinite(q);if(r.stk&&(!sq||sv!==r.vendor)){sv=r.vendor;sq=ms.map(function(m){return vbStkOf(m.code,sv,r.stk);});}ms.forEach(function(m,j){var s=r.stk?sq[j]:null,nd=hq?Math.round(q*m.per*1e6)/1e6:null;
-    var u=vbUnitOf(m.code),f1=function(x,up){var y=Number((x*10).toFixed(6));return (up?Math.ceil(y):Math.trunc(y))/10;},sd=s==null?null:f1(s,false),ndd=nd==null?null:f1(nd,true);   /* v517 사장님 「필요량은 소수점 1자로 올림으로 표기합니다」 · v518 「생산처 재고는 소수점 1자리 버림으로 표기 합니다」 — 화면만(toFixed(6)로 부동소수 오차 걷음 · 정수는 .0 없이) · 빨강 = 화면에 보이는 버림 재고 < 올림 필요량 */
+    var u=vbUnitOf(m.code),f1=function(x,up){var y=Number((x*10).toFixed(6));return (up?Math.ceil(y):Math.trunc(y))/10;},sd=s==null?null:f1(s,false),ndd=nd==null?null:f1(nd,true);   /* v517 v518 「생산처 재고는 소수점 1자리 버림으로 표기 합니다」 — 화면만(toFixed(6)로 부동소수 오차 걷음 · 정수는 .0 없이) · 빨강 = 화면에 보이는 버림 재고 < 올림 필요량 */
     b[j].textContent=!r.stk?(j?'':r.stkSt||'보기'):sd==null?'확인 안 됨':String(sd)+(u?' '+u:'');c[j].textContent=ndd==null?'':String(ndd)+(u?' '+u:'');var low=sd!=null&&ndd!=null&&ndd>sd;b[j].style.color=low?'var(--red)':'';c[j].style.color=low?'var(--red)':'';});};
-  /* v606 사장님 12-28 「재고는 재고칸을 눌러야 나오게 해줘 나중에 이부분 연동시키면 또 버벅일거 같아」 — 누르기 전 = 「보기」 만(재고 자료를 읽지도 셈하지도 않음) · 누르면 한 번 읽어 그 줄만 · 다시 누르면 새로 읽음. 지켜보지 않음 */
+  /* v606 누르기 전 = 「보기」 만(재고 자료를 읽지도 셈하지도 않음) · 누르면 한 번 읽어 그 줄만 · 다시 누르면 새로 읽음. 지켜보지 않음 */
   var go=function(){if(r.stkSt==='…')return;r.stk=null;sq=null;r.stkSt='…';r.calc();vbStkAsk().then(function(ds){r.stk=ds;r.stkSt='';r.calc();},function(e){console.warn('재고 읽기',e);r.stkSt='못 읽음';r.calc();});};
   r.calc();return [h('td',{},a),h('td',ms.length?{class:'n vbstk',role:'button',tabindex:'0',title:'누르면 재고',on:{click:go,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();go();}}}}:{class:'n'},b),h('td',{class:'n'},c)];}
 var VB_STK=null,VB_STK_P=null;   /* 마지막에 읽은 재고 · 읽는 중(여러 줄을 잇달아 눌러도 한 번) */
@@ -9784,9 +9783,7 @@ function vbStkAsk(){if(VB_STK_P)return VB_STK_P;if(!db||!db.readCol)return Promi
   VB_STK_P=db.readCol('erp_stocks').then(function(ds){VB_STK_P=null;return VB_STK=ds;},function(e){VB_STK_P=null;throw e;});return VB_STK_P;}
 var VB_FIT=null;function vbFitW(el){if(!el||!el.isConnected||el.type==='date')return;var cs=getComputedStyle(el),x=VB_FIT||(VB_FIT=document.createElement('canvas').getContext('2d'));x.font=cs.font;   /* v508 발주대기 목록 입력칸 넓이 = 든 글자(잘림 없음) */
   var sl=el.tagName==='SELECT',tx=sl?((el.options[el.selectedIndex]||{}).text||''):String(el.value||'');var td=el.parentNode;if(td&&td.tagName==='TD')td.style.minWidth=Math.ceil(Math.max(x.measureText(tx).width+(sl?24:22),sl?40:44)+8)+'px';}
-/* v527 사장님 12-08 「조립 발주 부속중 공통 부속이 있다면 따로 발주되어야 합니다. 부속목록이 나타날때 공통부속은 공통부속칸을 나눠 따로 분리하여 보여주시고 발주를 따로 할 수 있게 해주세요.
-   기본 선택된 제품명 옆에 발주수량을 입력하게 해여 해당 입력시 부속의 수량이 함께 적용되여 변동합니다. 이곳또한 제품명 여럿 선택이 가능해야 하며 이 대기 목록에서 발주처리가 되어여 합니다.
-   제품명별 부속은 토글목록이 되게 해주세요. 제품명 검색칸에 공통부속 필터링 되어 보여지게 해주세요」
+/* v527
    vbPurOrder(mode,opt) — opt 안 넘기면 예전 그대로. 생산(P) 목록 칸 차례 = 품명 · 요청수량(제품명 옆) · 소요자재명…
    opt.asm = 줄마다 부속(hqParts, 입력폼 BOM 완료 반제품) 있으면 품명 앞 ▸/▾ 토글 → 아래 줄 = v524 바 목록(일반 부속 · 「공통부속」 따로), 수량 = 소요량 × 요청수량(소수 첫째 올림 · 단위)
    opt.on = 줄·수량·거래처 바뀔 때(공통부속 목록 맞춤) · opt.done = 발주 저장 뒤 · opt.title = 줄 있을 때 머리 글 · auto(L) = 공통부속 자동 줄 맞춤 · fix() = 자동 줄을 손 줄로 */
@@ -9800,17 +9797,17 @@ function vbPartBar(ps,qty){var t=purTrim,q=Number(qty),hq=String(qty==null?'':qt
   var el=h('div',{},hd('기본 발주 부속'),g.length?tb(g):h('div',{style:'color:#9ca3af;font-size:11px;padding:2px 8px'},'없음'),c.length?[hd(HQ_COMMON),tb(c)]:null);
   return {el:el,upd:function(x){q=Number(x);hq=String(x==null?'':x).trim()!==''&&isFinite(q);cs.forEach(function(a){a[0].textContent=val(a[1]);});}};}
 function vbDue(){var d=new Date();d.setDate(d.getDate()+14);return pdmYmd(d.toISOString());}
-/* v603 사장님 12-28 「외주거래처는 본사 창고일때는 자체생산 으로」 — 현장창고(whSite, 없으면 같은 이름 창고)의 창고그룹이 「본사」인 워크센터(vbAsmIx v427 과 같은 근거)만 보이는 글자 = 「자체생산」 · 저장 값(rows.wc)은 워크센터 이름 그대로(영림원 외주발주가 씀). 본사 워크센터가 둘 이상이면 뒤에 이름 */
-function vbOwn(vs){var t=purTrim,hq=pdmHqWhs(),own=vs.filter(function(v){v=t(v);if(v===PDM_HQ)return true;return (data.workcenters||[]).some(function(w){return hqvOk(w)&&t(w.name)===v&&hq.indexOf(t(w.whSite)||v)>=0;});});   /* v612 사장님 12-28 「(창고가 본사 그룹인지) 이걸봐야 자체생산인지 알 수 있어」 — 워크센터구분으로 가르지 않는다(v611 에서 바꿨다 되돌림) */
+/* v603 현장창고(whSite, 없으면 같은 이름 창고)의 창고그룹이 「본사」인 워크센터(vbAsmIx v427 과 같은 근거)만 보이는 글자 = 「자체생산」 · 저장 값(rows.wc)은 워크센터 이름 그대로(영림원 외주발주가 씀). 본사 워크센터가 둘 이상이면 뒤에 이름 */
+function vbOwn(vs){var t=purTrim,hq=pdmHqWhs(),own=vs.filter(function(v){v=t(v);if(v===PDM_HQ)return true;return (data.workcenters||[]).some(function(w){return hqvOk(w)&&t(w.name)===v&&hq.indexOf(t(w.whSite)||v)>=0;});});   /* v612 워크센터구분으로 가르지 않는다(v611 에서 바꿨다 되돌림) */
   return function(v){return own.indexOf(v)<0?v:own.length>1?'자체생산 · '+v:'자체생산';};}
-/* v609 사장님 12-28 「상세설정에서 필요없는 부속은 삭제 할 수 있게」 — 이번 발주에서만 뺌(품목·BOM·소요자재 문서는 안 고침). r.cut = {부속 품번: 부속명} · 같은 제품 줄이 여럿이면 같은 것을 같이 씀 · 줄이 없어지면 같이 없어짐.
-   빠지는 곳 = 발주대기 소요자재 세 칸 · ▸ 부속 · 공통부속 자동 줄 · 저장 문서 erp_prods 「뺀부속」 [{code,name}] → 발주 카드 「뺀 부속」. 영림원 소요자재는 기본 BOM 그대로(사장님 11-10, AGENTS 3-11) */
+/* v609 이번 발주에서만 뺌(품목·BOM·소요자재 문서는 안 고침). r.cut = {부속 품번: 부속명} · 같은 제품 줄이 여럿이면 같은 것을 같이 씀 · 줄이 없어지면 같이 없어짐.
+   빠지는 곳 = 발주대기 소요자재 세 칸 · ▸ 부속 · 공통부속 자동 줄 · 저장 문서 erp_prods 「뺀부속」 [{code,name}] → 발주 카드 「뺀 부속」. 영림원 소요자재는 기본 BOM 그대로 */
 function vbPartsOn(r){return (r.parts||[]).filter(function(p){return !(r.cut&&r.cut[p.품번]);});}
 function vbCutOpt(){return {목록:function(top){return HQ_ORD?HQ_ORD.cutOf(top):null;},바꿈:function(code,nm,top){if(HQ_ORD&&HQ_ORD.setCut(top,code,nm))vbSetRedo();}};}
 function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKEY.prods:BYKEY.purchases,O={rows:[],busy:false},box=h('div',{class:'vbord yg'});
-  var dateI=h('input',{type:'date',value:conToday()}),btn=h('button',{type:'button',class:'btn primary'},'발주하기');   /* v443 사장님 「구매 입력. 발주하기 버튼 만들어 주세요」 — 옛 「발주」는 필수 칸이 다 찰 때까지 회색(disabled)이라 못 누르는 단추로 보임 → 늘 누름 · 빈 칸이면 저장 않고 그 칸 빨강 + 첫 칸으로 */
+  var dateI=h('input',{type:'date',value:conToday()}),btn=h('button',{type:'button',class:'btn primary'},'발주하기');   /* v443 옛 「발주」는 필수 칸이 다 찰 때까지 회색(disabled)이라 못 누르는 단추로 보임 → 늘 누름 · 빈 칸이면 저장 않고 그 칸 빨강 + 첫 칸으로 */
   var curs=uniq(PUR_CURS.concat(IMP_CURS)),sel=function(opts,v,lab){var e=h('select',{},h('option',{value:''},''),opts.map(function(o){return h('option',{value:o},lab?lab(o):o);}));if(v&&opts.indexOf(v)<0)e.append(h('option',{value:v},v));e.value=v||'';return e;};
-  var own=function(r){return P&&!!t(r.vendor)&&vbSetIsOwn(r.vendor);};   /* v611 사장님 12-28 「영림원에 자체생산은 단가입력과 외주계약등록을 안한다」 — 자체생산 줄 = 통화·단가 비우고 막음, 빈칸이어도 발주됨 */
+  var own=function(r){return P&&!!t(r.vendor)&&vbSetIsOwn(r.vendor);};   /* v611 자체생산 줄 = 통화·단가 비우고 막음, 빈칸이어도 발주됨 */
   var fill=function(r,all){var ow=r.own1=own(r),p=(ow?null:P?vbAutoPrice(r.vendor,r.code,(r.pm||{})[r.vendor],dateI.value):purPriceOf(r.vendor,r.code,dateI.value))||{},a=r.auf||(r.auf={});   /* 등록 단가 넣기 — auf = 저절로 넣은 값. all(새 줄·거래처 바꿈) = 모두 새로(없으면 비움) · 요청일 바꿈 = 빈칸·저절로 넣은 값만(사람이 고친 값은 그대로) */
     (P?['cur','price']:['io','cur','price']).forEach(function(k){var v=t(p[k]);if(all||ow||t(r[k])===''||t(r[k])===a[k]){r[k]=v;a[k]=v;if(k==='price')r.src=p.src||'';}});
     if(P&&opt.asm&&(t(r.wh)===''||r.wh===a.wh))r.wh=a.wh=vbAsmWh(r.vendor);};   /* v610 납품창고 = 조립업체 창고 · 손으로 고른 창고는 업체를 바꿔도 그대로 */
@@ -9844,8 +9841,8 @@ function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKE
       if(r.srcEl)r.srcEl.textContent=t(r.price)!==''&&t(r.price)===(r.auf||{}).price?r.src||'':'';});
     O.bad=bad;btn.disabled=O.busy||!O.rows.length;};
   var draw=function(){
-    /* v440 사장님 「화면 구성이 시안성이 좋지 않아요 구메하려는 품목이 정확히 보영야 하고 입력칸도 잘리면 안되요」 — 표 → 품목마다 카드: 위 = 품번·품명·규격·단위(잘림 없이 줄바꿈) · 아래 = 입력칸(칸마다 제 이름 머리 · 상자 넓이에 맞춰 줄바꿈 · 가로 밀기 없음) */
-    /* v502 사장님 12-08 「발주하기 구조를 변경합니다. 제품선택 되면 수량 납기일 납품창고 외주거래처..등등을 입력 할 수 있는 발주대기 목록으로 이동합니다. 이렇게 여러건의 제품을 선택하여 대기 목록에서 입력내용을 수정하고 기목록안에 하나의 발주하기 버튼으로 일괄 발주하도록 해주세요.」
+    /* v440 표 → 품목마다 카드: 위 = 품번·품명·규격·단위(잘림 없이 줄바꿈) · 아래 = 입력칸(칸마다 제 이름 머리 · 상자 넓이에 맞춰 줄바꿈 · 가로 밀기 없음) */
+    /* v502
        v440 품목 카드 → 발주대기 목록 표(.yg 영림원 꼴 표 · .tw 안에서만 가로 밀기 · 칸넓이.js · 드롭끝.js): 고를 때마다 한 줄 · 줄마다 입력칸 그대로 고침 · × = 줄 빼기 · 「발주하기」 하나 = 목록 전부 일괄(문서 묶음은 docs() 그대로: 구매 = 납품창고별 한 문서(발주관리 카드는 문서·거래처별) · 생산 = 줄마다 외주발주 한 문서) · 빈 칸 = 빨간 테(td.bad) */
     var hd=P?['품명','요청수량','소요자재명','재고','필요량','규격','단위','납기요청일','납품창고','외주거래처','통화','단가','']   /* v527 생산 = 요청수량을 품명 옆 */
       :['품명','규격','단위','요청수량','납기요청일','납품창고','구매거래처','내외자구분','통화','단가',''];
@@ -9858,7 +9855,7 @@ function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKE
       var tg=ps.length?h('button',{type:'button',class:'btn small',on:{click:function(){r.open=!r.open;draw();}}},r.open?'▾':'▸'):null;   /* v527 제품명별 부속 토글 */
       r.pb=ps.length&&r.open?vbPartBar(ps,r.qty):null;
       var prc=fd('price',h('input',{type:'number',step:'any',min:'0',value:r.price}),1);if(P)prc.append(r.srcEl=h('small',{style:'display:block;white-space:nowrap;font-size:10px;color:var(--muted)'}));   /* v610 단가가 온 곳 */
-      var tr=h('tr',{'data-key':r.key},h('td',{class:'vbnm',title:r.code},tg,r.name,hqvChip(r.code)),P?qc:null,mt,   /* v509 사장님 「품번은 보일필요없어 품명만 보이면 되고」 — 화면에서만 뺌(저장은 r.code 그대로) */
+      var tr=h('tr',{'data-key':r.key},h('td',{class:'vbnm',title:r.code},tg,r.name,hqvChip(r.code)),P?qc:null,mt,   /* v509 화면에서만 뺌(저장은 r.code 그대로) */
         h('td',{},r.spec),h('td',{},t(m.unit)),
           P?null:qc,
           fd('duedate',h('input',{type:'date',value:r.duedate})),
@@ -9882,7 +9879,7 @@ function vbPurOrder(mode,opt){opt=opt||{};var t=purTrim,P=mode==='prod',s=P?BYKE
       if(rest.length){O.rows=sv;if(opt.on)opt.on();}O.rows=rest;if(opt.done)opt.done(sn);draw();if(opt.asm)vbSetRedo();flash('발주 '+ds.length+'건 발주대기');},
       function(e){O.busy=false;O.rows=O.rows.filter(function(r){return !ds.some(function(d){return d.done&&d.rows.indexOf(r)>=0;});});draw();if(opt.asm)vbSetRedo();flash(e&&e.vb?e.message:errText(e),true);});});
   draw();box._docs=function(){return docs().map(function(d){return d.v;});};   /* 콘솔 확인용(화면 없음) */
-  var mk=function(x){var r={key:'o'+(++VB_ORD_N),code:x.code,name:x.name,spec:x.spec,unit:x.unit||'',pm:x.pm||null,vs:x.vs.slice(),mix:x.mix||null,vendor:x.pre&&x.vs.indexOf(x.pre)>=0?x.pre:x.vs.length===1?x.vs[0]:'',qty:'',duedate:P?vbDue():'',wh:'',io:'',cur:'',price:''};   /* v603 사장님 12-28 「납기요청일은 현재일로부터 2주후로 기본 세팅」 — 생산 발주대기 · 고칠 수 있음 */
+  var mk=function(x){var r={key:'o'+(++VB_ORD_N),code:x.code,name:x.name,spec:x.spec,unit:x.unit||'',pm:x.pm||null,vs:x.vs.slice(),mix:x.mix||null,vendor:x.pre&&x.vs.indexOf(x.pre)>=0?x.pre:x.vs.length===1?x.vs[0]:'',qty:'',duedate:P?vbDue():'',wh:'',io:'',cur:'',price:''};   /* v603 생산 발주대기 · 고칠 수 있음 */
     if(opt.asm){r.parts=hqParts({ingCode:x.code,code:x.name});r.cut=(O.rows.filter(function(z){return z.code===x.code;})[0]||{}).cut||{};}fill(r,true);return r;};
   return {box:box,setVendor:function(code,w,proc){if(O.busy)return;var n=0;O.rows.forEach(function(r){if(r.code!==code||r.vendor===w)return;if(r.vs.indexOf(w)<0)r.vs.push(w);r.pm=r.pm||{};if(!r.pm[w])r.pm[w]=proc;r.vendor=w;fill(r,true);n++;});if(n)draw();},   /* v604 상세설정에서 고른 업체 */
     cutOf:function(code){var r=O.busy?null:O.rows.filter(function(z){return z.code===code;})[0];return r?Object.assign({},r.cut):null;},
@@ -9907,11 +9904,11 @@ function vbPurPanel(v){var P={pick:null,fw:null,ready:false},list=vbPurList(v),p
     w.발주상품고르기보기.열기(fd,v,Object.assign(hqOpt(false,null),{ing목록:ing}));   /* v429 구매처 체크 = 제품목록 드롭 맨 위(공정 박스 조립업체 체크 v428 과 같은 업줄 · 업 = 구매단가등록 완료 거래처) */
     try{var pc=w.document.getElementById('product-name-container');if(pc)pc.style.display='none';}catch(e){}};
   fr.addEventListener('load',function(){P.ready=true;push();});
-  var el=h('div',{class:'vbpur'},ord?[fr,ord.box]:[pk,fr]);el._redo=push;return el;}   /* v509 사장님 「제품검색칸은 항상 상단에 제품선택되더라고 대기목록위에 고정」 — 본사 = 검색칸 위 · 발주대기 목록 아래 */
+  var el=h('div',{class:'vbpur'},ord?[fr,ord.box]:[pk,fr]);el._redo=push;return el;}   /* v509 본사 = 검색칸 위 · 발주대기 목록 아래 */
 /* 검색칸(iframe)에 넘긴 것과 같은지 — 품목이 바뀌면 true(다시 열기) · 상태 칩만 바뀌면 목록만 새로 · 같으면 그대로(치던 검색어 유지) */
 function vbPickNew(S,w,fd,ing){var a=JSON.stringify(fd),b=JSON.stringify(ing);if(S.fw===w&&S.k1===a){if(S.k2!==b){S.k2=b;w.발주상품고르기보기.ing목록(ing);}return false;}S.fw=w;S.k1=a;S.k2=b;return true;}
 window.vbPurPanel=vbPurPanel;   /* v421 묶음(IIFE) 밖·콘솔에서도 부름 */
-/* v423 사장님 12-03 「생산박스에는 해당거래처의 등록완료된 제품 또는 구매+가공품이 나타납니다」 · 가공업체 「등록완료된 관련품목을 가공단위의 박스를 만들어 보여주세요」
+/* v423 가공업체 「등록완료된 관련품목을 가공단위의 박스를 만들어 보여주세요」
    · 「다른곳의 단서로 언제든 구분할 수 있다면 자료를 중복으로 품고 있을필요는 없습니다」 · 「품목을 보여줄때는 현재 본사 생산품 검색 방식이 적용되어야 합니다」
    vbProdPanel(v) = 거래처 박스 「생산 박스」 안 내용(DOM 하나). 저장 없음 — 입력폼 자료로 그릴 때마다 셈. 박스 뼈대(종류 판정·배치)는 부르는 쪽.
    본사(PDM_HQ) = 조립발주 박스 안 그대로(링크 단추 · 단품 hqItemTable · 들어온 발주).
@@ -9931,7 +9928,7 @@ function vbProdItems(v){var t=purTrim,ok=function(d){return d&&d.status==='완�
   (data.contracts||[]).filter(ok).forEach(function(d){if(me(d.vendor))(d.rows||[]).forEach(function(r){if(r)add(r.pcode,nm(r.proc),'외주계약등록',r.pseq);});});
   if(!hq)mixRowsOf(v).forEach(function(x){add(((x.r||{})['자재등록']||{})['자재번호'],'',MIX_SRC);});   /* 본사 구매+가공품 = 구매 박스(v496) */
   out.seq=sq;return out.sort(function(a,b){return a.name.localeCompare(b.name,'ko')||a.code.localeCompare(b.code);});}
-/* v426 사장님 12-03 「현재 검색되는 가공 목록의 최종 조립업체를 체크하여 해당 재공품 목록이 필터링되어 나타나면 됩니다」
+/* v426
    공정 박스 검색칸 위 = 그 박스 재공품들의 최종 조립업체 체크 칸 · 체크한 조립업체의 재공품만 제품목록(ing목록) 드롭에 남김 · 하나도 체크 안 함 = 전부.
    최종 조립업체 = 입력폼 완료 자료만(status 완료 · ylwGone 아님): 재공품 품번에서 9 BOM(erp_boms 하위 rows.ccode → 모품목 pcode)을 위로 올라가며
    처음 만나는 「조립」 공정(T조립 포함) 품목의 거래처 — 12 제품별공정별워크센터(itemwcs wc → 워크센터등록 거래처) · 13 외주계약(contracts vendor · rows pcode·proc).
@@ -9939,7 +9936,7 @@ function vbProdItems(v){var t=purTrim,ok=function(d){return d&&d.status==='완�
 var VB_NOASM='확인 안 됨';
 function vbAsmIx(){var t=purTrim,ok=function(d){return d&&d.status==='완료'&&!ylwGone(d);},isA=function(p){return /^T?조립$/.test(t(p));},up={},asm={};
   var addA=function(c,vn){c=t(c);vn=t(vn);if(!c||!vn)return;var a=asm[c]||(asm[c]=[]);if(a.indexOf(vn)<0)a.push(vn);};
-  /* v427 사장님 「창고그룹이 본사인 워크센터는 - 본사로 통일해 주세요」 — 워크센터의 현장창고(whSite, 빈칸이면 워크센터와 같은 이름 창고)가 2 창고등록 창고그룹 「본사」(완료·오류 아님·ylwGone 아님 → pdmHqWhs 와 같은 근거) 이면 체크 칸 이름 = 본사(PDM_HQ) */
+  /* v427 워크센터의 현장창고(whSite, 빈칸이면 워크센터와 같은 이름 창고)가 2 창고등록 창고그룹 「본사」(완료·오류 아님·ylwGone 아님 → pdmHqWhs 와 같은 근거) 이면 체크 칸 이름 = 본사(PDM_HQ) */
   var whG={};(data.warehouses||[]).filter(hqvOk).forEach(function(w){if(t(w.name))whG[t(w.name)]=t(w.group);});
   var wcV={};(data.workcenters||[]).filter(hqvOk).forEach(function(w){var n=t(w.name);if(n)wcV[n]=whG[t(w.whSite)||n]==='본사'?PDM_HQ:(t(w.vendor)||n);});
   (data.itemwcs||[]).filter(ok).forEach(function(d){var w=t(d.wc);if(w&&isA(d.proc))addA(d.code,wcV[w]||(whG[w]==='본사'?PDM_HQ:w));});
@@ -9967,7 +9964,7 @@ function vbProdSearch(v,list,ix,onPick,cmn){   /* v530 cmn = 조립 박스: 제�
     w.발주상품고르기보기.열기(rows,v,Object.assign(hqOpt(false,null),{ing목록:il,부속:hqParts,바:true,제목:VB_SET,업체:vbSetWc(),빼기:vbCutOpt()}));};   /* v524 거래처 생산 박스도 부속 바 목록 */
   fr.addEventListener('load',function(){S.ready=true;S.fw=null;push();});   /* 옮겨져 다시 읽혀도 다시 넘김 */
   var el=h('div',{class:'vbpsrch'},pk,fr);el._redo=function(l,x){list=l;ix=x;prep();push();};return el;}
-/* v526 사장님 12-08 「생산- 가공별 박스를 따로 보여주고 - 해당박스클릭시 해당 품목선택만 할 수 있어야 합니다.」
+/* v526
    생산 박스 안 = 가공(공정)별 정사각 박스(vbTile · 겉 = 품목 수, 종류 박스 v425 꼴) · 누르면 그 박스만 펼침(vbOpen, 머리 누르면 박스 목록으로) = 그 공정 품목만 검색(vbProdSearch).
    공정 = v423 그대로(완료 제품별공정별워크센터·외주계약 공정, 이름 = pdmProcs 규칙 맨 앞 T 만 뺌 · 구매+가공품 = 「구매+가공품목」) · 순서 = 조립 먼저, 나머지 공정순서.
    본사 = 「조립」 박스 = 예전 본사 생산 그대로(조립발주 단품·공통부속·발주대기·들어온 발주) + 모든 외주 거래처의 다른 공정 박스 — 고르면 같은 발주대기 목록(HQ_ORD, vbProdOrdItem 그대로).
@@ -9983,7 +9980,7 @@ function vbProdPanel(v){v=purTrim(v);var hq=v===PDM_HQ,g,ord,ix,now=null,wrap=h(
   var inner=function(p){if(hq&&p==='조립'){HQ_FR=null;HQ_FW=null;   /* 조립발주 박스 안 그대로 */
       now.c=h('span',{},HQ_ITEMS==null?'':HQ_ITEMS.length+'건');now.po=h('div',{class:'hqpolist'},pdmPoList(PDM_HQ));now.hq=!!(HQ_ITEMS&&HQ_ITEMS.length);
       return [pdmLinkBar(PDM_HQ),h('h3',{class:'asmsub'},'단품',now.c),hqItemTable(),HQ_ORD.box,HQ_CMN.box,h('h3',{class:'asmsub'},PDM_ASM_STG),now.po];}
-    /* v530 사장님 「거래처박스에도 넣어야죠 모든 박스는 하나의 박스여야 합니다 상황별로 박스가 다르면 안됩니다」 — 거래처 생산 박스 = 본사와 같은 화면:
+    /* v530 거래처 생산 박스 = 본사와 같은 화면:
        조립 박스 = 링크 · 단품 N건 · 검색(공통부속 체크) · 제품 발주대기 · 공통부속 발주대기 · 들어온 발주 / 다른 공정 박스 = 검색 · 같은 두 목록. 다른 것은 자료 범위(그 거래처 품목)만. */
     var a=g[p]||[],pick=function(c){hqAdd(c,v);};
     if(p==='조립'){now.c=h('span',{},a.length+'건');now.po=h('div',{class:'hqpolist'},pdmPoList(v));if(a.length)now.sr=vbProdSearch(v,a,null,pick,true);
@@ -10000,7 +9997,7 @@ function vbProdPanel(v){v=purTrim(v);var hq=v===PDM_HQ,g,ord,ix,now=null,wrap=h(
     if(hj)hqPush();else now.sr._redo(a,p==='조립'?null:ix);};
   show();return wrap;}
 window.vbProdPanel=vbProdPanel;   /* 뼈대(다른 화면 코드)에서도 부를 수 있게 */
-/* v236 조립처 발주링크(11-15) — 사장님 「조립업체링크로 들어온 발주가 입력폼 모든 발주의 시작 입니다.」
+/* v236 조립처 발주링크(11-15)
    조립업체(pdmKind asm·both, 등록 자료가 바뀌면 저절로 따라감)마다 링크 하나 = 조립처발주.html#<열쇠 32자>.
    열쇠 문서 erp_asmlink/<열쇠> = {vendor, items, at} — 폼이 「링크 복사」·「공유」를 누를 때 없으면 만들고, 이 화면이 열려 있으면 제품 목록(items)을 등록 자료에 맞춤.
    제품 = 그 업체가 T조립을 맡은 제품(제품별공정별워크센터등록 itemwcs · 외주계약등록 contracts), 이름·규격은 품목등록(items).
@@ -10076,9 +10073,7 @@ function pdmPoList(v){
         h('dt',{},'수량'),h('dd',{},String(p.qty==null?'':p.qty)),h('dt',{},'납기요청일'),h('dd',{},t(p.need)),
         t(p.memo)?[h('dt',{},'메모'),h('dd',{},t(p.memo))]:null,h('dt',{},'들어온 때'),h('dd',{},pdmWhen(p.at))));}));
 }
-/* v237 구매발주 발주확인 → 입고대기 → 입고확인(11-15) — 사장님 「구매발주를 받은 현진산업 박스에 발주확인 박스를 만들어 발주된내용을 확인하는 단계가 필요합니다.
-   현진산업에서 발주가 확인되면 경기산업 박스에 입고대기 박스가 생겨나고 … 해당 발주에 입고확인 버튼을 만들어 누르면 발주서의 수량과 실수량이 맞는지를 확인하는 단계가 나타나고
-   이때 입고된 수량을 수정이 가능해야 합니다.」
+/* v237 구매발주 발주확인 → 입고대기 → 입고확인(11-15)
    발주 = 영림원 입력이 끝난(status 완료) 구매요청·품의·발주(erp_purchases)·구매발주(erp_purords) 문서의 pos(발주번호·구매거래처) + 그 거래처 줄. 납품이 남은 발주만(구매납품 다 들어온 발주는 뺌).
    「발주확인」(구매거래처 박스, 구매 전용) → 기록 erp_purflow/<발주번호> = {pono, vendor, src, okAt, okBy, okUid} (폼에서 누름, 업체 링크 없음).
    「입고대기」(창고 박스) = 발주확인된 발주 중 줄 「창고」가 그 박스 이름인 줄 — 업체 이름을 박지 않음(창고 이름 = 거래처 박스 이름).
@@ -10104,9 +10099,9 @@ function pdmFlowOf(no){return (PDM_FLOW||[]).filter(function(f){return f.id===no
 function pdmRecvOf(f,wh){return ((f&&f.recv)||[]).filter(function(r){return r&&r.wh===wh;})[0]||null;}
 function pdmOkList(v){if(PDM_FLOW==null)return undefined;return pdmPurPos().filter(function(p){return p.vendor===v&&!pdmFlowOf(p.pono);});}   /* 발주확인 대기 */
 function pdmMakeList(v,mode){if(PDM_FLOW==null||PDM_SHIPS==null)return undefined;   /* v238 생산중 = 발주확인된 발주 · v239 배송기사 납품완료(창고마다)가 다 되면 납품완료 · v243 그중 입고수량을 고친 발주 = 납품대기(mode 'wait'), 같으면 납품완료('done') */
-  return pdmPurPos(true).map(function(p){var f=pdmFlowOf(p.pono);if(p.vendor!==v||!f||!f.okAt)return null;var d=pdmDoneAll(p),x=d&&pdmChanged(p)&&!pdmModDone(p.pono);   /* v250 사장님 「구매처 발주수정이 완료되면 납품완료박스로 해당 발주가 이동되게 해주세요」 — 발주수정 완료(입고완료대기와 같은 기준)면 납품완료 */
+  return pdmPurPos(true).map(function(p){var f=pdmFlowOf(p.pono);if(p.vendor!==v||!f||!f.okAt)return null;var d=pdmDoneAll(p),x=d&&pdmChanged(p)&&!pdmModDone(p.pono);   /* v250 발주수정 완료(입고완료대기와 같은 기준)면 납품완료 */
     return (mode==='done'?d&&!x:mode==='wait'?x:!d)?Object.assign({},p,{flow:f}):null;}).filter(Boolean);}
-/* v243 사장님 「발주와 동일하게 납품완료가된 경우는 구매처 납품완료박스안에서 완료처리가 되어 구매납품입력에서 영림원 입력대기로 저장되어야 합니다. 수정된 납품수랴이라면 구매처 납품완료 박스가 아닌 납품대기박스를 만들어 이쪽으로 이동시키고 이곳에서 구매처가 발주수정 버튼을 누르면 구매입고의 발주수정 영림원 등록 저장 완료된 상태가 되어야 합니다.」
+/* v243
    고친 것 = 입고확인 기록(배송 문서 recv.items)의 입고수량 ≠ 그때 발주수량(poqty) 인 줄이 하나라도 있음. 둘 다 배송기사 납품완료(doneAt) 뒤.
    납품완료(같음) = 폼이 저절로(임시) 구매납품입력 대기 erp_purdelvs/recv_<배송 열쇠> 를 만든다(구매납품입력 「저장」과 같은 칸 + ship) — 입력 작업자가 501583 에 넣음.
    납품대기(고침) = 「발주수정」 → 발주수정 대기 erp_pomods/mod_<발주번호>_recv (발주수정 탭과 같은 칸, 새 발주수량 = 앞 납품 + 이번 입고수량) — 입력 작업자가 501576 에 넣음. 그 뒤 납품 등록은 다음 지시. */
@@ -10138,7 +10133,7 @@ var PDM_SHIPS=null,PDM_SHU=null,PDM_SCAN={},PDM_SMSG={w:'',t:'',bad:false},PDM_S
 function pdmWhs(p){var o=[];p.rows.forEach(function(x){if(o.indexOf(x.wh)<0)o.push(x.wh);});return o;}
 function pdmShipOf(no,wh){var a=(PDM_SHIPS||[]).filter(function(d){return d.pono===no&&d.wh===wh;});a.sort(function(x,y){return String(x.at||'').localeCompare(String(y.at||''))||x.id.localeCompare(y.id);});return a[0]||null;}
 function pdmDoneAll(p){var ws=pdmWhs(p);return ws.length>0&&ws.every(function(w){var sh=pdmShipOf(p.pono,w);return !!(sh&&sh.recv&&sh.doneAt);});}
-function pdmShipMsg(p,w){   /* v240 사장님 「배송기사링크 공유시 카카오톡 메세지에 입고처 이름과 제품명이 메세지로 보내지도록」 */
+function pdmShipMsg(p,w){
   var ns=[];p.rows.forEach(function(x){if(x.wh===w&&x.cname&&ns.indexOf(x.cname)<0)ns.push(x.cname);});
   var nm=ns.length?ns[0]+(ns.length>1?' 외 '+(ns.length-1)+'건':''):'';
   var d=new Date(),z=function(n){return String(n).padStart(2,'0');},day=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());   /* v241 첫 줄 = 공유한 날짜 + 입고처명 */
@@ -10183,16 +10178,16 @@ function pdmScanBar(w,redraw){
   bt.addEventListener('click',function(){PDM_SMSG={w:'',t:'',bad:false};if(PDM_SCANEL)pdmScanStop();else pdmScanStart(w,redraw);redraw();});
   return h('div',{},h('div',{class:'asmbar'},bt,h('span',{class:'msg'+(PDM_SMSG.w===w&&PDM_SMSG.bad?' bad':''),role:'status'},PDM_SMSG.w===w?PDM_SMSG.t:'')),PDM_SCANEL||null);
 }
-/* v480 사장님 12-07 「모든 거래처 메인 상단에 큐알스캔 버튼을 만들어 주세요 납풍대기중인 해당 발주의 기사공유 큐알이 스캔되면 해당정보가 나타납니다.」
+/* v480
    v482: 거래처 박스 메인(본사 박스 포함) 뒤로 단추 줄 「QR스캔」(v480·v481 머리띠 단추는 없앰) → 카메라(v239 입고처 스캔과 같은 html5-qrcode · pdmLib('scan')) → 'VVSHIP:'+열쇠(v479 기사공유 QR · 기사공유.html#열쇠 주소도) 읽으면
    erp_purship/<열쇠> 한 장 get(v479 규칙 그대로 · 규칙 바꿈 없음) · kind 'vb' 만 → 그 발주 = 발주관리 발주서 한 장(vbPoSheet, 단추 없음) QR스캔 단추 줄 아래(QRS.box)에. 머리 누르면 닫힘.
    폼 자료에 그 구매 문서(src)가 있으면 실제 발주(G)로 그림 — 단계가 납품대기·납품준비가 아니거나 그 업체 poShip 열쇠가 다르면 아무것도 안 보임. 자료에 없으면(권한 없는 거래처) 기사공유 사본으로 그림.
    엉뚱한 QR = 아무것도 안 보이고 카메라 계속. */
-var QRS={stop:null,box:null,bad:{}};   /* v482 사장님 「거래처 박스에 들어가면 메인에 스캔기능」 — 머리띠에서 빼고 거래처 박스 메인(깊이 1) 뒤로 단추 줄에 · 자리 = 다시 그려도 같은 칸(QRS.box)을 옮겨 붙임 */
+var QRS={stop:null,box:null,bad:{}};   /* v482 머리띠에서 빼고 거래처 박스 메인(깊이 1) 뒤로 단추 줄에 · 자리 = 다시 그려도 같은 칸(QRS.box)을 옮겨 붙임 */
 function qrsEl(){if(!QRS.box){QRS.box=h('div',{});QRS.box.hidden=true;}return QRS.box;}
 function qrsBtn(){return h('button',{type:'button',class:'btn pdmnavb',on:{click:function(e){var b=e.currentTarget;b.removeAttribute('title');var box=qrsEl();if(QRS.stop||!box.hidden)qrsClose();else qrsOpen(b);}}},'QR스캔');}
 function qrsClose(){if(QRS.stop){var f=QRS.stop;QRS.stop=null;f();}var b=qrsEl();if(b){b.replaceChildren();b.hidden=true;}}
-/* v487 사장님 12-07 「납품처에서 실제수량 확인후 실제수량이 변동될수 있도록 확인수량을 작성 … 수량 일치시 납품완료 등록 대기 … 비일치시 해당 생산업체 해당 발주서가 납품처에서 수정한 수량을 확인 입력 일치시 납품등록 대기 비일치시 납품업체에서 다시 수량 입력 … 발주카드 상태가 납품수량 확인중 … 일치로 등록대기시 납품완료대기 상태에서 영림원 등록완료시 납품완료」
+/* v487
    구매 문서 poRecv[생산처(G.who)] = {k(기사공유 열쇠), st:'check'|'ok', turn:'rcv'(납품처 차례)|'sup'(생산처 차례), rcv:[납품처 수량], sup:[생산처 수량], qty:[맞춘 수량], dlv:'vbrecv_'+k, okAt, at, by, log:[{side,vals,at,by}]} — 줄 차례 = G.rows(그 생산처 줄, 문서 rows 순서).
    납품처(QR 팝업·납품받는 발주서) 확인수량 → 기준(처음 = 발주수량, 뒤 = 생산처 마지막 수량)과 모두 같으면 ok, 아니면 check·turn sup. 생산처 발주서 확인수량 → 납품처 마지막 수량과 같으면 ok, 아니면 turn rcv. 차례 아닌 쪽은 보기만(트랜잭션 updateIf 로 차례 다시 확인).
    ok = 단계 「납품완료대기」 + 구매납품입력 대기 erp_purdelvs/vbrecv_<열쇠>(pdmDlvSync 와 같은 칸, 납품수량 = 맞춘 수량) — 그 문서 완료(영림원 등록완료) = 「납품완료」. 문서 못 만들었으면 권한 있는 화면이 vbRcvSync 로 만듦. */
@@ -10203,7 +10198,7 @@ function vbRcvIsRecv(G,v){return !!(v&&G&&G.d&&v!==G.who&&vbRecvRows(v).some(fun
 function vbRcvN(x){var n=Number(x);return isFinite(n)?Math.round(n*1e6)/1e6:NaN;}
 function vbRcvQ(n,u){return isFinite(n)?String(n)+(u?' '+u:''):'—';}
 var VB_RCV_IN={},VB_RCV_BUSY={};   /* 치던 확인수량(다시 그려도 남김) · 구매납품 대기 만드는 중 */
-/* v491 사장님 12-08 「최초 납품상황에서 기사의 큐알을 스캔한 납품처의 수량이 변경되면 기사공유 페이지에 변경상황이 나타나며 해당페이지에서 현장기사가 해당수량을 확인 하면 이 정보가 생산처로 가고 생산처에서 변경수량을 확인해야 납품등록대기 … 이때 부터 생산처 수량 변경시 납품처에서 재확인 … 일치 시킨쪽 확인으로 납품등록대기」
+/* v491
    납품처 첫 입력이 발주수량과 다르면 turn 'drv'(기사 차례, R.drv=1) + 기사공유 문서 erp_purship/<열쇠>.recv = {at, by, items[{ccode,cname,cspec,unit,poqty,qty}]}(v239 꼴) → 기사 페이지에 바뀐 수량 · 「확인」 = doneAt 한 칸(11-15 배포된 규칙 그대로: recv 뒤 doneAt 없을 때만) → 그 뒤 생산처 차례(vbRcvTurn 이 PDM_SHIPS doneAt 으로 봄).
    그 뒤 주고받기는 v487 그대로(기사 없이). recv 를 못 적었으면(erp_purship 쓰기 권한 없는 계정) 권한 있는 화면이 vbRcvShipSync 로 적음. */
 function vbRcvShip(k){return (PDM_SHIPS||[]).filter(function(x){return x.id===k;})[0]||null;}
@@ -10223,7 +10218,7 @@ function vbRcvSave(G,side,vals,b,after){var d=G.d,who=G.who,now=new Date().toISO
   .then(function(ok){if(!ok){flash('다른 쪽에서 먼저 바꿨습니다.',true);}else{var ps=Object.assign({},d.poRecv||{});ps[who]=n;d.poRecv=ps;flash(n.st==='ok'?'납품완료대기':'납품수량확인중');if(n.st==='ok')vbRcvDlv(G,n);if(n.turn==='drv')vbRcvShipPut(G,n);Object.keys(VB_RCV_IN).forEach(function(x){if(x.indexOf(d.id+'|')===0)delete VB_RCV_IN[x];});}
     if(typeof pdmDraw==='function')pdmDraw();if(after)after();},function(e){flash('확인수량을 저장하지 못했습니다. '+errText(e),true);})
   .then(function(){b.disabled=false;});}
-/* v495 사장님 12-08 「이렇게 납품확정시 발주와 다른 수량 확정시 발주까지 수정 될 수 있도록 해주시고」 — 옛 v243·v250 길 그대로: 확정수량 ≠ 발주수량이면
+/* v495 옛 v243·v250 길 그대로: 확정수량 ≠ 발주수량이면
    ① erp_pomods/mod_<발주번호>_recv 대기(rows = 다른 품번만 curqty 발주 → qty 확정 · purId·purCol·ships[열쇠]·dlvId) → 입력 작업자가 영림원 발주수량부터 고침
    ② 그 발주수정이 「완료」가 된 뒤에야 짝 구매납품 대기 vbrecv_<열쇠>(poqty = 고친 수량 · qty = 확정수량). 같으면 전처럼 ②만 곧바로. */
 function vbRcvModRows(G,R){var by={},od=[];G.rows.forEach(function(o,i){var c=purTrim(o.code);if(!by[c]){by[c]={cname:o.name,ccode:c,cspec:o.spec||'',unit:o.unit||'',curqty:0,qty:0};od.push(c);}by[c].curqty+=vbRcvN(o.qty)||0;by[c].qty+=vbRcvN((R.qty||[])[i])||0;});
@@ -10284,7 +10279,7 @@ function qrsKey(tx){tx=String(tx||'').trim();var m=/^VVSHIP:([A-Za-z0-9]{32})$/.
 function qrsOpen(btn){qrsClose();var box=qrsEl();if(!box)return;
   var el=h('div',{class:'pdmscan',id:'qrcam'+Math.random().toString(36).slice(2,8)}),reader=null,on=false,stopped=false,busy=false;
   var stop=function(){stopped=true;var p=Promise.resolve();if(reader&&on){on=false;try{p=reader.stop().catch(function(){});}catch(e){}}return p;};QRS.stop=stop;
-  /* v484 사장님 12-07 「큐알 스캔시 사진업로드로도 가능 하게 해줘」 — 카메라 위 「사진업로드」(갤러리·파일 고르기) → 카메라 끄고 html5-qrcode scanFile → 같은 qrsFind · 맞지 않는 사진 = 아무것도 안 보이고 카메라 다시 */
+  /* v484 카메라 위 「사진업로드」(갤러리·파일 고르기) → 카메라 끄고 html5-qrcode scanFile → 같은 qrsFind · 맞지 않는 사진 = 아무것도 안 보이고 카메라 다시 */
   var fi=h('input',{type:'file',accept:'image/*',hidden:true}),fb=h('button',{type:'button',class:'btn small',on:{click:function(){fi.value='';fi.click();}}},'사진업로드');
   fi.addEventListener('change',function(){var f=fi.files&&fi.files[0];if(!f)return;busy=true;fb.disabled=true;
     var tmp=h('div',{id:'qrimg'+Math.random().toString(36).slice(2,8),hidden:true});document.body.append(tmp);
@@ -10312,7 +10307,7 @@ function qrsFind(k){if(!db)return Promise.resolve(null);
 function qrsFindAny(k){if(!db)return Promise.resolve(null);   /* v504 묶음 열쇠 = 묶인 발주 열쇠마다 qrsFind · 발주 한 건 = [G] */
   return db.collection('erp_purship').doc(k).get().then(function(S){if(S&&S.kind==='vb'&&Array.isArray(S.bundle))return Promise.all(S.bundle.map(function(x){return /^[A-Za-z0-9]{32}$/.test(x)?qrsFind(x).catch(function(){return null;}):null;})).then(function(gs){gs=gs.filter(Boolean);return gs.length?{k:k,gs:gs}:null;});
     return qrsFind(k).then(function(G){return G?{k:k,gs:[G]}:null;});});}
-function qrsShow(G){if(G&&G.gs)return qrsShowMany(G.gs,G.k);qrsClose();var act=PDM_ON,dlg=h('dialog',{class:'stepdlg qrsdlg','aria-label':'발주'}),key=(vbPoShipOf(G)||{}).k||'';   /* v486 팝업 · v487 사장님 12-07 「노안이 오신 분들이 확인 … 품목 수량 등이 크고 정확하게」 · 「납품처에서 실제수량 확인후 … 확인수량을 작성」 — 품명·수량 크게(qrsdlg) + 납품처면 확인수량 칸(vbRcvBody) · 저장 뒤 다시 읽어 그림 */
+function qrsShow(G){if(G&&G.gs)return qrsShowMany(G.gs,G.k);qrsClose();var act=PDM_ON,dlg=h('dialog',{class:'stepdlg qrsdlg','aria-label':'발주'}),key=(vbPoShipOf(G)||{}).k||'';   /* v486 팝업 · v487 품명·수량 크게(qrsdlg) + 납품처면 확인수량 칸(vbRcvBody) · 저장 뒤 다시 읽어 그림 */
   var draw=function(G2){var wh=uniq(G2.rows.map(function(o){return o.wh;}).filter(Boolean)).join(' · ');
     dlg.replaceChildren(h('h3',{},(G2.who||'—')+(wh?' → '+wh:'')),vbRcvBody(G2,act,true,function(){if(!key)return;qrsFind(key).then(function(G3){if(G3&&dlg.isConnected)draw(G3);});}),
       h('div',{class:'actions'},h('button',{type:'button',class:'btn',on:{click:function(){dlg.close();}}},'닫기')));};
@@ -10350,7 +10345,7 @@ function pdmPoRows(rows){   /* 발주 줄 = 영림원 이름 그대로 */
       x.io?[h('dt',{},'내외자구분'),h('dd',{},x.io)]:null,x.cur?[h('dt',{},'통화'),h('dd',{},x.cur)]:null,x.price!=null&&x.price!==''?[h('dt',{},'단가'),h('dd',{},pdmNum(x.price))]:null);}));
 }
 function pdmFMsg(k){return h('span',{class:'msg'+(PDM_FMSG.k===k&&PDM_FMSG.bad?' bad':''),role:'status'},PDM_FMSG.k===k?PDM_FMSG.t:'');}
-/* v254 사장님 「네 영림원 입력대기상태도 좋겠ㄴ네요」 (안: 폼에 저장한 순간부터 구매처 박스에 「영림원 입력대기」 표시 · 「발주확인」 은 영림원 등록 뒤에만)
+/* v254 (안: 폼에 저장한 순간부터 구매처 박스에 「영림원 입력대기」 표시 · 「발주확인」 은 영림원 등록 뒤에만)
    입력대기 발주 = erp_purchases·erp_purords 문서 중 status 가 완료가 아닌 것(대기·진행중·오류·수정대기, 완료+ylwGone 은 원래 빠짐 · 지운 문서는 자료에 없음) · 그 구매처 줄만.
    발주확인 칸 위쪽에 따로(발주번호 없음 → 저장 시각 + 폼 문서 번호로 구분) · 표 = 「영림원 입력대기」(대기) 또는 폼 상태 이름 그대로 · 「발주확인」 흐리게(누를 수 없음) + 「영림원 등록 후 확인할 수 있습니다」.
    영림원 등록이 끝나 문서가 완료(발주번호 pos)되면 이 목록에서 빠지고 pdmOkList 에 들어가 저절로 누를 수 있게 됨. 겉 알림 건수엔 안 셈 — 흐린 「영림원 입력대기 N건」 만. */
@@ -10406,7 +10401,7 @@ function pdmMakeView(v,redraw,done){   /* v238 생산중 — 발주확인 칸과
       if(p.chg)head.querySelector('.nt').append(h('span',{class:'pdmfintag'},'수정'));
       return h('div',{class:'rowcard pdmpo'},head,recvs.length?recvs:pdmPoRows(p.rows));}
     if(done==='wait'){   /* v243 납품대기 — 발주수정 */
-      var m0=pdmModOf(p.pono);   /* v249 사장님 「발주수정 페이지 차이 수량과 입고수량 숫자가 붉은색으로 깜박이게 해주세요」 — 누르기 전 깜박임, 누른 뒤 붉게만(임시) */
+      var m0=pdmModOf(p.pono);   /* v249 누르기 전 깜박임, 누른 뒤 붉게만(임시) */
       recvs=ws.map(function(w){var sh=pdmShipOf(p.pono,w);return sh&&sh.recv?h('div',{},h('div',{class:'sub pdmsub'},'입고확인'+(ws.length>1?' · '+w:'')),pdmRecvRows(sh.recv,m0?'red':'blink')):null;}).filter(Boolean);
       var m=m0,mr=pdmModRows(p),mk='md|'+p.pono,bt=null;
       if(m)head.querySelector('dl').append(h('dt',{},'발주수정'),h('dd',{},[m.status,m.id.indexOf('mod_'+p.pono+'_recv')===0?'':'다른 발주수정'].filter(Boolean).join(' · ')));
@@ -10422,7 +10417,7 @@ function pdmMakeView(v,redraw,done){   /* v238 생산중 — 발주확인 칸과
       var bt=h('button',{type:'button',class:'btn small'},'배송기사 공유'+(ws.length>1?' · '+w:''));
       bt.addEventListener('click',function(){bt.disabled=true;PDM_FMSG={k:k,t:'',bad:false};
         pdmShipEnsure(p,w).then(function(id){var u=pdmShipUrl(id,w),m=pdmShipMsg(p,w);   /* v240 공유 글 = 입고처·제품명(카톡 메시지) */
-          var all=m.text+'\n'+u;   /* v242 사장님 「링크앞에 메세지가 안보이는데요?」 — url·title 을 따로 넘기면 카톡이 text 를 버림 → 글+링크를 text 한 덩어리로만 */
+          var all=m.text+'\n'+u;   /* v242 url·title 을 따로 넘기면 카톡이 text 를 버림 → 글+링크를 text 한 덩어리로만 */
           if(navigator.share)return navigator.share({text:all}).then(function(){},function(){});
           return navigator.clipboard.writeText(all).then(function(){PDM_FMSG={k:k,t:'링크를 복사했습니다.',bad:false};},function(){PDM_FMSG={k:k,t:u,bad:false};});
         }).catch(function(e){console.warn(e);PDM_FMSG={k:k,t:'링크를 만들지 못했습니다.',bad:true};}).then(function(){bt.disabled=false;redraw();});});
@@ -10478,12 +10473,12 @@ function pdmInView(w,redraw){
       sumEl,h('div',{class:'asmbar pdmact'},ok,no,pdmFMsg(k)));
     return card;}));
 }
-/* v245 사장님 「구매처 입고처 모든박스에 확인버튼이 활성화된  누를 대기상태인건이 있으면 각 박스표면 해당확인을 해야한다는 메세지가 보여지게 해주세요 아무확인건이 없는 상태라면 해당 확인이 없다는 메세지가 보이게 해주세요. 확인해야할 메시지 상태에서는 메세지가 하일라이트 되며 해당 확인을 하도록 유도해 주세요.」
+/* v245
    할 일(박스 겉) = 구매처: 「발주확인」 칸 발주(단추 발주확인) · 「납품대기」 칸에서 발주수정을 아직 안 누른 발주(단추 발주수정) / 입고처(창고 박스): 「입고대기」 발주(스캔 → 입고확인).
    건수 = 그 칸 단추가 보이는 발주 수(같은 목록 함수). 강조 = 폼 .podwarn(구매납품 「남음」 알약) · 누르면 그 칸으로. 없으면 흐린 「확인할 건 없음」. 구매처·입고처가 아닌 박스(조립·가공만)는 안 붙임. */
-/* v246 사장님 「지금까지 만든 거래처별 박스는 해당 내용이 없어도 계속 빈박스 상태로 유지되게 해주세요. 지금까지 납품 논리로 발생된 모든 박스가 기본적으로 거래처 박스안에서 작업이 없더라도 유지 되어야 합니다.」
+/* v246
    칸 = 업체 분류 기준(자료 건수와 상관없이 늘): 구매처(`pdmHasPur` — 구매 단서가 있으면 조립·가공을 같이 해도) = 발주확인·생산중·납품대기·납품완료 · 입고처(`pdmIsWh` 창고) = 입고대기·입고완료대기 · 조립처(`pdmIsAsm`) = 링크 복사·공유 + 들어온 발주. 미정(단서 없음)만 칸 없음.
-   v246 사장님 「입고처 수정된 발주가 있다면 구매처에서 수정확인 되어 완료가 될때까지 입고완료대기 박스에 남겨져 있어야 합니다.」 → 입고처 「입고완료대기」 = 그 창고 입고확인에서 입고수량을 고친 발주 중
+   v246 입고처 「입고완료대기」 = 그 창고 입고확인에서 입고수량을 고친 발주 중
    그 발주의 발주수정(erp_pomods)이 「완료」(입력 작업자가 영림원 구매발주 수정까지 넣음 — 임시)가 아닌 것. 입고처 단추 없음. */
 function pdmHasPur(v){var ok=function(d){return d&&d.status!=='오류'&&!ylwGone(d);},t=function(x){return String(x==null?'':x).trim();},pur=false;
   (data.purprices||[]).filter(ok).forEach(function(d){if(t(d.vendor)===v)pur=true;});
@@ -10503,7 +10498,7 @@ function pdmInDoneView(w){
       h('dt',{},'구매처 발주수정'),h('dd',{},m?m.status:'발주수정 전')]);
     return h('div',{class:'rowcard pdmpo'},head,h('div',{class:'sub pdmsub'},'입고확인'),pdmRecvRows(sh.recv));}));
 }
-/* v251 사장님 「입고처 박스에 입고완료박스를 만들어 최근 2주일간 입고완료가 된건이 나타나게 해주세요. 그 이전건은 날짜검색으로 검색했을때만 나타나게 해주세요」
+/* v251
    입고완료(임시) = 그 창고 입고확인 기록(배송 문서 recv)이 있고 · 수량이 같으면 입고확인 저장 때(recv.at) · 고쳤으면 발주수정 완료(입고완료대기에서 빠진 때) = erp_purflow.modDoneAt
    (발주수정 문서에 완료 시각 칸이 없어 폼이 「완료」를 처음 본 때를 한 번 적음 · 못 적었으면 발주수정 요청 때). 입고완료대기에 있는 동안은 안 넣음.
    기본 = 오늘 포함 14일(오늘-13일 ~ 오늘) 최근 날짜 위 · 「보기」 = 고른 기간(앞뒤 날 포함)만 · 단추 없음. 자료는 폼이 읽는 범위(구매 자료 최근 90일) 안에서만. */
@@ -10548,7 +10543,7 @@ function pdmFinView(w,redraw){
       h('dl',{},h('dt',{},'입고완료일'),h('dd',{},p.day),h('dt',{},'구매처'),h('dd',{},p.vendor))),
       h('div',{class:'pdmrows'},its.map(function(x){return h('dl',{},h('dt',{},'품명'),h('dd',{},x.cname||x.ccode),h('dt',{},'발주수량'),h('dd',{},pdmNum(x.poqty)),h('dt',{},'입고수량'),h('dd',{},pdmNum(x.qty)));})));}));
 }
-/* v248 사장님 「구매처 발주수정 버튼 주변에 수정된 내용에 대해서 간략하게 메세지가 나타나게 해주세요. - 입고처명에 납품 중인 품명+발주수량이 입고수량으로 수정 요청중 입니다. 확인해 주세요. 이렇게」
+/* v248
    줄마다 「{입고처}에 납품 중인 {품명} {발주수량}{단위}이/가 {입고수량}{단위}으로/로 수정 요청중 입니다. 확인해 주세요.」 — 조사는 끝 글자 소리(한글 받침 · 숫자 · 영문 글자 이름)로.
    발주수정을 누른 뒤(임시) = 흐린 칸에 「… 수정 요청을 보냈습니다(발주수정 대기|진행중)」 · 완료면 「… 수정했습니다(발주수정 완료)」. */
 function pdmJong(w){   /* 끝 소리 받침: 0 없음 · 1 있음 · 2 ㄹ */
@@ -10579,12 +10574,12 @@ function pdmTodo(v){   /* null = 구매처·입고처 아님 · undefined = 읽�
   return out;
 }
 function pdmTodoMsg(t){return t.lab+' '+t.n+'건 — 확인해 주세요';}
-/* v247 사장님 「박스에 확인내용 하일라이트 좀 동적으로…이쁘게좀」 — 파란 알림 점(가운데 점은 가만, 뒤 고리만 퍼짐) + 글 + 「›」, 그 박스는 은은한 파란 테두리 숨쉬기. 움직임 줄이기 설정이면 움직임 끔 */
+/* v247 파란 알림 점(가운데 점은 가만, 뒤 고리만 퍼짐) + 글 + 「›」, 그 박스는 은은한 파란 테두리 숨쉬기. 움직임 줄이기 설정이면 움직임 끔 */
 function pdmCallKids(t){return [h('span',{class:'pdmdot','aria-hidden':'true'}),h('span',{class:'pdmct'},pdmTodoMsg(t)),h('span',{class:'pdmgo','aria-hidden':'true'},'›')];}
 function pdmHot(root){Array.prototype.forEach.call(root.querySelectorAll('.pdmtodo'),function(e){var t=e.closest('.asmtile');if(t&&!t.classList.contains('open'))t.classList.add('pdmhot');});}
 function pdmTodoNone(){return h('span',{class:'pdmnone'},'확인할 건 없음');}
 var PDM_GO=null,PDM_TOP=null;
-/* v323 사장님 11-22 「입력폼 구매발주납품 관리 업체중 자주사용하는 업체를 선택해서 메인에 보이게 하고 나머지업체는 모두보기에서 보이거나 어떤이벤트가 발생되었을때 메인에 나타났다가 이벤트 완료후 일주일이 지나면 다시 메인에서 사라지게 해줘」
+/* v323
    자주 쓰는 업체 = erp_pdmfav/<vrId(거래처)> {vendor, on, at, by} (박스 별 단추로 켜기/끄기 — 끄기도 on:false 로 남김, 지우지 않음) → 맥북·맥미니·다른 사람 같음.
    메인 = 자주 쓰는 업체 + 이벤트 업체(pdmEvt). 나머지 = 「모두보기」(누르면 아래에 모두). 업체 안 화면은 그대로.
    이벤트(폼에 이미 있는 자료만) — 진행 중: 발주확인 대기 · 생산중 · 납품대기 · 영림원 입력대기(구매발주 문서 완료 전) · 납품완료인데 구매납품입력 완료 전 · 입고대기 · 입고완료대기 · 구매발주요청·품의 열린 것(pdmReqOpen).
@@ -10595,7 +10590,7 @@ function pdmFavWatch(redraw){if(PDM_FAVU){PDM_FAVU();PDM_FAVU=null;}PDM_FAV=null
   PDM_FAVU=db.collection('erp_pdmfav').onSnapshot(function(sn){PDM_FAV=sn.docs.map(function(d){return Object.assign({id:d.id},d.data());});redraw();},
     function(e){console.warn('자주 쓰는 업체 읽기',e);PDM_FAV=[];redraw();});}
 function pdmIsFav(v){return (PDM_FAV||[]).some(function(d){return d.vendor===v&&d.on===true;});}
-/* v367 사장님 11-28 「구매발주납품관리에 현재 구매 품이 실제 영림원에 등록된 업체 박스는 메인에 나타나게 해줘 현재 원장과 엣지 업체 품목이 등록되어 완료되어 있어」
+/* v367
    메인에 늘 = 구매단가등록(erp_purprices) 완료 문서(영림원에 없음 뺌)의 구매거래처. 11-28 = 신태광·양지데코·엘데코·재하기업·해피코·현준보드·현진산업(그 자재 모두 자재등록 완료). 자주 쓰는 업체·이벤트 규칙 그대로. */
 function pdmIsReg(v){var t=function(x){return String(x==null?'':x).trim();};return (data.purprices||[]).some(function(d){return d&&d.status==='완료'&&!ylwGone(d)&&t(d.vendor)===v;});}
 function pdmFavSet(v,on,redraw){if(!db)return;delete PDM_FAVERR[v];
@@ -10610,8 +10605,8 @@ function pdmEvt(v){   /* {on:[이유], fin:'완료 때', until:Date|null} · 읽
   var d=fin?new Date(fin):null,until=d&&!isNaN(d)?new Date(d.getTime()+PDM_EVT_DAYS*864e5):null;
   return {on:on,fin:fin,until:until&&until>new Date()?until:null};}
 function pdmEvtTip(e){var a=e.on.slice();if(e.until)a.push('완료 '+pdmWhen(e.fin)+' → '+pdmWhen(e.until.toISOString())+' 까지');return a.join(' · ');}
-/* v260 사장님 「거래처 박스를 발주서/ 입고/구매발주  로 나누어 발주서에는 들어온발주/입고에는 입고대기,입고완료대기,입고완료/구매발주에는 구매발주요청 박스가 나타나게 해주세요.」
-   묶음 = 발주서(들어온 발주 · 조립처) · 입고(입고대기·입고완료대기·입고완료 · 창고) · 구매발주(구매발주요청 · pdmIsReq) · 발주·납품(발주확인·생산중·납품대기·납품완료 · 구매처 — 말씀에 없어 넷째 묶음, 임시).
+/* v260
+   묶음 = 발주서(들어온 발주 · 조립처) · 입고(입고대기·입고완료대기·입고완료 · 창고) · 구매발주(구매발주요청 · pdmIsReq) · 발주·납품.
    깊이 0 목록 · 1 업체 · 2 묶음 · 3 칸 — 한 단계 = 기록 한 칸(뒤로·휴대폰 뒤로). */
 var PDM_GRPS=['발주서','입고','구매발주','발주·납품'];
 function pdmGrpOf(g){if(!g)return '';if(g===PDM_ASMO)return '생산발주';if(PDM_STAGES.indexOf(g)>=0)return '발주·납품';if(g===PDM_ASM_STG)return '발주서';if(g===PDM_WH_STG||g===PDM_WH_DONE||g===PDM_WH_FIN)return '입고';if(g===PDM_REQ_STG||g===PDM_APPR_STG)return '구매발주';return '';}
@@ -10625,7 +10620,7 @@ window.addEventListener('popstate',function(e){var s=e.state;if(!s||!s.pdm)retur
   if(cur!=='pdm'){go('pdm','back');return;}
   if(pdmDraw){pdmDraw();if(PDM_TOP)PDM_TOP();}});
 /* ---------- v382 제품별 ----------
-   사장님 11-29 「그러지 말고 제품별 박스를 만들어 줘」. 박스 = 6 품목등록 품목자산분류 제품 · 완료 · 영림원에 있음(구매발주납품 관리 박스 꼴).
+   박스 = 6 품목등록 품목자산분류 제품 · 완료 · 영림원에 있음(구매발주납품 관리 박스 꼴).
    박스 겉 = 제품명 · 품번 + 메뉴 7개 상태 색(그 제품 BOM 나무 안 품번의 문서를 모음: 오류 > 수정대기 > 진행중 > 대기 > 완료 · 문서 없음 = 점선). 마우스 = 건수.
    누르면(v385) 메뉴 7개 접힌 박스 — 펼치면 그 메뉴 문서 칸 이름·값 표(카드와 같은 칸 · 줄 있는 메뉴 = 줄마다 · 외주계약 = 이 제품 줄만 · BOM 나무 차례). 보이기만. */
 var PGB_ON='',pgbDraw=null;
@@ -10772,7 +10767,7 @@ function renderPdm(){
     try{var u=location.href;if(d1>d0){if(!same)history.replaceState(pdmSt(d0,v,gr,g),'',u);for(var i=d0+1;i<=d1;i++)history.pushState(pdmSt(i,v,gr,g),'',u);}else history.replaceState(pdmSt(d1,v,gr,g),'',u);}catch(e){}
     draw();top1();};
   PDM_GO=go1;PDM_TOP=top1;
-  var navBar=function(){   /* v253 사장님 「각 거래처박스 뒤로가기 버튼 또는 각 거래처 홈으로 가기 버튼을 만들어 주세요.」 — 뒤로 = 한 단계 위 · v593 사장님 「이 뒤로가기가 언젠가 부터 이렇게 더블로 생겼어 이런거 다 찾아서 단순 뒤로가기만 되게 만들어」 — 「거래처 홈」 뺌(경로 글의 거래처 이름이 같은 곳) */
+  var navBar=function(){   /* v253 뒤로 = 한 단계 위 · v593 「거래처 홈」 뺌(경로 글의 거래처 이름이 같은 곳) */
     var bk=h('button',{type:'button',class:'btn pdmnavb',on:{click:function(){if(PDM_STG)go1(PDM_ON,'',PDM_GRP);else if(PDM_GRP)go1(PDM_ON);else go1('');}}},h('span',{'aria-hidden':'true'},'←'),'뒤로');   /* v260 칸 → 묶음 → 업체 → 목록 */
     var main1=!!PDM_ON&&!PDM_GRP&&!PDM_STG;   /* v482 거래처 박스 메인(본사 박스 포함)만 QR스캔 */
     if(!main1)return h('div',{class:'pdmnav'},bk);var fr=document.createDocumentFragment();fr.append(h('div',{class:'pdmnav'},bk,qrsBtn()),qrsEl());return fr;};   /* replaceChildren 은 배열을 못 받음 → 조각 */
@@ -10838,7 +10833,7 @@ function renderPdm(){
         return h('div',{class:'asmtile asmv open pdmside'},h('div',{class:'asmface',title:x[2]},h('b',{class:'asmtt asmvt'},x[1]),h('span',{class:'asmn2'},String(o.mn.length+o.rs.length))),
           h('div',{class:'asmin'},o.mn.length?h('div',{class:'asmgrid asmvg'},o.mn.map(tile)):'',all||'',al&&o.rs.length?h('div',{class:'asmgrid asmvg pdmrest'},o.rs.map(tile)):''));};
       var hq=h('div',{class:'asmtile asmv open pdmside'},h('div',{class:'asmface'},h('b',{class:'asmtt asmvt'},PDM_HQ)),h('div',{class:'asmin'},h('div',{class:'asmgrid asmvg'},
-        vbTile(PDM_HQ,{lab:false,go:function(){go1(PDM_HQ);},body:!VB_OLD?vbWaitNote(PDM_HQ):h('ul',{class:'asmnames'},VB_OLD?PDM_HQ_GRPS.map(function(g){return h('li',{},g+' '+((g==='생산발주'?1:0)+vbList(g==='생산발주'?'hqprod':'hqpur').length));}):['구매','생산','납품',VB_PO,PDM_HQ_VM+' '+vbList('pdm').length].map(function(g){var w=g===VB_PO?vbPoWaitN(PDM_HQ):0;return h('li',{},g,w?h('span',{class:'vbwait'},String(w)):null);}))}))));   /* v422 */   /* v402 본사 박스 */   /* v454 사장님 「본사 박스 표면에 이벤트가 없는 메뉴표기는 삭제하세요」 — 겉 = 이름 + 남은 건(「발주관리 N」, 다른 거래처 박스와 같은 칩)만 */
+        vbTile(PDM_HQ,{lab:false,go:function(){go1(PDM_HQ);},body:!VB_OLD?vbWaitNote(PDM_HQ):h('ul',{class:'asmnames'},VB_OLD?PDM_HQ_GRPS.map(function(g){return h('li',{},g+' '+((g==='생산발주'?1:0)+vbList(g==='생산발주'?'hqprod':'hqpur').length));}):['구매','생산','납품',VB_PO,PDM_HQ_VM+' '+vbList('pdm').length].map(function(g){var w=g===VB_PO?vbPoWaitN(PDM_HQ):0;return h('li',{},g,w?h('span',{class:'vbwait'},String(w)):null);}))}))));   /* v422 */   /* v402 본사 박스 */   /* v454 겉 = 이름 + 남은 건(「발주관리 N」, 다른 거래처 박스와 같은 칩)만 */
       box.replaceChildren(h('div',{class:'asmgrid asmvg'},[hq].concat(PDM_SIDES.map(side).filter(Boolean))));pdmHot(box);return;}
     if(PDM_STG){   /* v231 단계 박스를 누르면 그 박스만 */
       var sf=h('div',{class:'asmface',role:'button',tabindex:'0','aria-expanded':'true',on:{click:function(){go1(PDM_ON,'',PDM_GRP);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1(PDM_ON,'',PDM_GRP);}}}},h('b',{class:'asmtt asmvt'},PDM_STG));   /* v260 칸 머리 = 묶음으로 */
@@ -10909,9 +10904,7 @@ function renderPdm(){
   vrWatch(redo,true);   /* v255 발주권한·구매발주요청 */
 }
 /* ---------- v255 구매발주요청 · 거래처별 발주권한관리 · 아이디관리 ----------
-   사장님 11-15 「…실제 그 자재를 사용하는 업체에서 실제사용량을 보고 요청하는경우가 있습니다. 주로 구매업체를 제외한 나머지 가공 조립 업체가 이에 해당합니다.
-   각 거래처박스에 구매발주요청메뉴를 만들어 보드/엣지필름/기타부자재 각섹션별 발주요청을 드롭다운으로 가능하게 해주세요. 거래처별 발주가능 품목을 따로 지정할 수 있도록 입력폼에 관리자메뉴를 만들어
-   이곳에서 현재의 담당자관리/거래처별 발주권한관리/아이디관리 를 할 수 있도록 해주세요.」
+
    구역(임시 기준, vrSecOf) = 구매 품번 목록(purPlates = 4 품목등록·5 자재등록 완료 + 품목자산분류 구매용)의 소분류 경로 「대 > 중 > 소」:
      중분류(맨 앞 T 뺌) 엣지필름 = 엣지필름 · 대분류(맨 앞 T 뺌) 보드 = 보드 · 그 밖 = 기타부자재.
    발주권한 = erp_vperms/<거래처> {vendor, board[], edge[], etc[] (품번), at, by} — 관리자만 저장(관리자 메뉴).
@@ -10953,7 +10946,7 @@ function pdmReqState(r){   /* 폼에 있는 이름 그대로: 요청됨 · <단�
 }
 function pdmReqOpen(v){var l=pdmReqList(v);return l===undefined?undefined:l.filter(function(r){return pdmReqState(r).open;});}
 function pdmReqMsg(k){return h('span',{class:'msg'+(PDM_RQMSG.k===k&&PDM_RQMSG.bad?' bad':''),role:'status'},PDM_RQMSG.k===k?PDM_RQMSG.t:'');}
-/* v258 사장님 「구매발주요청 페이지 보드/엣지필름/기타부자재 시트별로 입력화면 나오게 해주고 각 입력부 입력폼에 구매요청부랑 동일해야 영림원에 등록 자료하고 매칭되서 발주요청 되는거 아닌가?」
+/* v258
    → 시트(보드·엣지필름·기타부자재)를 누르면 그 시트 입력화면만 · 칸 = 폼 구매요청입력(purreqs STEPS) 그대로: 머리 요청일 / 줄 품번·품명·규격·단위·요청수량·납기요청일·창고·구매거래처(같은 이름·같은 차례).
    품번 = 그 업체에 허락한 품목만(select), 품명·규격·단위 = 품목 자료에서 저절로(고칠 수 없음). 「구매요청 저장」 = 같은 칸 1:1(메모 칸 없앰 — 구매요청입력에 없음). */
 var PDM_RQSH={};
@@ -10970,7 +10963,7 @@ function vrToReq(r,whFb){   /* 구매요청입력 대기 한 건 — 요청 칸 
   return db.collection('erp_purreqs').doc(id).create(doc).then(function(){return db.collection('erp_vreqs').doc(r.id).update({reqId:id,reqAt:new Date().toISOString(),reqBy:pdmWho()});});
 }
 function vrPvOf(code){   /* v261 품번 → 관련 구매거래처 = 구매단가등록(erp_purprices) 완료·영림원에 있는 줄의 구매거래처(영림원 501868, 품의 단가도 여기서 옴)
-   v262 확정(사장님 11-15 「그럼 해당 구매단가가 입력됩 업체가 나타나는것으로 정해서 프로그램에 기록하세요」): 구매거래처 목록 = 그 품번 구매단가등록 업체(오류·영림원에 없음 뺌) · 하나면 저절로 · 없으면 비움 + 「관련 거래처 단서 없음」. 폼 구매요청입력·구매품의입력·한 번에 탭(구매요청입력·구매품의입력·구매발주입력) 줄 구매거래처도 같은 목록(pvBy), 목록 밖 값은 받고 「미등록(구매단가 없음)」. */
+   v262 확정: 구매거래처 목록 = 그 품번 구매단가등록 업체(오류·영림원에 없음 뺌) · 하나면 저절로 · 없으면 비움 + 「관련 거래처 단서 없음」. 폼 구매요청입력·구매품의입력·한 번에 탭(구매요청입력·구매품의입력·구매발주입력) 줄 구매거래처도 같은 목록(pvBy), 목록 밖 값은 받고 「미등록(구매단가 없음)」. */
   code=vrT(code);if(!code)return [];var out=[];
   (data.purprices||[]).forEach(function(d){if(d&&d.status==='완료'&&!ylwGone(d)&&vrT(d.code)===code){var v=vrT(d.vendor);if(v&&out.indexOf(v)<0)out.push(v);}});
   return out.sort(function(a,b){return a.localeCompare(b,'ko');});
@@ -10986,7 +10979,7 @@ function pdmReqForm(v,sec,name,redraw){
   var body=rows.map(function(o,i){
     var m=info(o.code),ro=function(f,t){return lab(t,h('input',{type:'text',value:m?m[f]:'',readOnly:true,tabindex:'-1','aria-label':(i+1)+'줄 '+t}),f==='name');};
     var num=function(f,type,t){return lab(t,h('input',{type:type,value:o[f],'data-pdmi':k+'|'+i+'|'+f,step:type==='number'?'any':null,min:type==='number'?'0':null,inputmode:type==='number'?'decimal':null,disabled:off,on:{input:function(e){o[f]=e.target.value;}}}));};
-    var pc=h('select',{'aria-label':(i+1)+'줄 품명',disabled:off,on:{change:function(){var x=pc.value;o.code=x;var pv=vrPvOf(x);o.pv=pv.length===1?pv[0]:pv.indexOf(o.pv)>=0?o.pv:'';redraw();}}},h('option',{value:''},al.length?'품명 고르기':'품목 없음'),al.map(function(x){return h('option',{value:x.code},x.name+(x.spec?' · '+x.spec:''));}));pc.value=o.code;if(pc.value!==o.code)o.code='';   /* v261 품번 따라 구매거래처(하나면 저절로) · v267 사장님 「거래처 구매발주요청에서 품명으로 구매품목을 고를 수 있게 해줘 품번은 거래처에서 알아보기가 어려워」 — 고르는 칸 = 품명(「품명 · 규격」, 값 = 품번 그대로) */
+    var pc=h('select',{'aria-label':(i+1)+'줄 품명',disabled:off,on:{change:function(){var x=pc.value;o.code=x;var pv=vrPvOf(x);o.pv=pv.length===1?pv[0]:pv.indexOf(o.pv)>=0?o.pv:'';redraw();}}},h('option',{value:''},al.length?'품명 고르기':'품목 없음'),al.map(function(x){return h('option',{value:x.code},x.name+(x.spec?' · '+x.spec:''));}));pc.value=o.code;if(pc.value!==o.code)o.code='';   /* v261 품번 따라 구매거래처(하나면 저절로) · v267 고르는 칸 = 품명(「품명 · 규격」, 값 = 품번 그대로) */
     var full=m?h('small',{class:'vrmeta'},m.name+(m.spec?' · '+m.spec:'')):null;   /* 375px 에서 드롭다운 글이 잘려도 고른 품명 전체 */
     var pvs=vrPvOf(o.code);if(o.pv&&pvs.indexOf(o.pv)<0)o.pv='';
     var rm=rows.length>1?h('button',{type:'button',class:'btn small',on:{click:function(){rows.splice(i,1);redraw();}}},'줄 빼기'):null;
@@ -11039,7 +11032,7 @@ function pdmReqView(v,redraw){
     h('h3',{class:'asmsub'},'보낸 요청',h('span',{},ls===undefined?'…':ls.length+'건')),
     ls===undefined?h('p',{class:'msg'},'불러오는 중…'):ls.length?ls.map(function(r){return pdmReqCard(r,redraw);}):h('div',{class:'empty'},'보낸 요청이 없습니다.'));
 }
-/* v266 사장님 11-15 「구매발주가 있는 거래처 구매발주 박스에 구매품의 박스를 생성하여  요청된구매의 품의를 기다리는 상태를 만들어주세요.  이런 형태의 모든 구매요청이 품의를 기다리는 구매/발주 품의 메뉴가 입력폼에 새로운 메뉴로 만들어주어, 각거래처별 박스를 만들어 담당자가 해당요청의 품의 확인을 하게 해주세요. 이곳에서 품의 확인시  구매입력의 5.구매발주에 해당 요청의 구매발주등록 저장되어 영림원 입력 저장단계까지 만들어 주세요.」
+/* v266
    품의 대기 = 구매발주요청(erp_vreqs) 중 purId·reqId 없는 것(보내면 곧바로). 「구매요청 저장」 단추 없앰(임시).
    「품의 확인」 = 구매·수입 5번 「구매요청입력·구매품의입력·구매발주입력」(erp_purchases, 한 번에 저장 길: purchDoc·purchCheck·purchSaveCheck = 같은 발주·창고 둘·같은 줄·환율·나눠 넣기 겹침 막음)에
      erp_purchases/vreq_<요청 id> 대기(요청일·줄 품번·요청수량·납기요청일·창고 = 요청 그대로, 구매거래처·내외자구분·통화·단가 = 담당자가 확인, vreq 표시) → 입력 작업자가 평소 한 번에처럼 요청 → 품의 → 발주.
@@ -11064,7 +11057,7 @@ function vrApprDraft(r){   /* 줄마다 구매거래처·내외자구분·통화
     return {vendor:v,io:p?purTrim(p.io):'',cur:p?purTrim(p.cur):'KRW',price:p&&!isEmpty(p.price)?String(p.price):''};});
   return d;
 }
-/* v268 사장님 11-15 「이게 뭔발이야 구매품의 확인단계야」 — 품의 확인이 「같은 발주가 이미 있습니다(PUPO202611150001)」로 막힘.
+/* v268 품의 확인이 「같은 발주가 이미 있습니다(PUPO202611150001)」로 막힘.
    원인: v219 같은 발주(purchKey = 요청일 + 줄마다 구매거래처·품번·수량·납기요청일·창고·내외자구분·통화·단가)가 모두 같은 사람 입력 발주가 있었음(요청 출처는 안 봄).
    품의 확인 = 거래처 요청 하나로 만드는 새 발주 → 같은 요청 문서(erp_purchases vreq_<id> 또는 vreq.id)만 막고, 창고 둘(v244)·같은 구매거래처·품번 두 줄·환율은 그대로. */
 function vrApprDup(v,r,id){
@@ -11116,7 +11109,7 @@ function pdmApprCard(r,redraw,act){
 function pdmApprView(v,redraw,act){
   var l=vrApprAll(v);if(l===undefined)return h('p',{class:'msg'},'불러오는 중…');
   var w=l.filter(function(r){return !r.purId;});
-  /* v270 사장님 「구매발주 품의 품의완료 건은 품의 완료목록에서 최근 2주간만 보이며 나머지는 날짜 검색시 보이게 해주세요」 — 품의 완료 = 품의 확인 날(apprAt) 기준 오늘 포함 14일, 최근 위 ·
+  /* v270 품의 완료 = 품의 확인 날(apprAt) 기준 오늘 포함 14일, 최근 위 ·
      날짜검색 = 입고완료·납품완료 칸과 같은 pdmFinBar(열쇠 'ap|거래처') · 영림원 입력이 안 끝난 것(대기·진행중·오류)은 날짜 상관없이 늘(v252 「할 일 남은 건은 숨기지 않음」) */
   var d=l.filter(function(r){return !!r.purId;}).map(function(r){var st=vrApprState(r);return Object.assign({},r,{day:pdmYmd(r.apprAt||r.at),keep:st.open&&st.lab!=='품의 확인'&&st.lab!=='…'});})
     .sort(function(a,b){return String(b.apprAt||'').localeCompare(String(a.apprAt||''));});
@@ -11130,14 +11123,14 @@ function pdmApprTile(v,go1){
   return h('div',{class:'asmtile'},h('div',{class:'asmface',role:'button',tabindex:'0',on:{click:function(){go1(v,PDM_APPR_STG);},keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1(v,PDM_APPR_STG);}}}},
     h('b',{class:'asmtt'},PDM_APPR_STG),h('span',{class:'asmn2'},wl===undefined?'…':String(wl.length)),pdmApprChip(wl&&wl.length),h('ul',{class:'asmnames'},(wl||[]).slice(0,6).map(function(r){var x=(r.rows||[])[0]||{};return h('li',{},String(x.cname||x.ccode||''));}))));
 }
-/* v271 사장님 「구매발주 품의메뉴에 영림원 입력대기 를 만들어 현재 입력대기중인 모든 건이 나타나게 해주세요」
+/* v271
    영림원 입력대기 = 품의 확인한 요청(purId 있음, erp_vreqs) 중 그 구매·수입 문서(erp_purchases vreq_<id>)가 아직 완료가 아닌 것(대기·진행중·오류) — 모든 거래처 한곳에.
    품의 대기(아직 품의 안 함)·완료는 안 넣음. 품의 확인 오래된 것부터. 카드는 거래처별 품의 칸과 같은 카드(읽기만) + 거래처 이름. */
 var VAP_WAIT=false;
 function vrYlwWait(){if(VREQS==null||data.purchases==null)return undefined;
   return VREQS.filter(function(r){if(!r.purId||r.reqId)return false;var st=vrApprState(r);return st.open&&st.lab!=='품의 확인'&&st.lab!=='…';})
     .sort(function(a,b){return String(a.apprAt||a.at||'').localeCompare(String(b.apprAt||b.at||''));});}
-/* v272 사장님 「품의확인 뿐 아니라 현재 입력폼에 영림원등록 대기로 저장되어 에이아이입력자 등록완료 전인 모든건」
+/* v272
    = 위 품의 확인 건 + 폼 모든 등록 메뉴(STEPS 의 erp_<key>) 문서 중 status 가 대기·진행중·오류·수정대기(OPEN_ST)이고 영림원에 없음(ylwGone) 아닌 것.
    품의 확인으로 만든 구매·수입 문서(erp_purchases, 그 요청이 있음)는 품의 카드로만(두 번 안 셈). 메뉴(화면)별 묶음, 저장 오래된 것부터. 아직 안 읽힌 메뉴가 있으면 「…」. */
 var YLW_TAG={'대기':'영림원 입력대기','진행중':'영림원 입력중','오류':'오류','수정대기':'수정대기'};
@@ -11239,7 +11232,7 @@ function renderVperm(){
       h('div',{class:'asmgrid asmvg'},vbOpen(v,{},secs.concat([h('div',{class:'actions'},save,undo,msg)]))));};   /* v403 */
     if(box._v===v)keepAt(box,put);else put();box._v=v;   /* 체크해도 표 민 자리·초점 그대로 */
   };
-  var imp=impBox(BYKEY.materials);   /* v257 사장님 「거래처 발주권한관리 품목을 영림원에서 불러오기로 리스트가작성되도록 해주세요」 — 5 자재등록과 같은 요청(erp_imports stepKey materials → 입력 작업자가 자재조회 500261 읽어 erp_materials) */
+  var imp=impBox(BYKEY.materials);   /* v257 5 자재등록과 같은 요청(erp_imports stepKey materials → 입력 작업자가 자재조회 500261 읽어 erp_materials) */
   var impBtn=h('button',{type:'button',class:'btn imp','aria-expanded':'false',on:{click:function(){imp.hidden=!imp.hidden;impBtn.setAttribute('aria-expanded',String(!imp.hidden));}}},ico('import'),'영림원에서 불러오기');
   mainEl.replaceChildren(h('section',{class:'card'},h('div',{class:'stephead'},h('h2',{},BYKEY.vperm.title)),h('div',{class:'actions'},impBtn,imp),box));
   vpmDraw=draw;draw();vrWatch(function(){if(vpmDraw===draw)draw();},false);
@@ -11247,7 +11240,7 @@ function renderVperm(){
 /* 관리자 › 아이디관리 — 폼에 있는 아이디 기능을 모음: 로그인한 아이디 목록(erp_staff vpId·입력 작업자 uid 끝 4자리 · 첫/마지막 로그인 · 관리자 · 보기 메뉴)과 내 아이디 로그아웃.
    아이디 만들기 = 벤더피아연동 확장(벤더피아 로그인 때 만듦) · 아이디 지우기·비밀번호 바꾸기·멈추기 = 폼에 없음(만들지 않음). 비밀번호는 보이지도 저장하지도 않는다. */
 var idsDraw=null;
-/* v572 사장님 「누가 몇시에 로그인했는지 기록해줘 로그인 기록은 다년간 아이디 클릭시 나타나게 해줘 -벤더피아 연동 로그인 포함」 — 아이디 누름 = 그 아이디 기록(해마다 읽음). 기록 시작 = 2026 */
+/* v572 아이디 누름 = 그 아이디 기록(해마다 읽음). 기록 시작 = 2026 */
 function loginShow(uid,id){
   var box=h('div',{class:'staffbox'}),now=new Date().getFullYear(),ys=[],y;for(y=now;y>=2026;y--)ys.push(y);
   var sel=h('select',{'aria-label':'연도',style:'width:auto',on:{change:function(){draw();}}},ys.map(function(v){return h('option',{value:String(v)},v+'년');}));
@@ -11305,7 +11298,7 @@ function gokView(box){
   draw();
   if(db&&db.gokAll)gokUn=db.gokAll(function(l){GOK=l;draw();},function(e){GOK=[];draw();say('명단을 읽지 못했습니다. ('+(e&&e.code||e)+')',true);});
 }
-var PERM_SPLIT={'구매':1};   /* v121 사장님 「요청 품의 발주 단계가 있는 폼을 각각 분리 통합」 — 구매 화면마다 따로 권한(요청만·품의만). 옛 'p:구매' 권한은 permOf 가 구매 화면 모두로 읽는다(담당자 관리에서 다시 저장하면 화면별로 바뀜) */
+var PERM_SPLIT={'구매':1};   /* v121 구매 화면마다 따로 권한(요청만·품의만). 옛 'p:구매' 권한은 permOf 가 구매 화면 모두로 읽는다(담당자 관리에서 다시 저장하면 화면별로 바뀜) */
 function permOf(perms,k){perms=perms||{};if(perms[k])return perms[k];var s=BYKEY[k];return s&&s.page&&PERM_SPLIT[s.page]?perms['p:'+s.page]||null:null;}
 function erpMenus(){
   var out=[];
@@ -11424,7 +11417,7 @@ function staffEditor(x){
     h('div',{class:'tw'},h('table',{},h('thead',{},head),h('tbody',{},body))),
     h('div',{class:'actions'},save,undo,msg)];
 }
-/* 공유 폴더 — 지정(저장)만 된다. 실제 드라이브 공유는 폼이 사장님 구글 드라이브 권한을 갖지 않아 못 한다(단추만 둠, 쓸지는 나중에 판단) */
+/* 공유 폴더 — 지정(저장)만 된다. 실제 드라이브 공유는 폼이 사용자 구글 드라이브 권한을 갖지 않아 못 한다(단추만 둠, 쓸지는 나중에 판단) */
 function staffFolder(x){
   var f=x.folder||{},msg=h('p',{class:'msg','aria-live':'polite'});
   var url=h('input',{type:'url',value:f.url||'',placeholder:'https://drive.google.com/drive/folders/…'});
@@ -11440,7 +11433,7 @@ function staffFolder(x){
   dlg.append(h('h3',{},'공유 폴더 · '+(x.name||x.vpId||x.email||'')),
     h('div',{class:'f'},h('label',{},'폴더 링크'),url),h('div',{class:'f'},h('label',{},'구글 계정'),mail),
     h('div',{class:'actions'},save,share,h('button',{type:'button',class:'btn',on:{click:function(){dlg.close();}}},'닫기')),
-    h('p',{class:'msg bad'},'공유하기 불가: 폼에는 사장님 구글 드라이브 공유 권한이 없습니다(확인 못 함 · 차후 판단).'),msg);
+    h('p',{class:'msg bad'},'공유하기 불가: 구글 드라이브 공유 권한이 없습니다.'),msg);
   dlg.addEventListener('close',function(){dlg.remove();});
   document.body.append(dlg);dlg.showModal();
 }
@@ -11484,8 +11477,8 @@ function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리�
 
 /* ---------- boot ---------- */
 
-/* v256 사장님 「입력폼 기본화면에 선택된 입력페이지가 기본으로 펼쳐져 있지 않도록 해주세요.」 — 처음 열면 메뉴만. 주소 #메뉴(메뉴를 고를 때마다 폼이 적음)도 펼치지 않고 뺌(임시: 폼 밖에서 #… 로 여는 링크 없음) */
-/* v372 사장님(11-28) 「질문에 해당 부분 링크도 걸어 줄 수 있냐. 지금은 새로고침하면 메인 페이지로 돌아와서…」 — 주소 #메뉴 가 메뉴 박스에 있는 메뉴면 그 메뉴로 엶(새로고침·질문 링크). 그 밖 # 는 전처럼 뺌. 첫 화면 = 메뉴만(v256)은 # 없을 때 그대로 */
+/* v256 처음 열면 메뉴만. 주소 #메뉴(메뉴를 고를 때마다 폼이 적음)도 펼치지 않고 뺌(임시: 폼 밖에서 #… 로 여는 링크 없음) */
+/* v372 주소 #메뉴 가 메뉴 박스에 있는 메뉴면 그 메뉴로 엶(새로고침·질문 링크). 그 밖 # 는 전처럼 뺌. 첫 화면 = 메뉴만(v256)은 # 없을 때 그대로 */
 var BOOT_K=(function(){var k='';try{k=decodeURIComponent(location.hash.slice(1));}catch(e){}var ok=NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn);return ok?k:'';})();
 if(!머리없음)try{if(location.hash&&!BOOT_K)history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
 dbP=connectDb();   /* v28: 발주 상품검색이 첫 화면부터 기다릴 수 있게 먼저 */
@@ -11500,7 +11493,7 @@ dbP.then(function(d){
   if(머리없음){db=d;머리연결끝=true;if(db){db.staffMe(function(me){ME=me||{};},function(){ME={};});if(머리켬)wSync();}return;}   /* v552 머리없음 = 내 권한만 · 자료는 준비() 때 */
   db=d&&gateDb(d);
   if(db){   /* v115 내 권한 → 화면, 담당자 목록(관리자·첫 관리자 지정) */
-    db.staffSeen().then(function(){if(ERP_USER&&ERP_USER.boss)return db.staffSet(ERP_USER.uid,{admin:true});}).catch(function(e){console.warn('담당자 기록 못 함',e);});   /* v259 첫 관리자(규칙의 사장님 이메일) = 관리자 */
+    db.staffSeen().then(function(){if(ERP_USER&&ERP_USER.boss)return db.staffSet(ERP_USER.uid,{admin:true});}).catch(function(e){console.warn('담당자 기록 못 함',e);});   /* v259 첫 관리자 = 관리자 */
     db.loginLog().catch(function(e){console.warn('로그인 기록 못 함',e);});   /* v572 */
     db.staffMe(function(me){var was=ME?JSON.stringify([ME.admin,ME.perms,ME.regBlock]):null;ME=me||{};erpTop();
       if(was!==JSON.stringify([ME.admin,ME.perms,ME.regBlock])){erpFixCur();renderNav();renderSum();renderStep();if(MAIN_LATE){MAIN_LATE=false;if(cur)toMain();}}},function(e){console.warn('내 권한 못 읽음',e);ME={};erpTop();renderNav();renderStep();});

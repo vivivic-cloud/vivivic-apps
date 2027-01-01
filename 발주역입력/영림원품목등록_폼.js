@@ -12,7 +12,7 @@
         appId: "1:830175660542:web:9054030480c8280af8d8af"
     };
     const app = initializeApp(설정);
-    /* v2.199.0 등록중 쪽(window.작업쪽) = 입력폼 목록을 처음 한 번만 화면에 넣음 · 뒤 변동은 받아만 두고(새로고침 단추 색) 새로고침 때 넣음 — 분배 방 사장님 「작업 중 입력폼이 바뀌어도 자동 반영 안 함」
+    /* v2.199.0 등록중 쪽(window.작업쪽) = 입력폼 목록을 처음 한 번만 화면에 넣음 · 뒤 변동은 받아만 두고(새로고침 단추 색) 새로고침 때 넣음
        기존 쪽 = onSnapshot 그대로. 원천 = [{q, ok, 넣은글, 최신, 최신글}] · 글 = 문서 id·값 차례 고정 글자 */
     const 고정 = !!window.작업쪽, 원천 = [];
     const 고른글 = v => v && typeof v === 'object' ? (Array.isArray(v) ? '[' + v.map(고른글).join(',') + ']' : '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + 고른글(v[k])).join(',') + '}') : JSON.stringify(v);
@@ -89,7 +89,7 @@
                 s => 받음8(s.docs.map(d => d.data()), ''), e => 받음8(null, (e && (e.code || e.message)) || ''));
             window.__끄기5 = 폼듣(collection(폼db, 'erp_workcenters'),   /* v2.150.0 모든 상태 — 완료만 예전대로 · 상태 = 워크센터 등록 칸 */
                 s => { const 모 = s.docs.map(d => d.data()); window.폼워크센터상태 = 모; 받음5(모.filter(r => r.status==='완료'), ''); }, e => { window.폼워크센터상태 = null; 받음5(null, (e && (e.code || e.message)) || ''); });
-            /* v2.208.0 분배 방(사장님 「등록저장 버튼 옆에 입력폼의 실제 등록대기·저장 전 목록이 있는지 여부」) — 입력폼 문서 중 대기·진행중·수정대기·오류(모든 출처) · 늘 지금 상태(두 쪽 모두 onSnapshot) · 읽기만 · 꼴 = {컬렉션:[{id, st, bd, 번}]} · 못 읽음 = null + 폼열린못 */
+            /* v2.208.0 — 입력폼 문서 중 대기·진행중·수정대기·오류(모든 출처) · 늘 지금 상태(두 쪽 모두 onSnapshot) · 읽기만 · 꼴 = {컬렉션:[{id, st, bd, 번}]} · 못 읽음 = null + 폼열린못 */
             if (window.__끄기11) { window.__끄기11(); window.__끄기11 = null; }
             window.폼열린 = null; window.폼열린못 = u && !u.isAnonymous ? '' : '입력폼 로그인 없음';
             if (u && !u.isAnonymous) { const 컬 = ['erp_items','erp_materials','erp_boms','erp_itemflows','erp_itemmats','erp_itemwcs','erp_contracts','erp_warehouses','erp_workcenters','erp_classes','erp_depts','erp_processes','erp_flows'], 값 = {}, 끄 = [];

@@ -40,7 +40,7 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:va
 #설정 .설정이름{font-size:11px;font-weight:700;color:var(--vg-muted);padding:0 2px 5px}
 #고름{margin-top:4px}
 #고름>.흐름줄{padding:6px 0 8px}
-/* v2.85.0 사장님 「등록흐름메뉴들은 스크롤없이 한 화면에 보이게 버튼을 좀 작게 만들어라」 */
+
 #고름>.흐름줄{gap:1px}
 #고름>.흐름줄 .chip{font-size:10.5px;padding:3px 4px;line-height:1.35;letter-spacing:-.4px}
 #고름 .흐름표{margin-left:2px;padding:0 3px;font-size:9.5px;line-height:13px;letter-spacing:-.2px}
@@ -95,7 +95,7 @@ html,body{height:100%;overflow:hidden}
 .dpr-t:where(:not(.품표)) tbody tr.확인지금 > td{background-image:linear-gradient(rgba(126,87,194,.30),rgba(126,87,194,.30))}   /* v2.234.3 지금 간 줄 = 빨강 없는 줄(주황·노랑)도 진하게 */
 .dpr-t:where(:not(.품표)) tbody tr.표입력줄 > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22))}   /* v2.154.0 고른 칸 줄 = 옅은 노랑 */
 .dpr-t:where(:not(.품표)) tbody tr.표입력줄:not(.등록줄):has(> td.꼭, > td.목록밖, > td.보링없음, > td.흐름없음, > td.모자람, > td.동일다름, > td.보링여럿, > td.재단못, > td.필름못, > td.엣지없음, > td.신규:not(.분류신규), > td.조립바뀜) > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22)),linear-gradient(rgba(126,87,194,.13),rgba(126,87,194,.13))}
-.dpr-t:where(:not(.품표)) tbody tr.등록줄 > td{background-image:linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20));color:rgba(60,60,55,.6)}   /* v2.176.0 입력폼 대기·진행중·완료로 잠긴 줄 = 회색 덮개 · v2.179.3 사장님 「품목등록업로드 확인필요 — 회색 스크린에 가려져 하이라이트 안 보이고」 — 덮개는 흐림만: 확인필요·고른 줄 덧칠을 덮개 위에 · 빨강·노랑·목록밖 칸은 덮지 않음 */
+.dpr-t:where(:not(.품표)) tbody tr.등록줄 > td{background-image:linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20));color:rgba(60,60,55,.6)}   /* v2.176.0 입력폼 대기·진행중·완료로 잠긴 줄 = 회색 덮개 · v2.179.3 덮개는 흐림만: 확인필요·고른 줄 덧칠을 덮개 위에 · 빨강·노랑·목록밖 칸은 덮지 않음 */
 .dpr-t:where(:not(.품표)) tbody tr.등록줄.확인지금:has(> td.꼭, > td.목록밖) > td{background-image:linear-gradient(rgba(126,87,194,.30),rgba(126,87,194,.30)),linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20))}
 .dpr-t:where(:not(.품표)) tbody tr.등록줄.표입력줄 > td{background-image:linear-gradient(rgba(255,193,7,.22),rgba(255,193,7,.22)),linear-gradient(rgba(110,110,105,.20),rgba(110,110,105,.20))}
 .dpr-t:where(:not(.품표)) tbody tr.등록줄 > td.꼭,.dpr-t:where(:not(.품표)) tbody tr.등록줄 > td.목록밖,.dpr-t:where(:not(.품표)) tbody tr.등록줄 > td.신규,.dpr-t:where(:not(.품표)) tbody tr.등록줄 > td.모자람{color:inherit}
@@ -145,7 +145,7 @@ body:not(.펼침) .dpr-t .접힘{display:none}   /* v2.32.0 빈 열 접힘 — �
   padding:2px 5px;margin:0;outline:none;width:100%;min-width:9em}
 @media (pointer:coarse){.dpr-t td.편집중 input{font-size:16px}}
 .dpr-t:where(:not(.품표)) .저장값{color:#1565c0}
-/* v2.421.0 사장님 「입력제한이 걸리는 곳만 회색비활성표기만 해줘 그외 다른 표기는 일단 모두 코드에서 삭제해봐」 — 품목등록업로드 표(.품표) = 막힌 칸·잠긴 줄 회색 하나뿐. 다른 색 규칙은 위에서 이 표를 뺌 */
+/* v2.421.0 품목등록업로드 표(.품표) = 막힌 칸·잠긴 줄 회색 하나뿐. 다른 색 규칙은 위에서 이 표를 뺌 */
 .품표 td.막음,.품표 td.잠김,.품표 tr.등록줄>td{background:#EFEFEC;color:var(--vg-muted);cursor:not-allowed}
 .품표 td.공후보,.품표 td.공묶{text-align:center}.품표 td.공후보:not(.잠김){cursor:pointer}
 .dpr-t td.막음{cursor:not-allowed}   /* v2.3.0 제품 줄의 합판·필름·투입수량 칸 */
@@ -198,10 +198,10 @@ body.받는중 #속 .표통,body.받는중 #고름 .흐름표{visibility:hidden}
 #고름 .저장묶음{position:relative;display:inline-flex;flex-shrink:0}#고름 .흐름표.폼남은{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin:0;line-height:12px;white-space:nowrap}#고름 .흐름표.폼남은.못{background:#E0E0E0;color:#616161}   /* v2.208.0 등록저장 옆 — 입력폼에 지금 목록과 관계없는 대기·저장 전 줄(없음 = 연두 · 있음 = 주황/빨강 · 못 셈 = 회색) */
 #고름 .흐름표.폼남은.중계{left:auto;right:0;transform:none}   /* v2.212.0 등록저장 중계 = 오른쪽 맞춤(흐름 줄 끝 넘지 않게) */
 #흐름전환{display:inline-flex;gap:6px;flex:none}#흐름전환 .chip:disabled{opacity:.5;cursor:not-allowed}   /* v2.224.0 기존 / 조혼 */
-#고름 #등록저장{box-sizing:border-box;width:45px;height:26px;padding:0 2px;line-height:11px;white-space:normal;word-break:break-all;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;text-align:center}#고름 .저장묶음{position:sticky;right:0;z-index:1;background:var(--vg-bg,#fff);box-shadow:-3px 0 0 var(--vg-bg,#fff)}   /* v2.236.3 사장님 「등록저장 버튼이 화면에 짤립니다」 — 단추 크기 고정(긴 글 = 두 줄) · 좁은 화면 = 흐름 줄 오른쪽 끝에 붙어 늘 보임 */
+#고름 #등록저장{box-sizing:border-box;width:45px;height:26px;padding:0 2px;line-height:11px;white-space:normal;word-break:break-all;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;text-align:center}#고름 .저장묶음{position:sticky;right:0;z-index:1;background:var(--vg-bg,#fff);box-shadow:-3px 0 0 var(--vg-bg,#fff)}   /* v2.236.3 단추 크기 고정(긴 글 = 두 줄) · 좁은 화면 = 흐름 줄 오른쪽 끝에 붙어 늘 보임 */
 .dpr-t td .고드롭{font:inherit;font-size:10.5px;width:18px;height:16px;padding:0;margin:0 0 0 4px;border:1px solid var(--vg-edge);border-radius:4px;background:var(--vg-bg);color:var(--vg-muted);cursor:pointer;vertical-align:middle}.dpr-t td .고드롭::before{content:'▾'}.dpr-t td .고드롭:hover{color:var(--vg-ink);border-color:#C7C7C3}@media (max-width:600px){.dpr-t td .고드롭{width:24px;height:22px}}   /* v2.262.0 품번 없는 줄 부속명·합판코드 ▾ = 품목등록test서버용과 같은 꼴 */
 #메뉴접기{align-self:flex-start;margin-top:6px}
-body:not(.메뉴펼침) .wrap>:is(header,.쪽길,.머리줄,#고름),body:not(.메뉴펼침) #속>.months{display:none}   /* v2.348.0 사장님 「모바일환경 … 상부의 메뉴들을 모두 가리고 펼칠 수 있게」 · 「일반 화면에도 적용」 · 「입력설정 화면까지 모두요」 */
+body:not(.메뉴펼침) .wrap>:is(header,.쪽길,.머리줄,#고름),body:not(.메뉴펼침) #속>.months{display:none}   
 /* v2.367.0 외주계약등록 AMT통합가공 — 넣을 곳 한 칸 · 자동 칸 표시 */
 .dpr-t td.AMT나눔칸::before,.dpr-t td.AMT자동:not(.편집중)::before,.dpr-t td.AMT넣기:not(.편집중)::before{font-size:10.5px;font-weight:500;color:var(--vg-muted);margin-right:5px}
 .dpr-t td.AMT나눔칸::before{content:'자동으로 나뉨'}.dpr-t td.AMT자동:not(.편집중)::before{content:'명세에서 자동'}
