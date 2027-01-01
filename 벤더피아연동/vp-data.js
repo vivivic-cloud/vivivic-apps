@@ -703,10 +703,11 @@ const VP_DATA = (() => {
   /* 2027-01-01 [입력폼 벤더피아 주문] `{__vp:"출고주문찾기", 표, 날}` → `{__vp:"출고주문답", 표, 로그인, 주문, 까닭}`. 조회만. 그날(배송출발일) 나간 주문.
      주문 = [[주문번호(벤더피아 안 번호), CS, 몰, 상품코드, 상품명, 수량, [[단품코드, 단품명, 수량, 매입처]…]]…]
      배송관리(주문·단품) + 마감관리(매입처, 배송번호로 이음) + 주문관리(상품코드, 주문등록일마다 — 배송관리에는 상품코드가 없고 같은 이름의 상품코드가 여럿이라 이름으로 못 찾음).
-     ⚠ 고객 이름·전화·주소·몰 주문번호·금액은 읽지도 건네지도 않는다. 목록은 700줄까지만 나와서, 차면 배송사마다 나눠 받는다. */
+     ⚠ 고객 이름·전화·주소·몰 주문번호·금액은 읽지도 건네지도 않는다. 목록은 700줄까지만 나와서, 차면 배송사(주문관리는 몰)마다 나눠 받는다.
+     ⚠ 여기에 `쉬기`(타이머)를 넣지 말 것 — 이 탭은 숨어 있어 크롬이 타이머를 1분까지 늦춘다. */
   async function 출고주문받기(날, 알림) {
     if (!/^\d{4}-\d\d-\d\d$/.test(날)) throw new Error("날짜가 이상함");
-    const 읽 = async (url, opt) => { const t = await (await 벤더피아받기(url, { credentials: "include", ...opt }, "사람")).text(); await 쉬기(); return new DOMParser().parseFromString(t, "text/html"); };
+    const 읽 = async (url, opt) => { const t = await (await 벤더피아받기(url, { credentials: "include", ...opt }, "사람")).text(); return new DOMParser().parseFromString(t, "text/html"); };
     const 화면 = async (url, 칸들) => {
       const src = await 읽(url), 칸 = (id) => src.getElementById(id);
       if (!칸("btnSearch")) throw Object.assign(new Error("로그인"), { 로그인: false });
@@ -722,16 +723,16 @@ const VP_DATA = (() => {
         const h = [...머리줄.cells].map((c) => c.textContent.trim()), 자리 = 칸들.map(([이름, 끝]) => 끝 ? h.lastIndexOf(이름) : h.indexOf(이름));
         return 줄.filter((tr) => tr !== 머리줄 && tr.cells.length === h.length && !tr.querySelector("th")).map((tr) => 자리.map((i) => tr.cells[i].textContent.trim()));
       };
-      return { 값, 나눠: async (from, to, 고르기, 가름) => {
+      return { 값, 나눠: async (from, to, 고르기, 가름, 만) => {
         const 다 = await 묻(from, to, 고르기);
         if (다.length < 700) return 다;
         const 모 = [];
-        for (const o of [...칸(가름).options].filter((x) => x.text.trim() !== "전체")) {
+        for (const o of [...칸(가름).options].filter((x) => x.text.trim() !== "전체" && (!만 || 만.has(x.text.trim())))) {
           const r = await 묻(from, to, { ...고르기, [가름]: o.value });
           if (r.length >= 700) throw new Error("벤더피아 목록이 700줄을 넘음: " + o.text.trim());
           모.push(...r);
         }
-        if (모.length < 700) throw new Error("벤더피아 목록을 나눠 받지 못함");
+        if (!만 && 모.length < 700) throw new Error("벤더피아 목록을 나눠 받지 못함");
         return 모;
       } };
     };
@@ -748,13 +749,13 @@ const VP_DATA = (() => {
       for (const [cs, 번, 명, 몰, 상태, 배송, 등록, 코드, 단명, 수] of 단품들) {
         if (!주문.has(번)) 주문.set(번, [번, cs, 몰, "", 명, 0, []]);
         주문.get(번)[6].push([코드, 단명, Number(수.replace(/,/g, "")) || 0, 매입처.get(배송 + "|" + 코드) || ""]);
-        물을.set(등록.slice(0, 10) + "|" + 상태, [등록.slice(0, 10), 상태]);
+        const k = 등록.slice(0, 10) + "|" + 상태; if (!물을.has(k)) 물을.set(k, [등록.slice(0, 10), 상태, new Set()]); 물을.get(k)[2].add(몰);
       }
       const 판 = await 화면("/System/Sales/orderMst.aspx", [["주문번호"], ["상품코드"], ["수량"]]);
       let i = 0;
-      for (const [등록, 상태] of 물을.values()) {
+      for (const [등록, 상태, 몰들] of 물을.values()) {
         알림("주문을 받는 중… " + (++i) + "/" + 물을.size);
-        for (const [번, 코드, 수] of await 판.나눠(등록, 등록, { ltbStatus: 판.값("ltbStatus", 상태) }, "ddlMall")) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = Number(수.replace(/,/g, "")) || 0; } }
+        for (const [번, 코드, 수] of await 판.나눠(등록, 등록, { ltbStatus: 판.값("ltbStatus", 상태) }, "ddlMall", 몰들)) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = Number(수.replace(/,/g, "")) || 0; } }
       }
       return { 로그인: true, 주문: [...주문.values()] };
     } catch (e) { if (e.로그인 === false) return { 로그인: false }; throw e; } finally { foreground--; }

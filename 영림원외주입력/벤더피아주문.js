@@ -65,7 +65,7 @@ function 판(o){
   var h=o.h,box=h('div',{class:'lsheet'}),msg=h('span',{class:'msg','aria-live':'polite'}),T=null,몰=null,읽은='',err='';
   var say=function(x,bad){msg.textContent=x;msg.className='msg'+(bad?' bad':'');};
   if(!S.날)S.날=오늘();
-  var day=h('input',{type:'date',value:S.날,'aria-label':'배송출발일',on:{change:function(){if(!day.value||바쁨){day.value=S.날;return;}S.날=day.value;S.까='';읽기();}}});
+  var day=h('input',{type:'date',value:S.날,'aria-label':'배송출발일',style:'width:auto',on:{change:function(){if(!day.value||바쁨){day.value=S.날;return;}S.날=day.value;S.까='';읽기();}}});
   var get=h('button',{type:'button',class:'btn primary',on:{click:받기}},'벤더피아에서 주문 불러오기');
   var tabs=h('div',{class:'wcpicks stktabs',role:'tablist','aria-label':'보기'}),sub=h('div',{class:'wcpicks stktabs'}),info=h('div',{class:'lsinfo'}),tw=h('div',{class:'tw'}),more=h('div',{}),hb=o.hbar(tw);
   var inp=h('input',{type:'search',value:S.q,placeholder:'찾기','aria-label':'찾기',on:{input:function(){S.q=inp.value;S.max=300;draw();}}});
