@@ -6,7 +6,7 @@
    세트품은 품목등록(세트품)과 세트구성품등록을 같이 넣음. 자동입고는 늘 끔 · 기본창고 = 매입처 · 단가 비율 = 구성품수량(임시, 입력폼.js SET_TEMP 와 같음). */
 (function(root){
 "use strict";
-var t=function(v){return String(v==null?'':v).trim();},lo=function(v){return t(v).toLowerCase();},잎=function(p){return t(p).split('>').pop().trim();};
+var t=function(v){return String(v==null?'':v).trim();},lo=function(v){return t(v).toLowerCase();},잎=function(p){return t(p).split('>').pop().trim();},세트품번=function(v){return 'P'+t(v);};   /* 세트품번 = P + 벤더피아 상품코드 */
 function 자료(D,gone){
   var o={품목:{},폐기:{},세트:{},창고:{},거래처:{},분류:{},구매:{}},셈={};
   var ok=function(k){return (D[k]||[]).filter(function(r){return r.status!=='오류'&&!(gone&&gone(r));});};
@@ -35,15 +35,15 @@ function 나눔(받은,M,좁힘,제안){
     x[3].forEach(function(c,i){var q=lo(c);if(!n[q]){n[q]={c:c,q:0,wh:x[4][i]||''};순.push(q);}else if(n[q].wh!==(x[4][i]||''))왜.push('같은 단품의 매입처가 둘');n[q].q++;});
     if(순.length<2)return;
     if(x[3].length!==x[4].length)왜=['구성이 길어 잘림'];
-    var S=M.세트[k],r={k:k,c:x[0],name:x[1],st:x[2],l:순.map(function(q){var p=M.품목[q];return {k:q,c:p?p.code:n[q].c,name:p?p.name:'',q:n[q].q,wh:n[q].wh};})};
+    var 품=세트품번(x[0]),pk=lo(품),S=M.세트[pk],r={k:pk,c:품,name:x[1],st:x[2],l:순.map(function(q){var p=M.품목[q];return {k:q,c:p?p.code:n[q].c,name:p?p.name:'',q:n[q].q,wh:n[q].wh};})};
     /* 중지된 매출처 줄에는 옛 구성이 남아 있음 → 판매중 줄만 견줌 */
     if(S){var 같=Object.keys(S.c).length===순.length&&순.every(function(q){return S.c[q]===n[q].q;});if(x[2]==='판매중'&&(!같||왜.length)&&(!좁힘||좁힘[k])){r.전=S.l;r.why=왜;바.push(r);}return;}
     if(좁힘&&!좁힘[k])return;
-    var 없=r.l.filter(function(y){return !M.품목[y.k];}).map(function(y){return y.c;}),창=r.l.map(function(y){return y.wh;}).filter(function(w,i,a){return !M.창고[w]&&a.indexOf(w)===i;}),P=M.품목[k];
+    var 없=r.l.filter(function(y){return !M.품목[y.k];}).map(function(y){return y.c;}),창=r.l.map(function(y){return y.wh;}).filter(function(w,i,a){return !M.창고[w]&&a.indexOf(w)===i;}),P=M.품목[pk];
     if(왜[0]==='구성이 길어 잘림')없=창=[];
     if(없.length)왜.push('영림원에 없는 단품: '+없.join(', '));
     if(창.length)왜.push('영림원에 없는 창고: '+창.map(function(w){return w||'매입처 없음';}).join(', '));
-    if(P&&P.asset!=='세트품')왜.push('같은 품번이 '+P.asset+'으로 있음');if(M.폐기[k]&&!P)왜.push('폐기된 품번');
+    if(P&&P.asset!=='세트품')왜.push('같은 품번이 '+P.asset+'으로 있음');if(M.폐기[pk]&&!P)왜.push('폐기된 품번');
     r.why=왜;r.품목=!!P;
     var 소=r.l.map(function(y){return M.품목[y.k]?길(M,M.품목[y.k].small):'';}).filter(function(v){return v&&!/_부속/.test(v);}),제=길(M,제안?제안(x[1]):'');
     r.small=P?P.small:소.indexOf(제)>=0?제:소[0]||제;
