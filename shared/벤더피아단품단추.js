@@ -79,7 +79,7 @@
 .vp단품뿌리 .vp-goto{display:block;padding:12px;border-radius:12px;background:#37352f;color:#fff;font-size:14px;font-weight:800;text-align:center;text-decoration:none}`;
   document.head.appendChild(꼴);
 
-  let 정보 = {}, 받기 = null, 다받음 = false, 단품 = new Map(), 입고전 = new Map(), 상품 = new Map(), 셈값 = { 단품: 0, 붙음: 0, 없음: 0 };
+  let 정보 = {}, 받기 = null, 다받음 = false, 단품 = new Map(), 입고전 = new Map(), 상품 = new Map(), 상태표 = new Map(), 셈값 = { 단품: 0, 붙음: 0, 없음: 0 };
   const 칠할곳 = new Set();
 
   async function 문서줄(fb, 이름, 머리) {
@@ -131,7 +131,7 @@
     점자료(fb);
     if (받기 && !다시) return 받기;
     받기 = Promise.all([문서줄(fb, '납품내역_단품목록', '단품'), 문서줄(fb, '납품내역_상품목록', '상품')]).then(([단줄, 상줄]) => {
-      단품 = new Map(); 상품 = new Map();
+      단품 = new Map(); 상품 = new Map(); 상태표 = new Map();
       for (const s of 단줄) {
         const [코드 = '', 이름 = '', 상태 = '', 양품 = ''] = String(s).split('\t');
         if (코드.trim() && !단품.has(키(코드))) 단품.set(키(코드), { 코드: 코드.trim(), 이름, 상태, 양품 });
@@ -140,6 +140,7 @@
         const [코드 = '', 이름 = '', 상태 = '', 단 = ''] = String(s).split('\t');
         if (!코드.trim()) continue;
         const x = { 코드: 코드.trim(), 이름, 상태, 단품들: 단.split(/[,+]/).map((v) => v.trim()).filter(Boolean) };
+        상태표.set(키(x.코드), 상태);
         for (const k of new Set(x.단품들.map(키))) { if (!상품.has(k)) 상품.set(k, []); 상품.get(k).push(x); }
       }
       다받음 = true;
@@ -253,5 +254,5 @@
   });
 
   /* 단품목록 = 받은 단품 전부 [{코드, 이름, 상태, 양품}] (단품관리 올린 차례) · 빨강누름 = 쪽이 넣으면 빨간 단추 누름이 상세 창 대신 그것 */
-  window.VP단품단추 = { 읽기, 단추글, 칠하기, 셈: () => 셈값, 키, 단품목록: () => [...단품.values()], 상품들: (코드) => 상품.get(키(코드)) || [], 정보: () => 정보, 빨강누름: null, 상세덧: null, 입고전표시: false, 입고전뺌: null };   // 12-14 상세덧(코드, 단추) → [[칸 이름, 값(글·Node)]] — 단품명 아래에 덧붙임   // 11-30 정보 = {납품내역_단품목록: _정보, 납품내역_상품목록: _정보}
+  window.VP단품단추 = { 읽기, 단추글, 칠하기, 셈: () => 셈값, 키, 단품목록: () => [...단품.values()], 상품들: (코드) => 상품.get(키(코드)) || [], 상품상태: (코드) => 상태표.get(키(코드)) || '', 정보: () => 정보, 빨강누름: null, 상세덧: null, 입고전표시: false, 입고전뺌: null };   // 12-14 상세덧(코드, 단추) → [[칸 이름, 값(글·Node)]] — 단품명 아래에 덧붙임   // 11-30 정보 = {납품내역_단품목록: _정보, 납품내역_상품목록: _정보}
 })();

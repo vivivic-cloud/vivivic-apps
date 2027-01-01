@@ -23,19 +23,27 @@
   }
   /* 단품코드들 → 상품명마다 한 줄 [{이름, 코드들, 몰, 벤, 전}] — 판매중만, 단품이 많이 든 상품 먼저. 개인결제·협찬·기부처럼 파는 상품이 아닌 줄은 뺌 */
   const 안팜 = /개인결제|협찬|기부|구세군|배송비/;
-  function 줄들(코드들, 상품들, 매출처){
-    const 맵 = new Map();
+  /* 팔린 = {연도, 단품: {소문자 단품코드: [[상품코드, 상품명], …]}} (창고 `_판매상품`, tools/수입판매상품.py) — 1-1 사장님 「판매 중지 상품도 2026에 판매 내역이 있다면 등록해야 해」.
+     판매중 상품에 없는 것만 뒤에 덧붙임. 표 = 판매중지 · 구성 바뀜(지금은 판매중이지만 이 단품이 안 듦) · 상품 없음 */
+  function 줄들(코드들, 상품들, 매출처, 팔린, 상품상태 = () => ''){
+    const 맵 = new Map(), 지금 = new Set(), 옛 = new Map();
     for(const c of 코드들) for(const p of 상품들(c)){
       if(p.상태 !== '판매중' || 안팜.test(p.이름)) continue;
       const 이름 = p.이름.trim(); if(!맵.has(이름)) 맵.set(이름, { 이름, 코드들: new Set(), 든: new Set() });
-      맵.get(이름).코드들.add(p.코드); 맵.get(이름).든.add(키(c));
+      맵.get(이름).코드들.add(p.코드); 맵.get(이름).든.add(키(c)); 지금.add(키(c) + '|' + 키(p.코드));
     }
-    return [...맵.values()].map(r => {
-      const 답 = { 이름: r.이름, 코드들: [...r.코드들], 든: r.든.size, 몰: [], 벤: [], 전: [], 사방넷: false, 지난: null };
+    for(const c of 팔린 ? 코드들 : []) for(const [코드, 이름] of 팔린.단품[키(c)] || []){
+      if(지금.has(키(c) + '|' + 키(코드)) || 안팜.test(이름)) continue;
+      const 상태 = 상품상태(코드), 표 = 상태 === '판매중' ? '구성 바뀜' : 상태 ? '판매중지' : '상품 없음', 열 = 표 + 이름;
+      if(!옛.has(열)) 옛.set(열, { 이름, 표, 코드들: new Set(), 든: new Set() });
+      const r = 옛.get(열); r.코드들.add(코드); r.든.add(키(c));
+    }
+    return [...맵.values(), ...옛.values()].map(r => {
+      const 답 = { ...(r.표 ? { 표: r.표, 판매: `${팔린.연도}년 판매` } : {}), 이름: r.이름, 코드들: [...r.코드들], 든: r.든.size, 몰: [], 벤: [], 전: [], 사방넷: false, 지난: null };
       if(매출처) for(const c of 답.코드들){ const m = 매출처(c); 답.사방넷 ||= m.사방넷; if(m.지난[0] && (!답.지난 || m.지난[0][1] > 답.지난[1])) 답.지난 = m.지난[0]; }
       if(매출처) for(const 갈 of ['몰', '벤', '전']) for(const c of 답.코드들) for(const m of 매출처(c)[갈]) if(![답.몰, 답.벤, 답.전].some(a => a.includes(m))) 답[갈].push(m);
       return 답;
-    }).sort((a, b) => b.든 - a.든 || b.몰.length - a.몰.length);
+    }).sort((a, b) => !!a.표 - !!b.표 || b.든 - a.든 || b.몰.length - a.몰.length);
   }
   const 것 = { 짓기, 줄들, 몰이름 };
   if(typeof module !== 'undefined') module.exports = 것; else window.상품매출처 = 것;

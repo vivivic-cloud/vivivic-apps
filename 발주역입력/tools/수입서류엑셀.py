@@ -149,17 +149,27 @@ def 시트들(경로):
     raise ValueError(확)
 
 
-PDF업체 = {'KnJ': r'PO_', 'U-LIKE': r'CI,PL', '천진세라믹': r'PO|CIPL', '제헤우드': r'Ordersheet'}   # 엑셀 없이 PDF 만 있는 발주서 · CI(파일 이름 꼴)
+PDF업체 = {'KnJ': r'PO_', 'U-LIKE': r'CI,PL', '천진세라믹': r'PO|CIPL', '제헤우드': r'Ordersheet', 'Weihong': r'PO_|CI&PL'}   # 엑셀 없이 PDF 만 있는 발주서 · CI(파일 이름 꼴)
 
 
 def PDF시트(경로):
     """PDF 첫 장 → 엑셀 시트와 같은 꼴. 표 줄이 없으면(U-LIKE 인보이스) 「품번 … 수량 상자 $」 글에서"""
     import pdfplumber
-    with pdfplumber.open(경로) as d: 글자 = d.pages[0].extract_text(); 표들 = [t for t in d.pages[0].extract_tables() if len(t[0]) > 3]
+    with pdfplumber.open(경로) as d:
+        글자 = d.pages[0].extract_text(); 표들 = [t for t in d.pages[0].extract_tables() if len(t[0]) > 3]; 낱 = d.pages[0].extract_words()
+        for q in d.pages[1:]:   # 둘째 장으로 이어진 표(제헤우드 25-3·4차) = 같은 머리는 빼고 붙임
+            for t in q.extract_tables():
+                큰 = max(표들, key=len, default=[])
+                if 큰 and len(t[0]) == len(큰[0]) and t[0] in 큰: 큰 += t[1:]
     위 = [[x] for x in 글자.split('\n')[:14]]
+    if 'weihong' in 경로.lower():   # 세로로 합친 칸(제품 이름)
+        for t in 표들: t[0:] = [[위합 if c is None and i and t[i - 1][j] else c for j, c in enumerate(r)] for i, r in enumerate(t)]
+    for t in 표들: t[0:] = [r for r in t if [c for c in r if c] != ['Price']]   # KnJ 두 줄 머리의 아랫줄
     for t in 표들: t[0:] = [['Item' if c == 'Picture' and 'FOB' in r else c for c in r] for r in t if any(r)]   # 천진세라믹 CI 는 제품 이름이 「Picture」 칸에
-    if 표들: return [('PDF', 위 + [[re.sub(r'^(?:#|\d{1,2})(?=(?:KJ|PP|OC)[A-Z]*\d)|^o\. (?=Item)', '', c or '') for c in r] for r in max(표들, key=len)])]   # KnJ 는 번호 칸이 품번 칸에 붙어 읽힘
-    줄 = [[m[1], 'TABLE', s[1], n[1]] for m in re.finditer(r'(UCT\d{5})(.*?)(?=UCT\d{5}|Total PCS)', 글자, re.S) if (n := re.search(r'(\d+) \d+ \$', m[2])) and (s := re.search(r'\b((?:W|MC)-\d\d)\b', re.sub(r'(W|MC)-\s.*?\n(\d\d)\n', r'\1-\2 ', m[2], flags=re.S)))]
+    if 표들: return [('PDF', 위 + [[re.sub(r'^(?:#|\d{1,2})(?=(?:KJ|PP|OC)[A-Z]*\d)|^o\. (?=Item)', '', c or '') if c is not 위합 else c for c in r] for r in max(표들, key=len)])]   # KnJ 는 번호 칸이 품번 칸에 붙어 읽힘
+    설 = lambda 품: ' '.join(w['text'] for w in 낱 if 170 < w['x0'] < 338 and any(abs(w['top'] - y['top']) < 22 for y in 낱 if y['text'] == 품[0] and abs(y['top'] - 품[1]) < 1))
+    자리 = [(w['text'], w['top']) for w in 낱 if re.fullmatch(r'UCT\d{5}', w['text'])]
+    줄 = [[m[1], 설(자리[len([1 for x in re.finditer(r'UCT\d{5}', 글자[:m.start()])])]), s[1], n[1]] for m in re.finditer(r'(UCT\d{5})(.*?)(?=UCT\d{5}|Total PCS)', 글자, re.S) if (n := re.search(r'(\d+) \d+ \$', m[2])) and (s := re.search(r'\b((?:W|MC)-\d\d)\b', re.sub(r'(W|MC)-\s.*?\n(\d\d)\n', r'\1-\2 ', m[2], flags=re.S)))]
     return [('PDF', 위 + [['Item No.', 'DESCRIPTION', 'COLOR', 'QUANTITY(PCS)'], *줄])]
 
 
@@ -167,7 +177,7 @@ def PDF시트(경로):
 무상말 = re.compile(r'^(AS\b|spare|실리콘)', re.I)   # 합계 밑에 따로 적은 보상·예비 부품
 큰제목 = re.compile(r'HPC (2\d-\d+)')   # 한 시트에 여러 차수 발주서(HAPPYCO 26-13~16차)
 셈넣은칸 = re.compile(r'colou?r|mat(e)?ri?al|w\*d\*h', re.I)   # HAPPYCO 발주서는 숨긴 크기·색·재질 칸에 단가 셈을 적어 둠 → 숫자뿐이면 가림
-금액글뺌 = lambda v: re.sub(r'[\d,.]+ ?-> ?[\d,.]+으로 단가', '단가', re.sub(r'[*×]? ?[\d,.]+ ?위안화?', '', v)).strip()   # 글 속에 적힌 단가
+금액글뺌 = lambda v: '' if re.search(r'单价|价格 ?\d|总计 ?[\d.]', v) else re.sub(r'[\d,.]+ ?-> ?[\d,.]+으로 단가', '단가', re.sub(r'[*×]? ?[\d,.]+ ?위안화?', '', v)).strip()   # 글 속에 적힌 단가
 덮임 = lambda v: v is 위합 or v is 옆합
 
 
@@ -200,7 +210,8 @@ def 뽑기(rows):
         첫머리 = 첫머리 or 이름들
         다음 = 머리찾기(rows, 부터); 끝 = 다음[0] if 다음 else len(rows)
         폭 = max(c for c, m in enumerate(머리) if m or m is 옆합) + 1
-        합 = lambda r, 앞: any(합계말.search(v) for v in r[:폭] if v) or 합계줄인가(앞, r)
+        비고칸 = {c for c, m in enumerate(머리) if m and re.search(r'remark|비고|备注|备 *注', m, re.I)}
+        합 = lambda r, 앞: any(합계말.search(v) for c, v in enumerate(r[:폭]) if v and c not in 비고칸) or 합계줄인가(앞, r)   # 비고의 「总计」 는 합계 줄이 아님(Tongda 장바구니)
         소계 = lambda r: any('구성별 합계' in v for v in r if v)
         줄 = []; 합계뒤 = 빈 = 0; 소계칸 = None
         for i in range(부터, 끝):
@@ -250,7 +261,8 @@ def 담기(뜻, 머리, 줄, 모음):
         if not 머리[c]:
             if not 칸: continue
             if 머리[c] is 옆합 and c and 머리[c - 1]: 머리[c] = 머리[c - 1]; 머합.append(c)   # 옆으로 합친 머리 밑의 둘째 칸
-            else: 머리[c] = 이름없음; 숫칸 |= {c} if all(숫(v) for v in 칸) else set()   # 이름 없는 숫자 칸 = 가격일 수 있음
+            if 머리[c] and 머리[c] is not 옆합 and all(숫(v) for v in 칸) and not re.search(r'size|pack|qty|quantity|수량|数量', 머리[c], re.I): 숫칸.add(c)   # 플로라 「부자재」 옆 숫자 칸 = 단가
+            elif not 머리[c] or 머리[c] is 옆합: 머리[c] = 이름없음; 숫칸 |= {c} if all(숫(v) for v in 칸) else set()   # 이름 없는 숫자 칸 = 가격일 수 있음
     이름 = list(머리); 가림칸 = (가격칸(머리) | 숫칸) - 수량합칸(머리, 줄)
     for c, m in enumerate(머리):   # 같은 머리가 둘이면 「 (2)」
         if m: 몇[m] = 몇.get(m, 0) + 1; 이름[c] = m if 몇[m] == 1 else f'{m} ({몇[m]})'
@@ -370,10 +382,10 @@ def 겹침빼기(모음):
     합 = collections.Counter()
     for r in 모음['줄']:
         글 = ' '.join(map(str, r['값'].values())); 수 = next((셈수(v) for h, v in r['값'].items() if 수량말.search(h) and not re.search('carton|ctn', h, re.I) and 셈수(v)), 0)
-        if not re.search(r'fee|charge', 글, re.I): 합[r['f']] += 수 or 0
+        if not re.search(r'\bfee\b|charge', 글, re.I): 합[r['f']] += 수 or 0
     본, 뺄 = set(), set()
     for i, F in enumerate(모음['파일들']):
-        키들 = [(F['차수'], F['서류'], 합[i])] + ([(F['차수'], F['파일'])] if F['서류'] == 'PO' else [])
+        키들 = [(F['차수'], F['서류'], 합[i])] + ([(F['차수'], F['파일'])] if F['서류'] == 'PO' and F.get('시트') != '20GP' else [])
         if not 합[i] or any(k in 본 for k in 키들): 뺄.add(i)
         본.update(키들 if 합[i] else ())
     뺄 = {i for i in 뺄 if any(j not in 뺄 and F['차수'] == 모음['파일들'][i]['차수'] and F['서류'] == 모음['파일들'][i]['서류'] for j, F in enumerate(모음['파일들']))}
@@ -386,7 +398,7 @@ def 읽기(차수들, 거=''):
     모음 = {'파일들': [], '줄': [], '스티커': {}}; 목 = [{'차수': c['차수'], 'PO': [], 'CI': []} for c in 차수들]; 못 = []; 본 = set()
     for c, 자 in zip(차수들, 목):
         for 이, 길 in sorted(c['엑셀'], key=lambda x: x[0].lower().endswith('.pdf')):
-            if 이.lower().endswith('.pdf') and 거 == 'KnJ' and 자['PO'] and any(not x['이름'].lower().endswith('.pdf') for x in 자['PO']): continue   # 엑셀이 있으면 엑셀만
+            if 이.lower().endswith('.pdf') and 거 in ('KnJ', 'Weihong') and any(not x['이름'].lower().endswith('.pdf') for x in 자['CI' if 거 == 'Weihong' and 'CI' in 이 else 'PO']): continue   # 엑셀이 있으면 엑셀만
             if re.search(r'外箱|标签|QR', 이, re.I):
                 for x in 스티커(시트들(길)):
                     if x not in 모음['스티커'].setdefault(c['차수'], []): 모음['스티커'][c['차수']].append(x)
@@ -396,6 +408,7 @@ def 읽기(차수들, 거=''):
                 g = 시트갈래(rows); 파 = 이.split('/')[-1]
                 if g == 'CI' and re.search(r'(^|[^A-Z])PI([^A-Z]|$)', 파) and not re.search(r'(^|[^A-Z])CI([^A-Z]|$)|^INV\b', 파): g = ''   # PI 파일에 든 INVOICE 시트(「INV - PACK … PI 01-GOAT」 는 CI)
                 if 거 == 'LEADING' and 'CI,PL' in 파 and any('PROFORMA' in v for r in rows[:14] for v in r if v): g = 'CI'   # 토브소파 1차 CI 는 견적서 양식 그대로
+                if 거 == '사이공' and '25-121' in c['차수'] and 시트.strip() == '20GP': g = 'PO'   # 노아 14차와 같이 실은 데네브 6차 발주 — 제목이 「데네브 식탁 6차 수량」 뿐
                 if not g:
                     if any(any(r) for r in rows): 못.append((c['차수'], 이, 시트))
                     continue
@@ -435,6 +448,9 @@ def 베이지아(중국):
         elif 발 and 이.endswith('.pdf'):
             with pdfplumber.open(길) as d: 글 = d.pages[0].extract_text(); 표들 = [[re.sub(r'(?<=세)\n(?=트)|(?<=하)\n(?=프가드)', '', c or '').replace('\n', ' ') for c in r] for t in d.pages[0].extract_tables() for r in t]
             번, 차 = re.search(r'PO NO\s+(2\d-\d{3}-AMT-\d+(?:-B)?)', 글), re.search(r'(2\d)-0*(\d+)', re.sub(r'2\d-\d{3}-AMT-\d+', '', 파)); 날 = 날짜((re.search(r'Order Date\s+(\S+)', 글) or ['', ''])[1])
+            for r in 표들:   # 26-3·4차 PDF 는 한글이 글자로 안 들어 있음 → 눈으로 읽은 원본 글
+                for 코, 한, 비 in (('AMT-S03-01', '포니엘 패브릭 침대 SS ', '구성품 깔판+협+후드2'), ('AMT-S03-03', '포니엘 패브릭 포켓 가드 ', '구성품 안전가드 1'), ('AMT-S03-04', '', '구성품 깔판+협2+후드1+하프가드1')):
+                    if 코 in r and not r[-1] and '26-0' in 파 and re.search('26-0[34]', 파): r[1] = 한 * (not re.search('[가-힣]', r[1])) + r[1]; r[-1] = 비
             싣기(f'{번[1]} (포니엘 {차[1]}-{차[2]}차)', 'PO', 이, 길, 표들, 날, '발주서')
         elif 송:
             차 = 베이지아차수.get(int(송[1]))
@@ -485,6 +501,7 @@ def 시험():
     색표 = [['가', '1', '', '2', '3'], ['나', '', '4', '', '4'], ['다', '5', '5', '5', '15']]
     assert 수량합칸(['품명', 'WH', 'BK', 'NO', 'Total'], 색표) == {4} and not 수량합칸(['품명', 'Qty', 'BK', 'Price', 'Total'], [r[:4] + ['99'] for r in 색표])
     assert 스티커([('桌上', [['', '상품명', 옆합, '가나 책상 (상판)'], ['하우저 상품코드', '', '11-22-33']]), ('빈', [['x']])]) == ['가나 책상 (상판)\t11-22-33']
+    assert 금액글뺌('1.35+水标0.2\n总计1.5单价\n最终价格1.5') == ''
     assert 금액글뺌('실리콘 패드 2,000개*9위안화') == '실리콘 패드 2,000개' and 금액글뺌('*26차 부터 100 -> 200으로 단가 변경') == '*26차 부터 단가 변경'
     assert 금액뺌('PI/가 PI 20251207_TT1,234.50.xlsx') == 'PI/가 PI 20251207.xlsx' and 차수이름('HAPPYCO', '26-8 - HAPPYCO', '', []) == '해피코 26-8차'
     print('✓ 시험 통과')
@@ -520,6 +537,7 @@ def main():
     남은 = sorted(k for k in 지금 if k.startswith(문서) and k not in 새것)   # 폴더에 없는 거래처·줄어든 조각
     if 남은: 부름(f'https://firestore.googleapis.com/v1/{뿌리}:commit', {'writes': [{'delete': f'{뿌리}/{창고}/{k}'} for k in 남은]}, t)
     print('✓ 창고에 씀 · 옛 문서 지움', 남은)
+    import subprocess; subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), '수입서류대조.py')])   # 원본과 다시 견줘 새로 어긋난 줄을 알림
 
 
 if __name__ == '__main__': main()

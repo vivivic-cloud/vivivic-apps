@@ -10,4 +10,7 @@ const 상 = { x: [{ 코드: 'A1', 이름: '책상', 상태: '판매중' }, { 코
 const 줄 = 줄들(['x', 'y'], c => 상[c] || [], 매);
 assert.deepEqual(줄.map(r => r.이름), ['책상', '세트']); assert.deepEqual(줄[0].코드들, ['A1', 'a2']);
 assert.deepEqual(줄[0].벤, ['신세계몰', '오프라인', '쿠팡로켓']); assert.deepEqual(줄들(['x'], c => 상[c], null)[0].몰, []);
+const 팔 = { 연도: '2026', 단품: { x: [['A1', '책상'], ['Z', '옛 책상'], ['G', '그로브'], ['n', '박*님 개인결제']], y: [['Z', '옛 책상']] } };
+const 더 = 줄들(['x', 'y'], c => 상[c] || [], null, 팔, c => ({ z: '중지', g: '판매중' })[c.toLowerCase()] || '');
+assert.deepEqual(더.map(r => [r.이름, r.표, r.판매]), [['책상', undefined, undefined], ['세트', undefined, undefined], ['옛 책상', '판매중지', '2026년 판매'], ['그로브', '구성 바뀜', '2026년 판매']]);
 console.log('상품매출처 시험 통과');

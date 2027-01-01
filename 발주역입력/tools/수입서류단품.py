@@ -88,9 +88,9 @@ def 칸(열, 꼴, 뺄=None):
 제목순 = (r'구성별|^DESCRIPTION OF GOODS: \(2\)$', r'item ?name/color|name.*\(?kr|제품명|품명|item.*\(kr', r'^(product|item) *name?\b|name', r'^desc.*of ?goods|commodity', r'^item( \(en\))?$', r'desc', r'model|article', r'item|goods|marks|type|구성')
 def 적힌제품명(r, 글칸):
     """원본 제품명 칸에 적힌 글 그대로 {제: 제품명 칸, 제코: 코드 칸, 곁: [나머지 칸]} — 1-1 사장님 「서류상 제품명이 뭔뜻인지 몰라?」 「원본과 동일한게 기본아니야?」. 윗줄·다른 칸의 글을 안 붙임(세로로 정말 합친 칸은 `합본` 으로 받음)"""
-    v = {h: ' '.join(엔(t).split()) for h, t in r.items() if h in 글칸 and not re.search(r'^h[ts]s? ?code|numbers of pkgs|^marks ?& ?num', h, re.I)}; v = {h: t for h, t in v.items() if t and not re.fullmatch(r'n/?m|[-/#`]+|#(n/a|ref!)|sets?|pcs|ctns|ing', t, re.I)}
-    코칸 = [h for h in v if re.search(r'code|벤더코드', h, re.I) or re.fullmatch(r'[A-Za-z]\w*_\w+', v[h]) or re.search(r'^item no', h, re.I) and not re.search('[가-힣]|\\(', h + v[h])]
-    딴칸 = [h for h in v if h in 코칸 or re.search(r'colou?r|색|컬러|size|사이즈|尺寸|dimension|material|옵션|zh#|c/t', h, re.I) and not re.search(r'name|품명|type', h, re.I) or not re.search('[A-Za-z一-龥]{2}|[가-힣]', v[h]) or v[h] in ('완조립', '넉다운')]
+    v = {h: ' '.join(엔(r[h]).split()) for h in dict.fromkeys(글칸) if r.get(h) and not re.search(r'^h[ts]s? ?code|numbers of pkgs|^marks ?& ?num', h, re.I)}; v = {h: t for h, t in v.items() if t and not re.fullmatch(r'n/?m|[-/#`]+|#(n/a|ref!)|sets?|pcs|ctns|ing', t, re.I)}
+    코칸 = [h for h in v if re.search(r'code|벤더코드', h, re.I) or re.fullmatch(r'[A-Za-z]\w*_\w+', v[h]) or re.search(r'^item no', h, re.I) and not re.search('[가-힣]|\\(|[a-z]{3,} [a-z]{3}', h + v[h])]
+    딴칸 = [h for h in v if h in 코칸 or re.search(r'colou?r|색|颜色|产品描述|컬러|size|사이즈|尺寸|dimension|material|옵션|zh#|c/t', h, re.I) and not re.search(r'name|품명|type', h, re.I) or h == 'Description' and '产品描述' in v or not re.search('[A-Za-z一-龥]{2}|[가-힣]', v[h]) or v[h] in ('완조립', '넉다운')]
     이름 = [h for h in v if h not in 딴칸] or [h for h in v if 'SIZE' in h and re.search('[가-힣]{2}', v[h])]; 순 = lambda h: (next((i for i, 꼴 in enumerate(제목순) if re.search(꼴, h, re.I)), 9), not re.search('[가-힣]', v[h]))
     제 = min(이름, key=순, default=None)
     이, 코 = v.get(제, ''), v[코칸[0]] if 코칸 else ''
@@ -362,7 +362,7 @@ def 사이공이름(거, 차, t, 서류):
         부 = 첫(t, [('후크|가방걸이|bag hook|accessory 1', 'od_bag'), ('선반|accessory 2', 'od_rack'), ('트레이|매거진|accessory 3', 'od_mr'), ('체어|의자|chair', 'od_ch')])
         if 부: return [부]
         if re.search('bench|벤치', t): return [f'od_b{크}00'] if 크 in ('10', '12') else None
-        return ['od_leg'] if '다리' in t else [f'od_t{크}00'] + ['od_leg'] * (서류 == 'CI') if 크 in ('14', '16') else None
+        return ['od_leg'] if '다리' in t else [f'od_t{크}00'] + ['od_leg'] if 크 in ('14', '16') else None
     의, 벤, 다 = bool(re.search('chair|의자|체어', t)), bool(re.search('bench|벤치', t)), bool(re.search(r'다리(?! ?:)|table leg', t)); 우 = bool(re.search(r'\bpw\b|우드', t)); 소 = 색.lower()
     if 쏜: 표 = {('레브', 'T', True): 'SRepw_tb'}
     else: 표 = {('레브', 'N', False): 'Repvc_na', ('레브', 'N', True): 'Revc_na', ('레브', 'T', False): 'Repvc_tb', ('레브', 'T', True): 'Repw_tb', ('레브', 'B', False): 'Repvc_bl'}
@@ -384,7 +384,7 @@ def 사이공이름(거, 차, t, 서류):
         else: 판, 발 = f'{"Sa" if 쏜 else "al"}C{크}_{색}', f'{"SaOT" if 쏜 else "alO" + 색}_leg'
     else: 판, 발 = {'라온': (f'raon{크}_{소}', f'ratlg_{나}'), '노아': (f'not{색}_{크}', f'not{색}_leg'), '키노': (f'kino_{크}{소}', f'kino_lg{소}'), '데네브': (f'Det{크}_{나}', f'Detlg_{나}'), '알베로': (f'alt{색}_{크}', f'alt{색}_leg')}[군]
     if 다: return None if 군 == '원형' and 서류 == 'PO' and '식탁다리' in t and 번 != '26-076' else [발]   # 원형 발주서의 「식탁다리」 한 줄 = 여러 색을 더한 수량
-    return [판] + [발] * (서류 == 'CI') if 크 else None
+    return [판] + [발] * (서류 == 'CI' or 군 == '키노') if 크 else None
 
 
 def 통다이름(차, t):
@@ -541,14 +541,20 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
     for i, r in enumerate(줄들):
         F = 파일들[r['f']]; v = r['값']; 열 = F['열']
         if r['f'] != 앞f: 앞f, 이은, 묶 = r['f'], {}, None
-        수칸 = 칸(열, r"qty|quantity|수량|数量|q'ty", r'carton|ctn|box|price|cbm|kg|weight|packages')
+        수칸 = 칸(열, r"qty|quantity|수량|数量|q'ty", r'carton|ctn|box|price|cbm|kg|weight|packages|8월판매분')   # KnJ 08 발주서 「8월판매분」 = 지난 판매 수량
         색표 = not 수칸; 수칸 = 수칸 or [h for h in 열 if re.fullmatch(r'\s*total\s*', h, re.I)]   # 색마다 칸을 나눈 표(해보트) = 「Total」 이 수량. 금액 합계 칸은 `가림` 이라 값에 없음
         글칸 = 칸(열, r'name|desc|model|colou?r|色|컬러|size|사이즈|尺寸|type|구성|item|goods|marks|dimension|품명|code|벤더코드|c/t|옵션|zh#', r'price|box size|packing|remark|carton|/ctn|hs code|HS number|item number|^\d+[.)] ?(marks|origin)')
         양 = next((수(v[h]) for h in 수칸 if 수(v.get(h)) is not None), None)
+        홑 = [] if any(v.get(h) for h in 글칸) or not 양 else [h for h in 열 if re.search('[A-Za-z]{3}|[가-힣]{2}', v.get(h) or '') and not re.search(r'remark|비고|备|cbm|unit', h, re.I)]
+        if len(홑) != 1: 홑 = []
+        글칸 = 글칸 + 홑   # 이름이 딴 칸(그림·포장·재질)에만 적힌 줄 — 그 줄에 적힌 글만 씀(모리 세트스크류 · Junan 코너커버 · CASO 「SOFA SAMPES」)
+        새줄 = bool(홑) or '#N/A' in v.values()
+        if 거 == '사이공' and 양 is None and F['서류'] == 'PO' and re.search('원목침대 SS .(깔판|협세트)', str(v)) and any(h in r.get('합', ()) for h in 수칸): 양 = 앞양   # 헤드/풋·깔판·협세트 세 줄이 수량 한 칸
+        앞양 = 양
         글 = ' '.join(엔(v[h]) for h in 글칸 if v.get(h))
         # 세로로 합친 칸은 맨 윗줄에만 있음 → 아래로 이음(「표 PDF」 는 정말 합친 칸 `합` 만). 선 없는 「PDF n쪽」 은 가운데 줄에 글이 와서 안 이음.
         덧 = ''; 덧칸 = {}
-        if not str(F.get('시트', '')).startswith('PDF'):
+        if not str(F.get('시트', '')).startswith('PDF') and not 새줄:
             for h in 칸(글칸, '.', r'code'):
                 if 거 == 'HAPPYCO' and not v.get(h) and h not in r.get('합', ()): continue   # 숨긴 「알렉스 카페탑」 줄의 크기·색 글이 아래 그로브 침대 이름에 붙던 것(1-1)
                 if '코드' in h and not v.get(h) and h not in r.get('합', ()): continue   # 빈 코드 칸 = 코드 없음(윗줄 코드를 물려받으면 딴 제품이 그 코드로 묶임) — 정말 합친 칸만 이음
@@ -579,7 +585,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
         if 상세 and all(k in 단품 for k in 상세): 코 = list(상세)
         다 = 그로브다리(F['차수'], 코) if 거 == 'HAPPYCO' else ''
         if 다 in 단품: 코 = [*코, 다]
-        이름 = 이름짝(거, F['차수'], ' '.join([글, 덧, *(엔(v[k]) for k in v if 거 == '청아(Hong-S)' and k.startswith('(이름 없는 칸'))]), F['서류'])
+        이름 = None if 홑 and re.search('samp', str(v), re.I) else 이름짝(거, '25-121 (데네브 6차)' if F.get('시트') == '20GP' else F['차수'], ' '.join([글, 덧, *(엔(v[k]) for k in v if 거 == '청아(Hong-S)' and k.startswith('(이름 없는 칸'))]), F['서류'])
         번 = re.sub(r'^[lI1]N', 'IN', 엔(v.get('N.O'))) if 거 == 'HAIBAOTE' else ''
         if 바코드.get(번) in 단품 and 'leg' not in 글.lower(): 이름 = [바코드[번]]
         같음.add(i) if 코 and 이름 and set(이름) == set(코) else 0
@@ -620,7 +626,7 @@ def 잇기(파일들, 줄들, 단품, 발주들, 자료끝='', 거='', 스티커
 
     for i, (F, v, 양, 글, 덧, 코, 글칸, 적) in enumerate(정):
         차 = F['차수']; 산것, 발이름 = 차발[차]; 발글 = '벤더피아 구매발주 「' + ' · '.join(발이름) + '」'
-        if 합계줄.search(글): continue
+        if 합계줄.search(글) or 거 == 'Sung-E' and F['서류'] == 'CI' and [t for t in v.values() if not re.fullmatch(r'\d+|pcs', t, re.I)] == ['AS']: continue   # Sung-E 합계 밑의 「AS」 = 위 제품 줄에 이미 든 수량을 빼 적은 것
         if 표들[i] and (양 or len(v) + len(줄들[i].get('가림', ())) > 2):
             셈 = collections.Counter(표들[i])
             결[i] = {'상': '맞음', '코드': 매(셈), '후보': [], '까닭': '발주서의 제품명과 같음 · 벤더피아 단품명·입고와 견줌', '확': 1, **({'나눔': {단품[k][0]: n * 양 for k, n in 셈.items()}} if 양 and max(셈.values()) > 1 else {})}
