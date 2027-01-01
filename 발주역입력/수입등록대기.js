@@ -1,5 +1,5 @@
 /* 수입등록대기.js v2 (12-28) — 수입관리에서 확정한 차수의 품목등록·수입Order 를 입력폼 「등록대기」(erp_items · erp_imporders, status 대기)로 보냄. 사람이 단추를 눌렀을 때만.
-   사장님 「영림원은 이를 등록하고 싶어하는 등록 저장 단계로 보내는것으로하자」. 문서 꼴 = 영림원외주입력/입력폼.js items · imporders(칸을 바꾸면 여기도).
+   문서 꼴 = 영림원외주입력/입력폼.js items · imporders(칸을 바꾸면 여기도).
    겹침: 품번·P/O No. 문서가 이미 있으면 안 만듦 + 문서 id 를 품번·P/O No. 로 정해 동시에 눌러도 하나. 단가는 erp_ 자리(승인된 로그인)에만 씀. 시험 = node tools/수입등록대기시험.mjs */
 (function(뿌리){
   const 트 = v => String(v ?? '').trim(), 아이디 = v => 'imp_' + encodeURIComponent(트(v)).replace(/\./g, '%2E');
@@ -55,7 +55,7 @@
   /* 주문 = {환율, 발주일, 번호, 수입처, 조건, 통화, 줄: [{품번, 품명, 규격, 단가, 수량, 선적}]} · 환율 = 수입관리 화면에 보이는 값(하나은행 송금 보낼 때 또는 직접 입력) */
   async function 주문보내기(창, 차수, 주문){
     await 막힘(창); if(!(주문.환율 > 0)) throw new Error('환율이 비어 있습니다');
-    /* 0원 단품은 됨(사장님 12-31 「풀어」), 빈칸은 안 됨 */
+    /* 0원 단품은 됨, 빈칸은 안 됨 */
     if(주문.줄.some(r => typeof r.단가 !== 'number' || !(r.단가 >= 0) || !(r.수량 > 0))) throw new Error('단가나 수량이 빈 단품이 있습니다');
     const 앞 = await 주문찾기(창, 주문.번호); if(앞) throw new Error(`P/O No. ${주문.번호}는 이미 입력폼에 있습니다 (${앞.status})`);
     const 있 = await 품목상태(창, 주문.줄.map(r => r.품번)), 못 = [...new Set(주문.줄.map(r => r.품번))].filter(c => !쓸수있음(있.get(c.toLowerCase())));

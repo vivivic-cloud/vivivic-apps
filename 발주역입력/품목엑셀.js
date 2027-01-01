@@ -1,8 +1,7 @@
 /* 품목엑셀.js v2 (12-22) — 영림원품목등록 「엑셀 내려받기 · 엑셀 올리기 · 구글 시트」
-   v2: 사장님 「스프레드시트링크로 주면 안될까」 — 「구글 시트」 = 같은 양식을 누른 사람 구글 드라이브에 시트로 만들고(본인만 봄) 링크를 줌 · 「가져오기」 = 그 시트를 그대로 읽어 엑셀 올리기와 같은 길.
+   v2: 「구글 시트」 = 같은 양식을 누른 사람 구글 드라이브에 시트로 만들고(본인만 봄) 링크를 줌 · 「가져오기」 = 그 시트를 그대로 읽어 엑셀 올리기와 같은 길.
        구글 허락 = 동영상업로드와 같은 클라이언트 · drive.file(이 프로그램이 만든 파일만) · 시트 주소는 저장 안 함(드라이브에서 표시 `appProperties` 로 찾음)
-   사장님 「품목등록 업로드에 입력하는 내용을 엑셀에서 가볍게 입력하고 등록 흐름에 맞게 한품목당 한줄 입력으로 끝낼 수 … 테스트 서버용의 등록전 모든 제품을 스프레드시트로 다운받고
-   동일 양식으로 업로드시 … 업로드로 품목등록업로드에 나타난 제품 테스트서버용에도 연결되어 체크표시」 · 「자동입력되는 부분은 자동 입력 상황에 맞는 표기과 각 입력별 선택목록 모두」 · 「비워두는 칸은 양식에 안나오게」
+
    등록 전 = 품목등록test서버용 줄 중 제품 품번에 입력폼 품목 문서(대기·진행중·완료)가 없는 제품(조혼생산제품정보 줄 뺌).
    칸 상태(자동·고정·넣을 칸·안 쓰는 칸) = 화면 표를 그 제품들로 한 번 그려서(붙이지 않음) td 에서 읽음 → 화면 규칙이 바뀌면 저절로 따라감.
    올리기 = 숨긴 시트 `_원본`(내려받을 때 글자)과 다른 칸만 넣음 · 빈칸 = 그대로 둠(지우지 않음) · 줄 짝 = 행 번호 + 모품목(품번은 비거나 겹칠 수 있음) · 저장은 화면과 같은 `바꿈`·`단품고.쓰기`.
@@ -38,8 +37,8 @@
       + `<fills count="${색.length + 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${색.map(c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/></patternFill></fill>`).join('')}</fills>`
       + `<borders count="2"><border/><border>${['left','right','top','bottom'].map(s => `<${s} style="thin"><color rgb="FFD0D0CC"/></${s}>`).join('')}</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
       + `<cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${f(1, 6, '<alignment horizontal="center" vertical="center"/>')}${f(0, 0)}${f(0, 2)}${f(2, 3)}${f(0, 4)}${f(3, 0)}${f(0, 0)}${f(1, 5)}${f(0, 0, '<alignment vertical="center" wrapText="1"/>')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`; }
-  const 안내 = '노랑 = 넣어야 할 칸 · 흰 칸 = 넣어도 되는 칸 · 「자동 · 값」 = 그대로 두면 이 값이 저절로 들어감(다르게 하려면 덮어 쓰기) · 「자동고정 · 값」 = 여기서 못 바꿈 · 짙은 회색 = 지금 공정흐름에서는 안 쓰는 칸 · 파란 글자 = 이미 넣은 값\n'
-    + '고친 칸이 있는 제품만 올라갑니다. 고칠 것이 없는 제품을 올리려면 제품 줄 「올리기」에 O. 칸을 지워도 이미 넣은 값은 지워지지 않습니다. 행(숨김)·제품 품번 칸은 고치지 마십시오.';
+  const 안내 = '노랑 = 넣어야 할 칸 · 「자동」 = 저절로 들어감(덮어 써도 됨) · 「자동고정」 = 못 바꿈 · 짙은 회색 = 안 쓰는 칸 · 파란 글자 = 이미 넣은 값\n'
+    + '고친 제품만 올라갑니다(그대로 올리려면 「올리기」에 O). 칸을 지워도 넣은 값은 안 지워집니다. 제품 품번 칸은 고치지 마십시오.';
   /* 못 바꾸는 칸(자동고정)은 선택목록에서 뺌 — 구글 시트가 목록 밖 값마다 빨간 세모를 다는 것 막음 */
   function 칸범위(줄, i, 첫){ const 밖 = [], L = 열글(i); let 시 = -1; for(let m = 0; m <= 줄.length; m++){ const 됨 = m < 줄.length && !String(줄[m].v[i]).startsWith(고앞); if(됨 && 시 < 0) 시 = m; if(!됨 && 시 >= 0){ 밖.push(`${L}${첫 + 시}:${L}${첫 + m - 1}`); 시 = -1; } } return 밖; }
   /* 줄 = [{v:[글자…], s:[꼴…], 제:bool, 보:[보링 후보]}] · 목록 = {열쇠:[글자…]} */
@@ -166,7 +165,7 @@
   async function 구글(길, 더 = {}){ const r = await fetch(구글글 + 길, Object.assign({}, 더, { headers:Object.assign({ Authorization:'Bearer ' + 열쇠표.값 }, 더.headers) })); if(r.status === 401) 열쇠표 = null; if(!r.ok) throw new Error('구글 드라이브 오류 ' + r.status); return r; }
   const 단추 = (글자, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = 글자; b.onclick = f; return b; };
   async function 시트창(말 = ''){
-    if(!열쇠표 || Date.now() > 열쇠표.끝){ const c = 알림창('구글 드라이브에 연결하면 시트를 만들 수 있습니다. 시트는 연결한 구글 계정만 봅니다.'); await 구글부품(); c.querySelector('.표통').append(단추('구글 연결', () => 품목엑셀.시트연결())); return; }
+    if(!열쇠표 || Date.now() > 열쇠표.끝){ const c = 알림창('구글 드라이브에 연결하면 시트를 만들 수 있습니다.'); await 구글부품(); c.querySelector('.표통').append(단추('구글 연결', () => 품목엑셀.시트연결())); return; }
     const q = `appProperties has { key='vivivic' and value='${시트표}' } and trashed=false`, 들 = (await (await 구글('drive/v3/files?pageSize=5&orderBy=createdTime%20desc&fields=files(id,name,webViewLink)&q=' + encodeURIComponent(q))).json()).files || [];
     const c = 알림창(말 || (들.length ? '시트에 다 적은 뒤 「가져오기」를 누르면 품목등록업로드에 올라갑니다' : '아직 만든 시트가 없습니다')), 통 = c.querySelector('.표통');
     for(const x of 들){ const d = document.createElement('div'), a = document.createElement('a'); d.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:8px'; a.href = x.webViewLink; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x.name; d.append(a, 단추('가져오기', () => 품목엑셀.시트가져오기(x.id))); 통.append(d); }
