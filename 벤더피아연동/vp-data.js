@@ -738,8 +738,8 @@ const VP_DATA = (() => {
       const 들 = 단.이름들("ddlSupplier"), 자료 = [], 못받음 = 매입처들.filter((v) => !들.includes(v)), 받을 = 매입처들.filter((v) => 들.includes(v)), d = new Date(), 오늘 = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
       for (const [i, 매입처] of 받을.entries()) {
         알림("새 상품을 받는 중… " + (i + 1) + "/" + 받을.length);
-        const 단품 = await 단.나눠("2015-01-01", 오늘, { ddlSupplier: 단.값("ddlSupplier", 매입처) }, "ddlStatus");
-        const 줄 = await 상.나눠("2015-01-01", 오늘, { ddlSupplier: 상.값("ddlSupplier", 매입처) }, "ddlStore"), 본 = new Set(), 상품 = [];
+        const 단품 = await 단.나눠("2015-01-01", 오늘, { ddlSupplier: 단.값("ddlSupplier", 매입처), ddlStatus: 단.값("ddlStatus", "전체") }, "ddlStatus");
+        const 줄 = await 상.나눠("2015-01-01", 오늘, { ddlSupplier: 상.값("ddlSupplier", 매입처), ddlStatus: 상.값("ddlStatus", "전체") }, "ddlStore"), 본 = new Set(), 상품 = [];
         for (const [코드, 명, 상태, 단품들, 처들] of 줄) { const 조 = (v) => v.split("+").map((x) => x.trim()), x = [코드, 명, 상태, 조(단품들), 조(처들)], k = JSON.stringify([코드, 상태, x[3], x[4]]); if (!본.has(k)) { 본.add(k); 상품.push(x); } }
         자료.push({ 매입처, 단품, 상품 });
       }
