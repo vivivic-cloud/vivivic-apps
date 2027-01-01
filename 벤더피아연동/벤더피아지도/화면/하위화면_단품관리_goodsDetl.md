@@ -77,7 +77,7 @@
 | `ctl00_Contents_ProductDescWebHtmlEditor_iged_f_mw` | Match whole word (숨김) | 체크 | 이벤트 keydown |
 | `ctl00_Contents_ProductDescWebHtmlEditor_iged_b_n` | Bookmark name: (숨김) | 글 | 이벤트 keydown |
 
-## 저장 검사 `isFieldValid` (11-07 사장님 크롬에서 잼)
+## 저장 검사 `isFieldValid` (11-07 사용자 크롬에서 잼)
 
 차례: 단품분류(`tbCategoryCd` 빈칸) → 단품코드(`tbGoodsCd` 빈칸) → 중복체크(`bGoodCdChecked` 가 `true` 아님) → 단품명 → 창고(`선택하세요`) → 포장단위 빈칸 → 주거래여부. 알림 글은 아래 「쪽 안 메시지」.
 함정: 주거래 동그라미 id 가 `rdbRadio` 라 쪽 코드가 넣는 `hdmajorBizYn` 은 사람이 눌러도 `NaN` 이다(벤더피아 동작 그대로). 동그라미를 누르고 나머지가 차면 `isFieldValid` 는 true.
@@ -105,7 +105,7 @@
 - 옵션을 선택해주세요!
 - 옵션을 먼저 선택해 주세요.
 - 옵션명을 입력해 주세요.
-- 확인창: 삭제하시겠습니까?
+- 확인창: 삭제하겠습니까?
 - 단품코드가 입력되지 않았습니다.
 - 사용중인 단품코드 입니다.
 - 사용가능한 단품코드 입니다.
