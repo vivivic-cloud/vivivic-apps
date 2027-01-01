@@ -83,7 +83,7 @@ function erpSignIn(A,auth,F,fs){return new Promise(function(res){var done=false,
   });});}
 /* 화면 쪽 권한 막음 — 저장소 규칙이 배포되기 전에도 폼 안에서는 막힌다. ERP_CAN 은 아래 화면 코드가 채운다. */
 function erpPermErr(){var e=new Error('권한이 없습니다.');e.code='erp-perm';return e;}
-function erpGuard(name,op){return window.ERP_CAN&&!window.ERP_CAN(name,op)?Promise.reject(erpPermErr()):null;}
+function erpGuard(name,op){if(window.ERP_CAN&&!window.ERP_CAN(name,op))return Promise.reject(erpPermErr());if(window.ERP_손)window.ERP_손(name);return null;}   /* v621 ERP_손 = 이 창에서 저장함(아래 화면 코드가 채움) */
 /* v344 사장님 11-26 「지금 등록량이 전체의 10%에도 못 미칩니다 — 장기적인 해결방안을 결정하여 지금부터 실행합시다」 — 1MB 한도 나눔(영림원품목등록 v2.105.0 보내기와 같은 꼴).
    SPL 컬렉션 = 등록 한 건(영림원 화면 1건)은 머리 문서 그대로, 줄 배열(rows)만 같은 컬렉션 조각 문서 {__part:1, head, key, rows, i(원래 줄 차례)} 로 나눔 · 문서 id = 머리id~c{n}.
    조각 = 제품번호(pcode) 차례대로 40제품씩(한 트랜잭션 500쓰기 한도 안 — 제품 2만개까지) · 머리 = 다른 칸 + __parts(조각 열쇠) + __n(줄 수). 같은 컬렉션이라 저장소 규칙 그대로.
@@ -1551,7 +1551,9 @@ function menuWait(){var m=머리없음?'':readMsg();if(m)return m;return !머리
 function gateDb(d){
   var on={},col=d.collection,ua=d.updateAll,bp=d.batchPut;STEPS.forEach(function(s){on['erp_'+s.key]=1;});
   var w=function(o,ks){var x=Object.assign({},o);ks.forEach(function(k){if(o[k])x[k]=function(){return gateErr()||o[k].apply(o,arguments);};});return x;};
-  d.collection=function(n){var c=col(n);if(!on[n])return c;var x=w(c,['add']);x.doc=function(id){return w(c.doc(id),['delete','update','deleteIf','create','updateIf']);};return x;};
+  d.collection=function(n){var c=col(n);if(!on[n])return c;var x=w(c,['add']);x.doc=function(id){return w(c.doc(id),['delete','update','deleteIf','create','updateIf']);};return n==='erp_purdelvs'?적(x):x;};
+  var 적=function(c){var 끝=function(p,id){return p.then(function(v){if(v!==false)내납품적기(id||(v&&v.id));return v;});},a=c.add,dc=c.doc;   /* v621 이 창에서 저장한 구매납품 */
+    c.add=function(o){return 끝(a(o));};c.doc=function(id){var x=dc(id);['update','create','updateIf'].forEach(function(k){var f=x[k];if(f)x[k]=function(){return 끝(f.apply(x,arguments),id);};});return x;};return c;};
   d.updateAll=function(l,f){return (l.some(function(x){return on[x.c];})&&gateErr())||ua(l,f);};
   d.batchPut=function(l,a,b,n){return gateErr()||bp(l,a,b,n);};
   return d;
@@ -4125,6 +4127,11 @@ function bdTurns(rs){   /* rs = 대기 표 줄 [{k,d,st}] → 줄마다 o.g·o.t
     if(!o.turn&&o.g.ok)o.g.why=o.k===cur?BD_LV[lv]+' 먼저':BYKEY[cur].title+' 먼저';});
   return {cur:cur,lv:lv,n:n,lvn:lvs.map(function(x){return Object.keys(x).length;})};
 }
+/* v621 화면을 여는 것만으로는 안 씀 — 사람이 시킨 말 「열기만 해도 저장될 수 있습니다. 고쳐」(01-01). 등록 자료를 이 창에서 저장했거나 「눌러서 저장」을 눌렀을 때만(shared/맞춤단추.js) 결과·사본을 쓴다.
+   머리없음(등록저장) = 사람이 누른 저장이라 전과 같음. 미룸(열쇠,말) = 참이면 쓰지 말 것. */
+window.ERP_손=function(name){if(window.맞춤단추&&RCV_KEYS.indexOf(String(name).slice(4))>=0)window.맞춤단추.손댐();};
+function 미룸(k,말){var M=window.맞춤단추;if(머리없음||!M)return false;if(M.됨()){M.빼기(k);return false;}M.두기(k,말,function(){bdRedraw();});return true;}
+function 안미룸(k){if(window.맞춤단추)window.맞춤단추.빼기(k);}
 function bdRedraw(){if(머리없음)return;if(bdrDraw&&cur==='bdreg')bdrDraw();if(mixDraw&&cur==='bdmix')mixDraw();if(wipDraw&&cur==='materials')wipDraw();if(iwInDraw&&cur==='itemwcs')iwInDraw();if(yinDraw&&yinCfg(cur))yinDraw();quietly(function(){mixResSync();iwResSync();yinResSync();clearTimeout(NW_SKIP_T);NW_SKIP_T=setTimeout(function(){quietly(nwSkipSync);},2000);bdCopyPub();bdResSync();bdClsPub();bdFlowPub();});}   /* v287 결과·분류 목록 올리기 · v305 어느 메뉴에서든(읽힌 단계만) */
 /* v279 사장님 「이거 하나 연결로 모두 입력되게 입력폼에 준비해 달라」 — 거래처 하나 → 분류 → 자재등록 → 구매단가등록 대기를 한 번에.
    미리 보기(bdPlan) = 앞 단계에서 넘길 줄을 「있는 것」으로 치고(ctx.virt) 뒤 단계 빨간 줄을 셈 → 앞 단계가 빠진 줄은 뒤 단계에서도 빠짐(분류 없음·자재 없음).
@@ -4207,7 +4214,7 @@ function bdResSync(){
     /* v304 사장님 11-20 「고쳐」(양지데코 영림원·폼 문서를 지웠는데 매입현황은 등록완료 14·오류건 3 그대로) — 보낼 줄인데 그 단계 폼 문서가 없으면 옛 결과 칸을 지움(= 아직 안 넣음) */
     bdLive(d).forEach(function(r){var k=r['열쇠'],o=old[k];if(!o||typeof o!=='object')return;if(!sent[k]&&!all)return;   /* v307 안 넘긴 줄 = 세 단계 다 읽혔을 때 모두 지움 */
       ['분류','자재','구매단가'].forEach(function(st){if((on[st]||!sent[k])&&o[st]&&!(R[k]&&R[k][st]))pairs.push([['결과',k,st],undefined]);});});
-    if(!pairs.length)return;
+    if(!pairs.length)return 안미룸('결과 '+d.id);if(미룸('결과 '+d.id,d.id+' 결과'))return;
     BD_RES_BUSY[d.id]=1;
     db.pubSet(BD_PATH+'/'+d.id,pairs).then(function(){var o=d['결과']=d['결과']||{};pairs.forEach(function(x){var q=o[x[0][1]]=o[x[0][1]]||{};if(x[1]===undefined)delete q[x[0][2]];else q[x[0][2]]=x[1];});BD_RES_BUSY[d.id]=0;},function(e){BD_RES_BUSY[d.id]=0;console.warn('결과 못 씀',d.id,e);});
   });
@@ -4218,7 +4225,7 @@ function bdClsPub(){
   var rows=(data.classes||[]).filter(function(r){return r.kind==='자재'&&r.status==='완료'&&!ylwGone(r);}).map(function(r){var c=r.ylwCode;return {'대분류':bdTr(r.big),'중분류':bdTr(r.mid),'소분류':bdTr(r.name),'코드':Array.isArray(c)?c.join('/'):bdTr(c)};})
     .sort(function(a,b){return (a['대분류']+'\t'+a['중분류']+'\t'+a['소분류']).localeCompare(b['대분류']+'\t'+b['중분류']+'\t'+b['소분류'],'ko');});
   var sig=JSON.stringify(rows),old=cd['영림원']&&cd['영림원']['줄'];
-  if(sig===BD_CLS_SIG||(old&&JSON.stringify(old)===sig))return;
+  if(old&&JSON.stringify(old)===sig)return 안미룸('_분류');if(sig===BD_CLS_SIG)return;if(미룸('_분류','완료된 분류 목록'))return;
   BD_CLS_SIG=sig;
   db.pubSet(BD_PATH+'/_분류',[[['영림원'],{'줄':rows,'올린때':new Date().toISOString(),'출처':'입력폼 품목대중소분류정의(자재·완료)'}]]).catch(function(e){BD_CLS_SIG='';console.warn('분류 목록 못 씀',e);});
 }
@@ -4233,7 +4240,7 @@ function bdFlowRows(fl){var seen={};return (fl||[]).filter(function(r){return r.
 function bdFlowPub(){
   if(!db||!db.pubPut||data.flows==null||WERR.flows||!BD.docs)return;
   var rows=bdFlowRows(data.flows),sig=JSON.stringify(rows),cd=BD.docs.filter(function(x){return x.id==='_공정흐름';})[0];
-  if((cd&&JSON.stringify(cd['줄'])===sig)||sig===BD_FLOW_SIG)return;   /* 사본과 같음 · 같은 값을 쓰는 중 */
+  if(cd&&JSON.stringify(cd['줄'])===sig)return 안미룸('_공정흐름');if(sig===BD_FLOW_SIG)return;   /* 사본과 같음 · 같은 값을 쓰는 중 */if(미룸('_공정흐름','완료된 공정흐름 목록'))return;
   BD_FLOW_SIG=sig;
   db.pubPut(BD_PATH+'/_공정흐름',{'줄':rows,'올린때':new Date().toISOString(),'출처':'입력폼 공정흐름유형등록(완료)'}).then(function(){BD_FLOW_SIG='';},function(e){BD_FLOW_SIG='';console.warn('공정흐름 사본 못 씀',e);});
 }
@@ -4572,7 +4579,7 @@ function mixResSync(){
     var old=V.d['결과']||{},pairs=[];
     mixRows(V.d).forEach(function(r){var k=r['열쇠'];if(RES_KEYS&&!RES_KEYS[k])return;MIX_ST.forEach(function(st){if(st==='구매단가'&&(data.purprices==null||WERR.purprices))return;var d=mixStageDoc(st,V.vn,r)||(st==='구매단가'?mixPurHand(V.vn,r):null),v=d?bdResOf(d):null,ov=(old[k]||{})[st]||null;   /* v391 */
       if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k,st],v||undefined]);});});
-    if(!pairs.length)return;
+    if(!pairs.length)return 안미룸('결과 '+id);if(미룸('결과 '+id,'구매+가공품목 결과'))return;
     MIX_RES_BUSY[id]=1;
     nwPub(id,V.d,pairs).then(function(){var o=V.d['결과']=V.d['결과']||{};pairs.forEach(function(x){var q=o[x[0][1]]=o[x[0][1]]||{};if(x[1]===undefined)delete q[x[0][2]];else q[x[0][2]]=x[1];});MIX_RES_BUSY[id]=0;},function(e){MIX_RES_BUSY[id]=0;console.warn('구매+가공품목 결과 못 씀',id,e);});
   });
@@ -4590,7 +4597,7 @@ function bdCopyPub(){
   [['materials','_자재',bdMatRows,'입력폼 자재등록(완료)','m'],['processes','_공정',bdProcRows,'입력폼 공정등록(완료)','p']].forEach(function(x){
     if(data[x[0]]==null||WERR[x[0]])return;
     var rows=x[2](data[x[0]]),sig=JSON.stringify(rows),cd=BD.docs.filter(function(d){return d.id===x[1];})[0],cur=x[4]==='m'?BD_MAT_SIG:BD_PROC_SIG;
-    if((cd&&JSON.stringify(cd['줄'])===sig)||sig===cur)return;
+    if(cd&&JSON.stringify(cd['줄'])===sig)return 안미룸(x[1]);if(sig===cur)return;if(미룸(x[1],x[4]==='m'?'완료된 자재 목록':'완료된 공정 목록'))return;
     if(x[4]==='m')BD_MAT_SIG=sig;else BD_PROC_SIG=sig;
     db.pubPut(BD_PATH+'/'+x[1],{'줄':rows,'올린때':new Date().toISOString(),'출처':x[3]}).then(function(){},function(e){if(x[4]==='m')BD_MAT_SIG='';else BD_PROC_SIG='';console.warn(x[1]+' 사본 못 씀',e);});});
 }
@@ -5020,7 +5027,7 @@ function nwSkipSync(){
     var m={};j[2].forEach(function(x){if(x[1]&&x[1].length)m[x[0]]=x[1].join(' · ').slice(0,300);});
     var old=D['못넘김']||{},pairs=[];
     mixRows(D).forEach(function(r){var k=r['열쇠'],v=m[k],ov=old[k];if((ov||'')!==(v||''))pairs.push([['못넘김',k],v||undefined]);});
-    if(!pairs.length)return;NW_SKIP_ST[id]=1;
+    if(!pairs.length)return 안미룸('까닭 '+id);if(미룸('까닭 '+id,'못 넘긴 까닭'))return;NW_SKIP_ST[id]=1;
     nwPub(id,D,pairs).then(function(){var o=D['못넘김']=D['못넘김']||{};pairs.forEach(function(x){if(x[1]===undefined)delete o[x[0][1]];else o[x[0][1]]=x[1];});NW_SKIP_ST[id]=0;},function(e){NW_SKIP_ST[id]=0;console.warn(id+' 못넘김 못 씀',e);});});
 }
 function yinResSync(){
@@ -5028,7 +5035,7 @@ function yinResSync(){
   YIN.forEach(function(c){if(YIN_ST[c.id]||data[c.key]==null||WERR[c.key])return;var D=yinDoc(c);if(!D)return;
     var old=D['결과']||{},pairs=[],mine=bdMineMap(data[c.key],YIN_SRC);
     mixRows(D).forEach(function(r){var k=r['열쇠'];if(RES_KEYS&&!RES_KEYS[k])return;var d=mine(k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
-    if(!pairs.length)return;YIN_ST[c.id]=1;
+    if(!pairs.length)return 안미룸('결과 '+c.id);if(미룸('결과 '+c.id,BYKEY[c.key].title+' 결과'))return;YIN_ST[c.id]=1;
     nwPub(c.id,D,pairs).then(function(){var o=D['결과']=D['결과']||{};pairs.forEach(function(x){if(x[1]===undefined)delete o[x[0][1]];else o[x[0][1]]=x[1];});YIN_ST[c.id]=0;},function(e){YIN_ST[c.id]=0;console.warn(c.id+' 결과 못 씀',e);});});
 }
 var yinDraw=null,YINS={busy:false,msg:'',bad:false},YINS_J={busy:false,msg:'',bad:false};
@@ -5149,7 +5156,7 @@ function iwResSync(){
   var D=iwInDocOf();if(!D)return;
   var old=D['결과']||{},pairs=[],mine=bdMineMap(data.itemwcs,IWIN_SRC);
   mixRows(D).forEach(function(r){var k=r['열쇠'];if(RES_KEYS&&!RES_KEYS[k])return;var d=mine(k),v=d?bdResOf(d):null,ov=old[k]||null;if(!resSkip(d)&&(!ov!==!v||!resSame(ov,v)))pairs.push([['결과',k],v||undefined]);});
-  if(!pairs.length)return;
+  if(!pairs.length)return 안미룸('결과 '+IWIN_ID);if(미룸('결과 '+IWIN_ID,'워크센터 결과'))return;
   IWIN_RES_BUSY=1;
   nwPub(IWIN_ID,D,pairs).then(function(){var o=D['결과']=D['결과']||{};pairs.forEach(function(x){if(x[1]===undefined)delete o[x[0][1]];else o[x[0][1]]=x[1];});IWIN_RES_BUSY=0;},function(e){IWIN_RES_BUSY=0;console.warn('워크센터 결과 못 씀',e);});
 }
@@ -5539,17 +5546,19 @@ function overMake(r,ov){
   var rows=ov.map(function(o){return {cname:o.x.cname||'',ccode:purTrim(o.x.ccode),cspec:o.x.cspec||'',unit:o.x.unit||'',curqty:o.base,qty:Math.round((o.base+o.over)*100)/100};});
   if(!confirm(no+' 발주수량을 '+rows.map(function(o){return podNum(o.qty);}).join(', ')+'(으)로 고치는 발주수정을 대기로 만듭니다.'))return;
   db.collection('erp_pomods').doc(id).create({pono:no,vendor:r.vendor||'',rows:rows,status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(BYKEY.pomods),
-    auto:true,basis:dlvSig(r),dlvId:r.id,purId:r.purId||'',purCol:r.purCol||'erp_purchases'}).then(function(){return db.collection('erp_purdelvs').doc(r.id).update({modSig:dlvSig(r)});}).then(function(){flash('발주수정을 대기로 만들었습니다.');},function(e){flash('만들지 못했습니다. '+errText(e),true);});
+    auto:true,basis:dlvSig(r),dlvId:r.id,purId:r.purId||'',purCol:r.purCol||'erp_purchases'}).then(function(){var o={modSig:dlvSig(r)};if(r.status==='오류'&&/초과/.test(String(r.agentNote||''))){o.status='대기';o.agentNote='';}return db.collection('erp_purdelvs').doc(r.id).update(o);}).then(function(){flash('발주수정을 대기로 만들었습니다.');},function(e){flash('만들지 못했습니다. '+errText(e),true);});
 }
 /* v158 사장님 「발주수정시 그냥 동일 발주서로 실제 납품완료된 발주서 수량으로 바로 수정대기 폼이 대기중으로 되게 하면 안될까?」
    구매납품 대기(또는 「초과」로 오류난) 문서가 남은 수량보다 많으면 같은 발주번호 발주수정(erp_pomods/mod_<발주번호>_<납품문서 id>, auto)을 대기로 저절로 만든다.
    새 발주수량 = 지금 발주수량 + 초과분. 납품수량이 바뀌면(수정요청) 따라 고치고, 초과가 없어지면 지운다 — 발주수정이 대기일 때만. 진행중·완료는 안 건드림.
    한 발주에 대기·진행중 발주수정은 하나. 사장님이 지우면(같은 납품수량일 때) 다시 안 만든다(납품 문서 modSig). 「초과」로 오류난 납품 문서는 대기로 돌린다. */
 function dlvSig(r){return JSON.stringify((r.rows||[]).map(function(x){return [purTrim(x.ccode),Number(x.qty||0)];}));}
+var 내납품={};   /* v621 이 창에서 저장한 구매납품 문서 id — 발주수정을 저절로 만드는 것은 이 문서만. 그 밖(다른 창·다른 사람·지난 것)은 「초과 N」 옆 「발주수정」 단추로 */
+function 내납품적기(id){if(!id||머리없음)return;내납품[id]=1;setTimeout(function(){quietly(podModSync);},0);}
 function podModSync(){
   if(!db||!db.collection||data.purdelvs==null||data.pomods==null||data.purchases==null||data.purords==null||!canCol('erp_pomods','w')||!canCol('erp_purdelvs','w'))return;
   data.purdelvs.forEach(function(r){
-    if(!r.id)return;var err=r.status==='오류'&&/초과/.test(String(r.agentNote||''));if(r.status!=='대기'&&!err)return;
+    if(!r.id||!내납품[r.id])return;var err=r.status==='오류'&&/초과/.test(String(r.agentNote||''));if(r.status!=='대기'&&!err)return;
     var no=purTrim(r.pono),ov=dlvOver(r),sig=dlvSig(r),id='mod_'+no+'_'+r.id;if(!/^[A-Za-z0-9_-]+$/.test(id))return;
     var mine=data.pomods.filter(function(d){return d.id===id;})[0];
     if(mine&&mine.kind==='cut'){   /* v159 남은 발주 삭제: 납품수량이 바뀌면 따라감, 남은 수량이 없어지면 지움(대기일 때만) */

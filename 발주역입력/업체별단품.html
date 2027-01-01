@@ -2,7 +2,8 @@
 <!-- 발주역입력 / 업체별 단품명 — 「업체별단품명」 엑셀(시트 「업체별단품코드」)을 A열 업체 표시로 나눠 업체마다 표로 본다.
      사장님 11-18: 「폴더에 업체별단품명 파일의 A열이 조혼가구인 것만 목록으로 보여지게 해줘.」 →
        「폴더에 업체별 단품폴더를 새로만들었어 그안에 있는 구글시트 A열 확인해서 업체별로 목록 만들어줘」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.31.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.32.0
+     v1.32.0(01-01): 사용자 「구매납품입력과 보드매입현황 등은 아직 열기만 해도 저장될 수 있습니다. 고쳐」 — 열 때 저절로 저장하지 않음, 다르면 제목 밑 「눌러서 저장」(../shared/맞춤단추.js). 셈·화면 그대로.
      v1.31.1(12-30): 빨간 단품도 상세로 갈 수 있게 — 이은 단품은 누르면 바로 상세, 그 밖은 교체 검색칸 옆 「상세」(역입력 품번을 고르거나 풀 자리).
      v1.31.0(12-30): 사장님 「동일품인데 코드가 다른것을 연결 해놓으면 출고시 둘중 하나의 코드일때 등록된 부자재등이 소요되게 하면 되잖아」 — 단품 상세 「역입력 품번」 = 이 단품의 출고를 역입력할 등록완료 품번(사람이 고름 · 흐름에서 저절로 안 이음). 단품명 옆 「역입력 품번」. 자료 = 교체 창고 문서 `_역입력연결`. 고르기는 입력폼 로그인 때만 · 공유 주소엔 안 보임.
        사장님 「연결된 건 바로 목록에서 둘을 하나로 칸을 묶어서 동일품임을 알게해주고 영림원에 등록된것이 첫번째로 나오게」 — 이은 단품들 = 등록 품번 줄 바로 아래로 모아 한 칸처럼(사이 줄 없음 · 정렬해도 한 덩이). 「새로 채운 단품」 표와 나뉘면 기존 표로 모음 · 등록 품번이 다른 업체 탭이면 제자리 + 「역입력 품번」 글만.
@@ -263,7 +264,7 @@ html.공유단품 .찾줄 .vk{display:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.31.1</div>
+  <div class="badge">v1.32.0</div>
 </header>
 <nav class="쪽길"><a href="재단.html" class="명세" role="button" aria-expanded="false" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공 on">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>업체별 단품명</h1>
@@ -276,7 +277,7 @@ html.공유단품 .찾줄 .vk{display:none}
 <!-- 짚어서 지시하는 손잡이 — 바이글 박스에서 열면 켜진다. -->
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-28"></script>
-<script src="벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=3"></script><script src="단품검색.js?v=1"></script>
+<script src="../shared/맞춤단추.js?v=1"></script><script src="벤더피아실시간.js?v=12-26"></script><script src="../shared/벤더피아업데이트.js?v=3"></script><script src="단품검색.js?v=1"></script>
 
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_업체별단품'];
@@ -325,9 +326,10 @@ window.목록읽기 = async function(){
     document.querySelectorAll('#고름 .chip').forEach(b => b.onclick = () => 업체고름(b.dataset.u));
     업체고름(업체들[0]);
     영림원구독();
-    const 벤읽기 = 다시 => VP단품단추.읽기({ db: window.db, ...window.fbRead }, 다시).then(() => { if(후보칸) 후보그리기(후보칸); 명맞춤(); }, () => {});   /* v1.17.0 열 때 맞춤 */
+    const 벤읽기 = (다시, 눌) => VP단품단추.읽기({ db: window.db, ...window.fbRead }, 다시).then(() => { if(후보칸) 후보그리기(후보칸); return 명맞춤(!눌 && !맞춤단추.됨()); }, () => {});   /* v1.17.0 열 때 맞춤 · v1.32.0 열 때·다른 창이 업데이트했을 때는 셈만(다르면 「눌러서 저장」), 이 창에서 「벤더피아 업데이트」를 누르면 바로 */
+    let 업뎃눌 = false;
     벤읽기();
-    VP업데이트.달기(document.querySelector('h1'), { db: window.db, ...window.fbRead, 바뀜: () => 벤읽기(true) });
+    VP업데이트.달기(document.querySelector('h1'), { db: window.db, ...window.fbRead, 바뀜: () => { const 눌 = 업뎃눌; 업뎃눌 = false; 벤읽기(true, 눌); }, 끝: 답 => { 업뎃눌 = !!(답 && 답.됨); } });
     교체구독();
     단가묻기();   /* v1.6.0 · v1.19.0 벤더피아 로그인 확인 뒤 구독 */
   }catch(e){ window.목록못읽음('창고를 읽지 못했습니다', (e&&(e.code||e.message))||''); }
@@ -688,12 +690,12 @@ VP단품단추.상세덧 = (코드, b) => {
   return [['단품명 변경이력', 통], ...덧];
 };
 let 맞춤중 = false;
-async function 명맞춤(){
+async function 명맞춤(셈만){   /* v1.32.0 셈만 = 쓰지 않고 다른 이름 수만 단추에 */
   if(window.단품공유 || 맞춤중 || !업체들.length || !window.fbRead) return;
   const 목 = VP단품단추.단품목록(); if(목.length < 100) return;   /* 반쪽 사본이면 안 함 */
   const 벤 = new Map(목.map(d => [VP단품단추.키(d.코드), String(d.이름 ?? '').trim()]));
   const 사본때 = ((VP단품단추.정보() || {})['납품내역_단품목록'] || {}).올린때 || '';
-  맞춤중 = true;
+  맞춤중 = true; let 다른 = 0;
   try{
     const { doc, getDoc, setDoc } = window.fbRead;
     for(const u of 업체들){
@@ -709,13 +711,14 @@ async function 명맞춤(){
         if(!(끝 && 끝.전 === 옛 && 끝.후 === 새)) 새이력[k] = [...앞, { 전:옛, 후:새, 일자:'', 사본때, 감지때:지금 }];   /* 엑셀을 다시 올려 옛 이름이 돌아온 것 = 같은 전→후, 안 더함 */
         const w = v.slice(); w[ni] = 새; 줄.push({ ...r, v:w }); 바꾼++;
       }
-      if(!바꾼) continue;
+      if(!바꾼) continue; if(셈만){ 다른 += 바꾼; continue; }
       if(Object.keys(새이력).length) await setDoc(doc(window.db, ...교체자리, 문서이름(u)), { 업체:u, 명이력:새이력 }, { merge:true });
       { const 새명 = new Map(줄.map((x, i) => [x, d.줄[i]]).filter(([x, y]) => x !== y).map(([x, y]) => [String(y.v[ci]).trim() + '\n' + String(y.v[ni] ?? '').trim(), x.v[ni]]));   /* v1.22.0 그사이 더한 줄이 안 지워지게 다시 읽고 이름만 */
         await window.fbRead.runTransaction(window.db, async 한 => { const 곳 = doc(window.db, ...창고자리, 문서이름(u)), t = await 한.get(곳); if(!t.exists()) return;
           한.update(곳, { 줄:(t.data().줄 || []).map(x => { const k = String((x.v || [])[ci] ?? '').trim() + '\n' + String((x.v || [])[ni] ?? '').trim(); if(!새명.has(k)) return x; const w = x.v.slice(); w[ni] = 새명.get(k); return { ...x, v:w }; }) }); }); }
       console.info('단품명 맞춤', u, 바꾼);
     }
+    if(다른) 맞춤단추.두기('단품명', '벤더피아에서 바뀐 단품명 ' + 다른 + '개', () => 명맞춤()); else 맞춤단추.빼기('단품명');
   }catch(e){ console.warn('단품명 맞춤 못함', e); }
   finally{ 맞춤중 = false; }
 }

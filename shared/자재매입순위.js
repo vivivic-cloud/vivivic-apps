@@ -172,7 +172,7 @@
        명세(보드매입·해피코)·영림원폼(연결·결과·보내기)이 바뀔 때마다 셈해 자료실과 다를 때만 setDoc(통째). 처음 부르면 지금까지 명세로 채움.
        돌려주는 것 = 끄기 함수. 한 창에서 한 번만 돈다. */
     let 지킴중 = null;
-    function 자료실지킴(db, fb) {
+    function 자료실지킴(db, fb, 묻기) {   /* v3(01-01) 묻기 = { 됨(), 두기(쓰기), 빼기() } — 됨() 이 거짓이면 쓰지 않고 두기 에 맡김(열기만 해도 저장되던 것). 안 주면 전과 같음 */
         if (지킴중) return 지킴중;
         const 자료 = { 보드매입: {}, 해피코: null, 영림원폼: {} }, 옴 = { 보: false, 해: false, 폼: false, 실: false };
         let 있는글 = null, 있는판 = 0, 원본 = {}, 틀 = null, 쓰는중 = false;
@@ -180,9 +180,10 @@
             if (!(옴.보 && 옴.해 && 옴.폼 && 옴.실)) return;
             clearTimeout(틀); 틀 = setTimeout(async () => {
                 const 꼴 = 자료실꼴(셈(자료), 원본), 글 = 고른글(꼴);
-                if (글 === 있는글 || 쓰는중) return;
+                if (글 === 있는글) { if (묻기) 묻기.빼기(); return; } if (쓰는중) return;
+                if (묻기 && !묻기.됨()) { 묻기.두기(다시); return; }
                 쓰는중 = true;
-                try { await fb.setDoc(fb.doc(db, ...자료실), { ...꼴, 판: 있는판 + 1, 고친때: new Date().toISOString() }); 있는글 = 글; }
+                try { await fb.setDoc(fb.doc(db, ...자료실), { ...꼴, 판: 있는판 + 1, 고친때: new Date().toISOString() }); 있는글 = 글; if (묻기) 묻기.빼기(); }
                 catch (e) { console.warn('자재매입순위 자료실 못 씀', e); }
                 finally { 쓰는중 = false; }
             }, 800);

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 보드매입현황 — 「2026년 국내거래처 구매내역서」 엑셀(6개 업체, 1~10월)을 거래처 시트마다 표로 본다.
      사장님 11-16: 「각 거래처별 시트를 분석해서 목록으로 나타나는 페이지를 현재 페이지에 추가해 줘. 페이지 제목은 보드매입현황.」
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.112.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.113.0
+     v1.113.0(01-01): 사용자 「구매납품입력과 보드매입현황 등은 아직 열기만 해도 저장될 수 있습니다. 고쳐」 — 열 때 저절로 저장하지 않음, 다르면 제목 밑 「눌러서 저장」(../shared/맞춤단추.js). 셈·화면 그대로.
      v1.112.0(12-27): 사장님 「수성의 단가표와 명세서에 영림원에 등록완료됨을 표기하여 더이상 입력폼으로 넘어가지 않게 막으세요」 — 수성래핑 단가표·거래명세 줄 = 입력폼 자재·구매단가 둘 다 완료면 초록 + 「영림원 등록완료」, 단가표 그 줄 잠금, 「등록저장」 은 이미 입력폼에 있는 줄을 새로 안 보냄.
      v1.111.1(12-27): 커서 글 = 단가표 자재번호(공통부속)의 등록 상황, 없으면 이은 부속.
      v1.111.0(12-27): 사장님 「모든 명세서에 입력폼등록완료 관련 상황을 이와같이 간단하게 정리해서 넣어줘」 · 「커서 머무르면 살짝 나타나게 해줘」 — 줄에 커서를 0.5초 머무르면 입력폼 등록 상황(명세등록.js). 표 칸·저장 그대로.
@@ -405,7 +406,9 @@
         });
     }catch(e){ window.폼분류대기 = [null, String(e && e.message || e)]; }
     window.db = getFirestore(app);
-    window.fbRead = 돈자리.씌움(FS, { doc, getDoc, setDoc, collection, getDocs, onSnapshot });   /* 금액 자료 = 담당자 전용 칸(shared/돈자리.js) */
+    window.fbRead = 돈자리.씌움(FS, { doc, getDoc, setDoc, collection, getDocs, onSnapshot });
+    { const 씀 = window.fbRead.setDoc; window.fbRead.setDoc = (...a) => { 맞춤단추.손댐(); return 씀(...a); }; }   /* v1.113.0 이 쪽 저장은 모두 사람이 시킨 것 — 열 때 저절로 쓰던 것은 맞춤단추로 미룸 */
+      /* 금액 자료 = 담당자 전용 칸(shared/돈자리.js) */
     window.fbStorage = { st: getStorage(app), ref: storageRef, getDownloadURL };
     try{ const 표 = () => { const b = document.querySelector('.badge'), e = document.getElementById('판표시'); if(b && e) e.textContent = b.textContent.trim(); }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', 표); else 표(); }catch(_){}   /* 명세서 사진(읽기만) */
     onAuthStateChanged(auth, (u) => {
@@ -413,7 +416,7 @@
         돈자리.고름(폼auth, 폼db).catch(e => console.warn('돈자리', e)).then(() => {   /* 입력폼 로그인이면 창고도 그 로그인으로 */
         window.목록읽기();
         /* v1.39.0 자재별 매입 누계 순위 자료실(발주역입력_자재매입순위/누계) 갱신 — shared/자재매입순위.js. 화면엔 안 보임 */
-        try { if (window.자재매입순위 && window.db === 폼db) window.자재매입순위.자료실지킴(window.db, window.fbRead); } catch (e) { console.warn('자재매입순위', e); }
+        try { if (window.자재매입순위 && window.db === 폼db) window.자재매입순위.자료실지킴(window.db, window.fbRead, { 됨:맞춤단추.됨, 빼기:() => 맞춤단추.빼기('순위'), 두기:다시 => 맞춤단추.두기('순위', '자재 매입 순위', 다시) }); } catch (e) { console.warn('자재매입순위', e); }
         });
     });
 </script>
@@ -639,7 +642,7 @@ html,body{height:100%;overflow:hidden}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.112.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
+  <div class="badge">v1.113.0</div><div id="판표시" style="position:fixed;right:6px;bottom:3px;z-index:60;font-size:10px;line-height:1;color:#777;pointer-events:none"></div>
 </header>
 <nav class="쪽길 열림"><a href="재단.html" class="명세 on" role="button" aria-expanded="true" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();this.setAttribute('aria-expanded',this.parentNode.classList.toggle('열림'))">명세서 관리</a><span class="묶음"><a href="재단.html" class="공">재단 세부내역</a><a href="이룸산업.html" class="공">이룸산업 출고내역</a><a href="로앤.html" class="공">로앤 출고내역</a><a href="에이엠티가공.html" class="공">에이엠티 그외가공</a><a href="조혼출고.html">조혼가구 출고내역</a><a href="코티출고.html">코티 출고내역</a><a href="보드매입현황.html" class="on">보드/엣지 매입현황</a></span><a href="업체별단품.html" class="공">업체별 단품명</a><a href="조혼가구부속명.html">조혼가구부속명</a><a href="영림원품목등록.html">영림원품목등록</a><a href="../영림원외주입력/영림원외주입력.html#pdm">생산/구매발주납품관리</a><a href="품목등록test서버용.html">품목등록test서버용</a><a href="비빅품목등록.html">vivic 품목등록1227</a><a href="수입관리.html">수입관리</a><a class="폼길" href="../영림원외주입력/영림원외주입력.html">← 외주자료 입력폼</a></nav>
 <h1>보드/엣지 매입현황 <a href="명세서입력현황.html" style="font-size:11px;font-weight:400;padding:1px 7px;margin-left:6px;border:1px solid #bbb;border-radius:4px;color:#333;text-decoration:none;vertical-align:middle">입력현황</a></h1>
@@ -657,7 +660,7 @@ html,body{height:100%;overflow:hidden}
 <script src="터치범위.js?v=3"></script>   <!-- v1.40.0 폰 범위·복사·붙여넣기·채우기·지우기 -->
 <script src="표입력.js?v=22"></script><script src="드롭끝.js?v=4"></script>   <!-- v1.41.0 모든 입력 표 공통 -->
 <script>표입력.쪽('보드매입현황');</script>
-<script src="../shared/자재매입순위.js?v=2"></script>   <!-- v1.39.0 자재 매입 순위 자료실 갱신 -->
+<script src="../shared/맞춤단추.js?v=1"></script><script src="../shared/자재매입순위.js?v=3"></script>   <!-- v1.39.0 자재 매입 순위 자료실 갱신 -->
 
 <script>
 const 창고자리 = ['artifacts','vivivic-4b7ef','public','data','발주역입력_보드매입'];
@@ -1187,7 +1190,7 @@ async function 폼저장(s){
   /* v1.8.0 merge — 입력 작업자가 쓰는 `더한표기` 를 지우지 않는다(이 쪽이 쓰는 칸만 바꿈) · v1.9.0 `보내기` 는 바뀌었을 때만(판 +1) */
   if(!같음) await setDoc(doc(window.db, ...폼자리, s), { 거래처:s, 줄, 이력:이력들, 기준, 기준글, 연결:연, 연결글, 영림원거래처:이 ? 이.거래처 : '', 고친때:new Date().toISOString(), ...(보 ? { 보내기:보 } : {}) }, { merge:true });
   폼이력[s] = 고른값(이력들); 폼기준[s] = 고른값(기준); 폼연결[s] = 고른값(연); if(보) 폼보내기[s] = 보;
-  파랑칠(s, 내것);
+  파랑칠(s, 내것); 맞춤단추.빼기('폼 ' + s);
   return !같음;
   }catch(e){ 더럽돌림(s, 내것); throw e; }
 }
@@ -1547,15 +1550,21 @@ function 현진폼완료(s, 키){   /* v1.46.0 구매 줄 — 자재번호 입�
   return 자 && 자.됨 ? { 상태:'완료', 오:[], 고침:false, 자재번호:칸('m_code'), 폼:true } : null;
 }
 /* v1.52.0 영림원보내기 줄 등록완료 보관 — {거래처}.완료보관.{열쇠} = {때, 자재번호} · 한 번 완료면 값이 바뀌어도 완료(대기·진행중·오류로 다시 넘긴 줄은 그 상태) */
-const 구매보관대기 = {}, 구매보관예약 = {};
+const 구매보관대기 = {}, 구매보관예약 = {}, 완료미룸 = {};   /* v1.113.0 완료미룸[문서] = 아직 안 쓴 등록완료 기록 {열쇠: 값} — 사람이 저장할 때 그 저장보다 먼저, 또는 「눌러서 저장」 */
+async function 완료쓰기(s){ const 더 = 완료미룸[s]; if(!더) return; delete 완료미룸[s]; 맞춤단추.빼기('완료 ' + s);
+  const 가 = s.startsWith('_가공품목_'), 이름 = 가 ? s.slice('_가공품목_'.length) : s, 지금 = 가 ? 가공품목보관[이름] : (창고본[이름] || {}).완료보관, 새 = { ...(지금 || {}), ...더 };
+  if(가) 가공품목보관[이름] = 새; else if(창고본[이름]) 창고본[이름].완료보관 = 새;
+  const { doc, setDoc } = window.fbRead;
+  try{ await setDoc(doc(window.db, ...폼자리, s), { 완료보관:새 }, { mergeFields:['완료보관'] }); }catch(e){ 완료미룸[s] = { ...더, ...(완료미룸[s] || {}) }; 큰알림('등록완료 보관을 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); } }
+function 완료둠(s, 더){ 완료미룸[s] = { ...(완료미룸[s] || {}), ...더 }; if(맞춤단추.됨()) return 완료쓰기(s);
+  맞춤단추.두기('완료 ' + s, s.replace('_가공품목_', '') + ' 등록완료 기록 ' + Object.keys(완료미룸[s]).length + '줄', () => 완료쓰기(s)); }
+맞춤단추.처음듣기(() => { for(const s of Object.keys(완료미룸)) 완료쓰기(s); });
 function 구매보관(s, 키, 번호){
   const d = 창고본[s]; if(!d || (d.완료보관 || {})[키]) return;
   (구매보관대기[s] = 구매보관대기[s] || {})[키] = { 때:new Date().toISOString(), 자재번호:번호 || '' };
   clearTimeout(구매보관예약[s]);
-  구매보관예약[s] = setTimeout(async () => { const 더 = 구매보관대기[s]; 구매보관대기[s] = {}; const 지금 = 창고본[s]; if(!지금 || !Object.keys(더).length) return;
-    const 새 = { ...(지금.완료보관 || {}), ...더 }; 지금.완료보관 = 새;
-    const { doc, setDoc } = window.fbRead;
-    try{ await setDoc(doc(window.db, ...폼자리, s), { 완료보관:새 }, { mergeFields:['완료보관'] }); }catch(e){ 큰알림('등록완료 보관을 저장하지 못했습니다 — ' + ((e && (e.code || e.message)) || '')); } }, 800);
+  구매보관예약[s] = setTimeout(() => { const 더 = 구매보관대기[s]; 구매보관대기[s] = {}; const 지금 = 창고본[s]; if(!지금 || !Object.keys(더).length) return;
+    지금.완료보관 = { ...(지금.완료보관 || {}), ...더 }; 완료둠(s, 더); }, 800);
 }
 /* v1.55.0 같은 거래처 다른 줄(삭제·가공 줄 뺌)이 같은 자재번호 — 입력폼 그 자재 문서를 이 줄이 넘겼으면 겹침 아님(먼저 등록한 줄) → 다른 줄 이름 · 아니면 '' */
 function 겹줄(s, 키, c){
@@ -1578,7 +1587,7 @@ function 자기완료(s, 키, c, v){
 }
 function 등록상태(s, 키){
   if(뺀키(s, 키)) return null;   /* v1.56.0 납품제품명연결(삭제) 줄 = 자기 등록 없음 */
-  const r = 등록상태원(s, 키), 보 = (((창고본[s] || {}).완료보관) || {})[키];
+  const r = 등록상태원(s, 키), 보 = (((창고본[s] || {}).완료보관) || {})[키] || (완료미룸[s] || {})[키];
   if(r && r.상태==='완료'){ if(!보) 구매보관(s, 키, r.자재번호); return r; }
   if(r && r.상태==='오류') return r;   /* v1.55.0 오류(겹침 등)가 보관보다 먼저 */
   if(보 && !(r && ['대기','진행중'].includes(r.상태))){   /* v1.55.0 보관 = 입력폼에 그 자재번호가 지금도 완료일 때만 */
@@ -1706,7 +1715,14 @@ function 오류목록그리기(){
 async function 폼준비(){
   await 모두받기(); await 연결받기(); await 분류받기(); 준비됨 = true;
   /* v1.7.0 명세서 대조 기준 — 모든 거래처 문서에 남긴다(바뀌었을 때만) */
-  for(const s of 거래처시트들()) if(!기준그대로(s)) await 폼저장(s).catch(못저장);
+  for(const s of 거래처시트들()) await 폼맞춤(s);
+}
+/* v1.113.0 창고의 기준·연결·이력·보내기가 지금 셈과 다름 — 사람이 이 창에서 저장한 뒤면 바로, 아니면 「눌러서 저장」 */
+const 폼다름 = s => 고른값(이력모으기(s)) !== 폼이력[s] || !기준그대로(s);
+async function 폼맞춤(s){
+  const 열 = '폼 ' + s; if(!폼다름(s)){ 맞춤단추.빼기(열); return; }
+  if(맞춤단추.됨()){ await 폼저장(s).catch(못저장); return; }
+  맞춤단추.두기(열, s + ' 단가·연결 기준', () => 폼다름(s) ? 폼저장(s) : null);
 }
 
 /* v1.10.0 채우기 되돌리기 — 방금 채우기 한 번만. 글을 치는 중(입력중)이면 브라우저 글 되돌리기 그대로 */
@@ -2072,7 +2088,7 @@ async function 폼그리기(){
   document.getElementById('양식올리기').onclick = () => 파일.click();
   파일.onchange = () => { const f = 파일.files[0]; 파일.value = ''; if(f) 양식올리기(f); };
   /* 단가이력을 창고에 남긴다(바뀌었을 때만 — 입력작업자가 읽는 자리) */
-  if(고른값(이력모으기(s)) !== 폼이력[s] || !기준그대로(s)) 폼저장(s).catch(못저장);
+  폼맞춤(s);
 }
 
 /* ---------- v1.6.0 거래처 연결 — 영림원 기존 거래처를 그대로 쓴다(사장님 11-16 정정) ----------
@@ -3073,6 +3089,7 @@ function 가공되돌림(s, m, 구매들){   /* → {원장, 값} · null = 줄 
 }
 /* v1.52.0 구매+가공 등록완료 보관 — 여섯 단계 모두 입력폼 완료가 된 때의 값을 _가공품목_{거래처}.완료보관.{열쇠} 에(통째 mergeFields) */
 async function 가공보관바꿈(s, 더, 뺄){
+  if(!뺄){ 가공품목보관[s] = { ...(가공품목보관[s] || {}), ...더 }; return 완료둠(가공품목문서(s), 더); }   /* v1.113.0 */
   const 새 = { ...(가공품목보관[s] || {}), ...(더 || {}) }; for(const k of (뺄 || [])) delete 새[k];
   가공품목보관[s] = 새;
   const { doc, setDoc } = window.fbRead;
@@ -3171,7 +3188,7 @@ async function 가공품목받기(s){
   가공품목[s] = 꼴(v); 가공품목보내기[s] = (v && v.보내기) || null; 가공품목결과[s] = (v && v.결과) || {}; 가공품목보관[s] = (v && v.완료보관) || {};
   if(onSnapshot && !가공품목듣기[s]){ 가공품목듣기[s] = true;
     onSnapshot(자리, x => { const w = x.exists() ? x.data() : null; 가공품목보내기[s] = (w && w.보내기) || null;
-      const 옛결과 = 고른값(가공품목결과[s] || {}); 가공품목결과[s] = (w && w.결과) || {}; const 옛보관 = 고른값(가공품목보관[s] || {}); 가공품목보관[s] = (w && w.완료보관) || {};
+      const 옛결과 = 고른값(가공품목결과[s] || {}); 가공품목결과[s] = (w && w.결과) || {}; const 옛보관 = 고른값(가공품목보관[s] || {}); 가공품목보관[s] = { ...((w && w.완료보관) || {}), ...(완료미룸[가공품목문서(s)] || {}) };
       const 새 = 꼴(w), 바뀜 = !가공품목저장중[s] && !미저장.has('가공품목:' + s) && 고른값([...새]) !== 고른값([...가공품목[s]]);
       if(바뀜) 가공품목[s] = 새;   /* v1.59.6 아직 안 쓴 고침(저장 예약 중)이 있으면 창고 옛 줄로 덮지 않음 — 고치기 뒤 원장을 고르면 보관 쓰기 알림이 옛 줄로 덮어 고른 원장이 버려지던 것 */
       if((바뀜 || 옛결과 !== 고른값(가공품목결과[s]) || 옛보관 !== 고른값(가공품목보관[s])) && 고른===s) 완료갈음(); }, () => {}); }   /* 다른 창·기기 · 입력폼 결과 */
@@ -3341,7 +3358,7 @@ async function 보냄누름(s){
   try{
     const { doc, getDoc, setDoc } = window.fbRead, 자리 = doc(window.db, ...폼자리, 가공품목문서(s));
     const d = await getDoc(자리), v = d.exists() ? d.data() : {};   /* 누르기 직전 창고의 보내기·결과 */
-    가공품목보내기[s] = v.보내기 || null; 가공품목결과[s] = v.결과 || {}; 가공품목보관[s] = v.완료보관 || {};
+    가공품목보내기[s] = v.보내기 || null; 가공품목결과[s] = v.결과 || {}; 가공품목보관[s] = { ...(v.완료보관 || {}), ...(완료미룸[가공품목문서(s)] || {}) };
     const 합 = 보냄합(s);
     if(!합) 큰알림('보내지 못했습니다 — 자료를 다 받지 못함');
     else if(합.바뀐.size){

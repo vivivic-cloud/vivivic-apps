@@ -14,7 +14,8 @@ for(let n = 0; n < 500; n++){ const a = Array.from({ length:12 }, () => Math.ran
 
 /* 2. 결과 견줌 — 칸 차례 무관, 값이 다르면 다름 · 등록저장 = 저장한 문서의 줄만 */
 const c = vm.createContext({ console });
-vm.runInContext(사이(폼, 'function bdMineMap(', 'function yinFlowRows(') + 사이(폼, 'function resSame(', 'function bdResOf(') + 사이(폼, 'function yinResSync(){', 'var yinDraw=') + `
+vm.runInContext(사이(폼, 'function bdMineMap(', 'function yinFlowRows(') + 사이(폼, 'function resSame(', 'function bdResOf(') + 사이(폼, 'function yinResSync(){', 'var yinDraw=') + 사이(폼, 'function 미룸(', 'function bdRedraw(') + `
+  var window={},머리없음=false,BYKEY={items:{title:'품목'}};
   var db={pubSet:1},YIN_ST={},WERR={},씀=[],data={items:[]},YIN_SRC='영림원품목등록',YIN=[{id:'품목',key:'items'}],D={'결과':{}};
   function yinDoc(){return D;}function mixRows(){return data.items.map(function(d){return {'열쇠':d.k};});}
   function bdOld(){return 0;}
@@ -23,6 +24,9 @@ const 돌 = (옛, 줄, 만) => { c.옛 = 옛; c.줄 = 줄; c.만 = 만; return v
 const 줄 = [{ id:'1', k:'가', s:'완료', t:'t1' }, { id:'2', k:'나', s:'대기', t:'t2' }], 가 = { 때:'t1', 이유:'', 상태:'완료' };
 assert.equal(돌({ 가 }, 줄, null), '나', '칸 차례만 다름 = 안 씀');
 assert.equal(돌({ 가:{ ...가, 때:'t0' } }, 줄, null), '가,나'); assert.equal(돌({ 가:{ ...가, 때:'t0' } }, 줄, { 2:1 }), '나', '방금 저장한 줄만');
+/* v621 화면을 여는 것만으로는 안 씀 · 이 창에서 저장한 뒤 = 전과 같음 · 머리없음(등록저장) = 늘 씀 */
+const 문 = 됨 => { const 둔 = []; c.window.맞춤단추 = { 됨:() => 됨, 두기:k => 둔.push(k), 빼기:() => {} }; const 쓴 = 돌({ 가 }, 줄, null); return [쓴, 둔.length]; };
+assert.deepEqual(문(false), ['', 1], '열기만 = 안 씀'); assert.deepEqual(문(true), ['나', 0]); vm.runInContext('머리없음=true', c); assert.deepEqual(문(false), ['나', 0]); vm.runInContext('머리없음=false;window={}', c);
 
 /* 3. 보낸 묶음 수(v2.417.0 · 입력폼 v602) — 저장소는 묶음을 한 줄로 세워 처리하므로 묶음 수 = 걸리는 때. 아래 한도를 넘으면 다시 느려진 것 */
 const 가짜 = (못 = () => null) => { const S = { 묶:[], 낱:[] }, 써 = (모, 문) => { const e = 못(모, 문); if(e) throw e; };
