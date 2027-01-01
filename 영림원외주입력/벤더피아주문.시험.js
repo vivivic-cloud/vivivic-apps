@@ -14,4 +14,5 @@ A.equal(V.계획([O[7]],M,{'쿠팡':'네이버'},{}).판매.length,1);A.equal(V.
 /* 넣은 뒤 다시 불러옴 = 늘어난 만큼만 대기 · 빠진 주문은 확인 필요 */
 var R={'판매|1':{s:'완료',no:'N1'},'판매|99':{s:'완료'}};R[P.세트[0].k]={s:'완료',수량:2,no:'S1'};
 var Q=V.계획(O,M,{},R);A.deepEqual(Q.세트.map(function(x){return [x.q,x.s];}),[[2,'완료'],[1,'대기'],[1,'대기']]);A.equal(Q.판매[0].s,'완료');A.equal(Q.보류[Q.보류.length-1].o[0],'99');
+A.deepEqual(V.미등록(P.보류,M),{코드:['x','WAIT'],처:['W1','W3']});
 console.log('통과');

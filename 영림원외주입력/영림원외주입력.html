@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v623 -->
+<!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v624 -->
+<!-- v624(2027-01-01): 사용자 「새로운 상품이 벤더피아에 등록되었다 그러면 어떻게 되지?」 — 물류 「벤더피아 새 상품」(벤더피아상품.js) · 벤더피아 주문 확인 필요에서 바로 잇기 -->
 <!-- v623(2027-01-01): 사용자 「우선 벤더피아에서 주문 불러오기 버튼으로 주문을 불러올 수 있는 자리를 만들고」 — 물류 「벤더피아 주문」(벤더피아주문.js) -->
 <!-- v622(2027-01-01): 사용자 「… 여러 메뉴로 나뉜 제품 등록은 아직 계획입니다. 고쳐」 — 제품별에서 제품 하나를 골라 품목·재공품·BOM·공정흐름·소요자재·워크센터·외주계약을 탭으로 오가며 등록·수정(「이 제품 등록·수정」 · 「새 제품 등록」), 등록 중 제품도 보임. 입력 칸·검사·저장은 원래 메뉴 것 그대로. -->
 <!-- v621(2027-01-01): 사용자 「구매납품입력과 보드매입현황 등은 아직 열기만 해도 저장될 수 있습니다. 고쳐」 — 메뉴를 여는 것만으로는 안 씀. 결과·완료 목록 사본 = 이 창에서 등록 자료를 저장한 뒤(전과 같음) 또는 「눌러서 저장」 · 발주수정 저절로 = 이 창에서 저장한 구매납품만, 지난 것은 「발주수정」 단추(shared/맞춤단추.js) -->
@@ -639,7 +640,7 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">VIVIVIC</div>
-    <span class="ver">v623</span>
+    <span class="ver">v624</span>
     <a class="btn small" id="vpback" href="https://vendorpia.com/index.aspx" hidden>← 뒤로</a>   <!-- v617 벤더피아연동에서 열었을 때만 -->
     <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="navup" aria-controls="nav">메뉴</button>   <!-- v587 폰만 — 메뉴 목록으로 -->
@@ -690,7 +691,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
 <script src="명세묶음.js?v=563"></script><script src="거래명세서.js?v=605"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
-<script src="../발주역입력/벤더피아실시간.js?v=27-01-01"></script><script src="../shared/벤더피아업데이트.js?v=3"></script><script src="../shared/돈자리.js?v=1"></script><script src="이카운트연동.js?v=2"></script><script src="벤더피아주문.js?v=2"></script><script src="../shared/맞춤단추.js?v=1"></script><script src="입력폼.js?v=623"></script>
+<script src="../발주역입력/벤더피아실시간.js?v=27-01-01b"></script><script src="../shared/벤더피아업데이트.js?v=3"></script><script src="../shared/돈자리.js?v=1"></script><script src="이카운트연동.js?v=2"></script><script src="../발주역입력/수입상품등록.js?v=27-01-01"></script><script src="벤더피아주문.js?v=3"></script><script src="벤더피아상품.js?v=1"></script><script src="../shared/맞춤단추.js?v=1"></script><script src="입력폼.js?v=624"></script>
 <script src="../발주역입력/칸넓이.js?v=7"></script><script src="../발주역입력/드롭끝.js?v=4"></script><script src="../발주역입력/표입력.js?v=22"></script>   <!-- v379 거래처 체크 고르기 창 -->   <!-- v352 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table', 묶음:() => document.body.dataset.step || '', 꾹:true });</script>
 <script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=3"></script>

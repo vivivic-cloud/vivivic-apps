@@ -57,6 +57,14 @@ function 계획(주문,M,몰,결과){
   return {세트:세줄,판매:판,보류:보};
 }
 
+/* 확인 필요 중 영림원에 없는 단품·세트 품번과 그 매입처(CS 주문은 나간 단품이 상품 구성과 다를 수 있어 단품만) */
+function 미등록(보,M){
+  var 코={},처={};
+  보.forEach(function(x){var L=x.o[6]||[],c=lo(x.o[3]),없=L.filter(function(y){return y[0]&&!M.품목[lo(y[0])];}),세=!x.o[1]&&c&&L.length>1&&!M.세트[c];
+    없.forEach(function(y){코[y[0]]=1;if(y[3])처[y[3]]=1;});if(세){코[x.o[3]]=1;L.forEach(function(y){if(y[3])처[y[3]]=1;});}});
+  return {코드:Object.keys(코),처:Object.keys(처).sort()};
+}
+
 /* ---------- 화면 ---------- */
 var 탭들=[['주문','주문'],['세트','1. 세트 입고'],['판매','2. 판매 출고'],['보류','확인 필요'],['몰','몰 거래처']];
 var S={날:'',탭:'주문',q:'',max:300,까:''},그=null,늦=0,바쁨=false;
@@ -67,7 +75,7 @@ function 판(o){
   if(!S.날)S.날=오늘();
   var day=h('input',{type:'date',value:S.날,'aria-label':'배송출발일',style:'width:auto',on:{change:function(){if(!day.value||바쁨){day.value=S.날;return;}S.날=day.value;S.까='';읽기();}}});
   var get=h('button',{type:'button',class:'btn primary',on:{click:받기}},'벤더피아에서 주문 불러오기');
-  var tabs=h('div',{class:'wcpicks stktabs',role:'tablist','aria-label':'보기'}),sub=h('div',{class:'wcpicks stktabs'}),info=h('div',{class:'lsinfo'}),tw=h('div',{class:'tw'}),more=h('div',{}),hb=o.hbar(tw);
+  var tabs=h('div',{class:'wcpicks stktabs',role:'tablist','aria-label':'보기',style:'margin-top:12px'}),sub=h('div',{class:'wcpicks stktabs'}),info=h('div',{class:'lsinfo'}),tw=h('div',{class:'tw'}),more=h('div',{}),hb=o.hbar(tw);
   var inp=h('input',{type:'search',value:S.q,placeholder:'찾기','aria-label':'찾기',on:{input:function(){S.q=inp.value;S.max=300;draw();}}});
   var id=function(){return 'd'+S.날.replace(/-/g,'');},C=function(i){return o.db().collection('erp_vporders').doc(i);};
   function 읽기(){var 날=S.날;T=null;읽은='';err='';draw();
@@ -113,6 +121,7 @@ function 판(o){
     sub.replaceChildren.apply(sub,Object.keys(까).sort(function(a,b){return 까[b]-까[a];}).map(function(w){var on=S.까===w;return h('button',{type:'button',class:'btn small wcpick'+(on?' primary':''),'aria-pressed':on?'true':'false',on:{click:function(){S.까=on?'':w;S.max=300;draw();}}},w+' '+까[w]);}));
     var qw=S.q.trim().toLowerCase().split(/\s+/).filter(Boolean),글=function(v){return Array.isArray(v)?v.map(글).join(' '):v&&v.nodeType?v.textContent:t(v);};
     if(qw.length)줄=줄.filter(function(r){var a=(S.탭==='몰'?t(r[0]):r.map(글).join(' ')).toLowerCase();return qw.every(function(w){return a.indexOf(w)>=0;});});
+    if(S.탭==='보류'){var 없는=미등록(P.보류,M);if(없는.코드.length)sub.append(h('button',{type:'button',class:'btn small primary',on:{click:function(){o.새상품(S.날+' 주문',없는.코드,없는.처);}}},'없는 상품 대기로 넣기 '+없는.코드.length));}
     tw.replaceChildren(h('table',{},h('thead',{},h('tr',{},머리.map(function(x){return h('th',{},x);}))),h('tbody',{},줄.length?줄.slice(0,S.max).map(function(r){return h('tr',{},r.map(function(v){return h('td',{},v&&v.nodeType||Array.isArray(v)?v:t(v));}));}):h('tr',{},h('td',{colspan:머리.length},'없습니다.')))));
     more.replaceChildren(줄.length>S.max?h('button',{type:'button',class:'btn small',on:{click:function(){S.max+=500;draw();}}},'더 보기 '+(줄.length-S.max)+'건'):'');
   }
@@ -121,6 +130,6 @@ function 판(o){
   if(바쁨)get.disabled=day.disabled=true;
   읽기();return box;
 }
-var 밖={판:판,다시:function(){if(그)그();},자료:자료,계획:계획};
+var 밖={판:판,다시:function(){if(그)그();},자료:자료,계획:계획,미등록:미등록};
 if(typeof module!=='undefined'&&module.exports)module.exports=밖;else root.벤더피아주문=밖;
 })(typeof window!=='undefined'?window:this);

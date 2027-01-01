@@ -700,6 +700,52 @@ const VP_DATA = (() => {
     }
     return 이름;
   }
+  const 찾기읽기 = async (url, opt) => { const t = await (await 벤더피아받기(url, { credentials: "include", ...opt }, "사람")).text(); return new DOMParser().parseFromString(t, "text/html"); };
+  const 찾기화면 = async (url, 칸들) => {
+    const src = await 찾기읽기(url), 칸 = (id) => src.getElementById(id);
+    if (!칸("btnSearch")) throw Object.assign(new Error("로그인"), { 로그인: false });
+    const 값 = (id, 글) => { const o = [...칸(id).options].find((x) => x.text.trim() === 글); if (!o) throw new Error("벤더피아 찾기 칸에 " + 글 + " 없음"); return o.value; };
+    const 묻 = async (from, to, 고르기) => {
+      const fd = formData(src), b = 칸("btnSearch").name;
+      fd.set(칸("dcStartDt").name, from); fd.set(칸("dcEndDt").name, to); fd.set(칸("ddlRowCnt").name, 값("ddlRowCnt", "700"));
+      for (const [id, v] of Object.entries(고르기)) fd.set(칸(id).name, v);
+      fd.append(b + ".x", "5"); fd.append(b + ".y", "5");
+      const d = await 찾기읽기(url, { method: "POST", body: fd }), 줄 = [...d.querySelectorAll("tr")], 맞 = (h) => 칸들.every(([이름]) => h.includes(이름));
+      const 머리줄 = 줄.find((tr) => tr.cells.length > 15 && 맞([...tr.cells].map((c) => c.textContent.trim())));
+      if (!머리줄) { if (d.getElementById("txtID")) throw Object.assign(new Error("로그인"), { 로그인: false }); throw new Error("벤더피아 표의 칸이 바뀌었습니다."); }
+      const h = [...머리줄.cells].map((c) => c.textContent.trim()), 자리 = 칸들.map(([이름, 끝]) => 끝 ? h.lastIndexOf(이름) : h.indexOf(이름));
+      return 줄.filter((tr) => tr !== 머리줄 && tr.cells.length === h.length && !tr.querySelector("th")).map((tr) => 자리.map((i) => tr.cells[i].textContent.trim()));
+    };
+    return { 값, 이름들: (id) => [...칸(id).options].map((x) => x.text.trim()).filter((x) => x && x !== "전체"), 나눠: async (from, to, 고르기, 가름, 만) => {
+      const 다 = await 묻(from, to, 고르기);
+      if (다.length < 700) return 다;
+      const 모 = [];
+      for (const o of [...칸(가름).options].filter((x) => x.text.trim() !== "전체" && (!만 || 만.has(x.text.trim())))) {
+        const r = await 묻(from, to, { ...고르기, [가름]: o.value });
+        if (r.length >= 700) throw new Error("벤더피아 목록이 700줄을 넘음: " + o.text.trim());
+        모.push(...r);
+      }
+      if (!만 && 모.length < 700) throw new Error("벤더피아 목록을 나눠 받지 못함");
+      return 모;
+    } };
+  };
+  /* 2027-01-01 입력폼 「벤더피아 새 상품」 — 매입처마다 {매입처, 단품:[[단품코드,단품명,매입처,분류,판매상태]…], 상품:[[상품코드,상품명,판매상태,[단품코드…],[매입처…]]…]}. 같은 단품이 둘이면 코드도 두 번. 금액은 안 받음. 조회만 */
+  async function 새상품받기(매입처들, 알림) {
+    foreground++;
+    try {
+      const 단 = await 찾기화면("/System/Master/goods.aspx", [["단품코드"], ["단품명"], ["매입처명"], ["단품분류"], ["판매상태"]]);
+      const 상 = await 찾기화면("/System/Master/salesGoods.aspx", [["상품코드"], ["상품명"], ["판매상태"], ["단품코드"], ["매입처명"]]);
+      const 들 = 단.이름들("ddlSupplier"), 자료 = [], 못받음 = 매입처들.filter((v) => !들.includes(v)), 받을 = 매입처들.filter((v) => 들.includes(v)), d = new Date(), 오늘 = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+      for (const [i, 매입처] of 받을.entries()) {
+        알림("새 상품을 받는 중… " + (i + 1) + "/" + 받을.length);
+        const 단품 = await 단.나눠("2015-01-01", 오늘, { ddlSupplier: 단.값("ddlSupplier", 매입처) }, "ddlStatus");
+        const 줄 = await 상.나눠("2015-01-01", 오늘, { ddlSupplier: 상.값("ddlSupplier", 매입처) }, "ddlStore"), 본 = new Set(), 상품 = [];
+        for (const [코드, 명, 상태, 단품들, 처들] of 줄) { const 조 = (v) => v.split("+").map((x) => x.trim()), x = [코드, 명, 상태, 조(단품들), 조(처들)], k = JSON.stringify([코드, 상태, x[3], x[4]]); if (!본.has(k)) { 본.add(k); 상품.push(x); } }
+        자료.push({ 매입처, 단품, 상품 });
+      }
+      return { 로그인: true, 매입처들: 들, 못받음, 자료 };
+    } catch (e) { if (e.로그인 === false) return { 로그인: false }; throw e; } finally { foreground--; }
+  }
   /* 2027-01-01 [입력폼 벤더피아 주문] `{__vp:"출고주문찾기", 표, 날}` → `{__vp:"출고주문답", 표, 로그인, 주문, 까닭}`. 조회만. 그날(배송출발일) 나간 주문.
      주문 = [[주문번호(벤더피아 안 번호), CS, 몰, 상품코드, 상품명, 수량, [[단품코드, 단품명, 수량, 매입처]…]]…]
      배송관리(주문·단품) + 마감관리(매입처, 배송번호로 이음) + 주문관리(상품코드, 주문등록일마다 — 배송관리에는 상품코드가 없고 같은 이름의 상품코드가 여럿이라 이름으로 못 찾음).
@@ -707,43 +753,14 @@ const VP_DATA = (() => {
      ⚠ 여기에 `쉬기`(타이머)를 넣지 말 것 — 이 탭은 숨어 있어 크롬이 타이머를 1분까지 늦춘다. */
   async function 출고주문받기(날, 알림) {
     if (!/^\d{4}-\d\d-\d\d$/.test(날)) throw new Error("날짜가 이상함");
-    const 읽 = async (url, opt) => { const t = await (await 벤더피아받기(url, { credentials: "include", ...opt }, "사람")).text(); return new DOMParser().parseFromString(t, "text/html"); };
-    const 화면 = async (url, 칸들) => {
-      const src = await 읽(url), 칸 = (id) => src.getElementById(id);
-      if (!칸("btnSearch")) throw Object.assign(new Error("로그인"), { 로그인: false });
-      const 값 = (id, 글) => { const o = [...칸(id).options].find((x) => x.text.trim() === 글); if (!o) throw new Error("벤더피아 찾기 칸에 " + 글 + " 없음"); return o.value; };
-      const 묻 = async (from, to, 고르기) => {
-        const fd = formData(src), b = 칸("btnSearch").name;
-        fd.set(칸("dcStartDt").name, from); fd.set(칸("dcEndDt").name, to); fd.set(칸("ddlRowCnt").name, 값("ddlRowCnt", "700"));
-        for (const [id, v] of Object.entries(고르기)) fd.set(칸(id).name, v);
-        fd.append(b + ".x", "5"); fd.append(b + ".y", "5");
-        const d = await 읽(url, { method: "POST", body: fd }), 줄 = [...d.querySelectorAll("tr")], 맞 = (h) => 칸들.every(([이름]) => h.includes(이름));
-        const 머리줄 = 줄.find((tr) => tr.cells.length > 15 && 맞([...tr.cells].map((c) => c.textContent.trim())));
-        if (!머리줄) { if (d.getElementById("txtID")) throw Object.assign(new Error("로그인"), { 로그인: false }); throw new Error("벤더피아 표의 칸이 바뀌었습니다."); }
-        const h = [...머리줄.cells].map((c) => c.textContent.trim()), 자리 = 칸들.map(([이름, 끝]) => 끝 ? h.lastIndexOf(이름) : h.indexOf(이름));
-        return 줄.filter((tr) => tr !== 머리줄 && tr.cells.length === h.length && !tr.querySelector("th")).map((tr) => 자리.map((i) => tr.cells[i].textContent.trim()));
-      };
-      return { 값, 나눠: async (from, to, 고르기, 가름, 만) => {
-        const 다 = await 묻(from, to, 고르기);
-        if (다.length < 700) return 다;
-        const 모 = [];
-        for (const o of [...칸(가름).options].filter((x) => x.text.trim() !== "전체" && (!만 || 만.has(x.text.trim())))) {
-          const r = await 묻(from, to, { ...고르기, [가름]: o.value });
-          if (r.length >= 700) throw new Error("벤더피아 목록이 700줄을 넘음: " + o.text.trim());
-          모.push(...r);
-        }
-        if (!만 && 모.length < 700) throw new Error("벤더피아 목록을 나눠 받지 못함");
-        return 모;
-      } };
-    };
     foreground++;
     try {
       알림("그날 나간 단품을 받는 중…");
-      const 배 = await 화면("/System/Delivery/firmDvList.aspx", [["CS"], ["주문번호", 1], ["상품명"], ["몰"], ["상태"], ["배송번호"], ["주문등록일"], ["단품코드"], ["단품명"], ["수량"]]);
+      const 배 = await 찾기화면("/System/Delivery/firmDvList.aspx", [["CS"], ["주문번호", 1], ["상품명"], ["몰"], ["상태"], ["배송번호"], ["주문등록일"], ["단품코드"], ["단품명"], ["수량"]]);
       const 단품들 = await 배.나눠(날, 날, { ddlDayGb: 배.값("ddlDayGb", "배송출발일") }, "ddlDeliveryCo");
       if (!단품들.length) return { 로그인: true, 주문: [] };
       알림("단품별 매입처를 받는 중…");
-      const 마 = await 화면("/System/Delivery/closeList.aspx", [["배송번호"], ["단품코드"], ["매입처"]]);
+      const 마 = await 찾기화면("/System/Delivery/closeList.aspx", [["배송번호"], ["단품코드"], ["매입처"]]);
       const 매입처 = new Map((await 마.나눠(날, 날, {}, "ddlDeliveryCo")).map((r) => [r[0] + "|" + r[1], r[2]]));
       const 주문 = new Map(), 물을 = new Map();
       for (const [cs, 번, 명, 몰, 상태, 배송, 등록, 코드, 단명, 수] of 단품들) {
@@ -751,7 +768,7 @@ const VP_DATA = (() => {
         주문.get(번)[6].push([코드, 단명, Number(수.replace(/,/g, "")) || 0, 매입처.get(배송 + "|" + 코드) || ""]);
         const k = 등록.slice(0, 10) + "|" + 상태; if (!물을.has(k)) 물을.set(k, [등록.slice(0, 10), 상태, new Set()]); 물을.get(k)[2].add(몰);
       }
-      const 판 = await 화면("/System/Sales/orderMst.aspx", [["주문번호"], ["상품코드"], ["수량"]]);
+      const 판 = await 찾기화면("/System/Sales/orderMst.aspx", [["주문번호"], ["상품코드"], ["수량"]]);
       let i = 0;
       for (const [등록, 상태, 몰들] of 물을.values()) {
         알림("주문을 받는 중… " + (++i) + "/" + 물을.size);
@@ -790,6 +807,11 @@ const VP_DATA = (() => {
       if (e.data.__vp === "출고주문찾기") {
         const 답 = (x) => { try { e.source.postMessage({ __vp: "출고주문답", 표, ...x }, 깃집); } catch (er) {} };
         출고주문받기(String(e.data.날 || ""), (말) => 답({ 말 })).then(답, (er) => 답({ 로그인: null, 까닭: String(er && er.message || er).slice(0, 80) }));
+        return;
+      }
+      if (e.data.__vp === "새상품찾기") {
+        const 답 = (x) => { try { e.source.postMessage({ __vp: "새상품답", 표, ...x }, 깃집); } catch (er) {} };
+        새상품받기((Array.isArray(e.data.매입처들) ? e.data.매입처들 : []).map(String).slice(0, 200), (말) => 답({ 말 })).then(답, (er) => 답({ 로그인: null, 까닭: String(er && er.message || er).slice(0, 80) }));
         return;
       }
       if (e.data.__vp === "구매발주") {
