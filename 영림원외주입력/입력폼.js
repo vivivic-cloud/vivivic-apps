@@ -1267,15 +1267,38 @@ var STEPS=[
   F('ccode','세트구성품번','text',{mono:1}),
   F('cspec','세트구성품규격','text'),
   F('cunit','구성품단위','text',{req:1,def:'EA'}),
-  F('qty','구성품수량','number',{req:1,step:'any'}),
-  F('ratio','단가 비율','number',{step:'any'}),
+  F('qty','구성품수량','number',{req:1,step:'any',valid:impPosErr('구성품수량')}),
+  F('ratio','단가 비율','number',{step:'any',valid:purNumErr('단가 비율')}),
   F('wh','기본창고','text')
  ],
  nameK:'pcode',dupLab:'세트품번',dupKey:function(v){return vpKey(v.pcode);},saveCheck:setDup,
  recTitle:function(r){return r.pname||r.pcode;},
  subt:function(r){return [r.pcode,(r.rows||[]).map(function(x){return (x.ccode||x.cname)+(Number(x.qty)>1?' ×'+x.qty:'');}).join(' + ')].filter(Boolean).join(' · ');}}
 ];
-var BYKEY={};STEPS.forEach(function(s){BYKEY[s.key]=s;});
+var BYKEY={};STEPS.forEach(function(s){BYKEY[s.key]=s;
+  if(chkStep(s))s.fields.concat(s.rowFields||[]).forEach(function(f){if(f.type==='date'||f.type==='number')f.chk=1;});});
+/* v624 구매·수입·생산·세트구성품: 없는 날짜·숫자 아닌 글자를 말없이 빈칸·다른 값으로 저장하지 않게 막음(폼·일괄 「모두 저장」·앞 문서 고르기) */
+function chkStep(s){return s.page==='구매'||s.page==='수입'||s.page==='생산'||s.key==='setitems';}
+function dateBad(v){
+  var t=String(v==null?'':v).trim();if(!t||t==='9999-12-31')return '';
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(t),d=m?new Date(Date.UTC(+m[1],m[2]-1,+m[3])):null;
+  if(!d||d.getUTCMonth()!==m[2]-1||d.getUTCDate()!==+m[3])return '「'+t+'」은(는) 없는 날짜입니다.';
+  return +m[1]<2000||+m[1]>2099?'「'+t+'」 연도를 확인해 주세요.':'';
+}
+function numBad(v){
+  var t=String(v==null?'':v).trim();if(!t)return '';
+  if(!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t))return '「'+t+'」은(는) 숫자가 아닙니다.';
+  return Math.abs(Number(t))<1e15?'':'「'+t+'」은(는) 너무 큰 숫자입니다.';
+}
+function valBad(f,v){if(!f.chk||isEmpty(v))return '';var e=f.type==='date'?dateBad(v):numBad(v);return e?f.label+': '+e:'';}
+function errSay(e){return e==='필수 항목입니다.'?'필수 항목이 비어 있습니다.':e;}
+/* 일괄 목록 한 건 — 머리 칸과 줄 칸 */
+function recValBad(s,v){
+  if(!chkStep(s))return '';
+  var a=s.fields.map(function(f){return valBad(f,v[f.k]);});
+  if(s.rowFields)bulkRows(s,v.rows).forEach(function(o){s.rowFields.forEach(function(f){a.push(valBad(f,o[f.k])||(f.chk&&f.valid?f.valid(o[f.k]):''));});});
+  return a.filter(Boolean)[0]||'';
+}
 
 /* ---------- machine-readable ERP route, embedded in every saved record ---------- */
 var PAGE_NAMES={'수입':'구매/수입 · [수입] 수입관리','구매':'구매/수입 · [구매] 구매·입고','생산':'생산/외주','물류':'물류 · [물류] 기본정보'};   /* v235 물류 = 세트구성품등록 */   /* v99 페이지 입구 = 영림원 메뉴그룹·프로세스 글자 그대로. page 값(수입·구매·생산)은 코드 안 구분자라 그대로 */
@@ -1695,6 +1718,12 @@ function makeField(f,scope){
     if(f.mono)ctl.style.fontFamily='var(--mono)';
     wrap.append(lab(),ctl);
     getter=function(){return ctl.value.trim();};setter=function(v){ctl.value=v==null?'':v;};focusEl=ctl;
+    if(f.chk){   /* v624 날짜·숫자 칸은 잘못된 글자를 넣으면 브라우저가 빈칸으로 만든다 — 그 글자를 기억해 저장 때 알린다(칸을 만지면 잊음) */
+      var raw='';
+      getter=function(){return ctl.value.trim()||raw;};
+      setter=function(v){ctl.value=v==null?'':v;raw=ctl.value===''&&v!=null?String(v).trim():'';};
+      ctl.addEventListener('input',function(e){if(ctl.value!==''||e.isTrusted)raw='';});ctl.addEventListener('keydown',function(e){if(e.key!=='Tab'&&e.key!=='Enter')raw='';});
+    }
   }
   var errEl=h('div',{class:'err',hidden:true,role:'alert'});
   var warnEl=h('div',{class:'hint warn',hidden:true});
@@ -1755,6 +1784,9 @@ function makeField(f,scope){
     bindSib:function(g){sibGet=g;},relist:function(){if(f.pvBy&&ctl&&ctl.tagName==='SELECT')setter(getter(),ctl.value===DIRECT);},   /* v262 */   /* v22 「새 공정 추가」를 고름 */
     setHint:function(t,ph){if(hintEl)hintEl.textContent=t||f.hint;var pe=other||(ctl&&ctl.tagName==='INPUT'&&ctl.type==='text'?ctl:null);if(pe)pe.placeholder=ph||(other?f.newPh||f.ph||'직접 입력':f.ph||'');},   /* v41 분류 자재 규칙 안내 */
     isBad:function(){return !!ctl&&!!ctl.selectedOptions&&!!ctl.selectedOptions[0]&&ctl.selectedOptions[0].hasAttribute('data-bad');},   /* v22 목록 밖 값(미등록) */
+    err:function(req){   /* v624 이 칸의 잘못(없으면 '') */
+      var v=getter();if(f.chk&&isEmpty(v)&&ctl&&ctl.validity&&ctl.validity.badInput)return f.label+': '+(f.type==='date'?'없는 날짜이거나 덜 적은 날짜입니다.':'숫자로 읽을 수 없는 값입니다.');
+      return valBad(f,v)||(req&&isEmpty(v)?'필수 항목입니다.':'');},
     setError:function(m){errEl.hidden=!m;errEl.textContent=m||'';if(ctl)ctl.classList.toggle('bad',!!m);},
     reset:function(){setter(f.def!=null?f.def:(f.type==='check'?false:(f.type==='multi'?[]:'')));warnEl.hidden=true;api.setError('');},
     focus:function(){if(focusEl)focusEl.focus();}};
@@ -1963,8 +1995,8 @@ function buildForm(step){
       var bad=0,first=null,fmt='';
       headFields.forEach(function(x){
         var need=x.f.req||(x.f.reqIf&&x.f.reqIf(vals));
-        var miss=need&&isEmpty(vals[x.f.k]);
-        var wrong=!miss&&x.f.valid?x.f.valid(vals[x.f.k]):'';   /* 모양 검사(v12 사업자번호) */
+        var vb=x.err(),miss=need&&!vb&&isEmpty(vals[x.f.k]);
+        var wrong=vb||(!miss&&x.f.valid?x.f.valid(vals[x.f.k]):'');   /* 모양 검사(v12 사업자번호) */
         x.setError(miss?'필수 항목입니다.':wrong);if(miss||wrong){bad++;first=first||x;if(!miss)fmt=fmt||wrong;}
       });
       var out=normVals(step,vals);
@@ -1975,8 +2007,8 @@ function buildForm(step){
           var touched=Object.keys(o).some(function(k){var d=r.fields.filter(function(x){return x.f.k===k;})[0].f.def;return !isEmpty(o[k])&&o[k]!==false&&o[k]!==d;});
           if(!touched&&rows.length>1){r.fields.forEach(function(x){x.setError('');});return;}
           r.fields.forEach(function(x){
-            var miss=x.f.req&&isEmpty(o[x.f.k]);
-            var wrong=!miss&&x.f.valid?x.f.valid(o[x.f.k]):'';   /* v19 공정흐름유형 공정: 등록된 것만 */
+            var vb=x.err(),miss=x.f.req&&!vb&&isEmpty(o[x.f.k]);
+            var wrong=vb||(!miss&&x.f.valid?x.f.valid(o[x.f.k]):'');   /* v19 공정흐름유형 공정: 등록된 것만 */
             if(!miss&&!wrong&&x.isBad&&x.isBad())wrong='저장된 공정 목록에 없습니다. 이름을 고치거나 「새 공정 추가」로 넣으세요.';   /* v22 */
             if(!miss&&!wrong&&x.f.strictNew&&x.isNew()&&/-/.test(o[x.f.k]))wrong='공정 이름에 「-」를 쓸 수 없습니다.';
             x.setError(miss?'필수 항목입니다.':wrong);if(miss||wrong){bad++;first=first||x;if(!miss)fmt=fmt||wrong;}
@@ -3801,8 +3833,8 @@ function impChainFn(key){
   function saveIt(){
     if(!db){msg.textContent='저장소에 연결되지 않아 저장할 수 없습니다.';msg.className='msg bad';return;}
     var date=fDate.get(),no=purTrim(fNo.get()),rateBad=date?rateFromErr(prev,date):'';
-    fDate.setError(date?'':'필수 항목입니다.');fNo.setError(no?'':'필수 항목입니다.');rateSync();
-    if(!date||!no||rateBad){msg.textContent=rateBad&&date&&no?rateBad:'필수 항목이 비어 있습니다.';msg.className='msg bad';return;}
+    var de=fDate.err(1);fDate.setError(de);fNo.setError(no?'':'필수 항목입니다.');rateSync();
+    if(de||!no||rateBad){msg.textContent=de?errSay(de):rateBad&&no?rateBad:'필수 항목이 비어 있습니다.';msg.className='msg bad';return;}
     var noLab=s.fields.filter(function(f){return f.k===c.myK;})[0].label;
     if((data[key]||[]).some(function(r){return r.status!=='오류'&&purTrim(r[c.myK])===no;})){msg.textContent=noLab+' 「'+no+'」 이(가) 이미 있습니다 — 저장하지 않았습니다.';msg.className='msg bad';return;}
     var p=prev;busy=true;draw();drawWho();msg.textContent='저장하는 중입니다.';msg.className='msg';
@@ -3811,7 +3843,7 @@ function impChainFn(key){
       if(old){stop(old);return;}
       p=impPrevOf(key,p);
       if(impNextOf(key,p).length){stop('이 '+c.noLab+' 은(는) 그 사이 저장되었습니다. 저장하지 않았습니다.');return;}
-      var rt=rateFrom(p,date);if(rt==null){stop(rateFromErr(p,date));return;}
+      var rt=rateFrom(p,date),re=rateFromErr(p,date);if(re){stop(re);return;}   /* v624 KRW 는 환율이 없어도 됨(수입Order·BL 과 같게) */
       var doc={pono:p.pono,vendor:p.vendor,term:p.term,cur:p.cur,rate:rt,rows:(p.rows||[]).map(function(o){return Object.assign({},o);}),status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(s)};
       doc[c.idK]=p.id;if(c.noK!=='pono')doc[c.noK]=p[c.noK];doc[c.dateK]=date;doc[c.myK]=no;
       return db.collection('erp_'+key).add(doc).then(function(ref){
@@ -3830,8 +3862,8 @@ function impChainFn(key){
   };
   fn.take=function(recs,done){   /* 양식 한 번호 = 한 건 */
     done(xlGroup(recs,c.noK).map(function(g){
-      var a=impChainOpen(key).filter(function(r){return purTrim(r[c.noK])===g.no;})[0],used=!a&&(data[c.prev]||[]).some(function(r){return purTrim(r[c.noK])===g.no;}),rc=g.recs[0];
-      return {label:[g.no||'('+c.noLab+' 없음)',rc[c.dateK],rc[c.myK]].filter(Boolean).join(' · '),why:a?'':used?'이미 이어진 '+c.noLab+' 입니다':'없는 '+c.noLab+' 입니다',fill:a?function(){
+      var a=impChainOpen(key).filter(function(r){return purTrim(r[c.noK])===g.no;})[0],used=!a&&(data[c.prev]||[]).some(function(r){return purTrim(r[c.noK])===g.no;}),rc=g.recs[0],two=g.recs.some(function(r){return (!isEmpty(r[c.dateK])&&purTrim(r[c.dateK])!==purTrim(rc[c.dateK]))||(!isEmpty(r[c.myK])&&purTrim(r[c.myK])!==purTrim(rc[c.myK]));});   /* v624 */
+      return {label:[g.no||'('+c.noLab+' 없음)',rc[c.dateK],rc[c.myK]].filter(Boolean).join(' · '),chip:a?'확인 필요':'',why:a?two?'같은 '+c.noLab+' 줄의 날짜·번호가 서로 다릅니다. 첫 줄 값만 채웁니다':'':used?'이미 이어진 '+c.noLab+' 입니다':'없는 '+c.noLab+' 입니다',fill:a?function(){
         pick(a);if(rc[c.dateK])fDate.set(rc[c.dateK]);if(!isEmpty(rc[c.myK]))fNo.set(rc[c.myK]);rateSync();
       }:null};
     }));
@@ -3889,7 +3921,7 @@ function purPlate(code){code=String(code==null?'':code).trim();return purPlates(
 function purPlateLab(code){var m=purPlate(code);return m?[m.name,code,m.spec,m.unit].filter(Boolean).join(' · '):code;}
 function purPlateErr(v){return '';}   /* v117 목록 밖 품번도 받는다(「미등록」) */
 function purVendorErr(v){return '';}   /* v117 */
-function purNumErr(label){return function(v){return isEmpty(v)||/^\d+(\.\d+)?$/.test(String(v).trim())?'':label+'은(는) 숫자입니다.';};}
+function purNumErr(label){return function(v){return isEmpty(v)||/^\d+(\.\d+)?$/.test(String(v).trim())?'':label+'은(는) 0 이상 숫자입니다.';};}
 function purKey(r){return [r.vendor,r.code,r.from].map(function(x){return String(x==null?'':x).trim();}).join('|');}
 /* ---------- v235 세트구성품등록 (setitems) ----------
    벤더피아 자료(벤더피아연동 goods.js 가 올림, 읽기만) = artifacts/vivivic-4b7ef/public/data/
@@ -5662,12 +5694,12 @@ function purLinkFn(key){
   }
   function saveIt(){
     if(!db){msg.textContent='저장소에 연결되지 않아 저장할 수 없습니다.';msg.className='msg bad';return;}
-    var date=fDate.get();fDate.setError(date?'':'필수 항목입니다.');
+    var date=fDate.get(),de=fDate.err(1);fDate.setError(de);
     var vs=rows.map(vals),bad=vs.map(rowErr).filter(Boolean)[0]||'';
     if(c.edit&&!bad){var seen={};vs.forEach(function(o){var k=o.vendor+'|'+purTrim(o.ccode);if(seen[k])bad=bad||'같은 구매거래처에 품번 「'+o.ccode+'」 줄이 둘입니다. 저장하지 않았습니다.';seen[k]=1;});}
-    if(!bad&&date)bad=rateRowsErr(vs,date);   /* v167 */
+    if(!bad&&!de)bad=rateRowsErr(vs,date);   /* v167 */
     if(!bad)bad=purWhErr(vs);   /* v244 품의·발주 나눠 넣기도 창고 하나 */
-    if(!date||bad){msg.textContent=bad||'필수 항목이 비어 있습니다.';msg.className='msg bad';return;}
+    if(de||bad){msg.textContent=bad||errSay(de);msg.className='msg bad';return;}
     var p=prev;busy=true;draw();drawWho();msg.textContent='저장하는 중입니다.';msg.className='msg';
     function stop(t){busy=false;draw();drawWho();msg.textContent=t;msg.className='msg bad';}
     freshCheck().then(function(old){
@@ -5769,9 +5801,9 @@ function purdPickFn(){
   }
   function saveIt(){
     if(!db){msg.textContent='저장소에 연결되지 않아 저장할 수 없습니다.';msg.className='msg bad';return;}
-    var date=fDate.get();fDate.setError(date?'':'필수 항목입니다.');
+    var date=fDate.get(),de=fDate.err(1);fDate.setError(de);
     var bad=rows.map(function(r){return rowErr(r,r.left);}).filter(Boolean)[0];
-    if(!date||bad){msg.textContent=bad||'필수 항목이 비어 있습니다.';msg.className='msg bad';return;}
+    if(de||bad){msg.textContent=bad||errSay(de);msg.className='msg bad';return;}
     var p=po;busy=true;draw();drawWho();msg.textContent='저장하는 중입니다.';msg.className='msg';
     function stop(t){busy=false;draw();drawWho();msg.textContent=t;msg.className='msg bad';}
     freshCheck().then(function(old){
@@ -5802,8 +5834,10 @@ function purdPickFn(){
       var a=purOpen().filter(function(r){return purTrim(r.pono)===g.no;})[0];
       return {label:[g.no||'(발주번호 없음)',g.recs[0].dlvdate].concat(g.recs.map(function(r){return (r.ccode||'')+' '+show(r.qty);})).filter(Boolean).join(' · '),why:a?'':'없는 발주번호이거나 납품이 끝난 발주입니다',fill:a?function(){
         pick(a);if(g.recs[0].dlvdate)fDate.set(g.recs[0].dlvdate);var miss=[];
-        g.recs.forEach(function(rc){if(!rc.ccode)return;var x=rows.filter(function(y){return y.ccode===purTrim(rc.ccode);})[0];if(!x){miss.push(rc.ccode);return;}if(!isEmpty(rc.qty))x.qty=rc.qty;if(rc.wh)x.wh=purTrim(rc.wh);});
-        draw();msg.textContent=miss.length?'이 발주에 없는 품번(미등록): '+miss.join(', '):'';msg.className='msg bad';
+        var got={},two=[],days=uniq(g.recs.map(function(r){return purTrim(r.dlvdate);}).filter(Boolean)),no=[];
+        g.recs.forEach(function(rc){if(!rc.ccode)return;var x=rows.filter(function(y){return y.ccode===purTrim(rc.ccode);})[0];if(!x){miss.push(rc.ccode);return;}if(!isEmpty(rc.qty))x.qty=rc.qty;if(rc.wh)x.wh=purTrim(rc.wh);if(got[x.ccode])two.push(x);got[x.ccode]=1;});
+        two.forEach(function(x){x.qty='';});if(Object.keys(got).length)rows.forEach(function(x){if(!got[x.ccode]){x.qty='';no.push(x.cname||x.ccode);}});   /* v624 말없이 마지막 줄 수량·남은 수량이 들어가던 것 → 비워 두고 알림 */
+        draw();msg.textContent=[miss.length?'이 발주에 없는 품번(미등록): '+miss.join(', '):'',two.length?'같은 품번이 두 줄 이상이라 수량을 비웠습니다: '+two.map(function(x){return x.cname||x.ccode;}).join(', '):'',no.length?'양식에 없는 줄이라 수량을 비웠습니다: '+no.join(', '):'',days.length>1?'납품일이 여럿입니다('+days.join(', ')+'). 첫 날짜만 넣었습니다.':''].filter(Boolean).join(' · ');msg.className='msg bad';
       }:null};
     }));
   };
@@ -5852,8 +5886,8 @@ function purcPickFn(){
   function saveIt(){
     if(!db){msg.textContent='저장소에 연결되지 않아 저장할 수 없습니다.';msg.className='msg bad';return;}
     var date=fDate.get(),ev=purTrim(fEvid.get()),pay=purTrim(fPay.get()),bd=fBill.get(),bk=purTrim(fKind.get()),pd=fPd.get()||'';
-    [[fDate,date],[fEvid,ev],[fPay,pay],[fBill,bd],[fKind,bk]].forEach(function(x){x[0].setError(x[1]?'':'필수 항목입니다.');});
-    if(!date||!ev||!pay||!bd||!bk){msg.textContent='필수 항목이 비어 있습니다.';msg.className='msg bad';return;}
+    var de=[[fDate,1],[fPd],[fEvid,1],[fPay,1],[fBill,1],[fKind,1]].map(function(x){var e=x[0].err(x[1]);x[0].setError(e);return e;}).filter(Boolean)[0];
+    if(de){msg.textContent=errSay(de);msg.className='msg bad';return;}
     var r=dv;busy=true;draw();drawWho();msg.textContent='저장하는 중입니다.';msg.className='msg';
     function stop(t){busy=false;draw();drawWho();msg.textContent=t;msg.className='msg bad';}
     freshCheck().then(function(old){
@@ -5994,9 +6028,9 @@ function prodPickFn(){
   function saveIt(){
     if(!db){msg.textContent='저장소에 연결되지 않아 저장할 수 없습니다.';msg.className='msg bad';return;}
     var code=purTrim(fld.itemNo.get()),q=purTrim(fld.qty.get()),date=fld.dueDate.get();
-    var qe=isEmpty(q)||Number(q)===0?'필수 항목입니다.':purQtyErr('생산계획수량')(q);
-    fld.itemNo.setError(code?'':'필수 항목입니다.');fld.qty.setError(qe);fld.dueDate.setError(date?'':'필수 항목입니다.');
-    if(!code||qe||!date){msg.textContent='필수 항목을 확인하세요.';msg.className='msg bad';return;}
+    var qe=fld.qty.err()||(isEmpty(q)||Number(q)===0?'필수 항목입니다.':purQtyErr('생산계획수량')(q)),de=fld.dueDate.err(1);
+    fld.itemNo.setError(code?'':'필수 항목입니다.');fld.qty.setError(qe);fld.dueDate.setError(de);
+    if(!code||qe||de){msg.textContent='필수 항목을 확인하세요.';msg.className='msg bad';return;}
     sayDue();if(dueText()&&!confirm(dueText()+' 그래도 저장합니까?'))return;
     function stop(t){busy=false;draw();msg.textContent=t;msg.className='msg bad';}
     busy=true;draw();msg.textContent='저장하는 중입니다.';msg.className='msg';
@@ -6033,7 +6067,7 @@ function prodPickFn(){
         var code=purTrim(rc.itemNo),q=purTrim(rc.qty),date=purTrim(rc.dueDate),miss=[];
         if(!code)miss.push('품번');
         var qe=isEmpty(q)||Number(q)===0?'x':purQtyErr('생산계획수량')(q);if(qe)miss.push('생산계획수량');
-        if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))miss.push('생산계획완료일');
+        if(!date||dateBad(date))miss.push('생산계획완료일'+(date?'('+dateBad(date)+')':''));
         var it={label:[code||'(품번 없음)',isEmpty(q)?'':show(q)+'개',date].filter(Boolean).join(' · ')};
         if(miss.length){it.chip='필수 빠짐';it.why='필수 빠짐: '+miss.join('·');return it;}
         var ls=prodLines(code,Number(q));
@@ -6156,9 +6190,9 @@ function prodRunFn(){
   function saveGrp(k){   /* v175 공정 묶음 하나만 저장 = 문서 한 건. 입력부(외주납품일·명세서)는 그대로 두고 다음 묶음에 다시 쓴다. 사장님 「각 공정별로 묶인걸 각각 등록대기 저장 하고 싶다는 말」 */
     if(!db){bad(msg1,'저장소에 연결되지 않아 저장할 수 없습니다.');return;}
     var d=sel;if(!d)return;
-    var date=F1.dlvDate.get(),no=purTrim(F1.stmtNo.get()),amt=purTrim(F1.stmtAmt.get()),ae=impPosErr('명세서 금액')(amt);
-    F1.dlvDate.setError(date?'':'필수 항목입니다.');F1.stmtAmt.setError(ae);
-    if(!date||ae){bad(msg1,ae||'필수 항목이 비어 있습니다.');return;}
+    var date=F1.dlvDate.get(),no=purTrim(F1.stmtNo.get()),amt=purTrim(F1.stmtAmt.get()),ae=F1.stmtAmt.err()||impPosErr('명세서 금액')(amt),de=F1.dlvDate.err(1);
+    F1.dlvDate.setError(de);F1.stmtAmt.setError(ae);
+    if(de||ae){bad(msg1,ae||errSay(de));return;}
     busy=true;drawWho();msg1.textContent='저장하는 중입니다.';msg1.className='msg';
     function stop(t){busy=false;drawWho();bad(msg1,t);}
     freshCheck().then(function(old){
@@ -6184,8 +6218,8 @@ function prodRunFn(){
   }
   function saveDue(d,F0,msg,btn){
     if(!db){bad(msg,'저장소에 연결되지 않아 저장할 수 없습니다.');return;}
-    var nd=F0.get();F0.setError(nd?'':'필수 항목입니다.');
-    if(!nd){bad(msg,'필수 항목이 비어 있습니다.');return;}
+    var nd=F0.get(),de=F0.err(1);F0.setError(de);
+    if(de){bad(msg,errSay(de));return;}
     if(nd===d.dueDate){bad(msg,'완료일이 그대로입니다. 저장하지 않았습니다.');return;}
     busy=true;btn.disabled=true;msg.textContent='저장하는 중입니다.';msg.className='msg';
     function stop(t){busy=false;btn.disabled=false;bad(msg,t);}
@@ -6271,7 +6305,7 @@ function prodRunFn(){
       if(old){busy=false;drawWho();say(old,true);return;}
       var seen={},items=recs.map(function(rc){
         var date=purTrim(rc.dlvDate),amt=purTrim(rc.stmtAmt),f=find(rc),it={label:[rc.planNo,rc.itemNo,date].filter(Boolean).join(' · ')||'(빈 줄)'};
-        var miss=[];if(!purTrim(rc.planNo)&&!purTrim(rc.itemNo))miss.push('생산계획번호·품번');if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))miss.push('외주납품일');
+        var miss=[];if(!purTrim(rc.planNo)&&!purTrim(rc.itemNo))miss.push('생산계획번호·품번');if(!date||dateBad(date))miss.push('외주납품일'+(date?'('+dateBad(date)+')':''));
         if(miss.length){it.chip='필수 빠짐';it.why='필수 빠짐: '+miss.join('·');return it;}
         var ae=impPosErr('명세서 금액')(amt);if(ae){it.chip='필수 빠짐';it.why=ae;return it;}
         var why=whyOf(rc,f);if(why){it.chip=/이미/.test(why)?'이미 저장':'미등록';it.why=why;return it;}
@@ -6343,15 +6377,15 @@ function impPickFn(){
   function saveIt(){
     if(!db){msg.textContent='저장소에 연결되지 않아 저장할 수 없습니다.';msg.className='msg bad';return;}
     var date=fDate.get(),wh=fWh.get();
-    fDate.setError(date?'':'필수 항목입니다.');fWh.setError(wh?'':'필수 항목입니다.');
+    var de=fDate.err(1);fDate.setError(de);fWh.setError(wh?'':'필수 항목입니다.');
     var bad=rows.filter(function(r){return !impNum(r.qty);})[0],rateBad=date?rateFromErr(bl,date):'';rateSync();
-    if(!date||!wh||bad||rateBad){msg.textContent=bad?'수량은 0보다 큰 숫자입니다.':date&&wh?rateBad:'필수 항목이 비어 있습니다.';msg.className='msg bad';return;}
+    if(de||!wh||bad||rateBad){msg.textContent=bad?'수량은 0보다 큰 숫자입니다.':de?errSay(de):wh?rateBad:'필수 항목이 비어 있습니다.';msg.className='msg bad';return;}
     var b=bl;busy=true;draw();drawWho();msg.textContent='저장하는 중입니다.';msg.className='msg';
     function stop(t){busy=false;draw();drawWho();msg.textContent=t;msg.className='msg bad';}
     freshCheck().then(function(old){
       if(old){stop(old);return;}
       if(impinOf(b).length){stop('이 B/L 은 그 사이 입고가 저장되었습니다. 저장하지 않았습니다.');return;}
-      var rt=rateFrom(b,date);if(rt==null){stop(rateFromErr(b,date));return;}   /* B/L 환율 그대로 */
+      var rt=rateFrom(b,date),re=rateFromErr(b,date);if(re){stop(re);return;}   /* B/L 환율 그대로 */
       var doc={blId:b.id,blno:b.blno,vendor:b.vendor,cur:b.cur,rate:rt,indate:date,wh:wh,rows:rows.map(function(r){return {cname:r.cname,ccode:r.ccode,cspec:r.cspec,unit:r.unit,price:r.price,blqty:r.blqty,qty:Number(r.qty)};}),status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(s)};
       return db.collection('erp_impins').add(doc).then(function(ref){
         dataPut('impins',doc,ref);
@@ -6370,9 +6404,10 @@ function impPickFn(){
     done(xlGroup(recs,'blno').map(function(g){
       var a=impblOpen().filter(function(r){return purTrim(r.blno)===g.no;})[0],used=!a&&(data.impbls||[]).some(function(r){return purTrim(r.blno)===g.no;});
       return {label:[g.no||'(B/L No. 없음)',g.recs[0].indate].concat(g.recs.map(function(r){return (r.ccode||'')+' '+show(r.qty);})).filter(Boolean).join(' · '),why:a?'':used?'이미 입고한 B/L 입니다':'없는 B/L No. 입니다',fill:a?function(){
-        pick(a);if(g.recs[0].indate)fDate.set(g.recs[0].indate);if(g.recs[0].wh)fWh.set(g.recs[0].wh);rateSync();var miss=[];
-        g.recs.forEach(function(rc){if(!rc.ccode)return;var x=rows.filter(function(y){return y.ccode===purTrim(rc.ccode);})[0];if(!x){miss.push(rc.ccode);return;}if(!isEmpty(rc.qty))x.qty=rc.qty;});
-        draw();msg.textContent=miss.length?'이 B/L 에 없는 품번(미등록): '+miss.join(', '):'';msg.className='msg bad';
+        pick(a);if(g.recs[0].indate)fDate.set(g.recs[0].indate);if(g.recs[0].wh)fWh.set(g.recs[0].wh);rateSync();var miss=[],got=[],two=[],no=[];
+        g.recs.forEach(function(rc){if(!rc.ccode)return;var a=rows.filter(function(y){return y.ccode===purTrim(rc.ccode);}),x=a.filter(function(y){return got.indexOf(y)<0;})[0];if(!a.length){miss.push(rc.ccode);return;}if(!x){two=two.concat(a);return;}got.push(x);if(!isEmpty(rc.qty))x.qty=rc.qty;});
+        uniq(two).forEach(function(x){x.qty='';});if(got.length)rows.forEach(function(x){if(got.indexOf(x)<0){x.qty='';no.push(x.cname||x.ccode);}});   /* v624 구매납품과 같게 — 말없이 B/L 수량이 들어가지 않게 */
+        draw();msg.textContent=[miss.length?'이 B/L 에 없는 품번(미등록): '+miss.join(', '):'',two.length?'같은 품번이 B/L 보다 여러 줄이라 수량을 비웠습니다: '+uniq(two.map(function(x){return x.cname||x.ccode;})).join(', '):'',no.length?'양식에 없는 줄이라 수량을 비웠습니다: '+no.join(', '):''].filter(Boolean).join(' · ');msg.className='msg bad';
       }:null};
     }));
   };
@@ -7558,6 +7593,7 @@ function cellVal(X,f,v){
   if(isDate&&typeof v==='number'){var d=X.SSF.parse_date_code(v);if(d)return d.y+'-'+pad2(d.m)+'-'+pad2(d.d);}
   var t=v==null?'':String(v).trim();
   if(isDate){var m=t.match(/^(\d{4})[.\/-]\s*(\d{1,2})[.\/-]\s*(\d{1,2})\.?$/);if(m)t=m[1]+'-'+pad2(+m[2])+'-'+pad2(+m[3]);}
+  if(f.chk&&f.type==='number'&&/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t))return t.replace(/,/g,'');   /* v624 「12,345」 글자 → 12345 (전엔 빈칸이 되고 등록 단가가 대신 들어감) */
   if(f.type==='check')return /^(o|v|y|yes|예|true|1|○|●|✓|✔)$/i.test(t);
   if(f.type==='multi')return t.split(/\s*[,，\n]\s*/).filter(Boolean);
   if(f.ver)return verPad(t);
@@ -7652,6 +7688,7 @@ function takeSheet(X,s,aoa,say){
         var pc=String(one[splitK]||'').trim(),pn=String(one.pname||'').trim();   /* v74 수입BL 도 B/L No. 마다 한 건 */
         if(!grp||(pc&&pc!==String(grp.vals[splitK]||'').trim())||(!pc&&pn&&pn!==String(grp.vals.pname||'').trim())){grp={line:d0+1+li,vals:{rows:[]}};grps.push(grp);}
         if(s.key==='boms'&&hasRow&&!('hasSub' in o))o.hasSub=bomIsPart(String(o.ccode||'').trim());   /* v47 영림원 양식엔 하위유무 칸이 없다 — 하위가 부속(반제품)이면 켬(v44 손 줄과 같게) */
+        if(s.page==='수입')s.fields.forEach(function(f){if(f.k in one&&f.k in grp.vals&&String(one[f.k])!==String(grp.vals[f.k])&&(grp.mix=grp.mix||[]).indexOf(f.label)<0)grp.mix.push(f.label);});   /* v624 */
         Object.keys(one).forEach(function(k){if(!(k in grp.vals))grp.vals[k]=one[k];});
         if(hasRow)grp.vals.rows.push(o);
       }
@@ -7674,7 +7711,8 @@ function takeSheet(X,s,aoa,say){
     if(!s.rowFields||s.flowCols){head=recs[0].vals;if(s.flowCols)rowVals=head.rows||[];}
     if(s.key==='boms'&&bomProcErr({proc:head.proc,rows:rowVals})){say(BOM_PROC_MSG,true);return;}   /* v328 */
     form.fill(head,rowVals);
-    if(s.rowFields&&!s.flowCols)say('엑셀에서 '+rowVals.length+'행을 읽어 칸에 채웠습니다. 확인하고 저장을 누르세요.');
+    if(grp&&grp.mix)say(mixSay(grp.mix),true);
+    else if(s.rowFields&&!s.flowCols)say('엑셀에서 '+rowVals.length+'행을 읽어 칸에 채웠습니다. 확인하고 저장을 누르세요.');
     else say('엑셀 값을 칸에 채웠습니다. 확인하고 저장을 누르세요.');
 }
 /* ---------- 일괄 업로드 목록 (행 없는 단계에 여러 줄을 올렸을 때, v7) ----------
@@ -7702,6 +7740,7 @@ function normRow(s,r){var o=Object.assign({},r);s.rowFields.forEach(function(f){
 function fieldDef(f){return f.def!=null?f.def:(f.type==='check'?false:(f.type==='multi'?[]:''));}
 function nameOf(v){return String(v.name||'').trim();}
 /* 건의 상태: saved · miss(빠진 칸) · dup(겹침 이유) */
+function mixSay(a){return '같은 번호 줄의 '+a.join('·')+'이(가) 서로 다릅니다. 첫 줄 값으로 채웠습니다. 확인해 주세요.';}
 function bulkState(b,it){
   if(it.saved)return {label:'저장됨',cls:'완료'};
   var kf=b.s.dupKey||function(v){return nameOf(v);};   /* v26 분류: 대·중·소 경로로 겹침을 본다 */
@@ -7717,12 +7756,15 @@ function bulkState(b,it){
     rw.forEach(function(o){b.s.rowFields.forEach(function(f){if(f.req&&isEmpty(o[f.k])&&rm.indexOf(f.label)<0)rm.push(f.label);});});
     if(!rw.length||rm.length)return {label:'필수 빠짐',cls:'오류',why:'필수 빠짐: '+b.s.rowTitle+(rm.length?' '+rm.join('·'):' 없음'),bad:1};
   }
+  var vb=recValBad(b.s,it.vals);if(vb)return {label:'값 확인',cls:'오류',why:vb,bad:1};   /* v624 */
+  if(it.mix&&b.cur!==it)return {label:'값 확인',cls:'오류',why:mixSay(it.mix),bad:1};
   var ck=b.s.check?b.s.check(it.vals):'';   /* v19 공정흐름: 공정이 하나도 없음 */
   if(ck)return {label:b.s.checkLab||'공정 확인',cls:'오류',why:ck,bad:1};
   var fmt=recBadFmt(b.s,it.vals);
   if(fmt.length){var bf=b.s.fields.filter(function(f){return f.valid&&f.valid(it.vals[f.k]);})[0];
     return {label:(typeof bf.badLab==='function'?bf.badLab(it.vals[bf.k]):bf.badLab)||'번호 틀림',cls:'오류',why:fmt.join(' '),bad:1};}   /* v42 badLab 함수 = 값 따라(소분류 여러 곳) */
   if(dup)return {label:'이름 겹침',cls:'오류',why:dup,bad:1};
+  var sc=chkStep(b.s)&&b.s.saveCheck?b.s.saveCheck(it.vals):'';if(sc)return {label:'확인 필요',cls:'오류',why:sc.replace(/\s*(— )?저장하지 않았습니다\.$/,''),bad:1};   /* v624 한 건 저장과 같은 검사 */
   var un=unregLabs(b.s,it.vals);   /* v117 목록 밖 값은 막지 않고 알림만 */
   return {label:'업로드 준비중',cls:'대기',ok:1,why:un.length?'미등록: '+un.join('·'):''};
 }
@@ -7772,7 +7814,7 @@ function showBulk(s,recs,say,guide){
     var v={};s.fields.forEach(function(f){v[f.k]=f.k in r.vals?r.vals[f.k]:fieldDef(f);});
     if(s.flowCols)v.rows=r.vals.rows||[];
     else if(s.rowFields)v.rows=(r.vals.rows||[]).map(function(o){var x={};s.rowFields.forEach(function(f){x[f.k]=f.k in o?(f.type==='check'?!!o[f.k]:String(o[f.k]==null?'':o[f.k])):fieldDef(f);});return x;});   /* v43 BOM 행 = 입력 칸 저장과 같은 모양(10칸 · 글자 · 하위유무 참/거짓) */
-    var it={line:r.line,vals:v,saved:false,name:h('b',{}),why:h('small',{}),chip:h('span',{class:'chip'})};
+    var it={line:r.line,vals:v,mix:r.mix,saved:false,name:h('b',{}),why:h('small',{}),chip:h('span',{class:'chip'})};
     it.btn=h('button',{type:'button',class:'btn bulkbtn',on:{click:function(){bulkPick(it);}}},h('span',{class:'rt'},it.name,it.why),it.chip);
     return it;
   });
@@ -7797,6 +7839,7 @@ function showBulk(s,recs,say,guide){
     if(old){b.busy=false;bulkDraw();bmsg.textContent=old;bmsg.className='msg bad';return;}
     /* 파일 순서대로 하나씩 저장한다(createdAt 순서 = 에이전트 처리 순서) */
     todo.reduce(function(p,it){return p.then(function(){
+      if(chkStep(s)&&!bulkState(b,it).ok)return;   /* v624 앞 건을 저장한 뒤 겹치게 된 것 */
       var nv=normVals(s,it.vals),doc;if(s.flowCols)nv.rows=flowRows(nv.rows);else if(s.rowFields)nv.rows=bulkRows(s,nv.rows);   /* v43 BOM: 빈 행 뺌 */
       return (s.flowCols?addNewProcs(nv.rows,{}):Promise.resolve()).then(function(){
       doc=Object.assign(nv,{status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(s)});if(s.fillDoc)s.fillDoc(doc);
@@ -11032,7 +11075,7 @@ function vrApprGo(r){   /* 품의 확인 → 한 번에 입력(erp_purchases) �
   var D=vrApprDraft(r),v={reqdate:r.reqdate,rows:(r.rows||[]).map(function(x,i){var o=D[i]||{};return {ccode:x.ccode,qty:x.qty,duedate:x.duedate,wh:x.wh,vendor:purTrim(o.vendor),io:purTrim(o.io),cur:purTrim(o.cur)||'KRW',price:o.price};})};
   var miss='';v.rows.forEach(function(o,i){if(miss)return;if(!o.vendor)miss=(i+1)+'줄 구매거래처를 골라 주세요.';else if(isEmpty(o.price))miss=(i+1)+'줄 단가를 넣어 주세요.';});
   if(!r.reqdate)miss=miss||'요청일이 없습니다.';
-  var id='vreq_'+r.id,err=miss||purchCheck(v)||vrApprDup(v,r,id);   /* v268 같은 발주 = 같은 요청(요청 문서 번호)만 — 사람 입력용 v219 purchSaveCheck 는 안 씀 */
+  var id='vreq_'+r.id,err=miss||recValBad(BYKEY.purchases,v)||purchCheck(v)||vrApprDup(v,r,id);   /* v268 같은 발주 = 같은 요청(요청 문서 번호)만 — 사람 입력용 v219 purchSaveCheck 는 안 씀 */
   if(err)return Promise.reject(new Error(err));
   var doc={reqdate:v.reqdate,rows:v.rows};purchDoc(doc);
   doc.rows.forEach(function(o,i){var x=(r.rows||[])[i]||{};['cname','cspec','unit'].forEach(function(f){if(!o[f]&&x[f])o[f]=x[f];});});
