@@ -29,7 +29,7 @@
 > 번호를 찾는데, 바깥이 막힌 상자에서는 `npx playwright install` 이 안 되어 받을 길이
 > 없습니다. 그러면 47개가 다
 > `Executable doesn't exist at …/chromium_headless_shell-1243/…` 로 떨어집니다.
-> 상자에 플레이라이트가 아예 없을 때만 받으시고, 그때는 브라우저도 같이 받으십시오
+> 상자에 플레이라이트가 아예 없을 때만 받으고, 그때는 브라우저도 같이 받으십시오
 > (`npx playwright install chromium`).
 
 크로미움을 어디에서도 못 찾으면 시험이 **무엇이 없는지 한 줄로 말하고 멈춥니다.**
