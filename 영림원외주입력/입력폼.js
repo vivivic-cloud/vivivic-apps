@@ -3585,7 +3585,7 @@ function conPickFn(){
     })));
   }
   function drawWho(){
-    var a=conLines(),names=uniq(a.map(function(c){return c.wc;}));
+    var a=pgwLines(conLines()),names=uniq(a.map(function(c){return c.wc;}));
     who.replaceChildren.apply(who,names.map(function(w){
       var left=a.filter(function(c){return c.wc===w&&!conHad(c).length;}).length,on=w===vendor;
       return h('button',{type:'button',class:'btn small wcpick'+(on?' primary':''),'aria-pressed':on?'true':'false',disabled:busy,on:{click:function(){pick(w);}}},w,h('span',{class:'wcrank'},String(left)));
@@ -3614,7 +3614,7 @@ function conPickFn(){
   }
   function build(){
     linkPrune();
-    rows=vendor?conLines(vendor).map(function(c){return Object.assign(c,{price:mem[conKey(c)]||'',w:conWip(c)});}):[];
+    rows=vendor?pgwLines(conLines(vendor)).map(function(c){return Object.assign(c,{price:mem[conKey(c)]||'',w:conWip(c)});}):[];
     rows.forEach(auto);fn.fees.hidden=!rows.some(function(r){return r.cut;});fn.efee.hidden=!rows.some(function(r){return r.edge;});
     fn.parts.hidden=!vendor;draw();
   }
@@ -3652,6 +3652,7 @@ function conPickFn(){
     });
   }
   var fn={},late=false;
+  fn.typed=function(){return Object.keys(mem).length>0;};   /* v622 */
   fn.refresh=function(){
     if(!ready()){return;}
     if(busy)return;
@@ -7098,9 +7099,9 @@ function guideDraw(box,ctx){
 }
 function guideGo(ctx,step,needs){
   GUIDE={from:ctx.from,k:ctx.k,step:step,needs:needs,applied:false,pick:!!ctx.pick||needs.some(function(n){return n.pick;})};   /* v53 pick = 도착한 단계에서 같은 상품을 고른 채로(점검표 → 7·8단계) */
-  go(step);
+  PGW_GO=!!PGW;go(step);   /* v622 안내로 오가도 제품은 그대로 */
 }
-function guideBack(){if(GUIDE)go(GUIDE.from);}
+function guideBack(){if(GUIDE){PGW_GO=!!PGW;go(GUIDE.from);}}
 function guideStep(s,say,fn,ip){
   var G=GUIDE;if(!G)return;
   if(s.key===G.from){
@@ -7222,7 +7223,7 @@ function renderStep(){
   var iwFn=null;   /* v55 고르기 → v330 영림원 꼴 표(iwGridBox) */
   var imFn=null;   /* v57 고르기 → v330 영림원 꼴 표(imGridBox) */
   var wpFn=s.key==='materials'?wipPickFn():null;   /* v65 */
-  var cnFn=s.key==='contracts'?conPickFn():null;   /* v66 */
+  var cnFn=s.key==='contracts'?conPickFn():null;pgwCn=cnFn;if(s.key==='itemwcs'&&pgwOn())pgwWc(PGW.on||PGW.code);   /* v622 */   /* v66 */
   var inFn=s.key==='impins'?impPickFn():s.key==='imppays'||s.key==='impinvs'?impChainFn(s.key):s.key==='impbls'?impLinkFn(form):null;   /* v74 · v95 */
   var pdFn=s.key==='purdelvs'?purdPickFn():s.key==='purcalcs'?purcPickFn():s.key==='purapprs'||s.key==='purords'?purLinkFn(s.key):null;   /* v80 · v121 */
   var prFn=s.key==='prods'?prodPickFn():null,pnFn=s.key==='proddlvs'?prodRunFn():null;   /* v81 */
@@ -7283,6 +7284,7 @@ function renderStep(){
   guideStep(s,say,bomFn||ifFn||iwFn||imFn||wpFn||(ip&&ip.fn),ip);   /* v38 미등록 안내: 등록할 단계면 칸 채움·돌아가기 줄, 돌아온 단계면 다시 고르기 */
   if(sheetDraw)sheetDraw();
   renderList();
+  pgwStart();   /* v622 */
 }
 /* ---------- 엑셀 양식 받기 · 올리기 (SheetJS, 브라우저 안에서만. 누를 때 불러온다) ----------
    양식 열 = 단계의 머리 칸 + 행 칸, 열 이름 = 화면 칸 이름. 행이 있는 단계는 엑셀 한 줄이 행 하나다. */
@@ -8299,7 +8301,8 @@ function renderList(){
   if(s.alsoList&&listBox2)renderListIn(BYKEY[s.alsoList],listBox2,s.alsoTitle||'저장한 공정');
 }
 function renderListIn(s,listBox,title){
-  var a0=data[s.key],a=a0&&a0.filter(function(r){return !ylwGone(r);}),gone=(a0||[]).filter(ylwGone);   /* v104 영림원에 없음은 목록에서 빼고 아래 접힌 칸에만 */
+  var a0=data[s.key];if(a0&&pgwOn(s.key)){a0=pgwOf(s.key,a0);title='이 제품의 저장한 항목';}   /* v622 */
+  var a=a0&&a0.filter(function(r){return !ylwGone(r);}),gone=(a0||[]).filter(ylwGone);   /* v104 영림원에 없음은 목록에서 빼고 아래 접힌 칸에만 */
   var head=h('h3',{},title,h('span',{},a?a.length+'건':''));
   var dels=(a||[]).filter(function(r){return delOk(s,r);}),kit=delKit(s,dels);
   var gkit=delKit(s,gone.filter(function(r){return delOk(s,r);}),1);
@@ -8322,7 +8325,7 @@ function renderListIn(s,listBox,title){
   if(!a.length){listBox.replaceChildren.apply(listBox,[head,h('div',{class:'empty'},'아직 저장한 '+s.title+' 항목이 없습니다. 위 폼에 입력하고 저장하면 여기에 쌓입니다.')].concat(gbox?[gbox]:[],obox?[obox]:[]));return;}
   var sorted=a.slice().sort(function(x,y){return (y.createdAt||'')<(x.createdAt||'')?-1:1;});
   if(s.flowCols)sorted=sorted.filter(flowGap).concat(sorted.filter(function(r){return !flowGap(r);}));   /* v53 빈 흐름이 맨 위 */
-  var ss=SEARCH_STEPS[s.key],sq=ss?String(LISTQ[s.key]||'').trim().toLowerCase():null;   /* v37: 4 품목(v39: 3 분류도)은 검색어에 맞는 기록만 */
+  var ss=pgwOn(s.key)?null:SEARCH_STEPS[s.key],sq=ss?String(LISTQ[s.key]||'').trim().toLowerCase():null;   /* v37: 4 품목(v39: 3 분류도)은 검색어에 맞는 기록만 */
   if(sq!=null&&!lsheetOn(s))sorted=sorted.filter(function(r){if(EDITING[s.key+'/'+r.id])return true;if(!sq)return false;var all=ss.keys.map(function(k){return String(r[k]==null?'':r[k]);}).join(' ').toLowerCase();return sq.split(/\s+/).every(function(w){return all.indexOf(w)>=0;});});   /* v565 띄어 친 낱말 모두 */
   if(lsheetOn(s)&&s.key==='classes'){clsTreeDraw(listBox,head,sorted.filter(LSHEET_STEPS.classes.only),[gbox,obox]);return;}   /* v303 분류 = 품목구분 탭 + 대→중→소 층 표 */
   if(lsheetOn(s)){lsheetDraw(s,listBox,head,LSHEET_STEPS[s.key].only?sorted.filter(LSHEET_STEPS[s.key].only):sorted,kit,[gbox,obox]);return;}   /* v275 시트로 보기 = 카드 대신 표 · v302 only = 그 단계 시트에 보일 문서만(분류 = 완료만) */
@@ -10573,6 +10576,7 @@ var PGB_M=[['items','품목',function(r){return [r.code];}],['materials','재공
 function pgbT(v){return String(v==null?'':v).trim();}
 function pgbProds(){var seen={};return (data.items||[]).filter(function(x){var c=pgbT(x.code);if(x.status!=='완료'||ylwGone(x)||pgbT(x.asset)!=='제품'||!c||seen[c])return false;seen[c]=1;return true;})
   .sort(function(a,b){return pgbT(a.name||a.code).localeCompare(pgbT(b.name||b.code),'ko');});}
+function pgbGoing(){var seen={};return (data.items||[]).filter(function(x){var c=pgbT(x.code);if(x.status==='완료'||pgbT(x.asset)!=='제품'||!c||seen[c])return false;seen[c]=1;return true;}).sort(function(a,b){return pgbT(a.name||a.code).localeCompare(pgbT(b.name||b.code),'ko');});}   /* v622 등록 중 제품 */
 function pgbBom(){var bom={};(data.boms||[]).forEach(function(b){if(b.status==='오류'||ylwGone(b))return;var k=pgbT(b.pcode);(bom[k]=bom[k]||[]).push(b);});return bom;}
 function pgbUnder(p,bom){var seen={};(function walk(c,d){if(!c||seen[c]||d>8)return;seen[c]=1;(bom[c]||[]).forEach(function(b){(b.rows||[]).forEach(function(x){walk(pgbT(x&&x.ccode),d+1);});});})(p,0);return seen;}
 function pgbSt(m,set){var n={},tot=0;(data[m[0]]||[]).forEach(function(r){if(ylwGone(r)||!m[2](r).some(function(c){return set[pgbT(c)];}))return;var st=r.status||'대기';n[st]=(n[st]||0)+1;tot++;});
@@ -10614,28 +10618,88 @@ function renderPgb(){
   var box=h('div',{class:'podbox asmq pgbx'});
   function draw(){
     if(!box.isConnected){if(pgbDraw===draw)pgbDraw=null;return;}
-    var ps=pgbProds(),bom=pgbBom();
-    if(PGB_ON&&!ps.some(function(x){return pgbT(x.code)===PGB_ON;}))PGB_ON='';
+    var ps=pgbProds(),bom=pgbBom(),ing=pgbGoing();
+    if(PGB_ON&&!ps.concat(ing).some(function(x){return pgbT(x.code)===PGB_ON;}))PGB_ON='';
     var row=function(x){var c=pgbT(x.code),on=c===PGB_ON,set=pgbUnder(c,bom),el,sc=pgbT(x.state)==='폐기';   /* v390 폐기 = 회색 + 폐기 칩 */   /* v388 가로 한 줄 */
       var tog=function(){PGB_ON=on?'':c;draw();var r=box.querySelector('.pgrow[data-c="'+c.replace(/"/g,'\\"')+'"]');if(r){var y=r.getBoundingClientRect().top;if(y<0)window.scrollBy(0,y-8);}};
       var face=h('div',{class:'pgface',role:'button',tabindex:'0','aria-expanded':on?'true':'false',on:{click:tog,keydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}}}},
         h('span',{class:'pgbt',title:pgbT(x.name)||c},pgbT(x.name)||c),sc?h('span',{class:'chip 폐기'},'폐기'):null,h('small',{class:'pgbc',title:c},c),
         h('span',{class:'pgsts'},PGB_M.map(function(m){var t=pgbSt(m,set);return h('span',{class:'chip '+t.st,title:t.tip},m[1]);})));
-      el=h('div',{class:'pgrow'+(on?' open':'')+(sc?' scrap':''),'data-c':c},face,on?h('div',{class:'asmin'},pgbMenus(c,bom,set)):null);return el;};
+      el=h('div',{class:'pgrow'+(on?' open':'')+(sc?' scrap':''),'data-c':c},face,on?h('div',{class:'asmin'},h('button',{type:'button',class:'btn small primary pgwgo',on:{click:function(){pgwOpen(c);}}},'이 제품 등록·수정'),pgbMenus(c,bom,set)):null);return el;};
     var cl=function(x){var v=pgbT(x.small),a=v.split(CLS_SEP).map(pgbT);if(a.length===3&&a[0])return a;   /* v388 6 품목등록 품목소분류 「대 > 중 > 소」 */
       var k=v&&(data.classes||[]).filter(function(r){return r.status!=='오류'&&!ylwGone(r)&&pgbT(r.kind)==='제상품'&&pgbT(r.name)===v;})[0];return k&&pgbT(k.big)?[pgbT(k.big),pgbT(k.mid),v]:null;};   /* v389 소분류 이름만 있으면 = 5 분류의 대·중 */
     var cmp=function(a,b){return a.localeCompare(b,'ko');};
     var withC=ps.filter(cl).sort(function(x,y){var p=cl(x),q=cl(y);return cmp(p[0],q[0])||cmp(p[1],q[1])||cmp(p[2],q[2])||cmp(pgbT(x.name),pgbT(y.name));}),noC=ps.filter(function(x){return !cl(x);});
     var out=[],pb=null,pm=null,psm=null;
+    if(ing.length){out.push(h('div',{class:'pgh pgh1'},'등록 중'));ing.forEach(function(x){out.push(row(x));});}   /* v622 */
     withC.forEach(function(x){var k=cl(x);
       if(k[0]!==pb){out.push(h('div',{class:'pgh pgh1'},k[0]));pb=k[0];pm=psm=null;}
       if(k[1]!==pm){out.push(h('div',{class:'pgh pgh2'},k[1]));pm=k[1];psm=null;}
       if(k[2]!==psm){out.push(h('div',{class:'pgh pgh3'},k[2]));psm=k[2];}
       out.push(row(x));});
     if(noC.length){out.push(h('div',{class:'pgh pgh1'},'분류 없음'));noC.forEach(function(x){out.push(row(x));});}
-    var put=function(){box.replaceChildren(ps.length?h('div',{class:'pglist'},out):h('div',{class:'empty'},'등록 완료된 제품이 없습니다.'));};if(box._v===PGB_ON)keepAt(box,put);else put();box._v=PGB_ON;}   /* 자료가 바뀌어 다시 그려도 표 민 자리 그대로 */
-  mainEl.replaceChildren(h('section',{class:'card'},h('div',{class:'stephead'},h('h2',{},BYKEY.pgb.title)),box));
+    var put=function(){box.replaceChildren(out.length?h('div',{class:'pglist'},out):h('div',{class:'empty'},'등록 완료된 제품이 없습니다.'));};if(box._v===PGB_ON)keepAt(box,put);else put();box._v=PGB_ON;}   /* 자료가 바뀌어 다시 그려도 표 민 자리 그대로 */
+  mainEl.replaceChildren(h('section',{class:'card'},h('div',{class:'stephead'},h('h2',{},BYKEY.pgb.title),canMenu('items','w')?h('button',{type:'button',class:'btn primary',on:{click:function(){pgwGo('items',{code:'',on:'',more:{},wait:''});}}},'새 제품 등록'):''),box));   /* v622 */
   draw();pgbDraw=draw;}
+/* ---------- v622 제품 하나를 한 화면에서 ----------
+   사용자 2027-01-01 「… 여러 메뉴로 나뉜 제품 등록은 아직 계획입니다. 고쳐」. 제품별에서 제품을 열고 「이 제품 등록·수정」(새 제품 = 「새 제품 등록」) → 위에 제품 줄 + 탭 7개(PGB_M), 탭 = 그 메뉴의 원래 입력 칸.
+   ⚠ 저장·검사·입력 칸은 메뉴의 것을 그대로 씀 — 여기서 하는 일은 셋뿐: ① 저장한 항목·외주계약 줄을 이 제품(BOM 나무) 것만 보임 ② 빈 칸에 품번·품명·규격을 채움(저장 안 함) ③ 탭을 옮길 때 치던 값이 있으면 물음.
+   PGW = {code:제품 품번('' = 아직 저장 전), on:고른 품번, more:{이 화면에서 저장한 품번}, wait:저장 누른 새 제품 품번}. 왼쪽 메뉴를 누르면 풀림(go). */
+var PGW=null,PGW_GO=false,pgwBar=null,pgwSnap=[],pgwCn=null,pgwWl=null;
+function pgwOn(k){k=k||cur;return !!PGW&&PGB_M.some(function(m){return m[0]===k;});}
+function pgwSet(){var s=PGW.code?pgbUnder(PGW.code,pgbBom()):{};Object.keys(PGW.more).forEach(function(c){s[c]=1;});return s;}
+function pgwOf(k,list){if(!pgwOn(k))return list;var m=PGB_M.filter(function(x){return x[0]===k;})[0],s=pgwSet();return list.filter(function(r){return m[2](r).some(function(c){return s[pgbT(c)];});});}   /* 이 제품 문서만 */
+function pgwLines(list){if(!pgwOn('contracts'))return list;var s=pgwSet();return list.filter(function(c){return s[c.code];});}   /* 외주계약 업체 줄 */
+function pgwGo(k,p){if(p)PGW=p;PGW_GO=true;go(k);}
+function pgwOpen(c){var set=pgbUnder(c,pgbBom()),ks=PGB_M.filter(function(m){return canMenu(menuOf(m[0]),'r');}),m=ks.filter(function(m){return pgbSt(m,set).st!=='완료';})[0]||ks[0];if(m)pgwGo(m[0],{code:c,on:c,more:{},wait:''});}   /* 안 끝난 첫 탭부터 */
+function pgwInfo(c){   /* 품명·규격 = 품목·자재, 없으면 BOM 줄 */
+  var r=(data.items||[]).concat(data.materials||[]).filter(function(x){return x.status!=='오류'&&pgbT(x.code)===c;})[0];if(r)return {name:pgbT(r.name),spec:pgbT(r.spec)};
+  var b=null;(data.boms||[]).some(function(d){return (d.rows||[]).some(function(x){if(x&&pgbT(x.ccode)===c){b=x;return true;}});});
+  return {name:b?pgbT(b.cname):'',spec:b?pgbT(b.cspec):''};}
+function pgwDocs(k,c){var m=PGB_M.filter(function(x){return x[0]===k;})[0];return (data[k]||[]).filter(function(r){return r.status!=='오류'&&!ylwGone(r)&&m[2](r).some(function(x){return pgbT(x)===c;});});}
+function pgwVals(){return form?JSON.stringify(form.values()):'';}
+function pgwDirty(){var Y=YG.iw;if(cur==='itemwcs')return !!(Object.keys(Y.edits).length+Object.keys(Y.dels).length+Object.keys(Y.adds).filter(function(k){return Y.adds[k].length;}).length);
+  if(cur==='contracts')return !!(pgwCn&&pgwCn.typed());
+  return pgwSnap.indexOf(pgwVals())<0;}
+function pgwLeave(){return !pgwDirty()||confirm('저장하지 않은 값이 있습니다. 옮기면 지워집니다. 옮기겠습니까?');}
+function pgwWc(c){var Y=YG.iw;if(Y.code===c)return;Y.code=c;Y.sel='';Y.edits={};Y.adds={};Y.dels={};Y.msg='';}
+function pgwFill(c){   /* 고른 품번에 문서가 없을 때만 칸을 채움 — 저장은 사람이 */
+  if(!form||cur==='contracts'||cur==='itemwcs'||!c||pgwDocs(cur,c).length)return;
+  var i=pgwInfo(c),v={code:c,name:i.name,spec:i.spec};
+  if(cur==='boms')v={pcode:c,pname:i.name,pspec:i.spec,pver:'00'};else if(cur==='itemmats')imFill(v);
+  form.fill(v,[]);pgwSnap[1]=pgwVals();if(cur==='itemmats'&&YG.im.draw)YG.im.draw();}
+function pgwPick(c){
+  if(!pgwLeave())return false;PGW.on=c;
+  if(cur==='itemwcs'){pgwWc(c);if(YG.iw.draw)YG.iw.draw();return true;}
+  form.reset();pgwSnap[1]=pgwSnap[0];var d=pgwDocs(cur,c)[0];
+  if(d){var el=listBox&&Array.prototype.filter.call(listBox.querySelectorAll('details[data-id]'),function(x){return x.getAttribute('data-id')===d.id;})[0];if(el){el.open=true;el.scrollIntoView({block:'center'});}}
+  else pgwFill(c);
+  return true;}
+function pgwDraw(){
+  if(!pgwOn()||!pgwBar||!pgwBar.isConnected)return;
+  if(cur==='itemwcs'&&YG.iw.draw&&!YG.iw.busy){var wl=(LISTS['dl-wcreg']||[]).join('|');if(wl!==pgwWl&&!(document.activeElement&&document.activeElement.closest('.yg'))){pgwWl=wl;YG.iw.draw();}}   /* 제품이 미리 골라져 있어 워크센터 목록이 늦게 와도 고를 수 있게 */
+  if(!PGW.code&&PGW.wait&&pgwDocs('items',PGW.wait).length){PGW.code=PGW.on=PGW.wait;PGW.wait='';}   /* 새 제품이 저장됨 */
+  var set=pgwSet(),mat={},item={},me=pgwInfo(PGW.code);(data.items||[]).forEach(function(r){if(r.status!=='오류')item[pgbT(r.code)]=1;});(data.materials||[]).forEach(function(r){if(r.status!=='오류')mat[pgbT(r.code)]=1;});
+  var tabs=PGB_M.filter(function(m){return canMenu(menuOf(m[0]),'r');}).map(function(m){var t=pgbSt(m,set),on=m[0]===cur;
+    return h('button',{type:'button',class:'btn small'+(on?' primary':''),'aria-pressed':on?'true':'false',title:t.tip,on:{click:function(){if(!on&&pgwLeave())pgwGo(m[0]);}}},m[1],h('span',{class:'chip '+t.st},t.st));});
+  var ord=PGW.code?pgbOrder(PGW.code,pgbBom()):{},codes=cur==='contracts'?[]:Object.keys(set).filter(function(c){return cur==='items'?!mat[c]:cur==='materials'?!item[c]:!mat[c];}).sort(function(a,b){return (a in ord?ord[a]:1e9)-(b in ord?ord[b]:1e9);});   /* 자재·재공품은 BOM·공정이 없음 */
+  if(codes.indexOf(PGW.on)<0)PGW.on=codes[0]||'';
+  var sel=codes.length?h('select',{'aria-label':'품목 고르기',on:{change:function(){if(!pgwPick(sel.value))sel.value=PGW.on;}}},codes.map(function(c){var i=pgwInfo(c),d=pgwDocs(cur,c)[0];return h('option',{value:c,selected:c===PGW.on},[i.name||c,i.spec].filter(Boolean).join(' ')+' · '+(d?stOf(d):'없음'));})):null;
+  if(sel&&pgwBar.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;   /* 고르는 중에는 다시 안 그림 */
+  pgwBar.replaceChildren(h('div',{class:'pgwt'},h('b',{},PGW.code?me.name||PGW.code:'새 제품'),PGW.code?h('small',{},PGW.code):'',
+      h('button',{type:'button',class:'btn small',on:{click:function(){if(!pgwLeave())return;PGB_ON=PGW.code;PGW=null;go('pgb');}}},'제품별로 돌아가기')),
+    h('div',{class:'pgwtabs',role:'group','aria-label':'등록 단계'},tabs),
+    sel?h('label',{class:'pgwsel'},h('span',{},'품목'),sel):'');
+}
+function pgwStart(){   /* renderStep 끝에서 — 제품 줄을 달고 빈 칸을 채움 */
+  if(!pgwOn())return;
+  pgwBar=h('section',{class:'card pgw','aria-label':'제품'});mainEl.prepend(pgwBar);
+  form.el.addEventListener('submit',function(){if((cur!=='items'&&cur!=='materials')||!PGW)return;var v=form.values(),c=pgbT(v.code);if(!c)return;PGW.more[c]=1;if(!PGW.code&&cur==='items'&&pgbT(v.asset)==='제품')PGW.wait=c;},true);
+  pgwSnap=[pgwVals(),pgwVals()];pgwWl=null;pgwDraw();
+  var C=PGW,n=0;(function t(){if(PGW!==C||!pgwOn())return;   /* 그 메뉴 자료가 온 뒤 한 번 */
+    if(PGB_M.some(function(m){return data[m[0]]==null;})){if(n++<200)setTimeout(t,100);return;}
+    pgwDraw();if(!pgwDirty())pgwFill(PGW.on);})();
+}
 function renderPdm(){
   erpClear();staffDraw=null;
   var box=h('div',{class:'podbox asmq'});
@@ -11347,7 +11411,8 @@ function staffRepoTable(){
     ['구글시트 양식 웹앱(Apps Script)','영향 없음(드라이브만 씀)','—'],
     ['자료 보호','늘지 않음 — 파이어베이스 키는 원래 공개 값, 자료는 저장소 규칙이 지킴','저장소 규칙 배포(위)']]);
 }
-function go(k,hold){if(BYKEY[k]&&BYKEY[k].shownIn)k=BYKEY[k].shownIn;var add=NARROW()&&!hold&&location.hash!=='#'+k;cur=k;wSync();navOpen=NARROW()?'':null;   /* v587 hold = 뒤로가기·처음 열기(기록 칸을 새로 안 쌓음) */
+function go(k,hold){if(!PGW_GO&&hold!=='back')PGW=null;PGW_GO=false;   /* v622 왼쪽 메뉴 = 제품 한 화면 풀림 */
+  if(BYKEY[k]&&BYKEY[k].shownIn)k=BYKEY[k].shownIn;var add=NARROW()&&!hold&&location.hash!=='#'+k;cur=k;wSync();navOpen=NARROW()?'':null;   /* v587 hold = 뒤로가기·처음 열기(기록 칸을 새로 안 쌓음) */
   if(hold!=='back')try{history[add?'pushState':'replaceState'](null,'','#'+k);}catch(e){location.hash=k;}renderNav();renderSum();renderStep();if(ME)toMain();else MAIN_LATE=true;}
 var MAIN_LATE=false;   /* 권한을 읽기 전에 연 메뉴 = 읽은 뒤 화면 맨 위로 */
 if(!머리없음)window.addEventListener('popstate',function(e){if(e.state&&e.state.pdm)return;   /* v587 메뉴 사이 뒤로가기 · 발주납품관리 안쪽은 위 v253 그대로 */
@@ -11355,7 +11420,7 @@ if(!머리없음)window.addEventListener('popstate',function(e){if(e.state&&e.st
   if(k===cur)return;
   if(k&&(NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn)))go(k,'back');
   else if(!k&&NARROW()){cur='';navOpen='';renderNav();renderSum();renderStep();window.scrollTo(0,0);}});
-function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리없음 = 목록은 셈 직전에 한 번(rlFlush) — 문서 알림마다 수천 줄 목록을 다시 만들던 것 뺌 */   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();if(cur==='ecount'&&window.이카운트연동)window.이카운트연동.다시();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();quietly(podModSync);}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
+function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리없음 = 목록은 셈 직전에 한 번(rlFlush) — 문서 알림마다 수천 줄 목록을 다시 만들던 것 뺌 */   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();if(cur==='ecount'&&window.이카운트연동)window.이카운트연동.다시();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(PGW)pgwDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();quietly(podModSync);}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
 
 /* ---------- boot ---------- */
 
