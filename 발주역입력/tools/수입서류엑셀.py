@@ -263,7 +263,7 @@ def 담기(뜻, 머리, 줄, 모음):
             if v and not 덮임(v): v = 금액글뺌(v)
             if v and (c in 가림칸 or 돈표.search(v) or (머리[c] == 이름없음 or 셈넣은칸.search(머리[c])) and 숫(v)): 가림.append(이름[c])
             elif v and not 연락말.search(v): 값[이름[c]] = v
-        if 값: 모음['줄'].append({'f': f, '값': 값, '가림': 가림, **({'합': 합} if 합 else {})}); 첫 = False
+        if 값: 모음['줄'].append({'f': f, '값': 값, '가림': 가림, **({'합': 합} if 합 else {}), **({'숨': 1} if isinstance(r, 숨은줄) else {})}); 첫 = False
 
 def 위날짜(위):
     """머리 위 글에서 「DATE」 붙은 칸 → 같은 칸 나머지 · 오른쪽 칸 · 바로 밑 줄(같은 칸부터) 차례로 첫 날짜"""
