@@ -36,7 +36,8 @@ function 나눔(받은,M,좁힘,제안){
     if(순.length<2)return;
     if(x[3].length!==x[4].length)왜=['구성이 길어 잘림'];
     var S=M.세트[k],r={k:k,c:x[0],name:x[1],st:x[2],l:순.map(function(q){var p=M.품목[q];return {k:q,c:p?p.code:n[q].c,name:p?p.name:'',q:n[q].q,wh:n[q].wh};})};
-    if(S){var 같=Object.keys(S.c).length===순.length&&순.every(function(q){return S.c[q]===n[q].q;});if((!같||왜.length)&&(!좁힘||좁힘[k])){r.전=S.l;r.why=왜;바.push(r);}return;}
+    /* 중지된 매출처 줄에는 옛 구성이 남아 있음 → 판매중 줄만 견줌 */
+    if(S){var 같=Object.keys(S.c).length===순.length&&순.every(function(q){return S.c[q]===n[q].q;});if(x[2]==='판매중'&&(!같||왜.length)&&(!좁힘||좁힘[k])){r.전=S.l;r.why=왜;바.push(r);}return;}
     if(좁힘&&!좁힘[k])return;
     var 없=r.l.filter(function(y){return !M.품목[y.k];}).map(function(y){return y.c;}),창=r.l.map(function(y){return y.wh;}).filter(function(w,i,a){return !M.창고[w]&&a.indexOf(w)===i;}),P=M.품목[k];
     if(왜[0]==='구성이 길어 잘림')없=창=[];

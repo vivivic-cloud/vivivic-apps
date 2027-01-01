@@ -5,7 +5,7 @@ var D={items:[ok({code:'A',name:'가',asset:'상품',io:'외자',buyVendor:'W1',
  setitems:[ok({pcode:'S1',rows:[{ccode:'A',qty:'1'},{ccode:'B',qty:'1'}]}),ok({pcode:'S2',rows:[{ccode:'A',qty:'1'},{ccode:'B',qty:'1'}]})]},M=V.자료(D);
 var p=function(c,l,st,w){return [c,c,st||'판매중',l,w||l.map(function(){return 'W1';})];};
 var R=[{단품:[['A','가','W1','홈','판매중'],['n','새','W1','홈','판매중'],['m','자재','W1','erp.부자재','판매중'],['old','옛','W1','홈','중지']],
- 상품:[p('s1',['a','b']),p('S2',['a','b','b']),p('N1',['a','B','b']),p('N1',['a'],'중지'),p('one',['a']),p('X1',['a','n']),p('X2',['a','b'],'',['W1','W9']),p('dup',['a','b']),p('T',['a','b'],'',['W1']),p('M',['a','b']),p('M',['a','w'])]}];
+ 상품:[p('s1',['a','b']),p('S2',['a','b','b']),p('S1',['a'],'중지'),p('N1',['a','B','b']),p('N1',['a'],'중지'),p('one',['a']),p('X1',['a','n']),p('X2',['a','b'],'',['W1','W9']),p('dup',['a','b']),p('T',['a','b'],'',['W1']),p('M',['a','b']),p('M',['a','w'])]}];
 var P=V.나눔(R,M,null,null),왜={};P.확인.forEach(function(x){왜[x.c]=x.why;});
 A.deepEqual(P.단품.map(function(x){return [x.c,x.asset,x.io,x.why.length];}),[['n','상품','외자',0],['old','상품','외자',1]]);
 A.deepEqual(P.상품.map(function(x){return x.c;}),['N1']);A.equal(P.상품[0].small,'키 > 키_침대 > 키_침대_흰');
