@@ -1277,6 +1277,8 @@ var STEPS=[
 ];
 var BYKEY={};STEPS.forEach(function(s){BYKEY[s.key]=s;
   if(chkStep(s))s.fields.concat(s.rowFields||[]).forEach(function(f){if(f.type==='date'||f.type==='number')f.chk=1;});});
+/* v626 품목등록 숫자 칸 = 음수만 막음(한 건 저장 · 일괄 · 시트) */
+BYKEY.items.fields.forEach(function(f){if(f.type==='number'){f.badLab='값 확인';f.valid=function(v){return Number(String(v==null?'':v).replace(/,/g,''))<0?f.label+'에는 음수를 넣을 수 없습니다.':'';};}});
 /* v624 구매·수입·생산·세트구성품: 없는 날짜·숫자 아닌 글자를 말없이 빈칸·다른 값으로 저장하지 않게 막음(폼·일괄 「모두 저장」·앞 문서 고르기) */
 function chkStep(s){return s.page==='구매'||s.page==='수입'||s.page==='생산'||s.key==='setitems';}
 function dateBad(v){
