@@ -7,3 +7,4 @@
 .그림 .원{display:block;border:1.5px solid var(--vg-ink);border-radius:14px;padding:3px 8px;text-align:center;font-weight:600}.그림 .원.없{border-color:var(--vg-red)}.그림 .원 small,.그림 .명세 small{display:block;font-size:11px;font-weight:400;color:var(--vg-muted)}
 .그림 .명세{display:block;border:0;text-align:left;padding:1px 0 1px 5px}.그림 .원.흐,.그림 .명세.흐{color:#C4C4C0;border-color:#E2E2DF}.그림 .흐 small{color:#D2D2CE}.그림 .원[aria-pressed=true]{background:var(--vg-ink);color:#fff}.그림 .원[aria-pressed=true] small{color:#D8D8D4}.그림 .명세[aria-pressed=true]{font-weight:700}
 .칸 ul{list-style:none;padding:2px 0 2px 26px;font-size:12px}.칸 li{line-height:1.35;overflow-wrap:anywhere}.공{padding-bottom:1px;font-size:11px;color:var(--vg-muted);text-align:center}
+.그림 .코{font-style:normal;font-size:11px;font-weight:400;color:var(--vg-muted)}.그림 .흐 .코{color:#D2D2CE}.그림 [aria-pressed=true] .코{color:#D8D8D4}

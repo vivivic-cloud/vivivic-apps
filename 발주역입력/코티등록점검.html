@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 코티등록점검 — 코티 명세 이름 → 단품 → 세트품(판매 상품) → 매출처가 이어지는지, 영림원 등록에 필요한 칸이 찼는지 본다(PC·폰 같은 화면). 쓰는 것 = 명세 상품명 ↔ 단품 연결 하나, 영림원에는 쓰지 않는다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.9.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.9.1
+     v1.9.1(1-1): 사장님 「상품에 상품코드 표기해줘」 · 「단품에는 단품코드」 — 연결 그림 칸에 코드.
      v1.9.0(1-1): 사장님 「관계선이 최대한 짧아지도록 속성들이 이동하게 해줘 이런이동에 사용하는 부드러운 움직임 요소좀 넣고」 — 자리·움직임을 연결그림.js 로. 누르면 이어진 칸이 옆으로 미끄러져 옴.
      v1.8.1(1-1): 사장님 「폰트사이즈를 좀 줄이고 도형여백도 많이 줄여도 되겠는데?」 — 연결 그림의 글자·칸 안 여백·칸 사이·덩어리 사이를 줄임.
      v1.8.0(1-1): 사장님 「이 연결그림 상품연결상태 좀 연결된 그룹이 가까이 모이게 해봐」 — 연결 그림을 서로 이어진 상품·단품·명세 한 덩어리씩 나란히. 모든 상품에 드는 단품(가드철물·침대 상자)은 맨 위 「공통」, 공통으로 가는 선은 고른 상품 것만. 「단품명 저게 단품명 풀네임이야?」 — 단품은 줄이지 않은 전체 이름.
@@ -48,7 +49,7 @@
     window.db = getFirestore(app); window.fbRead = { collection, getDocs, doc, getDoc, setDoc, onSnapshot };
     onAuthStateChanged(auth, u => { if (!u) { signInAnonymously(auth).catch(e => window.못읽음('창고에 들어가지 못했습니다', e)); return; } window.읽기(); });
 </script>
-<link rel="stylesheet" href="코티단품연결.css?v=1"><link rel="stylesheet" href="연결그림.css?v=1">
+<link rel="stylesheet" href="코티단품연결.css?v=1"><link rel="stylesheet" href="연결그림.css?v=2">
 <style>
 :root{--vg-bg:#fff; --vg-ink:#111110; --vg-body:#1A1A19; --vg-muted:#9C9C98; --vg-edge:#E2E2DF; --vg-fill:#F4F4F2; --vg-red:#FF3B30}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -91,7 +92,7 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 <body>
 <div class="띠" id="띠" hidden></div>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.9.0</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.9.1</div></header>
 <nav class="길"><a href="코티출고.html">← 코티 출고내역</a><a id="폼길" href="../영림원외주입력/영림원외주입력.html" hidden>입력폼 로그인</a></nav>
 <h1>코티 등록 점검</h1>
 <div class="도구"><input type="search" id="찾기" placeholder="단품명 · 상품명 · 코드 · 매출처" aria-label="찾기" autocomplete="off"><div class="거름" id="거름"></div></div>
@@ -101,7 +102,7 @@ h2{font-size:16px;font-weight:700;color:var(--vg-ink);padding:22px 0 6px}h2 smal
 <script src="../shared/viggle.js"></script>
 <script src="../shared/벤더피아단품단추.js?v=12-28"></script>
 <script src="수입상품등록.js?v=3"></script>
-<script src="코티등록점검.js?v=11"></script><script src="연결그림.js?v=2"></script>
+<script src="코티등록점검.js?v=12"></script><script src="연결그림.js?v=2"></script>
 <script src="단품검색.js?v=1"></script>
 <script src="코티단품연결.js?v=1"></script>
 <script>
@@ -181,12 +182,12 @@ function 그림그리기(매){
   const 이 = 고른 && 코티등록점검.이어짐(g, 고른.종, 고른.열), 꼴 = (종, k) => !이 ? '' : 이[종].has(k) ? ' 진' : ' 흐', 연 = 고른 && 고른.종 === '상' ? 고른.열 : g.상품[0].열쇠, 공통 = new Set(g.단품.map(z => z.열쇠).filter(k => g.단품.length > 1 && g.상품.every(p => p.단.includes(k))));
   const 단추 = (종, x, 속, 앞 = '', 뒤 = '') => `<div class="칸" data-칸="${글(종 + x.열쇠)}" data-줄="${종}">${앞}<button type="button" class="${종 === '명' ? '명세' : '원'}${없음(x.상태)}${꼴(종, x.열쇠)}" data-종="${종}" data-열="${글(x.열쇠)}" aria-pressed="${!!고른 && 고른.종 === 종 && 고른.열 === x.열쇠}" title="${글(x.명)}">${속}</button>${뒤}</div>`;
   const 상글2 = p => { const 열 = p.열쇠 === 연 && p.몰.length, 보 = 펼침 ? p.몰 : p.몰.slice(0, 5);
-    return 단추('상', p, `${글(p.짧)}${g.상품.some(q => q !== p && q.짧.replace(/\s/g, '') === p.짧.replace(/\s/g, '')) ? `<small>${글(p.열쇠)}</small>` : ''}${열 ? '' : `<small>${p.다름 ? '단품이 이름과 다름' : p.몰.length ? `판매처 ${p.몰.length}곳` : '판매처 확인 안 됨'}${p.중지 ? ' · 판매중지' : p.팔 ? '' : ' · 2026년 판매 없음'}</small>`}`, '', 열 ? `<ul>${보.map(m => `<li data-가지${로그 && !m.있음 ? ' class="없"' : ''}>${글(수입상품등록.몰보임(m.몰))}</li>`).join('')}${p.몰.length > 5 ? `<li data-가지><button type="button" class="세" data-펼="1">${펼침 ? '접기' : `외 ${p.몰.length - 5}곳`}</button></li>` : ''}</ul>` : ''); };
+    return 단추('상', p, `${글(p.짧)}<small>${글(p.열쇠)}${열 ? '' : ` · ${p.다름 ? '단품이 이름과 다름' : p.몰.length ? `판매처 ${p.몰.length}곳` : '판매처 확인 안 됨'}${p.중지 ? ' · 판매중지' : p.팔 ? '' : ' · 2026년 판매 없음'}`}</small>`, '', 열 ? `<ul>${보.map(m => `<li data-가지${로그 && !m.있음 ? ' class="없"' : ''}>${글(수입상품등록.몰보임(m.몰))}</li>`).join('')}${p.몰.length > 5 ? `<li data-가지><button type="button" class="세" data-펼="1">${펼침 ? '접기' : `외 ${p.몰.length - 5}곳`}</button></li>` : ''}</ul>` : ''); };
   /* 공통 단품의 선은 고른(없으면 맨 앞) 상품 것만 */
   const 이선 = 이 || 코티등록점검.이어짐(g, '상', 연), 선 = [...g.상품.flatMap(p => [...new Set(p.단)].map(k => ['상' + p.열쇠, '단' + k, 이선.상.has(p.열쇠) && 이선.단.has(k)]).filter(([, k, 진]) => 진 || !공통.has(k.slice(1)))), ...g.명세.flatMap(m => m.단.map(k => ['단' + k, '명' + m.열쇠, 이선.명.has(m.열쇠) && 이선.단.has(k)]))];
   연결그림.그리기($('속'), `<div class="그묶">${들.map(x => `<button type="button" class="b${x === g ? ' 주' : ''}" aria-pressed="${x === g}" data-그="${글(x.이름)}">${글(x.이름)}</button>`).join('')}</div>
 <div class="그림머"><b>판매처 · 상품</b><span>← 출고</span><b>단품</b><span>← 입고</span><b>명세서 제품명</b></div>
-<div class="그림" id="그림"><svg aria-hidden="true"></svg>${g.상품.map(상글2).join('')}${g.단품.map(z => 단추('단', z, 글(z.명).replace(/([_,])/g, '$1<wbr>'), z.열쇠 === [...공통][0] ? '<div class="공">모든 상품 공통</div>' : '')).join('')}${g.명세.map(m => 단추('명', m, 글(m.명).replace(/(\d)-(\d)/g, '<wbr>$1\u2011$2') + (m.규 ? `<small>${글(m.규)}</small>` : ''))).join('')}</div>
+<div class="그림" id="그림"><svg aria-hidden="true"></svg>${g.상품.map(상글2).join('')}${g.단품.map(z => 단추('단', z, 글(z.명).replace(/([_,])/g, '$1<wbr>') + ` <i class="코">${글(z.코드)}</i>`, z.열쇠 === [...공통][0] ? '<div class="공">모든 상품 공통</div>' : '')).join('')}${g.명세.map(m => 단추('명', m, 글(m.명).replace(/(\d)-(\d)/g, '<wbr>$1\u2011$2') + (m.규 ? `<small>${글(m.규)}</small>` : ''))).join('')}</div>
 <div class="그림끝"><span class="없점"></span>영림원에 아직 없음${로그 ? ' <span class="없글">빨간 판매처</span> 영림원 거래처 없음·미정' : ' ' + 폼만}</div>`,
     { 이름:g.이름, 선, 고른:고른 ? 고른.종 + 고른.열 : '상' + 연, 이은:new Set(['상', '단', '명'].flatMap(j => [...이선[j]].map(k => j + k))), 잡이:잡이 || (고른 && 고른.종 + 고른.열) });
 }

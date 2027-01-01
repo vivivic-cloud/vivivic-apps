@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.82.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.82.1
+     v1.82.1(1-1): 사장님 「상품에 상품코드 표기해줘」 · 「단품에는 단품코드」 — 연결 그림 칸에 코드(이름이 같은 상품의 코드가 셋 넘으면 「외 N코드」, 누르면 모두).
      v1.82.0(1-1): 사장님 「수입관리 거래처별 박스에 단품매칭에도 이 렇게 나오게해줘」 — 단품매칭 처음 화면 = 「연결 그림」(판매처·상품 ← 단품 ← 수입서류 제품명, 자리·움직임은 코티 등록 점검과 같은 연결그림.js). 고르고 고치는 것은 그대로 「목록」. 저장 없음.
      v1.81.1(12-31): 사장님 「벤더피아 찾아봐」 — 매출처 「확인 필요」 였던 것은 벤더피아에 매출처가 「사방넷」 으로 있었음(몰 이름이 아니라 빼고 보인 탓) → 「사방넷 · 마지막 판매 스마트스토어 24.09」 / 「사방넷 · 판매 기록 없음」(창고 `_지난매출처`)
      v1.81.0(12-31): 사장님 「단품매칭에 상품연결해 상품마다 그리고 연결된 매출처도 찾아야해」 · 「엠디팀 박스에 사방넷 상황을 볼 수 있어 이곳이 더 정확해」 — 단품매칭 오른쪽에 「판매 상품」·「매출처」(상품매출처.js). 줄 수 = 단품 줄 수까지, 나머지는 「+N」 을 누르면 다. 좁은 화면은 제품명 옆 「상품 N」 을 누르면 아래로. 검정 = 사방넷 · 회색 = 벤더피아에만 · 노랑 = 사방넷에 상품만 연결
@@ -370,7 +371,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.82.0</div>
+  <div class="badge">v1.82.1</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -387,7 +388,7 @@ a.chip{text-decoration:none}
 <script src="입고차수.js?v=6"></script>
 <script src="수입묶음.js?v=3"></script><script src="상품매출처.js?v=2"></script><script src="연결그림.js?v=2"></script>
 <script src="제헤우드서류.js?v=8"></script>
-<link rel="stylesheet" href="연결그림.css?v=1"><script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=3"></script><script src="발주서틀.js?v=2"></script><script src="라트엑셀.js?v=1"></script>
+<link rel="stylesheet" href="연결그림.css?v=2"><script src="../shared/담당자자료.js?v=3"></script><script src="수입등록대기.js?v=3"></script><script src="발주서틀.js?v=2"></script><script src="라트엑셀.js?v=1"></script>
 <script src="칸넓이.js?v=7"></script>
 <script>칸넓이.달기(document.body, { 열쇠:'발주역입력_수입관리_칸넓이', 묶음: () => '수입관리' });</script>
 <script>
@@ -821,12 +822,13 @@ function 그림글(들){
   const 걸 = (a, b) => a.단.some(c => b.has(c)), 고 = 그고른 && { 상:[...상.values()], 단:단.map(c => ({ 열:c, 단:[c] })), 명 }[그고른.종].find(x => x.열 === 그고른.열); if(!고) 그고른 = null;
   const 이단 = 고 && new Set(고.단), 이 = 고 && { 단:이단, 상:new Set([...상.values()].filter(x => 그고른.종 === '상' ? x === 고 : 걸(x, 이단)).map(x => x.열)), 명:new Set(명.filter(x => 그고른.종 === '명' ? x === 고 : 걸(x, 이단)).map(x => x.열)) };
   const 칸 = (종, 열, 말, 속, 덧 = '', 뒤 = '') => `<div class="칸" data-칸="${글(종 + 열)}" data-줄="${종}"><button type="button" class="${종 === '명' ? '명세' : '원'}${덧}${!이 ? '' : 이[종].has(열) ? ' 진' : ' 흐'}" data-종="${종}" data-열="${글(열)}" aria-pressed="${!!고 && 그고른.종 === 종 && 그고른.열 === 열}" title="${글(말)}">${속}</button>${뒤}</div>`;
-  const 상칸 = x => { const [r] = x.줄, 하나 = x.줄.length === 1, 켬 = 고 === x, 몰들 = [...r.몰.map(글), ...r.벤.map(m => `<i>${글(m)}</i>`)], 가지 = !켬 ? [] : 하나 ? 몰들.length ? 몰들 : [몰글(r)] : x.줄.map(a => `${글(a.이름)} <small>${몰글(a)}</small>`), 보 = 그펼 ? 가지 : 가지.slice(0, 5);
-    return 칸('상', x.열, x.줄.map(a => a.이름 + (하나 ? '\n' + 몰말(a) : '')).join('\n'), 글(r.이름) + (하나 ? 켬 || !매출처 ? '' : `<small>${몰들.length ? `판매처 ${몰들.length}곳` : 몰글(r)}</small>` : `<small>외 ${x.줄.length - 1}개</small>`), '', 가지.length ? `<ul>${보.map(g => `<li data-가지>${g}</li>`).join('')}${가지.length > 5 ? `<li data-가지><button type="button" class="글단추" data-그펼="1">${그펼 ? '접기' : `외 ${가지.length - 5}${하나 ? '곳' : '개'}`}</button></li>` : ''}</ul>` : ''); };
+  const 코들 = (r, 다) => 글(다 || r.코드들.length < 3 ? r.코드들.join(', ') : `${r.코드들[0]} 외 ${r.코드들.length - 1}코드`);   /* 이름이 같은 상품의 코드들 — 누르면 모두 */
+  const 상칸 = x => { const [r] = x.줄, 하나 = x.줄.length === 1, 켬 = 고 === x, 몰들 = [...r.몰.map(글), ...r.벤.map(m => `<i>${글(m)}</i>`)], 가지 = !켬 ? [] : 하나 ? 몰들.length ? 몰들 : [몰글(r)] : x.줄.map(a => `${글(a.이름)} <i class="코">${코들(a, true)}</i> <small>${몰글(a)}</small>`), 보 = 그펼 ? 가지 : 가지.slice(0, 5);
+    return 칸('상', x.열, x.줄.map(a => a.이름 + ' ' + a.코드들.join(', ') + (하나 ? '\n' + 몰말(a) : '')).join('\n'), 글(r.이름) + `<small>${[코들(r, 켬 && 하나), 하나 ? 켬 || !매출처 ? '' : 몰들.length ? `판매처 ${몰들.length}곳` : 몰글(r) : `외 ${x.줄.length - 1}개`].filter(Boolean).join(' · ')}</small>`, '', 가지.length ? `<ul>${보.map(g => `<li data-가지>${g}</li>`).join('')}${가지.length > 5 ? `<li data-가지><button type="button" class="글단추" data-그펼="1">${그펼 ? '접기' : `외 ${가지.length - 5}${하나 ? '곳' : '개'}`}</button></li>` : ''}</ul>` : ''); };
   const 명칸 = ({ 열, n }) => 칸('명', 열, [...n.명들].join('\n') + (n.체크.length ? '' : n.상 === '단서' ? '\n확인 전' : '\n확인 필요'), 글(수입단서.단서가름(n.명, n.적단).명) + (n.수량 ? `<small>수량 ${n.수량.toLocaleString()}</small>` : ''), n.체크.length ? '' : ' 안이음', 그고른 && 그고른.종 === '명' && 그고른.열 === 열 ? `<button type="button" class="글단추" data-그고="${글(열)}">목록에서 고치기</button>` : '');
   const 진 = (종, a, c) => !!이 && 이[종].has(a) && 이단.has(c);
   그자료 = { 이름:업, 선:[...[...상.values()].flatMap(x => x.단.map(c => ['상' + x.열, '단' + c, 진('상', x.열, c)])), ...명.flatMap(x => x.단.map(c => ['단' + c, '명' + x.열, 진('명', x.열, c)]))], 고른:고 && 그고른.종 + 그고른.열, 이은:new Set(이 ? ['상', '단', '명'].flatMap(j => [...이[j]].map(k => j + k)) : []), 잡이:그잡이 };
-  return `<div class="표통"><div class="그림머"><b>판매처 · 상품</b><span>← 출고</span><b>단품</b><span>← 입고</span><b>수입서류 제품명</b></div><div class="그림" id="그림" data-움직임="없음"><svg aria-hidden="true"></svg>${[...상.values()].map(상칸).join('')}${단.map(c => 칸('단', c, (코드명.get(c) || c) + '\n' + c, 글(코드명.get(c) || c).replace(/([_,])/g, '$1<wbr>'))).join('')}${명.map(명칸).join('')}</div>${들.length ? '' : '<div class="state"><div class="big">글로 옮긴 서류가 없는 업체입니다</div></div>'}</div>`;
+  return `<div class="표통"><div class="그림머"><b>판매처 · 상품</b><span>← 출고</span><b>단품</b><span>← 입고</span><b>수입서류 제품명</b></div><div class="그림" id="그림" data-움직임="없음"><svg aria-hidden="true"></svg>${[...상.values()].map(상칸).join('')}${단.map(c => 칸('단', c, (코드명.get(c) || c) + '\n' + c, 글(코드명.get(c) || c).replace(/([_,])/g, '$1<wbr>') + ` <i class="코">${글(c)}</i>`)).join('')}${명.map(명칸).join('')}</div>${들.length ? '' : '<div class="state"><div class="big">글로 옮긴 서류가 없는 업체입니다</div></div>'}</div>`;
 }
 document.getElementById('속').addEventListener('click', e => {
   const 봄 = e.target.closest('[data-그봄]'); if(봄){ 그림봄 = !!봄.dataset.그봄; 단필 = 부피칸 = false; 그고른 = null; 머문.clear(); 그리기(); return; }
