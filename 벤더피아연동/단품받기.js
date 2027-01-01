@@ -1,6 +1,6 @@
 /* 단품받기.html(화면 없는 문서)의 앞 글 — vp-data.js 가 이 문서에서도 단품관리 화면과 똑같이 돌게 두 가지를 맞춘다. (11-16 [단품다리], 0.35.0)
    ① vp-data.js 는 벤더피아 주소를 `/System/…` 처럼 앞을 떼고 묻는다(벤더피아 쪽에서 돌기 때문). 여기는 확장 문서라
-      앞이 `/` 인 주소만 `https://vendorpia.com` 을 붙여 묻는다. 쿠키는 vp-data.js 가 시키는 대로(`credentials:"include"`) — 사장님 크롬의 벤더피아 로그인 그대로.
+      앞이 `/` 인 주소만 `https://vendorpia.com` 을 붙여 묻는다. 쿠키는 vp-data.js 가 시키는 대로(`credentials:"include"`) — 사용자 크롬의 벤더피아 로그인 그대로.
    ② 이 문서에는 chrome.storage 가 없다(화면 없는 문서는 chrome.runtime 만). 그래서 저장다리.js 와 같은 모양의 `window.VP저장` 을
       배경 글(bg.js)에 묻는 것으로 만든다 → 단품관리 화면과 **같은 열쇠·같은 꼴**(`vpCache:…`)로 같은 곳에 담긴다. */
 (() => {

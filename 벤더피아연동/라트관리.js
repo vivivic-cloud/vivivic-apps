@@ -1,13 +1,11 @@
 // 라트관리 — 정사각 박스 메뉴 → 벤더피아 진짜 Lot 화면 · 매입처별 재고. 메인 메뉴 「라트관리」 = orderMst.aspx#vgLot (search.js 가 부른다)
-/* 12-22 [새 지시 라트관리] 사장님(그대로): 「벤더피아 연동에 라트관리 메뉴 만들어서 들어가면 벤더피아의 실제 라트재고관련 등록이 가능하게 해」
-   안쪽 틀 = 벤더피아 원래 쪽 그대로다(저장·검사도 그 쪽이). 이 글이 벤더피아에 쓰는 것은 「매입처등록」 과, 「재고관리」 매입처 안의 「바코드·입고」(바코드 만들기·입고) 뿐이다. */
+/* 12-22 안쪽 틀 = 벤더피아 원래 쪽 그대로다(저장·검사도 그 쪽이). 이 글이 벤더피아에 쓰는 것은 「매입처등록」 과, 「재고관리」 매입처 안의 「바코드·입고」(바코드 만들기·입고) 뿐이다. */
 (() => {
   if (window.__vp라트관리) return;
   window.__vp라트관리 = true;
-  /* 12-23 [새 지시 라트 박스] 사장님(그대로): 「라트관리 각메뉴 정사각박스로 만들고 재고관리 들어가면 창고목록이 아닌 각 매입처별 박스나타나게 하고 들어가면 각 박스 매입처 관련 상세목록 나오게 해줘」
-     박스 꼴 = `menu.css` 한 벌(메인·구매입고와 같음), 그림은 lucide 선 그림 */
+  /* 12-23 박스 꼴 = `menu.css` 한 벌(메인·구매입고와 같음), 그림은 lucide 선 그림 */
   const 화면들 = [
-    ["Lot 등록", "/System/Master/goodsLot.aspx", "단품코드나 단품명으로 조회한 뒤, 그 줄의 노란 「Lot 수」 칸을 누르면 Lot 등록·입고·출고·라벨 출력 창이 열립니다.",
+    ["Lot 등록", "/System/Master/goodsLot.aspx", "조회한 뒤 노란 「Lot 수」 칸을 누르세요.",
       '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>'],
     ["바코드 입고·출고", "/System/Stock/LotNoBarCodeHome.aspx", "",
       '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/>'],
@@ -135,8 +133,8 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     return ([...뒤.scripts].filter((s) => !원래.has(s.textContent)).map((s) => s.textContent.match(/(?:alert|VPToast\.\w+)\(\s*(['"])(.*?)\1/)).find(Boolean) || [])[2] || "";
   }
 
-  /* ── 매입처등록 — 꼭 필요한 칸만 (12-23 [새 지시 매입처등록], 벤더피아 쓰기 예외 여섯 번째) ──
-     사장님(그대로): 「매입처등록 메뉴를 라트재고 박스안에 만들어줘」 「벤더피아 실제 입력처럼 복잡하게 하지 말고 구성 잘해줘」
+  /* ── 매입처등록 — 꼭 필요한 칸만 (12-23 , 벤더피아 쓰기 예외 여섯 번째) ──
+
      길 = 매입처관리 「등록」 쪽(supplierDtl.aspx)을 받아 그 폼에 채워 「저장」 단추를 누른 것과 같은 글을 보낸다.
      이름·아이디가 이미 있으면 안 보낸다. 보낸 뒤에는 매입처 목록을 다시 읽어 **거기 있을 때만** 됐다고 한다. 저절로 다시 보내지 않는다.
      ⚠ 비밀번호는 사람이 넣은 값을 벤더피아에 보내기만 한다 — 저장·기록하지 않고, 목록에 있는 비밀번호 칸도 안 읽는다. */
@@ -150,7 +148,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       <label>매입처명<input name="tbSupplierNm" maxlength="15"></label>
       <label>아이디<small>이미 있는 아이디인지는 저장할 때 확인합니다</small><input name="tbId" maxlength="50" autocapitalize="off" spellcheck="false"></label>
       <label>비밀번호<small>6~15자</small><input name="tbPwd" maxlength="15" autocapitalize="off" spellcheck="false"></label>
-      <details><summary>더 적기 (안 적어도 됩니다)</summary>
+      <details><summary>더 적기</summary>
         <label>매입처구분<select name="ddlSupplierGb"><option value="0">제조</option><option value="1">수입</option><option value="2">중간유통</option><option value="3">자사제조</option><option value="4">외주생산</option><option value="5">상품구매</option><option value="6">통관생산</option><option value="7">기타</option></select></label>
         <label>대표자명<input name="tbPresident"></label>
         <label>전화번호<input name="tbTel" inputmode="tel"></label>
@@ -219,7 +217,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
     return 폼;
   }
 
-  /* ── 재고관리 — 매입처 박스 → 그 매입처 상세목록 (12-23 [새 지시 라트 박스], 12-22 창고 목록을 갈음) ──
+  /* ── 재고관리 — 매입처 박스 → 그 매입처 상세목록 (12-23 , 12-22 창고 목록을 갈음) ──
      자료 = 재고조회 전체(창고별·상태 전체, 공용 `VP_DATA.list`) + Lot재고조회(창고별). 둘 다 조회만. */
   function 재고판() {
     const 재고주소 = "/System/Stock/StockList.aspx", Lot주소 = "/System/Stock/LotNoBarCodeStockList.aspx";
@@ -282,8 +280,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
 
     const 칸 = (이름) => 머리.indexOf(이름);
 
-    /* 12-26 [새 지시 소속 박스] 사장님(그대로): 「특정단품은 매입처가 아니라 실제 조립매입처에서 라트관리 해야 하는데」 → 「good 바꿔」
-       업체별 단품명에서 소속이 외주업체인데 매입처가 「본사-…」 인 단품(만들자마자 본사 창고로 감)은 그 소속 업체 박스에 넣는다. 벤더피아의 매입처는 안 바꾼다.
+    /* 12-26 업체별 단품명에서 소속이 외주업체인데 매입처가 「본사-…」 인 단품(만들자마자 본사 창고로 감)은 그 소속 업체 박스에 넣는다. 벤더피아의 매입처는 안 바꾼다.
        벤더피아 매입처도 「본사-…」 일 때만 — 둘이 다르면 표가 묵은 것이라 벤더피아대로. 창고는 읽기만(생산입고.js 와 같은 길) */
     const 열쇠 = "AIzaSyB9X_hzd2D3goQ7oenK53Pz805P1c7oSqs", 업체창고 = "https://firestore.googleapis.com/v1/projects/vivivic-4b7ef/databases/(default)/documents/artifacts/vivivic-4b7ef/public/data/발주역입력_업체별단품/";
     const 본사것 = (m) => /^본사\s*-/.test(m), 코드키 = (c) => String(c || "").trim().toLowerCase();
@@ -384,7 +381,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
           제목쓰기(이름 + " — Lot 재고 " + 글수(Lot합(보일Lot)) + "개");
           표(상세, ["창고", ...(Lot따로 ? ["보관 매입처"] : []), "단품코드", "단품명", "옵션", "수량"], 보일Lot, "vp열넓이:매입처Lot" + (Lot따로 ? "보관" : ""));
         } else if (Lot말) 제목쓰기(Lot말);
-        제목쓰기(이름 + " — 재고 " + 글수(보일줄.length) + "줄 (창고마다 한 줄 · 양품수 많은 순 · 입고예정은 모든 창고를 합친 수)");
+        제목쓰기(이름 + " — 재고 " + 글수(보일줄.length) + "줄 (양품수 많은 순 · 입고예정은 모든 창고 합계)");
         if (보일줄.length) 표(상세, 보일.map((i) => (i === 칸("매입처") ? "보관 매입처" : 머리[i])), 보일줄.map((x) => 보일.map((i) => x[i])), "vp열넓이:매입처상세" + (따로 ? "보관" : ""));
       };
       창고칸.selectedIndex = 0;
@@ -403,8 +400,8 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       바코드칸.hidden = k !== 1;
     }
 
-    /* ── 바코드·입고 — 매입처 → 단품 → 바코드 만들기 → 라벨 → 입고 (12-23 [새 지시 매입처 Lot], 벤더피아 쓰기 예외 일곱 번째) ──
-       사장님 「해봐」 = 「매입처 박스를 누르면 그 안에서 바로 Lot 등록과 입고까지 할 수 있도록」 에 대한 답.
+    /* ── 바코드·입고 — 매입처 → 단품 → 바코드 만들기 → 라벨 → 입고 (12-23 , 벤더피아 쓰기 예외 일곱 번째) ──
+       「매입처 박스를 누르면 그 안에서 바로 Lot 등록과 입고까지 할 수 있도록」 에 대한 답.
        · 만들기 = 벤더피아 Lot 등록 창(goodsLotAddPopup.aspx)의 폼 그대로 + 수량·송장번호. Lot번호는 그 창이 정한 것.
        · 입고·라벨 = 단품 Lot목록 쪽(goodsLotPopup.aspx)을 숨은 틀로 열어 바코드에 체크하고 그 쪽의 단추를 누른다(표가 Infragistics 라 글로 못 흉내 낸다).
        · 둘 다 하기 전에 다시 읽어 막고, 한 뒤 다시 읽어 **들어간 것만** 됐다고 한다. 저절로 다시 하지 않는다.
@@ -434,7 +431,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       const 뒤 = await 문서(주소, "#hdLotNo", { method: "POST", body: 글 });
       return { 줄들: 표줄(뒤, "dGrid").filter((x) => x.lotNo === Lot번호), 창고들: [...뒤.getElementById("ddlWarehouse2").options].filter((o) => o.value !== "-1").map((o) => [o.value, o.text.trim()]) };
     }
-    /* 송장번호 = 매입처번호 + 오늘년월일 + 오늘 라트발행차수 (12-26 사장님 「송장번호는 매입처번호+오늘년월일+오늘라트발행차수」).
+    /* 송장번호 = 매입처번호 + 오늘년월일 + 오늘 라트발행차수.
        차수 = 그 매입처가 오늘 만든 송장번호 가운데 가장 큰 것 + 1 — 벤더피아 「Lot입고확인」 을 송장번호로 조회해 센다(다른 컴퓨터에서 만든 것도 들어간다).
        shortcut: 두 컴퓨터가 같은 순간에 누르면 같은 번호가 될 수 있다, 겹친 일이 생기면 만든 뒤 다시 세어 본다 */
     async function 송장번호짓기(m) {
@@ -568,7 +565,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
       sc.onload = 됨; sc.onerror = () => { 그림글 = null; 안됨(new Error("바코드 그림을 받지 못했습니다.")); };
       document.head.appendChild(sc);
     }));
-    /* 입고 창고 = 박스(매입처)가 곧 자기 창고 (12-26 사장님 「지금 박스로 나눠놓은 기준 자기 창고」). 벤더피아에는 매입처별 창고가 없어 0.본사로 저장한다.
+    /* 입고 창고 = 박스(매입처)가 곧 자기 창고. 벤더피아에는 매입처별 창고가 없어 0.본사로 저장한다.
        단품의 양품이 0.본사에는 없고 다른 창고에만 있으면(쇼룸·반품 등) 저절로 정하지 않고 고르게 한다 → null */
     function 자기창고(단품, 창고들) {
       const 있는 = 재고.filter((x) => 코드키(x[칸("단품코드")]) === 코드키(단품.코드) && 수(x[칸("양품수")]) > 0).map((x) => x[칸("창고")]);
@@ -669,7 +666,7 @@ html.vp-clean body > .vpl-ov:not(#vp-root):not(#vp-판):not(#vp-탈):not(.vg-she
         라벨.addEventListener("click", () => {
           const 몫 = 고른().map((x) => x.seqNo);
           if (!몫.length) return 알리기("라벨을 출력할 바코드를 골라 주세요.", "탈");
-          일하기("라벨 출력을 여는 중…", async () => { await 라벨출력(단품, Lot번호, 몫); 알리기("라벨 " + 글수(몫.length) + "장을 출력 프로그램으로 보냈습니다. 창이 안 뜨면 이 컴퓨터에 벤더피아 출력 프로그램이 있는지 확인해 주세요."); });
+          일하기("라벨 출력을 여는 중…", async () => { await 라벨출력(단품, Lot번호, 몫); 알리기("라벨 " + 글수(몫.length) + "장을 출력으로 보냈습니다. 창이 안 뜨면 벤더피아 출력 프로그램을 확인해 주세요."); });
         });
         초기화.addEventListener("click", () => {
           if (!confirm("Lot " + Lot번호 + " 의 바코드 " + 글수(줄들.length) + "개를 모두 지울까요?\n\n고른 것만이 아니라 이 Lot 전체가 지워지고, 되돌릴 수 없습니다.\n이미 붙인 라벨은 쓸 수 없게 됩니다.\n입고 전이라 재고는 바뀌지 않습니다.")) return;

@@ -1,5 +1,5 @@
 #vp-root.vp-wide { display: block; padding: 32px 24px; }
-#vp-root .vp-goods { max-width: none; margin: 0 auto; }   /* 11-17 [새 지시 모든표 통일] 배송관리(`vp-촘촘쪽`)처럼 쪽 너비 끝까지 — 표는 표 통 안에서만 가로로 밀린다 */
+#vp-root .vp-goods { max-width: none; margin: 0 auto; }   /* 11-17 배송관리(`vp-촘촘쪽`)처럼 쪽 너비 끝까지 — 표는 표 통 안에서만 가로로 밀린다 */
 #vp-root .vp-goods h1 { margin-bottom: 20px; }
 
 #vp-root .vp-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -18,13 +18,11 @@
 #vp-root .vp-note { margin: 16px 0 12px; font-size: 13px; color: var(--muted); }
 
 #vp-root .vp-goods-list { display: flex; flex-wrap: wrap; gap: 6px; }
-/* 10-24 — 배송관리·CS등록 표의 상품명/단품명 단추도 단품관리·상품관리 표 첫 칸과 **같은 통**(`.vp-goods-list`) 안에 담겨 아래 「누르는 글자 + 연동 점」 꼴을 그대로 쓴다.
-   (10-16 에 이 자리에 있던 `td.vp-상품칸 > button` 알약 꼴과 서류 주황 칠·연두 칠은 걷었다 — 사장님: 「단품관리/상품관리에 있는 동일한 기능의 해당 명칭 버튼」.) */
+/* 10-24 — 배송관리·CS등록 표의 상품명/단품명 단추도 단품관리·상품관리 표 첫 칸과 **같은 통**(`.vp-goods-list`) 안에 담겨 아래 「누르는 글자 + 연동 점」 꼴을 그대로 쓴다. */
 #vp-root .vp-goods-list button[hidden] { display: none; }
 /* 10-22 — 이름은 버튼 꼴이 아니라 누르는 글자(링크 꼴), 아래 점으로 연동 수준: 맨 아래 「점」 마디 */
 
-/* ⚠ 10-14 사장님: 「상품관리 상세에 나타나는 내용을 매출처명 차이로 중복 나열하지말고
-   매출처버튼으로 필터링 시켜줘」 — 상세 창 위의 매출처 알약. 배송관리 거르개 알약과 같은 결. */
+/* ⚠ 10-14 상세 창 위의 매출처 알약. 배송관리 거르개 알약과 같은 결. */
 #vp-root .vp-store-pills {
   display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto;
   padding: 0 0 8px; margin: 0 0 10px; border-bottom: 1px solid #ededeb;
@@ -148,8 +146,7 @@
 
 /* 조혼가구 ING단품명과 연결된 단품: 버튼 아래 붉은 선 */
 
-/* ⚠ 10-14 사장님: 「… 상세에 해당 상품의 페이지링크를 걸고 이렇게 링크가 걸린 상품박스
-   한단에 붉은색 마킹해줘」 — 조혼가구 붉은 줄과 **같은 색·같은 꼴**로 둔다.
+/* ⚠ 10-14 조혼가구 붉은 줄과 **같은 색·같은 꼴**로 둔다.
    둘 다인 단추는 줄이 하나만 보이면 되므로 색은 같은 것을 쓴다. */
 #vp-root .vp-ing-link { margin: 0 0 12px; font-size: 13px; }
 #vp-root .vp-ing-link a { color: #e03e3e; font-weight: 800; text-decoration: underline; }
@@ -242,10 +239,9 @@
 #vp-root .woc-딱지줄 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 
 /* ── 표 꼴 = 서류관리 제품관리 표 (10-23 다시 그림) ─────────────────────────
-   사장님 10-23 말씀: 「이곳에 나타나는 데이터를 깃에 배포된 서류관리의 제품관리 박스의 표와 완벽하게 동일한 디자인
-   일관성을 유지 시켜 주세요. 특히 사진에 제시한 표의 상단부의 모습을 동일하게 유지 될 수 있도록 디자인을 다시 해주세요」
+
    ⚠ 0.34.37 은 서류관리의 **다른 표**(`js/app.js` `제품표`, 잔액서류 제품 네 칸 표 — 11px·회색 머리·옅은 바탕·둥근 테두리)를 따랐다.
-     사장님이 가리키신 것은 **제품관리 박스**(`vivivic-docs/index.html` 의 `#docs-prod .dpr-t`, 머리 CODE#·Product model·…)다 — 표가 달랐다.
+     사용자가 가리키신 것은 **제품관리 박스**(`vivivic-docs/index.html` 의 `#docs-prod .dpr-t`, 머리 CODE#·Product model·…)다 — 표가 달랐다.
    서류관리 제품관리 표를 그 집 css 로 그려서 **computed style 로 쟀다**(1280·375 같다):
      표   width 100% · collapse · 테두리 없음 · 모서리 없음 · 숫자는 같은 폭 · 글 줄높이 1.45 · 옆으로 밀리는 통 안
      머리 13px · 굵기 800(첫 칸 700) · 글 #111110 · 바탕 흰색(없음) · 안여백 10px 12px · 왼쪽 맞춤(숫자 칸 가운데·최소 84px)
@@ -336,8 +332,7 @@
 #vp-root .vp-cached { margin: -6px 0 12px; font-size: 11px; color: #b0aeaa; }
 #vp-root .vp-cached:empty { display: none; }
 
-/* ② 수입정보 단추 — 단품 상세 맨 위. `goods.js` 의 `수입단추`.
-   사장님 10-15 「… 수입정보 버튼을 누르면 나타나게 해줘」 (장부 a1792025546) */
+/* ② 수입정보 단추 — 단품 상세 맨 위. `goods.js` 의 `수입단추`. */
 #vp-root .vp-수입 { margin: 4px 0 2px; }
 #vp-root .vp-수입 button {
   width: auto; margin: 0; padding: 9px 14px; min-height: 40px;
@@ -347,8 +342,7 @@
 #vp-root .vp-수입 button:hover { background: var(--ink); color: #fff; }
 
 /* ── ㄷ 차수 박스 (10-16) ─────────────────────────────────
-   사장님: 「… **현재 서류관리 절반 사이즈로 높이를 조절**하여 …
-     잔액서류 올라오기전 - 발주수량(입고전) / 잔액서류가 있는 차수는 상차수량」(장부 a1792135808)
+
    ⚠ **절반의 기준을 재서 박았다.** 서류관리(`vivivic-docs` ce1f071)의 차수 카드
      (`js/app.js:452`, 그 집 `css/app.css` 그대로 그려서 쟀다) 는 **103px** 이다(1280·375 둘 다).
      그 절반 → **52px**. 기준이 바뀌면 이 숫자도 같이 고쳐라. */
@@ -367,7 +361,7 @@
 #vp-root .vp-차수 small { font-size: 11px; color: var(--muted); line-height: 1.25; white-space: nowrap; }
 
 /* ── 이름은 누르는 글자 + 아래 연동 점 (10-22) ─────────────────────────────
-   사장님: 「각 버튼을 버튼 형태가 아닌 활성화된 텍스트로 표기해주고 텍스트아래 연동수준을 표기하는 점으로 표현」
+
    글자 꼴은 서류관리(vivivic-docs js/app.js)가 이름을 누르는 글자로 쓰는 자리(`dnm`·`data-pick`)에서 쟀다:
      색 #337ea9(text-info) · 평소 밑줄 없음 · 올리면 밑줄(hover:underline) · 굵기 보통 · 바탕·테두리 없음
    글 크기는 표 글(11px)과 같다 — 서류관리 제품표 몸 글과 같은 크기. 상세 안 칩도 같은 꼴(12px).
@@ -391,7 +385,7 @@
 #vp-root .vp-점 { display: none; margin-top: 2px; line-height: 0; }
 #vp-root .vp-goods-list .vp-점,
 #vp-root .vp-chips .vp-점 { display: flex; gap: 3px; min-height: 6px; }
-/* 10-22 점의 색 = 사장님 팔레트(#06AED5 Turquoise Surf · #086788 Cerulean · #F0C808 Bright Amber · #FFF1D0 Papaya Whip · #DD1C1A Primary Scarlet).
+/* 10-22 점의 색 = 사용자 팔레트(#06AED5 Turquoise Surf · #086788 Cerulean · #F0C808 Bright Amber · #FFF1D0 Papaya Whip · #DD1C1A Primary Scarlet).
    바꾸실 때는 여기만. Papaya Whip 은 흰 바탕에서 안 보여 점에 안 쓴다. */
 #vp-root { --점-재고: #06AED5; --점-조혼: #DD1C1A; --점-카탈로그: #F0C808; }
 #vp-root .vp-점 i { display: none; width: 6px; height: 6px; border-radius: 50%; }
@@ -409,7 +403,7 @@
 /* 수입정보 창에 표가 있으면 창을 넓힌다(여섯 칸이 440px 에 안 들어간다) */
 #vp-root .vp-modal-card:has(.vp-gt) { width: 760px; }
 
-/* 10-28 [새 지시 CS단품단추] 우클릭 메뉴 「상세보기」(상담 판 CS등록 단품 단추) — 상담 판(2147482500)보다 위, 상세 판과 같은 층 */
+/* 10-28 우클릭 메뉴 「상세보기」(상담 판 CS등록 단품 단추) — 상담 판(2147482500)보다 위, 상세 판과 같은 층 */
 #vp-root .vp-우클릭 {
   position: fixed; z-index: 2147483647; padding: 4px; background: #fff;
   border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(15, 15, 15, .15);
@@ -420,7 +414,7 @@
 }
 #vp-root .vp-우클릭 button:hover, #vp-root .vp-우클릭 button:focus { background: #f1f1ef; outline: none; }
 
-/* 11-07 [새 지시 단품등록] 단품관리 「단품등록」 단추·등록 쪽 — 검색칸·표와 같은 칸 꼴 */
+/* 11-07 단품관리 「단품등록」 단추·등록 쪽 — 검색칸·표와 같은 칸 꼴 */
 #vp-root .vp-goods[hidden] { display: none; }
 #vp-root button.vp-등록단추 { display: inline-block; width: auto; margin: 0 0 10px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 #vp-root button.vp-등록뒤 { display: inline-block; width: auto; margin: 0 0 12px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
@@ -465,7 +459,7 @@
   #vp-root .vp-등록참고 { position: static; order: -1; }
   #vp-root .vp-등록찾은것 { max-height: 40vh; }
 }
-/* 11-17 [새 지시 모든표 양식] 단품등록 「단품코드 참고」 = 배송관리 꼴 표(`table.vp-촘촘`) — 복사 단추를 줄 25px 안에 작게 */
+/* 11-17 단품등록 「단품코드 참고」 = 배송관리 꼴 표(`table.vp-촘촘`) — 복사 단추를 줄 25px 안에 작게 */
 #vp-root table.vp-촘촘 button.vp-등록복사 { flex: none; width: auto; max-width: 100%; margin: 0; padding: 0 4px; border-radius: 3px; font: inherit; font-size: 11px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 /* 12-26 「벤더피아 업데이트」 — 깃 페이지의 같은 단추(shared/벤더피아업데이트.js)와 같은 꼴 */
 #vp-root .vp-업데이트 { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; vertical-align: middle; }

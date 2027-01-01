@@ -1,114 +1,5 @@
 <!doctype html>
 <!-- 영림원외주입력 — 판 번호는 머리띠 VIVIVIC 옆 배지와 같다. 고칠 때 둘을 같이 올린다: v626 -->
-<!-- v626(2027-01-01): 세트구성품등록 자동입고 처음 값을 끔으로 · 벤더피아 주문에 판매금액 · 품목등록 숫자 칸 음수 막음 -->
-<!-- v625(2027-01-01): 사용자 「새로운 상품이 벤더피아에 등록되었다 그러면 어떻게 되지?」 — 물류 「벤더피아 새 상품」(벤더피아상품.js) · 벤더피아 주문 확인 필요에서 바로 잇기 -->
-<!-- v624(2027-01-01): 사용자 「실제 잘못된 입력도 해보고 문제점 다 찾아내서 개선해」 — 구매·수입·생산·품의·세트구성품: 없는 날짜·숫자 아닌 값·너무 큰 수·세트 수량 0 이하가 말없이 빈칸·다른 값으로 저장되던 것 막고 알림. 일괄 「모두 저장」도 한 건 저장과 같은 검사. 납품·입고 양식에 줄이 겹치거나 빠지면 비우고 알림. 원화 수입 Payment·입고 저장됨 -->
-<!-- v623(2027-01-01): 사용자 「우선 벤더피아에서 주문 불러오기 버튼으로 주문을 불러올 수 있는 자리를 만들고」 — 물류 「벤더피아 주문」(벤더피아주문.js) -->
-<!-- v622(2027-01-01): 사용자 「… 여러 메뉴로 나뉜 제품 등록은 아직 계획입니다. 고쳐」 — 제품별에서 제품 하나를 골라 품목·재공품·BOM·공정흐름·소요자재·워크센터·외주계약을 탭으로 오가며 등록·수정(「이 제품 등록·수정」 · 「새 제품 등록」), 등록 중 제품도 보임. 입력 칸·검사·저장은 원래 메뉴 것 그대로. -->
-<!-- v621(2027-01-01): 사용자 「구매납품입력과 보드매입현황 등은 아직 열기만 해도 저장될 수 있습니다. 고쳐」 — 메뉴를 여는 것만으로는 안 씀. 결과·완료 목록 사본 = 이 창에서 등록 자료를 저장한 뒤(전과 같음) 또는 「눌러서 저장」 · 발주수정 저절로 = 이 창에서 저장한 구매납품만, 지난 것은 「발주수정」 단추(shared/맞춤단추.js) -->
-<!-- v620(12-31): 거래처종류 「자체판매거래처」 더함 — 영림원 TEST 에 새로 만든 종류(매출, 사업자번호 필수 아님). 사장님 12-31 「사업자 없어도 되잖아?」 -->
-<!-- v619(12-31): 사장님 12-31 「풀어」 — 수입Order·수입BL 단가 0원 받음. 빈칸은 그대로 막음(입력폼.js impPriceErr) -->
-<!-- v618(12-31): 사장님 12-31 「풀어」 — 구매단가등록 통화에 USD 더함(입력폼.js PURP_CURS) -->
-<!-- v617(12-30): 사장님 12-30 「입력폼- 벤더피아상품명연결 메뉴 동일한것을 벤더피아연동에 박스로 만들어주세요」 — 벤더피아연동 메인 박스가 이 쪽을 `?벤더피아#vpnames` 로 엶(같은 화면 하나). 그때만 왼쪽 메뉴·제목 없이, 머리 「← 뒤로」 = 벤더피아연동 메인. 입력폼.js 그대로(616) -->
-<!-- v616(12-30): 사장님 12-30 「이카운트의 11111품번은 영림원~~~ 과 연결되어 동일품임을 인지 해야 합니다」 — 20자 넘는 품번은 줄여 넣고 영림원 품번과 짝을 남김(이카운트연동.js) -->
-<!-- v615(12-30): 사장님 12-30 「입력폼쪽에 이카운드 연동 메뉴 만들어서」 · 「입력폼과 싱크 맞추고 이카운트 완료상황이랑 맞춰주면된다」 — 메뉴 「이카운트 연동」(이카운트연동.js) -->
-<!-- v614(12-29): 사장님 12-29 「전체 목록에서 판매량 순이 되어야지」 — 벤더피아 상품명연결 판매량·순위를 늘 전체 목록 기준으로, 순위(1위…) 표시 · 「동일한 단품의 구성인것에 단품이 중복으로 표기된다」 — 구성이 같은 상품코드는 단품을 한 번만. -->
-<!-- v613(12-29): 사장님 12-29 「이 페이지가 판매량 순으로 나오게 보여주세요」 — 벤더피아 상품명연결: 판매량 칸 더함 · 처음 차례 = 판매량 많은 순. -->
-<!-- v612(12-28): 사장님 12-28 「이걸봐야 자체생산인지 알 수 있어」 — 자체생산 근거 = 현장창고의 창고그룹 「본사」(v611 의 워크센터구분 기준 되돌림) -->
-<!-- v611(12-28): 사장님 12-28 「영림원에 자체생산은 단가입력과 외주계약등록을 안한다」 — 생산 발주대기 자체생산 줄 = 통화·단가 비우고 막음, 그대로 발주됨 · 자체생산 근거 = 워크센터등록 「워크센터구분」 -->
-<!-- v610(12-28): 사장님 12-28 「여기 단가 입력부 자동으로 오게 못하나?」 「납품창고도 조립업체 창고 그대로 오고」 — 생산 발주대기 단가 = 외주계약 완료 → 외주계약 등록 대기 → 업체별 단품명 조립비+철물비(온 곳은 칸 밑 작은 글) · 납품창고 = 고른 조립업체 창고. 둘 다 손으로 고침 가능 -->
-<!-- v609(12-28): 사장님 12-28 「상세설정에서 필요없는 부속은 삭제 할 수 있게 해줘」 — 상세설정 부속 줄 「삭제」·「되돌리기」: 이번 발주에서만 뺌(등록 문서는 안 고침) · 발주 문서 「뺀부속」 -->
-<!-- v608(12-28): 사장님 12-28 「여전히 버벅 거린다 이유를 찾아봐」 「조립」 — 자료가 하나 바뀔 때마다 영림원품목등록 결과 맞추기가 줄마다 등록 문서 전체를 훑어 화면이 멈추던 것(입력폼.js v608) -->
-<!-- v607(12-28): 사장님 12-28 「소요자재명 여전히 제품명과 함께 나오는게 있어」 — 생산 발주대기 소요자재명: 공통부속·색 붙은 이름도 부속명만(입력폼.js vbMatNm). 화면 글자만 -->
-<!-- v606(12-28): 사장님 12-28 「재고는 재고칸을 눌러야 나오게 해줘 나중에 이부분 연동시키면 또 버벅일거 같아」 — 생산 발주대기 재고 칸 = 「보기」, 누른 줄만 한 번 읽어 보임(vbStkAsk) -->
-<!-- v605(12-28): 사장님 12-28 「이곳에 제품 한개만 선택해도 움직임이 버벅거리는 이유가 …」 — 거래처 종류 박스 찾기 줄이 제가 쓴 건수 글자를 화면이 바뀐 것으로 보고 화면마다 끝없이 다시 돌던 것 고침(거래명세서.js `표시`) · 검색 목록 셈 = 품번 표 한 벌로(hqFast) -->
-<!-- v604(12-28): 사장님 12-28 「해당 부속을 수정하는게 아니라 영림원에 등록된 외주계약이 없다면 외주계약을 새로 등록하는것으로」 — 상세설정에서 고른 상품·부속의 공정별 작업업체를 고름. 그 업체 외주계약이 없으면 단가를 넣어 외주계약등록 대기로 올림. 부속 등록·이미 나간 발주는 그대로. -->
-<!-- v603(12-28): 사장님 12-28 「고른부속상품 박스 명칭을 상세설정 으로」 · 「소요자재명에 본 제품의 명칭은 빼고 부속명만 나타나게 해줘, 납기요청일은 현재일로부터 2주후로 기본 세팅 … 외주거래처는 본사 창고일때는 자체생산 으로」 — 생산/구매발주납품관리 생산 박스(저장 값은 그대로, 보이는 글자만). -->
-<!-- v602(12-27): 사장님 12-27 「등록저장 여전히 느리다」 — 등록저장이 문서를 20건씩 110번 나눠 저장하던 것을 500건까지 묶음 · 결과도 묶어서 적음 · 워크센터 셈이 줄마다 전체를 훑지 않음(저장 내용·화면 그대로) -->
-<!-- v601(12-27): 사장님 12-27 「모든 표모양 버튼 삭제하고 표는 중간, 줄무늬 있음으로 선택해놔」 — 「표 모양」 단추 없앰, 줄 높이 보통·줄무늬 켬으로 고정(표기능.js v3). -->
-<!-- v600(12-27): 입력폼.js 번호를 품목등록업로드 등록저장이 부르는 번호와 맞춤(같은 파일 · 화면 그대로) -->
-<!-- v598(12-26): 사장님 「아 그지 같으니까 원래대로 되돌려놔」 — v595 다섯 묶음 메뉴·홈을 v594 모습으로 되돌림(v596·v597 벤더피아 업데이트·코티 출고내역은 그대로) -->
-<!-- v595(12-26): 사장님 「2안 제품등록까지 합치기」 · 「두화면전체」 · 「기본디자인 틀은 바꾸지마」 — 왼쪽 메뉴 = 홈·제품등록·발주납품·기본자료·전체 다섯 묶음(폰 = 맨 위 한 줄, 영림원품목등록과 같음) · 첫 화면 = 홈(할 일과 건수, 자료는 count() 만) · 화면·# 주소·권한·저장 그대로 · 폰: 거래명세서 오른쪽 두 칸이 금액을 덮던 것 · 발주대기 목록 칸 크기 -->
-<!-- v594(12-26): 사장님 12-26 「부드럽게 는 왜 적용 안되는거야」 — 메뉴·탭을 바꿀 때 화면이 뚝 바뀌던 것을 스르르 올라오게, 줄·단추 위에 올릴 때 색도 스르르(표움직임.js v4). -->
-<!-- v593(12-26): 사장님 「이 뒤로가기가 언젠가 부터 이렇게 더블로 생겼어 이런거 다 찾아서 단순 뒤로가기만 되게 만들어」 — 거래처 박스 안 「⌂ 거래처 홈」 뺌, 「← 뒤로」 하나(한 단계씩). 거래처 처음으로는 바로 아래 경로 글의 거래처 이름. 입력폼.js 만 -->
-<!-- v592(12-25): 사장님 「각메뉴 모두 들어가서 표 점검 하라고」 · 「부드러운 움직임 빼먹지마」 — 메뉴·창마다 열어 표 다시 점검: 정렬한 채 채우기·되돌리기가 딴 줄에 가던 것 · 발주관리 찾기 0/0 · 숨은 조혼 재공품 표 · 폰 좁은 칸 정렬 고침, 움직임 = 표움직임.js v3(합친 칸 표 포함). v591 은 다른 방이 씀. -->
-<!-- v590(12-25): 사장님 「미리보기 기능들 적용안된 표 많은데? 너 입력폼 영림원 품목등록 전체표 다 본거니?」 — 모든 표에 머리 눌러 정렬 · 칸 옮기기 · 찾기 한 칸 · 재고 합계 · 표 모양(줄 높이·줄무늬) · 입력 칸 엑셀 붙여넣기·끌어 채우기(shared/표기능.js). v589 는 다른 방이 씀. -->
-<!-- v588(12-25): 사장님 「메뉴별 연결점 … 메뉴 분할 편입등 을 최적화 되게 해줘 중복되는 기능과 연결도 봐주고」 — 물류 박스 둘을 「물류」 하나로 · 「거래처별 발주권한관리」·「영림원품목등록 등록중」 메뉴만 뺌(화면·자료·주소 그대로) -->
-<!-- v587(12-25): 사장님 「입력폼영림원품목등록 모바일 사용성 … 전체 모든 화면 점검해서 모바일에서 완벽하게」 · 「메뉴별 연결점 메뉴속 메뉴 … 최적화」 — 폰: 저장 단추 화면 아래 붙음 · 칸 글자 16px(화면 안 커짐) · 밀다 스치면 목록 열리던 것 · 뒤로가기 = 앞 메뉴 · 메뉴 고르면 그 화면으로 · 머리띠 한 줄 + 「메뉴」 · 거래처 박스 두 줄 · 표 첫 칸 붙박이. 메뉴: 하나뿐인 메뉴 한 번에 열기 · 앞·다음 단계 단추 · 영림원품목등록 탭으로 가는 길 · 머리 「발주역입력」 = 쪽길과 같은 이름·차례. -->
-<!-- v586(12-25): 사장님 저장·통신 문제 1~5번 「확인」 — 등록저장이 고쳐 쓰는 순간 상태 다시 봄(진행중 된 건을 대기로 안 되돌림) · 인터넷 끊김·끝나지 않은 저장 알림. -->
-<!-- v585(12-25): 사장님 「하나라도 못 읽으면 저장을 막고 무엇을 못 읽었는지 보여 주게」 — 읽기 실패한 자료가 있으면 저장·등록대기·등록저장을 막고 이름을 보임. -->
-<!-- v584(12-24): 사장님 「일단 현재 목록표의 문제점 부터 점검 수정하고 이 모션을 적용하자」 — 자료가 갱신돼도 고른 줄·치던 값·민 자리가 남음 · 거래처 바꾸면 단가도 바뀜 · 찾기 한글 깨짐 · 수정 시트 느림 · 칸 넓이 메뉴별 기억 · 모든 표 움직임 = Motion 원본(shared/표움직임.js). 자세히 = 기록/CLAUDE_보관_2026-12-14.md 「v584」. -->
-<!-- v583(12-24): 사장님 「메뉴 상세메뉴 선택전까지 불필요한 정보는 불러올필요가 없어보여요」 · 「상세메뉴 선택시에도 관련 정보 아니면 그정보를 찾을때까지는 해당 정보만 도착하게」 — 첫 화면 = 등록 자료 안 읽음 · 상세메뉴 = 그 메뉴에 드는 자료만 · 다른 자료는 찾는 순간 · 관련 자료가 덜 왔으면 저장·삭제 안 됨(「불러오는 중」). -->
-<!-- v582(12-23): 사장님(오류관리) 「영림원품목등록 여전히 느리다」 — 머리없음(등록저장)만: 문서 알림마다 refreshLists(수천 줄 목록) 다시 만들던 것 → 셈 직전 한 번(rlFlush). 입력폼 화면 그대로. -->
-<!-- v581(12-23): 사장님 「다 닫아요」 — 외주단가·보드매입·거래명세서·거래처 단가표 자료 = 담당자 전용 칸(erp_prices)에서 읽고 씀(../shared/돈자리.js) · 저장 권한 없으면 무엇을 켜야 하는지 알림. 화면은 그대로. -->
-<!-- v580(12-23): 사장님 「벤더피아 로그인되고 입력폼에 승인된사람ㅁ만」 — 담당자 관리 권한표 끝에 「단가·계좌(담당자 전용)」(erp_prices 저장·삭제 권한 · 화면 없음). -->
-<!-- v579(12-23): 사장님 「입력폼의 생산/구매발주납품관리 메뉴를 영림원 품목등록쪽으로 이동해야 겠다.」 — 왼쪽 메뉴에서 뺌 · 그 화면(#pdm)은 발주역입력 쪽길(탭)을 위에 달고 왼쪽 메뉴·제목 없이 · 머리 「발주역입력」 메뉴에도 한 줄. 주소·기능·권한·자료 그대로. -->
-<!-- v578(12-23): 사장님(오류관리) 「등록저장시 저장 시간이 엄청오래걸린다」 — 받기 상자 셈(yinPlan)이 줄마다 컬렉션 전체를 훑던 yinMine·same·imDup·ifDup·itemScrap = 셈 한 번에 찾아 둔 표(같은 차례·조건) · 등록대기셈.셈 결과를 바로 뒤 쓰기(rcvWrite)에 그대로. 입력폼 화면 받기 상자도 같은 셈이라 같이 빨라짐. -->
-<!-- v577(12-21): 사장님(오류관리) 등록저장 느림 — 머리없음(영림원품목등록 등록저장)만: 끝() 뒤에도 입력폼 자료 15가지 지켜보기 유지(다음 준비 = 바뀐 문서만) · 보내기(BD·NW)만 끊고 새로 읽음 · 쉬는 동안 목록 다시 안 만듦. 입력폼 화면은 그대로. -->
-<!-- v576(12-16): 사장님 「로그인 3번 -이런 단순기록은 삭제」 — 로그인 기록 창의 횟수 제목 없앰(시각 목록은 그대로). -->
-<!-- v575(12-16): 사장님 「<기록 시작 전 흔적 50건> 이런말 지워 방문기록 이라고만 해」 — 로그인 기록 창 아래 제목 = 「방문기록」. -->
-<!-- v574(12-16): 사장님 「창이 꺼지면 다시 로그인 해야 되게 해줘 (새로고침은 제외)」 — 우리 프로그램 창이 모두 닫혔다 새로 열리면 로그아웃(../shared/쓰기지킴.js 「창로그인」). -->
-<!-- v573(12-16): 사장님 「실제 지난기록 모두 긁어서 보여줘」 · 「현재 아이디관리에 없는 아이디는 표기하지 마세요」 — 로그인 기록 창에 「기록 시작 전 흔적」 따로 · 아이디 줄 = 담당자(erp_staff)만. -->
-<!-- v572(12-16): 사장님 「입력폼 관리자 메뉴에 누가 몇시에 로그인했는지 기록해줘 로그인 기록은 다년간 아이디 클릭시 나타나게 해줘 -벤더피아 연동 로그인 포함」 — 아이디관리 아이디 누름 = 해마다 로그인 기록(erp_logins/<uid>/log) · 입력폼 + 벤더피아연동(login.js). -->
-<!-- v571(12-14): 사장님 「이 규정 없애 주세요」 — WC_RULE 공정별 업체 규칙(재단·엣지·보링·NC) 모두 지움 · iwWcErr 「공정을 하는 업체가 아닙니다」 검사 없앰 → 모든 공정 드롭 = 등록된 워크센터 모두. -->
-<!-- v570(12-14): 분배 방 사장님 「선택목록에 등록완료된 거래처필터링으로 필터링되게 해주세요 이와관련 모든 선택목록 거래처 필터링은 기본 입니다.」 — 경기산업 명세서 원장 고름 = 공용 고르기 창(거래명세서.js v12: 입력폼 자재 완료 + 거래처 체크 기본 모두 · 이 기기 기억) · 저장 원장이 완료 아님 = 빨강(마우스 까닭). -->
-<!-- v569(12-14): 분배 방 지시 바꿈 — 단가표 줄 「등록저장」(v1.99.0~) 되돌림(없앰) — 등록대기셈.줄만·시험보내기 없앰(v565 코드로). -->
-<!-- v568(12-14): 등록대기셈.시험보내기(가로챈 보내기 쓰기) = 메모리에만 얹어 셈 비교(단가표 줄 등록저장 시험용 · 쓰지 않음). -->
-<!-- v567(12-14): 사장님 「실명세서를 읽은 사이즈 표기 자체가 틀리네요 800*480 을 810*480으로 읽고 확정했어요 사이즈도 확실하지 않으면 실명세를 보고 확정하게 합시다」 — 거래명세서.js v11: 읽은 사이즈 ≠ 부속 규격(차 1mm+) = 자동(회색) 아님 → 주황 · 그 서류 「실명세서」 연 뒤에만 「확인」. -->
-<!-- v566(12-14): 사장님(분배 방 전달) 「단가표에서 등록하게 해주세요」 — 등록대기셈.줄만(품번들) = 흐름 거름(nwIn)에 그 품번들만 더함(보드매입현황 단가표 줄 등록저장 · 외주계약 = 그 제품번호 줄만) · 입력폼 화면·받기 상자 셈은 그대로. -->
-<!-- v557(12-12): 등록저장 중단 「제품별공정별워크센터등록 못 넘길 3」(LS-dd·LS-dwL·LS-dwS 엣지 본사-B공장) — 엣지 공정 업체 규칙에 본사-B공장 더함(사장님 12-12 「서랍재 엣지는 본사 워크센터 중에 B 창고 있지 거기로」). -->
-<!-- v556(12-12): 사장님 「야 이거 해깔리니까 등록저장 안누른거 입력폼에 안나오게 해줘 이거 전에도 작업했던건 데 왜 나타는는거야」 — 영림원품목등록 받기 상자 = 입력폼 문서 있는 줄만(넘길·못 넘길 안 보임). 등록저장은 그대로. -->
-<!-- v553(12-12): 사장님 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 머리 「답 없는 질문」·「질문 트리」 단추와 그 코드(입력폼.js 모음·나무·질문나무 저장) 지움 → 그 자리에 「할일관리」 링크(../할일관리/) · 질문.js v7. 메뉴 위 그 자리 질문 칸은 그대로. -->
-<!-- v552(12-09): 사장님 「입력폼에 자료를 넣는 규칙(검사, 문서 모양 등)을 특정한 곳에 두고 공유하면 되잖아」 — 입력폼 코드 = 입력폼.js 한 벌(이 쪽과 영림원품목등록 등록저장이 같이 부름) · 머리없음(window.입력폼머리없음) = 화면 없이 받기 상자 자료만 읽고 셈·씀 · 숨은 창 없앰. -->
-<!-- v551(12-09): 사장님 「계속 입력폼 여는중이야」 — 등록대기셈 기다림 = 받기 상자에 쓰는 자료(창고~외주계약·공정·흐름·구매단가)만 봄(전: STEPS 전부 — 구매·생산 문서까지 기다림) · 왜() = 기다리는 까닭 · 준비(ms,tick) 60초 넘으면 까닭 글로 멈춤. -->
-<!-- v550(12-09): 사장님(분배 방 전달) 「등록저장을 누르면 입력폼까지 가는 데 너무 오래 걸린다」 — 받기 상자 「등록대기」 셈을 yinGo·iwGo·wipGo 로 떼고 window.등록대기셈(준비·셈·쓰기·문서) + db.batchPut(writeBatch 500 나눔). 받기 상자 단추·화면 그대로. -->
-<!-- v549(12-09): 사장님 「그럼 대조해서 맞춰놔」 — 구매자재 일괄등록 완료 묶음에 bd 없는 완료 구매단가(구매거래처 = 그 거래처, 손으로 넣은 것) 도 넣음(현진 8건 빠져 있었음). 보기만 · 저장값 그대로. -->
-<!-- v548(12-09): 분배 방 「34건이 다 보이는지」 — 34건(분류 9·자재 2696~2708·구매단가 12)은 구매+가공품목이 아니라 현진 영림원보내기(출처 보드/엣지 매입현황) 문서라 v547 두 표에 안 잡힘 · v349 에서 완료 묶음을 빼 이 메뉴에서 안 보였음 → 구매자재 일괄등록 상태 표에 「완료 N」 묶음 다시(처음 접힘 · 보기만). -->
-<!-- v547(12-09): 사장님 「34건뿐만 아니라 관련 기등록 자재들도 보여야지」 — 구매자재 일괄등록 거래처 화면 아래 「구매+가공품목」 조합 표(단계별 상태, 완료 포함) + 「관련 자재」 표(원장·가공품·일반가공, 입력폼 자재 문서 상태). 보기만(bdMixView). -->
-<!-- v399(12-03): 진아산업 단가표 = 구매품 등록 화면 아님(발주역입력 보드매입현황 v1.75.0) — 「구매+가공품목」 받기·결과·묶음 발주에서 진아산업 옛 보내기 줄 뺌. -->
-<!-- v398(12-03): 분배 방(사장님 「조혼생산제품정보의 영림원품목등록에 따른 흐름을 따로」 · 「등록저장등 입력폼으로 자료가 가는 상황은 절대로 분리」) — 「영림원품목등록」 받기 상자(6~13·12 워크센터·7 재공품)를 기존 / 조혼 둘로(조혼 상자 = 조혼 줄이 있을 때만), 상자마다 「등록대기」. 나눔 = 보내기 `_흐름`. 창고·워크센터등록 = 공통 한 상자. -->
-<!-- v396(12-01): 사장님 「… 이 규칙 지워」 — WC_RULE 조립 규칙만 지움(조립 = 등록된 워크센터 모두) · 재단·엣지·보링·NC 그대로. -->
-<!-- v368(11-28): 사장님 「이걸 바꿔야 하는 거 아니야? 원장이 외부 원장이라고」 — 구매+가공품목 받기 mixPlan 에서 원장분류·원장 등록 뺌(원장 = 그 업체 영림원보내기 · 이 줄은 짝만). -->
-<!-- v365(11-28): 사장님 「한 장의 BOM 아래에 … 원장 한 장 + 가공 한 장」 · 「원장은 현진에서 또는 다른 업체에서」 · 「재단으로 바꾸세요」 — 구매+가공품목 등록 = 원장분류·원장 · 분류·가공 자재(원자재) · 가공 구매단가(새 단계) · 공정·공정흐름 안 넘김 / 묶음 발주 = 구매발주 두 줄(원장 = 그 원장 완료 구매단가의 매입처 · 가공 = 이 거래처 · 수량 1:1 · 입고창고 같음) · 원장 수량 칸 뺌. -->
-<!-- v364(11-28): 사장님 확정(분배 방 전달) 「이 시스템은 계속 유지하면서, 현진 명세에 없는 원자재를 만들면서 등록해야 한다」 — v362(mixPlan 원장·공정·공정흐름 빼고 구매단가 단계)·v363(구매+가공 발주 한 단계)을 되돌림 = v361 코드 그대로(원장 줄 + 가공 줄 → 가공 원장 묶음 · 묶음 발주 그대로). 가공 원장 품목자산분류 = 보내기 값(보드매입현황 v1.57.2 = 원자재)을 그대로 받음. -->
-<!-- v361(11-28): 사장님 「이 검사부터 넣자」 — 6 품목등록 「영림원품목등록」 받기: 품목소분류가 5 품목대중소분류정의(제상품)에 없으면 그 분류 등록대기를 같이 넣음(창고 → 부서 v333 과 같은 길 · 머리 「새 분류 N」, 마우스 = 경로). -->
-<!-- v360(11-27): 사장님 「경기산업 엣지 공정 있는데」 · 「이동선반 경기산업 아니야?」 — WC_RULE 엣지 업체에 경기산업 더함(입력작업자/사장님-규칙.md 표도). 다른 공정·업체 그대로. -->
-<!-- v359(11-27): 사장님 「지금까지 100줄 넘는 등록대기를 누를 때마다 이렇게 멈춰. 리셋하면 저장되긴 해.」 — 원인(잼): 저장 뒤 깨우미 신호 pingQ 가 저장한 건마다 erp_agentq/ping 을 한 번씩 씀(223건 = 223번) → shared 쓰기지킴 「같은 문서 10초에 50번」 에 걸려 51번째에 이 창 저장을 모두 멈춤(위 주황 띠 · 그 뒤 결과 맞추기 등 쓰기 모두 거절 → 새로고침해야 풀림). 저장 자체(트랜잭션 · 모두 아니면 아무것도)는 끝나 있었음. 고침 = pingQ 묶음: 0.3초 안 여러 번 = 신호 한 번(깨우미는 n·at 바뀜만 봄). 저장 길·규칙 그대로. -->
-<!-- v377(11-28): 칸넓이.js v4 받기(사장님 「모바일에서는 셀 넓이 조절이 안 되네요?」 → 「고치세요」 — 손가락 넓이 조절). -->
-<!-- v378(11-28): 질문.js v6 받기(사장님 「질문 트리에 해당 영역에 대한 지시 요청을 제가 적을 수 있게 해 주세요」 — 페이지 위 「지시」 칸 · 머리 「· 지시 N」). -->
-<!-- v379(11-28): 분배 방 사장님 「드롭 선택 시 거래처명 필터 기능 모든 드롭 선택 칸에 적용시켜」 — 품번·자재번호(dl-codes·itemcodes·plates·films·prods) · 워크센터(dl-wc·wcreg) · 문서 번호(dl-openpos·calcdlvs·openreqs·openapprs·impopenpos·impopenpays·openbls·prodplans·prodorders) 고르기 = 공용 고르기 창(표입력.js v11: 찾기 · 업체 체크 · 줄 옆 거래처명) · 시트로 보기 ▾ 도(드롭끝.js v3). -->
-<!-- v380(11-29): 사장님(11-29) 「입력폼 쪽에 등록 완료된 목록들을 한없이 나열하지 말고, 제품별로 볼 수 있도록 정리되게 해 줘. 제품명의 부속이 어떻게 들어가 있는지 보게」 — 6·7·9·10·11·12·13 저장한 항목 완료 = 제품별 묶음(접힘 · 부속 수 · 문서 수) · 펼치면 BOM 나무(소요량 · 그 메뉴 상태) + 그 제품 완료 문서 · 제품 밖 묶음 · 대기·진행중·오류 = 위 그대로 · 검색·시트로 보기 그대로. -->
-<!-- v381(11-29): 6 품목등록(검색 칸 있는 메뉴)도 검색 칸이 비면 제품별 묶음(치면 맞는 품목만 — 그대로). -->
-<!-- v395(12-01): 사장님 「시간단위	표준 작업시간  분,1 로 모든상황 통일」 — 11 제품별공정별워크센터 입력·수정 칸 = 분 · 1 고정(못 고침, lock) · normVals 가 itemwcs·itemmats 공정 표 tunit/time 을 늘 분 · 1 · iwFill(양식) · 500865 표 · 500299 공정 표(받은 표·보기) 같음. 영림원·저장된 문서는 안 고침. -->
-<!-- v394(11-30): 분배 방 「추가 받기를 다시 켜 주세요」 — v392 외주계약 추가 받기 다시 켬 + 후보 = 보낸 줄 추가:true 만(옛 RL 등 보내기에만 남은 줄 안 넘김). -->
-<!-- v393(11-30): v392(외주계약 추가 받기) 되돌림 — 분배 방 「지시 취소」(도어 L·R 48줄은 11-29 이미 등록·완료). 코드 = v391 그대로. -->
-<!-- v391(11-29): 사장님 「고쳐 주세요」 — 구매+가공품목 받기 등록대기에 구매단가등록(MIX_SCR · 같은 구매거래처+품번 한 문서) · 결과 = 손으로 넣은 완료 구매단가(bd 없음)도 구매거래처+품번으로. -->
-<!-- v390(11-29): 사장님 「폐기를 등록대기 후보에 못 올라가게 하라고」 — 영림원품목등록 받기(6~13·12 워크센터) 후보에서 폐기 품번·그 품번 쓰는 줄 뺌(상세 표·못넘김 까닭 그대로) · 제품별 폐기 = 회색 + 폐기 칩. -->
-<!-- v389(11-29): 제품별 묶음 — 품목소분류가 소분류 이름만인 품목(17B-bk12)은 5 품목대중소분류정의(제상품)에서 대·중분류. -->
-<!-- v388(11-29): 사장님 「박스를 가로로 길게 얇은 한 줄로 만들면 되잖아. 제품 박스 대중소분류로 나눠서, 같은 대분류·중분류 순서로 나열시켜」 — 제품별 = 가로 한 줄(제품명 · 품번 · 칩 7) · 6 품목등록 품목소분류 대 → 중 → 소 머리 줄로 묶음(분류 없음 = 맨 아래) · 누르면 그 줄 아래 메뉴 박스 7개. -->
-<!-- v387(11-29): 사장님 「제품명 폰트가 이게 뭐냐. 좀 깔끔하게, 글씨 좀 작고 굵지 않아도 되니까 한 줄로 나오게 해」 — 제품별 박스 제품명 = 13px · 보통 굵기 · 한 줄(넘치면 …, 마우스 = 전체 이름). -->
-<!-- v386(11-29): 제품별 메뉴 박스 표 칸 한 줄(첫 칸·긴 값만 줄바꿈). -->
-<!-- v385(11-29): 사장님 「각 등록별로 박스를 안에서도 나누고 깔끔하게 해당 내용만 보게 해야지」 — 제품 박스 안 = 메뉴 7개 접힌 박스(품목·재공품·BOM·공정흐름·소요자재·워크센터·외주계약) · 머리 = 상태 칩 · 펼치면 그 메뉴 칸 이름·값 표(값 없는 칸 뺌 · 첫 칸 고정 · 가로 스크롤). 섞인 나무 뺌. -->
-<!-- v384(11-29): 제품별 박스 상태 칩 = 색(흑백 박스 칩 규칙보다 앞). -->
-<!-- v383(11-29): 제품별 나무 — 공정·워크센터·외주계약 줄을 공정마다 한 줄로. -->
-<!-- v382(11-29): 사장님 「그러지 말고 제품별 박스를 만들어 줘」 — v380~381 메뉴 목록 제품별 묶음 되돌림(저장 목록 원래대로). 새 메뉴 「제품별」(맨 위 박스): 등록 완료 제품마다 박스(제품명·품번 + 품목·재공품·BOM·공정흐름·소요자재·워크센터·외주계약 상태 색) · 누르면 BOM 나무(수량·공정·워크센터·외주계약 업체). 보이기만. -->
-<!-- v358(11-27): 사장님 「보이게 만들어」(13 외주계약등록 아래 「영림원품목등록」 받기 상자에 등록대기 전 줄이 안 보임) — 업체 표 아래 「공정별 계약」 표 = 받은 업체마다 그 계약 줄 전부(외주거래처 · 이 메뉴 공정별 계약 칸 12 그대로, 업체 칸 합침) · 못 넘길 업체 줄 = 빨강(까닭 마우스) · .tw 안 가로 밀기 · 머리 고정 · 칸넓이.js. 등록대기·저장 그대로. -->
-<!-- v357(11-27): BOM 소요량 사장님 「모든 원장은 2440*1220이고, 이건 여기 규격에서 참고하는 게 아니라 재단편집 프로그램이 그냥 계산해 주는 값을 넣는 거 아니야?」(분배 방 전달 — v2.166.0 지시 정정) — 원장 = 늘 에이엠티 재단편집 원장 2440×1220(4X8) · 합판코드 자재 규격에서 원장 크기를 읽지 않음(v2.166.0 원장규격읽기·그 전 크기읽기 걷음) · 넣는 값 = 규격 W×D · 결보호. -->
-<!-- v356(11-27): BOM 소요량 원장 = 사장님 「재단률 왜 계산 안 되는 거야」(분배 방 전달) — 원장 자재 규격 「4*8」(재하기업 pb-18LPM-giv 등 9자재)을 4mm×8mm 로 읽어 「부속 …이(가) 원장 4×8보다 큽니다」 빨강이던 것 → shared/원장재단수량.js `원장규격읽기`: 한 자리 「4*8」「3*6」(자 표기) = 재단 편집 원장사이즈 표 mm(4X8 2440×1220 · 3X6 1840×920 — 에이엠티 재단편집 BW 2440·BD 1220 그대로) · 그 밖 규격은 전과 같음. -->
-<!-- v355(11-27): 칸넓이.js v3 — 사장님 「아이 표 넓히고 줄이는 게 어디 듣도 보도 못한 방식이야. 그냥 잡은 쪽이 늘어나고 줄어들면 되지 뭐야. 이게 그냥 엑셀이랑 구글시트처럼 해. 특이하게 하려고 그러지 말고」 → 엑셀·구글시트처럼(잡은 경계선이 마우스를 따라감 · 그 열만 · 옆 열 그대로 · 끄는 동안 파란 세로선). -->
-<!-- v354(11-27): 드롭끝.js v2 — 칸 넓이를 끄는 동안 ▾ 가 글 끝을 바로 따라감. -->
-<!-- v353(11-27): 사장님 「야 모든 드롭선택 버튼 입력된 텍스트 좀 안 가리게 해야. 전부 적용 좀 해. 텍스트 끝에 셀 안에 두라니까」 — 공용 ../발주역입력/드롭끝.js: 모든 select ▾ = 고른 글 끝 뒤(브라우저 ▾ 걷음 · 오른쪽 16px 비움) · datalist 칸 ▾ = 글 끝 뒤(누르면 목록) · 분류 칸(clsdd) ▾ 자리·누름 = 글 끝 뒤. -->
-<!-- v352(11-27): 사장님 「모든표 가로넓이 조절 가능하게 해. 이걸 꼭 그때그때 말해야만 해주냐?」 — 공용 칸넓이.js v2 를 모든 표에(머리 칸 오른쪽 끝 끌기 · 두 번 누르면 원래대로 · 이 기기 기억). 다른 것은 안 바꿈. -->
-<!-- v336(11-25): 상단 「발주역입력」 메뉴 끝에 「품목등록test서버용」(발주역입력 새 쪽). -->
-<!-- v335(11-25): 상단 「발주역입력」 메뉴 맨 위 「에이엠티출고조사」 묶음(재단·이룸산업 출고내역·로앤 출고내역·업체별 단품명 — 발주역입력 쪽길과 같은 차례) · 나머지 그 아래. -->
-<!-- v334(11-25): 상단 「발주역입력」 메뉴에 「조혼가구부속명」(업체별 단품명 다음 — 발주역입력 쪽길 차례와 같게). -->
-<!-- v333(11-24): 기본입력 1 「부서등록」(영림원 2720412, erp_depts) 추가 · 뒤 번호 하나씩 밀림 · 창고 현장부서 = 부서등록 완료 부서(목록) · 창고 받기에서 목록에 없는 현장부서 = 부서등록 대기 함께. -->
-<!-- v332(11-24): 영림원품목등록 v2.69.0 본사창고관리 보내기 받기 — 2 창고등록 화면 아래 「영림원품목등록」 상자(yinBox, v331 과 같은 길) → 등록대기 · 같은 창고명 있으면 안 넣음. -->
-<!-- v331(11-23): 영림원품목등록 v2.56.0 보내기 받기 — 5 품목 · 8 BOM · 9 품목별공정흐름 · 10 소요자재 · 12 외주계약 화면 아래 「영림원품목등록」 상자(yinBox) → 등록대기. -->
-<!-- v330(11-23): 5~11 구조 = 영림원 화면 꼴 — 11 제품별공정별워크센터 = 머리 + 공정 표 + 고른 공정 워크센터 여러 줄(우선순위, 저장 한 번 = 그 제품) · 10 제품별공정별소요자재 = 머리 + 공정 표 + 고른 공정 소요자재 표(투입공정 고침·소요자재전체보기). 문서 꼴 그대로. -->
-<!-- v329(11-23): 11 제품별공정별워크센터 — 영림원품목등록 v2.53.0 보내기(_워크센터_영림원품목등록, 품목+공정+워크센터+우선순위) 받기 → erp_itemwcs 등록대기 · 같은 공정 같은 우선순위 = 「중복된 우선순위 (n)이(가) 입력되었습니다.」(500865 11-23 시험) 저장 막음·빨강. -->
-<!-- v328(11-23): 기본입력 5~11 영림원 입력 방식 맞춤 — BOM 공정 = 모품목 머리 칸 하나(500145·500302, 필수 아님, 줄마다 다르면 「같은 모품목에 서로 다른 공정을(를) 등록 할 수 없습니다.」) · 9~11 제품 목록 = 제품·반제품 · 10·11 칸 차례 = 영림원 머리 차례 · 11 시간단위 초·분·시·일 · 6 자재등록에 영림원품목등록 재공품 받기(_재공품_영림원품목등록 → 분류·자재 등록대기). -->
-<!-- v327(11-23): 공용 쓰기 안전장치 ../shared/쓰기지킴.js 부름 — 옛 판 창이면 저장 멈춤(위 빨간 띠) · 같은 문서 10초 50번 넘게 쓰면 멈춤(주황) · 같은 내용 10초 안 다시 쓰기 건너뜀. 사장님 「이 앱은 앞으로 여러 사람이 계속 쓰게 될 앱인데, 이런 문제(옛 판 창이 공개 문서를 끝없이 덮어쓰기)는 발생 안 해야 되는 거 아닌가요?」 -->
 <html lang="ko">
 <head>
 <script src="../shared/쓰기지킴.js?v=12-25"></script><script src="../shared/끊김알림.js?v=1"></script><script src="../shared/질문.js?v=11"></script>   <!-- v369 질문 -->   <!-- 쓰기 안전장치 — 파이어베이스보다 먼저 -->
@@ -453,7 +344,7 @@ table.sheet td.empty0{padding:14px;color:var(--muted)}
 .psbar select{width:auto;flex:none}
 .psbar .msg{align-self:center}
 .vbcards{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}.vbcard{border:1px solid var(--line2);border-radius:10px;padding:8px 10px;background:var(--bg,#fff)}.vbinfo{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:flex-start;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed var(--line2)}.vbinfo .vbcode{flex:0 1 auto;max-width:100%}.vbinfo .vbname{flex:1 1 200px}.vbinfo .vbdel{margin-left:auto}.vbv{font-size:13px;font-weight:700;white-space:normal;overflow-wrap:anywhere}.vbins{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 10px}.vbf{display:flex;flex-direction:column;gap:2px;min-width:0}.vbfl{font-size:11px;color:var(--muted)}.vbins .vbf input,.vbins .vbf select{width:100%;min-width:0;box-sizing:border-box}.vbins .vbf.bad input,.vbins .vbf.bad select{border-color:var(--red);box-shadow:0 0 0 1px var(--red);background:var(--red-bg)}   /* v440 본사 구매 발주 카드 */
-.vbord .tw td,.vbord .tw th{white-space:nowrap}.vbord .tw td.vbstk{cursor:pointer}.vbord .tw td.vbstk:hover{text-decoration:underline;text-underline-offset:3px}.vbord .tw th,.vbord .tw td{padding:1px 3px;font-size:12px;line-height:1.25}.vbord .tw th{font-size:11px}.vbord .tw td.vbnm{white-space:normal;min-width:7em}.vbord .tw td input,.vbord .tw td select{min-height:0;height:22px;padding:0 4px;font-size:12px;min-width:0;width:100%;box-sizing:border-box}.vbord .tw td input[type=number]{min-width:48px}.vbord .tw td input[type=date]{width:100px;padding:0 2px}.vbord .tw td .btn.small{padding:0 6px;min-height:0;height:20px;line-height:1}.vbord .tw table th{text-align:left}.vbord .tw td input,.vbord .tw td select{min-width:0!important}.vbord .tw td.vbnm,.vbord .tw th:first-child{position:sticky;left:0;background:#fff}.vbord .tw td.vbnm{z-index:1}.vbord .tw th:first-child{z-index:3;background:var(--fill2)}   /* v503 발주대기 목록 표 — 품번·품명 한 줄(잘림·접힘 없음) · 가로는 .tw 안에서 밂 */   /* v508 사장님 12-08 「발주대기 입력줄 여백좀 줄이고 입력칸 사이즈좀 줄여서 목록안에서 한눈에 보이게 좀해줘」 — 칸 여백·글자·입력칸 높이 줄임 · 드롭·숫자 칸 넓이 = 든 글자(vbFitW) · 품명만 줄바꿈(잘림 없음) · 1280 PC 가로 밀기 없음 · 폰 = .tw 안에서만 */   /* v510 사장님 「발주대기 입력시 품명 틀고정되어 입력시 확인하며 입력할 수 있게 해줘」 — 품명 칸 왼쪽 고정(sticky · 배경 = 표) · 「입력칸이 크니까 표의 열제목과도 위치도 맞지 않잖아」 — 머리 글 왼쪽 맞춤(입력칸 글과 같은 줄) · 입력칸 = 칸 폭 100%(min-width 없음 · 칸 넓이는 td 가 든 글자만큼 = vbFitW) */
+.vbord .tw td,.vbord .tw th{white-space:nowrap}.vbord .tw td.vbstk{cursor:pointer}.vbord .tw td.vbstk:hover{text-decoration:underline;text-underline-offset:3px}.vbord .tw th,.vbord .tw td{padding:1px 3px;font-size:12px;line-height:1.25}.vbord .tw th{font-size:11px}.vbord .tw td.vbnm{white-space:normal;min-width:7em}.vbord .tw td input,.vbord .tw td select{min-height:0;height:22px;padding:0 4px;font-size:12px;min-width:0;width:100%;box-sizing:border-box}.vbord .tw td input[type=number]{min-width:48px}.vbord .tw td input[type=date]{width:100px;padding:0 2px}.vbord .tw td .btn.small{padding:0 6px;min-height:0;height:20px;line-height:1}.vbord .tw table th{text-align:left}.vbord .tw td input,.vbord .tw td select{min-width:0!important}.vbord .tw td.vbnm,.vbord .tw th:first-child{position:sticky;left:0;background:#fff}.vbord .tw td.vbnm{z-index:1}.vbord .tw th:first-child{z-index:3;background:var(--fill2)}   /* v503 발주대기 목록 표 — 품번·품명 한 줄(잘림·접힘 없음) · 가로는 .tw 안에서 밂 */   /* v508 칸 여백·글자·입력칸 높이 줄임 · 드롭·숫자 칸 넓이 = 든 글자(vbFitW) · 품명만 줄바꿈(잘림 없음) · 1280 PC 가로 밀기 없음 · 폰 = .tw 안에서만 */   /* v510 품명 칸 왼쪽 고정(sticky · 배경 = 표) · 「입력칸이 크니까 표의 열제목과도 위치도 맞지 않잖아」 — 머리 글 왼쪽 맞춤(입력칸 글과 같은 줄) · 입력칸 = 칸 폭 100%(min-width 없음 · 칸 넓이는 td 가 든 글자만큼 = vbFitW) */
 /* v579 생산/구매발주납품관리(#pdm) = 발주역입력 쪽길을 달고 왼쪽 메뉴·제목 없음 — 모양은 발주역입력 .쪽길 그대로 */
 .쪽길{display:none;flex-direction:row;align-items:stretch;gap:0;position:static;overflow:visible;flex-wrap:wrap;column-gap:16px;padding:8px 0 0;margin-bottom:14px;border-bottom:1px solid var(--line)}
 .쪽길 a{white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;padding:4px 0 7px;margin-bottom:-1px;border-bottom:2px solid transparent}
@@ -463,9 +354,9 @@ table.sheet td.empty0{padding:14px;color:var(--muted)}
 body[data-step="pdm"] .쪽길{display:flex}body[data-step="pdm"] .app{grid-template-columns:minmax(0,1fr)}body[data-step="pdm"] :is(#nav,#navtog,.pagehead){display:none}
 body.벤더피아[data-step="vpnames"] .app{grid-template-columns:minmax(0,1fr)}body.벤더피아[data-step="vpnames"] :is(#nav,#navtog,#navup,.pagehead){display:none}   /* v617 */
 @media (max-width:820px){body:has(.vbkp) .쪽길{display:none!important}}
-@media (max-width:820px){body:has(.vbkp) .topbar,body:has(.vbkp) .pagehead,body:has(.vbkp) #nav{display:none}}   /* v457 사장님 12-06 「모바일 생산 구매 납품관리 박스진입시 해당 관련박스외에 입력폼 메뉴들이 상단에 유지될필요가 없다」 — 폰 폭에서 종류 박스(.vbkp) 안에선 상단바·제목·메뉴 숨김 · 나오면 다시 보임 · PC 그대로 */
-@media (max-width:640px){.vbcard{min-width:0;max-width:100%}.vbins{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:6px}.vbins .vbf{flex:0 0 140px}.vbins::-webkit-scrollbar{height:10px}.vbins::-webkit-scrollbar-track{background:var(--fill4)}.vbins::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:10px}}@supports not selector(::-webkit-scrollbar){.vbins{scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}}   /* v442 사장님 「모바일환경 구매 입력부 가로 열로 스크롤 배치해주길바래」 — 폰 폭 = 입력칸 가로 한 줄 · 그 안에서만 좌우 밀기(막대 보임) · PC 그대로 */
-.podbox .vbpo th,.podbox .vbpo td{white-space:nowrap;word-break:normal}   /* v446 .podbox td(normal·break-all)보다 세게 · v445 사장님 「발주관리 내역이 모바일 에서 열바뀜이 심해 시안성이 좋지 않습니다」 — 폰 폭 발주관리 표 칸 한 줄(줄바꿈 없음) · 가로는 .tw 안에서 밂 */
+@media (max-width:820px){body:has(.vbkp) .topbar,body:has(.vbkp) .pagehead,body:has(.vbkp) #nav{display:none}}   /* v457 폰 폭에서 종류 박스(.vbkp) 안에선 상단바·제목·메뉴 숨김 · 나오면 다시 보임 · PC 그대로 */
+@media (max-width:640px){.vbcard{min-width:0;max-width:100%}.vbins{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:6px}.vbins .vbf{flex:0 0 140px}.vbins::-webkit-scrollbar{height:10px}.vbins::-webkit-scrollbar-track{background:var(--fill4)}.vbins::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:10px}}@supports not selector(::-webkit-scrollbar){.vbins{scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}}   /* v442 폰 폭 = 입력칸 가로 한 줄 · 그 안에서만 좌우 밀기(막대 보임) · PC 그대로 */
+.podbox .vbpo th,.podbox .vbpo td{white-space:nowrap;word-break:normal}   /* v446 .podbox td(normal·break-all)보다 세게 · v445 폰 폭 발주관리 표 칸 한 줄(줄바꿈 없음) · 가로는 .tw 안에서 밂 */
 .chip.납품수량확인중,.vbpstb.납품수량확인중{background:var(--amber-bg,#fef3c7);color:var(--amber,#b45309);border-color:#fde68a}.chip.납품완료대기,.vbpstb.납품완료대기{background:#ecfdf5;color:#047857;border-color:#a7f3d0}   /* v487 */
 .chip.발주확정대기,.vbpstb.발주확정대기{background:#eff6ff;color:#2563eb;border-color:#bfdbfe}.chip.납품대기,.vbpstb.납품대기,.chip.납품준비,.vbpstb.납품준비{background:#ecfdf5;color:#047857;border-color:#a7f3d0}.chip.납품완료,.vbpstb.납품완료{background:var(--fill2,#f1f1ef);color:#787774;border-color:#e5e5e3}.vbpstb.발주대기{background:var(--amber-bg,#fef3c7);color:var(--amber,#b45309);border-color:#fde68a}.btn.vbpstb:disabled{opacity:1;cursor:default;margin-left:auto}   /* v471 단계 칩·상태 단추 */
 .vbdue s{color:#9ca3af;font-weight:400;white-space:nowrap}.vbdue .vbdlate{color:#dc2626;font-weight:800;white-space:nowrap}   /* v477 늦어진 납기 */
@@ -502,12 +393,12 @@ body.벤더피아[data-step="vpnames"] .app{grid-template-columns:minmax(0,1fr)}
 .podlist{display:grid;gap:8px}.podbtn{display:grid;gap:2px;text-align:left;width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer}
 .podbtn:hover{background:var(--fill4)}.podst{font-weight:800!important;color:var(--amber)!important}.podst.on{color:var(--green)!important}
 .podgrp{margin:14px 0;border:1px solid var(--line2);border-radius:14px;padding:10px;background:var(--fill4)}.podgh{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin:0 0 8px;min-width:0}.podgh .nt{min-width:0;word-break:break-all}
-.podgrp.warn{border-color:#f3d9a4;box-shadow:inset 3px 0 0 #f59e0b;animation:podglow 1.8s ease-in-out infinite}   /* v140 사장님 「발주박스 하일라이트 좀 고급스럽게 좀 해봐라 저게 뭐냐 깜박깜박하게 못해?」 — 바탕은 그대로, 왼쪽 띠·바깥 빛만 숨 쉬듯 */
+.podgrp.warn{border-color:#f3d9a4;box-shadow:inset 3px 0 0 #f59e0b;animation:podglow 1.8s ease-in-out infinite}   /* v140 바탕은 그대로, 왼쪽 띠·바깥 빛만 숨 쉬듯 */
 @keyframes podglow{0%,100%{box-shadow:inset 3px 0 0 rgba(245,158,11,.45),0 0 0 0 rgba(245,158,11,0)}50%{box-shadow:inset 3px 0 0 #f59e0b,0 0 0 4px rgba(245,158,11,.14),0 2px 10px rgba(146,64,14,.08)}}
 .podwarn{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:-0.01em;color:var(--amber);background:#fffbeb;border:1px solid #fde68a;border-radius:999px;padding:2px 9px 2px 8px;white-space:nowrap;line-height:1.4}
 .podwarn::before{content:'';width:6px;height:6px;border-radius:50%;background:#f59e0b;flex:0 0 auto;animation:poddot 1.8s ease-in-out infinite}
 @keyframes poddot{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.podwarn::before{animation:none!important}}   /* 아래 * 규칙은 ::before 에 안 걸림 */   /* v139 사장님 「거래처 발주 확인이 안된 발주서가 있는 박스를 하이라이트 하여 발주확인이 안된 발주서가 있음을 알려 주세요」 — 경고 색 = 기존 --amber·--amber-bg·#fde68a(.guideback) */
+@media (prefers-reduced-motion:reduce){.podwarn::before{animation:none!important}}   /* 아래 * 규칙은 ::before 에 안 걸림 */   /* v139 경고 색 = 기존 --amber·--amber-bg·#fde68a(.guideback) */
 .podli.warn .podbtn{box-shadow:inset 3px 0 0 #fbbf24}   /* v140 펼친 줄은 깜박임 없이 띠만 */
 .podgt{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.podgrp:not(.open) .podgh{margin:0}.podgt .navarr{color:var(--muted);width:12px}   /* v135 접고 펴기 */   /* v134 박스 테두리 안 머리 줄에 공유 */.podgh .nt{font-weight:900;font-size:15px}.podgh .ns{font-size:12px;color:var(--muted);font-weight:700}.podgh .podshare{margin:0 0 0 auto}
 .dlvph{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.dlvth{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;cursor:zoom-in;width:72px;height:72px}.dlvth img{display:block;width:100%;height:100%;object-fit:cover}
@@ -572,13 +463,13 @@ table.asmt tr.chg td{background:var(--amber-bg)}table.asmt tr.off td{color:var(-
 #erp-login form,#erp-login .gbox{width:min(360px,100%);display:grid;gap:10px}#erp-login .gbtn{display:flex;align-items:center;justify-content:center;gap:10px}#erp-login .gbtn svg{width:18px;height:18px;flex:none}#erp-login .old{width:min(360px,100%);margin-top:14px;font-size:13px;color:var(--muted)}#erp-login .old summary{cursor:pointer;font-weight:700}#erp-login .old form{margin-top:10px}#erp-login .wrap{display:grid;justify-items:center}#erp-login h2{margin:0 0 4px;font-size:18px;font-weight:900;letter-spacing:-0.02em}
 .who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-weight:700;min-width:0}
 .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:820px){.topbar-in{flex-wrap:wrap;height:auto;min-height:64px;padding-top:8px;padding-bottom:8px;row-gap:6px}.topbar-in .btn{white-space:nowrap;flex:none}}   /* v485 사장님 12-07 「입력폼 헤더에 메뉴 이름들 모바일에 한글자씩 열바뀜되고 엉망이다」 — 폰 폭: 머리띠 단추 글자 안 끊김 · 넘치면 머리띠 둘째 줄로 · 메뉴 그대로 · PC 그대로 */
+@media (max-width:820px){.topbar-in{flex-wrap:wrap;height:auto;min-height:64px;padding-top:8px;padding-bottom:8px;row-gap:6px}.topbar-in .btn{white-space:nowrap;flex:none}}   /* v485 폰 폭: 머리띠 단추 글자 안 끊김 · 넘치면 머리띠 둘째 줄로 · 메뉴 그대로 · PC 그대로 */
 .staffbox h3{font-size:14px;font-weight:900;margin:22px 0 6px}.staffbox h3:first-child{margin-top:4px}
 .staffbox td.c,.staffbox th.c{text-align:center}.staffbox tr.sel td{background:var(--fill)}
 .staffbox .tw{max-height:60vh}.staffbox td.w{white-space:normal;min-width:180px;max-width:420px}
 .staffbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0}
 .staffbar label{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px}.staffbar input[type=text]{width:180px}
-/* v208 발주 화면 모양 — 사장님이 고른 드리블 「Purchase order matching」 틀만 빌림(글자·색 값은 이 집 그대로, 새 색 없음).
+/* v208 발주 화면 모양 — 틀만 빌림(글자·색 값은 이 집 그대로, 새 색 없음).
    빌린 것: 흰 발주 카드 + 첫 줄 = 발주번호·상태 알약(점 붙임) · 이름/값 두 칸(이름 흐리게·값 진하게, 이름 칸 폭 고정) · 숫자 오른쪽 정렬·같은 폭 숫자 · 넉넉한 간격 · 얇은 줄로 칸 나눔.
    안 빌린 것: 파란 단추·영어 낱말·옆 문서 미리보기·줄 맞추기 드롭다운·체크박스(기능이 바뀜). 생산외주 발주서(asmq) 칩은 흑백 그대로(v204). 기능·글자는 안 바꿈. */
 .podbox:not(.asmq) .podlist{gap:10px}
@@ -644,10 +535,10 @@ body[data-step="purords"] .rowcard>:not(.rowtop):not(.grid),body[data-step="purc
     <div class="brand">VIVIVIC</div>
     <span class="ver">v626</span>
     <a class="btn small" id="vpback" href="https://vendorpia.com/index.aspx" hidden>← 뒤로</a>   <!-- v617 벤더피아연동에서 열었을 때만 -->
-    <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 사장님 12-08 「좌측 대표메뉴들도 가리기 버튼으로 화면을 넓혀 입력이 용이하게 해주세요」 — PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
+    <button type="button" class="btn small" id="navtog" aria-pressed="false" aria-controls="nav">메뉴 가리기</button>   <!-- v525 PC 만 · 상태 localStorage 「입력폼.메뉴가림」 -->
     <button type="button" class="btn small" id="navup" aria-controls="nav">메뉴</button>   <!-- v587 폰만 — 메뉴 목록으로 -->
-    <a class="btn small" id="todobtn" href="../할일관리/">할일관리</a>   <!-- v553 사장님 12-12 「답없는질문 질문트리 코드삭제하고 그곳에 위치시켜주세요」 — 그 자리 = 할일관리(같은 탭) -->
-    <div class="pick topnav" id="topnav">   <!-- v288 사장님 11-18 「입력폼 상단에 발주역입력 메뉴를 만들어 발주역입력 페이지로 이어지게」 — 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
+    <a class="btn small" id="todobtn" href="../할일관리/">할일관리</a>   <!-- v553 그 자리 = 할일관리(같은 탭) -->
+    <div class="pick topnav" id="topnav">   <!-- v288 이름 = 각 페이지 <title> 앞부분 · 같은 탭 -->
       <button type="button" class="btn small" aria-haspopup="menu" aria-expanded="false">발주역입력</button>
       <div class="pickmenu topnavmenu" role="menu" hidden>
       <div class="topnavgrp" role="presentation">명세서 관리</div>   <!-- 12-28 이름·차례 = 발주역입력 쪽길과 같게 -->
@@ -693,7 +584,7 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden);});docu
 <script src="명세묶음.js?v=563"></script><script src="거래명세서.js?v=605"></script>   <!-- v434 거래처 박스 「거래명세서」 -->
 <script src="../shared/발주상품검색.js"></script>   <!-- v28 발주 상품검색: 조혼가구 제품 발주의 상품 찾기·고르기·부속 논리 -->
 <script src="../shared/원장재단수량.js?v=11-27b"></script>   <!-- v31 BOM 소요량: 원장당 재단 수량 — 에이엠티 재단 편집과 같은 한 벌 -->
-<script src="../발주역입력/벤더피아실시간.js?v=27-01-01b"></script><script src="../shared/벤더피아업데이트.js?v=3"></script><script src="../shared/돈자리.js?v=1"></script><script src="이카운트연동.js?v=2"></script><script src="../발주역입력/수입상품등록.js?v=27-01-01b"></script><script src="벤더피아주문.js?v=4"></script><script src="벤더피아상품.js?v=2"></script><script src="../shared/맞춤단추.js?v=1"></script><script src="입력폼.js?v=626"></script>
+<script src="../발주역입력/벤더피아실시간.js?v=27-01-01bx"></script><script src="../shared/벤더피아업데이트.js?v=3"></script><script src="../shared/돈자리.js?v=1"></script><script src="이카운트연동.js?v=2"></script><script src="../발주역입력/수입상품등록.js?v=27-01-01b"></script><script src="벤더피아주문.js?v=4"></script><script src="벤더피아상품.js?v=2"></script><script src="../shared/맞춤단추.js?v=1"></script><script src="입력폼.js?v=626"></script>
 <script src="../발주역입력/칸넓이.js?v=7"></script><script src="../발주역입력/드롭끝.js?v=4"></script><script src="../발주역입력/표입력.js?v=22"></script>   <!-- v379 거래처 체크 고르기 창 -->   <!-- v352 모든 표 칸 넓이 조절 -->
 <script>칸넓이.달기(document.body, { 열쇠:'영림원외주입력_칸넓이', 표:'table', 묶음:() => document.body.dataset.step || '', 꾹:true });</script>
 <script src="../shared/motion/motion.js?v=15.0.3"></script><script src="../shared/표움직임.js?v=4"></script><script src="../shared/표기능.js?v=3"></script>

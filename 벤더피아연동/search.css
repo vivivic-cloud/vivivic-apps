@@ -1,7 +1,6 @@
 #vp-root.vp-wide { display: block; padding: 32px 24px; }
 
-/* ③ **쪽 전체를 내리는 스크롤은 없앤다** — 사장님 10-15:
-     「데이터를 내려보는 스크롤 외에 전체 화면을 내리는 스크롤은 삭제해 주세요」
+/* ③ **쪽 전체를 내리는 스크롤은 없앤다**
      (장부 a1792028003 · 짚은 셀렉터 `html.vp-clean > body#body > div#vp-root`)
    쪽은 창 키에 딱 맞추고, 남는 키를 **표 통이 다 먹는다.** 그래서 세로로 내려가는 것은
    표 안에서만 일어나고, 머리줄(기간·검색·거르개)은 **늘 보인다.**
@@ -43,10 +42,7 @@
 #vp-root .vp-bar button:disabled { opacity: .5; cursor: default; }
 
 
-/* ⚠⚠ 10-15 사장님 (배송관리 거르개를 짚으시고, 그대로):
-     「지금 형태의 필터링 버튼을 나열하기 보다 각 필터링제목 즉 배송상태 배송사 매출처 별
-       드롭다운 해당 선택 하게 해줘 , 송장전송 필터링은 없어도 됨」
-   10-14 에 깐 **알약 나열**(필터를 버튼형식으로 페이지상단에)을 이 말씀이 고쳐 쓴다 —
+/* ⚠⚠ 10-15 10-14 에 깐 **알약 나열**(필터를 버튼형식으로 페이지상단에)을 이 말씀이 고쳐 쓴다 —
    제목 단추 셋이 나란히 서고, 누르면 그 아래로 고를 것이 펼쳐진다.
    · 고른 값이 **제목 단추에 함께 보인다** (「배송사 · 경동택배(포천)」).
    · 폰에서 쓰신다 — 누르는 자리를 **44px 이상**으로 두고, 펼친 판이 **화면 밖으로 안 나가게**
@@ -86,13 +82,11 @@
 #vp-root .vp-drop-item[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
 #vp-root .vp-note { margin: 12px 0 8px; font-size: 13px; color: var(--muted); }
-/* 12-26 [새 지시 최근 3개월] 반품스캔·구매입고·생산입고의 「이전 내역 불러오기」 */
+/* 12-26 반품스캔·구매입고·생산입고의 「이전 내역 불러오기」 */
 #vp-root button.vp-이전내역 { width: auto; align-self: flex-start; margin: 0 0 8px; padding: 6px 12px; border-radius: 999px; background: #f1f1ef; color: #37352f; font-size: 12px; font-weight: 600; }
 #vp-root button.vp-이전내역[hidden] { display: none; }
 
-/* ⚠⚠ 10-14 사장님 (배송관리 화면에서 짚어 보내신 말씀, 그대로):
-     「가로스크롤로 모든 정보 다 보이게 해줘」
-   까닭을 재서 찾았다 — 표에 `width: 100%` 가 걸려 있어 **표가 창보다 커질 수 없었다.**
+/* ⚠⚠ 10-14 까닭을 재서 찾았다 — 표에 `width: 100%` 가 걸려 있어 **표가 창보다 커질 수 없었다.**
    그래서 `overflow-x: auto` 가 아무 일도 안 했다(잰 값: 창 1920·1440·1280·1024·820
    어디서도 「밀수있나 아니오」). 대신 글이 접혀 한 줄이 2~5줄이 되고 키만 커졌다
    (한 줄 높이 1920 에서 57px · 1024 에서 75px · 820 에서 129px).
@@ -110,12 +104,10 @@
          **보이는지 재지 못했다.** 그래서 밀대에만 기대지 않는다.
    ㄴ) 오른쪽 끝에 **그늘**을 둔다 — 더 있으면 그늘이 보이고, 끝까지 밀면 사라진다.
        흰 덮개는 글과 함께 밀리고(local) 그늘은 통에 붙어 있어(scroll) 저절로 그렇게 된다. */
-/* ② 밀대를 **두껍고 진하게** — 사장님 10-15:
-     「가로 스크롤 높이 두께가 얇아 사용감이 떨어 집니다 스크롤색상도 좀 진하게 하고
-       사이즈도 변경하여 사용감을 높여주세요」 (장부 a1792027852)
+/* ② 밀대를 **두껍고 진하게**
    칸이 23개라 가로로 많이 미셔야 한다. 잡기 쉬운 크기에 진한 색으로 간다.
    가로 12 → 18 → **26px** · 색 `#c4c3bf` → **`#6f6d66`** (손 올리면 `#44423d`).
-   ⚠ 10-15 사장님이 진짜 PC 에서 보시고 **「좀더 두껍게」** 하셨다 — 18px 도 얇으셨다.
+   ⚠ 10-15 하셨다 — 18px 도 얇으셨다.
      폰이 아니라 **PC 크롬**에서 쓰신다. 26px 로 올렸다. */
 #vp-root .vp-table { scrollbar-color: #6f6d66 #e3e2e0; scrollbar-width: auto; }   /* 맥의 숨는 밀대를 늘 보이는 밀대로 */
 #vp-root .vp-table {
@@ -145,8 +137,8 @@
 #vp-root .vp-table::-webkit-scrollbar-thumb:active { background: #2f2d29; }
 #vp-root .vp-table::-webkit-scrollbar-corner { background: #e3e2e0; }
 
-/* ── 표 꼴 = 서류관리 제품관리 표 (10-23 새 지시 배송·CS 표 디자인) ────────────
-   사장님 10-23: 「배송관리, CS등록에 나타나는 목록도 표디자인 일관성을 유지해 달라니까?」
+/* ── 표 꼴 = 서류관리 제품관리 표 ────────────
+
    앞 말씀: 「…서류관리의 제품관리 박스의 표와 완벽하게 동일한 디자인 일관성…특히 표의 상단부의 모습을 동일하게」
    숫자는 `goods.css` 「표 꼴 = 서류관리 제품관리 표」 (표 디자인 방 0.34.47, 서류관리 computed style 로 잰 값) **그대로**.
    머리 13px·800(첫 칸 700)·#111110·흰 바탕·10px 12px·밑 2px #111110 / 몸 14px·400·#1A1A19·13px 12px·줄마다 1px #D6D6D3·첫 칸 700 · 세로줄 없음.
@@ -170,8 +162,7 @@
   border: 0; border-bottom: 1px solid #D6D6D3;
   /* ⚠ 칸에 바탕을 깔지 않는다 — 깔면 오른쪽 그늘(ㄴ)이 가려져 안 보인다 */
 }
-/* ⚠ 10-15 사장님: 「실제 벤더피아의 모든 정보를 동일하게 볼 수 있게해줘」 —
-   칸이 많아져 가로로 많이 밀린다. **첫 칸은 밀어도 붙어 있게** 해 어느 줄인지 안 놓치게 한다. */
+/* ⚠ 10-15 칸이 많아져 가로로 많이 밀린다. **첫 칸은 밀어도 붙어 있게** 해 어느 줄인지 안 놓치게 한다. */
 #vp-root .vp-table th.vp-first, #vp-root .vp-table td.vp-first {
   position: sticky; left: 0; z-index: 2; background: #fff;
   box-shadow: 1px 0 0 var(--line);
@@ -179,8 +170,8 @@
 #vp-root .vp-table th.vp-first { z-index: 3; font-weight: 700; box-shadow: 1px 0 0 var(--line), inset 0 -2px 0 #111110; }
 #vp-root .vp-table td.vp-first { font-weight: 700; color: #111110; }
 
-/* ── 배송·CS 표 = 벤더피아 꼴 (11-04 [새 지시 표촘촘히]) ─────────────
-   사장님이 「벤더피아 실제 화면과 최대한 비슷하게」 하셔서 이 두 표만 위 서류관리 꼴을 벗어난다. 상담내용보기·단품·상품·재고 표는 그대로.
+/* ── 배송·CS 표 = 벤더피아 꼴 (11-04) ─────────────
+   하셔서 이 두 표만 위 서류관리 꼴을 벗어난다. 상담내용보기·단품·상품·재고 표는 그대로.
    벤더피아 주문관리·배송관리 원래 화면에서 계산된 값으로 잼(두 화면 같음, CLAUDE.md 「배송·CS 표 = 벤더피아 꼴」):
    글 11px "Microsoft Sans Serif",돋움 · 줄 25px(글줄 20px) · 몸 안여백 2px 0 · 머리 700·#f5f5f5·가운데 · 칸선 1px #c0c0c0.
    다른 값 하나: 몸 좌우 안여백만 3px — 벤더피아의 0 은 글이 옆 칸 선에 붙는다.
@@ -217,21 +208,21 @@
 #vp-root .vp-table table.vp-촘촘 td.vp-상품칸 .vp-goods-list .vp-code,
 #vp-root .vp-table table.vp-촘촘 td.vp-상품칸 .vp-goods-list .vp-qty { font-size: 10px; margin-left: 3px; padding: 0 3px; }
 #vp-root .vp-table table.vp-촘촘 td.vp-주문칸 .vp-상담알 { margin: 2px 0 0 3px; padding: 0 4px; font-size: 10px; line-height: 14px; }
-/* 11-04 [새 지시 취소줄색] CS등록 목록 — CS 값이 「취소」 인 줄 전체. `td` 마다 칠해야 붙박이 첫 칸(흰 바탕)까지 같은 색이다.
+/* 11-04 CS등록 목록 — CS 값이 「취소」 인 줄 전체. `td` 마다 칠해야 붙박이 첫 칸(흰 바탕)까지 같은 색이다.
    이름 단추·코드 글은 이 바탕에서 옅어져(3.7:1) 한 단 진하게(5.7:1 · 5.4:1). 점·상담 알약은 제 색 그대로. */
 #vp-root .vp-table table.vp-촘촘 tr.vp-취소줄 > td { background: #ffe3e3; }
 #vp-root .vp-table table.vp-촘촘 tr.vp-취소줄 .vp-goods-list button { color: #1f5f85; }
 #vp-root .vp-table table.vp-촘촘 tr.vp-취소줄 .vp-goods-list .vp-code { color: #5f5e5a; }
-/* 11-25 [새 지시 비요크연결] 비요크선불비변경 — 고름 칸(체크상자) · 주문관리 주문과 이은 줄 = 노랑(안 이은 줄은 흰 바탕 그대로). td 마다 칠한다(붙박이 첫 칸까지). */
+/* 11-25 비요크선불비변경 — 고름 칸(체크상자) · 주문관리 주문과 이은 줄 = 노랑(안 이은 줄은 흰 바탕 그대로). td 마다 칠한다(붙박이 첫 칸까지). */
 #vp-root .vp-table table.vp-촘촘 th.vp-고름칸, #vp-root .vp-table table.vp-촘촘 td.vp-고름칸 { padding: 0; text-align: center; vertical-align: middle; }
 #vp-root .vp-table table.vp-촘촘 td.vp-고름칸 label { display: block; height: 24px; line-height: 24px; margin: 0; cursor: pointer; }
 #vp-root .vp-table table.vp-촘촘 .vp-고름칸 input[type=checkbox] { display: inline-block; width: 13px; height: 13px; padding: 0; margin: 0; border: 0; border-radius: 0; vertical-align: middle; cursor: pointer; }   /* login.css `#vp-root input` (100%·14px 여백)을 덮음 */
 #vp-root .vp-table table.vp-촘촘 tr.vp-이은줄 > td { background: #fff3bf; }
-/* 11-25 [새 지시 비요크완료색] 사장님(그대로): 「완료됨이 확인되면 연두색줄로 변경되게 해주세요」 — 벤더피아 선불비 저장이 확인된 줄(노랑보다 이김) */
+/* 11-25 벤더피아 선불비 저장이 확인된 줄(노랑보다 이김) */
 #vp-root .vp-table table.vp-촘촘 tr.vp-이은줄.vp-완료줄 > td { background: #ddf3c0; }
 
 /* ④ 곁다리로 불러온 상품관리 글(`goods.js`)의 **몸통은 안 보인다** — 상세 판과 창만 쓴다.
-   사장님 10-15: 「이곳에 도착하는 상품명을 상품관리와 동일한 상품버튼으로 변경해 주세요.」
+
    ⚠ `display: contents` 로 통 자체를 없앤다. 안 그러면 ③ 의 칸 나눔(flex)에서
      빈 통이 자리를 먹어 표가 좁아진다.
    ⚠ 상세 판(`.vp-goods-panel`)·창(`.vp-modal`) 은 `position: fixed` 라 자리를 안 먹는다. */
@@ -257,9 +248,9 @@
 #vp-root .vp-상담판.vp-끄는중 .vp-상담머리 { cursor: grabbing; }
 
 /* ── 상담 이력 (10-15) ───────────────────────────────────
-   사장님: 「상담할때 고객문의에 이력을 남기는데 이력남길수있게 해주세요」 (장부 a1792056118)
+
    ⚠ **칸을 새로 내지 않는다.** 주문번호 칸 **안**에 작은 단추 하나만 붙인다 —
-     배송관리 23칸을 밀어내지 않아야 한다(사장님이 그 칸을 다 보셔야 한다). */
+     배송관리 23칸을 밀어내지 않아야 한다. */
 #vp-root .vp-table td.vp-주문칸 { white-space: nowrap; }
 #vp-root .vp-table td.vp-주문칸 .vp-상담알 {
   width: auto; margin: 0 0 0 6px; padding: 0 7px; min-height: 0;
@@ -268,13 +259,13 @@
   line-height: 1.2;   /* 10-23 표 꼴: 단추가 줄(14px/1.45 = 20.3px)을 늘려 줄 높이가 47.8 → 50.5 가 되던 것을 막는다 */
 }
 #vp-root .vp-table td.vp-주문칸 .vp-상담알:hover { border-color: var(--ink); color: var(--ink); }
-/* 이력이 있는 줄은 **눈에 띄게** (바이글 10-15) */
+/* 이력이 있는 줄은 **눈에 띄게** */
 #vp-root .vp-table td.vp-주문칸 .vp-상담알.vp-있음 {
   background: #37352f; border-color: #37352f; color: #fff;
 }
 
 /* ⚠⚠ 상담 판은 **왼쪽에 세운다.** 상품 단추를 누르면 `goods.js` 의 상품관리 상세 창이
-     오른쪽(`right:16px` · 380px)에 뜨는데, 그 동작을 없애지 않기로 했다(바이글 10-15).
+     오른쪽(`right:16px` · 380px)에 뜨는데, 그 동작을 없애지 않기로 했다.
      둘이 **같이 떠도 안 가리게** 자리를 갈라 둔다 — 재서 겹친 넓이 0 이어야 한다.
    ⚠ 좁은 창(820px 아래)에서는 가릴 자리가 없으니 가운데 띄운다. */
 #vp-root .vp-상담덮개 {
@@ -330,8 +321,7 @@
 }
 #vp-root .vp-상담적기 button[type="submit"]:disabled { opacity: .5; cursor: default; }
 
-/* ── 접수 (교환 · 반품 · AS) — 상담과 **한 자리에서** (10-15 a1792056443) ──
-   사장님: 「이력을 남기면서 동시에 교환. 반품,AS 접수할수있도록 해주세요」 */
+/* ── 접수 (교환 · 반품 · AS) — 상담과 **한 자리에서** (10-15 a1792056443) ── */
 #vp-root .vp-상담접수 { padding: 10px 18px 0; }
 #vp-root .vp-상담접수줄 {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
@@ -362,10 +352,10 @@
 #vp-root .vp-상담종류[aria-pressed="true"] {
   background: #c92a2a; border-color: #c92a2a; color: #fff;
 }
-/* ── CS등록 (10-28 [새 지시 CS등록단품]) — 「접수」 아래. 종류·단품 단추는 위 종류·상태 단추 꼴 그대로 ── */
+/* ── CS등록 (10-28) — 「접수」 아래. 종류·단품 단추는 위 종류·상태 단추 꼴 그대로 ── */
 #vp-root .vp-cs등록 { padding: 12px 18px 16px; border-top: 1px solid #ededeb; }
 #vp-root .vp-cs등록 .vp-상담고르기 { margin-bottom: 0; }
-/* 10-28 [새 지시 CS단품단추] 단품 단추 = 배송관리 단품명 칸 단추와 같은 꼴(`goods.css` 의 `.vp-goods-list button`·`.vp-점`, 글 14px·700 = 표 칸).
+/* 10-28 단품 단추 = 배송관리 단품명 칸 단추와 같은 꼴(`goods.css` 의 `.vp-goods-list button`·`.vp-점`, 글 14px·700 = 표 칸).
    고른 단품은 통에 테두리·바탕 — 왼쪽 누름이 고름, 상세는 오른쪽 누름 「상세보기」. */
 #vp-root .vp-cs단품 {
   display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--muted);
@@ -382,7 +372,7 @@
 #vp-root .vp-cs단품 .vp-cs개수 { font-size: 12px; font-weight: 700; color: var(--ink); }
 #vp-root .vp-cs단품 .vp-goods-list.vp-고름 { border: 2px solid var(--ink); padding: 4px 8px; background: #f1f1ef; }
 #vp-root .vp-cs단품 .vp-goods-list.vp-고름::before { content: "✓"; font-size: 13px; font-weight: 800; color: var(--ink); }
-/* 10-28 [새 지시 CS단품검색] 단품 검색칸 = 상담 판 찾기칸 꼴, 결과 = 스크롤 드롭다운(같은 단품 단추·같은 통 꼴은 `.vp-cs단품` 을 따름) */
+/* 10-28 단품 검색칸 = 상담 판 찾기칸 꼴, 결과 = 스크롤 드롭다운(같은 단품 단추·같은 통 꼴은 `.vp-cs단품` 을 따름) */
 #vp-root .vp-cs단품검색 { margin-top: 8px; }
 #vp-root .vp-cs단품검색[hidden], #vp-root .vp-cs검색목록[hidden] { display: none; }
 #vp-root .vp-cs단품검색 input {
@@ -390,7 +380,7 @@
   border-radius: 8px; font-size: 13px; background: #fff; color: var(--ink); outline: none;
 }
 #vp-root .vp-cs단품검색 input:focus { border-color: var(--ink); }
-/* 10-28 [새 지시 단품안내강조] ③ 실패 때 검색칸 강조 = 고른 단품 통과 같은 꼴(2px 먹색 테두리·#f1f1ef 바탕) + 테두리 둘레가 천천히 깜빡임 */
+/* 10-28 ③ 실패 때 검색칸 강조 = 고른 단품 통과 같은 꼴(2px 먹색 테두리·#f1f1ef 바탕) + 테두리 둘레가 천천히 깜빡임 */
 #vp-root .vp-cs단품검색.vp-안내 input { border: 2px solid var(--ink); padding: 7px 9px; background: #f1f1ef; animation: vp-안내깜빡 1.2s ease-in-out infinite; }
 @keyframes vp-안내깜빡 { 0%, 100% { box-shadow: 0 0 0 0 rgba(55,53,47,0); } 50% { box-shadow: 0 0 0 4px rgba(55,53,47,.18); } }
 @media (prefers-reduced-motion: reduce) { #vp-root .vp-cs단품검색.vp-안내 input { animation: none; box-shadow: 0 0 0 3px rgba(55,53,47,.18); } }
@@ -411,7 +401,7 @@
 #vp-root .vp-cs검색목록 .vp-cs검색더 { flex-basis: 100%; }
 #vp-root .vp-cs고른것 { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--ink); }
 #vp-root .vp-cs단품[hidden], #vp-root .vp-cs고른것[hidden] { display: none; }
-/* 10-28 [새 지시 고객주문변경] 출고 담당자에게 보낼 메시지 + 「CS등록 저장」 — 「고객문의」 칸·「접수」 단추와 같은 꼴 */
+/* 10-28 출고 담당자에게 보낼 메시지 + 「CS등록 저장」 — 「고객문의」 칸·「접수」 단추와 같은 꼴 */
 #vp-root .vp-cs메시지 { margin-top: 10px; }
 #vp-root .vp-cs메시지[hidden] { display: none; }
 #vp-root .vp-cs메시지켬 { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; cursor: pointer; }
@@ -433,7 +423,7 @@
   margin-left: 6px; padding: 1px 7px; border-radius: 999px;
   background: var(--ink); color: #fff; font-size: 10px; font-weight: 800;
 }
-/* ── CS등록 판 (10-16 사장님 「cs등록 항목을 만들어줘」) ──
+/* ── CS등록 판 ──
    ⚠ 상담 판과 **같은 덮개·같은 판**을 쓴다(`vp-상담덮개`·`vp-상담판`) — 꼴을 두 벌로 만들지 않는다.
      여기서 더하는 것은 **찾는 줄**과 **남긴 것 목록**뿐이다. */
 #vp-root .vp-cs찾기 { display: flex; gap: 6px; padding: 12px 14px 0; }
@@ -466,10 +456,10 @@
 #vp-root .vp-cs줄 strong { font-size: 14px; font-weight: 700; color: #111110; }
 #vp-root .vp-cs줄 small { font-size: 12px; color: var(--muted); }
 #vp-root .vp-cs없음 { margin: 0; font-size: 12.5px; color: var(--muted); }
-/* 접수가 안 끝난 줄은 표 안의 딱지와 **같은 붉은색**으로 — 사장님이 그걸 찾으시려고 쓰신다 */
+/* 접수가 안 끝난 줄은 표 안의 딱지와 **같은 붉은색**으로 — 사용자가 그걸 찾으시려고 쓰신다 */
 #vp-root .vp-cs줄.vp-열림 small { color: #c92a2a; font-weight: 700; }
 
-/* 접수가 **안 끝난** 줄은 더 또렷하게 — 사장님이 그걸 찾으시려고 쓰신다 */
+/* 접수가 **안 끝난** 줄은 더 또렷하게 — 사용자가 그걸 찾으시려고 쓰신다 */
 #vp-root .vp-table td.vp-주문칸 .vp-상담알.vp-열림 {
   background: #c92a2a; border-color: #c92a2a; color: #fff;
 }
@@ -479,7 +469,7 @@
 #vp-root .vp-고객목록 { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; }
 #vp-root .vp-고객목록 dt { color: var(--muted); font-weight: 700; }
 #vp-root .vp-고객목록 dd { margin: 0; word-break: break-all; user-select: text; }
-/* 11-07 [새 지시 CS상세단품단추] 단품명·단품구성 칸 = 단품 단추(꼴은 위 `.vp-cs단품` 통과 같음)를 나란히, 좁으면 줄바꿈, 칸 밖으로 안 넘침 */
+/* 11-07 단품명·단품구성 칸 = 단품 단추(꼴은 위 `.vp-cs단품` 통과 같음)를 나란히, 좁으면 줄바꿈, 칸 밖으로 안 넘침 */
 #vp-root .vp-고객목록 dd.vp-상세단품 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; min-width: 0; }
 #vp-root .vp-상세단품 .vp-상품칸 { max-width: 100%; min-width: 0; }
 #vp-root .vp-상세단품 .vp-goods-list { max-width: 100%; box-sizing: border-box; }
@@ -487,7 +477,7 @@
 
 /* CS등록 화면(주문관리 위, 10-22) — 자료가 어느 조회에서 오는지 작게. 배송목록으로 돌 때는 붉게 */
 
-/* ── 상담내용보기 (10-27 [새 지시 상담내용보기]) — 표는 위 `.vp-table` 꼴 그대로, 여기는 머리 단추·긴 글 칸·쪽 넘김만 ── */
+/* ── 상담내용보기 (10-27) — 표는 위 `.vp-table` 꼴 그대로, 여기는 머리 단추·긴 글 칸·쪽 넘김만 ── */
 #vp-root .vp-머리줄 { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
 #vp-root .vp-머리줄 h1 { margin: 0; }
 #vp-root .vp-머리단추 {
@@ -507,7 +497,7 @@
 }
 #vp-root .vp-쪽넘김 button[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
-/* ── 문의 큰 팝업 (11-01 [새 지시 문의큰팝업]) — 상담 판과 같은 덮개·판·머리·라벨 꼴, 넓이만 크게. 끌기·크기·스크롤은 공용 부품(vp-data.js `VP팝업`) ── */
+/* ── 문의 큰 팝업 (11-01) — 상담 판과 같은 덮개·판·머리·라벨 꼴, 넓이만 크게. 끌기·크기·스크롤은 공용 부품(vp-data.js `VP팝업`) ── */
 #vp-root .vp-문의덮개 { justify-content: center; }
 #vp-root .vp-상담판.vp-문의판 { width: 820px; margin-left: 0; }
 #vp-root .vp-문의정보 { max-height: none; overflow: visible; padding: 12px 18px; border-bottom: 1px solid #ededeb; font-size: 13px; }
@@ -521,13 +511,13 @@
 #vp-root .vp-문의판 .vp-상담목록 { flex: none; min-height: 0; overflow: visible; border-top: 1px solid #ededeb; }
 #vp-root .vp-문의안내 { margin: 0; padding: 12px 18px 16px; border-top: 1px solid #ededeb; color: var(--muted); font-size: 12px; }
 
-/* 11-07 [새 지시 CS정산] cs정산.js — 목록은 CS등록과 같은 `table.vp-촘촘`, 여기는 올리기 줄·안내·못 찾은 칸만 */
+/* 11-07 cs정산.js — 목록은 CS등록과 같은 `table.vp-촘촘`, 여기는 올리기 줄·안내·못 찾은 칸만 */
 #vp-root .vp-정산 h1 { margin-bottom: 10px; }
 #vp-root .vp-정산줄 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 #vp-root .vp-파일단추 { cursor: pointer; }
 #vp-root .vp-파일이름 { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 #vp-root .vp-정산안내 { margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--muted); }
-/* [새 지시 CS정산목록] 못 찾은 업로드 줄 — 주문관리 표 위 접힌 칸, 표 통 높이는 작게 */
+/* 못 찾은 업로드 줄 — 주문관리 표 위 접힌 칸, 표 통 높이는 작게 */
 #vp-root .vp-정산못찾음 { margin: 6px 0 8px; font-size: 12px; color: var(--ink); }
 #vp-root .vp-정산못찾음 summary { cursor: pointer; font-weight: 700; }
 #vp-root .vp-정산못찾음 .vp-table { max-height: 200px; margin-top: 6px; }
