@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 발주역입력 / 명세 연결 점검 — 명세서 7곳(재단·로앤·이룸·에이엠티·조혼·코티·수입)의 단품 연결을 한 표로 모아, 이름이 겹치는 제품을 먼저 보여 준다.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.0.0
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.1.0
+     v1.1.0(2027-01-01): 실제 자료로 열어 보니 수입 서류는 색이 이름에 없어 이름이 같아도 다른 단품이 맞음(청아 침대 오트베이지·소프트머스타드) → 「수입」 을 따로 나눔. 수입은 옮길 때 이름으로 합치지 않는다. 화면 이름 = 고치러 가는 길.
      v1.0.0(2027-01-01): 사용자 「업체별로 7곳에 겹친 단품 연결과 … 고쳐」 — 7곳을 한 표로 옮기기 전에 겹치는 이름을 보는 목록.
        ⚠ 읽기만. 저장·옮기기 없음. 고치는 곳 = 각 명세 화면. 셈 = 명세단품연결.js(겹침 = 띄어쓰기·대소문자·기호만 다르면 같은 이름, 규격이 있으면 규격까지).
        「단품이 다름」 = 한 표로 옮기면 한쪽 값이 사라질 수 있는 제품 · 「단품이 같음」 = 그대로 합쳐도 되는 제품. -->
@@ -46,14 +47,14 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:va
 .묶 h2 span{flex:none;font-size:12px;font-weight:600;color:var(--vg-body)}.묶 h2 .다{color:#C4231A}
 .묶 dl{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1.3fr);font-size:13px}
 .묶 dl>*{padding:6px 12px;border-top:1px solid var(--vg-edge);overflow-wrap:anywhere}
-.묶 dt{color:var(--vg-body)}.묶 .코{color:#6B6B67;font-size:11.5px;margin-left:4px}.묶 .만{background:#FFF1E0}
+.묶 dt{color:var(--vg-body)}.묶 dt a{color:inherit;text-underline-offset:3px}.묶 .코{color:#6B6B67;font-size:11.5px;margin-left:4px}.묶 .만{background:#FFF1E0}
 .state{background:var(--vg-fill);border-radius:14px;padding:22px 16px;text-align:center}.state .why{font-size:11.5px;color:#C4231A;padding-top:6px}
 @media (max-width:600px){#찾기{font-size:16px;min-height:44px;max-width:none}.chip{min-height:40px}.묶 dl{grid-template-columns:1fr}.묶 dl>dd{border-top:0;padding-top:0}.묶 dt{font-weight:600}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.0.0</div></header>
+<header><div class="logo"><b>VIVIVIC</b> — 발주역입력</div><div class="badge">v1.1.0</div></header>
 <a class="뒤" href="업체별단품.html">← 업체별 단품명</a>
 <h1>명세 연결 점검</h1>
 <p class="말" id="말"></p>
@@ -62,28 +63,29 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-1.2px;font-weight:700;color:va
 <div id="속"></div>
 </div>
 <script src="../shared/viggle.js"></script>
-<script src="명세단품연결.js?v=1"></script>
+<script src="명세단품연결.js?v=2"></script>
 <script>
 const 글 = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), $ = id => document.getElementById(id), 셈글 = n => n.toLocaleString('ko-KR'), 소 = c => String(c).toLowerCase();
 let 줄들 = null, 묶음 = [], 고른 = '다름', 이름 = new Map(), 읽는중 = false;
+const 갈래 = g => !g.다름 ? '같음' : g.줄들.every(r => r.쪽 === '수입') ? '수입' : '다름';
 window.못읽음 = (말, e) => { $('상태').hidden = false; $('상태').innerHTML = `${글(말)}<div class="why">${글((e && (e.code || e.message)) || '')}</div>`; };
 window.읽기 = async () => { if(줄들 || 읽는중) return; 읽는중 = true;
   try{ const F = window.fbRead, [받, 단] = await Promise.all([명세단품연결.읽기(window.db, F), F.getDocs(F.collection(window.db, 'artifacts', 'vivivic-4b7ef', 'public', 'data', '납품내역_단품목록'))]);
     for(const d of 단.docs) for(const s of d.data().줄 || []){ const [c, n] = String(s).split('\t'); if(c) 이름.set(소(c), n || ''); }
     줄들 = 받; 묶음 = 명세단품연결.겹침(받).sort((a, b) => b.줄들.length - a.줄들.length || a.열쇠.localeCompare(b.열쇠, 'ko'));
     $('상태').hidden = true; $('고름').hidden = false;
-    const 이은 = 받.filter(r => 명세단품연결.모든(r).length).length, 다 = 묶음.filter(g => g.다름).length;
+    const 이은 = 받.filter(r => 명세단품연결.모든(r).length).length, 수 = k => 묶음.filter(g => 갈래(g) === k).length;
     $('말').textContent = `명세서 7곳에서 단품이 연결된 제품명 ${셈글(이은)}개를 읽었습니다. 여기서는 보기만 하고, 고치는 곳은 각 명세 화면입니다.`;
-    $('고름').innerHTML = [['다름', '단품이 다름', 다], ['같음', '단품이 같음', 묶음.length - 다]].map(([k, n, 수]) => `<button type="button" class="chip" data-k="${k}">${n} ${셈글(수)}</button>`).join('') + '<input id="찾기" type="search" placeholder="제품명·단품 찾기" aria-label="제품명·단품 찾기" autocomplete="off">';
+    $('고름').innerHTML = [['다름', '단품이 다름'], ['같음', '단품이 같음'], ['수입', '수입 서류, 색이 다를 수 있음']].map(([k, n]) => `<button type="button" class="chip" data-k="${k}">${n} ${셈글(수(k))}</button>`).join('') + '<input id="찾기" type="search" placeholder="제품명·단품 찾기" aria-label="제품명·단품 찾기" autocomplete="off">';
     $('찾기').oninput = 그리기; 그리기();
   }catch(e){ 못읽음('연결을 다 읽지 못했습니다. 새로고침해 주세요', e); } finally{ 읽는중 = false; } };
 $('고름').onclick = e => { const b = e.target.closest('.chip'); if(b){ 고른 = b.dataset.k; 그리기(); } };
 const 단품글 = (d, 모두) => `<div${모두.has(소(d.코드)) ? '' : ' class="만"'}>${글(이름.get(소(d.코드)) || d.이름 || d.코드)}<span class="코">${글(d.코드)}</span></div>`;
 function 그리기(){
   document.querySelectorAll('#고름 .chip').forEach(b => { b.classList.toggle('on', b.dataset.k === 고른); b.setAttribute('aria-pressed', b.dataset.k === 고른); });
-  const 말 = $('찾기').value.toLowerCase().split(/\s+/).filter(Boolean), 들 = 묶음.filter(g => g.다름 === (고른 === '다름')).filter(g => { const t = g.줄들.map(r => r.제품명 + ' ' + r.규격 + ' ' + 명세단품연결.모든(r).map(d => d.코드 + ' ' + (이름.get(소(d.코드)) || d.이름)).join(' ')).join(' ').toLowerCase(); return 말.every(w => t.includes(w)); });
+  const 말 = $('찾기').value.toLowerCase().split(/\s+/).filter(Boolean), 들 = 묶음.filter(g => 갈래(g) === 고른).filter(g => { const t = g.줄들.map(r => r.제품명 + ' ' + r.규격 + ' ' + 명세단품연결.모든(r).map(d => d.코드 + ' ' + (이름.get(소(d.코드)) || d.이름)).join(' ')).join(' ').toLowerCase(); return 말.every(w => t.includes(w)); });
   $('속').innerHTML = 들.length ? 들.map(g => { const 집 = g.줄들.map(r => new Set(명세단품연결.모든(r).map(d => 소(d.코드)))), 모두 = new Set([...집[0]].filter(c => 집.every(s => s.has(c))));   /* 모두 = 모든 줄에 있는 단품 — 나머지만 색 */
-    return `<section class="묶"><h2>${글(g.줄들[0].제품명)}<span class="${g.다름 ? '다' : ''}">${g.줄들.length}줄 · ${g.다름 ? '단품이 다름' : '단품이 같음'}</span></h2><dl>` + g.줄들.map(r => `<dt>${글(r.화면)}${r.쪽 === '수입' && r.거래처 ? ' · ' + 글(r.거래처) : ''}${r.전 ? ' (확인 전)' : ''}</dt><dd>${글(r.제품명)}${r.규격 ? ' / ' + 글(r.규격) : ''}</dd><dd>${r.단품들.map(d => 단품글(d, 모두)).join('')}${r.자동.map(d => 단품글(d, 모두)).join('')}${명세단품연결.모든(r).length ? '' : '<div class="만">단품 없음</div>'}</dd>`).join('') + '</dl></section>'; }).join('')
+    return `<section class="묶"><h2>${글(g.줄들[0].제품명)}<span class="${g.다름 ? '다' : ''}">${g.줄들.length}줄 · ${g.다름 ? '단품이 다름' : '단품이 같음'}</span></h2><dl>` + g.줄들.map(r => `<dt><a href="${명세단품연결.쪽들[r.쪽].주소}">${글(r.화면)}</a>${r.쪽 === '수입' && r.거래처 ? ' · ' + 글(r.거래처) : ''}${r.전 ? ' (확인 전)' : ''}</dt><dd>${글(r.제품명)}${r.규격 ? ' / ' + 글(r.규격) : ''}</dd><dd>${r.단품들.map(d => 단품글(d, 모두)).join('')}${r.자동.map(d => 단품글(d, 모두)).join('')}${명세단품연결.모든(r).length ? '' : '<div class="만">단품 없음</div>'}</dd>`).join('') + '</dl></section>'; }).join('')
     : `<div class="state">${말.length ? '찾는 제품이 없습니다' : '겹치는 제품이 없습니다'}</div>`;
 }
 </script>
