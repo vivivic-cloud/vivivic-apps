@@ -699,13 +699,13 @@ const VP_DATA = (() => {
     return 이름;
   }
   const 찾기읽기 = async (url, opt) => { const t = await (await 벤더피아받기(url, { credentials: "include", ...opt }, "사람")).text(); return new DOMParser().parseFromString(t, "text/html"); };
-  const 찾기화면 = async (url, 칸들) => {
+  const 찾기화면 = async (url, 칸들, 줄수 = 700) => {
     const src = await 찾기읽기(url), 칸 = (id) => src.getElementById(id);
     if (!칸("btnSearch")) throw Object.assign(new Error("로그인"), { 로그인: false });
     const 값 = (id, 글) => { const o = [...칸(id).options].find((x) => x.text.trim() === 글); if (!o) throw new Error("벤더피아 찾기 칸에 " + 글 + " 없음"); return o.value; };
     const 묻 = async (from, to, 고르기) => {
       const fd = formData(src), b = 칸("btnSearch").name;
-      fd.set(칸("dcStartDt").name, from); fd.set(칸("dcEndDt").name, to); fd.set(칸("ddlRowCnt").name, 값("ddlRowCnt", "700"));
+      fd.set(칸("dcStartDt").name, from); fd.set(칸("dcEndDt").name, to); fd.set(칸("ddlRowCnt").name, 값("ddlRowCnt", String(줄수)));
       for (const [id, v] of Object.entries(고르기)) fd.set(칸(id).name, v);
       fd.append(b + ".x", "5"); fd.append(b + ".y", "5");
       const d = await 찾기읽기(url, { method: "POST", body: fd }), 줄 = [...d.querySelectorAll("tr")], 맞 = (h) => 칸들.every(([이름]) => h.includes(이름));
@@ -714,20 +714,21 @@ const VP_DATA = (() => {
       const h = [...머리줄.cells].map((c) => c.textContent.trim()), 자리 = 칸들.map(([이름, 끝]) => 끝 ? h.lastIndexOf(이름) : h.indexOf(이름));
       return 줄.filter((tr) => tr !== 머리줄 && tr.cells.length === h.length && !tr.querySelector("th")).map((tr) => 자리.map((i) => tr.cells[i].textContent.trim()));
     };
-    /* 700줄이 차면 등록기간을 반씩 */
+    /* 700줄(줄수)이 차면 등록기간을 반씩 */
     const 반씩 = async (from, to, 고르기) => {
-      const r = await 묻(from, to, 고르기); if (r.length < 700) return r;
-      if (from >= to) throw new Error("벤더피아 목록이 하루에 700줄을 넘음: " + from);
+      const r = await 묻(from, to, 고르기); if (r.length < 줄수) return r;
+      if (from >= to) throw new Error("벤더피아 목록이 하루에 " + 줄수 + "줄을 넘음: " + from);
       const 날 = (n) => new Date(n).toISOString().slice(0, 10), 가 = Date.parse(from), 반 = 가 + Math.floor((Date.parse(to) - 가) / 2 / 864e5) * 864e5;
       return [...await 반씩(from, 날(반), 고르기), ...await 반씩(날(반 + 864e5), to, 고르기)];
     };
-    return { 값, 반씩, 이름들: (id) => [...칸(id).options].map((x) => x.text.trim()).filter((x) => x && x !== "전체"), 나눠: async (from, to, 고르기, 가름, 만) => {
+    return { 값, 반씩, 이름들: (id) => [...칸(id).options].map((x) => x.text.trim()).filter((x) => x && x !== "전체"), 나눠: async (from, to, 고르기, 가름, 만, 더) => {
       const 다 = await 묻(from, to, 고르기);
       if (다.length < 700) return 다;
       const 모 = [];
       for (const o of [...칸(가름).options].filter((x) => x.text.trim() !== "전체" && (!만 || 만.has(x.text.trim())))) {
-        const r = await 묻(from, to, { ...고르기, [가름]: o.value });
-        if (r.length >= 700) throw new Error("벤더피아 목록이 700줄을 넘음: " + o.text.trim());
+        let r = await 묻(from, to, { ...고르기, [가름]: o.value });
+        if (r.length >= 700 && 더 && !(더 in 고르기)) { r = []; for (const p of [...칸(더).options].filter((x) => x.text.trim() !== "전체")) { const q = await 묻(from, to, { ...고르기, [가름]: o.value, [더]: p.value }); if (q.length >= 700) throw new Error("벤더피아 목록이 700줄을 넘음: " + o.text.trim() + ", " + p.text.trim()); r.push(...q); } }
+        if (r.length >= 700 && !(더 && !(더 in 고르기))) throw new Error("벤더피아 목록이 700줄을 넘음: " + o.text.trim());
         모.push(...r);
       }
       if (!만 && 모.length < 700) throw new Error("벤더피아 목록을 나눠 받지 못함");
@@ -752,7 +753,7 @@ const VP_DATA = (() => {
     } catch (e) { if (e.로그인 === false) return { 로그인: false }; throw e; } finally { foreground--; }
   }
   /* 2027-01-01 [입력폼 벤더피아 주문] `{__vp:"출고주문찾기", 표, 날}` → `{__vp:"출고주문답", 표, 로그인, 주문, 까닭}`. 조회만. 그날(배송출발일) 나간 주문.
-     주문 = [[주문번호(벤더피아 안 번호), CS, 몰, 상품코드, 상품명, 수량, [[단품코드, 단품명, 수량, 매입처]…], 판매금액(주문관리에서 못 찾으면 null), 나눔]…]
+     주문 = [[주문번호(벤더피아 안 번호), CS, 몰, 상품코드, 상품명, 수량, [[단품코드, 단품명, 수량, 매입처]…], 판매금액(주문관리에서 못 찾으면 null), 나눔(없으면 null), 주문확정일(마감관리 「주문처리일」)]…]
      나눔 = 이 날짜에 주문의 단품이 다 나가지 않은 주문만 [아직 안 나간 단품(글), 앞서 나간 [[날짜, 단품코드, 단품명, 수량, 매입처]…], 뒤에 나간 [[날짜, 단품코드, 단품명, 수량]…]]. 주문관리 「단품구성」 과 견주고, 다른 날짜는 배송관리를 상품명·몰로 다시 찾음. CS 주문은 안 봄.
      배송관리(주문·단품) + 마감관리(매입처, 배송번호로 이음) + 주문관리(상품코드, 주문등록일마다 — 배송관리에는 상품코드가 없고 같은 이름의 상품코드가 여럿이라 이름으로 못 찾음).
      ⚠ 고객 이름·전화·주소·몰 주문번호는 읽지도 건네지도 않는다. 목록은 700줄까지만 나와서, 차면 배송사(주문관리는 몰)마다 나눠 받는다.
@@ -766,12 +767,13 @@ const VP_DATA = (() => {
       const 단품들 = await 배.나눠(날, 날, { ddlDayGb: 배.값("ddlDayGb", "배송출발일") }, "ddlDeliveryCo");
       if (!단품들.length) return { 로그인: true, 주문: [] };
       알림("단품별 매입처를 받는 중…");
-      const 마 = await 찾기화면("/System/Delivery/closeList.aspx", [["배송번호"], ["단품코드"], ["매입처"], ["단품명"]]);
+      const 마 = await 찾기화면("/System/Delivery/closeList.aspx", [["배송번호"], ["단품코드"], ["매입처"], ["단품명"], ["주문처리일"]]);
       const 마감 = async (날) => new Map((await 마.나눠(날, 날, {}, "ddlDeliveryCo")).map((r) => [r[0] + "|" + r[1], r])), 매입처 = await 마감(날), 낱이름 = new Map();
       const 주문 = new Map(), 물을 = new Map(), 등록일 = new Map(), 구성 = new Map();
       for (const [cs, 번, 명, 몰, 상태, 배송, 등록, 코드, 단명, 수] of 단품들) {
-        if (!주문.has(번)) { 주문.set(번, [번, cs, 몰, "", 명, 0, [], null]); 등록일.set(번, 등록.slice(0, 10)); }
+        if (!주문.has(번)) { 주문.set(번, [번, cs, 몰, "", 명, 0, [], null, null, ""]); 등록일.set(번, 등록.slice(0, 10)); }
         주문.get(번)[6].push([코드, 단명, Number(수.replace(/,/g, "")) || 0, (매입처.get(배송 + "|" + 코드) || [])[2] || ""]);
+        주문.get(번)[9] = 주문.get(번)[9] || (매입처.get(배송 + "|" + 코드) || [])[4] || "";
         낱이름.set(번, [...(낱이름.get(번) || []), (매입처.get(배송 + "|" + 코드) || [])[3] || ""]);
         const k = 등록.slice(0, 10) + "|" + 상태; if (!물을.has(k)) 물을.set(k, [등록.slice(0, 10), 상태, new Set()]); 물을.get(k)[2].add(몰);
       }
@@ -800,6 +802,73 @@ const VP_DATA = (() => {
         if (남 || 앞.length || 뒤.length) o[8] = [남, 앞, 뒤];
       }
       return { 로그인: true, 주문: [...주문.values()] };
+    } catch (e) { if (e.로그인 === false) return { 로그인: false }; throw e; } finally { foreground--; }
+  }
+  /* 2027-01-02 [입력폼 벤더피아 주문 — 수주] `{__vp:"확정주문찾기", 표, 날}` → `{__vp:"확정주문답", 표, 로그인, 주문, 반품, 까닭}`. 조회만.
+     주문 = 그날 주문확정된 주문 [[주문번호, CS, 몰, 상품코드, 상품명, 수량, [[단품코드, 단품명, 수량, 매입처]…], 판매금액, 배송출발일(단품이 모두 나갔을 때만), 주문등록일]…]
+       = 배송스케줄(확정일, 아직 안 나간 단품) + 마감관리(그날부터 오늘까지 나간 것 중 「주문처리일」 이 그날). 배송스케줄과 「주문확정」 화면에는 나간 주문이 없어 둘을 더해야 함. 확정 뒤 취소된 주문은 둘 다에 없음.
+     반품 = 그날 등록된 CS 「반품」 [[주문번호, 원래 주문번호, 원래 배송출발일, 배송상태, 몰, 상품코드, 상품명, 수량, 판매금액]…]. 반품은 새 주문번호, 「고유번호」 = 원래 고유번호 + _R.
+     `{__vp:"주문추적찾기", 표, 번호들, 확정부터, 나감부터, 취소부터}` → `{__vp:"주문추적답", 표, 로그인, 남은:{주문번호: 단품글}, 나감:{주문번호: 배송출발일}, 취소:[[주문번호, 배송상태, 배송출발일, 몰, 상품코드, 상품명, 수량, 판매금액]…]}`. 남은·나감 = 번호들 만.
+     ⚠ 고유번호(몰 주문번호)는 원래 주문을 찾을 때만 쓰고 건네지 않는다. 취소는 주문번호가 그대로이고 CS 칸만 「취소」. */
+  const 오늘글 = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-"); };
+  const 날더 = (날, n) => new Date(Date.parse(날) + n * 864e5).toISOString().slice(0, 10), 셈수 = (v) => Number(String(v).replace(/,/g, "")) || 0;
+  const 해붙임 = (md, 기준) => !/^\d\d-\d\d$/.test(md) ? "" : md <= 기준.slice(5) ? 기준.slice(0, 5) + md : Number(기준.slice(0, 4)) - 1 + "-" + md;   /* 벤더피아 목록의 날짜는 MM-DD 뿐 */
+  const 단품글 = (L) => { const m = new Map(); for (const [c, n] of L) m.set(c, (m.get(c) || 0) + n); return [...m].map(([c, n]) => c + "*" + n).sort().join(","); };
+  const 나간날들 = new Map();   /* 지난 날은 다시 안 물음, 오늘 것은 3분 */
+  async function 그날마감(날) {
+    const 전 = 나간날들.get(날); if (전 && (전.날 > 날 || Date.now() - 전.때 < 180000)) return 전.줄;
+    const 마 = await 찾기화면("/System/Delivery/closeList.aspx", [["주문번호"], ["배송번호"], ["주문처리일"], ["매입처"], ["단품코드"], ["단품명"], ["수량"]]), 담 = { 날: 오늘글(), 때: Date.now() };
+    담.줄 = await 마.나눠(날, 날, {}, "ddlDeliveryCo", null, "ddlSupplier"); 나간날들.set(날, 담); return 담.줄;
+  }
+  async function 확정주문받기(날, 알림) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(날)) throw new Error("날짜가 이상함");
+    foreground++;
+    try {
+      알림("확정된 주문을 받는 중…");
+      const 오늘 = 오늘글(), 주문 = new Map(), 물을 = new Map(), 담 = (번, cs, 몰, 명, 등록, 상태, 단품) => {
+        if (!주문.has(번)) 주문.set(번, [번, cs, 몰, "", 명, 0, [], null, "", 등록]); 주문.get(번)[6].push(단품);
+        if (!등록) return; const k = 등록 + "|" + 상태; if (!물을.has(k)) 물을.set(k, [등록, 상태, new Set()]); 물을.get(k)[2].add(몰);
+      };
+      const 스 = await 찾기화면("/System/Sales/deliveryList.aspx", [["주문번호"], ["CS"], ["배송상태"], ["몰"], ["등록일"], ["상품명"], ["매입처"], ["단품코드"], ["단품명"], ["단품수"]], 2000), 안나간 = new Set();
+      for (const [번, cs, 상태, 몰, 등록, 명, 처, 코드, 단명, 수] of await 스.반씩(날, 날, {})) { 안나간.add(번); 담(번, cs, 몰, 명, 해붙임(등록, 날), 상태, [코드, 단명, 셈수(수), 처]); }
+      for (let d = 날; d <= 오늘; d = 날더(d, 1)) {
+        알림("확정된 주문 중 나간 것을 찾는 중… " + d);
+        const 줄 = (await 그날마감(d)).filter((r) => r[2] === 날); if (!줄.length) continue;
+        const 배 = await 찾기화면("/System/Delivery/firmDvList.aspx", [["CS"], ["상품명"], ["몰"], ["상태"], ["배송번호"], ["주문등록일"]]), 배송 = new Map((await 배.나눠(d, d, { ddlDayGb: 배.값("ddlDayGb", "배송출발일") }, "ddlDeliveryCo", null, "ddlMall")).map((r) => [r[4], r]));
+        for (const [번, 배번, , 처, 코드, 단명, 수] of 줄) {
+          const r = 배송.get(배번) || ["", "", "", "", "", ""];   /* 배송관리에 없으면 상품코드가 빈 채로 남아 확인 필요로 감 */
+          담(번, r[0], r[2], r[1], r[5].slice(0, 10), r[3], [코드, 단명, 셈수(수), 처]); if (!안나간.has(번)) 주문.get(번)[8] = d;
+        }
+      }
+      const 판 = await 찾기화면("/System/Sales/orderMst.aspx", [["주문번호"], ["상품코드"], ["수량"], ["판매금액"]]), 채움 = async (등록, 고르기, 몰들) => { for (const [번, 코드, 수, 금] of await 판.나눠(등록, 등록, 고르기, "ddlMall", 몰들.has("") ? null : 몰들, "ltbStatus")) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = 셈수(수); o[7] = 셈수(금); } } };
+      let i = 0;
+      for (const [등록, 상태, 몰들] of 물을.values()) { 알림("주문을 받는 중… " + (++i) + "/" + 물을.size); await 채움(등록, { ltbStatus: 판.값("ltbStatus", 상태) }, 몰들); }
+      const 빈 = new Map(); for (const o of 주문.values()) if (!o[3] && o[9]) { if (!빈.has(o[9])) 빈.set(o[9], new Set()); 빈.get(o[9]).add(o[2]); }   /* 단품마다 배송상태가 다른 주문 */
+      for (const [등록, 몰들] of 빈) await 채움(등록, {}, 몰들);
+      알림("반품을 받는 중…");
+      const 반 = await 찾기화면("/System/Sales/orderMst.aspx", [["주문번호"], ["고유번호"], ["CS"], ["배송상태"], ["출발일"], ["몰"], ["상품코드"], ["상품명"], ["수량"], ["판매금액"]]), 반품 = [];
+      for (const [번, 고유, , 상태, , 몰, 코드, 명, 수, 금] of await 반.반씩(날, 날, { ltbCSType: 반.값("ltbCSType", "반품") })) {
+        const 원번 = 고유.replace(/_R\d*$/, ""), 원 = 원번 === 고유 || !원번 ? null : (await 반.반씩(날더(날, -365), 날, { tbSUniqueNo: 원번 })).find((r) => r[1] === 원번);
+        반품.push([번, 원 ? 원[0] : "", 원 ? 해붙임(원[4], 오늘) : "", 상태, 몰, 코드, 명, 셈수(수), 셈수(금)]);
+      }
+      return { 로그인: true, 주문: [...주문.values()], 반품 };
+    } catch (e) { if (e.로그인 === false) return { 로그인: false }; throw e; } finally { foreground--; }
+  }
+  async function 주문추적(번호들, 확정부터, 나감부터, 취소부터, 알림) {
+    if (![확정부터, 나감부터, 취소부터].every((d) => /^\d{4}-\d\d-\d\d$/.test(d))) throw new Error("날짜가 이상함");
+    foreground++;
+    try {
+      const 오늘 = 오늘글(), 볼 = new Set(번호들), 모 = new Map(), 나감 = {};
+      알림("전에 확정된 주문을 확인하는 중…");
+      if (볼.size) {
+        const 스 = await 찾기화면("/System/Sales/deliveryList.aspx", [["주문번호"], ["단품코드"], ["단품수"]], 2000);
+        for (const [번, 코드, 수] of await 스.반씩(확정부터, 오늘, {})) if (볼.has(번)) { if (!모.has(번)) 모.set(번, []); 모.get(번).push([코드, 셈수(수)]); }
+        for (let d = 나감부터; d <= 오늘; d = 날더(d, 1)) { 알림("배송출발을 확인하는 중… " + d); for (const [번] of await 그날마감(d)) if (볼.has(번)) 나감[번] = d; }
+      }
+      알림("취소를 확인하는 중…");
+      const 판 = await 찾기화면("/System/Sales/orderMst.aspx", [["주문번호"], ["배송상태"], ["출발일"], ["몰"], ["상품코드"], ["상품명"], ["수량"], ["판매금액"]]);
+      const 취소 = (await 판.반씩(취소부터, 오늘, { ltbCSType: 판.값("ltbCSType", "취소") })).map(([번, 상태, 출발, 몰, 코드, 명, 수, 금]) => [번, 상태, 해붙임(출발, 오늘), 몰, 코드, 명, 셈수(수), 셈수(금)]);
+      return { 로그인: true, 남은: Object.fromEntries([...모].map(([번, L]) => [번, 단품글(L)])), 나감, 취소 };
     } catch (e) { if (e.로그인 === false) return { 로그인: false }; throw e; } finally { foreground--; }
   }
   if (typeof addEventListener === "function" && typeof location === "object" && /^https:\/\/(www\.)?vendorpia\.com$/.test(location.origin)) {
@@ -832,6 +901,12 @@ const VP_DATA = (() => {
       if (e.data.__vp === "출고주문찾기") {
         const 답 = (x) => { try { e.source.postMessage({ __vp: "출고주문답", 표, ...x }, 깃집); } catch (er) {} };
         출고주문받기(String(e.data.날 || ""), (말) => 답({ 말 })).then(답, (er) => 답({ 로그인: null, 까닭: String(er && er.message || er).slice(0, 80) }));
+        return;
+      }
+      if (e.data.__vp === "확정주문찾기" || e.data.__vp === "주문추적찾기") {
+        const d = e.data, 이름 = d.__vp.replace("찾기", "답"), 답 = (x) => { try { e.source.postMessage({ __vp: 이름, 표, ...x }, 깃집); } catch (er) {} }, 말 = (t) => 답({ 말: t });
+        (이름 === "확정주문답" ? 확정주문받기(String(d.날 || ""), 말) : 주문추적((Array.isArray(d.번호들) ? d.번호들 : []).map(String), String(d.확정부터), String(d.나감부터), String(d.취소부터), 말))
+          .then(답, (er) => 답({ 로그인: null, 까닭: String(er && er.message || er).slice(0, 80) }));
         return;
       }
       if (e.data.__vp === "새상품찾기") {
