@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- 수입관리 — 드라이브 「관리프로그램/발주역입력/업체별단품/수입등록」 품목등록_해외영업부 엑셀(시트 영림원_해외영업)을 거래처(구매사)별로 묶어 보기만 하는 쪽.
-     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.86.1
+     판 번호는 머리의 배지와 같다. 고칠 때 둘을 같이 올린다: v1.86.2
      ⚠ 자료 값은 창고(artifacts/vivivic-4b7ef/public/data/발주역입력_수입관리/_목록)에서 **읽기만** 한다.
         창고에 넣는 것은 tools/수입관리읽기.py(담당자 열은 읽지 않음). 공개 저장소라 업무 값은 이 파일에 없다. -->
 <html lang="ko">
@@ -217,7 +217,7 @@ a.chip{text-decoration:none}
 <div class="wrap">
 <header>
   <div class="logo"><b>VIVIVIC</b> — 발주역입력</div>
-  <div class="badge">v1.86.1</div>
+  <div class="badge">v1.86.2</div>
 </header>
 <div class="제목줄"><h1>수입관리</h1></div>
 <nav class="길" id="길" aria-label="지금 자리"><a href="../영림원외주입력/영림원외주입력.html">← 뒤로</a></nav>
@@ -568,6 +568,12 @@ function 동일품붙임(들){
   const 본 = new Set(); return { 묶, 차례: 들.flatMap(n => 본.has(n.키) ? [] : (묶.get(n.키) || [n.키]).map(k => { 본.add(k); return 찾.get(k); })) };
 }
 const 동일품말 = '<span class="동말">동일품 · 단품 변경</span>';
+/* v1.86.2 공장이 바뀐 동일품 — 서류(한글 · 영문 품명, 재질)를 견줘 같은 것만. [옛 업체, 새 업체, {옛 단품코드: 새 단품코드}]. 이은 단품이 모두 짝이 있을 때 상대 업체와 단품코드를 적음 */
+const 공장바뀜 = [['사이공', '쏜까오', { goat_n: 'Sgoat_N', goat_t: 'Sgoat_T', al10_ON: 'Sa10_ON', al12_ON: 'Sa12_ON', al_legON: 'Sa_legON', alC10_T: 'SaC10_T', alC12_T: 'SaC12_T', alOT_leg: 'SaOT_leg', alce10n: 'Sace10n', alce12n: 'Sace12n', aloc_lgN: 'SNac_lgN', alce10t: 'Sace10t', alce12t: 'Sace12t', aloc_lgT: 'Saoc_lgT', alce10b: 'Sace10b', aloc_lgB: 'Saoc_lgb', Repw_tb: 'SRepw_tb' }]];
+const 공장말 = n => !n.체크.length ? '' : 공장바뀜.map(([옛, 새, 짝]) => {
+  const 뒤 = 업 === 새; if(업 !== 옛 && !뒤) return ''; const 상대 = n.체크.map(c => 뒤 ? Object.keys(짝).find(a => 짝[a] === c) : 짝[c]);
+  return 상대.every(Boolean) ? `<span class="동말">동일품 · ${뒤 ? `${글(옛)}에서` : `${글(새)}로`} 공장 변경 ${글(상대.join(', '))}</span>` : '';
+}).join('');
 const 수량글 = n => { const 줄 = n.차수들.map(c => `${c.차수} ${c.갈} ${c.양.toLocaleString()}`), 폄 = 펼수.has(n.키); return n.수량 ? ` <button type="button" class="제수" data-제수="${글(n.키)}" aria-expanded="${폄}" title="${글(줄.join('\n'))}">수량 ${n.수량.toLocaleString()}</button>${폄 ? `<small class="제차">${줄.map(글).join('<br>')}</small>` : `<small class="제차">${제품차수(n)}</small>`}` : ' <small>수량 0</small>'; };
 const 매칭들 = (k = 업) => 매칭자료(k).들;
 /* v1.73.0 단품매칭·부자재 매칭 목록 = 같은 제품은 한 줄(수입단서.js 같은제품), 어느 차수에도 수량이 없던 제품은 뺌(이은 것은 그대로 두어 수량이 생기면 다시 나옴). 묶음은 서류를 읽을 때 한 번만 정함 → 체크를 바꾸는 동안 안 흩어짐 */
@@ -709,7 +715,7 @@ function 매칭쪽(k, 쪽){
     const 동 = 붙.묶.get(n.키);
     const 명 = 서류명(n), 단서 = 수입단서.단서가름(명.이름, [...명.곁, ...n.적단]).단서, 단글 = 들 => 들.map(s => `<div>${글(s)}</div>`).join('');
     const 그림 = 사진[사진명[n.키들.find(a => 사진명[a])]], 상 = 부 ? [] : 판매상품(n);
-    h += `<section class="묶 ${n.상}${동 ? ` 동${동[0] === n.키 ? ' 동첫' : ''}` : ''}${사진업체.includes(k) ? ' 사진' : ''}">${그림 ? `<img class="작은사진" src="${글(그림)}" alt="제품 사진">` : 사진업체.includes(k) ? '<span></span>' : ''}<h3 title="${글(명.이름 + (명.딴.length ? '\n\n서류에 다르게 적힌 꼴\n' + 명.딴.join('\n') : ''))}">${동 ? 동일품말 : ''}${명.코드 ? `<b>${글(명.코드)}</b> ` : ''}<span>${글(명.이름)}</span>${수량글(n)}${상좁(n, 상)}<button type="button" class="글단추" data-부옮="${글(n.키)}">${부 ? '단품매칭으로' : '부자재로'}</button></h3><div class="서단">${단글(단서.slice(0, 4))}${단서.length > 4 ? `<details><summary>${단서.length - 4}개 더</summary>${단글(단서.slice(4))}</details>` : ''}</div>${체들(n, 5, !부)}${부 ? '' : 상품칸(n, 상)}</section>`;
+    h += `<section class="묶 ${n.상}${동 ? ` 동${동[0] === n.키 ? ' 동첫' : ''}` : ''}${사진업체.includes(k) ? ' 사진' : ''}">${그림 ? `<img class="작은사진" src="${글(그림)}" alt="제품 사진">` : 사진업체.includes(k) ? '<span></span>' : ''}<h3 title="${글(명.이름 + (명.딴.length ? '\n\n서류에 다르게 적힌 꼴\n' + 명.딴.join('\n') : ''))}">${동 ? 동일품말 : ''}${공장말(n)}${명.코드 ? `<b>${글(명.코드)}</b> ` : ''}<span>${글(명.이름)}</span>${수량글(n)}${상좁(n, 상)}<button type="button" class="글단추" data-부옮="${글(n.키)}">${부 ? '단품매칭으로' : '부자재로'}</button></h3><div class="서단">${단글(단서.slice(0, 4))}${단서.length > 4 ? `<details><summary>${단서.length - 4}개 더</summary>${단글(단서.slice(4))}</details>` : ''}</div>${체들(n, 5, !부)}${부 ? '' : 상품칸(n, 상)}</section>`;
   }
   return h + (내용 ? (들.length ? '' : `<div class="state"><div class="big">${부 ? '부자재 없음' : '글로 옮긴 서류가 없는 업체입니다'}</div></div>`) : '<div class="state"><div class="big">서류 내용을 읽는 중입니다…</div></div>') + '</div>';
 }
@@ -728,7 +734,7 @@ function 그림글(들){
   const 상칸 = x => { const [r] = x.줄, 하나 = x.줄.length === 1, 켬 = 고 === x, 몰들 = [...r.몰.map(글), ...r.벤.map(m => `<i>${글(m)}</i>`)], 가지 = !켬 ? [] : 하나 ? 몰들.length ? 몰들 : [몰글(r)] : x.줄.map(a => `${글(a.이름)}${표글(a)} <i class="코">${코들(a, true)}</i> <small>${[영줄('상', a.코드들), 몰글(a)].filter(Boolean).join(' · ')}</small>`), 보 = 그펼 ? 가지 : 가지.slice(0, 5);
     return 칸('상', x.열, x.줄.map(a => a.이름 + ' ' + a.코드들.join(', ') + (하나 ? '\n' + 몰말(a) : '')).join('\n'), 글(r.이름) + 표글(r) + `<small>${[코들(r, 켬 && 하나), 하나 ? 켬 || !매출처 ? '' : 몰들.length ? `판매처 ${몰들.length}곳` : 몰글(r) : `외 ${x.줄.length - 1}개`, 영줄('상', x.줄.flatMap(a => a.코드들))].filter(Boolean).join(' · ')}</small>`, '', 가지.length ? `<ul>${보.map(g => `<li data-가지>${g}</li>`).join('')}${가지.length > 5 ? `<li data-가지><button type="button" class="글단추" data-그펼="1">${그펼 ? '접기' : `외 ${가지.length - 5}${하나 ? '곳' : '개'}`}</button></li>` : ''}</ul>` : ''); };
   const 이름수 = new Map(); for(const n of 들){ const t = 서류명(n).이름; 이름수.set(t, (이름수.get(t) || 0) + 1); }
-  const 명칸 = ({ 열, n }) => 칸('명', 열, [서류명(n).이름, ...서류명(n).딴].join('\n') + (n.체크.length ? '' : n.상 === '단서' ? '\n확인 전' : '\n확인 필요'), 글(서류명(n).이름) + (서류명(n).코드 ? ` <i class="코">${글(서류명(n).코드)}</i>` : '') + `<small>${[이름수.get(서류명(n).이름) > 1 ? 글(서류명(n).곁.join(', ')) : '', n.수량 ? `수량 ${n.수량.toLocaleString()}` : ''].filter(Boolean).join(' · ')}</small>${n.차수들.length ? `<small>${제품차수(n, 고 && 그고른.종 === '명' && 그고른.열 === 열)}</small>` : ''}`, n.체크.length ? '' : ' 안이음', 그고른 && 그고른.종 === '명' && 그고른.열 === 열 ? `<button type="button" class="글단추" data-그고="${글(열)}">목록에서 고치기</button>` : '', !붙.묶.has(열) ? '' : 붙.묶.get(열)[0] === 열 ? ' 동 동첫' : ' 동', 붙.묶.get(열)?.[0] === 열 ? 동일품말 : '');
+  const 명칸 = ({ 열, n }) => 칸('명', 열, [서류명(n).이름, ...서류명(n).딴].join('\n') + (n.체크.length ? '' : n.상 === '단서' ? '\n확인 전' : '\n확인 필요'), 글(서류명(n).이름) + (서류명(n).코드 ? ` <i class="코">${글(서류명(n).코드)}</i>` : '') + `<small>${[이름수.get(서류명(n).이름) > 1 ? 글(서류명(n).곁.join(', ')) : '', n.수량 ? `수량 ${n.수량.toLocaleString()}` : ''].filter(Boolean).join(' · ')}</small>${n.차수들.length ? `<small>${제품차수(n, 고 && 그고른.종 === '명' && 그고른.열 === 열)}</small>` : ''}`, n.체크.length ? '' : ' 안이음', 그고른 && 그고른.종 === '명' && 그고른.열 === 열 ? `<button type="button" class="글단추" data-그고="${글(열)}">목록에서 고치기</button>` : '', !붙.묶.has(열) ? '' : 붙.묶.get(열)[0] === 열 ? ' 동 동첫' : ' 동', (붙.묶.get(열)?.[0] === 열 ? 동일품말 : '') + 공장말(n));
   const 진 = (종, a, c) => !!이 && 이[종].has(a) && 이단.has(c);
   그자료 = { 이름:업, 선:[...[...상.values()].flatMap(x => x.단.map(c => ['상' + x.열, '단' + c, 진('상', x.열, c)])), ...명.flatMap(x => x.단.map(c => ['단' + c, '명' + x.열, 진('명', x.열, c)]))], 고른:고 && 그고른.종 + 그고른.열, 이은:new Set(이 ? ['상', '단', '명'].flatMap(j => [...이[j]].map(k => j + k)) : []), 묶:[...new Set(붙.묶.values())].map(a => a.map(k => '명' + k)), 잡이:그잡이 };
   return `<div class="표통"><div class="그림머"><b>판매처 · 상품</b><span>← 출고</span><b>단품</b><span>← 입고</span><b>수입서류 제품명</b></div><div class="그림" id="그림" data-움직임="없음"><svg aria-hidden="true"></svg>${[...상.values()].map(상칸).join('')}${단.map(c => 칸('단', c, (코드명.get(c) || c) + '\n' + c, 글(코드명.get(c) || c).replace(/([_,])/g, '$1<wbr>') + ` <i class="코">${글(c)}</i>` + (영글('단', [c]) ? `<small>${영줄('단', [c])}</small>` : ''))).join('')}${명.map(명칸).join('')}</div>${들.length ? '' : '<div class="state"><div class="big">글로 옮긴 서류가 없는 업체입니다</div></div>'}</div>`;
