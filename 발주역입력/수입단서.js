@@ -123,17 +123,16 @@
     }
     return [...칸.values()].flat().map(m => m.map(n => n.키));
   }
-  /* v9 (1-2) 동일품(들 [{키, 명 = 제품명 · 옆 칸 글, 코드들, 단명들 = 단품명, 차수들, 날}], 꼴) → [[키…]…] 늦은 차수 먼저, 둘 이상만. 제품명이 같은데 차수에 따라 이은 단품이 다른 것.
+  /* v9 (1-2) 동일품(들 [{키, 명 = 제품명 · 옆 칸 글, 코드들, 단명들 = 단품명, 차수들, 날, 제코 = 서류의 제품코드}], 꼴) → [[키…]…] 늦은 차수 먼저, 둘 이상만. 제품명이 같은데(제품코드가 같으면 덧붙은 영어 이름은 안 봄) 차수에 따라 이은 단품이 다른 것.
      한 차수에 같이 있거나 단품명의 첫 낱말·색·크기가 다르면 다른 제품. 제헤우드 서류의 「그로브/비요크」 = 「그로브」 = 「비요크」 */
   const 한말 = t => t.replace(/그로브\s*\/\s*비요크|비요크/g, '그로브').replace(/Grove\s*\/\s*Bjork|Bjork/gi, 'Grove'), 첫말 = n => 한말(n.단명들[0] || '').replace(/\([^)]*\)/g, '').trim().split(/[\s_]/)[0];
   function 동일품(들, 꼴){
-    const 칸 = new Map(), 열 = n => [...n.코드들].sort().join('+');
+    const 묶들 = [], 열 = n => [...n.코드들].sort().join('+'), 이름들 = n => [꼴(한말(n.명)), n.제코 && n.제코 + '\n' + 꼴(짧은이름(한말(n.명)).이름)].filter(Boolean);
     for(const n of 들.filter(n => n.코드들.length && n.차수들.length).sort((a, b) => b.날.localeCompare(a.날))){
-      const 키 = 꼴(한말(n.명)), 묶들 = 칸.get(키) || 칸.set(키, []).get(키);
-      const 묶 = 묶들.find(m => m.every(o => 열(o) !== 열(n) && !o.차수들.some(c => n.차수들.includes(c)) && 첫말(o) === 첫말(n) && !다름(o.단명들.join(' '), n.단명들)));
+      const 내 = 이름들(n), 묶 = 묶들.find(m => m.some(o => 이름들(o).some(t => 내.includes(t))) && m.every(o => 열(o) !== 열(n) && !o.차수들.some(c => n.차수들.includes(c)) && 첫말(o) === 첫말(n) && !다름(o.단명들.join(' '), n.단명들)));
       if(묶) 묶.push(n); else 묶들.push([n]);
     }
-    return [...칸.values()].flat().filter(m => m.length > 1).map(m => m.map(n => n.키));
+    return 묶들.filter(m => m.length > 1).map(m => m.map(n => n.키));
   }
   const 것 = { 같은제품, 동일품, 짧은이름, 국내, 서류단서, 단서가름, 찾기, 어긋남, 엣지필름, 다름, 고친후보, 가름 };
   if(typeof module !== 'undefined') module.exports = 것; else window.수입단서 = 것;

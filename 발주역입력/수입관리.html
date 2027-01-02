@@ -563,7 +563,7 @@ const 제품차수 = (n, 모두) => {
 };
 /* v1.86.0 제품명은 같고 차수에 따라 단품이 바뀐 것(수입단서.js 동일품) → {차례: 위아래로 붙인 목록, 묶: Map(키 → [키…])} */
 function 동일품붙임(들){
-  const 찾 = new Map(들.map(n => [n.키, n])), 묶 = new Map(), 것 = 수입단서.동일품(들.map(n => { const s = 서류명(n); return { 키: n.키, 명: [s.이름, ...s.곁.filter(t => !/^[\d\s.,]+$/.test(t))].join(' · '), 코드들: n.체크, 단명들: n.체크.map(c => 코드명.get(c) || c), 차수들: n.차수들.map(c => c.차수), 날: n.차수들[0]?.날 || '' }; }), 수입묶음.꼴);
+  const 찾 = new Map(들.map(n => [n.키, n])), 묶 = new Map(), 것 = 수입단서.동일품(들.map(n => { const s = 서류명(n); return { 키: n.키, 제코: s.코드, 명: [s.이름, ...s.곁.filter(t => !/^[\d\s.,]+$/.test(t))].join(' · '), 코드들: n.체크, 단명들: n.체크.map(c => 코드명.get(c) || c), 차수들: n.차수들.map(c => c.차수), 날: n.차수들[0]?.날 || '' }; }), 수입묶음.꼴);
   for(const 키들 of 것) for(const k of 키들) 묶.set(k, 키들);
   const 본 = new Set(); return { 묶, 차례: 들.flatMap(n => 본.has(n.키) ? [] : (묶.get(n.키) || [n.키]).map(k => { 본.add(k); return 찾.get(k); })) };
 }
