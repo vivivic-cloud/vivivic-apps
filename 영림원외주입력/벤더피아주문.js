@@ -2,7 +2,7 @@
    그날(배송출발일) 나간 주문을 벤더피아에서 받아 ① 세트품목입고입력 ② 거래명세서입력 으로 나눔. 영림원에는 저장하지 않음.
    입력폼.js 가 판() 으로 부름. 셈 = 계획()(시험 = node 벤더피아주문.시험.js).
    쓰는 곳 = erp_vporders 만.
-     문서 d<날짜8> {기준월,날짜,출처,status,j,결과,at,by} · j = JSON [[주문번호,CS,몰,상품코드,상품명,수량,[[단품코드,단품명,수량,매입처]…],판매금액]…](판매금액 = 벤더피아 주문관리, 못 찾은 주문·예전에 불러온 것은 없음) · 하루 = 문서 하나라 다시 불러와도 안 겹침(j 만 갈고 결과는 그대로).
+     문서 d<날짜8> {기준월,날짜,출처,status,j,결과,at,by} · j = JSON [[주문번호,CS,몰,상품코드,상품명,수량,[[단품코드,단품명,수량,매입처]…],판매금액]…](판매금액 = 벤더피아 주문관리, 못 찾은 주문·예전에 불러온 것은 없음). 9번째 칸 = 나눠 나간 주문만 [아직 안 나간 단품, 앞서 나간 단품, 뒤에 나간 단품](꼴 = vp-data.js 출고주문받기) · 하루 = 문서 하나라 다시 불러와도 안 겹침(j 만 갈고 결과는 그대로).
        결과 = JSON {열쇠:{s:'완료'|'실패',수량,no:전표번호,까닭}} — 영림원 입력 작업자가 적음. 열쇠 = 줄의 k(입고|세트품번|단품 창고 · 판매|주문번호).
      문서 mall {j:JSON {몰:영림원 거래처}}.
    ⚠ 고객 이름·전화·주소·몰 주문번호는 받지도 남기지도 않음(vp-data.js 출고주문받기).
@@ -24,10 +24,31 @@ function 자료(D,gone){
   return o;
 }
 function 같음(a,b){var x=Object.keys(a),y=Object.keys(b);return x.length===y.length&&x.every(function(k){return a[k]===b[k];});}
+/* 나눠 나간 주문 — 이 날짜에 다 갖춰진 상품 수 = (이 날짜까지 갖춰진 수) − (앞 날짜까지 갖춰진 수). 날짜마다 따로 불러와도 합이 주문 수량을 넘지 않음.
+   {o: 갖춰진 수만큼의 주문(없으면 null) · 판매금액은 수량대로 나눔, 끝: 이 날짜로 주문이 다 끝났는지} */
+function 나눔(o,M){
+  var 남=o[8][0],앞=(o[8][1]||[]).map(function(x){return x.slice(1);}),뒤=(o[8][2]||[]).map(function(x){return x.slice(1);}),q=o[5],지=앞.concat(o[6]),S=M.세트[lo(세트품번(o[3]))];
+  var 합=function(L){var m={};L.forEach(function(x){m[lo(x[0])]=(m[lo(x[0])]||0)+x[2];});return m;},하=null,모=합(지.concat(뒤));
+  if(!(q>0))return {o:null,끝:false};
+  if(!남){하={};Object.keys(모).forEach(function(k){하[k]=모[k]/q;});}   /* 모두 나감 = 실제 나간 단품이 기준 */
+  else if(S&&Object.keys(모).every(function(k){return S.c[k];}))하=S.c;
+  var 갖=function(L){var m=합(L);return 하?Math.min.apply(null,[q].concat(Object.keys(하).map(function(k){return Math.floor((m[k]||0)/하[k]+1e-9);}))):0;};
+  var 전=갖(앞),후=갖(지),n=후-전,본={},L=[];
+  if(!(n>0))return {o:null,끝:후>=q};
+  지.forEach(function(x){var k=lo(x[0]),c=k+'@'+x[3];if(!본[k]){본[k]={};L.push([x[0],x[1],하[k]*n,x[3]]);}본[k][c]=x[3];});
+  var 금=o[7]==null?o[7]:Math.round(o[7]*후/q)-Math.round(o[7]*전/q);
+  return {o:[o[0],o[1],o[2],o[3],o[4],n,L,금],끝:후>=q,창:L.filter(function(x){return Object.keys(본[lo(x[0])]).length>1;}).map(function(x){return x[0];})};
+}
 function 계획(주문,M,몰,결과){
-  var R=결과||{},세=[],판=[],보=[],모={},전={},있={};
+  var R=결과||{},세=[],판=[],보=[],일=[],모={},전={},있={};
   var 거래=function(m){var v=Object.prototype.hasOwnProperty.call(몰||{},m)?몰[m]:아는몰[m];return v&&M.거래처.indexOf(v)>=0?v:'';};
   주문.forEach(function(o){
+    var 나뉨=o[8]&&!o[1]?나눔(o,M):null;
+    if(나뉨){
+      if(!나뉨.끝||!나뉨.o)일.push(o);
+      if(!나뉨.o){있['판매|'+t(o[0])]=1;if((R['판매|'+t(o[0])]||{}).s==='완료')보.push({o:o,why:['영림원에 넣었는데 이 날짜에 다 나간 상품이 아님']});return;}
+      o=나뉨.o;
+    }
     var n=t(o[0]),L=(o[6]||[]).map(function(x){return 아는창고[x[3]]?[x[0],x[1],x[2],아는창고[x[3]]]:x;}),q=o[5],c=lo(o[3]),why=[],uq=function(a){return a.filter(function(v,i){return a.indexOf(v)===i;});},묶=L.length>1,나={};
     있['판매|'+n]=1;
     if(o[1])why.push(o[1]+' 주문');
@@ -35,6 +56,7 @@ function 계획(주문,M,몰,결과){
     if(!(q>0)||L.some(function(x){return !(x[2]>0);}))why.push('수량 확인');
     var a=uq(L.filter(function(x){return !M.품목[lo(x[0])];}).map(function(x){return x[0];}));if(a.length)why.push('영림원에 없는 단품: '+a.join(', '));
     a=uq(L.filter(function(x){return !M.창고[x[3]];}).map(function(x){return x[3]||'매입처 없음';}));if(a.length)why.push('영림원에 없는 창고: '+a.join(', '));
+    if(나뉨&&나뉨.창.length)why.push('나눠 나간 단품의 매입처가 다름: '+나뉨.창.join(', '));
     L.forEach(function(x){나[lo(x[0])]=(나[lo(x[0])]||0)+x[2];});
     if(묶&&c){var S=M.세트[lo(세트품번(o[3]))];
       if(!S)why.push('영림원에 없는 세트');
@@ -56,7 +78,7 @@ function 계획(주문,M,몰,결과){
     if(m.q>한)세줄.push(Object.assign({},m,{q:m.q-한,s:r.s==='실패'?'실패':'대기',no:'',까닭:r.까닭||''}));});   /* 넣은 뒤 주문이 늘면 늘어난 만큼만 대기 */
   Object.keys(R).forEach(function(k){if(k.indexOf('판매|')===0&&R[k].s==='완료'&&!있[k])보.push({o:[k.slice(3),'','','','',0,[]],why:['영림원에 넣은 뒤 이 날짜에서 빠진 주문']});});
   세줄.sort(function(a,b){return a.전-b.전;});판.sort(function(a,b){return a.거.localeCompare(b.거,'ko');});
-  return {세트:세줄,판매:판,보류:보};
+  return {세트:세줄,판매:판,일부:일,보류:보};
 }
 
 /* 확인 필요 중 영림원에 없는 단품·세트의 벤더피아 코드와 그 매입처(CS 주문은 나간 단품이 상품 구성과 다를 수 있어 단품만) */
@@ -68,7 +90,7 @@ function 미등록(보,M){
 }
 
 /* ---------- 화면 ---------- */
-var 탭들=[['주문','주문'],['세트','1. 세트 입고'],['판매','2. 판매 출고'],['보류','확인 필요'],['몰','몰 거래처']];
+var 탭들=[['주문','주문'],['세트','1. 세트 입고'],['판매','2. 판매 출고'],['일부','일부 출고'],['보류','확인 필요'],['몰','몰 거래처']];
 var S={날:'',탭:'주문',q:'',max:300,까:''},그=null,늦=0,바쁨=false;
 function 원(v){return v==null?'':Number(v).toLocaleString('ko-KR');}
 function 오늘(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -104,7 +126,7 @@ function 판(o){
     if(bad){비움(bad);return;}if(!D||읽은!==S.날){비움('불러오는 중');return;}if(!T){비움('아직 불러오지 않은 날짜입니다.');return;}
     var 주문=JSON.parse(T.j||'[]'),M=자료(D,o.gone),P=계획(주문,M,몰,JSON.parse(T.결과||'{}')),몰들={};
     주문.forEach(function(x){몰들[x[2]]=(몰들[x[2]]||0)+1;});
-    var 수={주문:주문.length,세트:P.세트.length,판매:P.판매.length,보류:P.보류.length,몰:Object.keys(몰들).length};
+    var 수={주문:주문.length,세트:P.세트.length,판매:P.판매.length,일부:P.일부.length,보류:P.보류.length,몰:Object.keys(몰들).length};
     tabs.replaceChildren.apply(tabs,탭들.map(function(x){var on=x[0]===S.탭;return h('button',{type:'button',role:'tab',class:'btn small wcpick'+(on?' primary':''),'aria-selected':on?'true':'false',on:{click:function(){S.탭=x[0];S.까='';S.max=300;draw();}}},x[1]+' '+수[x[0]]);}));
     info.replaceChildren(h('span',{},'불러온 때 '+new Date(T.at).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})));
     var 머리,줄,단=function(L){return L.map(function(x){return h('div',{},x);});};
@@ -114,6 +136,9 @@ function 판(o){
       줄=P.세트.map(function(x){return [x.s,x.전,x.c,x.name,x.q,단(x.l.map(function(y){return y.c;})),단(x.l.map(function(y){return y.one*x.q;})),단(x.l.map(function(y){return y.wh;})),x.no,x.까닭];});}
     else if(S.탭==='판매'){머리=['상태','거래처','몰','주문번호','품번','품명','수량','판매금액','창고','전표번호','까닭'];
       줄=P.판매.map(function(x){return [x.s,x.거,x.몰,x.n,x.c,x.name,x.q,원(x.amt),x.wh,x.no,x.까닭];});}
+    else if(S.탭==='일부'){머리=['주문번호','몰','상품코드','상품명','수량','출고일','나간 단품','수량','남은 단품','상품 출고일'];
+      줄=P.일부.map(function(x){var a=x[8][1].concat(x[6].map(function(y){return [S.날,y[0],y[1],y[2]];}),x[8][2]).sort(function(p,q){return p[0]<q[0]?-1:p[0]>q[0]?1:0;}),칸=function(i){return 단(a.map(function(y){return y[i];}));};
+        return [x[0],x[2],x[3],x[4],x[5],칸(0),칸(1),칸(3),x[8][0],x[8][0]?'나머지가 나간 날':a[a.length-1][0]];});}
     else if(S.탭==='보류'){머리=['까닭','주문번호','몰','상품코드','상품명','수량','나간 단품'];
       줄=P.보류.filter(function(x){return !S.까||x.why.some(function(w){return w.split(':')[0]===S.까;});}).map(function(x){return [단(x.why),x.o[0],x.o[2],x.o[3],x.o[4],x.o[5]||'',단(x.o[6].map(function(y){return y[0]+(y[2]>1?' × '+y[2]:'');}))];});}
     else{머리=['몰','주문','영림원 거래처'];
