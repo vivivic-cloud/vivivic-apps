@@ -378,8 +378,8 @@ def 사이공이름(거, 차, t, 서류):
     나 = {'N': 'na', 'T': 'tb'}.get(색, '-')
     if 벤: return {'라온': [f'raob{크}_{소}'], '키노': [f'ki_{크}bc{소}'], '데네브': [f'DEb{크}_{나}'], '알베로': [f'alb{색}_{크}']}.get(군) if 크 else None
     if 군 == '원형':
-        세 = 색 == 'B' or bool(re.search('세라믹|ceramic|table frame', t)); 새 = 'N' if 세 and 색 == 'N' and (쏜 or 번 >= '26-044') else ''
-        if 세: 판, 발 = f'{"Sace" if 쏜 else 새 + "alce"}{크}{소}', f'{("SNac" if 새 else "Saoc") if 쏜 else "Nalc" if 새 else "aloc"}_lg{"b" if 쏜 and 색 == "B" else 색}'
+        세 = 색 == 'B' or bool(re.search('세라믹|ceramic|table frame', t)); 새 = 'N' if 세 and 색 == 'N' and 쏜 else ''   # 26-044차는 N단품으로 입고됐다가 2026-11-05 일반 단품으로 정정됨
+        if 세: 판, 발 = f'{"Sace" if 쏜 else "alce"}{크}{소}', f'{("SNac" if 새 else "Saoc") if 쏜 else "aloc"}_lg{"b" if 쏜 and 색 == "B" else 색}'
         elif 색 == 'N' and (쏜 or 번 >= '26-065'): 판, 발 = f'{"Sa" if 쏜 else "al"}{크}_ON', f'{"Sa" if 쏜 else "al"}_legON'
         else: 판, 발 = f'{"Sa" if 쏜 else "al"}C{크}_{색}', f'{"SaOT" if 쏜 else "alO" + 색}_leg'
     else: 판, 발 = {'라온': (f'raon{크}_{소}', f'ratlg_{나}'), '노아': (f'not{색}_{크}', f'not{색}_leg'), '키노': (f'kino_{크}{소}', f'kino_lg{소}'), '데네브': (f'Det{크}_{나}', f'Detlg_{나}'), '알베로': (f'alt{색}_{크}', f'alt{색}_leg')}[군]
@@ -416,8 +416,8 @@ def 의자이름(거, 차, t, 서류):
         if not 품: return None
         n, 하 = 품[1], bool(품[2]); 색 = 첫(t, [('walnut|월넛', 'w'), ('mostaza|mustard', 'my'), ('yellow|옐로우', 'ye'), ('gr[ae]y|그레이', 'gr'), ('black|블랙', 'bl'), ('natural|wood color|내추럴|네추럴', 'n'), ('ivory|아이보리|beige', 'iv')])
         if n == '205': return 첫(t, [('k-2tp', ['94_stayC']), ('a-?4tp', ['94_stayB'])])
-        if n == '4398':   # 발주서는 -1 이 화이트 다리인데 CI 는 09-A 만 거꾸로(발주 120·50 = 입고 화이트 120·실버 50)
-            return ['Bia_C_IV' if ('chrome_' in t if 서류 == 'PO' else 하 and '-09' in 차) else 'Bia_W_IV']
+        if n == '4398':   # 발주서는 -1 이 화이트 다리, CI 는 거꾸로 -1 이 크롬 다리(09차 입고 50, 10-A차 입고 정정 140)
+            return ['Bia_C_IV' if ('chrome_' in t if 서류 == 'PO' else 하) else 'Bia_W_IV']
         if n == '4455': return {'iv': ['kech_gr' if 'ch20906c004' in t else 'kech_iv'], 'gr': ['kech_gr'], 'ye': ['kech_ye']}.get(색)   # 제조번호 …C004 는 26-040 발주서에서 그레이(입고도 그레이), CI 글만 아이보리
         if n == '5248': return [f"bruno_{'w' if 하 or 색 == 'w' else 'n'}"]
         if n == '5249': return [f"brunoA_{'w' if 하 or 색 == 'w' else 'n'}"]
@@ -850,7 +850,7 @@ def 시험():
     플단 = {k: (k, k) for x in 플로우세트.values() for k in x}
     플 = 잇기([{'차수': '해피코 25-17차', '서류': 'CI', '파일': 'a', '열': ['Description of goods', 'ITEM NO', 'QUANTITY']}, {'차수': '해피코 26-1차', '서류': 'CI', '파일': 'b', '열': ['Description of goods']}], [{'f': 0, '값': {'Description of goods': 'Flow Desk 1000', 'ITEM NO': 'flw10', 'QUANTITY': q}} for q in ('60', '50')] + [{'f': 1, '값': {'Description of goods': 'Daiko bed'}}], 플단, {}, 거='HAPPYCO')
     assert 플[0]['나눔'] == {f'flw{a}_{c}': 30 for a in ('B10', 'F10', 'L') for c in 'BW'} and 플[0]['양'] == 60 and '나눔' not in 플[1]
-    for 거, 차, 글, 서, 답 in [('KnJ', '25-145-K&J-09', 'KJC4398 CH20905B012 BELFAST 023', 'CI', ['Bia_W_IV']), ('KnJ', '25-145-K&J-09', 'KJC4398-1 CH20905B012', 'CI', ['Bia_C_IV']), ('KnJ', '25-170-K&J-10', 'KJC4398-1 white Chrome iron leg', 'CI', ['Bia_W_IV']), ('KnJ', '', 'KJC4398/Chrome_Ivory_BELFAST 023', 'PO', ['Bia_C_IV']),
+    for 거, 차, 글, 서, 답 in [('KnJ', '25-145-K&J-09', 'KJC4398 CH20905B012 BELFAST 023', 'CI', ['Bia_W_IV']), ('KnJ', '25-145-K&J-09', 'KJC4398-1 CH20905B012', 'CI', ['Bia_C_IV']), ('KnJ', '25-170-K&J-10', 'KJC4398-1 white Chrome iron leg', 'CI', ['Bia_C_IV']), ('KnJ', '', 'KJC4398/Chrome_Ivory_BELFAST 023', 'PO', ['Bia_C_IV']),
                               ('KnJ', '', 'KJC205 pu covered seat. Cream K-2TP', 'CI', ['94_stayC']), ('KnJ', '', 'KJCT5235 glass table top，chrome', 'CI', ['arcq_11h', 'ar_11leg']), ('KnJ', '', '/ Only Frame', 'CI', None), ('KnJ', '', 'KJC4456-1/Ivory NO.1', 'PO', None), ('TSL', '', 'SC58-1 SHANGHAI0973.0132(Ivory)', 'CI', ['lua_iv']),
                               ('제헤우드', '', 'myB_W03C Tori mybook opne 3s', 'CI', ['myB_O3C']), ('제헤우드', '', 'myB_W03B Tori mybook D-opne 3s', 'CI', ['myB_DO3B']), ('제헤우드', '', 'gro3C_W Growingfit bookshelf 3s_C Type', 'CI', ['groC_W']), ('제헤우드', '', 'Growingfit end unit 3s', 'CI', None),
                               ('SHENGGE', '', 'Connie TABLE TOP R1', 'CI', None), ('SHENGGE', '', 'LEISURE CHAIR Snug(F-2337) Camel', 'CI', ['snugch_m', 'snugst_m']), ('MAXF', '', 'BAMBOO DIVIDER 240X180 White', 'CI', ['mare18i']), ('LEADING', '', 'Smart sofa (TOV) 黑色迪拉皮', 'CI', ['tovL_ob', 'tovR_ob']), ('Junan', '', '3P WHITE 布', 'CI', ['Am3_le', 'Am3_ri', 'Am3_ba', 'Am3_leg'])]:

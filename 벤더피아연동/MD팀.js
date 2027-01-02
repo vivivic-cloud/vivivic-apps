@@ -562,7 +562,7 @@
   addEventListener("scroll", 검색판닫기, true);
 
   /* ── 「사방넷」 탭 (11-27) ──
-     MD팀에 들어오면 먼저 사방넷 로그인을 본다(확장 다리 `VP사방넷` → bg.js). 안 돼 있으면 사방넷 **공식 로그인 창**을 연다 —
+     「업데이트」를 누를 때만 사방넷에서 받는다(확장 다리 `VP사방넷` → bg.js). 평소에는 창고의 마지막 자료. 로그인이 없으면 「사방넷 로그인」이 사방넷 **공식 로그인 창**을 연다 —
      아이디·비밀번호는 사용자가 그 창에 직접(이 글·확장·창고 어디에도 안 적음). 로그인되면(쿠키, 약 12시간) 그 창을 닫고
      사방넷을 **읽기만**: 품번코드매핑관리(스마트스토어) + 단품 목록 → MD팀 상품코드 = 단품 옵션별칭/자체상품코드 → 「매핑용」 아닌 품번 →
      스마트스토어 상품코드가 딱 하나면 링크. 그 결과로 「스마트스토어 url」 칸을 다시 그리고 창고 `mdteam_inghome_sabang/links` 를 새로 적는다
@@ -576,10 +576,11 @@
     줄.replaceChildren();
     const 글 = (t, 까닭) => { const sp = 줄.appendChild(document.createElement("span")); sp.textContent = t; if (까닭) sp.title = 까닭; return sp; };
     if (!window.VP사방넷) 글("확장 덮어쓰기 필요", "벤더피아 보기 확장 0.35.27 이상이 깔려야 사방넷에 로그인할 수 있습니다").className = "vp-md사방넷안됨";
+    else if (사방넷.옛확장) 글("확장 덮어쓰기 필요", "벤더피아 보기 확장 0.35.93 이상이 깔려야 상품 정보를 새로 받을 수 있습니다").className = "vp-md사방넷안됨";
     else if (!상) 글("사방넷 확인 중…");
     else if (상.로그인) { 글("사방넷 " + (상.계정 || "") + " 로그인").className = "vp-md사방넷됨"; 글("남은 " + Math.floor(상.남은분 / 60) + "시간 " + (상.남은분 % 60) + "분", "사방넷 로그인 쿠키가 끝나는 때까지"); }
     else { 글("사방넷 로그인 안 됨").className = "vp-md사방넷안됨"; 줄.appendChild(단추("사방넷 로그인", () => 사방넷로그인())); }
-    if (상 && 상.로그인) 줄.appendChild(단추(사방넷.하는중 ? "받는 중…" : "다시 받기", () => 사방넷연동())).disabled = 사방넷.하는중;
+    if (상 && 상.로그인) 줄.appendChild(단추(사방넷.하는중 ? "받는 중…" : "업데이트", () => 사방넷연동())).disabled = 사방넷.하는중;
     if (사방넷.받은때) 글("받은 때 " + 사방넷.받은때);
     if (사방넷.셈) 글("매핑 " + 사방넷.셈.매핑 + " · 단품 " + 사방넷.셈.단품 + " · 링크 " + 사방넷.셈.링크);
     if (사방넷.탈) 글("못 받음 — " + 사방넷.탈).className = "vp-md사방넷안됨";
@@ -667,6 +668,8 @@
       사방넷.셈 = { 매핑: (자.매핑 || []).length, 단품: (자.단품 || []).length, 링크: Object.keys(새).length };
       사방넷.받은때 = new Date().toLocaleString("ko-KR", { hour12: false });
       for (const c of 링크칸들) if (!c.고치는중) 링크칸그리기(c);
+      사방넷.옛확장 = !자.연결;
+      if (자.연결) await 상품저장(자);
       말("사방넷연동 " + JSON.stringify(사방넷.셈));
       try {   // 마지막 연동 결과를 창고에(사방넷 로그인이 없는 때도 보이게). 화면 fetch 로 바로(다리는 이 칸 쓰기 안 받음)
         const tok = await 표받기();
@@ -680,6 +683,146 @@
       try { 사방넷.상태 = (await window.VP사방넷("상태")) || 사방넷.상태; } catch (e) {}
       사방넷그리기();
     }
+  }
+  /* ── 「사방넷 상품」 탭 ──
+     사방넷 상품 → 단품(옵션)마다 한 줄: 상품코드(옵션별칭, 없으면 자체상품코드) · 상태 · 이어진 몰과 그 몰의 상품번호. 금액은 없다.
+     자료 = 창고 `mdteam_inghome_sabang` 의 `info`{n,at,상품,단품,연결} + `c1…cn`{j} = {몰:[], 상품:[[품번,상품명,자체상품코드,상태,[[단품번호,옵션,옵션별칭,상태]],[[몰 번호,몰 상품번호,[이어진 단품번호]]]]]}.
+     「업데이트」를 누를 때만 사방넷에서 받아 덮어쓰고, 같은 저장에서 `mdteam_inghome_mall/sabang`(상품코드별 몰 — 「상품명별 매출처」·수입관리 단품매칭이 읽음)도 함께 바꾼다. */
+  const 상품 = { 탭: null, 통: null, 줄칸: null, 줄: null, 받는중: false, 보일: [], 그린: 0 };
+  const 상품머리 = ["상품명", "사방넷 품번", "상품상태", "옵션", "상품코드", "단품상태", "이어진 몰", "몰 상품번호", "상품만 이어진 몰"];
+  const 상태이름 = { "001": "대기중", "002": "공급중", "003": "일시중지", "004": "완전품절", "005": "미사용", "006": "삭제" };
+  const 단품상태이름 = { ...상태이름, "002": "판매", "004": "품절" };
+  const 작게 = (t) => String(t || "").trim().toLowerCase();
+  function 상품묶기(자) {
+    const 몰들 = [], 품 = new Map();
+    for (const [품번, 별칭, 자체, 번호, 옵션, 상태, 이름, 상품상태] of 자.단품) {
+      if (!품.has(품번)) 품.set(품번, [품번, 이름, 자체, 상품상태, [], []]);
+      품.get(품번)[4].push([번호, 옵션, 별칭, 상태]);
+    }
+    for (const [품번, 몰이름, 몰번호, 단품들] of 자.연결) {
+      let i = 몰들.indexOf(몰이름);
+      if (i < 0) i = 몰들.push(몰이름) - 1;
+      if (품.has(품번)) 품.get(품번)[5].push([i, 몰번호, 단품들]);
+    }
+    return { 몰: 몰들, 상품: [...품.values()] };
+  }
+  /* 상품코드 → [[옵션까지 이어진 몰],[상품만 이어진 몰]]. 「매핑용」 묶음 품번은 여러 상품이 섞여 있어 상품만 이어진 것으로 안 센다 */
+  function 코드별몰(묶) {
+    const 답 = {};
+    const 칸 = (c) => 답[c] || (답[c] = [new Set(), new Set()]);
+    for (const [, 이름, 자체, , 단품들, 연결들] of 묶.상품) {
+      const 코드 = new Map(단품들.map(([번호, , 별칭]) => [번호, 작게(별칭) || 작게(자체)]));
+      for (const [몰, , 번호들] of 연결들) {
+        const 이은 = new Set(번호들.map((n) => 코드.get(n)).filter(Boolean));
+        for (const c of 이은) 칸(c)[0].add(몰);
+        if (!/매핑용/.test(이름)) for (const c of new Set(코드.values())) if (c && !이은.has(c)) 칸(c)[1].add(몰);
+      }
+    }
+    for (const c in 답) 답[c] = [[...답[c][0]], [...답[c][1]].filter((m) => !답[c][0].has(m))];
+    return { 몰: 묶.몰, 코드: 답 };
+  }
+  async function 창고문서(주소) {
+    const 답 = await 밖에(주소, { headers: { Authorization: "Bearer " + await 표받기() } });
+    if (답.status === 404) return null;
+    if (!답.ok) throw new Error("창고 " + 답.status);
+    return JSON.parse(답.글).fields || {};
+  }
+  async function 상품저장(자) {
+    const 묶 = 상품묶기(자), 글 = JSON.stringify(묶), 조각 = [];
+    for (let i = 0; i < 글.length; i += 250000) 조각.push(글.slice(i, i + 250000));
+    const 옛 = await 창고문서(창고 + "_sabang/info"), 몰정보 = await 창고문서(창고 + "_mall/info");
+    const 옛연결 = Number(옛 && 옛.연결 && 옛.연결.integerValue) || 0;
+    if (!자.단품.length || 자.연결.length < 옛연결 / 2) throw new Error("받은 자료가 너무 적어 저장하지 않음 (연결 " + 자.연결.length + ")");
+    const 뿌리 = 창고.slice(창고.indexOf("projects/")), at = new Date().toISOString();
+    const 글칸 = (v) => ({ stringValue: v }), 수칸 = (v) => ({ integerValue: String(v) });
+    const 쓸것 = [
+      { update: { name: 뿌리 + "_sabang/info", fields: { n: 수칸(조각.length), at: 글칸(at), 상품: 수칸(묶.상품.length), 단품: 수칸(자.단품.length), 연결: 수칸(자.연결.length) } } },
+      ...조각.map((j, i) => ({ update: { name: 뿌리 + "_sabang/c" + (i + 1), fields: { j: 글칸(j) } } })),
+      { update: { name: 뿌리 + "_mall/sabang", fields: { j: 글칸(JSON.stringify(코드별몰(묶))) } } },
+    ];
+    for (let i = 조각.length + 1; i <= Number(옛 && 옛.n && 옛.n.integerValue); i++) 쓸것.push({ delete: 뿌리 + "_sabang/c" + i });
+    const 기준 = 몰정보 && 몰정보.기준 && 몰정보.기준.stringValue;
+    if (기준) 쓸것.push({ update: { name: 뿌리 + "_mall/info", fields: { 기준: 글칸(기준.replace(/사방넷 [\d-]+/, "사방넷 " + 한국날(at))) } }, updateMask: { fieldPaths: ["`기준`"] } });
+    const x = await fetch(창고.slice(0, 창고.indexOf("/artifacts/")) + ":commit", { method: "POST", credentials: "omit",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + await 표받기() }, body: JSON.stringify({ writes: 쓸것 }) });
+    if (!x.ok) throw new Error("저장 " + x.status);
+    상품.줄 = 상품줄들(묶); 상품.때 = at;
+    몰.자료 = null;
+    if (상품.통.hidden) 상품.통.replaceChildren(); else 상품표그리기();      // 안 보이면 열 때 그린다
+    if (!몰.통.hidden) 몰탭고르기();
+  }
+  const 한국날 = (at) => new Date(Date.parse(at) + 9 * 3600000).toISOString().slice(0, 10);
+  function 상품줄들(묶) {
+    return 묶.상품.flatMap(([품번, 이름, 자체, 상태, 단품들, 연결들]) => 단품들.map(([번호, 옵션, 별칭, 단상태]) => {
+      const 이은 = 연결들.filter((x) => x[2].includes(번호)), 이은몰 = new Set(이은.map((x) => x[0]));
+      return [이름, 품번, 상태이름[상태] || 상태, 옵션, 별칭 || 자체, 단품상태이름[단상태] || 단상태,
+        [...이은몰].map((i) => 묶.몰[i]).join(", "), 이은.map((x) => 묶.몰[x[0]] + " " + x[1]).join(", "),
+        /매핑용/.test(이름) ? "" : [...new Set(연결들.map((x) => x[0]))].filter((i) => !이은몰.has(i)).map((i) => 묶.몰[i]).join(", ")];
+    }));
+  }
+  async function 상품자료받기() {
+    const info = await 창고문서(창고 + "_sabang/info");
+    if (!info) return null;
+    const 조각 = await Promise.all(Array.from({ length: Number(info.n.integerValue) }, (_, i) => 창고문서(창고 + "_sabang/c" + (i + 1))));
+    상품.때 = info.at.stringValue;
+    return 상품줄들(JSON.parse(조각.map((f) => f.j.stringValue).join("")));
+  }
+  function 상품더그리기() {
+    const tb = 상품.통.querySelector("tbody");
+    for (const v of 상품.보일.slice(상품.그린, 상품.그린 + 300)) {
+      const tr = tb.insertRow();
+      v.forEach((x, i) => { const td = tr.insertCell(); if (!i) td.className = "vp-first"; td.textContent = x; td.title = x; });
+    }
+    상품.그린 = Math.min(상품.그린 + 300, 상품.보일.length);
+  }
+  function 상품표그리기() {
+    const 낱말 = 작게(상품.찾기.value).split(/\s+/).filter(Boolean);
+    상품.보일 = 상품.줄.filter((v) => { const t = v.join(" ").toLowerCase(); return 낱말.every((q) => t.includes(q)); });
+    상품.그린 = 0;
+    상품.셈칸.textContent = "상품 " + new Set(상품.보일.map((v) => v[1])).size.toLocaleString() + " · 옵션 " + 상품.보일.length.toLocaleString() + " · 마지막 업데이트 " + new Date(상품.때).toLocaleString("ko-KR", { hour12: false });
+    상품.셈칸.className = "";
+    const t = document.createElement("table");
+    t.className = "vp-촘촘 vp-md표 vp-md사방넷상품표";
+    const hr = t.createTHead().insertRow();
+    상품머리.forEach((h, i) => { const th = hr.appendChild(document.createElement("th")); th.textContent = h; if (!i) th.className = "vp-first"; });
+    t.createTBody();
+    상품.통.replaceChildren(t);
+    상품.통.scrollTop = 0;
+    상품더그리기();
+    const 판 = window.VP표 && window.VP표.넓이틀(t, 상품머리, "vp열넓이:MD팀:사방넷 상품");
+    if (판) 판.맞춤(상품.보일.slice(0, 300), (i) => (i === 0 || i === 3 || i > 5 ? { 끝: 280 } : {}));
+  }
+  async function 상품탭고르기() {
+    사방넷탭고르기();                                     // 로그인 상태 · 「업데이트」 줄을 같이 쓴다
+    사방넷.탭.setAttribute("aria-selected", "false"); 사방넷.통.hidden = true;
+    상품.탭.setAttribute("aria-selected", "true");
+    상품.통.hidden = false; 상품.줄칸.hidden = false;
+    if (상품.줄 && !상품.통.firstChild) 상품표그리기();
+    if (상품.줄 || 상품.받는중) return;
+    상품.받는중 = true; 상품.셈칸.textContent = "불러오는 중…"; 상품.셈칸.className = "";
+    try { 상품.줄 = await 상품자료받기(); if (상품.줄) 상품표그리기(); else 상품.셈칸.textContent = "저장된 자료 없음"; }
+    catch (e) { 상품.셈칸.textContent = "못 받음 — " + (e && e.message ? e.message : e); 상품.셈칸.className = "vp-md사방넷안됨"; }
+    상품.받는중 = false;
+  }
+  function 상품숨김() { if (상품.탭) { 상품.탭.setAttribute("aria-selected", "false"); 상품.통.hidden = true; 상품.줄칸.hidden = true; } }
+  function 상품시작() {
+    상품.탭 = 탭칸.appendChild(document.createElement("button"));
+    상품.탭.type = "button";
+    상품.탭.setAttribute("role", "tab");
+    상품.탭.textContent = "사방넷 상품";
+    상품.탭.addEventListener("click", 상품탭고르기);
+    상품.줄칸 = 쪽.appendChild(document.createElement("div"));
+    상품.줄칸.className = "vp-md몰줄";
+    상품.줄칸.hidden = true;
+    상품.찾기 = 상품.줄칸.appendChild(document.createElement("input"));
+    상품.찾기.type = "search"; 상품.찾기.className = "vp-md몰찾기"; 상품.찾기.placeholder = "상품명 · 상품코드 · 몰 · 몰 상품번호";
+    let 뒤 = 0;
+    상품.찾기.addEventListener("input", () => { clearTimeout(뒤); 뒤 = setTimeout(() => { if (상품.줄) 상품표그리기(); }, 200); });
+    상품.셈칸 = 상품.줄칸.appendChild(document.createElement("span"));
+    상품.통 = 쪽.appendChild(document.createElement("div"));
+    상품.통.className = "vp-table vp-md사방넷상품";
+    상품.통.hidden = true;
+    상품.통.addEventListener("scroll", () => { if (상품.그린 < 상품.보일.length && 상품.통.scrollTop + 상품.통.clientHeight > 상품.통.scrollHeight - 600) 상품더그리기(); });
   }
   window.VP_MD사방넷 = () => ({ 상태: 사방넷.상태, 셈: 사방넷.셈, 받은때: 사방넷.받은때, 탈: 사방넷.탈 || "", 다리: !!window.VP사방넷 });
   /* ── 「상품명별 매출처」 탭 ──
@@ -756,6 +899,7 @@
   async function 몰탭고르기() {
     시트표.forEach((x) => { x.탭.setAttribute("aria-selected", "false"); x.통.hidden = true; });
     if (사방넷.탭) { 사방넷.탭.setAttribute("aria-selected", "false"); 사방넷.통.hidden = true; 사방넷.줄칸.hidden = true; }
+    상품숨김();
     몰.탭.setAttribute("aria-selected", "true");
     몰.통.hidden = false; 몰.줄칸.hidden = false;
     메모칸.replaceChildren();
@@ -789,6 +933,7 @@
   }
   function 사방넷탭고르기() {
     몰숨김();
+    상품숨김();
     시트표.forEach((x) => { x.탭.setAttribute("aria-selected", "false"); x.통.hidden = true; });
     사방넷.탭.setAttribute("aria-selected", "true");
     사방넷.통.hidden = false;
@@ -809,10 +954,9 @@
     사방넷.통 = 쪽.appendChild(document.createElement("div"));        // 표 통 = 시트 표와 같은 `.vp-table` (이 통 안에서만 세로·가로 밀림)
     사방넷.통.className = "vp-table vp-md사방넷";
     사방넷.통.hidden = true;
-    const 상 = await 사방넷상태보기();
-    if (!상) return;
-    if (상.로그인) 사방넷연동();
-    else 사방넷로그인();       // MD팀에 들어오면 먼저 사방넷 로그인 창
+    상품시작();
+    await 사방넷상태보기();
+    /* 들어올 때는 로그인 창도 새로 받기도 없다 — 창고의 마지막 자료를 보이고, 「업데이트」를 누를 때만 사방넷에서 받는다 */
   }
 
   function 탭고르기(k) {
@@ -822,6 +966,7 @@
     });
     if (사방넷.탭) { 사방넷.탭.setAttribute("aria-selected", "false"); 사방넷.통.hidden = true; 사방넷.줄칸.hidden = true; }
     몰숨김();
+    상품숨김();
     const x = 시트표[k];
     메모칸.replaceChildren(...(x.s.메모 || []).map(([글, 꼴]) => { const sp = document.createElement("span"); sp.textContent = 글; 꼴입히기(sp, 꼴 ? 꼴표[꼴 - 1] : null); return sp; }));
     거름판닫기();

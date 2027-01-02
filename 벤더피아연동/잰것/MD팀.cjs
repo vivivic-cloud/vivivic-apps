@@ -50,7 +50,7 @@ const 가짜goods = `(() => {
         if (할일 === '상태') { if (window.__사방넷.includes('로그인창') && ++물음 >= 2) 로그인 = true; return { 로그인, 남은분: 로그인 ? 700 : 0, 계정: 로그인 ? 'mw0000' : '' }; }
         if (할일 === '로그인창') return { 로그인 };
         if (할일 === '창닫기') return true;
-        if (할일 === '자료') return 로그인 ? { 로그인: true, 매핑: 설정.매핑, 단품: 설정.단품 } : { 로그인: false };
+        if (할일 === '자료') return 로그인 ? { 로그인: true, 매핑: 설정.매핑, 단품: 설정.단품, 연결: 설정.연결 } : { 로그인: false };
         return null;
       };
     }, 사방넷);
@@ -67,6 +67,9 @@ const 가짜goods = `(() => {
       if (u.hostname === 'identitytoolkit.googleapis.com') return r.fulfill({ status: 200, headers: 열림, contentType: 'application/json', body: JSON.stringify({ idToken: 'fake-token' }) });
       if (u.hostname === 'firestore.googleapis.com') {
         창고요청.push(q.method() + ' ' + decodeURIComponent(u.pathname).split('/public/data/')[1]);
+        if (/:commit$/.test(u.pathname)) { 창고쓰기.push('COMMIT ' + q.postData()); return r.fulfill({ status: 200, headers: 열림, contentType: 'application/json', body: '{}' }); }
+        if (/mdteam_inghome_sabang\/info$/.test(decodeURIComponent(u.pathname))) return r.fulfill(사방넷 && 사방넷.옛정보 ? { status: 200, headers: 열림, contentType: 'application/json', body: JSON.stringify({ fields: 사방넷.옛정보 }) } : { status: 404, headers: 열림, body: '{}' });
+        if (/mdteam_inghome_mall\/info$/.test(decodeURIComponent(u.pathname))) return r.fulfill({ status: 200, headers: 열림, contentType: 'application/json', body: JSON.stringify({ fields: { n: { integerValue: '2' }, 기준: { stringValue: '주문 2026 · 사방넷 12-31 · 끝' } } }) });
         if (창고없음) return r.fulfill({ status: 200, headers: 열림, contentType: 'application/json', body: '{}' });
         /* 11-27 [새 지시 MD팀스마트스토어칸] 사방넷 링크·화면 입력 창고 흉내 (값은 지어냄) */
         const 길 = decodeURIComponent(u.pathname);
@@ -127,7 +130,7 @@ const 가짜goods = `(() => {
         시트셈: window.VP_MD셈 && window.VP_MD셈(), 설명: document.querySelector('#vp-root .vp-note').hidden };
     });
     재(판.h1 === 'MD팀', '제목 「MD팀」');
-    재(JSON.stringify(판.탭.map((x) => x[0])) === JSON.stringify(['제품리스트', '사은품리스트', '외부복사용', '중지단종', '상품명별 매출처', '사방넷']) && 판.탭[0][1] === 'true', '탭 = 시트 이름 그대로 넷 + 사방넷, 처음 제품리스트: ' + 판.탭.map((x) => x.join(':')));
+    재(JSON.stringify(판.탭.map((x) => x[0])) === JSON.stringify(['제품리스트', '사은품리스트', '외부복사용', '중지단종', '상품명별 매출처', '사방넷', '사방넷 상품']) && 판.탭[0][1] === 'true', '탭 = 시트 이름 그대로 넷 + 사방넷, 처음 제품리스트: ' + 판.탭.map((x) => x.join(':')));
     const 아래 = 판.머리 && 판.머리[0].map((x) => x[0]);
     재(판.머리 && 판.머리.length === 1 && JSON.stringify(아래) === JSON.stringify(['구분', '시리즈', '카테고리구분', '스마트스토어 url', '상품코드', '제품명', '옵션', '주의및 참고사항', '소비자가', '판매가', '할인율', '서울/경기', '경기외곽', '지방', '조립형태', '배송형태', '배송사', '합포장']),
       '칸 = 엑셀 차례 그대로 18칸(숨은 열 B 「순서」 뺌): ' + 아래);
@@ -307,13 +310,21 @@ const 가짜goods = `(() => {
   console.log('\n■ 사방넷 로그인 연동 (확장 다리 흉내)');
   {
     const 매핑 = [['P1', '5001', '맞는 상품'], ['P2', '5002', '의자'], ['S1', '6001', '키즈가구 (매핑용)'], ['S1', '6002', '키즈가구 (매핑용)']];
-    const 단품 = [['P1', 'code1', ''], ['P2', '', 'code3'], ['S1', 'code6', ''], ['S1', 'code4', '']];
-    const { p, ctx, 쪽오류, 창고쓰기 } = await 쪽열기(1280, { 사방넷: { 처음로그인: false, 매핑, 단품 } });
+    const 단품 = [['P1', 'Code1', '', '0001', '화이트', '002', '맞는 상품', '002'], ['P2', '', 'code3', '0001', '단품', '004', '의자', '003'],
+      ['S1', 'code6', '', '0001', '가', '002', '키즈가구 (매핑용)', '002'], ['S1', 'code4', '', '0002', '나', '005', '키즈가구 (매핑용)', '002']];
+    const 연결 = [['P1', '스마트스토어', '5001', ['0001']], ['P1', '29CM', '77', []], ['P2', '29CM', '78', []], ['S1', '스마트스토어', '6001', ['0001']]];
+    const { p, ctx, 쪽오류, 창고쓰기 } = await 쪽열기(1280, { 사방넷: { 처음로그인: false, 매핑, 단품, 연결, 옛정보: { n: { integerValue: '3' }, 연결: { integerValue: '4' } } } });
+    await p.waitForTimeout(1500);
+    재((await p.evaluate(() => window.__사방넷.join(','))) === '상태' && !창고쓰기.length, '들어오기만 하면 상태만 봄 — 로그인 창·자료·쓰기 없음');
+    await p.click('#vp-root .vp-md탭 button:has-text("사방넷")');
+    await p.click('#vp-root .vp-md사방넷단추:has-text("사방넷 로그인")');
+    await p.click('#vp-root .vp-md탭 button:has-text("제품리스트")');
     await p.waitForFunction(() => window.VP_MD사방넷 && window.VP_MD사방넷().셈, null, { timeout: 20000 }).catch(() => {});
+    await p.waitForTimeout(800);
     const 사 = await p.evaluate(() => ({ 부름: window.__사방넷, 판: window.VP_MD사방넷(), 셈: window.VP_MD링크셈().제품리스트,
       칸: (i) => 0 }));
     const 부름 = 사.부름.join(',');
-    재(/^상태,로그인창,(상태,)+창닫기/.test(부름) && 부름.includes('자료'), '들어오면 상태 → 로그인 안 됨 → 사방넷 로그인창 → 2초마다 상태 → 로그인되면 창닫기 → 자료: ' + 부름);
+    재(/^상태,로그인창,(상태,)+창닫기/.test(부름) && 부름.includes('자료'), '「사방넷 로그인」 = 사방넷 로그인창 → 2초마다 상태 → 로그인되면 창닫기 → 자료: ' + 부름);
     재(사.판.셈 && 사.판.셈.매핑 === 4 && 사.판.셈.단품 === 4 && 사.판.셈.링크 === 2, '받은 자료 셈 · 링크 = 매핑용 아닌 품번에 스마트스토어 코드 하나인 상품코드만(code1·code3, code4·code6 은 묶음 품번이라 뺌): ' + JSON.stringify(사.판.셈));
     const 칸 = await p.evaluate(() => { const t = [...document.querySelectorAll('#vp-root .vp-table')].find((x) => !x.hidden).querySelector('table'); const f = (i) => [...t.tBodies[0].rows[i].cells[3].querySelectorAll('a')].map((a) => a.getAttribute('href')); return [f(1), f(3), f(4), f(6)]; });
     재(JSON.stringify(칸) === JSON.stringify([['https://smartstore.naver.com/inggagu/products/5001', 'https://smartstore.naver.com/inggagu/products/222'], ['https://smartstore.naver.com/inggagu/products/5002'], ['https://example.com/p/4', 'https://smartstore.naver.com/inggagu/products/333'], ['https://smartstore.naver.com/inggagu/products/444']]),
@@ -328,18 +339,33 @@ const 가짜goods = `(() => {
         시트숨음: [...document.querySelectorAll('#vp-root .vp-table')].filter((x) => !x.closest('.vp-md사방넷')).every((x) => x.hidden) }; });
     재(탭.보임 && 탭.시트숨음 && /mw0000 로그인/.test(탭.줄글) && /링크 2/.test(탭.줄글) && 탭.줄 === 2 && 탭.머리.join(',') === '상품코드,사방넷 품번,스마트스토어 상품코드,스마트스토어 링크,MD팀', '「사방넷」 탭 = 로그인 상태·셈 + 링크 표: ' + JSON.stringify(탭));
     재(탭.바로아래 && 탭.줄칸보임 && 탭.밀림 === 'auto/auto/1/0px' && 탭.안넘침 && !탭.쪽가로, '사방넷 표 통 = 시트 표와 같은 .vp-search 바로 아래 .vp-table(남은 높이·통 안에서 세로·가로 밀림 · 쪽 가로 스크롤 없음): ' + JSON.stringify([탭.바로아래, 탭.밀림, 탭.안넘침, 탭.쪽가로]));
+    /* 「사방넷 상품」 */
+    const 저장 = JSON.parse(창고쓰기.find((x) => /^COMMIT /.test(x)).slice(7)).writes, 끝이름 = (w) => (w.delete || w.update.name).split('/data/')[1];
+    재(저장.map(끝이름).join() === 'mdteam_inghome_sabang/info,mdteam_inghome_sabang/c1,mdteam_inghome_mall/sabang,mdteam_inghome_sabang/c2,mdteam_inghome_sabang/c3,mdteam_inghome_mall/info' && 저장[3].delete && 저장[4].delete, '한 번에 저장(남는 조각 지움): ' + 저장.map(끝이름).join());
+    재(저장[2].update.fields.j.stringValue === JSON.stringify({ 몰: ['스마트스토어', '29CM'], 코드: { code1: [[0], [1]], code3: [[], [1]], code6: [[0], []] } }), '상품코드별 몰 = 옵션까지·상품만, 매핑용은 상품만에서 뺌: ' + 저장[2].update.fields.j.stringValue);
+    재(/^주문 2026 · 사방넷 \d{4}-\d\d-\d\d · 끝$/.test(저장[5].update.fields.기준.stringValue) && 저장[5].updateMask.fieldPaths.join() === '`기준`', '기준 글은 사방넷 날짜만 바뀜: ' + 저장[5].update.fields.기준.stringValue);
+    await p.click('#vp-root .vp-md탭 button:has-text("사방넷 상품")');
+    const 품표 = () => p.evaluate(() => [...document.querySelectorAll('#vp-root .vp-md사방넷상품표 tbody tr')].map((t) => [...t.cells].map((c) => c.textContent).join('|')));
+    const 줄 = await 품표();
+    재(줄.length === 4 && 줄[0] === '맞는 상품|P1|공급중|화이트|Code1|판매|스마트스토어|스마트스토어 5001|29CM' && 줄[1] === '의자|P2|일시중지|단품|code3|품절|||29CM', '「사방넷 상품」 표: ' + 줄.join(' / '));
+    await p.fill('#vp-root .vp-md몰찾기[placeholder*="몰 상품번호"]', '5001'); await p.waitForTimeout(400);
+    재((await 품표()).length === 1 && await p.evaluate(() => document.querySelector('#vp-root .vp-md사방넷').hidden && !document.querySelector('#vp-root .vp-md사방넷줄').hidden), '찾기 · 「업데이트」 줄은 같이 보임');
+    await p.screenshot({ path: path.join(__dirname, '그림', 'MD팀-사방넷상품.png') });
     await p.click('#vp-root .vp-md탭 button:has-text("제품리스트")');
-    재(await p.evaluate(() => document.querySelector('#vp-root .vp-md사방넷').hidden && document.querySelector('#vp-root .vp-md사방넷줄').hidden), '시트 탭으로 돌아가면 사방넷 통·줄 숨음');
+    재(await p.evaluate(() => document.querySelector('#vp-root .vp-md사방넷상품').hidden && document.querySelector('#vp-root .vp-md사방넷').hidden && document.querySelector('#vp-root .vp-md사방넷줄').hidden), '시트 탭으로 돌아가면 사방넷 통·줄 숨음');
     재(!쪽오류.length, '쪽 오류 없음 ' + 쪽오류.join(' | '));
     await p.screenshot({ path: path.join(__dirname, '그림', 'MD팀-사방넷.png') });
     await ctx.close();
   }
   console.log('\n■ 사방넷 이미 로그인');
-  {
-    const { p, ctx } = await 쪽열기(1280, { 사방넷: { 처음로그인: true, 매핑: [['P1', '5001', '맞는 상품']], 단품: [['P1', 'code1', '']] } });
-    await p.waitForFunction(() => window.VP_MD사방넷 && window.VP_MD사방넷().셈, null, { timeout: 20000 }).catch(() => {});
-    const 부름 = await p.evaluate(() => window.__사방넷.join(','));
-    재(!부름.includes('로그인창') && 부름.includes('자료'), '이미 로그인이면 창 안 열고 바로 자료: ' + 부름);
+  for (const [이름, 연결, 옛] of [['옛 확장(연결 없음)', undefined, 0], ['받은 것이 너무 적음', [['P1', '29CM', '77', []]], 100]]) {
+    const { p, ctx, 창고쓰기 } = await 쪽열기(1280, { 사방넷: { 처음로그인: true, 연결, 옛정보: { n: { integerValue: '1' }, 연결: { integerValue: String(옛) } }, 매핑: [['P1', '5001', '맞는 상품']], 단품: [['P1', 'code1', '', '1', '', '002', '맞는 상품', '002']] } });
+    await p.waitForTimeout(1200);
+    const 처음 = await p.evaluate(() => window.__사방넷.join(','));
+    await p.click('#vp-root .vp-md탭 button:has-text("사방넷")');
+    await p.click('#vp-root .vp-md사방넷단추:has-text("업데이트")'); await p.waitForTimeout(1200);
+    const 글 = await p.evaluate(() => document.querySelector('#vp-root .vp-md사방넷줄').innerText);
+    재(처음 === '상태' && !창고쓰기.some((x) => /^COMMIT/.test(x)) && (옛 ? /너무 적어/ : /덮어쓰기 필요/).test(글), 이름 + ' = 누를 때만 받고, 상품 자료는 안 덮어씀: ' + 글.replace(/\n/g, ' '));
     await ctx.close();
   }
   console.log('\n■ 창고 비었음');
