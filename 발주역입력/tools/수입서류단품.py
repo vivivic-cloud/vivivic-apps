@@ -378,8 +378,8 @@ def 사이공이름(거, 차, t, 서류):
     나 = {'N': 'na', 'T': 'tb'}.get(색, '-')
     if 벤: return {'라온': [f'raob{크}_{소}'], '키노': [f'ki_{크}bc{소}'], '데네브': [f'DEb{크}_{나}'], '알베로': [f'alb{색}_{크}']}.get(군) if 크 else None
     if 군 == '원형':
-        세 = 색 == 'B' or bool(re.search('세라믹|ceramic|table frame', t)); 새 = 'N' if 세 and 색 == 'N' and (쏜 or 번 >= '26-044') else ''
-        if 세: 판, 발 = f'{"Sace" if 쏜 else 새 + "alce"}{크}{소}', f'{("SNac" if 새 else "Saoc") if 쏜 else "Nalc" if 새 else "aloc"}_lg{"b" if 쏜 and 색 == "B" else 색}'
+        세 = 색 == 'B' or bool(re.search('세라믹|ceramic|table frame', t)); 새 = 'N' if 세 and 색 == 'N' and 쏜 else ''   # 26-044차는 N단품으로 입고됐다가 2026-11-05 일반 단품으로 정정됨
+        if 세: 판, 발 = f'{"Sace" if 쏜 else "alce"}{크}{소}', f'{("SNac" if 새 else "Saoc") if 쏜 else "aloc"}_lg{"b" if 쏜 and 색 == "B" else 색}'
         elif 색 == 'N' and (쏜 or 번 >= '26-065'): 판, 발 = f'{"Sa" if 쏜 else "al"}{크}_ON', f'{"Sa" if 쏜 else "al"}_legON'
         else: 판, 발 = f'{"Sa" if 쏜 else "al"}C{크}_{색}', f'{"SaOT" if 쏜 else "alO" + 색}_leg'
     else: 판, 발 = {'라온': (f'raon{크}_{소}', f'ratlg_{나}'), '노아': (f'not{색}_{크}', f'not{색}_leg'), '키노': (f'kino_{크}{소}', f'kino_lg{소}'), '데네브': (f'Det{크}_{나}', f'Detlg_{나}'), '알베로': (f'alt{색}_{크}', f'alt{색}_leg')}[군]
