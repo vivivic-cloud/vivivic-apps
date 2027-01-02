@@ -138,7 +138,7 @@ function 판(o){
       줄=P.판매.map(function(x){return [x.s,x.거,x.몰,x.n,x.c,x.name,x.q,원(x.amt),x.wh,x.no,x.까닭];});}
     else if(S.탭==='일부'){머리=['주문번호','몰','상품코드','상품명','수량','출고일','나간 단품','수량','남은 단품','상품 출고일'];
       줄=P.일부.map(function(x){var a=x[8][1].concat(x[6].map(function(y){return [S.날,y[0],y[1],y[2]];}),x[8][2]).sort(function(p,q){return p[0]<q[0]?-1:p[0]>q[0]?1:0;}),칸=function(i){return 단(a.map(function(y){return y[i];}));};
-        return [x[0],x[2],x[3],x[4],x[5],칸(0),칸(1),칸(3),x[8][0],x[8][0]?'나머지가 나간 날':a[a.length-1][0]];});}
+        return [x[0],x[2],x[3],x[4],x[5],칸(0),칸(1),칸(3),x[8][0],x[8][0]?'나머지가 나가는 날':a[a.length-1][0]];});}
     else if(S.탭==='보류'){머리=['까닭','주문번호','몰','상품코드','상품명','수량','나간 단품'];
       줄=P.보류.filter(function(x){return !S.까||x.why.some(function(w){return w.split(':')[0]===S.까;});}).map(function(x){return [단(x.why),x.o[0],x.o[2],x.o[3],x.o[4],x.o[5]||'',단(x.o[6].map(function(y){return y[0]+(y[2]>1?' × '+y[2]:'');}))];});}
     else{머리=['몰','주문','영림원 거래처'];
