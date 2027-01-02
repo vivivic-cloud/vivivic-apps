@@ -1359,7 +1359,7 @@ var ROUTES={
   how:['⛔ (폼 v167 환율 · 입력작업자/AGENTS.md 3-8 「환율 먼저」) 문서 rate = 폼이 넣은 값: 수입Order·따로 넣는 수입BL = 영림원 환율정보(환율정보등록·환율정보조회) 그 날짜·통화 매매기준율, 수입Payment·수입Invoice·Invoice 에서 이은 수입BL·수입입고 = 앞 문서 rate 그대로(Order~입고 같은 환율). 화면 환율 칸에 rate 를 넣고 「환율선택」 창에서 매매기준율 체크 → 「선택」(다른 날 값이면 창 환율일을 바꿔 조회). 창이 0.00 이면 그날 환율이 없는 것 — 오늘 일자면 「환율받기」 뒤 다시, 아니면 저장 안 함. 화면 환율이 문서 rate 와 다르면 저장하지 말고 멈춰 오류 + agentNote(화면 환율 · 문서 rate · 날짜 · 통화). BL 환율은 입고 전에 맞춘다(입고 뒤엔 영림원이 수정을 막음). 문서에 rate 가 없으면(v167 전 문서) 3-8 「환율 먼저」 대로 하고 저장 뒤 화면 환율을 그 문서 rate 에 적는다(폼이 B/L 과 다르면 「환율 다름」 표시).','blId 의 erp_impbls 문서가 완료여야 합니다. 대기·진행중이면 건너뛰고, 없거나 오류면 오류로 두고 agentNote에 적습니다.','수입BL조회를 엽니다(Home.OpenPageSeq(501068)). blno 를 조회해 줄을 선택하고 「수입입고」를 누릅니다. 입고 화면(501071)에는 신규 단추가 없습니다.','수입입고입력에서 입고일 indate 를 넣고, 표 줄마다 수량 qty 와 입고창고 wh 를 넣습니다. 입고창고는 기본 본사로 넘어오므로 반드시 바꿉니다.','저장 전에 모든 줄의 모든 칸을 문서 값과 대조하고, 저장 뒤 조회로 다시 대조합니다.','창고별 재고조회(501179)에서 재고기준 실재고·자산재고의 wh 창고 수량을 확인합니다. 끝나면 status 완료·agentNote 에 수입입고번호.'],
   unverified:['입고 수량을 B/L 수량과 다르게 저장(시험은 같은 수량)','B/L 하나를 나눠 입고','입고창고 코드도움 전체 목록','표 두 줄 이상 저장(시험은 1줄)','수입비용이 원가·전표에 필요한지 — 입고·재고에는 불필요']},
  setitems:{method:'화면 입력(왼쪽 세트품목정보 줄 더블클릭 → 오른쪽 세트구성품정보 줄)',note:'폼 v235. 화면은 1~13단계와 분리된 「물류 · [물류] 기본정보」 입구입니다. 한 문서 = 세트품 하나 + 구성품 rows. ccode(세트구성품번) = 벤더피아 단품코드 = 영림원 품번(11-14 사장님 결정, 앞뒤 빈칸 지우고 소문자로 같게 봄). pcode 세트품번 = P + 벤더피아 상품코드(「벤더피아에서 불러오기」가 채움). ⚠ 임시: ratio 단가 비율 처음 값 = 구성품수량 · cunit 처음 값 EA · 세트품의 품목등록(품목자산분류 세트품)은 이 문서가 만들지 않습니다.',
-  how:['pcode 세트품이 영림원 품목등록(500215)에 품목자산분류 「세트품」으로 있어야 합니다(저장하면 세트품목 ☑ 저절로). 없으면 넣지 말고 오류 + agentNote(「세트품 품목등록 먼저」).','rows 의 ccode 구성품이 영림원 품목에 있어야 합니다. 없으면 오류 + agentNote(없는 품번).','세트구성품등록(502184)을 엽니다 → 조회 → 왼쪽 세트품목정보에서 세트품 줄을 더블클릭 → 오른쪽 머리에 세트품명이 들어옵니다.','오른쪽 세트구성품정보에 rows 한 줄씩: 세트구성품명(코드도움 — 품명으로 찾음, 품번 칸에 넣으면 안 잡힘) · 구성품단위 · 구성품수량 · 단가 비율 · 기본창고(빈칸이면 비움) → 저장.','autoin 이 true 면 왼쪽 줄 「판매출고시세트자동입고」 체크칸을 진짜로 클릭(스크립트 SetText 로는 저장 안 됨) → 저장 → 조회로 ☑ 확인.','저장 전에 모든 줄·칸을 문서 값과 대조하고, 저장 뒤 조회로 다시 대조합니다. 절차 = 입력작업자/판매-품목연결-절차.md 경우 1.'],
+  how:['pcode 세트품이 영림원 품목등록(500215)에 품목자산분류 「세트품」으로 있어야 합니다(저장하면 세트품목 ☑ 저절로). 없으면 넣지 말고 오류 + agentNote(「세트품 품목등록 먼저」).','rows 의 ccode 구성품이 영림원 품목에 있어야 합니다. 없으면 오류 + agentNote(없는 품번).','세트구성품등록(502184)을 엽니다 → 조회 → 왼쪽 세트품목정보에서 세트품 줄을 더블클릭 → 오른쪽 머리에 세트품명이 들어옵니다.','오른쪽 세트구성품정보에 rows 한 줄씩: 세트구성품명(코드도움 — 품명으로 찾음, 품번 칸에 넣으면 안 잡힘) · 구성품단위 · 구성품수량 · 단가 비율 · 기본창고(빈칸이면 비움) → 저장.','autoin 이 true 면 왼쪽 줄 「판매출고시세트자동입고」 체크칸을 진짜로 클릭(스크립트 SetText 로는 저장 안 됨) → 저장 → 조회로 ☑ 확인.','저장 전에 모든 줄·칸을 문서 값과 대조하고, 저장 뒤 조회로 다시 대조합니다. 절차 = 입력작업자/판매-품목연결-절차.md 경우 1.','(수정, 폼 v632) status 수정대기 문서 = 이미 있는 세트의 단가 비율만 바꾸는 요청입니다(「세트 단가비율」 메뉴, edit.changed = rows, rows 는 ratio 만 다름). 502184 조회 → pcode 세트품 줄 더블클릭 → 오른쪽 구성품 줄이 edit.before.rows 와 같은지(품번·수량·단가 비율·기본창고) 대조 → 다른 줄의 「단가 비율」 칸만 edit.after.rows 값으로 → 저장 → 조회로 다시 대조. 줄을 더하거나 빼지 않습니다.'],
   unverified:['세트구성품업로드 화면으로 여러 세트를 한 번에 넣는 길 — 화면을 안 봄','기본창고를 넣으면 투입 창고가 그쪽으로 가는지','이미 구성이 있는 세트품에 줄을 더하거나 고치는 길']},
  purprices:{method:'화면 입력(그리드 행)',note:'폼 v78, 통화 v79. 화면은 1~13단계와 분리된 「구매/수입 · [구매] 구매·입고」 입구입니다(order 끝). 한 문서 = 구매단가등록 표 한 줄. 같은 원장을 매입처마다 문서 하나씩 넣습니다. 폼은 같은 구매거래처·품번·적용시작일을 막습니다(오류 건 뺌). code 는 화면 별표가 없지만 폼에서는 골라야 품명·규격·단위가 채워집니다. name·spec·unit 은 저장 때 7 자재등록 값입니다. io·cur 처음 값은 내수·KRW 입니다. 화면의 내외자구분 처음 값은 빈칸이므로 꼭 io 를 고릅니다. 적용종료일은 잠긴 칸이라 넣지 않습니다(저장 때 저절로). 단가 변경은 기존 줄을 고치지 않고 새 적용시작일 문서로 들어옵니다. 원장 판단 = 자재소분류 대분류에 보드가 든 자재(엣지필름 뺌). 숫자 칸 price·minqty·stepqty·days 는 숫자로 저장하고, 빈 선택 칸은 빈 글자입니다.',
   how:['vendor 가 영림원 거래처에(국내매입거래처 또는 해외매입거래처), code 가 자재등록에 있어야 합니다. 없으면 오류로 두고 agentNote에 적습니다.','(폼 v309) 해외매입거래처 줄 = 내외자구분 직수입 · 통화 외화(CNY·USD) · 단가 소수일 수 있음 — 첫 줄 저장 뒤 조회로 통화·단가 소수 자리가 문서 값과 같은지(잘리지 않았는지) 대조합니다. 다르면 다음 줄을 넣지 않고 오류 + agentNote.','구매단가등록을 엽니다(Home.OpenPageSeq(501868)). 구매거래처·품번으로 조회해 같은 구매거래처·품번·적용시작일이 있는지 먼저 봅니다. 있으면 새로 만들지 않고 오류 + agentNote.','표 빈 줄에 구매거래처·품번(code)을 코드도움으로 넣습니다. 품명·규격·단위는 저절로 나오니 문서 값과 같은지 봅니다. 내외자구분·통화·단가·구매최소수량·구매간격수량·적용시작일·특이사항·제조사·조달일수를 넣습니다.','저장 전에 모든 줄의 모든 칸을 문서 값과 대조합니다. 문서에 없는 칸에 값이 있으면 저장하지 않습니다.','저장 뒤 조회로 다시 대조합니다. 끝나면 status 완료·agentNote.'],
@@ -1536,8 +1536,8 @@ var SPEC={version:1,system:'영림원 SystemCloud for (아이앤지퍼니처 TES
   order:STEPS.map(function(s){return s.key;}),statuses:['대기','진행중','완료','오류','수정대기'],
   login:'에이전트는 비밀번호를 입력하거나 저장하지 않습니다. 사용자가 로그인해 둔 브라우저 세션에서만 작업하고, 로그인 화면이 나오면 멈추고 사용자에게 알립니다.',
   protocol:['status가 대기인 문서를 order의 단계 순서대로, 같은 단계에서는 createdAt 오름차순으로 읽습니다.','dependsOn 단계에 대기나 오류 문서가 남아 있으면 그 단계는 건너뛰고 agentNote에 이유를 적습니다. 서버에 이미 있는 데이터는 예외입니다.','처리를 시작하면 status를 진행중으로 바꿉니다.','menuPath 순서로 메뉴를 열고 how를 따릅니다. 저장한 뒤 조회 화면에서 등록 결과를 확인합니다.','성공하면 status를 완료로, 실패하면 오류로 바꾸고 agentNote에 화면에서 본 오류 문구를 적습니다.','파일 다운로드와 업로드, 삭제, 기존 데이터 덮어쓰기는 사용자에게 먼저 확인합니다.',
-    '(폼 v34 수정) status가 수정대기인 문서는 영림원에 이미 있는 것을 고치라는 요청입니다(items, materials — 자재는 폼 v92, classes — 분류는 폼 v40, itemflows — 폼 v48, itemmats — 폼 v57, itemwcs — 폼 v55, flows — 폼 v53 공정 없는 흐름의 상세 채우기). 새로 만들지 않습니다. 대기 문서와 같은 단계 순서로, 같은 단계에서는 edit.at 오름차순으로 읽습니다.',
-    '(수정) 문서의 edit = {changed: 바뀐 칸 키 목록, before: 고치기 전 값, after: 고친 뒤 값, at: 요청 시각, prevNote: 요청 전 agentNote}. 문서의 칸 값은 이미 after 값입니다. 열쇠 칸(items·itemflows·itemmats·itemwcs는 code 품번, materials는 없음 — 폼 v96 부터 자재번호도 바뀝니다(그 단계 how), flows는 name, classes는 kind 품목구분 — 분류는 ylwCode 「대/중/소」 코드로 찾음)은 바뀌지 않습니다.',
+    '(폼 v34 수정) status가 수정대기인 문서는 영림원에 이미 있는 것을 고치라는 요청입니다(items, materials — 자재는 폼 v92, classes — 분류는 폼 v40, itemflows — 폼 v48, itemmats — 폼 v57, itemwcs — 폼 v55, flows — 폼 v53 공정 없는 흐름의 상세 채우기, setitems — 폼 v632 단가 비율). 새로 만들지 않습니다. 대기 문서와 같은 단계 순서로, 같은 단계에서는 edit.at 오름차순으로 읽습니다.',
+    '(수정) 문서의 edit = {changed: 바뀐 칸 키 목록, before: 고치기 전 값, after: 고친 뒤 값, at: 요청 시각, prevNote: 요청 전 agentNote}. 문서의 칸 값은 이미 after 값입니다. 열쇠 칸(items·itemflows·itemmats·itemwcs는 code 품번, setitems는 pcode 세트품번, materials는 없음 — 폼 v96 부터 자재번호도 바뀝니다(그 단계 how), flows는 name, classes는 kind 품목구분 — 분류는 ylwCode 「대/중/소」 코드로 찾음)은 바뀌지 않습니다.',
     '(수정) 처리를 시작하면 status를 진행중으로 바꿉니다(edit는 그대로 둡니다). 그 단계 how의 「수정」 순서대로 열쇠로 조회해 찾고, 영림원 값이 before와 같은지 먼저 봅니다. 다르면 고치지 말고 오류로 두고 agentNote에 영림원 값을 적습니다.',
     '(수정) changed 칸만 after 값으로 고칩니다. 다른 칸은 손대지 않습니다. 저장 전에 모든 칸을 문서 값과 대조하고, 저장 뒤 조회로 다시 대조합니다.',
     '(수정) 성공하면 status 완료, agentNote 「영림원 수정함(MM-DD): 바뀐 칸」, edit null, editLog 배열 끝에 {at, kind:「완료」, changed, before, after, note} 를 더합니다. 실패하면 status 오류 + agentNote(edit는 그대로 — 폼이 「수정 대기로 되돌리기」·「수정 취소」를 보여 줍니다).',
@@ -2071,7 +2071,7 @@ var PER_MENU={classes:function(){return navBoxOf(cur)==='base'||cur==='vpprods';
 ['imporders','imppays','impinvs','impbls','impins'].forEach(function(k){PER_MENU[k]=function(){return (BYKEY[cur]||{}).page==='수입';};});
 ['purreqs','purapprs','purcalcs'].forEach(function(k){PER_MENU[k]=function(){return (BYKEY[cur]||{}).page==='구매'||(k!=='purcalcs'&&(cur==='pdm'||cur==='vappr'));};});   /* v255 구매발주요청 상태(구매요청·품의)를 구매발주납품 관리에서도 봄 */
 PER_MENU.prodmoves=function(){return (BYKEY[cur]||{}).page==='생산'||cur==='pdm';};   /* v494 본사 영림원등록대기 */
-PER_MENU.setitems=function(){return cur==='setitems'||cur==='vporders'||cur==='vpprods';};   /* v235 */
+PER_MENU.setitems=function(){return cur==='setitems'||cur==='vporders'||cur==='vpprods'||cur==='setratio';};   /* v235 */
 Object.keys(PER_MENU).forEach(function(k){if(k==='stocks')return;var f=PER_MENU[k];PER_MENU[k]=function(){return f()||cur==='vappr';};});   /* v272 구매/발주 품의 「영림원 입력대기」 = 모든 메뉴 입력대기 → 이 메뉴에선 메뉴별 단계도 읽음(진행 중 + 최근만, 떠나면 끊음) */
 Object.keys(PER_MENU).forEach(function(k){var f=PER_MENU[k];PER_MENU[k]=function(){return f()||(cur==='bdreg'&&MAT_REFS.some(function(x){return x.key===k;}));};});   /* v310 구매자재 일괄등록 줄 수정 — 자재번호를 고치면 번호를 쓰는 문서(MAT_REFS)가 다 읽혀야 저장됨(matPlan) */
 function wSince(){return new Date(Date.now()-RECENT_DAYS*864e5).toISOString();}
@@ -2107,6 +2107,7 @@ var NEED={depts:'depts',
   samei:'items materials',
   vpnames:'items materials',
   setitems:'items materials',
+  setratio:'setitems',
   vporders:'vendors warehouses items materials setitems',
   vpprods:'vendors warehouses classes items materials setitems',
   ecount:'vendors warehouses workcenters items materials processes boms contracts purprices'};   /* v615 */
@@ -2174,7 +2175,7 @@ var NAV_BOXES=[
   {id:'pdm',옮김:1,title:'생산/구매발주납품관리',icon:'box',items:function(){return ['pdm'];}},
   {id:'vappr',title:'구매/발주 품의',icon:'sheet',items:function(){return ['vappr'];}},   /* v266 구매발주요청 품의 */
   {id:'samei',title:'동일품',icon:'sheet',items:function(){return ['samei'];}},   /* v506 명세 품명 ↔ 등록 품목 */
-  {id:'물류',title:'물류',icon:'layers',items:function(){return ['vporders','vpprods','setitems','vpnames','stocks'];}},   /* v235 세트구성품등록 · v263 2. 벤더피아 상품명연결 · v588 재고현황 박스를 합침 */
+  {id:'물류',title:'물류',icon:'layers',items:function(){return ['vporders','vpprods','setitems','setratio','vpnames','stocks'];}},   /* v235 세트구성품등록 · v263 2. 벤더피아 상품명연결 · v588 재고현황 박스를 합침 */
   {id:'ecount',title:'이카운트 연동',icon:'import',items:function(){return ['ecount'];}},   /* v615 화면·셈 = 이카운트연동.js */
   {id:'admin',title:'관리자',icon:'users',items:function(){return ['staff','ids'];}},   /* v255 담당자 관리(#staff)를 이 박스 안으로 옮김(화면·기능 그대로) */
   {id:'vperm',옮김:1,title:'관리자',icon:'users',items:function(){return ['vperm'];}}];   /* v588 「거래처별 발주권한관리」 메뉴만 뺌(쓰는 곳 = v422 에서 숨긴 구매발주요청 칸뿐 · 화면·#vperm 주소·자료는 그대로) */
@@ -2199,7 +2200,7 @@ function renderNav(){
     else if(k==='vpnames'){num=String(i);title='벤더피아 상품명연결';sub=VP.prods?'상품 '+VP.prods.length.toLocaleString():'';}   /* v263 */
     else if(k==='vappr'){num=ico('sheet');title='구매/발주 품의';sub='';}   /* v266 */
     else if(k==='ecount'){num=ico('import');title='이카운트 연동';sub='';}   /* v615 */
-    else if(k==='vporders'||k==='vpprods'){num=String(i);title=BYKEY[k].title;sub='';}   /* v623 */
+    else if(k==='vporders'||k==='vpprods'||k==='setratio'){num=String(i);title=BYKEY[k].title;sub='';}   /* v623 */
     else if(k==='samei'){num=ico('sheet');title='동일품';sub='';}   /* v506 */
     else if(k==='bdreg'){num=ico('import');title='구매자재 일괄등록';sub='';}   /* v281 */
     else if(k==='bdmix'){num=ico('import');title=MIX_SRC;sub='';}   /* v314 */
@@ -2222,7 +2223,7 @@ function renderNav(){
   navEl.replaceChildren.apply(navEl,out);
 }
 function renderSum(){
-  if(!cur||cur==='stocks'||cur==='vpnames'||cur==='bdreg'||cur==='bdmix'||isAdmKey(cur)||cur==='pdm'||cur==='pgb'||cur==='vappr'||cur==='samei'||cur==='ecount'||cur==='vporders'||cur==='vpprods'||cur==='podocs'||cur==='asmpo'||cur==='links'||!canMenu(menuOf(cur),'r')){sumEl.replaceChildren();return;}   /* v115 담당자 관리도 */   /* v102 재고 조회는 대기·완료 문서가 없다 */
+  if(!cur||cur==='stocks'||cur==='vpnames'||cur==='bdreg'||cur==='bdmix'||isAdmKey(cur)||cur==='pdm'||cur==='pgb'||cur==='vappr'||cur==='samei'||cur==='ecount'||cur==='vporders'||cur==='vpprods'||cur==='setratio'||cur==='podocs'||cur==='asmpo'||cur==='links'||!canMenu(menuOf(cur),'r')){sumEl.replaceChildren();return;}   /* v115 담당자 관리도 */   /* v102 재고 조회는 대기·완료 문서가 없다 */
   var t={'대기':0,'진행중':0,'완료':0,'오류':0,'수정대기':0};
   var pg=(BYKEY[cur]||{}).page||'';   /* v75 맨 위 요약 = 지금 페이지 것만(1~11단계에 수입을 섞지 않음) */
   STEPS.filter(function(s){return (s.page||'')===pg;}).forEach(function(s){var c=counts(s.key);if(c)STATUS.forEach(function(k){t[k]+=c[k];});});
@@ -6782,6 +6783,14 @@ function renderVporders(){
     문서:function(k,v){var s=BYKEY[k],d={};s.fields.forEach(function(f){d[f.k]=fieldDef(f);});return Object.assign(normVals(s,Object.assign(d,v)),{status:'대기',agentNote:'',createdAt:new Date().toISOString(),route:routeOf(s)});},
     새상품:function(이름,코드들,처들){window.벤더피아상품.주문에서(이름,코드들,처들);go('vpprods');}})));
 }
+/* v632 세트 단가비율 — 화면·셈 = 세트단가비율.js */
+function renderSetRatio(){
+  erpClear();staffDraw=null;
+  mainEl.replaceChildren(h('section',{class:'card'},window.세트단가비율.판({h:h,hbar:hbarFor,err:errText,gone:ylwGone,db:function(){return db;},
+    자료:function(){return gapless(function(){return data.setitems==null?null:{setitems:data.setitems};});},
+    못읽음:function(){return WERR.setitems?'읽지 못한 자료: '+BYKEY.setitems.title:'';},
+    쓸:function(){return canMenu(menuOf('setitems'),'w');},취소:function(r){editCancel(BYKEY.setitems,r);}})));
+}
 function renderStock(){
   bulk=null;listBox=null;listBox2=null;sheetDraw=null;ifRefresh=null;
   var s=STOCK,imp=impBox(s);
@@ -7226,6 +7235,7 @@ function renderStep(){
   if(cur==='samei'){erpClear();staffDraw=null;mainEl.replaceChildren(h('section',{class:'card'},window.동일품.판({db:db,누가:pdmWho,품목:sameiItems,거래처품목:stmtItemCodes})));return;}   /* v506 */
   if(cur==='ecount'){renderEcount();return;}   /* v615 */
   if(cur==='vporders'||cur==='vpprods'){renderVporders();return;}   /* v623 */
+  if(cur==='setratio'){renderSetRatio();return;}   /* v632 */
   if(cur==='stocks'){renderStock();return;}   /* v102 */
   if(cur==='vpnames'){renderVpNames();return;}   /* v263 */
   if(cur==='bdreg'){renderBdReg();return;}   /* v281 구매자재 일괄등록 */
@@ -8535,7 +8545,7 @@ function flowFixOpen(name){   /* v53 6단계 목록에서 그 흐름의 「공�
 function editLabs(s,ks){return ks.map(function(k){var f=edF(s).filter(function(x){return x.k===k;})[0];return f?f.label:(k==='rows'&&s.rowTitle)||(s.editLabels||{})[k]||k;}).join('·');}
 function editSame(a,b){var n=function(v){return typeof v==='boolean'||Array.isArray(v)?JSON.stringify(v):String(v==null?'':v).trim();};
   if(a==null&&b===false||a===false&&b==null)return true;return n(a)===n(b);}
-function editShow(v){var t=Array.isArray(v)&&v[0]&&typeof v[0]==='object'?v.map(function(x){return x.wipProc?x.ccode:x.proc;}).join(' → '):show(v);return isEmpty(t)?'(빈칸)':t;}   /* v53 흐름 공정 행 */
+function editShow(v){var t=Array.isArray(v)&&v[0]&&typeof v[0]==='object'?v.map(function(x){return x.wipProc?x.ccode:x.proc||x.ccode+' '+(x.ratio||0);}).join(v[0].proc||v[0].wipProc?' → ':' · '):show(v);return isEmpty(t)?'(빈칸)':t;}   /* v53 흐름 공정 행 */
 function editAt(iso){var d=new Date(iso);if(isNaN(d.getTime()))return '';var p=function(n){return (n<10?'0':'')+n;};return p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
 function editBox(s,r,st){
   var head=st==='수정대기'?'수정 대기 — 입력 작업자가 영림원에서 이 칸만 고칩니다':st==='진행중'?'영림원에서 고치는 중':st==='오류'?'수정 오류 — 아직 고쳐지지 않았을 수 있습니다':'수정';
@@ -9126,6 +9136,7 @@ BYKEY.pdm={key:'pdm',n:'',title:'생산/구매발주납품관리'};
 BYKEY.vappr={key:'vappr',n:'',title:'구매/발주 품의'};   /* v266 */
 BYKEY.ecount={key:'ecount',n:'',title:'이카운트 연동'};   /* v615 */
 BYKEY.vporders={key:'vporders',n:'',title:'벤더피아 주문'};BYKEY.vpprods={key:'vpprods',n:'',title:'벤더피아 새 상품'};   /* v623 */
+BYKEY.setratio={key:'setratio',n:'',title:'세트 단가비율'};   /* v632 */
 BYKEY.samei={key:'samei',n:'',title:'동일품'};   /* v506 */
 BYKEY.pgb={key:'pgb',n:'',title:'제품별'};   /* v382 */
 /* v322
@@ -11323,7 +11334,7 @@ function erpMenus(){
   return out;
 }
 var MENUS=erpMenus();
-function menuOf(k){if(k==='vpnames')return 'p:물류';if(k==='vpprods')return 'vporders';if(k==='pgb')return 'items';if(k==='bdreg'||k==='bdmix')return 'materials';if(k==='stocks'||isAdmKey(k)||k==='pdm'||k==='vappr'||k==='ecount'||k==='vporders')return k;if(k==='samei')return 'pdm';var s=BYKEY[k];if(!s)return k;if(s.page)return PERM_SPLIT[s.page]?k:'p:'+s.page;return s.shownIn||k;}
+function menuOf(k){if(k==='vpnames'||k==='setratio')return 'p:물류';if(k==='vpprods')return 'vporders';if(k==='pgb')return 'items';if(k==='bdreg'||k==='bdmix')return 'materials';if(k==='stocks'||isAdmKey(k)||k==='pdm'||k==='vappr'||k==='ecount'||k==='vporders')return k;if(k==='samei')return 'pdm';var s=BYKEY[k];if(!s)return k;if(s.page)return PERM_SPLIT[s.page]?k:'p:'+s.page;return s.shownIn||k;}
 function canMenu(k,op){if(!ME)return false;if(ME.admin===true)return true;
   var p=permOf(ME.perms,k);return !!(p&&p[op]);}
 /* 컬렉션 권한 = 그 컬렉션을 가진 메뉴 중 하나라도. erp_imports(불러오기 요청)는 어느 메뉴든 · v167 erp_rates(영림원 환율정보)는 수입·구매 메뉴 보기·저장 */
@@ -11476,7 +11487,7 @@ if(!머리없음)window.addEventListener('popstate',function(e){if(e.state&&e.st
   if(k===cur)return;
   if(k&&(NAV_BOXES.some(function(b){return b.items().indexOf(k)>=0;})||(BYKEY[k]&&BYKEY[k].shownIn)))go(k,'back');
   else if(!k&&NARROW()){cur='';navOpen='';renderNav();renderSum();renderStep();window.scrollTo(0,0);}});
-function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리없음 = 목록은 셈 직전에 한 번(rlFlush) — 문서 알림마다 수천 줄 목록을 다시 만들던 것 뺌 */   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();if(cur==='ecount'&&window.이카운트연동)window.이카운트연동.다시();if(cur==='vporders'&&window.벤더피아주문)window.벤더피아주문.다시();if(cur==='vpprods'&&window.벤더피아상품)window.벤더피아상품.다시();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(PGW)pgwDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();quietly(podModSync);}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
+function refreshAll(){if(머리없음){RL_DIRTY=true;return;}   /* v582 머리없음 = 목록은 셈 직전에 한 번(rlFlush) — 문서 알림마다 수천 줄 목록을 다시 만들던 것 뺌 */   /* v577 쉬는 동안(등록저장 사이) = 목록 다시 안 만듦 · 다음 준비 때 한 번 */   /* v552 머리없음 = 화면 없음 */if(cur==='samei'&&window.동일품)window.동일품.다시();if(cur==='ecount'&&window.이카운트연동)window.이카운트연동.다시();if(cur==='vporders'&&window.벤더피아주문)window.벤더피아주문.다시();if(cur==='vpprods'&&window.벤더피아상품)window.벤더피아상품.다시();if(cur==='setratio'&&window.세트단가비율)window.세트단가비율.다시();rateSyncAll();renderNav();renderSum();renderList();refreshLists();if(impDraw)impDraw();if(sheetDraw)sheetDraw();if(ifRefresh)ifRefresh();if(stkDraw)stkDraw();if(vpnDraw&&cur==='vpnames')vpnDraw();if(pdmDraw)pdmDraw();if(pgbDraw)pgbDraw();if(PGW)pgwDraw();if(vpmDraw)vpmDraw();if(vapDraw)vapDraw();bdRedraw();quietly(podModSync);}   /* v257 불러온 자재가 들어오면 발주권한 후보 다시 */   /* v227 링크 맞추기 뺌 — 발주수정 자동(구매)만 */
 
 /* ---------- boot ---------- */
 

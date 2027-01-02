@@ -9,6 +9,8 @@ var P=V.계획(O,M,{},{}),왜={};P.보류.forEach(function(x){왜[x.o[0]]=x.why;
 A.deepEqual(P.세트.map(function(x){return [x.전,x.c,x.q,x.s];}),[[1,'PSET',3,'대기'],[2,'PSET',1,'대기']]);
 A.deepEqual(P.판매.map(function(x){return [x.n,x.c,x.q,x.wh,x.거];}),[['1','PSET',1,'본사','네이버'],['2','Pset',2,'본사','네이버'],['3','PSET',1,'본사','네이버'],['4','c',1,'W1','네이버']]);
 A.deepEqual(Object.keys(왜),['5','6','7','8','9','10','11']);A.equal(왜['7'].length,2);A.deepEqual(왜['8'],['거래처 없는 몰: 쿠팡']);A.deepEqual(왜['9'],['세트 자동입고가 켜져 있음']);A.deepEqual(왜['10'],['영림원에 없는 세트']);
+/* 단가 비율 수정대기 세트 = 이미 영림원에 있음 */
+A.ok(V.자료({setitems:[{status:'수정대기',pcode:'PE',rows:[{ccode:'a',qty:1}],edit:{changed:['rows']}}]}).세트.pe);A.ok(!V.자료({setitems:[{status:'대기',pcode:'PE',rows:[]}]}).세트.pe);
 /* 몰 짝은 저장한 것이 먼저, 빈칸으로 지운 것도 지킴 */
 A.equal(V.계획([O[7]],M,{'쿠팡':'네이버'},{}).판매.length,1);A.equal(V.계획([O[3]],M,{'스마트스토어':''},{}).보류.length,1);
 /* 넣은 뒤 다시 불러옴 = 늘어난 만큼만 대기 · 빠진 주문은 확인 필요 */
