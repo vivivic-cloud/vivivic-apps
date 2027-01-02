@@ -10,4 +10,7 @@ const 길이 = (선, y) => 선.reduce((s, [a, b]) => s + Math.abs(y.get(a) - y.g
 { const c = [...Array.from({ length:12 }, (_, i) => 칸('상' + i)), ...Array.from({ length:12 }, (_, i) => 칸('단' + i)), 칸('단공', 34), 칸('명공')], 선 = [...Array.from({ length:12 }, (_, i) => ['상' + i, '단' + i]), ['상9', '단공'], ['단공', '명공']], y = 자리(c, 선, '상9', new Set(['상9', '단9', '단공', '명공']));
   겹(c, y); assert.equal(Math.min(...y.values()), 0); for(const i of ['단9', '단공', '명공']) assert(Math.abs(y.get(i) - y.get('상9')) < 40, i); }
 assert.equal(자리([], []).size, 0);
+/* 묶은 칸은 차례대로 바로 붙고 다른 칸과 안 겹침. 고른 칸은 이어진 단품 옆 */
+{ const c = ['단a', '단b', '단c', '명1', '명2', '명3', '명4'].map(i => 칸(i)), 선 = [['단a', '명1'], ['단b', '명3'], ['단b', '명2'], ['단c', '명4']], 묶 = [['명4', '명1']];
+  for(const [고, 이] of [[undefined, new Set()], ['명1', new Set(['명1', '단a'])]]){ const y = 자리(c, 선, 고, 이, 묶), 줄 = c.filter(x => x.줄 === '명').map(x => y.get(x.id)).sort((a, b) => a - b); assert.equal(y.get('명1') - y.get('명4'), 20); 줄.slice(1).forEach((v, i) => assert(v >= 줄[i] + 20)); if(고) assert(Math.abs(y.get('명1') - y.get('단a')) < 1); } }
 console.log('연결그림 시험 통과');

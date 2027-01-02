@@ -12,7 +12,14 @@
   }
   const 점 = x => x.y + x.a, 길이 = 선 => 선.reduce((s, [a, b]) => s + Math.abs(점(a) - 점(b)), 0);
   /* 칸 = [{id, 줄, h 높이, a 선 닿는 높이}] · 선 = [[id, id]] · 고른 = id · 이은 = Set(id) → Map(id → y), 맨 위 0 */
-  function 자리(칸, 선, 고른, 이은){
+  /* 묶 = [[id…]…] 위아래로 붙여 둘 칸들(차례대로) — 한 칸으로 놓은 뒤 나눔. 선 닿는 높이 = 고른 칸, 없으면 이어진 칸들 가운데 */
+  function 자리(칸, 선, 고른, 이은, 묶 = []){
+    if(묶.length){
+      const 찾 = new Map(칸.map(c => [c.id, c])), 대 = new Map(), 밀 = new Map(), 큰 = new Map();
+      for(const ids of 묶){ let h = 0; for(const id of ids){ 대.set(id, ids[0]); 밀.set(id, h); h += 찾.get(id).h; } const 진 = ids.filter(id => id === 고른), 볼 = 진.length ? 진 : ids.filter(id => 이은 && 이은.has(id)), 점들 = (볼.length ? 볼 : ids).map(id => 밀.get(id) + 찾.get(id).a); 큰.set(ids[0], { ...찾.get(ids[0]), h, a:점들.reduce((a, b) => a + b, 0) / 점들.length }); }
+      const 큰이 = id => 대.get(id) || id, y = 자리(칸.filter(c => 큰이(c.id) === c.id).map(c => 큰.get(c.id) || c), 선.map(([a, b]) => [큰이(a), 큰이(b)]), 고른 && 큰이(고른), 이은 && new Set([...이은].map(큰이)));
+      return new Map(칸.map(c => [c.id, y.get(큰이(c.id)) + (밀.get(c.id) || 0)]));
+    }
     const 들 = 칸.map(c => ({ ...c, 무:1, 옆:[], 뿌:null })), 찾 = new Map(들.map(x => [x.id, x])), 끝 = x => { while(x.뿌) x = x.뿌; return x; }, 줄 = 선.map(s => s.map(id => 찾.get(id)));
     for(const [a, b] of 줄){ a.옆.push(b); b.옆.push(a); const p = 끝(a), q = 끝(b); if(p !== q){ if(들.indexOf(p) < 들.indexOf(q)) q.뿌 = p; else p.뿌 = q; } }
     const 덩 = new Map(); for(const x of 들){ const k = 끝(x); if(!덩.has(k)) 덩.set(k, []); 덩.get(k).push(x); }
@@ -43,7 +50,7 @@
   for(const e of ['wheel', 'touchstart']) addEventListener(e, () => { 손 = true; }, { passive:true, capture:true });   /* 직접 스크롤하면 따라 스크롤하지 않음 */
   const 스통 = e => { for(let p = e.parentElement; p; p = p.parentElement) if(/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p; return document.scrollingElement; };
   const 아이 = e => e.dataset.칸, 칸들 = 판 => [...판.querySelectorAll('[data-칸]')];
-  /* 통 안을 html 로 바꾸고 `.그림` 속 칸([data-칸=id])을 놓음. 자료 = {이름, 선:[[id, id, 진]], 고른, 이은:Set(id), 잡이: 제자리에 둘 칸 id} — 이름이 앞과 같으면 앞자리에서 미끄러져 옴 */
+  /* 통 안을 html 로 바꾸고 `.그림` 속 칸([data-칸=id])을 놓음. 자료 = {이름, 선:[[id, id, 진]], 고른, 이은:Set(id), 묶:[[id…]…] 붙여 둘 칸, 잡이: 제자리에 둘 칸 id} — 이름이 앞과 같으면 앞자리에서 미끄러져 옴 */
   function 그리기(통, html, 자료){
     const 옛판 = 통.querySelector('.그림'), 이음 = !!옛판 && 앞.이름 === 자료.이름, 옛y = 이음 ? 앞.y : new Map(), 옛칸 = 이음 && 자료.잡이 && 칸들(옛판).find(e => 아이(e) === 자료.잡이), 눈 = 옛칸 ? 옛칸.getBoundingClientRect().top : null, 옛스 = 옛판 && 스통(옛판), 옛위 = 옛스 ? 옛스.scrollTop : 0, 초점 = 이음 && 옛판.contains(document.activeElement) ? 아이(document.activeElement.closest('[data-칸]') || 옛판) : '';
     cancelAnimationFrame(돌); 통.innerHTML = html; 앞 = { 이름:자료.이름, y:옛y, 자료, 통 }; 지켜.disconnect(); 지켜.observe(통.querySelector('.그림'));
@@ -54,7 +61,7 @@
     const { 통, 자료, y:옛 } = 앞, 판 = 통.querySelector('.그림'), 폭 = 판.clientWidth; 앞.폭 = 폭; if(!폭) return;
     const 터 = 판.getBoundingClientRect(), 재 = new Map(칸들(판).map(e => { const r = e.getBoundingClientRect(), b = e.querySelector('[data-종]').getBoundingClientRect(), 가 = (b.top + b.bottom) / 2 - r.top;
       return [아이(e), { e, id:아이(e), 줄:e.dataset.줄, h:r.height, a:가, 왼:b.left - 터.left, 오:b.right - 터.left, 밑:b.bottom - r.top, 가지:[...e.querySelectorAll('[data-가지]')].map(l => { const q = l.getBoundingClientRect(); return (q.top + q.bottom) / 2 - r.top; }) }]; }));
-    const 새 = 자리([...재.values()], 자료.선, 자료.고른, 자료.이은 || new Set()), 높 = Math.max(0, ...[...재.values()].map(c => 새.get(c.id) + c.h));
+    const 새 = 자리([...재.values()], 자료.선, 자료.고른, 자료.이은 || new Set(), 자료.묶), 높 = Math.max(0, ...[...재.values()].map(c => 새.get(c.id) + c.h));
     const svg = 판.querySelector('svg'); let 스 = null, 부터 = 0, 까지 = 0; 판.style.height = 높 + 'px';
     if(눈 !== null && 눈 !== undefined){ 스 = 스통(판); 까지 = Math.max(0, Math.min(스.scrollHeight - 스.clientHeight, (스.scrollTop = 옛위, 스.scrollTop) + 판.getBoundingClientRect().top + 새.get(자료.잡이) - 눈)); 부터 = 옛위; }
     else if(옛위){ 스 = 스통(판); 부터 = 까지 = 옛위; }   /* 자료가 새로 와 다시 그려도 보던 자리 */
