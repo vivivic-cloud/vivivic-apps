@@ -699,6 +699,8 @@ const VP_DATA = (() => {
     return 이름;
   }
   const 찾기읽기 = async (url, opt) => { const t = await (await 벤더피아받기(url, { credentials: "include", ...opt }, "사람")).text(); return new DOMParser().parseFromString(t, "text/html"); };
+  let 숨 = () => {};   /* 목록을 여러 번 나눠 받는 동안에도 진행 글을 다시 보냄 — 벤더피아실시간.js 는 90초 동안 글이 없으면 끊음 */
+  const 말이음 = (알림) => { let 말 = ""; 숨 = () => { if (말) 알림(말); }; return (t) => { 말 = t; 알림(t); }; };
   const 찾기화면 = async (url, 칸들, 줄수 = 700) => {
     const src = await 찾기읽기(url), 칸 = (id) => src.getElementById(id);
     if (!칸("btnSearch")) throw Object.assign(new Error("로그인"), { 로그인: false });
@@ -708,6 +710,7 @@ const VP_DATA = (() => {
       fd.set(칸("dcStartDt").name, from); fd.set(칸("dcEndDt").name, to); fd.set(칸("ddlRowCnt").name, 값("ddlRowCnt", String(줄수)));
       for (const [id, v] of Object.entries(고르기)) fd.set(칸(id).name, v);
       fd.append(b + ".x", "5"); fd.append(b + ".y", "5");
+      숨();
       const d = await 찾기읽기(url, { method: "POST", body: fd }), 줄 = [...d.querySelectorAll("tr")], 맞 = (h) => 칸들.every(([이름]) => h.includes(이름));
       const 머리줄 = 줄.find((tr) => tr.cells.length > 15 && 맞([...tr.cells].map((c) => c.textContent.trim())));
       if (!머리줄) { if (d.getElementById("txtID")) throw Object.assign(new Error("로그인"), { 로그인: false }); throw new Error("벤더피아 표의 칸이 바뀌었습니다."); }
@@ -760,15 +763,15 @@ const VP_DATA = (() => {
      ⚠ 여기에 `쉬기`(타이머)를 넣지 말 것 — 이 탭은 숨어 있어 크롬이 타이머를 1분까지 늦춘다. */
   async function 출고주문받기(날, 알림) {
     if (!/^\d{4}-\d\d-\d\d$/.test(날)) throw new Error("날짜가 이상함");
-    foreground++;
+    foreground++; 알림 = 말이음(알림);
     try {
       알림("그날 나간 단품을 받는 중…");
       const 배 = await 찾기화면("/System/Delivery/firmDvList.aspx", [["CS"], ["주문번호", 1], ["상품명"], ["몰"], ["상태"], ["배송번호"], ["주문등록일"], ["단품코드"], ["단품명"], ["수량"], ["배송출발"]]);
-      const 단품들 = await 배.나눠(날, 날, { ddlDayGb: 배.값("ddlDayGb", "배송출발일") }, "ddlDeliveryCo");
+      const 단품들 = await 배.나눠(날, 날, { ddlDayGb: 배.값("ddlDayGb", "배송출발일") }, "ddlDeliveryCo", null, "ddlMall");
       if (!단품들.length) return { 로그인: true, 주문: [] };
       알림("단품별 매입처를 받는 중…");
       const 마 = await 찾기화면("/System/Delivery/closeList.aspx", [["배송번호"], ["단품코드"], ["매입처"], ["단품명"], ["주문처리일"]]);
-      const 마감 = async (날) => new Map((await 마.나눠(날, 날, {}, "ddlDeliveryCo")).map((r) => [r[0] + "|" + r[1], r])), 매입처 = await 마감(날), 낱이름 = new Map();
+      const 마감 = async (날) => new Map((await 마.나눠(날, 날, {}, "ddlDeliveryCo", null, "ddlSupplier")).map((r) => [r[0] + "|" + r[1], r])), 매입처 = await 마감(날), 낱이름 = new Map();
       const 주문 = new Map(), 물을 = new Map(), 등록일 = new Map(), 구성 = new Map();
       for (const [cs, 번, 명, 몰, 상태, 배송, 등록, 코드, 단명, 수] of 단품들) {
         if (!주문.has(번)) { 주문.set(번, [번, cs, 몰, "", 명, 0, [], null, null, ""]); 등록일.set(번, 등록.slice(0, 10)); }
@@ -822,7 +825,7 @@ const VP_DATA = (() => {
   }
   async function 확정주문받기(날, 알림) {
     if (!/^\d{4}-\d\d-\d\d$/.test(날)) throw new Error("날짜가 이상함");
-    foreground++;
+    foreground++; 알림 = 말이음(알림);
     try {
       알림("확정된 주문을 받는 중…");
       const 오늘 = 오늘글(), 주문 = new Map(), 물을 = new Map(), 담 = (번, cs, 몰, 명, 등록, 상태, 단품) => {
@@ -856,7 +859,7 @@ const VP_DATA = (() => {
   }
   async function 주문추적(번호들, 확정부터, 나감부터, 취소부터, 알림) {
     if (![확정부터, 나감부터, 취소부터].every((d) => /^\d{4}-\d\d-\d\d$/.test(d))) throw new Error("날짜가 이상함");
-    foreground++;
+    foreground++; 알림 = 말이음(알림);
     try {
       const 오늘 = 오늘글(), 볼 = new Set(번호들), 모 = new Map(), 나감 = {};
       알림("전에 확정된 주문을 확인하는 중…");
