@@ -486,12 +486,12 @@ const VP_DATA = (() => {
       foreground--;
     }
   }
-  /* 12-23 발주역입력 「수입관리」 가 연 이 탭에 `{__vp:"구매입고찾기", 표, 구매사들}` 을 물으면 그 구매사들의 구매입고(작년 같은 달 1일~오늘 · 0.35.55 「최근 1년」)를
+  /* 12-23 발주역입력 「수입관리」 가 연 이 탭에 `{__vp:"구매입고찾기", 표, 구매사들, 부터, 까지}` 를 물으면 그 구매사들의 구매입고(부터~까지, 없으면 작년 같은 달 1일~오늘 · 0.35.55 「최근 1년」)를
      `{__vp:"구매입고답", 표, 로그인, 줄:[[구매사명, PO번호, 입고일자, 단품코드, 단품명, 발주수량, 입고수량, 구매발주명]]}` 로 건넨다. 조회만.
      구매발주명(12-25)은 구매입고 표에 없어 그 구매사들의 구매발주목록(입고 기간 여섯 달 앞부터)에서 PO번호로 찾는다. 못 받아도 입고 줄은 건넨다.
      ⚠ 입고단가는 건네지 않는다. 받은 목록에는 단가가 들어 있어 확장 저장소에 남기지 않는다(구매입고.js 와 같음). */
-  async function 구매입고받기(구매사들) {
-    const url = "/System/Stock/POWList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 }, 오늘 = new Date(), from = ymd(new Date(오늘.getFullYear() - 1, 오늘.getMonth(), 1)), to = ymd(오늘);
+  async function 구매입고받기(구매사들, 부터, 까지) {
+    const url = "/System/Stock/POWList.aspx", cfg = { nameCol: "단품명", rowCnt: "700", passes: 2 }, 오늘 = new Date(), 날 = (t) => /^\d{4}-\d\d-\d\d$/.test(t) ? t : "", from = 날(부터) || ymd(new Date(오늘.getFullYear() - 1, 오늘.getMonth(), 1)), to = 날(까지) || ymd(오늘);
     const 칸 = ["구매사명", "PO번호", "입고일자", "단품코드", "단품명", "발주수량", "입고수량"], 맨 = (t) => String(t || "").replace(/\s+/g, "");
     처음문서들.delete(url);
     const src = await 처음문서(url, "사람");
@@ -821,7 +821,7 @@ const VP_DATA = (() => {
       }
       if (e.data.__vp === "구매입고찾기") {
         const 답 = (x) => { try { e.source.postMessage({ __vp: "구매입고답", 표, ...x }, 깃집); } catch (er) {} };
-        구매입고받기((Array.isArray(e.data.구매사들) ? e.data.구매사들 : []).map(String)).then(답, (er) => 답({ 로그인: null, 줄: [], 까닭: String(er && er.message || er).slice(0, 80) }));
+        구매입고받기((Array.isArray(e.data.구매사들) ? e.data.구매사들 : []).map(String), e.data.부터, e.data.까지).then(답, (er) => 답({ 로그인: null, 줄: [], 까닭: String(er && er.message || er).slice(0, 80) }));
         return;
       }
       if (e.data.__vp === "발주자료찾기") {

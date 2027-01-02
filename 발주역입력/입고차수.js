@@ -67,6 +67,20 @@
     const CI날 = 차.서류들.filter(a => a.갈 === 'CI' && a.날).map(a => a.날).sort().at(-1), 지남 = CI날 ? (Date.parse(오늘) - Date.parse(CI날)) / 864e5 : 0;
     return 지남 > 90 || (지남 > 35 && 날들.length > 0);
   }
-  const 것 = { 찾기, 끝났나, 덜왔나, 받았나 };
+  /* v7 (1-2) 저장된 구매입고에 새로 받은 것을 이음. 지난 기록은 안 바뀌므로 그대로 두고, 마지막 입고일 14일 앞(창)부터만 새 것으로 바꿈(늦게 적거나 고친 입고).
+     옛사들 = 이미 받아 둔 구매사(빈칸 뺀 이름). 처음 보는 구매사가 있으면 물을날 = ''(1년치) */
+  const 맨 = t => String(t || '').replace(/\s+/g, '');
+  const 열쇠 = r => [맨(r.사), r.po, r.날, String(r.코드).toLowerCase(), r.발주, r.입고].join('|');
+  function 이을날(옛, 옛사들, 사들){
+    const 끝 = 옛.map(r => r.날).sort().at(-1); if(!끝) return { 창: '', 물을날: '' };
+    const 창 = new Date(Date.parse(끝) - 14 * 864e5).toISOString().slice(0, 10);
+    return { 창, 물을날: 사들.every(a => 옛사들.includes(맨(a))) ? 창 : '' };
+  }
+  function 더하기만(옛, 새){   /* 없는 줄만 더함 — 똑같은 줄이 둘이면 둘 다 */
+    const 수 = new Map(); for(const r of 옛) 수.set(열쇠(r), (수.get(열쇠(r)) || 0) + 1);
+    return [...옛, ...새.filter(r => { const n = 수.get(열쇠(r)) || 0; 수.set(열쇠(r), n - 1); return n <= 0; })].sort((a, b) => b.날.localeCompare(a.날));
+  }
+  const 잇기 = (옛, 새, 창, 옛사들) => 새.length ? 더하기만(옛.filter(r => r.날 < 창), 새.filter(r => r.날 >= 창 || !옛사들.includes(맨(r.사)))) : 옛;
+  const 것 = { 찾기, 끝났나, 덜왔나, 받았나, 이을날, 더하기만, 잇기 };
   if(typeof module !== 'undefined') module.exports = 것; else window.입고차수 = 것;
 })();
