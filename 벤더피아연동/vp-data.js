@@ -729,19 +729,19 @@ const VP_DATA = (() => {
       const 날 = (n) => new Date(n).toISOString().slice(0, 10), 가 = Date.parse(from), 반 = 가 + Math.floor((Date.parse(to) - 가) / 2 / 864e5) * 864e5;
       return [...await 반씩(from, 날(반), 고르기), ...await 반씩(날(반 + 864e5), to, 고르기)];
     };
-    return { 값, 반씩, 이름들: (id) => [...칸(id).options].map((x) => x.text.trim()).filter((x) => x && x !== "전체"), 나눠: async function 나눠(from, to, 고르기, 가름들, 곳 = "") {
+    return { 값, 반씩, 이름들: (id) => [...칸(id).options].map((x) => x.text.trim()).filter((x) => x && x !== "전체"), 나눠: async function 나눠(from, to, 고르기, 가름들, 모자라면 = (까닭) => { throw new Error(까닭); }, 곳 = "") {
       /* 700줄이 차면 가름들의 첫 검색칸 항목마다, 그래도 차면 다음 검색칸으로 더 나눔. 합이 화면의 전체 건수와 같아야 함(검색칸 값이 빈 줄은 나눠 받으면 빠지므로) */
       const 다 = await 묻(from, to, 고르기);
       if (다.length < 700) return 다;
       if (!(다.건 >= 700)) throw new Error("벤더피아 전체 건수를 읽지 못함");
       if (다.length === 다.건) return 다;
       const [가름, ...남은것] = 가름들, 모 = [];
-      if (!가름) throw new Error("벤더피아 목록이 700줄을 넘음:" + 곳);
+      if (!가름) { 모자라면("벤더피아 목록이 700줄을 넘음:" + 곳); return 다; }
       for (const o of [...칸(가름).options].filter((x) => x.text.trim() !== "전체")) {
-        모.push(...await 나눠(from, to, { ...고르기, [가름]: o.value }, 남은것, 곳 + " " + o.text.trim()));
+        모.push(...await 나눠(from, to, { ...고르기, [가름]: o.value }, 남은것, 모자라면, 곳 + " " + o.text.trim()));
         if (모.length >= 다.건) break;
       }
-      if (모.length !== 다.건) throw new Error("벤더피아 " + 다.건 + "줄 중 " + 모.length + "줄만 받음:" + (곳 || " " + from));
+      if (모.length !== 다.건) 모자라면("벤더피아 " + 다.건 + "줄 중 " + 모.length + "줄만 받음:" + (곳 || " " + from));
       return 모;
     } };
   };
@@ -787,11 +787,14 @@ const VP_DATA = (() => {
         const k = 등록.slice(0, 10) + "|" + 상태; if (!물을.has(k)) 물을.set(k, [등록.slice(0, 10), 상태]);
       }
       const 판 = await 찾기화면("/System/Sales/orderMst.aspx", [["주문번호"], ["상품코드"], ["수량"], ["판매금액"], ["단품구성"]]);
+      const 못받음 = [];   /* 주문관리는 나간 주문의 상품코드를 찾는 데만 씀 — 줄이 모자라도 나간 주문을 다 찾았으면 됨(매출처가 검색칸에 없는 주문은 나눠 받으면 빠짐) */
       let i = 0;
       for (const [등록, 상태] of 물을.values()) {
         알림("주문을 받는 중… " + (++i) + "/" + 물을.size);
-        for (const [번, 코드, 수, 금, 구] of await 판.나눠(등록, 등록, { ltbStatus: 판.값("ltbStatus", 상태) }, ["ddlDCo", "ddlStore", "ddlMall"])) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = Number(수.replace(/,/g, "")) || 0; o[7] = Number(금.replace(/,/g, "")) || 0; 구성.set(번, 구); } }
+        for (const [번, 코드, 수, 금, 구] of await 판.나눠(등록, 등록, { ltbStatus: 판.값("ltbStatus", 상태) }, ["ddlDCo", "ddlStore", "ddlMall"], (까닭) => 못받음.push(까닭))) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = Number(수.replace(/,/g, "")) || 0; o[7] = Number(금.replace(/,/g, "")) || 0; 구성.set(번, 구); } }
       }
+      const 못찾음 = [...주문.values()].filter((o) => o[7] === null).length;
+      if (못받음.length && 못찾음) throw new Error("상품코드를 못 찾은 주문 " + 못찾음 + "건. " + 못받음[0]);
       /* 나눠 나간 주문. 배송관리의 「단품명」 에는 주문의 단품이 모두 적혀 있어 마감관리의 단품명을 씀 */
       const 수값 = (v) => Number(v.replace(/,/g, "")) || 0, 줄임 = (v) => v.replace(/\s+/g, " ").replace(/ ?\+ ?/g, "+").trim();   /* + 앞뒤 빈칸이 주문관리와 마감관리에서 다름 */
       const 남은 = (구, 이름들) => { let s = "+" + 줄임(구) + "+"; for (const n of 이름들.map(줄임).filter(Boolean).sort((a, b) => b.length - a.length)) { const k = s.indexOf("+" + n + "+"); if (k >= 0) s = s.slice(0, k) + s.slice(k + n.length + 1); } s = s.replace(/^\++|\++$/g, ""); return s === 줄임(구) ? "" : s; };   /* 단품명 안에도 + 가 있어 쪼개지 않고 뺌 · 하나도 안 맞으면 손으로 적은 구성(기타 상품)이라 비교하지 않음 */
