@@ -17,7 +17,7 @@ var 아는창고={'코티가구':'E공장1 -코티가구'};
 function 자료(D,gone){
   var ok=function(k){return (D[k]||[]).filter(function(r){return r.status==='완료'&&!(gone&&gone(r));});},o={품목:{},세트:{},창고:{},거래처:[]};
   ok('items').concat(ok('materials')).forEach(function(r){if(r.state!=='폐기')o.품목[lo(r.code)]=1;});
-  ok('setitems').forEach(function(r){var c={};(r.rows||[]).forEach(function(x){if(x&&t(x.ccode))c[lo(x.ccode)]=(c[lo(x.ccode)]||0)+(Number(x.qty)||0);});o.세트[lo(r.pcode)]={c:c,auto:r.autoin===true||r.autoin==='True'};});
+  (D.setitems||[]).filter(function(r){return (r.status==='완료'||r.edit&&r.edit.changed&&r.edit.changed.length)&&!(gone&&gone(r));}).forEach(function(r){var c={};(r.rows||[]).forEach(function(x){if(x&&t(x.ccode))c[lo(x.ccode)]=(c[lo(x.ccode)]||0)+(Number(x.qty)||0);});o.세트[lo(r.pcode)]={c:c,auto:r.autoin===true||r.autoin==='True'};});
   ok('warehouses').forEach(function(r){if(!r.notUse)o.창고[t(r.name)]=1;});
   ok('vendors').forEach(function(r){if((r.kinds||[]).some(function(k){return /매출|판매/.test(k);}))o.거래처.push(t(r.name));});
   o.거래처.sort(function(a,b){return a.localeCompare(b,'ko');});
