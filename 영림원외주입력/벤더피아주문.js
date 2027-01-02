@@ -49,7 +49,10 @@ function 계획(주문,M,몰,결과){
       if(!나뉨.o){있['판매|'+t(o[0])]=1;if((R['판매|'+t(o[0])]||{}).s==='완료')보.push({o:o,why:['영림원에 넣었는데 이 날짜에 다 나간 상품이 아님']});return;}
       o=나뉨.o;
     }
-    var n=t(o[0]),L=(o[6]||[]).map(function(x){return 아는창고[x[3]]?[x[0],x[1],x[2],아는창고[x[3]]]:x;}),q=o[5],c=lo(o[3]),why=[],uq=function(a){return a.filter(function(v,i){return a.indexOf(v)===i;});},묶=L.length>1,나={};
+    var n=t(o[0]),L=(o[6]||[]).map(function(x){return 아는창고[x[3]]?[x[0],x[1],x[2],아는창고[x[3]]]:x;}),q=o[5],c=lo(o[3]),why=[],uq=function(a){return a.filter(function(v,i){return a.indexOf(v)===i;});},S=c?M.세트[lo(세트품번(o[3]))]:null,나={};
+    /* 구성 단품이 한 가지인 상품 = 상품(P)이 「완료」로 있으면 상품으로, 없으면 단품으로 나감. 같은 단품·같은 매입처 줄은 합침 */
+    var 한=!!S&&Object.keys(S.c).length===1&&L.length>0&&L.every(function(x){return lo(x[0])===lo(L[0][0]);}),묶=한||L.length>1;
+    if(한)L=L.reduce(function(a,x){var y=a.filter(function(z){return z[3]===x[3];})[0];if(y)y[2]+=x[2];else a.push(x.slice());return a;},[]);
     있['판매|'+n]=1;
     if(o[1])why.push(o[1]+' 주문');
     if(!c)why.push('주문관리에서 못 찾음');
@@ -58,7 +61,7 @@ function 계획(주문,M,몰,결과){
     a=uq(L.filter(function(x){return !M.창고[x[3]];}).map(function(x){return x[3]||'매입처 없음';}));if(a.length)why.push('영림원에 없는 창고: '+a.join(', '));
     if(나뉨&&나뉨.창.length)why.push('나눠 나간 단품의 매입처가 다름: '+나뉨.창.join(', '));
     L.forEach(function(x){나[lo(x[0])]=(나[lo(x[0])]||0)+x[2];});
-    if(묶&&c){var S=M.세트[lo(세트품번(o[3]))];
+    if(묶&&c){
       if(!S)why.push('영림원에 없는 세트');
       else{var 할={};Object.keys(S.c).forEach(function(k){할[k]=S.c[k]*q;});
         if(!같음(나,할))why.push('세트 구성과 나간 단품이 다름');else if(Object.keys(나).length!==L.length)why.push('같은 단품이 여러 줄');
