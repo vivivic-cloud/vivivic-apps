@@ -766,12 +766,13 @@ const VP_DATA = (() => {
       const 단품들 = await 배.나눠(날, 날, { ddlDayGb: 배.값("ddlDayGb", "배송출발일") }, "ddlDeliveryCo");
       if (!단품들.length) return { 로그인: true, 주문: [] };
       알림("단품별 매입처를 받는 중…");
-      const 마 = await 찾기화면("/System/Delivery/closeList.aspx", [["배송번호"], ["단품코드"], ["매입처"]]);
-      const 매입처 = new Map((await 마.나눠(날, 날, {}, "ddlDeliveryCo")).map((r) => [r[0] + "|" + r[1], r[2]]));
+      const 마 = await 찾기화면("/System/Delivery/closeList.aspx", [["배송번호"], ["단품코드"], ["매입처"], ["단품명"]]);
+      const 마감 = async (날) => new Map((await 마.나눠(날, 날, {}, "ddlDeliveryCo")).map((r) => [r[0] + "|" + r[1], r])), 매입처 = await 마감(날), 낱이름 = new Map();
       const 주문 = new Map(), 물을 = new Map(), 등록일 = new Map(), 구성 = new Map();
       for (const [cs, 번, 명, 몰, 상태, 배송, 등록, 코드, 단명, 수] of 단품들) {
         if (!주문.has(번)) { 주문.set(번, [번, cs, 몰, "", 명, 0, [], null]); 등록일.set(번, 등록.slice(0, 10)); }
-        주문.get(번)[6].push([코드, 단명, Number(수.replace(/,/g, "")) || 0, 매입처.get(배송 + "|" + 코드) || ""]);
+        주문.get(번)[6].push([코드, 단명, Number(수.replace(/,/g, "")) || 0, (매입처.get(배송 + "|" + 코드) || [])[2] || ""]);
+        낱이름.set(번, [...(낱이름.get(번) || []), (매입처.get(배송 + "|" + 코드) || [])[3] || ""]);
         const k = 등록.slice(0, 10) + "|" + 상태; if (!물을.has(k)) 물을.set(k, [등록.slice(0, 10), 상태, new Set()]); 물을.get(k)[2].add(몰);
       }
       const 판 = await 찾기화면("/System/Sales/orderMst.aspx", [["주문번호"], ["상품코드"], ["수량"], ["판매금액"], ["단품구성"]]);
@@ -780,22 +781,22 @@ const VP_DATA = (() => {
         알림("주문을 받는 중… " + (++i) + "/" + 물을.size);
         for (const [번, 코드, 수, 금, 구] of await 판.나눠(등록, 등록, { ltbStatus: 판.값("ltbStatus", 상태) }, "ddlMall", 몰들)) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = Number(수.replace(/,/g, "")) || 0; o[7] = Number(금.replace(/,/g, "")) || 0; 구성.set(번, 구); } }
       }
-      /* 나눠 나간 주문 */
+      /* 나눠 나간 주문. 배송관리의 「단품명」 에는 주문의 단품이 모두 적혀 있어 마감관리의 단품명을 씀 */
       const 수값 = (v) => Number(v.replace(/,/g, "")) || 0, 줄임 = (v) => v.replace(/\s+/g, " ").trim();
-      const 남은 = (구, 이름들) => { let s = "+" + 줄임(구) + "+"; for (const n of 이름들.map(줄임).sort((a, b) => b.length - a.length)) { const k = s.indexOf("+" + n + "+"); if (k >= 0) s = s.slice(0, k) + s.slice(k + n.length + 1); } return s.replace(/^\++|\++$/g, ""); };   /* 단품명 안에도 + 가 있어 쪼개지 않고 뺌 */
-      const 모자람 = (o) => { const m = new Map(); for (const x of o[6]) m.set(x[0], (m.get(x[0]) || 0) + x[2]); return 남은(구성.get(o[0]), o[6].map((x) => x[1])) || [...m.values()].some((n) => n < o[5]); };
-      const 나눈것 = [...주문.values()].filter((o) => !o[1] && 구성.get(o[0]) && 모자람(o)), 찾은 = new Map(), 앞처 = new Map(), d = new Date(), 오늘 = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+      const 남은 = (구, 이름들) => { let s = "+" + 줄임(구) + "+"; for (const n of 이름들.map(줄임).filter(Boolean).sort((a, b) => b.length - a.length)) { const k = s.indexOf("+" + n + "+"); if (k >= 0) s = s.slice(0, k) + s.slice(k + n.length + 1); } return s.replace(/^\++|\++$/g, ""); };   /* 단품명 안에도 + 가 있어 쪼개지 않고 뺌 */
+      const 모자람 = (o) => { const m = new Map(); for (const x of o[6]) m.set(x[0], (m.get(x[0]) || 0) + x[2]); return 남은(구성.get(o[0]), 낱이름.get(o[0])) || [...m.values()].some((n) => n < o[5]); };
+      const 나눈것 = [...주문.values()].filter((o) => !o[1] && 구성.get(o[0]) && 낱이름.get(o[0]).every(Boolean) && 모자람(o)), 찾은 = new Map(), 날마감 = new Map(), d = new Date(), 오늘 = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
       for (const [j, o] of 나눈것.entries()) {
         알림("나눠 나간 주문을 확인하는 중… " + (j + 1) + "/" + 나눈것.length);
-        const k = JSON.stringify([등록일.get(o[0]), o[2], o[4]]), 앞 = [], 뒤 = [];
+        const k = JSON.stringify([등록일.get(o[0]), o[2], o[4]]), 앞 = [], 뒤 = [], 이름들 = [...낱이름.get(o[0])];
         if (!찾은.has(k)) 찾은.set(k, await 배.반씩(등록일.get(o[0]), 오늘 > 날 ? 오늘 : 날, { ddlDayGb: 배.값("ddlDayGb", "배송출발일"), tbSGoodsNm: o[4], ...(o[2] ? { ddlMall: 배.값("ddlMall", o[2]) } : {}) }));
-        for (const [, 번, , , , 배송, , 코드, 단명, 수, 출발] of 찾은.get(k)) {
+        for (const [, 번, , , , 배송, , 코드, , 수, 출발] of 찾은.get(k)) {
           const 출 = 출발.slice(0, 10); if (번 !== o[0] || !출 || 출 === 날) continue;
-          if (출 > 날) { 뒤.push([출, 코드, 단명, 수값(수)]); continue; }
-          if (!앞처.has(출)) 앞처.set(출, new Map((await 마.나눠(출, 출, {}, "ddlDeliveryCo")).map((r) => [r[0] + "|" + r[1], r[2]])));
-          앞.push([출, 코드, 단명, 수값(수), 앞처.get(출).get(배송 + "|" + 코드) || ""]);
+          if (!날마감.has(출)) 날마감.set(출, await 마감(출));
+          const r = 날마감.get(출).get(배송 + "|" + 코드) || []; 이름들.push(r[3] || "");
+          (출 < 날 ? 앞 : 뒤).push([출, 코드, r[3] || "", 수값(수), ...(출 < 날 ? [r[2] || ""] : [])]);
         }
-        const 남 = 남은(구성.get(o[0]), [...o[6], ...앞.map((x) => x.slice(1)), ...뒤.map((x) => x.slice(1))].map((x) => x[1]));
+        const 남 = 남은(구성.get(o[0]), 이름들);
         if (남 || 앞.length || 뒤.length) o[8] = [남, 앞, 뒤];
       }
       return { 로그인: true, 주문: [...주문.values()] };
