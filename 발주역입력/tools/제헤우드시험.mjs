@@ -21,6 +21,6 @@ for(const [차, 코, 명, 색, 답] of [['26-13', 'BSD-800N', 'Bjork Side Drawer
 { const 겹 = ['비요크 침대 헤드 Q/K Bjork Head Q/K 비요크 침대 헤드 LK Bjork Head LK', '1610*55*792 1810*55*792', 'GH_QKN GH_LKN', '내추럴오크 Natural Oak 내추럴오크 Natural Oak'];
   assert.deepEqual(z.겹줄풀기([[...겹, '15'], [...겹, '30'], ['헤드', '', 'GHP_N', '', '15']], 2, 0, 4), [['비요크 침대 헤드 Q/K Bjork Head Q/K', '1610*55*792', 'GH_QKN', '내추럴오크 Natural Oak', '15'], ['비요크 침대 헤드 LK Bjork Head LK', '1810*55*792', 'GH_LKN', '내추럴오크 Natural Oak', '30'], ['헤드', '', 'GHP_N', '', '15']]);
   const 색다름 = [['', '', 'myB_O2C myB_O2B', '크림버치', '30'], ['', '', 'myB_O2C myB_O2B', '블랙', '10']]; assert.deepEqual(z.겹줄풀기(색다름, 2, 0, 4), 색다름); }
-for(const [차, 코, 답] of [['26-13', 'ZGR_LKN', 'BY_LKN1 BY_LKN2 BY_LKN3 BY_N4'], ['26-16', 'ZBY_SSB', 'B18_SB1 B18_SB2 B18_SB3'], ['26-18', 'ZGR_LKB', 'GR_LKB1 GR_LKB2 ZGR_LKB3'], ['26-11', 'ZGR_QKN', 'ZGR_QKN1 ZGR_QKN2 ZGR_QKN3'], ['26-41', 'BY_SSN1', 'BY_SSN1 BY_SSN2 BY_SSN3'], ['26-41', 'BY_N4', ''], ['26-41', 'GH_QKN', '']]) assert.equal(z.침대상자(차, 코).join(' '), 답);
+for(const [차, 코, 답] of [['26-13', 'ZGR_LKN', 'BY_LKN1 BY_LKN2 BY_LKN3 BY_N4'], ['26-16', 'ZBY_SSB', 'B18_SB1 B18_SB2 B18_SB3'], ['26-18', 'ZGR_LKB', 'ZGR_LKB1 ZGR_LKB2 ZGR_LKB3'], ['26-11', 'ZGR_QKN', 'ZGR_QKN1 ZGR_QKN2 ZGR_QKN3'], ['26-41', 'BY_SSN1', 'BY_SSN1 BY_SSN2 BY_SSN3'], ['26-41', 'BY_N4', ''], ['26-41', 'GH_QKN', '']]) assert.equal(z.침대상자(차, 코).join(' '), 답);
 assert.equal(z.침대상자('26-11', '', '그로브 무헤드 침대 Q/K Grove Bed w/o Head Q/K', '블랙 Black').join(' '), 'ZGR_QKB1 ZGR_QKB2 ZGR_QKB3');
 console.log('제헤우드서류 시험 통과');
