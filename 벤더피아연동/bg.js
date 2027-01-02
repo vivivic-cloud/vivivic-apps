@@ -261,14 +261,16 @@ chrome.runtime.onMessage.addListener((m, 보낸이, 답) => {
 
    · 로그인 = **사방넷 공식 로그인 창**(`www.sabangnet.co.kr/login/login-main`)을 작은 창으로 열 뿐. 아이디·비밀번호는 사용자가 그 창에 직접 넣는다.
      ⚠ 이 확장은 아이디·비밀번호를 **받지도 적지도 않는다**(깃·창고·저장소 어디에도). 로그인되면 사방넷이 `.sabangnet.co.kr` 쿠키 `Authorization`(JWT, 약 12시간)을 남긴다.
-   · 자료 = 그 쿠키 표로 사방넷 관리 서버(쿠키 `WSRVR_URL_ADDR_NEW`, 예 sbadmin07)에 **읽기 두 길만** POST — 아래 `사방넷길` 밖은 거절(수정·전송·삭제 길 없음).
-     답은 여기서 필요한 칸만 남겨 넘긴다(품번·옵션별칭·자체상품코드 / 품번·스마트스토어 상품코드·상품명).
+   · 자료 = 그 쿠키 표로 사방넷 관리 서버(쿠키 `WSRVR_URL_ADDR_NEW`, 예 sbadmin07)에 **읽기 네 길만** POST — 아래 `사방넷길` 밖은 거절(수정·전송·삭제 길 없음).
+     답은 여기서 필요한 칸만 남겨 넘긴다(상품명·옵션·상품코드·상태·몰 연결). 판매가·원가는 버린다.
    · 묻는 쪽 = 벤더피아 쪽 우리 content script(불러오기.js)뿐. 표(쿠키)는 화면으로 **안 넘긴다** — 상태는 {로그인, 남은분, 계정} 만. */
 const 사방넷집 = "https://www.sabangnet.co.kr";
 const 사방넷로그인쪽 = 사방넷집 + "/login/login-main";
 const 사방넷길 = {
   매핑: "/prod-api/customer/order/ProductCodeMapping/getProductCodeMappingSearch",
   단품: "/prod-api/customer/product/sku-bulk-modify-list",
+  연결: "/prod-api/customer/order/SkuCodeMapping/getSkuCodeMappingSearch",
+  연결단품: "/prod-api/customer/order/SkuCodeMapping/getMpngHisSkuCodeMappingLists",
 };
 let 사방넷창 = null;
 async function 사방넷쿠키(이름) {
@@ -308,20 +310,36 @@ async function 사방넷묻기(길, 몸) {
 }
 async function 사방넷자료() {
   const 계정 = await 사방넷쿠키("svcAcntId");
-  const [매, 단] = await Promise.all([
+  const [매, 단, 연] = await Promise.all([
     사방넷묻기(사방넷길.매핑, { svcAcntId: 계정, dayOption: "001", startDate: "20000101", endDate: "20991231", pageOffset: 0, pageSize: 20000, currentPage: 1,
       sortOption: "001", sort: "DESC", dateDiv: "reg_dm", orderStrd: "reg_dm", orderDegreeStrd: "asc", shmaId: "shop0055", amtInq: "N", excelDownYn: "N" }),
     사방넷묻기(사방넷길.단품, { svcAcntId: 계정, dayOption: "prdFstRegsDt", startDate: "20000101", endDate: "20991231", pageSize: 50000, pageOffset: 0, currentPage: 1,
       sortOption: "prdNo", sortValue: "ASC", catMpngDivCd: "", stdCatCdList: [], crtinvQtZero: false, vrtlStocQtZero: false, sftinvQtZero: false,
       setDivCdL: false, setDivCdP: false, setDivCdG: false, stockUnderSft: false, useStockSelect: false, stockOption: "CRTINV_QT",
       productStatus: [], skuSplyStsCd: "", searchCondition: "", searchKeyword: "", searchKeywordList: [], downloadScale: "SELECTED" }),
+    사방넷묻기(사방넷길.연결, { svcAcntId: "", dayOption: "001", startDate: "20000101", endDate: "20991231", pageOffset: 0, pageSize: 50000, currentPage: 1, total: 0,
+      sortOption: "001", sort: "DESC", searchCondition: "", searchKeyword: "", searchKeywordList: [""], selectExcelList: null, dateDiv: "reg_dm", orderStrd: "reg_dm", orderDegreeStrd: "asc",
+      shmaId: "", shmaCnctnLoginId: "", acntRegsSrno: null, lnkgCrtnDivCd: "", downloadType: "", excelDownYn: "N", excelDownGb: "", checkList: null, ipAddress: "", allGradeGubun: "001", allUserType: "02" }),
   ]);
-  if (매.로그인 === false || 단.로그인 === false) return { 로그인: false };
-  if (매.탈 || 단.탈) return { 로그인: true, 탈: 매.탈 || 단.탈 };
+  if ([매, 단, 연].some((x) => x.로그인 === false)) return { 로그인: false };
+  if (매.탈 || 단.탈 || 연.탈) return { 로그인: true, 탈: 매.탈 || 단.탈 || 연.탈 };
+  /* 몰 상품마다 이어진 단품번호 — 연결이 있는 줄만, 넷씩. 하나라도 못 받으면 통째로 못 받음(반쪽 자료를 안 넘긴다) */
+  const 이음 = new Map(), 물을 = 연.줄.filter((x) => Number(x.mpngCnt) > 0);
+  let 차례 = 0, 막힘 = null;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (!막힘 && 차례 < 물을.length) {
+      const x = 물을[차례++], 답 = await 사방넷묻기(사방넷길.연결단품, x);
+      if (답.로그인 === false || 답.탈) { 막힘 = 답; return; }
+      이음.set(x, [...new Set(답.줄.map((v) => String(v.skuNo || "")))]);
+    }
+  }));
+  if (막힘) return 막힘;
   return {
     로그인: true,
     매핑: 매.줄.map((x) => [String(x.prdNo || ""), String(x.shmaPrdNo || ""), String(x.prdNm || "")]),
-    단품: 단.줄.map((x) => [String(x.prdNo || ""), String(x.skuAbbrNm || ""), String(x.onsfPrdCd || "")]),
+    단품: 단.줄.map((x) => [String(x.prdNo || ""), String(x.skuAbbrNm || ""), String(x.onsfPrdCd || ""),
+      String(x.skuNo || ""), String(x.optDtlNm || ""), String(x.skuSplyStsCd || ""), String(x.prdNm || ""), String(x.prdSplyStsCd || "")]),
+    연결: 연.줄.map((x) => [String(x.prdNo || ""), String(x.shmaNm || ""), String(x.shmaPrdNo || ""), 이음.get(x) || []]),
   };
 }
 chrome.runtime.onMessage.addListener((m, 보낸이, 답) => {
