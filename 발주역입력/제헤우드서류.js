@@ -55,6 +55,7 @@
     return 셋(`${앞 === 'ZGR' ? 'ZGR' : 'BY'}_${크}${색}`);
   }
   function 지금코드(차, 코, 명, 색말){
+    if(차 === '26-15' && 코 === 'Tr-rd600') return 'Tr-el600';   /* CI 만 라운드로 적힘 — 발주서와 구매입고(2026-08-18, 30개)는 타원 */
     if(옛코드[코]) return 옛코드[코];
     const 크림 = /cream|크림/i.test(색말), 검 = /black|블랙/i.test(색말) ? 'B' : /natural|내추럴/i.test(색말) ? 'N' : '';
     if(/^myB_W03[CB]$/.test(코)) return `myB_${/D-op/i.test(명) ? 'DO3' : 'O3'}${코.at(-1)}`;
