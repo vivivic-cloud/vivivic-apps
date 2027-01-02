@@ -782,7 +782,7 @@ const VP_DATA = (() => {
         for (const [번, 코드, 수, 금, 구] of await 판.나눠(등록, 등록, { ltbStatus: 판.값("ltbStatus", 상태) }, "ddlMall", 몰들)) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = Number(수.replace(/,/g, "")) || 0; o[7] = Number(금.replace(/,/g, "")) || 0; 구성.set(번, 구); } }
       }
       /* 나눠 나간 주문. 배송관리의 「단품명」 에는 주문의 단품이 모두 적혀 있어 마감관리의 단품명을 씀 */
-      const 수값 = (v) => Number(v.replace(/,/g, "")) || 0, 줄임 = (v) => v.replace(/\s+/g, " ").trim();
+      const 수값 = (v) => Number(v.replace(/,/g, "")) || 0, 줄임 = (v) => v.replace(/\s+/g, " ").replace(/ ?\+ ?/g, "+").trim();   /* + 앞뒤 빈칸이 주문관리와 마감관리에서 다름 */
       const 남은 = (구, 이름들) => { let s = "+" + 줄임(구) + "+"; for (const n of 이름들.map(줄임).filter(Boolean).sort((a, b) => b.length - a.length)) { const k = s.indexOf("+" + n + "+"); if (k >= 0) s = s.slice(0, k) + s.slice(k + n.length + 1); } s = s.replace(/^\++|\++$/g, ""); return s === 줄임(구) ? "" : s; };   /* 단품명 안에도 + 가 있어 쪼개지 않고 뺌 · 하나도 안 맞으면 손으로 적은 구성(기타 상품)이라 비교하지 않음 */
       const 모자람 = (o) => { const m = new Map(); for (const x of o[6]) m.set(x[0], (m.get(x[0]) || 0) + x[2]); return 남은(구성.get(o[0]), 낱이름.get(o[0])) || [...m.values()].some((n) => n < o[5]); };
       const 나눈것 = [...주문.values()].filter((o) => !o[1] && 구성.get(o[0]) && 낱이름.get(o[0]).every(Boolean) && 모자람(o)), 찾은 = new Map(), 날마감 = new Map(), d = new Date(), 오늘 = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
