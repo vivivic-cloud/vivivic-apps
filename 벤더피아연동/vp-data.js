@@ -784,7 +784,7 @@ const VP_DATA = (() => {
       let i = 0;
       for (const [등록, 상태, 몰들] of 물을.values()) {
         알림("주문을 받는 중… " + (++i) + "/" + 물을.size);
-        for (const [번, 코드, 수, 금, 구] of await 판.나눠(등록, 등록, { ltbStatus: 판.값("ltbStatus", 상태) }, "ddlMall", 몰들)) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = Number(수.replace(/,/g, "")) || 0; o[7] = Number(금.replace(/,/g, "")) || 0; 구성.set(번, 구); } }
+        for (const [번, 코드, 수, 금, 구] of await 판.나눠(등록, 등록, { ltbStatus: 판.값("ltbStatus", 상태) }, "ddlMall", 몰들, "ddlDCo")) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = Number(수.replace(/,/g, "")) || 0; o[7] = Number(금.replace(/,/g, "")) || 0; 구성.set(번, 구); } }
       }
       /* 나눠 나간 주문. 배송관리의 「단품명」 에는 주문의 단품이 모두 적혀 있어 마감관리의 단품명을 씀 */
       const 수값 = (v) => Number(v.replace(/,/g, "")) || 0, 줄임 = (v) => v.replace(/\s+/g, " ").replace(/ ?\+ ?/g, "+").trim();   /* + 앞뒤 빈칸이 주문관리와 마감관리에서 다름 */
@@ -843,7 +843,7 @@ const VP_DATA = (() => {
           담(번, r[0], r[2], r[1], r[5].slice(0, 10), r[3], [코드, 단명, 셈수(수), 처]); if (!안나간.has(번)) 주문.get(번)[8] = d;
         }
       }
-      const 판 = await 찾기화면("/System/Sales/orderMst.aspx", [["주문번호"], ["상품코드"], ["수량"], ["판매금액"]]), 채움 = async (등록, 고르기, 몰들) => { for (const [번, 코드, 수, 금] of await 판.나눠(등록, 등록, 고르기, "ddlMall", 몰들.has("") ? null : 몰들, "ltbStatus")) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = 셈수(수); o[7] = 셈수(금); } } };
+      const 판 = await 찾기화면("/System/Sales/orderMst.aspx", [["주문번호"], ["상품코드"], ["수량"], ["판매금액"]]), 채움 = async (등록, 고르기, 몰들) => { for (const [번, 코드, 수, 금] of await 판.나눠(등록, 등록, 고르기, "ddlMall", 몰들.has("") ? null : 몰들, "ddlDCo")) { const o = 주문.get(번); if (o) { o[3] = 코드; o[5] = 셈수(수); o[7] = 셈수(금); } } };
       let i = 0;
       for (const [등록, 상태, 몰들] of 물을.values()) { 알림("주문을 받는 중… " + (++i) + "/" + 물을.size); await 채움(등록, { ltbStatus: 판.값("ltbStatus", 상태) }, 몰들); }
       const 빈 = new Map(); for (const o of 주문.values()) if (!o[3] && o[9]) { if (!빈.has(o[9])) 빈.set(o[9], new Set()); 빈.get(o[9]).add(o[2]); }   /* 단품마다 배송상태가 다른 주문 */
